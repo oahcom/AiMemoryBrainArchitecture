@@ -66,40 +66,40 @@ documentation:
     blob_sha: "e836f0eed653e01c4e9385e61854ab9060ae3ff4"
   - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: normative
-    blob_sha: "90d34fc53e341e0a952834b5e4b1f274b0840cdb"
+    blob_sha: "359d367896a8a7241e9f4b61a5f39316b24b333b"
   - path: "09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: normative
     blob_sha: "f335576ad59f81bc21b04bfbcd0cd49de825a8ff"
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "c0d8f982cebf8415874f362aabda12bd8da43a4f"
+    blob_sha: "b3a027b756544f50e04b5fde9d7cbc10c9162753"
   - path: "docs/en/09-security-governance/README.md"
     relationship: reference
     blob_sha: "3f9130f2f15009b0f0966c712614db702dfda145"
   - path: "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: reference
-    blob_sha: "c9606fac68cd5ad7370e8379c59f23d269599819"
+    blob_sha: "967ed7c8be9ce7c485e251c2435cc12db02a33ce"
   - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: reference
     blob_sha: "273b878fec7173d414a13655b3eee1a44fe161e0"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: reference
-    blob_sha: "d7dff4cef31926392477e8d6fe6659f51e96c92f"
+    blob_sha: "8860b277f92da048bb47602c13953c375994f983"
   - path: "docs/zh-CN/09-security-governance/README.md"
     relationship: reference
     blob_sha: "c7a798b57da90a647931a65821f7f6b06509cd10"
   - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: reference
-    blob_sha: "6d562eb9c2bbb0eb724ca57a3b8a3b85c84b40f3"
+    blob_sha: "ae2d8e1add135d08d832faa707469ec5811440c1"
   - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: reference
     blob_sha: "ea9b65593e19a30ff61e0a05474f6cd50431c9b7"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: reference
-    blob_sha: "52fc6326847c06b7b8789a6b8d3e3981a5be68b1"
+    blob_sha: "7e5c9a46df95fe58155aa4a81c555bc38884f7de"
   - path: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     relationship: code
-    blob_sha: "6180f3c3e813f73f80703c37ffcdea08e33dffc0"
+    blob_sha: "5feaebf2a053e9131b57657be3adad07445187cb"
   - path: ".github/workflows/test-reachability.yml"
     relationship: code
     blob_sha: "b296174516ac379d898114b845d63e80967c40c2"

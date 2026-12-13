@@ -70,16 +70,16 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ### 2.2 跨文档冲突矩阵与过渡期最严 Fail-Closed 优先级
 
-在当前 `release/2026-12-10`（`e479371c0e43739b67888350b859726e9da7cef6`）基线上，`09-security-governance` 中残留的缓存与租约条款仍缺少显式 `CANDIDATE (Phase 2)` 标注：
+在历史基线 `release/2026-12-10`（`e479371c0e43739b67888350b859726e9da7cef6`）上，`09-security-governance` 中残留的缓存与租约条款曾缺少显式 `CANDIDATE (Phase 2)` 标注。在 `release/2026-12-13`（PR #4084 / `AID-2027-1242`）中，相关条款已完成同步对齐：
 
-| Canonical 锚点 | 当前 `release/2026-12-10` 中的立场 | Phase 1 处置与过渡期最严 Fail-Closed 优先级 |
+| Canonical 锚点 | 历史基线立场（`release/2026-12-10`） | 同步后的 Phase 1 处置（`release/2026-12-13`） |
 |---|---|---|
-| `02-domain-model/scope-and-permission-model.md` §11（`214` 行）与 §16（`271` 行）（PR #3237 合入后；历史基线 `:218, 280`） | 将跨请求授权决策缓存与 Decision Lease 裁决权显式委托给 Owner I（`09-security-governance`） | 确认 Owner I 单一权威边界；域层禁止隐式缓存 |
-| `09-security-governance/scope-and-revocation-policy.md` §14（`291` 行） | 明确冻结 `Phase 1 Stateless Authorization Gate (DECIDED)`，禁止 Phase 1 跨请求授权决策缓存与 Decision Lease | **Phase 1 最严控制基线** |
-| `09-security-governance/scope-and-revocation-policy.md` §4.1（`134–137` 行）、§4.2（`141` 行）、§12（`279–281` 行）、§14（`293–297` 行）、§15（`301` 行） | 仍保留 Decision Lease、bounded-staleness 离线模式与缓存读写措辞，尚未逐条标注 `CANDIDATE (Phase 2)` | 统一降级为 `CANDIDATE (Phase 2)`；严禁解释为允许 Phase 1 启用 Decision Lease、离线有界陈旧授权或跨请求授权缓存 |
-| `09-security-governance/principal-actor-and-authorization-contract.md` §4（`215` 行）与 §4.2（`234, 239` 行） | 提及 Decision Cache 维度及短期可撤销租约 | 统一降级为 `CANDIDATE (Phase 2)`；严禁解释为允许 Phase 1 跨请求复用先前 `ALLOW` 决策或租约 |
+| `02-domain-model/scope-and-permission-model.md` §11 与 §16（PR #3237 合入后） | 将跨请求授权决策缓存与 Decision Lease 裁决权显式委托给 Owner I（`09-security-governance`） | 确认 Owner I 单一权威边界；域层禁止隐式缓存 |
+| `09-security-governance/scope-and-revocation-policy.md` §14 | 明确冻结 `Phase 1 Stateless Authorization Gate (DECIDED)`，禁止 Phase 1 跨请求授权决策缓存与 Decision Lease | **Phase 1 最严控制基线** |
+| `09-security-governance/scope-and-revocation-policy.md` §4.2（及 §4.1、§12、§14、§15 交叉引用） | 曾保留 Decision Lease 与离线有界陈旧模式措辞，缺少逐条 `CANDIDATE (Phase 2)` 标注 | 已在 PR #4084 中同步补充 `CANDIDATE (Phase 2)` 与 Phase 1 禁止裁决；严禁解释为允许 Phase 1 启用 Decision Lease、离线有界陈旧授权或跨请求授权缓存 |
+| `09-security-governance/principal-actor-and-authorization-contract.md` §4 与 §4.2 | 曾提及 Decision Cache 维度及短期可撤销租约，缺少 Phase 1 禁止标注 | 已在 PR #4084 中同步补充 `CANDIDATE (Phase 2)` 与 Phase 1 禁止标注；严禁解释为允许 Phase 1 跨请求复用先前 `ALLOW` 决策或租约 |
 
-在第 6 节阻断性同步完成前，凡 `02-domain-model` 与 `09-security-governance` 之间（或 `09-security-governance` 内部）发生冲突时，均须按**最严 Fail-Closed 口径**执行严格逐请求无状态授权：Decision Cache、Decision Lease 与离线有界陈旧授权统一归属 `CANDIDATE (Phase 2)`，Phase 1 一律禁止。
+凡 `02-domain-model` 与 `09-security-governance` 之间（或 `09-security-governance` 内部）存在任何残留歧义，均须按**最严 Fail-Closed 口径**执行严格逐请求无状态授权：Decision Cache、Decision Lease 与离线有界陈旧授权统一归属 `CANDIDATE (Phase 2)`，Phase 1 一律禁止。
 
 ## 3. 逐请求状态机
 
@@ -123,13 +123,13 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 历史 PR `#3054` 已未合入关闭，PR `#3237` 已合入 `release/2026-12-13`。针对 `09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md` 与 `09-security-governance/README.md`（含 `docs/en/` 与 `docs/zh-CN/` 镜像）的同步对齐修改现已完成，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。
 
-| 前置项 | 合并后的精确锚点 | 最小后续接线 |
+| 同步项 | Canonical 章节锚点 | 已应用状态（`release/2026-12-13`，PR #4084） |
 |---|---|---|
-| #3054（OPEN） | `09-security-governance/scope-and-revocation-policy.md` §4.1（`134–137` 行）、§4.2（`141` 行）、§12（`279–281` 行）、§14（`293–297` 行）、§15（`301` 行） | 将残留的 Decision Lease、bounded-staleness 离线模式与缓存读写条款逐条标注为 `CANDIDATE (Phase 2)`，并交叉引用本 Owner 确认的裁决 |
-| #3054（OPEN） | `09-security-governance/principal-actor-and-authorization-contract.md` §4（`215` 行）与 §4.2（`234, 239` 行） | 将 Decision Cache 与短期可撤销租约标记为 `CANDIDATE (Phase 2)`，并交叉引用本 Phase 1 无状态裁决 |
-| #3054（OPEN） | `09-security-governance/README.md`（及 `docs/en/`、`docs/zh-CN/` 镜像） | 新增指向 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 的索引条目 |
+| `scope-and-revocation-policy.md`（根目录、`docs/en/`、`docs/zh-CN/`） | `### 4.2` 租约与 `### 14.` 决策缓存及租约有效性 | **已应用（APPLIED）**：已标注 `CANDIDATE (Phase 2)` 且 Phase 1 禁止，并交叉引用本裁决（替代已未合入关闭的历史 PR `#3054`） |
+| `principal-actor-and-authorization-contract.md`（根目录、`docs/en/`、`docs/zh-CN/`） | `## 4.` 决策缓存与 `### 4.2` fail-closed 租约条款 | **已应用（APPLIED）**：已标注 `CANDIDATE (Phase 2)`，明确 Phase 1 禁止跨请求复用决策与租约，并交叉引用本裁决 |
+| `09-security-governance/README.md`（根目录、`docs/en/`、`docs/zh-CN/`） | 文档索引 | **已应用（APPLIED）**：已新增指向 `phase1-stateless-authorization-ruling-and-adr.md` 的索引条目 |
 
-**Owner 批准阻断门禁（Blocking Synchronization Gate）：** 在 PR #3054 合入并由后续获授权 PR 完成上述全部 `09-security-governance` 锚点同步（在合入提交上重新解析标题与行号）之前，本提案**禁止**从 `Draft` / `Non-Canonical` 升格为 Owner 批准的 `Canonical` / `Normative` 状态。
+**升格边界：** 上述全部跨文档同步对齐修改已在 PR #4084 中应用，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。本 ADR 从 `Draft` / `Non-Canonical` 升格为 `Canonical` / `Normative` 仍需在发布列车晋升阶段获得 Owner I / Architecture Governance 的明确批准。
 
 ## 7. 验证边界
 

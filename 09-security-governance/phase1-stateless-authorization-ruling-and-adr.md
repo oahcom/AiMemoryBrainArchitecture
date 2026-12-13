@@ -71,16 +71,16 @@ Phase 1 MUST NOT silently cache an authorization result across requests. Phase 1
 
 ### 2.2 Cross-document conflict matrix and interim fail-closed precedence
 
-On the current `release/2026-12-10` (`e479371c0e43739b67888350b859726e9da7cef6`) baseline, residual cache/lease clauses in `09-security-governance` still lack explicit `CANDIDATE (Phase 2)` qualifiers:
+On the historical `release/2026-12-10` (`e479371c0e43739b67888350b859726e9da7cef6`) baseline, residual cache/lease clauses in `09-security-governance` lacked explicit `CANDIDATE (Phase 2)` qualifiers. On `release/2026-12-13` (PR #4084 / `AID-2027-1242`), those clauses have been synchronized as follows:
 
-| Canonical anchor | Current position in `release/2026-12-10` | Phase 1 disposition & interim fail-closed precedence |
+| Canonical anchor | Historical position (`release/2026-12-10`) | Synchronized Phase 1 disposition (`release/2026-12-13`) |
 |---|---|---|
-| `02-domain-model/scope-and-permission-model.md` §11 (`line 214`) & §16 (`line 271`) (post-PR #3237; historical baseline `:218, 280`) | Delegates cross-request authorization-decision caching and decision-lease adjudication exclusively to Owner I (`09-security-governance`) | Confirms Owner I single-authority boundary; no implicit domain-layer caching |
-| `09-security-governance/scope-and-revocation-policy.md` §14 (`line 291`) | Explicitly freezes `Phase 1 Stateless Authorization Gate (DECIDED)` prohibiting cross-request authorization decision caching and decision leases | **Controlling strictest baseline** in Phase 1 |
-| `09-security-governance/scope-and-revocation-policy.md` §4.1 (`lines 134–137`), §4.2 (`line 141`), §12 (`lines 279–281`), §14 (`lines 293–297`), §15 (`line 301`) | Retains Decision Lease, bounded-staleness offline mode, and cache read/write wording without per-clause `CANDIDATE (Phase 2)` tags | Demoted to `CANDIDATE (Phase 2)`; MUST NOT be interpreted as permitting Phase 1 Decision Lease, offline bounded-stale authorization, or cross-request authorization caching |
-| `09-security-governance/principal-actor-and-authorization-contract.md` §4 (`line 215`) & §4.2 (`lines 234, 239`) | References Decision Cache dimensions and short revocable leases | Demoted to `CANDIDATE (Phase 2)`; MUST NOT be interpreted as authorizing cross-request reuse of prior `ALLOW` decisions or leases in Phase 1 |
+| `02-domain-model/scope-and-permission-model.md` §11 & §16 (post-PR #3237) | Delegates cross-request authorization-decision caching and decision-lease adjudication exclusively to Owner I (`09-security-governance`) | Confirms Owner I single-authority boundary; no implicit domain-layer caching |
+| `09-security-governance/scope-and-revocation-policy.md` §14 | Explicitly freezes `Phase 1 Stateless Authorization Gate (DECIDED)` prohibiting cross-request authorization decision caching and decision leases | **Controlling strictest baseline** in Phase 1 |
+| `09-security-governance/scope-and-revocation-policy.md` §4.2 (and §4.1, §12, §14, §15 cross-references) | Retained Decision Lease and bounded-staleness offline mode wording without per-clause `CANDIDATE (Phase 2)` tags | Synchronized in PR #4084 with explicit `CANDIDATE (Phase 2)` qualifier and Phase 1 prohibition; MUST NOT be interpreted as permitting Phase 1 Decision Lease, offline bounded-stale authorization, or cross-request authorization caching |
+| `09-security-governance/principal-actor-and-authorization-contract.md` §4 & §4.2 | Referenced Decision Cache dimensions and short revocable leases without Phase 1 prohibition | Synchronized in PR #4084 with explicit `CANDIDATE (Phase 2)` tags and Phase 1 prohibition; MUST NOT be interpreted as authorizing cross-request reuse of prior `ALLOW` decisions or leases in Phase 1 |
 
-Until the blocking synchronization in Section 6 completes, any conflict between `02-domain-model` and `09-security-governance` (or within `09-security-governance`) MUST resolve **fail-closed** in favor of strict per-request stateless authorization: Decision Cache, Decision Lease, and offline bounded-stale authorization are uniformly `CANDIDATE (Phase 2)` and strictly forbidden in Phase 1.
+Any residual conflict between `02-domain-model` and `09-security-governance` (or within `09-security-governance`) MUST resolve **fail-closed** in favor of strict per-request stateless authorization: Decision Cache, Decision Lease, and offline bounded-stale authorization are uniformly `CANDIDATE (Phase 2)` and strictly forbidden in Phase 1.
 
 ## 3. Per-request state machine
 
@@ -124,13 +124,13 @@ Errors are deny outcomes, not retry-as-allow signals. A retry is a new request a
 
 Historical PR `#3054` closed unmerged and PR `#3237` is already merged on `release/2026-12-13`. The required synchronization edits across `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`, and `09-security-governance/README.md` (and their `docs/en/` and `docs/zh-CN/` mirrors) are now applied and machine-verified by `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py`:
 
-| Prerequisite | Exact post-merge anchor | Minimum follow-up wiring |
+| Synchronization item | Canonical section anchor | Applied status (`release/2026-12-13`, PR #4084) |
 |---|---|---|
-| #3054 (OPEN) | `09-security-governance/scope-and-revocation-policy.md` §4.1 (`lines 134–137`), §4.2 (`line 141`), §12 (`lines 279–281`), §14 (`lines 293–297`), §15 (`line 301`) | Tag residual Decision Lease, bounded-staleness offline mode, and cache read/write clauses as `CANDIDATE (Phase 2)`; cross-reference this Owner-confirmed ruling |
-| #3054 (OPEN) | `09-security-governance/principal-actor-and-authorization-contract.md` §4 (`line 215`) & §4.2 (`lines 234, 239`) | Mark Decision Cache and short revocable leases as `CANDIDATE (Phase 2)` and cross-reference this Phase 1 stateless ruling |
-| #3054 (OPEN) | `09-security-governance/README.md` (and `docs/en/`, `docs/zh-CN/` mirrors) | Add index entry pointing to `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` |
+| `scope-and-revocation-policy.md` (root, `docs/en/`, `docs/zh-CN/`) | `### 4.2 Leases` & `### 14. Decision cache and lease validity` | **APPLIED**: tagged `CANDIDATE (Phase 2)` — prohibited in Phase 1, cross-referencing this ruling (superseding historical unmerged PR `#3054`) |
+| `principal-actor-and-authorization-contract.md` (root, `docs/en/`, `docs/zh-CN/`) | `## 4.` Decision cache & `### 4.2` fail-closed lease rule | **APPLIED**: tagged `CANDIDATE (Phase 2)` — cross-request decision reuse and leases prohibited in Phase 1, cross-referencing this ruling |
+| `09-security-governance/README.md` (root, `docs/en/`, `docs/zh-CN/`) | Document index | **APPLIED**: added index entry pointing to `phase1-stateless-authorization-ruling-and-adr.md` |
 
-**Blocking synchronization gate:** Promotion of this proposal from `Draft` / `Non-Canonical` to Owner-ratified `Canonical` / `Normative` status is **blocked** until PR #3054 merges and an authorized follow-up PR updates all listed `09-security-governance` anchors (re-resolving headings and line numbers on the merge commit).
+**Promotion boundary:** All required cross-document synchronization edits are applied in PR #4084 and verified by `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py`. Promotion of this ADR from `Draft` / `Non-Canonical` to `Canonical` / `Normative` remains gated on explicit Owner I / Architecture Governance ratification during release-train promotion.
 
 ## 7. Verification boundary
 
