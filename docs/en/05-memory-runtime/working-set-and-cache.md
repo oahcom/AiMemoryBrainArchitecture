@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
 ---
 - Source: [05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- Source revision: 84d80a3da074fd000ebc9eee16d8bda9423359e6
+- Source revision: 76911806dba9f86a03083eb2246ed6ba09111e4f
 # Runtime Working Set and Cache
 
 **Owner:** Session F — MR-03  
@@ -88,8 +88,7 @@ Each Runtime Session has its own Working Set namespace. No implicit sharing acro
 ## 7. Cache Key
 A cache key must bind every dimension that can change visibility or semantics:
 - authenticated principal/tenant;
-- ownership and applicability Scope set (canonical sorted IDs, not display names);
-- `action`, `audience`, and `purpose` authorization dimensions (plus action-specific Permission/obligation context per `09-security-governance/scope-and-revocation-policy.md` §1 and §4.2);
+- ownership and applicability Scope set (canonical sorted IDs, not display names), plus `action`, `audience`, and `purpose` authorization dimensions (with action-specific Permission/obligation context per `09-security-governance/scope-and-revocation-policy.md` §1 and §4.2);
 - Agent/instance/session/task/environment dimensions as required;
 - I PermissionEpoch reference plus its policy-domain/issuer binding (opaque; validated only by I);
 - D ForgetFence reference/generation and applicable target/lineage coverage (opaque; validated only by D);

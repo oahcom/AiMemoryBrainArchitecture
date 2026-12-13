@@ -53,7 +53,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- 源版本：84d80a3da074fd000ebc9eee16d8bda9423359e6
+- 源版本：76911806dba9f86a03083eb2246ed6ba09111e4f
 # Runtime Working Set 与 Cache
 
 - 文档 ID：F-WORKING-SET-001
@@ -109,8 +109,7 @@ Session Close 时销毁 Working Set Namespace，或使其不可访问，并等�
 
 Cache Key 必须绑定所有可能改变可见性/语义的维度：
 - authenticated principal/tenant；
-- ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name）；
-- `action`、`audience` 与 `purpose` 授权维度（以及依据 `09-security-governance/scope-and-revocation-policy.md` §1 与 §4.2 绑定的按操作划分的 Permission/obligation 上下文）；
+- ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name），以及 `action`、`audience` 与 `purpose` 授权维度（含依据 `09-security-governance/scope-and-revocation-policy.md` §1 与 §4.2 绑定的按操作划分的 Permission/obligation 上下文）；
 - 需要时的 Agent/Instance/Session/Task/Environment 维度；
 - I PermissionEpoch Ref 及其 Policy-domain/Issuer Binding（不透明，由 I 校验）；
 - D ForgetFence Ref/Generation 及适用 Target/Lineage Coverage（不透明，由 D 校验）；
