@@ -20,11 +20,10 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_branch_freshness.py"
 REPO = HERE.parents[1]
-# Real paths in this tree. `crates/*/src` and `docs/en` are the guarded classes
-# #719 names; a non-existent fixture path would test the string prefix and
-# nothing else.
-CODE_FILE = "crates/memory-compiler/src/admission.rs"
-NEW_CODE_FILE = "crates/memory-compiler/src/branch_freshness_probe.rs"
+# Real paths in this pure-architecture tree. `scripts/ci` and `docs/en` are
+# real guarded classes; never fabricate deleted `crates/` directories.
+SCRIPT_FILE = "scripts/ci/check_test_reachability.py"
+NEW_HIDDEN_FILE = "docs/en/00-governance/branch_freshness_probe.md"
 DOC_FILE = "docs/en/00-governance/architecture-invariants.md"
 # A second governed doc the "main advances" commit does not touch, so a merge of
 # that commit into a branch editing this one is conflict-free.
@@ -62,6 +61,8 @@ def make_repo(tmp: Path) -> Path:
         ignore=shutil.ignore_patterns(".git", "target", "__pycache__"),
         symlinks=True,
     )
+    assert (repo / SCRIPT_FILE).is_file(), f"missing real guarded script: {SCRIPT_FILE}"
+    assert (repo / DOC_FILE).is_file(), f"missing real guarded doc: {DOC_FILE}"
     git(repo, "init", "-q", ".")
     git(repo, "config", "user.email", "self-check@example.invalid")
     git(repo, "config", "user.name", "self-check")
@@ -96,11 +97,11 @@ def main() -> int:
         base = git(repo, "rev-parse", "HEAD")
 
         # main advances on three paths, one per shape the gate must tell apart:
-        #   CODE_FILE     changed here and on the branch   -> ambiguous (code)
-        #   NEW_CODE_FILE added here, absent on the branch -> hidden
-        #   DOC_FILE      changed here and on the branch   -> ambiguous (governed)
-        (repo / CODE_FILE).write_text("v2\n", encoding="utf-8")
-        (repo / NEW_CODE_FILE).write_text("new\n", encoding="utf-8")
+        #   SCRIPT_FILE     changed here and on the branch   -> ambiguous (ci gate)
+        #   NEW_HIDDEN_FILE added here, absent on the branch -> hidden
+        #   DOC_FILE        changed here and on the branch   -> ambiguous (governed)
+        (repo / SCRIPT_FILE).write_text("# v2\n", encoding="utf-8")
+        (repo / NEW_HIDDEN_FILE).write_text("# probe\n", encoding="utf-8")
         (repo / DOC_FILE).write_text("doc2\n", encoding="utf-8")
         git(repo, "add", "-A")
         git(repo, "commit", "-qm", "main advances")
@@ -158,7 +159,7 @@ def main() -> int:
         case(
             "a file added on base is reported as hidden",
             0,
-            "hidden: " + NEW_CODE_FILE,
+            "hidden: " + NEW_HIDDEN_FILE,
             advanced,
             readme_head,
             repo,
@@ -166,7 +167,7 @@ def main() -> int:
         case(
             "the hidden path is reported on a governed-only branch too",
             1,
-            "hidden: " + NEW_CODE_FILE,
+            "hidden: " + NEW_HIDDEN_FILE,
             advanced,
             doc_head,
             repo,
@@ -180,23 +181,23 @@ def main() -> int:
         rebased_head = git(repo, "rev-parse", "HEAD")
         case("fresh passes", 0, "fresh:", advanced, rebased_head, repo)
 
-        # Case 4: `crates/*/src` is guarded even though it is not a normative
-        # root -- #719 names it, and it is where the issuer allowlist lives.
-        git(repo, "checkout", "-q", "-b", "code", base)
-        (repo / CODE_FILE).write_text("v3\n", encoding="utf-8")
-        git(repo, "commit", "-qam", "code")
-        code_head = git(repo, "rev-parse", "HEAD")
+        # Case 4: `scripts/ci` is guarded even though it is not a normative
+        # doc root, because CI gate scripts govern the pure-architecture repo.
+        git(repo, "checkout", "-q", "-b", "ci-script", base)
+        (repo / SCRIPT_FILE).write_text("# v3\n", encoding="utf-8")
+        git(repo, "commit", "-qam", "ci script")
+        script_head = git(repo, "rev-parse", "HEAD")
         case(
-            "stale on crates/*/src fails",
+            "stale on scripts/ci fails",
             1,
-            "guarded: " + CODE_FILE,
+            "guarded: " + SCRIPT_FILE,
             advanced,
-            code_head,
+            script_head,
             repo,
         )
 
         # Case 5: cannot decide. An unknown sha must not read as "fresh".
-        case("unknown base is undecidable, not fresh", 2, "cannot be determined", "0" * 40, code_head, repo)
+        case("unknown base is undecidable, not fresh", 2, "cannot be determined", "0" * 40, script_head, repo)
         case("missing shas are undecidable", 2, "both required", "", "", repo)
 
         # Case 9: merge --no-ff of the latest base. A merge commit is a valid
