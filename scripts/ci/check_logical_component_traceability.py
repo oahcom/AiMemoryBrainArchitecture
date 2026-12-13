@@ -81,6 +81,10 @@ BOUNDARY_OWNER_DECL_RE = re.compile(
 class MermaidParseError(ValueError):
     """Raised when §2 Mermaid syntax contains malformed or unparseable node/edge declarations."""
 
+
+class TraceabilityTableError(ValueError):
+    """Raised when Markdown traceability tables contain duplicate tables or duplicate keys."""
+
 # Explicit canonical mapping from normalized §2 Mermaid component names to:
 #   (normalized_io_matrix_name, responsibility_matrix_capability_column, required_boundary_token_or_None)
 COMPONENT_REGISTRY: dict[str, tuple[str, str, str | None]] = {
@@ -427,16 +431,35 @@ def _split_md_row(line: str) -> list[str]:
     return [cell.strip() for cell in stripped.split("|")]
 
 
-def parse_io_contracts(md_text: str) -> dict[str, tuple[str, str]]:
-    """Parse all Markdown tables with Component / Inputs / Outputs columns."""
+def parse_io_contracts_with_findings(md_text: str) -> tuple[dict[str, tuple[str, str]], list[Finding]]:
+    """Parse Component/Inputs/Outputs table and fail closed on duplicate tables or duplicate keys."""
     lines = md_text.splitlines()
     contracts: dict[str, tuple[str, str]] = {}
+    findings: list[Finding] = []
+    table_count = 0
+    in_code_fence = False
     i = 0
     while i < len(lines):
         line = lines[i].strip()
+        if line.startswith("```"):
+            in_code_fence = not in_code_fence
+            i += 1
+            continue
+        if in_code_fence:
+            i += 1
+            continue
         if line.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
             headers = [_norm(h) for h in _split_md_row(line)]
             if "component" in headers and "inputs" in headers and "outputs" in headers:
+                table_count += 1
+                if table_count > 1:
+                    findings.append(
+                        Finding(
+                            "DUPLICATE_IO_CONTRACT_TABLE",
+                            f"line:{i + 1}",
+                            f"Line {i + 1}: duplicate Component/Inputs/Outputs table (#{table_count}) is forbidden",
+                        )
+                    )
                 c_idx = headers.index("component")
                 in_idx = headers.index("inputs")
                 out_idx = headers.index("outputs")
@@ -444,23 +467,60 @@ def parse_io_contracts(md_text: str) -> dict[str, tuple[str, str]]:
                 while i < len(lines) and lines[i].strip().startswith("|"):
                     cells = _split_md_row(lines[i])
                     if len(cells) > max(c_idx, in_idx, out_idx):
-                        contracts[_norm(cells[c_idx])] = (cells[in_idx], cells[out_idx])
+                        key = _norm(cells[c_idx])
+                        if key in contracts:
+                            findings.append(
+                                Finding(
+                                    "DUPLICATE_IO_CONTRACT_KEY",
+                                    cells[c_idx],
+                                    f"Line {i + 1}: duplicate Component I/O contract key '{key}'",
+                                )
+                            )
+                        else:
+                            contracts[key] = (cells[in_idx], cells[out_idx])
                     i += 1
                 continue
         i += 1
+    return contracts, findings
+
+
+def parse_io_contracts(md_text: str) -> dict[str, tuple[str, str]]:
+    """Parse Component/Inputs/Outputs Markdown table; fail closed on duplicate tables or keys."""
+    contracts, findings = parse_io_contracts_with_findings(md_text)
+    if findings:
+        raise TraceabilityTableError("; ".join(f.detail for f in findings))
     return contracts
 
 
-def parse_owner_crosswalk(md_text: str) -> dict[str, tuple[str, str]]:
-    """Parse Capability-to-Owner crosswalk rows from responsibility-matrix.md."""
+def parse_owner_crosswalk_with_findings(md_text: str) -> tuple[dict[str, tuple[str, str]], list[Finding]]:
+    """Parse Capability-to-Owner crosswalk table and fail closed on duplicate tables or duplicate keys."""
     lines = md_text.splitlines()
     crosswalk: dict[str, tuple[str, str]] = {}
+    findings: list[Finding] = []
+    table_count = 0
+    in_code_fence = False
     i = 0
     while i < len(lines):
         line = lines[i].strip()
+        if line.startswith("```"):
+            in_code_fence = not in_code_fence
+            i += 1
+            continue
+        if in_code_fence:
+            i += 1
+            continue
         if line.startswith("|") and i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1].strip()):
             headers = [_norm(h) for h in _split_md_row(line)]
             if "capability column" in headers and "primary owner(s)" in headers:
+                table_count += 1
+                if table_count > 1:
+                    findings.append(
+                        Finding(
+                            "DUPLICATE_OWNER_CROSSWALK_TABLE",
+                            f"line:{i + 1}",
+                            f"Line {i + 1}: duplicate Capability-to-Owner crosswalk table (#{table_count}) is forbidden",
+                        )
+                    )
                 cap_idx = headers.index("capability column")
                 own_idx = headers.index("primary owner(s)")
                 bnd_idx = headers.index("authority boundary") if "authority boundary" in headers else -1
@@ -468,11 +528,29 @@ def parse_owner_crosswalk(md_text: str) -> dict[str, tuple[str, str]]:
                 while i < len(lines) and lines[i].strip().startswith("|"):
                     cells = _split_md_row(lines[i])
                     if len(cells) > max(cap_idx, own_idx, bnd_idx):
-                        boundary = cells[bnd_idx] if bnd_idx >= 0 else ""
-                        crosswalk[_norm(cells[cap_idx])] = (cells[own_idx], boundary)
+                        key = _norm(cells[cap_idx])
+                        if key in crosswalk:
+                            findings.append(
+                                Finding(
+                                    "DUPLICATE_OWNER_CROSSWALK_KEY",
+                                    cells[cap_idx],
+                                    f"Line {i + 1}: duplicate Capability-to-Owner crosswalk key '{key}'",
+                                )
+                            )
+                        else:
+                            boundary = cells[bnd_idx] if bnd_idx >= 0 else ""
+                            crosswalk[key] = (cells[own_idx], boundary)
                     i += 1
                 continue
         i += 1
+    return crosswalk, findings
+
+
+def parse_owner_crosswalk(md_text: str) -> dict[str, tuple[str, str]]:
+    """Parse Capability-to-Owner crosswalk table; fail closed on duplicate tables or keys."""
+    crosswalk, findings = parse_owner_crosswalk_with_findings(md_text)
+    if findings:
+        raise TraceabilityTableError("; ".join(f.detail for f in findings))
     return crosswalk
 
 
@@ -484,10 +562,10 @@ def check_traceability(repo_root: Path) -> tuple[list[str], list[Finding]]:
     matrix_text = matrix_path.read_text(encoding="utf-8")
 
     components, parse_findings = parse_mermaid_diagram(interactions_text)
-    io_contracts = parse_io_contracts(interactions_text)
-    crosswalk = parse_owner_crosswalk(matrix_text)
+    io_contracts, io_table_findings = parse_io_contracts_with_findings(interactions_text)
+    crosswalk, crosswalk_table_findings = parse_owner_crosswalk_with_findings(matrix_text)
 
-    findings: list[Finding] = list(parse_findings)
+    findings: list[Finding] = list(parse_findings) + io_table_findings + crosswalk_table_findings
     if not components and not parse_findings:
         findings.append(Finding("NO_COMPONENTS_FOUND", "<diagram>", "No logical components parsed from §2 Mermaid diagram"))
         return components, findings

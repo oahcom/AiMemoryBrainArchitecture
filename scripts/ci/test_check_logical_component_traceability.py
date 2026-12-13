@@ -241,5 +241,76 @@ class LogicalComponentTraceabilityTest(unittest.TestCase):
             )
 
 
+    def test_fails_closed_on_duplicate_io_contract_key_or_appended_table(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            text = ci_path.read_text(encoding="utf-8")
+
+            mutated_row = text.replace(
+                "| Retrieval Engine |",
+                "| Retrieval Engine | TBD | TBD | none | none |\n| Retrieval Engine |",
+                1,
+            )
+            self.assertNotEqual(text, mutated_row)
+            ci_path.write_text(mutated_row, encoding="utf-8")
+            _, findings = mod.check_traceability(root)
+            codes = {f.code for f in findings}
+            self.assertIn("DUPLICATE_IO_CONTRACT_KEY", codes)
+            self.assertIn("EMPTY_INPUT_CONTRACT", codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+            with self.assertRaises(mod.TraceabilityTableError):
+                mod.parse_io_contracts(mutated_row)
+
+            mutated_table = (
+                text
+                + "\n\n| Component | Inputs | Outputs |\n"
+                + "| --- | --- | --- |\n"
+                + "| Synthetic Extra | Event | Result |\n"
+            )
+            ci_path.write_text(mutated_table, encoding="utf-8")
+            _, findings = mod.check_traceability(root)
+            codes = {f.code for f in findings}
+            self.assertIn("DUPLICATE_IO_CONTRACT_TABLE", codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+            with self.assertRaises(mod.TraceabilityTableError):
+                mod.parse_io_contracts(mutated_table)
+
+    def test_fails_closed_on_duplicate_owner_crosswalk_key_or_appended_table(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_arch_docs(Path(td))
+            rm_path = root / "01-system-architecture/responsibility-matrix.md"
+            text = rm_path.read_text(encoding="utf-8")
+
+            mutated_row = text.replace(
+                "| Retrieval | Owner F |",
+                "| Retrieval | UNOWNED | none | none |\n| Retrieval | Owner F |",
+                1,
+            )
+            self.assertNotEqual(text, mutated_row)
+            rm_path.write_text(mutated_row, encoding="utf-8")
+            _, findings = mod.check_traceability(root)
+            codes = {f.code for f in findings}
+            self.assertIn("DUPLICATE_OWNER_CROSSWALK_KEY", codes)
+            self.assertIn("MISSING_OWNER_MAPPING", codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+            with self.assertRaises(mod.TraceabilityTableError):
+                mod.parse_owner_crosswalk(mutated_row)
+
+            mutated_table = (
+                text
+                + "\n\n| Capability Column | Primary Owner(s) | Authority Boundary |\n"
+                + "| --- | --- | --- |\n"
+                + "| Synthetic Cap | Owner A | Owns synthetic capability |\n"
+            )
+            rm_path.write_text(mutated_table, encoding="utf-8")
+            _, findings = mod.check_traceability(root)
+            codes = {f.code for f in findings}
+            self.assertIn("DUPLICATE_OWNER_CROSSWALK_TABLE", codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
+            with self.assertRaises(mod.TraceabilityTableError):
+                mod.parse_owner_crosswalk(mutated_table)
+
+
 if __name__ == "__main__":
     unittest.main()
