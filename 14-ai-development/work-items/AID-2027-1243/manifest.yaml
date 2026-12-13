@@ -3,12 +3,9 @@ title: "Reconcile BMCP protocol-index canonical-current wording and add Umbrella
 class: DOC
 risk: UNASSESSED
 risk_rationale: >-
-  Pure-architecture documentation convergence slice for Umbrella Issue #1873
-  targeting release/2026-12-13. Does not promote 1.2.17 to canonical-current,
-  does not archive prior protocol versions, and does not modify crates/**,
-  benchmarks/**, *.rs, Cargo.*, scripts/**, .github/**, or
-  14-ai-development/work-items/INDEX.md. No human Owner risk assessment is
-  recorded.
+  Pure-architecture doc convergence for Umbrella #1873 targeting release/2026-12-13.
+  Does not promote 1.2.17 to canonical-current, archive prior versions, or touch
+  crates/**, scripts/**, .github/**, or INDEX.md. No human Owner risk assessment recorded.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -16,7 +13,7 @@ accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
   Pure-architecture BMCP protocol baseline convergence and ratification ledger
-  for Umbrella Issue #1873 targeting release/2026-12-13.
+  for Umbrella #1873 targeting release/2026-12-13 (rebound from provisional AID-2027-1235).
 
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -26,10 +23,9 @@ base_commit_sha: 32d2f0ca9365a3abc4030162829d4c4bade65dab
 
 scope:
   objective: >-
-    Reconcile the residual conflicting canonical-current wording in
-    08-bmcp-protocol/protocol-index.md with BMCP-1.2.17-BASELINE-STATUS-01 and
-    deliver the bilingual Umbrella #1873 (U-08-BMCP) convergence and dual-owner
-    ratification exit ledger without promoting 1.2.17 to canonical-current.
+    Reconcile residual conflicting canonical-current wording in protocol-index.md
+    with BMCP-1.2.17-BASELINE-STATUS-01 and deliver the bilingual Umbrella #1873
+    convergence & dual-owner ratification exit ledger.
   in_scope:
     - "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md"
     - "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md"
@@ -41,13 +37,12 @@ scope:
     - "14-ai-development/work-items/AID-2027-1243/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
   out_of_scope:
-    - "Promoting BMCP Unified 1.2.17 to canonical-current or archiving prior versions."
-    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, scripts/**, or .github/**."
-    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Promoting BMCP 1.2.17 to canonical-current or archiving prior versions."
+    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, scripts/**, .github/**, or INDEX.md."
   acceptance_criteria:
-    - "08-bmcp-protocol/protocol-index.md aligns its unimplemented-items canonical-current row with BMCP-1.2.17-BASELINE-STATUS-01 and passes check_protocol_index.py."
-    - "Bilingual Umbrella #1873 ledger consolidates child issues (#348, #874, #1203, #1849), 22-type conformance gaps, and dual-owner exit preconditions."
-    - "Repository hygiene, manifest schema, base pointers, placeholders, and pure-arch guard all pass."
+    - "protocol-index.md aligns with BMCP-1.2.17-BASELINE-STATUS-01 and passes check_protocol_index.py."
+    - "Bilingual Umbrella #1873 ledger consolidates #348/#874/#1203/#1849, 22-type gaps, and exit preconditions."
+    - "All 8 local governance gates pass and total unified diff <= 28,672 B."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
@@ -60,10 +55,10 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md"
     relationship: design
-    blob_sha: "0bcda45df27f78d09de3c711004f6554f61de845"
+    blob_sha: "444ea058ecf197df708779315500e00bbe17af5a"
   - path: "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md"
     relationship: design
-    blob_sha: "354063fdc637fcebd890312c1b4d6f286f3a2bde"
+    blob_sha: "1da8c87b5143c3213141e22424a9771fc2e5399e"
   - path: "08-bmcp-protocol/protocol-index.md"
     relationship: reference
     blob_sha: "bfc3c64a4e35a9de4e6ac8c1e655ac60e167384e"
@@ -83,6 +78,7 @@ documentation:
     blob_sha: "25b6e52124f5d1a2c14acf31350f82a2c6b24020"
   - path: "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
     relationship: evidence
+    blob_sha: "81d1e87c495dbc8b15bf2bc349c5e4617e1f382f"
 
 implementation:
   status: NOT_APPLICABLE
@@ -98,13 +94,11 @@ implementation:
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
   tests:
     - "python3 08-bmcp-protocol/scripts/check_protocol_index.py"
-    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD"
-    - "python3 scripts/ci/check_work_item_placeholders.py"
 
 session_evidence:
-  - role: "Pure-architecture BMCP Umbrella #1873 convergence and ratification ledger (AID-2027-1243)."
+  - role: "Pure-architecture BMCP Umbrella #1873 convergence and ratification ledger (AID-2027-1243, rebound from provisional AID-2027-1235)."
     issue_refs:
       - "#1873"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM

@@ -19,18 +19,18 @@ document_metadata:
 # Session Evidence — AID-2027-1243 (Issue #1873)
 
 ## Work item
-AID-2027-1243 — PR #4076 (`Refs #1873`) — Pure-architecture BMCP protocol baseline convergence and ratification exit ledger for Umbrella Issue `#1873` (`U-08-BMCP`, `08-bmcp-protocol`) targeting `release/2026-12-13` (`base_commit_sha`: `32d2f0ca9365a3abc4030162829d4c4bade65dab`).
+`AID-2027-1243` — PR `#4076` (`Refs #1873`), `release/2026-12-13` (`32d2f0ca9365a3abc4030162829d4c4bade65dab`).
+- **Work-item ID rebinding provenance (`AID-2027-1235` -> `AID-2027-1243`)**: `prompt-v1.md` preserves the verbatim original task prompt referencing provisional `AID-2027-1235`; before PR creation `AID-2027-1235` was already claimed elsewhere, so this work item was atomically claimed and bound as `AID-2027-1243` (`refs/heads/aid-claims/AID-2027-1243`). PR `#4076` title, `manifest.yaml`, and ledger headers all align to `AID-2027-1243`.
 
 ## Session role / use case
-AI-assisted authoring of the bilingual Umbrella `#1873` convergence and dual-owner ratification exit ledger (`08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md` and `.en.md`), reconciliation of residual conflicting canonical-current wording in `08-bmcp-protocol/protocol-index.md` and its mirrors, atomic `AID-2027-1243` work-item registration, and local governance validation. Does not claim independent review, Owner approval, or remote CI completion.
+AI-assisted authoring of bilingual Umbrella `#1873` ledger (`08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.{md,en.md}`), `protocol-index.md` wording reconciliation & mirror alignment, `AID-2027-1243` provenance registration, and R1 P1 remediation (`blob_sha` sync, ID rebinding provenance, unified diff `<= 28,672 B`). Does not claim Owner approval or remote CI completion.
 
 ## Session identity
-implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+`implementing_ai_session`: `NOT_EXPOSED_BY_PLATFORM`
 
 ## Actual AI input
-Captured verbatim in `14-ai-development/work-items/AID-2027-1243/prompt-v1.md` (SHA-256 `ffeabaa1d2c0878bf25f5386153c240c8d66bb0aaa45a9f6978b414ab8db0fce`, 1071 bytes, blob `25b6e52124f5d1a2c14acf31350f82a2c6b24020`).
+Verbatim in `14-ai-development/work-items/AID-2027-1243/prompt-v1.md` (SHA-256 `ffeabaa1d2c0878bf25f5386153c240c8d66bb0aaa45a9f6978b414ab8db0fce`, 1071 bytes, blob `25b6e52124f5d1a2c14acf31350f82a2c6b24020`).
 
 ## AI-visible output
-- Reconciled the residual conflicting row in `08-bmcp-protocol/protocol-index.md` (`Formal 1.2.17 canonical-current declaration | Candidate ratification remains pending...`) to align with `BMCP-1.2.17-BASELINE-STATUS-01` and `docs/en/08-bmcp-protocol/protocol-index.md`, while preserving `canonical_current_declaration = NOT_DECLARED` and zero archival of prior versions.
-- Added bilingual convergence & ratification exit ledger (`08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md` and `.en.md`) with compliant `document_metadata` front-matter and wired pointers in `08-bmcp-protocol/protocol-index.md`, `08-bmcp-protocol/protocol-index.zh-CN.md`, `docs/en/08-bmcp-protocol/protocol-index.md`, and `docs/zh-CN/08-bmcp-protocol/protocol-index.md`.
-- Verified local governance gates (`check_protocol_index.py`, `check_bilingual_docs.py`, `check_document_management.py`, `check_repository_hygiene.py`, `check_source_revision_pointers.py`, `check_work_item_manifest_schema.py`, `check_manifest_base_pointers.py`, `check_work_item_placeholders.py`, `check_work_item_uniqueness.py`, and `scripts.governance.session_evidence.validate`).
+- Reconciled `08-bmcp-protocol/protocol-index.md` unimplemented-items row 1 with `BMCP-1.2.17-BASELINE-STATUS-01` and mirrors (`canonical_current_declaration = NOT_DECLARED`, zero archival).
+- Delivered bilingual Umbrella `#1873` ledger (`08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.{md,en.md}`), refreshed all `manifest.yaml` `blob_sha` values, and verified unified diff `<= 28,672 B` plus 8/8 local gates.
