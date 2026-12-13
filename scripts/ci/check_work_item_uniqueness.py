@@ -333,8 +333,13 @@ def record_identity(data: dict) -> tuple[str | None, str | None]:
 
     return next(iter(distinct_ids)), None
 
-def read_blobs(tree: str, paths: list[str]) -> dict[str, bytes]:
-    """Read every blob in one ``git cat-file --batch`` call."""
+_MANIFEST_IDENTITY_BY_OID: dict[str, tuple[str | None, str | None]] = {}
+
+
+def _read_blobs_with_oids(
+    tree: str, paths: list[str]
+) -> dict[str, tuple[str, bytes]]:
+    """Read every blob and its Git OID in one ``git cat-file --batch`` call."""
     if not paths:
         return {}
     payload = "".join(f"{tree}:{path}\n" for path in paths).encode("utf-8")
@@ -345,7 +350,7 @@ def read_blobs(tree: str, paths: list[str]) -> dict[str, bytes]:
             f"{result.stderr.decode('utf-8', 'replace').strip()}"
         )
     data = result.stdout
-    blobs: dict[str, bytes] = {}
+    blobs: dict[str, tuple[str, bytes]] = {}
     position = 0
     for path in paths:
         newline = data.find(b"\n", position)
@@ -355,10 +360,19 @@ def read_blobs(tree: str, paths: list[str]) -> dict[str, bytes]:
         position = newline + 1
         if len(header) != 3 or header[1] != b"blob":
             raise Incomplete(f"cannot read {path} on {tree}")
+        oid = header[0].decode("ascii", "strict")
         size = int(header[2])
-        blobs[path] = data[position:position + size]
+        blobs[path] = (oid, data[position:position + size])
         position += size + 1
     return blobs
+
+
+def read_blobs(tree: str, paths: list[str]) -> dict[str, bytes]:
+    """Read every blob in one ``git cat-file --batch`` call."""
+    return {
+        path: blob
+        for path, (_oid, blob) in _read_blobs_with_oids(tree, paths).items()
+    }
 
 
 def build_id_map(
@@ -377,19 +391,25 @@ def build_id_map(
     reports as a violation.
     """
     paths = registry_paths(tree)
-    blobs = read_blobs(tree, paths)
+    blobs_with_oids = _read_blobs_with_oids(tree, paths)
     result: dict[str, set[str]] = {}
     problems: list[tuple[str, str, str]] = []
     for path in paths:
-        try:
-            data = load_yaml(blobs[path])
-        except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
-            raise Incomplete(
-                f"{path} on {tree} is unreadable: {type(exc).__name__}: {exc}"
-            ) from exc
-        if not isinstance(data, dict):
-            raise Incomplete(f"{path} on {tree} is not a mapping")
-        work_item_id, reason = record_identity(data)
+        oid, blob = blobs_with_oids[path]
+        cached = _MANIFEST_IDENTITY_BY_OID.get(oid)
+        if cached is not None:
+            work_item_id, reason = cached
+        else:
+            try:
+                data = load_yaml(blob)
+            except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
+                raise Incomplete(
+                    f"{path} on {tree} is unreadable: {type(exc).__name__}: {exc}"
+                ) from exc
+            if not isinstance(data, dict):
+                raise Incomplete(f"{path} on {tree} is not a mapping")
+            work_item_id, reason = record_identity(data)
+            _MANIFEST_IDENTITY_BY_OID[oid] = (work_item_id, reason)
         if work_item_id is None:
             problems.append((path, "WORK_ITEM_ID_MISSING", reason or "unknown"))
             continue

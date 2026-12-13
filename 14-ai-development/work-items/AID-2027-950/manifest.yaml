@@ -12,8 +12,8 @@ attribution: 'Track 27 1-to-1 Work Item registration for PR #3933 targeting rele
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3933
-base_branch: release/2026-12-13
-base_commit_sha: 78febcaf24700c3fd0e26daef2bafa8063cf7b93
+base_branch: release/2026-12-14
+base_commit_sha: 99fd1a8f0a3f958602f4ce6db786dae54dd998b3
 scope:
   objective: 'Deliver PR #3933 (release-branch claim ancestry verification on release/* -> main promotions) with 1-to-1 Work Item AID-2027-950 traceability.'
   in_scope:
@@ -52,7 +52,7 @@ documentation:
     blob_sha: c7ef6066fd854fa02e034e1c3872ea315d99fc04
   - path: .github/workflows/pr-gate.yml
     relationship: design
-    blob_sha: 76041734bca366e81435fcedf738bc91808c8b83
+    blob_sha: 233ecf70b08ea998fe07b15b6afae57764c019f9
   - path: .github/workflows/work-item-id-claim.yml
     relationship: design
     blob_sha: 19dbdaf85431d9f15173f9874bde58ac0793021c
@@ -61,22 +61,22 @@ documentation:
     blob_sha: 7843dba2a1deb11b1653c19bba9809ee702c6e28
   - path: scripts/ci/check_work_item_uniqueness.py
     relationship: design
-    blob_sha: ce33d2d5d10b313d5725c373f12b352ae532ffdb
+    blob_sha: 389e8ca2becb15024de3120e7142529d6da177df
   - path: scripts/ci/work_item_uniqueness_ledger.py
     relationship: design
-    blob_sha: 56e99ee0c3afc8e0498898458d6afca7f9bd874c
+    blob_sha: 92963c0f558cb30d4e82b901c500674f6082bfc7
   - path: scripts/ci/release_promotion_claim.py
     relationship: design
     blob_sha: 7afd748e20ef5aacf394d62901ac9aa0dc1b239c
   - path: scripts/ci/test_release_promotion_work_item_claims.py
     relationship: design
-    blob_sha: 4acef187fd4b832bad2f8a242eb21dcfadea8dc9
+    blob_sha: b4125587f0b72a728b9e398e36411795a498b589
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: design
     blob_sha: 4a33eb34e819fbd6a163f00a54e7dce4015494b7
   - path: scripts/ci/test_work_item_uniqueness_baselines.py
     relationship: design
-    blob_sha: 18bca6197a95e86022f7ec72b8e07a217d760386
+    blob_sha: 54de5984794936f328e5f4a176f4d8c06322945b
   - path: scripts/ci/test_work_item_uniqueness_ownership.py
     relationship: design
     blob_sha: 32cf8725fe052bbc0e44292fa839ad8a7dbb429c

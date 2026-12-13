@@ -276,7 +276,7 @@ class PureArchGuardTests(unittest.TestCase):
         self.assertTrue(
             'branches: ["main", "release/*"]' in workflow
             or ('branches: [main, "release/*"]' in consolidated and "pure_arch_guard.py" in consolidated)
-            or ("branches: [main, 'release/**']" in pr_gate and "pure_arch_guard.py" in pr_gate),
+            or ("branches: [main, 'release/**', 'hotfix/**']" in pr_gate and "pure_arch_guard.py" in pr_gate),
             "pure-arch-guard must cover main and release/* via pure-arch-guard.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
         checkout = workflow.split("- uses: actions/checkout@v4", 1)[1].split("- name:", 1)[0]

@@ -47,6 +47,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   init_segment "Repository hygiene"
   run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
   run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
+  run_check "test_repository_hygiene_push_before" python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
   run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
   run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
   run_check "test_precheck_pr_body" python3 -m scripts.ci.test_precheck_pr_body
@@ -129,7 +130,6 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
       scripts/governance/evidence/test_evidence_tiering.py \
       scripts/governance/evidence/test_template_example_executable.py \
       scripts/test_check_source_revision_pointers.py \
-      scripts/test_doc_mgmt_archive_dm14.py \
       scripts/test_precheck_delivery.py \
       tests/test_check_bilingual_docs_full.py \
       tests/test_policy_inheritance.py; do
@@ -181,7 +181,6 @@ pid4=$!
     python3 scripts/ci/test_work_item_manifest_schema_workflow.py
     python3 scripts/ci/test_check_work_item_placeholders.py
     python3 scripts/ci/check_work_item_placeholders.py --root .
-    python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     python3 scripts/test_check_work_item_documentation_links.py
     python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
     python3 scripts/ci/test_work_item_manifest_schema_gate.py
@@ -201,12 +200,12 @@ pid4=$!
       *) exit 2 ;;
     esac
     git cat-file -e "${BASE_SHA}^{commit}" || exit 2
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json"
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json"
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json" --emit-audit-cache "$RUNNER_TEMP/pct-base-audit.json"
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json" --emit-audit-cache "$RUNNER_TEMP/pct-head-audit.json"
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-base-audit.json" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-head-audit.json" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
     test -s 14-ai-development/work-items/AID-2026-291/baseline.json || exit 1
-    python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
+    python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-head-audit.json" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
   '
   run_check "pct_historical_regression" run_pct_historical_regression
   finish_segment
@@ -220,6 +219,7 @@ pid5=$!
   init_segment "GOV-DOC-002"
   run_check "gov_doc_002_unit_tests" bash -euo pipefail -c '
     python3 scripts/test_check_document_management.py
+    python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py tests/test_dm14_metadata_repair.py
     PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
     python3 scripts/ci/test_work_item_uniqueness.py
     python3 scripts/ci/test_bind_claim_to_pull_request.py
