@@ -115,6 +115,7 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", wf)
         self.assertNotIn("pull_request_target:", wf)
         self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
+        self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", pr_gate)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")
