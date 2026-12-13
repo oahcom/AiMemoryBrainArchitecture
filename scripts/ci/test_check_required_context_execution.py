@@ -400,6 +400,56 @@ class EvaluationTests(AuditTestCase):
             self.assertEqual(result["verdict"], "INCOMPLETE")
             self.assertEqual(result["pending"], [name])
 
+    def test_equal_started_at_breaks_tie_by_database_id_order_independently(self):
+        name = self.contexts[0]
+        ts = "2026-11-27T11:00:00Z"
+        older_success = make_run(
+            name, status="COMPLETED", conclusion="SUCCESS", started_at=ts, run_id=301
+        )
+        newer_failure = make_run(
+            name, status="COMPLETED", conclusion="FAILURE", started_at=ts, run_id=302
+        )
+        for pair in ([older_success, newer_failure], [newer_failure, older_success]):
+            self.runs[:] = [r for r in self.runs if r.get("name") != name] + pair
+            result = self.evaluate()
+            self.assertEqual(result["verdict"], "FAILED")
+            self.assertEqual(result["failed"], [name])
+
+        older_failure = make_run(
+            name, status="COMPLETED", conclusion="FAILURE", started_at=ts, run_id=401
+        )
+        newer_success = make_run(
+            name, status="COMPLETED", conclusion="SUCCESS", started_at=ts, run_id=402
+        )
+        for pair in ([older_failure, newer_success], [newer_success, older_failure]):
+            self.runs[:] = [r for r in self.runs if r.get("name") != name] + pair
+            result = self.evaluate()
+            self.assertEqual(result["verdict"], "EXECUTED")
+            self.assertEqual(result["failed"], [])
+
+    def test_equal_started_at_and_missing_database_id_fails_closed(self):
+        name = self.contexts[0]
+        ts = "2026-11-27T11:00:00Z"
+        run_success = make_run(
+            name, status="COMPLETED", conclusion="SUCCESS", started_at=ts, run_id=None
+        )
+        run_failure = make_run(
+            name, status="COMPLETED", conclusion="FAILURE", started_at=ts, run_id=None
+        )
+        for pair in ([run_success, run_failure], [run_failure, run_success]):
+            self.runs[:] = [r for r in self.runs if r.get("name") != name] + pair
+            result = self.evaluate()
+            self.assertEqual(result["verdict"], "FAILED")
+            self.assertEqual(result["failed"], [name])
+
+    def test_invalid_database_id_is_incomplete(self):
+        name = self.contexts[0]
+        for bad_id in ("not-an-int", True):
+            bad_run = make_run(name, run_id=bad_id)
+            self.runs[:] = [r for r in self.runs if r.get("name") != name] + [bad_run]
+            result = self.evaluate()
+            self.assertEqual(result["verdict"], "INCOMPLETE")
+
     def test_in_progress_run_is_incomplete(self):
         name = self.contexts[3]
         self.runs[3] = make_run(

@@ -333,14 +333,30 @@ def evaluate(
                     f"invalid startedAt for check run {name!r}"
                 )
 
+            run_db_id = run.get("databaseId")
+            if run_db_id is not None and (
+                isinstance(run_db_id, bool) or not isinstance(run_db_id, int)
+            ):
+                raise IncompleteError(
+                    f"invalid databaseId for check run {name!r}"
+                )
+
             previous = latest_by_name.get(name)
 
             # Do not rely on API response ordering; fail-closed by prioritizing
             # active/queued runs (which may have startedAt=None) over older completed runs.
-            def _run_recency_key(item: dict[str, Any]) -> tuple[int, str]:
+            def _run_recency_key(item: dict[str, Any]) -> tuple[int, str, int, int]:
                 st = str(item.get("status") or "").upper()
                 is_active = 1 if st != "COMPLETED" else 0
-                return (is_active, item.get("startedAt") or "")
+                db_id = item.get("databaseId")
+                tie_id = (
+                    db_id
+                    if isinstance(db_id, int) and not isinstance(db_id, bool)
+                    else -1
+                )
+                conclusion = str(item.get("conclusion") or "").upper()
+                fail_closed_rank = 1 if conclusion != "SUCCESS" else 0
+                return (is_active, item.get("startedAt") or "", tie_id, fail_closed_rank)
 
             if (
                 previous is None
