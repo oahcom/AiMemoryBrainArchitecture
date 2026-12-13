@@ -3172,9 +3172,23 @@ _DECISION_STATUS_BASE_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: Appr
 _DECISION_STATUS_HEAD_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: (?:Under-Review|Draft)\Z")
 
 
+def _git_tree_mode(root: Path, rev: str, rel: str) -> str | None:
+    entry = git(root, "ls-tree", "-z", rev, "--", rel, nul=True)
+    if not entry:
+        return None
+    record = entry.split("\0", 1)[0]
+    parts = record.split(" ", 2)
+    return parts[0] if len(parts) >= 3 and parts[0] else None
+
+
 def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bool:
     """Allow retiring a machine-stamped Approved status on an already-classified
-    historical-archive document when every other line in the file is identical."""
+    historical-archive document when tree mode and every other byte/line ending
+    in the file are identical."""
+    base_mode = _git_tree_mode(root, merge_base, rel)
+    head_mode = _git_tree_mode(root, "HEAD", rel)
+    if base_mode is None or head_mode is None or base_mode != head_mode:
+        return False
     base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
     head_text = git(root, "show", f"HEAD:{rel}", raw=True)
     if base_text is None or head_text is None:
@@ -3192,15 +3206,21 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
         or head_app.get("decision_status") not in ("Under-Review", "Draft")
     ):
         return False
-    base_lines = _lf(base_text).split("\n")
-    head_lines = _lf(head_text).split("\n")
+    base_lines = base_text.split("\n")
+    head_lines = head_text.split("\n")
     if len(base_lines) != len(head_lines):
         return False
     diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
     if len(diffs) != 1:
         return False
-    base_match = _DECISION_STATUS_BASE_RE.fullmatch(diffs[0][0])
-    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(diffs[0][1])
+    base_line, head_line = diffs[0]
+    base_has_cr, head_has_cr = base_line.endswith("\r"), head_line.endswith("\r")
+    if base_has_cr != head_has_cr:
+        return False
+    if base_has_cr:
+        base_line, head_line = base_line[:-1], head_line[:-1]
+    base_match = _DECISION_STATUS_BASE_RE.fullmatch(base_line)
+    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(head_line)
     return (
         base_match is not None
         and head_match is not None
@@ -3209,22 +3229,19 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
 
 
 def _is_metadata_only_repair(root: Path, merge_base: str, rel: str) -> bool:
-    """Allow repairing invalid document_metadata frontmatter on an already-classified
-    historical-archive document when the body text is byte-for-byte identical."""
-    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
-    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
-    if base_text is None or head_text is None:
-        return False
-    if body_text(base_text) != body_text(head_text):
-        return False
-    schema_root = root if (root / SCHEMA_FILE).is_file() else None
-    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
-    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
-    return (
-        base_meta is not None
-        and head_meta is not None
-        and bool(base_errors)
-        and not head_errors
+    """Delegate DM-14 front-matter repair verification to the strict 4-invariant whitelist."""
+    try:
+        from dm14_metadata_repair import is_frontmatter_metadata_repair
+    except ImportError:
+        from scripts.dm14_metadata_repair import is_frontmatter_metadata_repair
+    return is_frontmatter_metadata_repair(
+        root,
+        merge_base,
+        rel,
+        git_fn=git,
+        check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
+        schema_file=SCHEMA_FILE,
     )
 
 
