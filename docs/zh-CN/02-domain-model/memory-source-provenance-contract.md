@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- 源版本：2aee38026d5e6ea3115b6219dff6432b3bb87709
+- 源版本： 36bfe1e680d5c4f408f5c57bb05d0bfc7632dcfd
 
 # MemorySource 与 Provenance 源边规范权威契约（`#1168`）
 
@@ -58,14 +58,14 @@ document_metadata:
 | 字段组 | 权威载体 | 镜像 / 特化载体 | 冲突裁决规则 |
 | --- | --- | --- | --- |
 | 血缘身份（`provenance_id`、`target_ref`、`derivation_kind`、`method_version`、`derived_at`、`input_digests`、`parent_provenance_refs`） | `Provenance` | 通过 `MemorySource.provenance_edge_ref` 引用 | 以 `Provenance` 为权威；任何漂移副本必须 fail-closed 拒绝 |
-| 边身份与复述字段（精确版本化 `source_ref`、`target_ref`、`role` / `source_role`、`edge_order`） | `Provenance.source_edges[edge_index]` | `MemorySource` 仅复述 `role`、`source_ref` 与 `memory_source_id` | 以 `Provenance.source_edges` 为准；不一致时以 `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` 拒绝读写 |
+| 边身份与复述字段（精确版本化 `source_ref`、`role` / `source_role`、`edge_order`） | `Provenance.source_edges[edge_index]` | `MemorySource` 仅复述 `role`、`source_ref` 与 `memory_source_id` | 以 `Provenance.source_edges` 为准；不一致时以 `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` 拒绝读写 |
 | 边定位、时间与摘要（`locator_spans[]`、`locator_uri`、`time` / `created_at`、`digest`） | `Provenance.source_edges[edge_index]` | 不归 `MemorySource` 持有（`MemorySource` 仅复述 `role`、`source_ref`、`memory_source_id`） | 由 `Provenance.source_edges` 权威携带；任何偏离投影必须 fail-closed 拒绝 |
 | 边可见性与可用性（`Scope` / `scope_refs`、`availability` / `availability_state`） | `Provenance.source_edges[edge_index]`（受 `Provenance` 目标/源 `Scope` 与 `ForgetOperation` 状态约束） | 不归 `MemorySource` 独立持有；遍历、独立性、授权、回放与 Forget 统一读取 `Provenance.source_edges` | 以 `Provenance.source_edges` 为授权与 Forget 输入的权威边集；授权执行归属 Owner I，原子 Forget/提交语义仍为 `PENDING CROSS-OWNER DECISION`（Owner D，见 `phase-2-domain-extension.md`） |
 
 ## 3. 规范不变量（`MSP-01` .. `MSP-06`）
 
 - **`MSP-01`（禁止孤儿 `MemorySource`）**：创建或持久化缺少有效不可变 `Provenance` 或越界 `edge_index` 的 `MemorySource` 必须 fail-closed 拒绝（`ORPHAN_MEMORY_SOURCE_REJECTED`）。
-- **`MSP-02`（精确字段与目标一致）**：`MemorySource` 仅复述 `role`、`source_ref`（精确版本化引用）与 `memory_source_id`；其复述的 `source_ref` 与 `role` 必须与 `Provenance.source_edges[edge_index]` 完全一致，且绑定边的 `Provenance.target_ref` / `Provenance.source_edges[edge_index].target_ref` 必须与归属 `MemoryVersion` 或派生目标完全一致。任何源、角色或目标分歧均须 fail-closed（`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`），严禁静默覆盖 `Provenance`。
+- **`MSP-02`（精确字段与目标一致）**：`MemorySource` 仅复述 `role`、`source_ref`（精确版本化引用）与 `memory_source_id`；其复述的 `source_ref` 与 `role` 必须与 `Provenance.source_edges[edge_index]` 完全一致，且所属 `Provenance.target_ref`（唯一目标权威）必须与归属 `MemoryVersion` 或派生目标完全一致。任何源、角色或目标分歧均须 fail-closed（`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`），严禁静默覆盖 `Provenance`。
 - **`MSP-03`（条件基数与防重复膨胀）**：`Provenance.source_edges[edge_index]` 与 `MemorySource` 之间的基数严格按派生目标类型区分：(a) 目标为 `Memory` / `MemoryVersion` 的每条 `Provenance.source_edges[edge_index]` 必须映射**恰好 `1` 条（`1..1`）**规范 `MemorySource` 记录（缺失须以 `MISSING_MEMORY_SOURCE_FOR_MEMORY_TARGET` fail-closed 拒绝）；(b) 目标**非** `Memory` / `MemoryVersion`（如 `ClaimRevision`、`RelationRevision`、`FactRevision`、`ContextVersion`）的每条 `Provenance.source_edges[edge_index]` 允许映射 **`0` 条（`0..0`）** `MemorySource` 记录；(c) 任何 `MemorySource` 均不得脱离**恰好 `1` 条**底层 `Provenance.source_edges[edge_index]` 条目独立存在（`ORPHAN_MEMORY_SOURCE_REJECTED`）。同一 `(source_ref, target_ref, role)` 内的多个字节/行/区间定位必须收拢于权威边定位字段（`Provenance.source_edges[edge_index].locator_spans[]`），禁止生成重复 `MemorySource` 行。
 - **`MSP-04`（不可变性与纠偏血缘）**：提交后 `Provenance` 与 `MemorySource` 均禁止原地修改。归因纠偏必须创建新 `Provenance` 修订（指向原 `parent_provenance_refs`）及对应的新绑定 `MemorySource`；历史回放精确解析当时的 `(Provenance, MemorySource)` 修订对。
 - **`MSP-05`（重复信源独立性）**：认知独立性与回音室反膨胀评估必须基于规范 `Provenance` 祖先 DAG 根节点（`source_ref` + `parent_provenance_refs`）去重，严禁按 `MemorySource` 原始行数计数。
@@ -80,6 +80,6 @@ document_metadata:
 | 门禁编号 | 必需验证场景 | 预期 Fail-Closed 结果 |
 | --- | --- | --- |
 | `GATE-MSP-01` | 尝试持久化缺少或越界 `provenance_edge_ref` 的 `MemorySource` | 返回 `ORPHAN_MEMORY_SOURCE_REJECTED` 拒绝 |
-| `GATE-MSP-02` | 尝试持久化或读取 `source_ref`、`source_role` 或归属 `target_ref` 与 `Provenance.source_edges[edge_index]` / `Provenance.target_ref` 不一致的 `MemorySource` | 返回 `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` 拒绝，且 `Provenance` 不变 |
+| `GATE-MSP-02` | 尝试持久化或读取 `source_ref`、`source_role` 与 `Provenance.source_edges[edge_index]` 不一致，或归属目标与 `Provenance.target_ref` 不一致的 `MemorySource` | 返回 `MEMORY_SOURCE_PROVENANCE_DIVERGENCE` 拒绝，且 `Provenance` 不变 |
 | `GATE-MSP-03` | 多条 `MemorySource` 或多区间 locator 指向同一 `Provenance` 祖先根 | 独立性评分仅计 1 个规范信源根；同边重复 `MemorySource` 被拒绝 |
 | `GATE-MSP-04` | 对底层信源执行 `ForgetOperation` 依赖登记与遍历 | 遍历严格通过 `Provenance.source_edges` 解析全部绑定 `MemorySource` 目标（同 `fence_generation` 原子提交语义留待 Owner D 跨 Owner 验收） |
