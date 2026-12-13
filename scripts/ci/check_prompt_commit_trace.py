@@ -117,11 +117,11 @@ def read_path_at_commit(
 ) -> bytes | None:
     if not real(path):
         return None
-    normalized = str(path).replace("\\", "/")
-    if normalized.startswith("/") or ".." in Path(normalized).parts:
+    raw = str(path)
+    if "\\" in raw or raw.startswith("/") or ".." in Path(raw).parts:
         raise ValueError(f"manifest path is not repository-relative: {path}")
     proc = subprocess.run(
-        ["git", "show", f"{commit}:{normalized}"],
+        ["git", "show", f"{commit}:{raw}"],
         cwd=root,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -259,15 +259,15 @@ class _GitBatchReader:
     def read_path_at_commit(self, commit: str, path: object) -> bytes | None:
         if not real(path):
             return None
-        normalized = str(path).replace("\\", "/")
-        if "\x00" in normalized:
-            raise ValueError("embedded null byte in path")
-        if normalized.startswith("/") or ".." in Path(normalized).parts:
+        raw = str(path)
+        if "\x00" in raw or "\\" in raw:
+            raise ValueError(f"unsupported character in path: {path}")
+        if raw.startswith("/") or ".." in Path(raw).parts:
             raise ValueError(f"manifest path is not repository-relative: {path}")
-        key = (commit, normalized)
+        key = (commit, raw)
         if key in self._path_cache:
             return self._path_cache[key]
-        entry = self.batch_read(f"{commit}:{normalized}")
+        entry = self.batch_read(f"{commit}:{raw}")
         if entry is None:
             self._path_cache[key] = None
             return None
@@ -275,7 +275,7 @@ class _GitBatchReader:
         if kind == "blob":
             self._path_cache[key] = payload
             return payload
-        fallback = read_path_at_commit(self.root, commit, normalized)
+        fallback = read_path_at_commit(self.root, commit, raw)
         self._path_cache[key] = fallback
         return fallback
 
@@ -332,8 +332,8 @@ def manifest_paths(root: Path, commit: str) -> list[str]:
         p for p in (b.decode("utf-8", "replace") for b in raw if b)
         if p.startswith("14-ai-development/work-items/") and p.endswith("/manifest.yaml")
     )
-    if any("\n" in p or "\r" in p for p in paths):
-        raise RuntimeError("unsupported newline in manifest path")
+    if any("\n" in p or "\r" in p or "\\" in p for p in paths):
+        raise RuntimeError("unsupported newline or backslash in manifest path")
     return paths
 
 
