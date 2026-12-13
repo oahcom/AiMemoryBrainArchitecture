@@ -37,10 +37,10 @@ evidence:
 documentation:
   - path: .github/workflows/fast-track-owner-ack.yml
     relationship: code
-    blob_sha: c1b015303ad82136d02503eb15078b7f4922bd16
+    blob_sha: 8955136761e2f7109df53fe59a3c88c3c4d3b258
   - path: .github/workflows/pr-gate.yml
     relationship: code
-    blob_sha: 7a74a72573ece09774b095ed670c8c9a1e0f187b
+    blob_sha: 8e7671e387733c9b4d759ea2ad33d878b3912b1d
   - path: tests/ci/fast_track/test_owner_ack_workflow.py
     relationship: code
     blob_sha: 07d84dcfa2489475bfa698851915e80923fa2e95
