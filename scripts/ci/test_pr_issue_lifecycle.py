@@ -114,7 +114,7 @@ class LifecycleTestSuite(unittest.TestCase):
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")
         self.assertIsInstance(conc, dict)
-        self.assertIs(conc.get("cancel-in-progress"), False)
+        self.assertIs(conc.get("cancel-in-progress"), True)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
         for repo in ("attacker/fork", None):
