@@ -10,7 +10,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Implementation and AID-2027-1230 session evidence registration for Issue #4075 / PR #4064 targeting release/2026-12-12.
+  Implementation, R1 P1-01 provenance hardening, and AID-2027-1230 session evidence registration for Issue #4075 / PR #4064 (initial execution baseline release/2026-12-12; current PR target base release/2026-12-13).
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -46,11 +46,13 @@ evidence:
 documentation:
   - path: "scripts/ci/check_manifest_base_pointers.py"
     relationship: implementation
+    blob_sha: "e2a523951fb2eda1209f63a374c4961935107b63"
   - path: "scripts/ci/test_check_manifest_base_pointers.py"
     relationship: code
+    blob_sha: "ce7e24d68711a97cd9c634895f3c47e106b5b2f8"
   - path: "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
     relationship: code
-    blob_sha: "e18d4e27dde8f549002bc7cfd43731f91dcc38e4"
+    blob_sha: "6adbbf823bddaca5d7767701a14508415faebf10"
   - path: "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
@@ -58,6 +60,7 @@ documentation:
     blob_sha: "5a44c223442425433832daf7d6010977999609d9"
   - path: "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
     relationship: evidence
+    blob_sha: "06e879827e1121aca1040cd558798f5e5fa2796c"
 
 implementation:
   status: IN_PROGRESS

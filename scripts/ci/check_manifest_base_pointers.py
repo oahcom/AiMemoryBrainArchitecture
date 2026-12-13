@@ -255,7 +255,6 @@ class Git:
             f"refs/heads/{branch}^{{commit}}",
             f"refs/tags/archive/{branch}^{{commit}}",
             f"refs/tags/archive/{archive_dash}^{{commit}}",
-            f"refs/tags/{branch}^{{commit}}",
         ):
             result = self.run("rev-parse", "--verify", "--end-of-options", ref)
             if result.returncode == 0:
@@ -277,7 +276,6 @@ class Git:
             "refs/remotes/origin/release/",
             "refs/heads/release/",
             "refs/tags/archive/",
-            "refs/tags/release/",
         )
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
@@ -293,7 +291,6 @@ class Git:
                 "refs/remotes/origin/",
                 "refs/heads/",
                 "refs/tags/archive/",
-                "refs/tags/",
             ):
                 if ref.startswith(prefix):
                     tail = ref[len(prefix):]

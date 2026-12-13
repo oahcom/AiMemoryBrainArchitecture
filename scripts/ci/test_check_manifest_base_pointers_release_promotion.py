@@ -470,11 +470,35 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.assertIn("reason=commit_is_not_ancestor", non_commit_tag.stdout)
         self.git("tag", "-d", "archive/release/2026-12-11")
 
+        # Plain mutable refs/tags/release/* tags MUST NOT impersonate formal release branches.
+        for annotated in (True, False):
+            with self.subTest(plain_release_tag_annotated=annotated):
+                if annotated:
+                    self.git(
+                        "tag",
+                        "-a",
+                        "release/2026-12-11",
+                        "-m",
+                        "spoofed release tag",
+                        rel_tip,
+                    )
+                else:
+                    self.git("tag", "release/2026-12-11", rel_tip)
+                rejected_tag = self.run_checker(post_squash)
+                self.assertEqual(
+                    rejected_tag.returncode,
+                    1,
+                    rejected_tag.stdout + rejected_tag.stderr,
+                )
+                self.assertIn(
+                    "reason=commit_is_not_ancestor", rejected_tag.stdout
+                )
+                self.git("tag", "-d", "release/2026-12-11")
+
         # Annotated and lightweight immutable archive tags pass in priority order.
         for tag_name, annotated in (
             ("archive/release/2026-12-11", True),
             ("archive/release-2026-12-11", False),
-            ("release/2026-12-11", True),
         ):
             with self.subTest(tag=tag_name):
                 if annotated:
@@ -493,6 +517,38 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
                 self.assertIn("valid=1", res.stdout)
                 self.assertIn("policy=0", res.stdout)
                 self.git("tag", "-d", tag_name)
+
+    def test_plain_release_tag_cannot_impersonate_successor_release_branch(
+        self,
+    ) -> None:
+        _, rel_base_sha, _, _ = self._setup_squashed_release_history()
+
+        # Create a commit descending from release/2026-12-11 carrying AID-2027-929,
+        # tag it only with a plain mutable refs/tags/release/2026-12-12 tag (no branch),
+        # and cherry-pick onto main.
+        self.git("checkout", "-b", "tmp-successor", "release/2026-12-11")
+        succ_commit = self.commit_manifest_at(
+            "14-ai-development/work-items/AID-2027-929/manifest.yaml",
+            "AID-2027-929",
+            "repository: oahcom/AiMemoryBrainArchitecture\n"
+            "base_branch: release/2026-12-11\n"
+            f"base_commit_sha: {rel_base_sha}\n",
+        )
+        self.git("tag", "-a", "release/2026-12-12", "-m", "spoofed successor", succ_commit)
+        self.git("checkout", "main")
+        self.git("branch", "-D", "tmp-successor")
+        self.git("cherry-pick", succ_commit)
+        main_head = self.git_text("rev-parse", "HEAD")
+
+        rejected = self.run_checker(main_head)
+        self.assertEqual(
+            rejected.returncode, 1, rejected.stdout + rejected.stderr
+        )
+        self.assertIn(
+            "POLICY 14-ai-development/work-items/AID-2027-929/manifest.yaml :: "
+            "/base_commit_sha reason=commit_is_not_ancestor",
+            rejected.stdout,
+        )
 
 
 if __name__ == "__main__":

@@ -52,7 +52,8 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1230`
 - **Issue:** `#4075` (`Replace hardcoded #4036 exemption with deterministic squash/release provenance`)
 - **Pull Request:** `#4064`
-- **Base Branch / SHA:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
+- **Initial Execution Baseline:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
+- **Current PR Target Base:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
 - **Source Branch:** `fix/issue-4059-manifest-base-pointer-squash-provenance`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1230` (`bd1d1d44d241a6e3687d2152433e3b34044cdbfa`, principal `oahcom0831-design`)
 - **Date:** `2026-12-12`
@@ -74,5 +75,6 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1230/prompt-v1.md`.
 ## AI-visible output
 
 1. Removed `_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS` in `scripts/ci/check_manifest_base_pointers.py` and implemented deterministic fail-closed `is_verified_squashed_release_base` (with immutable archive-tag fallback and successor release-branch provenance) without dead CLI flags.
-2. Expanded unit test coverage across `scripts/ci/test_check_manifest_base_pointers.py` and split release-promotion tests into `scripts/ci/test_check_manifest_base_pointers_release_promotion.py` (499 LOC / 14 tests / 56 asserts, blob `e18d4e27dde8f549002bc7cfd43731f91dcc38e4`), keeping all files `<1000 LOC`, and removed the unused `--base-commit` pass-through from `.github/workflows/repository-hygiene.yml`.
+2. Expanded unit test coverage across `scripts/ci/test_check_manifest_base_pointers.py` (blob `ce7e24d68711a97cd9c634895f3c47e106b5b2f8`) and split release-promotion tests into `scripts/ci/test_check_manifest_base_pointers_release_promotion.py` (555 LOC, blob `6adbbf823bddaca5d7767701a14508415faebf10`), keeping all files `<1000 LOC`, and removed the unused `--base-commit` pass-through from `.github/workflows/repository-hygiene.yml`.
 3. Claimed `refs/heads/aid-claims/AID-2027-1230` bound to PR `#4064` and Issue `#4075` (rebound from `#4068`), and registered Work Item bundle `14-ai-development/work-items/AID-2027-1230/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+4. **R1 P1-01 Security Remediation (`2026-12-13`)**: Removed plain mutable `refs/tags/{branch}` / `refs/tags/release/` resolution paths from `scripts/ci/check_manifest_base_pointers.py` (`resolve_release_branch` & `list_release_branches`, 966 LOC, blob `e2a523951fb2eda1209f63a374c4961935107b63`) so only protected `refs/remotes/origin/release/*`, `refs/heads/release/*`, and immutable `refs/tags/archive/*` refs are accepted; replaced positive `refs/tags/release/2026-12-11` test with strict negative security tests covering both direct and successor release-tag impersonation in `scripts/ci/test_check_manifest_base_pointers_release_promotion.py` (blob `6adbbf823bddaca5d7767701a14508415faebf10`).
