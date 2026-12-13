@@ -71,6 +71,10 @@ _FENCE_OPEN_RE = re.compile(r"^(`{3,}|~{3,})")
 _BLOCKQUOTE_PREFIX_RE = re.compile(r"^[ ]{0,3}>[ ]?")
 _LIST_MARKER_PREFIX_RE = re.compile(r"^[ ]{0,3}(?:[-+*]|\d{1,9}[.)])[ \t]+")
 _HTML_COMMENT_RE = re.compile(r"<!--(?:.*?-->|.*$)", re.DOTALL)
+_RAW_HTML_BLOCK_OPEN_RE = re.compile(
+    r"^<(pre|script|style|textarea)(?=[\s>]|$)",
+    re.IGNORECASE,
+)
 _PAIRS_COVERED_ALL_RE = re.compile(r"^all pairs(?: in this pr)?$", re.IGNORECASE)
 _PAIRS_COVERED_SPLIT_RE = re.compile(r"\s*(?:<->|↔|;|,)\s*")
 _PAIRS_COVERED_ITEM_RE = re.compile(
@@ -198,7 +202,34 @@ def _iter_non_fenced_lines(body: str) -> list[str]:
                 fence_blockquote_depth = 0
                 fence_list_indent = 0
     cleaned = _HTML_COMMENT_RE.sub("", "\n".join(non_fenced))
-    return cleaned.splitlines()
+    return _strip_raw_html_blocks(cleaned.splitlines())
+
+
+def _strip_raw_html_blocks(lines: list[str]) -> list[str]:
+    """Strip CommonMark type-1 raw HTML blocks (<pre>, <script>, <style>, <textarea>).
+
+    Unclosed raw HTML blocks are consumed fail-closed through EOF.
+    """
+    visible: list[str] = []
+    raw_html_tag: str | None = None
+    for line in lines:
+        if raw_html_tag is None:
+            candidate, _, _ = _strip_container_prefixes(line)
+            if _leading_indent_columns(candidate) < 4:
+                content_after_indent = candidate.lstrip(" ")
+                match = _RAW_HTML_BLOCK_OPEN_RE.match(content_after_indent)
+                if match:
+                    tag = match.group(1).lower()
+                    close_re = re.compile(rf"</{tag}\s*>", re.IGNORECASE)
+                    if not close_re.search(content_after_indent):
+                        raw_html_tag = tag
+                    continue
+            visible.append(line)
+        else:
+            close_re = re.compile(rf"</{raw_html_tag}\s*>", re.IGNORECASE)
+            if close_re.search(line):
+                raw_html_tag = None
+    return visible
 
 
 def _is_placeholder_value(value: str) -> bool:

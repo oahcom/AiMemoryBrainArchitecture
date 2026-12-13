@@ -689,5 +689,87 @@ class CompleteManifestDeclarationTests(unittest.TestCase):
                 self.assertEqual(code, 1, combined)
                 self.assertIn("COMPLETE manifest", combined)
 
+    def test_raw_html_block_declarations_are_ignored_fail_closed(self) -> None:
+        cases = (
+            (
+                "pre_block_multiline",
+                "<pre>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "</pre>\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "pre_block_with_attrs_uppercase",
+                "<PRE class=\"example\">\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "</PRE>\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "script_block",
+                "<script>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "</script>\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "style_block",
+                "<style>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "</style>\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "textarea_block",
+                "<textarea>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "</textarea>\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "unclosed_pre_block_fail_closed",
+                "<pre>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+            (
+                "blockquote_nested_pre_block",
+                "> <pre>\n"
+                "> BILINGUAL-MANIFEST: COMPLETE\n"
+                "> </pre>\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n",
+            ),
+        )
+        for name, body in cases:
+            with self.subTest(case=name):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root = Path(tmp)
+                    base, head = self._commit_pair(root)
+                    code, combined = run_gate(root, base, head, body=body)
+                self.assertEqual(code, 1, combined)
+                self.assertIn("COMPLETE manifest", combined)
+
+    def test_real_manifest_outside_raw_html_block_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._commit_pair(root)
+            body = (
+                "<pre>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "</pre>\n"
+                "BILINGUAL-MANIFEST: COMPLETE\n"
+                "- Semantic parity reviewed by: reviewer-session-1\n"
+                "- Pairs covered: all pairs in this PR\n"
+            )
+            code, combined = run_gate(root, base, head, body=body)
+        self.assertEqual(code, 0, combined)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
