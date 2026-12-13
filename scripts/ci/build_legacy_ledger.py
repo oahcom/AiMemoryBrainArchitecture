@@ -529,8 +529,15 @@ def finding_identities(checker, findings):
     return [finding_key(checker, finding) for finding in findings]
 
 
-def collect_at_tree(checker, root, tree, manifest_path, schema):
-    tree_paths = checker.git_tree_paths(root, tree)
+def collect_at_tree(
+    checker, root, tree, manifest_path, schema, *, tree_paths_cache=None
+):
+    if tree_paths_cache is not None and tree in tree_paths_cache:
+        tree_paths = tree_paths_cache[tree]
+    else:
+        tree_paths = checker.git_tree_paths(root, tree)
+        if tree_paths_cache is not None:
+            tree_paths_cache[tree] = tree_paths
     return checker.collect_findings(
         root, tree, [manifest_path], schema, tree_paths
     )
@@ -543,6 +550,13 @@ def find_resolution_commit(
     manifest_path: str,
     rule_id: str,
     pointer: str,
+    *,
+    checker=None,
+    pinned_schema=None,
+    target_commit_cache: dict[str, str] | None = None,
+    commits_cache: dict[str, list[str]] | None = None,
+    tree_paths_cache: dict[str, Any] | None = None,
+    findings_cache: dict[tuple[str, str], set | None] | None = None,
 ):
     """
     Return the first chronological commit at which the finding is absent.
@@ -550,35 +564,64 @@ def find_resolution_commit(
     A failed tree read, manifest parse, or finding collection is UNKNOWN,
     never proof of disappearance.
     """
-    checker = load_checker()
+    if checker is None:
+        checker = load_checker()
 
     try:
-        target_commit = git(root, "rev-parse", f"{target_tree}^{{commit}}")
-        commits = git(
-            root,
-            "log",
-            "--ancestry-path",
-            "--reverse",
-            "--format=%H",
-            f"{baseline_commit}..{target_commit}",
-            "--",
-            manifest_path,
-        ).splitlines()
-        pinned_schema = checker.load_manifest_schema(root, target_tree)
+        if target_commit_cache is not None and target_tree in target_commit_cache:
+            target_commit = target_commit_cache[target_tree]
+        else:
+            target_commit = git(root, "rev-parse", f"{target_tree}^{{commit}}")
+            if target_commit_cache is not None:
+                target_commit_cache[target_tree] = target_commit
+
+        if commits_cache is not None and manifest_path in commits_cache:
+            commits = commits_cache[manifest_path]
+        else:
+            commits = git(
+                root,
+                "log",
+                "--ancestry-path",
+                "--reverse",
+                "--format=%H",
+                f"{baseline_commit}..{target_commit}",
+                "--",
+                manifest_path,
+            ).splitlines()
+            if commits_cache is not None:
+                commits_cache[manifest_path] = commits
+
+        if pinned_schema is None:
+            pinned_schema = checker.load_manifest_schema(root, target_tree)
     except Exception:
         return None
 
     wanted = (manifest_path, rule_id, pointer)
 
     for commit in commits:
-        try:
-            findings = collect_at_tree(
-                checker, root, commit, manifest_path, pinned_schema
-            )
-            identities = set(findings)
-        except Exception:
-            # UNKNOWN: a failed read or parse is not evidence of absence.
-            continue
+        cache_key = (manifest_path, commit)
+        if findings_cache is not None and cache_key in findings_cache:
+            identities = findings_cache[cache_key]
+            if identities is None:
+                continue
+        else:
+            try:
+                findings = collect_at_tree(
+                    checker,
+                    root,
+                    commit,
+                    manifest_path,
+                    pinned_schema,
+                    tree_paths_cache=tree_paths_cache,
+                )
+                identities = set(findings)
+            except Exception:
+                # UNKNOWN: a failed read or parse is not evidence of absence.
+                if findings_cache is not None:
+                    findings_cache[cache_key] = None
+                continue
+            if findings_cache is not None:
+                findings_cache[cache_key] = identities
 
         if wanted not in identities:
             return commit
@@ -637,6 +680,14 @@ def build_ledger(
         }
     )
 
+    target_commit_cache: dict[str, str] = {}
+    commits_cache: dict[str, list[str]] = {}
+    tree_paths_cache: dict[str, Any] = {
+        baseline_tree: baseline_tree_paths,
+        target_tree: target_tree_paths,
+    }
+    findings_cache: dict[tuple[str, str], set | None] = {}
+
     entries = []
     for identity in finding_identities(checker, baseline_findings):
         manifest_path, rule_id, pointer = identity
@@ -673,6 +724,12 @@ def build_ledger(
             manifest_path,
             rule_id,
             pointer,
+            checker=checker,
+            pinned_schema=schema,
+            target_commit_cache=target_commit_cache,
+            commits_cache=commits_cache,
+            tree_paths_cache=tree_paths_cache,
+            findings_cache=findings_cache,
         )
         if not resolution_commit:
             raise RuntimeError(
