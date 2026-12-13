@@ -50,7 +50,7 @@ AI-assisted CI workflow remediation, regression test authoring, and AID-2028-003
 ## Session identity
 implementing_ai_session: ac065e8a-b639-4a68-ac1e-eedd7d09f43b
 ## Actual AI input
-Captured verbatim in `14-ai-development/work-items/AID-2028-003/prompt-v1.md` (SHA-256 `e3afa2958406810e132d383ca029755d7a93de518cec915531d97e49244eb987`, 751 bytes, blob `d983fc4f86c9fb8f206f7ed1d6b1cdf8d48f4abe`).
+Carried-over / reconstructed prompt snapshot from superseded `AID-2028-001` / PR #4090 (Issue `#4089`) recorded in `14-ai-development/work-items/AID-2028-003/prompt-v1.md` (SHA-256 `046d45bc1474aa25c0c195ea5cdced29d16a6c117794b218228914cc03071134`, 1200 bytes, blob `acb077b4621b30e02f99099f66425790ffcb535d`). Original `AID-2028-003` dispatch prompt was not independently frozen; provenance is explicitly marked `NOT_VERIFIED` and `prompt_status: RECONSTRUCTED_NOT_FROZEN` (fail-closed, never claimed verbatim `VERIFIED`).
 ## AI-visible output
 - Base: `release/2026-12-13` @ `base_commit_sha` `858b0ca823d97bb715ff71c214cf31b658b41359`.
 - Claim: `AID-2028-003` bound to PR #4098 (Issue `#4089`).

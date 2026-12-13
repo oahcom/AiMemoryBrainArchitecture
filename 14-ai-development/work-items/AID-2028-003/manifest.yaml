@@ -75,19 +75,19 @@ session_evidence:
       - "#4089"
     implementing_ai_session: "ac065e8a-b639-4a68-ac1e-eedd7d09f43b"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
-    executed_prompt_sha256: "e3afa2958406810e132d383ca029755d7a93de518cec915531d97e49244eb987"
-    executed_prompt_bytes: 751
-    executed_prompt_provenance: VERIFIED
+    executed_prompt_sha256: "046d45bc1474aa25c0c195ea5cdced29d16a6c117794b218228914cc03071134"
+    executed_prompt_bytes: 1200
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2028-003/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
-prompt_sha256: "e3afa2958406810e132d383ca029755d7a93de518cec915531d97e49244eb987"
-prompt_bytes: 751
-prompt_file_blob_sha: "d983fc4f86c9fb8f206f7ed1d6b1cdf8d48f4abe"
+prompt_sha256: "046d45bc1474aa25c0c195ea5cdced29d16a6c117794b218228914cc03071134"
+prompt_bytes: 1200
+prompt_file_blob_sha: "acb077b4621b30e02f99099f66425790ffcb535d"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_status: EXECUTED
-prompt_provenance: VERIFIED
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
 review:
   required: true
   status: PENDING
