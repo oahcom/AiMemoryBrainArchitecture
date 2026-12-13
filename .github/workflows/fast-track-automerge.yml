@@ -558,44 +558,87 @@ jobs:
                       )
                       sys.exit(1)
               elif "comment" in ack_channel:
+                  import hashlib
+                  import re as _re
+                  expected_source_node_id = str(ack.get("source_node_id") or "").strip()
+                  expected_payload_sha256 = str(ack.get("ack_payload_sha256") or "").strip().lower()
+                  if not expected_source_node_id or not _re.fullmatch(r"[0-9a-f]{64}", expected_payload_sha256):
+                      print(
+                          f"Comment ACK verdict missing source_node_id/ack_payload_sha256 binding fail-closed for owner_login={ack_login!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
                   pr_comments = _load_pr_comments()
-                  matching_comments = [
+                  exact_comments = [
                       c for c in pr_comments
-                      if str(((c.get("user") or {}).get("login") or "")).strip().lower() == ack_login
-                      and "AIMBA_OWNER_ACK" in str(c.get("body") or "")
-                      and live_head_sha in str(c.get("body") or "").lower()
+                      if str(c.get("node_id") or "").strip() == expected_source_node_id
+                      and str(((c.get("user") or {}).get("login") or "")).strip().lower() == ack_login
                   ]
-                  if not matching_comments:
+                  if len(exact_comments) != 1:
                       print(
-                          f"Withdrawn/stale comment ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
+                          f"Withdrawn/stale comment ACK rejected for owner_login={ack_login!r} node_id={expected_source_node_id!r} on head={live_head_sha!r}",
                           file=sys.stderr,
                       )
                       sys.exit(1)
-                  node_ids = [str(c.get("node_id") or "").strip() for c in matching_comments]
-                  if any(not nid for nid in node_ids):
+                  target_comment = exact_comments[0]
+                  target_body = str(target_comment.get("body") or "")
+                  expected_owner = str(ack.get("owner") or "").strip().upper()
+                  expected_sid = str(ack.get("owner_session_id") or "").strip()
+                  expected_role = str(ack.get("owner_role") or "").strip().lower()
+                  payload_verified = False
+                  for _m in _re.finditer(r"<!--\s*AIMBA_OWNER_ACK\s+(\{.*?\})\s*-->", target_body, _re.DOTALL):
+                      try:
+                          _parsed = json.loads(_m.group(1))
+                      except json.JSONDecodeError:
+                          continue
+                      if not isinstance(_parsed, dict):
+                          continue
+                      _digest = hashlib.sha256(
+                          json.dumps(_parsed, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                      ).hexdigest()
+                      if _digest != expected_payload_sha256:
+                          continue
+                      _p_owner = str(_parsed.get("owner") or "").strip().upper()
+                      if _p_owner.startswith("OWNER:"):
+                          _p_owner = _p_owner[6:]
+                      _p_repo = str(_parsed.get("repo") or "").strip()
+                      _p_pr = _parsed.get("pr_number")
+                      _p_head = str(_parsed.get("head_sha") or "").strip().lower()
+                      _p_sid = str(_parsed.get("owner_session_id") or "").strip()
+                      _p_role = str(_parsed.get("owner_role") or _parsed.get("role") or "").strip().lower()
+                      if (
+                          _p_owner == expected_owner
+                          and _p_repo == repo
+                          and _p_pr == expected_pr
+                          and _p_head == live_head_sha
+                          and _p_sid == expected_sid
+                          and _p_role == expected_role
+                      ):
+                          payload_verified = True
+                          break
+                  if not payload_verified:
                       print(
-                          f"Comment ACK missing GraphQL node_id fail-closed for owner_login={ack_login!r}",
+                          f"Tampered/mismatched comment ACK payload rejected for owner_login={ack_login!r} node_id={expected_source_node_id!r}",
                           file=sys.stderr,
                       )
                       sys.exit(1)
-                  missing_ids = [nid for nid in node_ids if nid not in minimized_by_node_id]
-                  if missing_ids:
+                  if expected_source_node_id not in minimized_by_node_id:
                       gql_data = _gh_graphql(
                           "query($ids:[ID!]!){ nodes(ids:$ids){ ... on IssueComment { id isMinimized } } }",
-                          {"ids": missing_ids},
+                          {"ids": [expected_source_node_id]},
                       )
                       nodes_list = gql_data.get("nodes")
-                      if not isinstance(nodes_list, list) or len(nodes_list) != len(missing_ids):
+                      if not isinstance(nodes_list, list) or len(nodes_list) != 1:
                           print("GraphQL isMinimized lookup incomplete fail-closed", file=sys.stderr)
                           sys.exit(1)
-                      for node in nodes_list:
-                          if not isinstance(node, dict) or not isinstance(node.get("isMinimized"), bool) or not node.get("id"):
-                              print(f"GraphQL isMinimized node malformed fail-closed: {node!r}", file=sys.stderr)
-                              sys.exit(1)
-                          minimized_by_node_id[str(node["id"])] = node["isMinimized"]
-                  if not any(minimized_by_node_id.get(nid) is False for nid in node_ids):
+                      node = nodes_list[0]
+                      if not isinstance(node, dict) or not isinstance(node.get("isMinimized"), bool) or str(node.get("id") or "") != expected_source_node_id:
+                          print(f"GraphQL isMinimized node malformed fail-closed: {node!r}", file=sys.stderr)
+                          sys.exit(1)
+                      minimized_by_node_id[expected_source_node_id] = node["isMinimized"]
+                  if minimized_by_node_id.get(expected_source_node_id) is not False:
                       print(
-                          f"Minimized/withdrawn comment ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
+                          f"Minimized/withdrawn comment ACK rejected for owner_login={ack_login!r} node_id={expected_source_node_id!r} on head={live_head_sha!r}",
                           file=sys.stderr,
                       )
                       sys.exit(1)

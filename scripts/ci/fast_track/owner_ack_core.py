@@ -257,16 +257,29 @@ def validate_owner_acks(
             f"unresolved_changes_requested_veto:{','.join(sorted(veto_reviewers))}"
         )
 
-    candidates: list[tuple[str, str, str | None, dict[str, Any]]] = []
+    candidates: list[tuple[str, str, str | None, dict[str, Any], str | None, str]] = []
+
+    def _canonical_payload_sha256(obj: Mapping[str, Any]) -> str:
+        return hashlib.sha256(
+            json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
 
     for login_norm, review in approved_reviews.items():
         body = str(review.get("body") or "")
         submitted = review.get("submitted_at") or review.get("created_at")
+        review_node_id = str(review.get("node_id") or "").strip() or None
         payloads, malformed = _extract_ack_payloads(body)
         failures.extend(malformed)
         for payload in payloads:
             candidates.append(
-                ("review", login_norm, str(submitted) if submitted else None, payload)
+                (
+                    "review",
+                    login_norm,
+                    str(submitted) if submitted else None,
+                    payload,
+                    review_node_id,
+                    _canonical_payload_sha256(payload),
+                )
             )
 
     for comment in comments:
@@ -288,6 +301,7 @@ def validate_owner_acks(
         if not login_norm:
             continue
         created = comment.get("created_at") or comment.get("updated_at")
+        comment_node_id = str(comment.get("node_id") or "").strip() or None
         body = str(comment.get("body") or "")
         payloads, malformed = _extract_ack_payloads(body)
         failures.extend(malformed)
@@ -296,7 +310,14 @@ def validate_owner_acks(
             continue
         for payload in payloads:
             candidates.append(
-                ("comment", login_norm, str(created) if created else None, payload)
+                (
+                    "comment",
+                    login_norm,
+                    str(created) if created else None,
+                    payload,
+                    comment_node_id,
+                    _canonical_payload_sha256(payload),
+                )
             )
 
     shared_logins = ctx.shared_or_producer_logins(pr_author)
@@ -306,7 +327,7 @@ def validate_owner_acks(
     approved_by_owner: dict[str, dict[str, Any]] = {}
     used_owner_session_ids: dict[str, str] = {}
 
-    for source_kind, author_login_norm, fallback_ts, payload in candidates:
+    for source_kind, author_login_norm, fallback_ts, payload, source_node_id, payload_sha256 in candidates:
         unknown_keys = sorted(set(payload) - _KNOWN_ACK_KEYS)
         if unknown_keys:
             failures.append(
@@ -448,7 +469,7 @@ def validate_owner_acks(
 
         if owner not in approved_by_owner:
             used_owner_session_ids[owner] = owner_sid_clean
-            approved_by_owner[owner] = {
+            ack_entry: dict[str, Any] = {
                 "owner": owner,
                 "repo": repo,
                 "pr_number": pr_number,
@@ -458,7 +479,11 @@ def validate_owner_acks(
                 "ack_channel": ack_channel,
                 "ack_timestamp": ack_dt.isoformat(),
                 "head_sha": ack_sha_clean,
+                "ack_payload_sha256": payload_sha256,
             }
+            if source_node_id:
+                ack_entry["source_node_id"] = source_node_id
+            approved_by_owner[owner] = ack_entry
 
     missing_owners = [owner for owner in norm_required if owner not in approved_by_owner]
     eligible = (

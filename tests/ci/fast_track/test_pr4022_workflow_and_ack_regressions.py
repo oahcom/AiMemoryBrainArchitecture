@@ -414,12 +414,45 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertNotEqual(r_dismissed.returncode, 0)
                 self.assertIn("Withdrawn/stale review ACK rejected", r_dismissed.stderr)
 
-                # Test comment ACK withdrawal & issue_comment HEAD drift rejection
+                # Test comment ACK withdrawal, exact source_node_id + payload digest binding, & issue_comment HEAD drift rejection
+                import hashlib
                 state["reviews"] = []
+                valid_ack_payload = {
+                    "schema_version": "owner_ack.v1",
+                    "owner": "I",
+                    "repo": "oahcom/AiMemoryBrainArchitecture",
+                    "pr_number": 4022,
+                    "head_sha": head_sha,
+                    "owner_session_id": "11111111-2222-4333-8444-555555555555",
+                    "owner_role": "owner",
+                    "verdict": "approve",
+                    "approved": True,
+                }
+                valid_ack_sha256 = hashlib.sha256(
+                    json.dumps(valid_ack_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                ).hexdigest()
+                valid_ack_body = f"<!-- AIMBA_OWNER_ACK {json.dumps(valid_ack_payload)} -->"
+                decoy_comment_body = f"AIMBA_OWNER_ACK {head_sha} (invalid decoy)"
+
                 verdict_obj["acks"] = [
-                    {"owner": "I", "owner_login": "owner-i", "ack_channel": "shared_account_ratchet_comment", "head_sha": head_sha},
+                    {
+                        "owner": "I",
+                        "owner_login": "owner-i",
+                        "owner_session_id": "11111111-2222-4333-8444-555555555555",
+                        "owner_role": "owner",
+                        "ack_channel": "shared_account_ratchet_comment",
+                        "head_sha": head_sha,
+                        "source_node_id": "IC_min_1",
+                        "ack_payload_sha256": valid_ack_sha256,
+                    },
                 ]
                 verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+
+                # Deleted original ACK comment rejected even when decoy comment by same author exists
+                state["comments"] = [
+                    {"node_id": "IC_decoy_2", "user": {"login": "owner-i"}, "body": decoy_comment_body, "updated_at": "2026-12-13T09:50:00Z"},
+                ]
+                state["minimized"] = {"IC_decoy_2": False}
                 r_no_comment = subprocess.run(
                     [sys.executable, "-c", script],
                     cwd=tmpdir,
@@ -431,11 +464,12 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertNotEqual(r_no_comment.returncode, 0)
                 self.assertIn("Withdrawn/stale comment ACK rejected", r_no_comment.stderr)
 
-                # Minimized comment ACK rejected via GraphQL isMinimized check
+                # Dual-comment withdrawal: original ACK comment minimized while decoy by same author stays unminimized -> REJECTED
                 state["comments"] = [
-                    {"node_id": "IC_min_1", "user": {"login": "owner-i"}, "body": f"AIMBA_OWNER_ACK {head_sha}", "updated_at": "2026-12-13T09:59:00Z"},
+                    {"node_id": "IC_min_1", "user": {"login": "owner-i"}, "body": valid_ack_body, "updated_at": "2026-12-13T09:59:00Z"},
+                    {"node_id": "IC_decoy_2", "user": {"login": "owner-i"}, "body": decoy_comment_body, "updated_at": "2026-12-13T09:50:00Z"},
                 ]
-                state["minimized"] = {"IC_min_1": True}
+                state["minimized"] = {"IC_min_1": True, "IC_decoy_2": False}
                 r_minimized = subprocess.run(
                     [sys.executable, "-c", script],
                     cwd=tmpdir,
@@ -447,8 +481,28 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertNotEqual(r_minimized.returncode, 0)
                 self.assertIn("Minimized/withdrawn comment ACK rejected", r_minimized.stderr)
 
-                # Non-minimized comment ACK succeeds
+                # Edited/tampered original ACK comment body rejected via payload digest mismatch
+                state["comments"] = [
+                    {"node_id": "IC_min_1", "user": {"login": "owner-i"}, "body": decoy_comment_body, "updated_at": "2026-12-13T09:59:00Z"},
+                ]
                 state["minimized"] = {"IC_min_1": False}
+                r_tampered = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_EVENT": "issue_comment", "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_tampered.returncode, 0)
+                self.assertIn("Tampered/mismatched comment ACK payload rejected", r_tampered.stderr)
+
+                # Non-minimized original ACK comment with matching structured payload succeeds
+                state["comments"] = [
+                    {"node_id": "IC_min_1", "user": {"login": "owner-i"}, "body": valid_ack_body, "updated_at": "2026-12-13T09:59:00Z"},
+                    {"node_id": "IC_decoy_2", "user": {"login": "owner-i"}, "body": decoy_comment_body, "updated_at": "2026-12-13T09:50:00Z"},
+                ]
+                state["minimized"] = {"IC_min_1": False, "IC_decoy_2": False}
                 r_comment_ok = subprocess.run(
                     [sys.executable, "-c", script],
                     cwd=tmpdir,
