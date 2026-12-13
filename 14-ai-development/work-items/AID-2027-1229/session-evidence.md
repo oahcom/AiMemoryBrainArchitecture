@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Owner A"
   lifecycle:
     approval:
       decision_status: Draft
@@ -52,14 +52,15 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1229`
 - **Issue:** `#4070` (`Add Owner J and Owner K session prompts v1 aligned with release-train`)
 - **Pull Request:** `#4061`
-- **Base Branch / SHA:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
+- **Initial Authoring Base:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
+- **Current PR Verification / Target Base:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
 - **Source Branch:** `docs/sync-owner-j-k-prompts`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1229` (`15a493fa769c6019ce8122dba08d673ea89bd2c2`, principal `oahcom0831-design`)
 - **Date:** `2026-12-12`
 
 ## Session role / use case
 
-AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4070` / PR `#4061` (`AID-2027-1229`) targeting `release/2026-12-12`.
+AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4070` / PR `#4061` (`AID-2027-1229`), initially authored on `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`) and currently verified / targeting `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`).
 
 ## Session identity
 
