@@ -166,7 +166,7 @@ document_metadata:
   - Reviewer 2 (`6b1ecfe5-5f98-83ec-87b9-006441580bc2` / `acct1`)：D1–D5 `PASS`，D6 检出 `P1-01`（`NOT_ASSIGNED` 与缺失 §13 要素）-> 已于 `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` 修复。
 - **Round 2 (`657772b1c9cd9d63b5bede9682c7b1516e2a6a7c`)：**
   - Reviewer 1 (`6b1ed542-c280-83e8-8abe-8ba7da437c47` / `acct10`) & Reviewer 2 (`6b1ed543-3230-83ec-a4d0-8021d1c5a65b` / `acct1`)：双路确认 D1–D5 全部 `PASS`（0 P0），D6 指出发布列车自动切日至 `release/2026-12-14` 后清单基线与 §13 收尾记录需同步 -> 本次提交完成对齐。
-- **Current HEAD 集成门禁：** 推送后通过 GitHub Actions 3/3 必选 PR Gate，并由 2 路独立冷启动 ChatGPT 审查在 PR `#4065` 发布绑定精确 HEAD SHA 的 Schema V2 证据并通过发布列车 3-Gate 校验。
+- **Current HEAD 独立审查状态 (`PENDING`，与 `manifest.yaml` `review.status: PENDING` 严格一致)：** 本提交自身尚未完成独立双审（Git 提交时点无法预先包含提交后的审查结论）；推送后须先通过 GitHub Actions 3/3 必选 PR Gate，再由 2 路独立冷启动 ChatGPT 审查针对本精确 HEAD SHA 独立核验，并在 PR `#4065` 评论区发布外部 Schema V2 证据并通过发布列车 3-Gate 校验（不在本文件内预先宣称已通过）。
 
 ### 5.2 §13 八项收尾要素核对表 (`ai-development-standard.md:448-462`)
 
@@ -177,6 +177,6 @@ document_metadata:
 | 3. 仓库、分支、基线与改动路径 | `oahcom/AiMemoryBrainArchitecture`，`docs/issue-3880-zero-trust-index-closure` -> `release/2026-12-14`，merge-base `78febcaf24700c3fd0e26daef2bafa8063cf7b93`，parent `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c`，12 文件 |
 | 4. 实际工作与决策状态 | 全部 3 组三语索引接线与治理补齐均标注 `PROPOSED`，最终验收权威为 `Architecture Governance` |
 | 5. 验证证据与未运行项 | 本地 hygiene/manifest/diff 均 `PASS`（exit `0`），历史 CI Run `49129789982` / `49139627492` 均 3/3 `SUCCESS`；`ADV-14` 运行时测试明确标注 `NOT RUN` |
-| 6. 独立审查与集成状态 | Round 1–2 已完整留痕；本 HEAD 经 3/3 CI 与 2x 独立审查绑定 Schema V2 证据进入发布列车校验 |
+| 6. 独立审查与集成状态 | 历史 Round 1–2 审查已如实留痕；本 HEAD 审查状态为 `PENDING`（与 `manifest.yaml` `review.status: PENDING` 一致），须于推送后由外部 3/3 CI + 2x 独立冷启动审查及 PR `#4065` Schema V2 评论完成绑定 |
 | 7. 依赖、阻塞、风险、后续 Owner 与关闭条件 | 与 PR `#4108` 在 `threat-model-and-adversarial-test-plan.md` 三语言存在 3 文件重叠；在 `#4108` 合入前保留 `release-ejected` 防撞；后续 Owner：`Architecture Governance`；关闭条件：本 HEAD 通过 3/3 CI + 2x 3-Gate `PASS` 且 `#4108` 合入后零冲突合入 `release/2026-12-14` |
 | 8. Merge State 与合入后验证 | `UNMERGED`（PR `#4065` 当前 `OPEN`）；合入 `release/2026-12-14` 后由发布列车执行合入后验证 |
