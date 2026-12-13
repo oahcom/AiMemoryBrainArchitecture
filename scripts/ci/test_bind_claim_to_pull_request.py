@@ -639,6 +639,7 @@ class IdentityCheckTests(unittest.TestCase):
             "> Closes #123",
             "  > Closes #123",
             ">> Fixes #123",
+            "    > Resolves #123",
             "\t> Resolves #123",
             "> Quoted text\nCloses #123",
             "> Quoted text\n  Fixes #123",
@@ -662,6 +663,8 @@ class IdentityCheckTests(unittest.TestCase):
             "> Quoted text\n\nCloses #123",
             "> Quoted\n>\nCloses #123",
             "> Quoted\n> >\nCloses #123",
+            "    > code block\nCloses #123",
+            "\t> code block\nCloses #123",
         ):
             with self.subTest(body=body):
                 self.assertEqual(tool.parse_issue_references(body), (123,))

@@ -40,8 +40,8 @@ except ModuleNotFoundError as exc:  # pragma: no cover - package import path
         _FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
         _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
         _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-        _BLOCKQUOTE_LINE_RE = re.compile(r"^\s*>")
-        _BLOCKQUOTE_PREFIX_RE = re.compile(r"^(?:\s*>[ \t]?)+")
+        _BLOCKQUOTE_LINE_RE = re.compile(r"^[ ]{0,3}>")
+        _BLOCKQUOTE_PREFIX_RE = re.compile(r"^(?:[ ]{0,3}>[ \t]?)+")
         _BLOCKQUOTE_BREAK_RE = re.compile(
             r"^[ ]{0,3}(?:#{1,6}(?:\s|$)|(?:`{3,}|~{3,})|(?:\*[ \t]*){3,}$"
             r"|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:[-*+]|1[.)])\s+)"
