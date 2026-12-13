@@ -52,13 +52,13 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
-    blob_sha: "dd1984f9f6e071b7f69739396e0f9256fa35bbbf"
+    blob_sha: "a2d575b05425a759bdaa9f485d8dd56da5d99170"
   - path: "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
-    blob_sha: "5ba0d283475f0c2057fa757ae0712b7f61748c88"
+    blob_sha: "3932f7f0d4c423d3a44da60cfc59e8f8096b74f8"
   - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
-    blob_sha: "1c3e4613746bce0764eb14d4d78c0255feeccfde"
+    blob_sha: "9c4a7e4883e4990cdd5ef2ee1c6caca737f3bd4c"
   - path: "14-ai-development/work-items/AID-2028-009/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-009/prompt-v1.md"
