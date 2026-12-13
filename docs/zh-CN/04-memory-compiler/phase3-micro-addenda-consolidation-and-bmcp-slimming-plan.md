@@ -39,7 +39,6 @@ document_metadata:
 ---
 - 源规范: [04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md](../../../04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md)
 - 源版本: dec54ebfff7b2b59c75c00983288263661a4c663
-- Source revision: dec54ebfff7b2b59c75c00983288263661a4c663
 # `phase-3.*` 微型增补收敛与 `08-bmcp-protocol` 规范瘦身契约（#3092）
 ## 1. 范围与审计基线清单
 - **范围**：定义收口 `#3092` 的跨层规范收敛、退役与瘦身规则，覆盖 `04-memory-compiler/`、`05-memory-runtime/`、`06-memory-context/` 与 `08-bmcp-protocol/` 四层。
