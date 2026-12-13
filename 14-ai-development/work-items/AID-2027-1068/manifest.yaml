@@ -1,13 +1,13 @@
 work_item_id: AID-2027-1068
 title: "docs(07-agent-integration): define C telemetry to B Event and E compilation semantic mapping (#1185)"
 class: ARCHITECTURE
-risk: UNASSESSED
+risk: LOW
 risk_rationale: "Stage 1 pure-architecture bilingual specification and telemetry-model back-link closure for Issue #1185; zero edits to crates/** or INDEX.md."
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner C (Agent Integration Architect)"
+acceptance_authority: "Architecture Governance (Owner C)"
 attribution: "1-to-1 Work Item registration for Issue #1185 targeting release/2026-12-12."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
