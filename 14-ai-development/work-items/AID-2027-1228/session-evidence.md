@@ -73,3 +73,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1228/prompt-v1.md`.
 1. Updated `scripts/ci/bind_claim_to_pull_request.py` to query `repository.defaultBranchRef`, `pullRequest.baseRefName`, and `pullRequest.body`, reusing `scripts/ci/pr_issue_lifecycle.py:parse_issue_references` strictly for non-default `release/*` base branches while preserving fail-closed guards.
 2. Expanded `scripts/ci/test_bind_claim_to_pull_request.py` (33 passed, 26 subtests passed; 42 passed, 41 subtests passed combined with `scripts/ci/test_work_item_id_width.py`).
 3. Claimed `refs/heads/aid-claims/AID-2027-1228` bound to PR `#4058` and Issue `#4057`, and registered Work Item bundle `14-ai-development/work-items/AID-2027-1228/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+
+### Pre-Merge Commit Provenance Note
+- Implementation commit on PR branch: `f3dd50fe3f002c01587a3e206bf209fc64d35cfe`
+- Prompt registration commit on PR branch: `c678eb4810654b4f5512a233169f487a694f3ea6`
+- `manifest.yaml` retains `prompt_commit_trace_initial_registration: true` (`prompt_file_commit_sha: null`, no `implementation_commit_sha`) pre-merge because `scripts/ci/check_prompt_commit_trace.py` (L506-511) enforces `is_ancestor(implementation_commit_sha, base)` and rejects unmerged PR commits with `RATCHET NEW_FINDINGS:AID-2027-1228:COMMIT_UNREACHABLE`.
