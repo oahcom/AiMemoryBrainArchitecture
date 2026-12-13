@@ -73,7 +73,14 @@ RULE_ORDER = {
     "C5_INDEX_PROMPT_PLACEHOLDER": 5,
 }
 
-PROMPT_PLACEHOLDER_RE = re.compile(r"__[A-Za-z0-9][A-Za-z0-9_-]*__")
+PROMPT_PLACEHOLDER_RE = re.compile(
+    r"__(?:"
+    r"[Pp][Rr][Oo][Mm][Pp][Tt]_[A-Za-z0-9_-]+"
+    r"|(?:SHA256|SHA1|BLOB_SHA|BYTES|HASH|DIGEST|TODO|TBD|PLACEHOLDER)"
+    r"|[0-9a-fA-F]{40}(?:[0-9a-fA-F]{24})?"
+    r"|[0-9]+"
+    r")__"
+)
 PYTHON_DUNDER_ALLOWLIST = frozenset({
     "__init__", "__main__", "__name__", "__file__", "__all__", "__future__",
 })

@@ -635,7 +635,7 @@ documentation:
         baseline = self.add_valid_baseline()
         self.repo.write(
             "14-ai-development/work-items/INDEX.md",
-            "| [AID-2026-385](AID-2026-385/manifest.yaml) | SHA-256 `c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d`, `5525` bytes |\n",
+            "| [AID-2026-385](AID-2026-385/manifest.yaml) | SHA-256 `c93589fe20ef5de529c3e0b677d313c288576c9b897de924383d822ef0bbbd4d`, `5525` bytes (__important__ note) |\n",
         )
         self.repo.commit("resolved index prompt metadata")
 
