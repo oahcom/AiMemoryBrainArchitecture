@@ -44,10 +44,7 @@
 # context would exempt the gate itself; it is also green on every main commit
 # observed after #2436 (0aac829172), so the entry was stale by its own rule.
 #
-# 2026-12-10 (#2693 / #2180): the "Repository hygiene (hard gate)" entry
-# (expires_on: 2026-12-17) is deleted after four consecutive green runs on main
-# (b8a19a0b0, 6d867a561, 7f2da211c, baad6ae85); retaining it would be a
-# STALE_BASE_HEALTH_EXEMPTION violation under this register's own rule.
-#
 # Register owner: M20-BASE-HEALTH, tracking issue #2180.
+# 2026-12-13: "Repository hygiene (hard gate)" entry deleted after #4136
+# restored green on main (keeping it triggered STALE_BASE_HEALTH_EXEMPTION).
 entries: []

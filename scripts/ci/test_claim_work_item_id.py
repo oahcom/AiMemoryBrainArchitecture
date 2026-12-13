@@ -2104,15 +2104,15 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("continue-on-error", text)
 
         triggers = data.get("on", data.get(True, {}))
-        consolidated = yaml.safe_load(
+        pr_gate = yaml.safe_load(
             (
                 Path(__file__).resolve().parents[2]
-                / ".github/workflows/ci-docs-protocol-hygiene.yml"
+                / ".github/workflows/pr-gate.yml"
             ).read_text(encoding="utf-8")
         )
-        c_triggers = consolidated.get("on", consolidated.get(True, {}))
-        self.assertTrue("pull_request" in triggers or "pull_request" in c_triggers)
-        self.assertTrue("merge_group" in triggers or "merge_group" in c_triggers)
+        g_triggers = pr_gate.get("on", pr_gate.get(True, {}))
+        self.assertTrue("pull_request" in triggers or "pull_request" in g_triggers)
+        self.assertTrue("merge_group" in triggers or "merge_group" in g_triggers)
 
     def test_merge_group_actually_runs_the_job(self):
         """A merge queue reports only merge_group runs (defect 1).
@@ -2134,14 +2134,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn("!=", condition)
 
         triggers = data.get("on", data.get(True, {}))
-        consolidated = yaml.safe_load(
+        pr_gate = yaml.safe_load(
             (
                 Path(__file__).resolve().parents[2]
-                / ".github/workflows/ci-docs-protocol-hygiene.yml"
+                / ".github/workflows/pr-gate.yml"
             ).read_text(encoding="utf-8")
         )
-        c_triggers = consolidated.get("on", consolidated.get(True, {}))
-        mg_cfg = triggers.get("merge_group") or c_triggers.get("merge_group")
+        g_triggers = pr_gate.get("on", pr_gate.get(True, {}))
+        mg_cfg = triggers.get("merge_group") or g_triggers.get("merge_group")
         self.assertIsNotNone(mg_cfg)
         self.assertEqual(mg_cfg["types"], ["checks_requested"])
 

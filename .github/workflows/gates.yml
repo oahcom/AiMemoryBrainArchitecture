@@ -50,17 +50,8 @@ concurrency:
 # GitHub-hosted jobs run in isolated ephemeral environments. Every job has an
 # explicit timeout; Rust compilation remains bounded with CARGO_BUILD_JOBS=2.
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  # Which contexts are required on `main` is recorded in
-  # scripts/ci/config/main-required-contexts.json, not in this file; do not
-  # infer the set from the job names below. The queue only reports checks
-  # produced by `merge_group`, so every job here must also run for it.
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main, "release/*", "release-staging/*"]
   workflow_dispatch:
 
 permissions:
