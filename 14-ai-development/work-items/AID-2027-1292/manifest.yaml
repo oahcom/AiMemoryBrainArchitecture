@@ -1,0 +1,115 @@
+schema_version: "2"
+work_item_id: AID-2027-1292
+title: "ci(reference-model): wire 06-memory-context/reference-model tests into ci-docs-protocol-hygiene PR gate (Refs #4109 C-06)"
+class: CI
+risk: R1
+risk_rationale: >-
+  Adds one read-only Python unittest discovery check for
+  06-memory-context/reference-model/test_*.py (including
+  test_context_delta_retention_contract.py) inside Segment 4 of the existing
+  mandatory PR workflow ci-docs-protocol-hygiene.yml. Preserves the
+  15-workflow PR compression ceiling, introduces zero new workflows, and
+  touches zero crates/** files.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  Issue #4109 item C-06 implementation on release/2026-12-13 wiring
+  06-memory-context/reference-model/test_*.py into the mandatory PR gate
+  workflow ci-docs-protocol-hygiene.yml.
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-13
+base_commit_sha: "27cfd2cf2da0508a7efb6a5e746615be8608c1e1"
+branch: ci/wire-reference-model-gate-4109
+scope:
+  objective: >-
+    Resolve Issue #4109 item C-06 by executing
+    06-memory-context/reference-model/test_context_delta_retention_contract.py
+    and sibling 06-memory-context/reference-model/test_*.py tests inside the
+    existing mandatory PR gate workflow ci-docs-protocol-hygiene.yml without
+    adding a new workflow file or touching crates/**.
+  in_scope:
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - "14-ai-development/work-items/AID-2027-1292/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, or Rust workspace files."
+    - "Adding new GitHub Actions workflow files beyond the 15-workflow PR compression ceiling."
+    - "Closing umbrella Issue #4109 (other sub-items remain tracked)."
+  acceptance_criteria:
+    - "06-memory-context/reference-model/test_context_delta_retention_contract.py and sibling test_*.py tests run in ci-docs-protocol-hygiene.yml on pull_request, merge_group, and push."
+    - "No new workflow file is added; 15-workflow PR compression ceiling is preserved."
+    - "AID-2027-1292 is claimed via refs/heads/aid-claims/AID-2027-1292, registered in INDEX.md, and passes all local work-item, reachability, hygiene, and prompt-commit-trace gates."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1292/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+    relationship: reference
+    blob_sha: "8e32f62c1c088a02def1d8bb6f79e759eee156c5"
+  - path: "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+    relationship: evidence
+  - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
+    relationship: implementation
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Wired 06-memory-context/reference-model/test_*.py (42 tests including
+    test_context_delta_retention_contract.py) into Segment 4 of
+    .github/workflows/ci-docs-protocol-hygiene.yml and registered AID-2027-1292.
+  files_changed:
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - "14-ai-development/work-items/AID-2027-1292/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python3 -m unittest discover -s 06-memory-context/reference-model -p test_*.py -v"
+    - "python3 scripts/ci/check_test_reachability.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-13"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_prompt_commit_trace.py"
+session_evidence:
+  - role: "CI and governance worker for Issue #4109 item C-06 reference-model PR gate wiring."
+    issue_refs:
+      - "#4109"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+    executed_prompt_sha256: "5cf5fce4239e372c9caed238769a208eecbc8772f918fe3068eba2449a8d43ca"
+    executed_prompt_bytes: 1571
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "8e32f62c1c088a02def1d8bb6f79e759eee156c5"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+prompt_sha256: "5cf5fce4239e372c9caed238769a208eecbc8772f918fe3068eba2449a8d43ca"
+prompt_bytes: 1571
+prompt_file_blob_sha: "8e32f62c1c088a02def1d8bb6f79e759eee156c5"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
