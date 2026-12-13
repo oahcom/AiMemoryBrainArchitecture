@@ -499,15 +499,24 @@ class ReleasePromotionWorkItemClaimTests(unittest.TestCase):
         self.assertIn("--pr-head-sha", pr_gate_wf)
         self.assertIn("--head-repository", pr_gate_wf)
         self.assertIn("test_release_promotion_work_item_claims.py", pr_gate_wf)
-        seg6_block = pr_gate_wf.split("id: seg_gov_doc_002", 1)[1].split(
+        seg6_anchor = "id: seg_gov_doc_002" if "id: seg_gov_doc_002" in pr_gate_wf else "id: seg_repository_hygiene"
+        seg6_block = pr_gate_wf.split(seg6_anchor, 1)[1].split(
             "id: seg_pure_arch_guard", 1
         )[0]
         seg8_block = pr_gate_wf.split("id: seg_work_item_id_claim", 1)[1].split(
             "id: seg_cm18_03_contract", 1
         )[0]
         for seg_name, seg_block in (("Segment 6", seg6_block), ("Segment 8", seg8_block)):
-            self.assertIn("GITHUB_TOKEN: ${{ github.token }}", seg_block, seg_name)
-            self.assertIn("GH_TOKEN: ${{ github.token }}", seg_block, seg_name)
+            self.assertTrue(
+                "GITHUB_TOKEN: ${{ github.token }}" in seg_block
+                or "GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in seg_block,
+                seg_name,
+            )
+            self.assertTrue(
+                "GH_TOKEN: ${{ github.token }}" in seg_block
+                or "GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}" in seg_block,
+                seg_name,
+            )
 
     def test_synthetic_merge_commit_requires_real_pr_head_sha(self) -> None:
         info_fn = self.fx.pr_info_merged()

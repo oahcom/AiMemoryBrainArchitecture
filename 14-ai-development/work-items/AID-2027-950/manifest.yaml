@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3933
 base_branch: release/2026-12-13
-base_commit_sha: "21a5cdb93329abb76d74fb3b9d251877d5a929a6"
+base_commit_sha: 78febcaf24700c3fd0e26daef2bafa8063cf7b93
 scope:
   objective: 'Deliver PR #3933 (release-branch claim ancestry verification on release/* -> main promotions) with 1-to-1 Work Item AID-2027-950 traceability.'
   in_scope:
@@ -52,7 +52,7 @@ documentation:
     blob_sha: c7ef6066fd854fa02e034e1c3872ea315d99fc04
   - path: .github/workflows/pr-gate.yml
     relationship: design
-    blob_sha: 5c7997665b5f87148a9a3d1317e6eea1e1e1898e
+    blob_sha: 76041734bca366e81435fcedf738bc91808c8b83
   - path: .github/workflows/work-item-id-claim.yml
     relationship: design
     blob_sha: 19dbdaf85431d9f15173f9874bde58ac0793021c
@@ -70,7 +70,7 @@ documentation:
     blob_sha: 7afd748e20ef5aacf394d62901ac9aa0dc1b239c
   - path: scripts/ci/test_release_promotion_work_item_claims.py
     relationship: design
-    blob_sha: d051041f33ebdbaaa3029662c9860ba0c1beb338
+    blob_sha: 4acef187fd4b832bad2f8a242eb21dcfadea8dc9
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: design
     blob_sha: 4a33eb34e819fbd6a163f00a54e7dce4015494b7
@@ -82,7 +82,7 @@ documentation:
     blob_sha: 32cf8725fe052bbc0e44292fa839ad8a7dbb429c
   - path: scripts/ci/work_item_uniqueness_core_mixins.py
     relationship: design
-    blob_sha: 13fa80d54e22cbbdb445aa8f8e7a580008d7c6a4
+    blob_sha: e03ccdab18154786b18f721241e8554d519c0e7a
   - path: scripts/ci/work_item_uniqueness_ledger_mixins.py
     relationship: design
     blob_sha: d38aab18e4e8f0861b1416581cab57c04381dbae
