@@ -27,13 +27,32 @@ COMMIT_URL_RE = re.compile(
 SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 DEFAULT_EXPECTED_REPO = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_PROTECTED_BRANCHES = frozenset({"main"})
-TRUSTED_OWNER_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
-TRUSTED_COMMIT_PERMISSIONS = frozenset({"admin", "maintain", "write", "owner"})
+TRUSTED_OWNER_ASSOCIATIONS = frozenset({"OWNER"})
+TRUSTED_COMMIT_PERMISSIONS = frozenset({"admin", "owner"})
 _APPROVE_WORD_RE = re.compile(r"\bAPPROVE(?:D)?\b", re.IGNORECASE)
 _DENY_WORD_RE = re.compile(
-    r"(?:\b(?:REQUEST_CHANGES|CHANGES_REQUESTED|REJECT|REJECTED|DENY|DENIED|BLOCKED|NOT_APPROVED)\b|不通过|拒绝|驳回|否决)",
+    r"(?:\b(?:"
+    r"DO\s+NOT\s+APPROVE(?:D)?|DON'T\s+APPROVE(?:D)?|"
+    r"CANNOT\s+APPROVE(?:D)?|CAN'T\s+APPROVE(?:D)?|"
+    r"WILL\s+NOT\s+APPROVE(?:D)?|WON'T\s+APPROVE(?:D)?|"
+    r"MUST\s+NOT\s+APPROVE(?:D)?|SHALL\s+NOT\s+APPROVE(?:D)?|"
+    r"SHOULD\s+NOT\s+APPROVE(?:D)?|NEVER\s+APPROVE(?:D)?|"
+    r"NOT\s+APPROVE(?:D)?|NO\s+APPROVAL|WITHOUT\s+APPROVAL|"
+    r"WITHHOLD(?:ING)?\s+APPROVAL|DISAPPROVE(?:D)?|UNAPPROVED|"
+    r"REQUEST_CHANGES|CHANGES_REQUESTED|REJECT|REJECTED|"
+    r"DENY|DENIED|BLOCK|BLOCKED|NOT_APPROVED|VETO(?:ED)?"
+    r")\b|不通过|不同意|不批准|未批准|拒绝|驳回|否决)",
     re.IGNORECASE,
 )
+
+
+def has_unambiguous_approval(text: str) -> bool:
+    """Return True only when text contains an affirmative approval without any negation/denial."""
+    if not isinstance(text, str) or not text.strip():
+        return False
+    if _DENY_WORD_RE.search(text):
+        return False
+    return bool(_APPROVE_WORD_RE.search(text))
 
 
 def _is_positive_int(value: Any) -> bool:
@@ -261,9 +280,10 @@ def verify_owner_decision_evidence(
         )
         if not author:
             return False, f"comment {repo}#issuecomment-{comment_id} missing author"
-        authorized = assoc in allowed_associations or (
-            allowed_approvers is not None and author in {a.lower() for a in allowed_approvers}
-        )
+        if allowed_approvers is not None:
+            authorized = author in {a.lower() for a in allowed_approvers}
+        else:
+            authorized = assoc in allowed_associations
         if not authorized:
             return False, f"comment author {author!r} (association={assoc!r}) is not an authorized Owner"
         if expected_approver is not None and author != expected_approver:
@@ -272,7 +292,7 @@ def verify_owner_decision_evidence(
             actual_sha = hashlib.sha256(body.encode("utf-8")).hexdigest()
             if actual_sha != expected_sha256:
                 return False, f"attestation evidence_sha256 mismatch: got {actual_sha}, expected {expected_sha256}"
-        if not _APPROVE_WORD_RE.search(body) or _DENY_WORD_RE.search(body):
+        if not has_unambiguous_approval(body):
             return False, f"comment {repo}#issuecomment-{comment_id} lacks unambiguous APPROVE decision"
         if not _matches_target(body, step_key, work_item_id):
             return False, f"comment {repo}#issuecomment-{comment_id} does not bind step {step_key}"
@@ -312,7 +332,7 @@ def verify_owner_decision_evidence(
             if isinstance(commit_inner, dict)
             else str(commit_obj.get("message") or "")
         )
-        if not _APPROVE_WORD_RE.search(msg) or _DENY_WORD_RE.search(msg):
+        if not has_unambiguous_approval(msg):
             return False, f"commit {repo}@{commit_sha[:12]} lacks unambiguous APPROVE decision"
         if not _matches_target(msg, step_key, work_item_id):
             return False, f"commit {repo}@{commit_sha[:12]} does not bind step {step_key}"

@@ -903,5 +903,85 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
             self.assertEqual(records2["AID-2026-889"].get("repository"), "custom-org/fallback-repo")
 
 
+    def test_owner_authority_rejects_member_collaborator_and_negated_approval_text(self) -> None:
+        """P1-01 & P1-02: MEMBER/COLLABORATOR/write cannot self-approve; negated text fails closed."""
+        import claim_reconciliation_verify as v
+
+        comment_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-77777"
+        commit_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/" + ("a" * 40)
+
+        for bad_assoc in ("MEMBER", "COLLABORATOR"):
+            ok, reason = v.verify_owner_decision_evidence(
+                comment_url,
+                step_key="E:AID-2026-500",
+                work_item_id="AID-2026-500",
+                comment_fetcher=lambda _r, _cid, _a=bad_assoc: {
+                    "body": "APPROVED E:AID-2026-500",
+                    "author_association": _a,
+                    "user": {"login": "regular-dev"},
+                },
+            )
+            self.assertFalse(ok, f"expected {bad_assoc} to be denied: {reason}")
+
+        for bad_perm in ("write", "maintain"):
+            ok, reason = v.verify_owner_decision_evidence(
+                commit_url,
+                step_key="E:AID-2026-500",
+                work_item_id="AID-2026-500",
+                commit_fetcher=lambda _r, _sha: {
+                    "sha": "a" * 40,
+                    "author": {"login": "regular-dev"},
+                    "commit": {"message": "APPROVED E:AID-2026-500"},
+                },
+                permission_fetcher=lambda _r, _u, _p=bad_perm: _p,
+                commit_branch_checker=lambda _r, _sha, _b: (True, "ok"),
+            )
+            self.assertFalse(ok, f"expected commit perm {bad_perm} to be denied: {reason}")
+
+        ok_wl, reason_wl = v.verify_owner_decision_evidence(
+            comment_url,
+            step_key="E:AID-2026-500",
+            work_item_id="AID-2026-500",
+            allowed_approvers=frozenset({"owner-i-lead"}),
+            comment_fetcher=lambda _r, _cid: {
+                "body": "APPROVED E:AID-2026-500",
+                "author_association": "MEMBER",
+                "user": {"login": "owner-i-lead"},
+            },
+        )
+        self.assertTrue(ok_wl, reason_wl)
+
+        for negated in (
+            "DO NOT APPROVE E:AID-2026-500",
+            "Do not approved E:AID-2026-500",
+            "Cannot approve E:AID-2026-500",
+            "NOT APPROVED E:AID-2026-500",
+            "不同意 APPROVE E:AID-2026-500",
+        ):
+            ok_c, _ = v.verify_owner_decision_evidence(
+                comment_url,
+                step_key="E:AID-2026-500",
+                work_item_id="AID-2026-500",
+                comment_fetcher=lambda _r, _cid, _b=negated: {
+                    "body": _b,
+                    "author_association": "OWNER",
+                    "user": {"login": "oahcom"},
+                },
+            )
+            self.assertFalse(ok_c, f"expected negated comment denied: {negated}")
+            ok_k, _ = v.verify_owner_decision_evidence(
+                commit_url,
+                step_key="E:AID-2026-500",
+                work_item_id="AID-2026-500",
+                commit_fetcher=lambda _r, _sha, _b=negated: {
+                    "sha": "a" * 40,
+                    "author": {"login": "oahcom"},
+                    "commit": {"message": _b},
+                },
+                permission_fetcher=lambda _r, _u: "admin",
+                commit_branch_checker=lambda _r, _sha, _b: (True, "ok"),
+            )
+            self.assertFalse(ok_k, f"expected negated commit denied: {negated}")
+
 if __name__ == "__main__":
     unittest.main()
