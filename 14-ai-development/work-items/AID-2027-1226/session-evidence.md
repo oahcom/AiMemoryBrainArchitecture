@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Owner A"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,8 @@ document_metadata:
 
 - **Work Item ID**: `AID-2027-1226`
 - **Related Issue**: `#2699` (`[REQ-2633][Governance & Calibration]`)
-- **Base Branch / Commit**: `release/2026-12-12` (`a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e`)
+- **Initial Execution Baseline**: `release/2026-12-12` (`a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e`)
+- **Current PR Verification Baseline**: `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
 - **AI-assisted work**: `YES`
 - **Implementing AI Session**: `NOT_EXPOSED_BY_PLATFORM`
 
