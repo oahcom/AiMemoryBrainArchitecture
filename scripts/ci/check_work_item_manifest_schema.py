@@ -89,10 +89,7 @@ SCHEMA_FIELD_KEYS = {
 }
 
 
-_BASE_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-
-
-class UniqueKeyLoader(_BASE_SAFE_LOADER):
+class UniqueKeyLoader(yaml.SafeLoader):
     """Safe YAML loader that rejects duplicate mapping keys."""
 
 

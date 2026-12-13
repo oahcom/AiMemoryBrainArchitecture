@@ -440,10 +440,7 @@ jobs:
             scripts/test_check_source_revision_pointers.py \
             scripts/test_doc_mgmt_archive_dm14.py \
             tests/test_dm14_metadata_repair.py \
-            tests/ci/fast_track/test_receipt_signer.py \
-            tests/ci/fast_track/test_serial_automerge_engine.py \
-            tests/ci/fast_track/test_train_commit_verifier.py \
-            tests/ci/fast_track/test_train_exempt_gate.py \
+            scripts/ci/test_check_prompt_commit_trace_batch.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
             tests/test_policy_inheritance.py; do
