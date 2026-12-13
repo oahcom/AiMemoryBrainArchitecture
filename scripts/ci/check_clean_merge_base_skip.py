@@ -242,8 +242,18 @@ def evaluate_clean_merge_base(
 
     if _run_git(["merge-base", "--is-ancestor", p1, f"origin/{base_ref}"], cwd).returncode != 1:
         return FastPassDecision(False, f"parent1 {p1[:12]} is already an ancestor of origin/{base_ref} (or git error)", p1=p1, p2=p2)
+    base_tip_res = _run_git(["rev-parse", f"origin/{base_ref}"], cwd)
+    base_tip = base_tip_res.stdout.strip()
+    if base_tip_res.returncode != 0 or not SHA_RE.fullmatch(base_tip):
+        return FastPassDecision(False, f"cannot resolve origin/{base_ref} tip SHA", p1=p1, p2=p2)
     if _run_git(["merge-base", "--is-ancestor", p2, f"origin/{base_ref}"], cwd).returncode != 0:
         return FastPassDecision(False, f"parent2 {p2[:12]} is not an ancestor of origin/{base_ref}", p1=p1, p2=p2)
+    if p2.lower() != base_tip.lower():
+        return FastPassDecision(
+            False,
+            f"parent2 {p2[:12]} is stale relative to origin/{base_ref} tip {base_tip[:12]}",
+            p1=p1, p2=p2,
+        )
 
     tree_res = _run_git(["rev-parse", f"{head_sha}^{{tree}}"], cwd)
     head_tree = tree_res.stdout.strip()
@@ -272,10 +282,11 @@ def evaluate_clean_merge_base(
     pr_diff_res = _run_git(["diff", "--name-only", "-z", f"{mb_sha}..{p1}"], cwd)
     if pr_diff_res.returncode != 0:
         return FastPassDecision(False, f"git diff {mb_sha[:12]}..{p1[:12]} failed", p1=p1, p2=p2, tree_sha=head_tree)
-    pr_gh_paths = [p for p in pr_diff_res.stdout.split("\0") if p and _norm_path(p).startswith(".github/")]
-    if pr_gh_paths:
+    pr_changed_paths = [p for p in pr_diff_res.stdout.split("\0") if p]
+    pr_risky = [p for p in pr_changed_paths if is_high_risk_path(p)]
+    if pr_risky:
         return FastPassDecision(
-            False, f"PR delta (mb..p1) touched .github/ path(s): {', '.join(pr_gh_paths[:5])}",
+            False, f"PR delta (mb..p1) touched high-risk path(s): {', '.join(pr_risky[:5])}",
             p1=p1, p2=p2, tree_sha=head_tree,
         )
 

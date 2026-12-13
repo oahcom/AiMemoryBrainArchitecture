@@ -239,7 +239,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         p1_gh = _commit_file(self.repo, ".GitHub/workflows/spoof.yml", "name: spoof\n", "add spoof workflow")
         dec_pr_gh = self._eval(self._merge_base_cleanly(), before_sha=p1_gh)
         self.assertFalse(dec_pr_gh.fast_pass)
-        self.assertIn("PR delta (mb..p1) touched .github/", dec_pr_gh.reason)
+        self.assertIn("PR delta (mb..p1) touched high-risk path", dec_pr_gh.reason)
 
         risky_paths = (
             ".GitHub/workflows/pr-gate.yml",
@@ -511,6 +511,30 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         finally:
             server.shutdown()
             server.server_close()
+
+    def test_stale_p2_target_branch_advancement_and_pr_high_risk_paths_rejected(self) -> None:
+        # P1-1: p2 is ancestor of origin/base, then origin/base advances with a high-risk commit -> fail-closed
+        merge_sha = self._merge_base_cleanly()
+        _git(self.repo, "checkout", "-q", BASE_REF)
+        advanced_base = _commit_file(self.repo, "scripts/ci/changed_gate.py", "print('new gate')\n", "advance base")
+        _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", advanced_base)
+        _git(self.repo, "checkout", "-q", "feat/pr")
+        dec_stale = self._eval(merge_sha)
+        self.assertFalse(dec_stale.fast_pass)
+        self.assertIn("stale", dec_stale.reason)
+
+        # Reset origin/base back to base1 for P1-2 checks
+        _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", self.base1)
+
+        # P1-2: PR-side (mb..p1) high-risk path changes must fail closed even when target delta is benign
+        for idx, path in enumerate(("scripts/ci/custom_gate.py", "08-bmcp-protocol/spec.json", "tests/ci/test_x.py")):
+            with self.subTest(pr_high_risk=path):
+                _git(self.repo, "checkout", "-q", "-B", f"pr-risk-{idx}", self.base0)
+                pr_tip = _commit_file(self.repo, path, f"v{idx}\n", f"pr touch {path}")
+                pr_merge = self._merge_base_cleanly(self.base1)
+                dec_pr = self._eval(pr_merge, before_sha=pr_tip)
+                self.assertFalse(dec_pr.fast_pass)
+                self.assertIn("PR delta (mb..p1) touched high-risk path", dec_pr.reason)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
