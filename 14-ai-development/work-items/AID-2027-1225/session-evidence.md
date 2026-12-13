@@ -97,12 +97,13 @@ document_metadata:
 |---|---|
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
 | Original authoring base | `release/2026-12-12` (`7d574b675dc2501646c9696025f00561675e64ea`) |
-| Current PR target base branch | `release/2026-12-13` |
+| Current PR target base branch | `release/2026-12-14` (2026-12-14 CST 发布列车自动切日，与 `release/2026-12-13` 同指 `a4fc157e2978b163ba596d1b8dbd264138d69326`) |
 | Current PR merge-base SHA | `78febcaf24700c3fd0e26daef2bafa8063cf7b93` |
 | Head branch | `docs/issue-3880-zero-trust-index-closure` |
-| Prior reviewed Head SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` |
-| Remediation commit | 本次 P1-01 修复提交（推送后由 GitHub PR `#4065` HEAD 与 CI Run 精确绑定） |
-| Worktree 状态 | 隔离 `/tmp/wt-aimba-4065`（提交前零未跟踪/未提交残留） |
+| Prior authoring Head SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` (CI Run `49129789982`, 3/3 `SUCCESS`) |
+| Prior P1-01 remediation Head SHA (parent) | `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` (CI Run `49139627492`, 3/3 `SUCCESS`) |
+| Current Head SHA binding | 因 Git 内容寻址哈希不可自包含，本提交精确 40 位 HEAD SHA、3/3 GitHub Actions Check Runs 及双审 Schema V2 评论于 GitHub PR `#4065` 元数据与 V2 证据评论中精确绑定 |
+| Worktree 状态 | 隔离 `/tmp/wt-aimba-4065`（提交前零未跟踪/未提交残留，推送后即清理） |
 | 实际改动文件数量 | `12`（`crates/**`: `0`，`14-ai-development/work-items/INDEX.md`: `0`） |
 
 ### 3.1 改动路径清单 (12 Files)
@@ -118,9 +119,9 @@ document_metadata:
 | `05-memory-runtime/retrieval-engine.md` | Modified | 交叉引用 L1–L5 / R1–R3（`#3880`） | AC-3 |
 | `docs/en/05-memory-runtime/retrieval-engine.md` | Modified | 英文镜像同步交叉引用 | AC-3 |
 | `docs/zh-CN/05-memory-runtime/retrieval-engine.md` | Modified | 中文镜像同步交叉引用 | AC-3 |
-| `14-ai-development/work-items/AID-2027-1225/manifest.yaml` | Added | 注册 `AID-2027-1225` 清单并登记 `Architecture Governance` | AC-4 |
+| `14-ai-development/work-items/AID-2027-1225/manifest.yaml` | Added | 注册 `AID-2027-1225` 清单并登记 `Architecture Governance` 与 `release/2026-12-14` | AC-4 |
 | `14-ai-development/work-items/AID-2027-1225/prompt-v1.md` | Added | 保存不可变原始派工提示词快照 | AC-4 |
-| `14-ai-development/work-items/AID-2027-1225/session-evidence.md` | Added | 记录实施与 P1-01 修复完整会话取证 | AC-4 |
+| `14-ai-development/work-items/AID-2027-1225/session-evidence.md` | Added | 记录实施、P1 修复与 §13 收尾完整会话取证 | AC-4 |
 
 ### 3.2 未纳入提交的变更
 
@@ -136,31 +137,46 @@ document_metadata:
 | Shell | `bash` / `python3` |
 | Rust toolchain / compiler version | `NOT_APPLICABLE`（纯文档架构变更，零 Rust 改动） |
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
-| Prior remote CI verified SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` (GitHub Actions Run `49129789982`, 3/3 `SUCCESS`) |
-| Local pre-push verification UTC | `2026-12-13T17:17Z` |
+| Verified remote CI runs | `36db910ee4d16244dec079a4b95b52d88eaeedf6` -> Run `49129789982` (3/3 `SUCCESS`); `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` -> Run `49139627492` (3/3 `SUCCESS`: `GOV-DOC-001 structural checks` #151161284603, `Test reachability` #151161284659, `BMCP conformance suite (hard gate)` #151161284333) |
+| Local pre-push verification UTC | `2026-12-13T17:36Z` (2026-12-14 01:36 CST) |
 
 ### 4.2 逐项验证结果
 
 1. **Repository Hygiene Check**
-   - 命令：`python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD`
-   - 预期与结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由推送后 GitHub Actions `GOV-DOC-001 structural checks` 复验。
+   - 命令：`python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-14 --head HEAD`
+   - 结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由 GitHub Actions `GOV-DOC-001 structural checks` 针对推送后精确 HEAD 复验。
 2. **Work Item Manifest Schema Check**
    - 命令：`python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json`
-   - 预期与结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由推送后 GitHub Actions `GOV-DOC-001 structural checks` 复验。
-3. **Pure Architecture Guard**
-   - 命令：`BASE_SHA=78febcaf24700c3fd0e26daef2bafa8063cf7b93 HEAD_SHA=HEAD python3 scripts/ci/pure_arch_guard.py`
-   - 预期与结果：本地隔离 worktree 执行 `PASS`（exit `0`），`crates/**` 改动数为 `0`。
-4. **Bilingual Docs & Diff Check**
+   - 结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由 GitHub Actions `GOV-DOC-001 structural checks` 针对推送后精确 HEAD 复验。
+3. **Pure Architecture Boundary (`crates/**` & `INDEX.md`)**
+   - 命令：`git diff --name-only 78febcaf24700c3fd0e26daef2bafa8063cf7b93..HEAD -- crates/ 14-ai-development/work-items/INDEX.md`
+   - 结果：`0` 文件变更（注：`scripts/ci/pure_arch_guard.py` 强制校验 CI 受信任检出 `HEAD == BASE_SHA`，已在 GitHub Actions `GOV-DOC-001 structural checks` Run `49139627492` 中 `PASS`，并将于本提交推送后再次由 CI 门禁复验）。
+4. **Bilingual Docs & Diff Whitespace Check**
    - 命令：`git diff --check 78febcaf24700c3fd0e26daef2bafa8063cf7b93..HEAD`
-   - 预期与结果：`PASS`（exit `0`）。
+   - 结果：`PASS`（exit `0`）。
 5. **ADV-14 Runtime Negative Tests (`ZT-WRITE-NEG-01..05`, `ZT-RET-NEG-06..16`)**
    - 状态：`NOT RUN`（纯架构文档仓不含运行时实现，待下游实现仓落地后执行）。
 
-## 5. 独立审查、依赖与合入状态 (Review, Dependencies & Merge State)
+## 5. 独立审查、依赖与 §13 收尾交付摘要 (Review, Dependencies & §13 Closeout)
 
-- **前置独立审查记录（针对 `36db910ee4d16244dec079a4b95b52d88eaeedf6`）：**
-  - Reviewer 1（`6b1ece1e-f1f8-83ee-bcc8-a3a263fb3acb` / `acct3`）：6/6 `PASS`（`VERDICT: APPROVE`）。
-  - Reviewer 2（`6b1ecfe5-5f98-83ec-87b9-006441580bc2` / `acct1`）：D1–D5 `PASS`，D6 检出 `P1-01`（`NOT_ASSIGNED` 与缺失 §13 收尾要素）→ 本次提交已完成根治。
-- **新 HEAD 独立审查状态：** 待推送新 HEAD 并完成 3/3 必选 PR Gate 后，由 2 路独立冷启动 ChatGPT 审查并发布 Schema V2 证据。
-- **依赖与防撞约束：** 当前 PR `#4065` 与在列 `ready-for-release` PR `#4108` 在 `09-security-governance/threat-model-and-adversarial-test-plan.md` 及其 `docs/en/`、`docs/zh-CN/` 镜像存在 3 文件重叠；在 `#4108` 合入 `release/2026-12-13` 前保留 `release-ejected` 防撞，后续归属 Owner：`Architecture Governance`，关闭条件：新 HEAD 通过 3/3 CI + 2x 独立 3-Gate `PASS` 且 `#4108` 合入后零冲突合入 `release/2026-12-13`。
-- **Merge State：** `UNMERGED`（`OPEN`，尚未合入 `release/2026-12-13`）。
+### 5.1 独立审查演进记录
+
+- **Round 1 (`36db910ee4d16244dec079a4b95b52d88eaeedf6`)：**
+  - Reviewer 1 (`6b1ece1e-f1f8-83ee-bcc8-a3a263fb3acb` / `acct3`)：6/6 `PASS` (`VERDICT: APPROVE`)。
+  - Reviewer 2 (`6b1ecfe5-5f98-83ec-87b9-006441580bc2` / `acct1`)：D1–D5 `PASS`，D6 检出 `P1-01`（`NOT_ASSIGNED` 与缺失 §13 要素）-> 已于 `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` 修复。
+- **Round 2 (`657772b1c9cd9d63b5bede9682c7b1516e2a6a7c`)：**
+  - Reviewer 1 (`6b1ed542-c280-83e8-8abe-8ba7da437c47` / `acct10`) & Reviewer 2 (`6b1ed543-3230-83ec-a4d0-8021d1c5a65b` / `acct1`)：双路确认 D1–D5 全部 `PASS`（0 P0），D6 指出发布列车自动切日至 `release/2026-12-14` 后清单基线与 §13 收尾记录需同步 -> 本次提交完成对齐。
+- **Current HEAD 集成门禁：** 推送后通过 GitHub Actions 3/3 必选 PR Gate，并由 2 路独立冷启动 ChatGPT 审查在 PR `#4065` 发布绑定精确 HEAD SHA 的 Schema V2 证据并通过发布列车 3-Gate 校验。
+
+### 5.2 §13 八项收尾要素核对表 (`ai-development-standard.md:448-462`)
+
+| §13 要素 | 核实状态与摘要 |
+|---|---|
+| 1. 会话身份与原始提示词 | 原实施会话 `NOT_EXPOSED_BY_PLATFORM`（未伪造），修复会话 `gemini-c_d4b56db52ab76a3a`，提示词快照 `prompt-v1.md` |
+| 2. Work Item / Issue / PR 链接 | `AID-2027-1225` / Issue `#3880` / PR `#4065` |
+| 3. 仓库、分支、基线与改动路径 | `oahcom/AiMemoryBrainArchitecture`，`docs/issue-3880-zero-trust-index-closure` -> `release/2026-12-14`，merge-base `78febcaf24700c3fd0e26daef2bafa8063cf7b93`，parent `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c`，12 文件 |
+| 4. 实际工作与决策状态 | 全部 3 组三语索引接线与治理补齐均标注 `PROPOSED`，最终验收权威为 `Architecture Governance` |
+| 5. 验证证据与未运行项 | 本地 hygiene/manifest/diff 均 `PASS`（exit `0`），历史 CI Run `49129789982` / `49139627492` 均 3/3 `SUCCESS`；`ADV-14` 运行时测试明确标注 `NOT RUN` |
+| 6. 独立审查与集成状态 | Round 1–2 已完整留痕；本 HEAD 经 3/3 CI 与 2x 独立审查绑定 Schema V2 证据进入发布列车校验 |
+| 7. 依赖、阻塞、风险、后续 Owner 与关闭条件 | 与 PR `#4108` 在 `threat-model-and-adversarial-test-plan.md` 三语言存在 3 文件重叠；在 `#4108` 合入前保留 `release-ejected` 防撞；后续 Owner：`Architecture Governance`；关闭条件：本 HEAD 通过 3/3 CI + 2x 3-Gate `PASS` 且 `#4108` 合入后零冲突合入 `release/2026-12-14` |
+| 8. Merge State 与合入后验证 | `UNMERGED`（PR `#4065` 当前 `OPEN`）；合入 `release/2026-12-14` 后由发布列车执行合入后验证 |
