@@ -22,6 +22,7 @@ from typing import Any
 UNVERIFIED_INDEX_SCHEMA_VERSION = 1
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 PR_SUBJECT_RE = re.compile(r"\(#([1-9][0-9]*)\)\s*$")
+MERGE_PR_SUBJECT_RE = re.compile(r"^Merge pull request #([1-9][0-9]*)\b")
 ISSUE_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])#([1-9][0-9]*)\b")
 
 
@@ -326,6 +327,17 @@ def _run_git(repo_root: str | Path, args: Sequence[str]) -> subprocess.Completed
     )
 
 
+def _extract_pr_number(subject: str) -> int | None:
+    """Extract PR number from squash-merge ``(#N)`` or standard GitHub merge commit subject."""
+    m = PR_SUBJECT_RE.search(subject)
+    if m:
+        return int(m.group(1))
+    m = MERGE_PR_SUBJECT_RE.search(subject)
+    if m:
+        return int(m.group(1))
+    return None
+
+
 def _extract_commit_issues(
     subject: str,
     body: str,
@@ -337,8 +349,8 @@ def _extract_commit_issues(
     full_text = f"{subject}\n{body}" if body else subject
     if issue_parser is not None:
         found.extend(issue_parser(full_text))
-    # Lightweight #<issue> scan on commit message, excluding the trailing squash PR (#N).
-    subject_without_pr = PR_SUBJECT_RE.sub("", subject)
+    # Lightweight #<issue> scan on commit message, excluding squash (#N) and merge-PR #N tokens.
+    subject_without_pr = MERGE_PR_SUBJECT_RE.sub("", PR_SUBJECT_RE.sub("", subject))
     for token in ISSUE_TOKEN_RE.findall(f"{subject_without_pr}\n{body}"):
         num = int(token)
         if pr_number is not None and num == pr_number:
@@ -409,8 +421,7 @@ def scan_watermark_delta(
         if commit_sha in known_commits or not SHA40_RE.fullmatch(commit_sha):
             continue
 
-        pr_match = PR_SUBJECT_RE.search(subject)
-        pr_number = int(pr_match.group(1)) if pr_match else None
+        pr_number = _extract_pr_number(subject)
         commit_issues = _extract_commit_issues(
             subject, body, pr_number=pr_number, issue_parser=issue_parser
         )

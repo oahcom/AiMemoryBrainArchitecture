@@ -786,7 +786,7 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
         return subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
 
     def test_isolated_replay_handles_pr_back_merge_from_release(self) -> None:
-        import remediation_net_diff as rnd
+        from scripts.ci import remediation_net_diff as rnd
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self._init_repo(root)
@@ -821,7 +821,7 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             self.assertNotIn("other.txt", res.target_paths)
 
     def test_isolated_replay_handles_predecessor_merge_commit(self) -> None:
-        import remediation_net_diff as rnd
+        from scripts.ci import remediation_net_diff as rnd
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             self._init_repo(root)
@@ -852,6 +852,46 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             diff_txt = res.diff_bytes.decode("utf-8", "replace")
             self.assertIn("line1_fixed2", diff_txt)
             self.assertNotIn("line5_unrelated", diff_txt)
+
+    def test_watermark_delta_resolves_standard_merge_commit_pr_body_issue(self) -> None:
+        from scripts.ci import unverified_index as ui
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            watermark = self._commit(root, "target.txt", "base\n", "base")
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "feat/merge-pr"], check=True, capture_output=True)
+            self._commit(root, "target.txt", "merged_change\n", "work without issue ref")
+            subprocess.run(["git", "-C", str(root), "checkout", "release/2026-12-13"], check=True, capture_output=True)
+            subprocess.run(
+                [
+                    "git", "-C", str(root), "merge", "--no-ff", "feat/merge-pr",
+                    "-m", "Merge pull request #3901 from owner/feat-merge-pr",
+                ],
+                check=True,
+                capture_output=True,
+            )
+            merge_sha = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+            resolved_prs: list[int] = []
+            def resolver(pr_num: int) -> tuple[int, ...]:
+                resolved_prs.append(pr_num)
+                return (4015,) if pr_num == 3901 else ()
+
+            entries = ui.scan_watermark_delta(
+                root,
+                watermark,
+                merge_sha,
+                target_issues=(4015,),
+                pr_issue_resolver=resolver,
+            )
+            self.assertEqual(resolved_prs, [3901])
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0].commit_sha, merge_sha)
+            self.assertEqual(entries[0].pr, 3901)
+            self.assertIn(4015, entries[0].issues)
+            self.assertNotIn(3901, entries[0].issues)
+
 
 if __name__ == "__main__":
     unittest.main()
