@@ -96,6 +96,7 @@ jobs:
             run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
             run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
             run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
+            run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
           else
             echo "::notice::pull_request:edited fast-path — running PR-body-dependent GOV-DOC-001 checks only."
           fi
