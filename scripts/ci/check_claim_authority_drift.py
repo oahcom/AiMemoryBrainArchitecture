@@ -448,6 +448,10 @@ def load_a_authority(args: argparse.Namespace) -> dict[str, dict[str, Any]]:
             )
 
         if has_record:
+            tip = git("rev-parse", ref).stdout.strip()
+            if orphans.get(work_item_id) == tip:
+                print(f"LEGACY_UNBOUND {work_item_id} tip={tip}")
+                continue
             raw = read_git_file(ref, record_path, "A claim record")
             records[work_item_id] = load_a_record(
                 raw, work_item_id, f"A record {ref}:{record_path}"
