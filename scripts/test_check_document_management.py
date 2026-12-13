@@ -3551,7 +3551,7 @@ def run_dm14_metadata_only_repair() -> None:
             "      verification_status: Unverified\n"
             "      last_verified_date: null\n"
             "      last_verification_note: null\n"
-            "    usage_status: Archived\n"
+            "    usage_status: Active\n"
             "    modification_status: Unchanged\n"
             "    archival:\n"
             "      archived_date: \"2026-12-01\"\n"

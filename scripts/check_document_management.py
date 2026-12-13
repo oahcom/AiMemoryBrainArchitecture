@@ -3172,9 +3172,23 @@ _DECISION_STATUS_BASE_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: Appr
 _DECISION_STATUS_HEAD_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: (?:Under-Review|Draft)\Z")
 
 
+def _git_tree_mode(root: Path, rev: str, rel: str) -> str | None:
+    entry = git(root, "ls-tree", "-z", rev, "--", rel, nul=True)
+    if not entry:
+        return None
+    record = entry.split("\0", 1)[0]
+    parts = record.split(" ", 2)
+    return parts[0] if len(parts) >= 3 and parts[0] else None
+
+
 def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bool:
     """Allow retiring a machine-stamped Approved status on an already-classified
-    historical-archive document when every other line in the file is identical."""
+    historical-archive document when tree mode and every other byte/line ending
+    in the file are identical."""
+    base_mode = _git_tree_mode(root, merge_base, rel)
+    head_mode = _git_tree_mode(root, "HEAD", rel)
+    if base_mode is None or head_mode is None or base_mode != head_mode:
+        return False
     base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
     head_text = git(root, "show", f"HEAD:{rel}", raw=True)
     if base_text is None or head_text is None:
@@ -3192,15 +3206,21 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
         or head_app.get("decision_status") not in ("Under-Review", "Draft")
     ):
         return False
-    base_lines = _lf(base_text).split("\n")
-    head_lines = _lf(head_text).split("\n")
+    base_lines = base_text.split("\n")
+    head_lines = head_text.split("\n")
     if len(base_lines) != len(head_lines):
         return False
     diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
     if len(diffs) != 1:
         return False
-    base_match = _DECISION_STATUS_BASE_RE.fullmatch(diffs[0][0])
-    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(diffs[0][1])
+    base_line, head_line = diffs[0]
+    base_has_cr, head_has_cr = base_line.endswith("\r"), head_line.endswith("\r")
+    if base_has_cr != head_has_cr:
+        return False
+    if base_has_cr:
+        base_line, head_line = base_line[:-1], head_line[:-1]
+    base_match = _DECISION_STATUS_BASE_RE.fullmatch(base_line)
+    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(head_line)
     return (
         base_match is not None
         and head_match is not None
@@ -3208,181 +3228,21 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
     )
 
 
-_REPAIRABLE_ARCHIVAL_KEY_RENAMES: tuple[tuple[str, str], ...] = (
-    ("archived_reason", "archival_reason"),
-    ("archived_reference", "archival_reference"),
-)
-_REPAIRABLE_ARCHIVAL_ALLOWED_KEYS: frozenset[str] = frozenset({
-    "archived_date",
-    "archival_reason",
-    "archival_reference",
-})
-_REPAIRABLE_BILINGUAL_ALLOWED_KEYS: frozenset[str] = frozenset({
-    "source",
-    "en",
-    "zh-CN",
-    "mirrors",
-    "source_absence_reason",
-})
-_REPAIRABLE_BILINGUAL_PROTECTED_KEYS: tuple[str, ...] = (
-    "source",
-    "en",
-    "zh-CN",
-    "source_absence_reason",
-)
-
-
-def _split_closed_frontmatter(text: str) -> tuple[str, str, str, str] | None:
-    """Split closed YAML frontmatter preserving exact delimiters and raw body bytes."""
-    lines = text.splitlines(keepends=True)
-    if not lines or lines[0].strip() != "---":
-        return None
-    for idx in range(1, len(lines)):
-        if lines[idx].strip() in ("---", "..."):
-            return (
-                lines[0],
-                "".join(lines[1:idx]),
-                lines[idx],
-                "".join(lines[idx + 1:]),
-            )
-    return None
-
-
-def _archival_repair_allowed(
-    base_archival: object,
-    head_archival: object,
-    base_errors: list[str],
-) -> bool:
-    """Allow only repairing missing/mistyped lifecycle.archival fields without altering existing valid values."""
-    if not any("archival" in e or "archived_" in e for e in base_errors):
-        return False
-    if not isinstance(head_archival, dict):
-        return False
-    if any(k not in _REPAIRABLE_ARCHIVAL_ALLOWED_KEYS for k in head_archival):
-        return False
-    if base_archival is None:
-        return bool(head_archival)
-    if not isinstance(base_archival, dict):
-        return False
-    # Preserve any already-valid canonical archival key value present in base.
-    for key in _REPAIRABLE_ARCHIVAL_ALLOWED_KEYS:
-        base_val = base_archival.get(key)
-        if base_val is not None:
-            if head_archival.get(key) != base_val:
-                return False
-    # If mistyped keys were renamed, their non-None values must be preserved.
-    for old_key, new_key in _REPAIRABLE_ARCHIVAL_KEY_RENAMES:
-        if old_key in base_archival and base_archival[old_key] is not None:
-            if new_key not in base_archival and head_archival.get(new_key) != base_archival[old_key]:
-                return False
-    return head_archival != base_archival
-
-
-def _bilingual_repair_allowed(
-    base_meta: dict,
-    head_meta: dict,
-    base_errors: list[str],
-) -> bool:
-    """Allow only repairing schema-errored bilingual_counterpart fields without altering valid protected keys."""
-    if not any("bilingual_counterpart" in e for e in base_errors):
-        return False
-    base_bc = base_meta.get("bilingual_counterpart")
-    head_bc = head_meta.get("bilingual_counterpart")
-    if head_bc is None and "bilingual_counterpart" not in head_meta:
-        return not isinstance(base_bc, dict)
-    if not isinstance(head_bc, dict):
-        return False
-    if any(k not in _REPAIRABLE_BILINGUAL_ALLOWED_KEYS for k in head_bc):
-        return False
-    if base_bc is None or not isinstance(base_bc, dict):
-        return True
-    for key in _REPAIRABLE_BILINGUAL_PROTECTED_KEYS:
-        if key in base_bc and base_bc[key] is not None:
-            key_flagged = any(f"bilingual_counterpart.{key}" in e for e in base_errors)
-            if not key_flagged and head_bc.get(key) != base_bc[key]:
-                return False
-    return head_bc != base_bc
-
-
 def _is_metadata_only_repair(root: Path, merge_base: str, rel: str) -> bool:
-    """Allow narrowly scoped metadata repair on an already-classified
-    historical-archive document without altering body bytes or authoritative fields."""
-    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
-    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
-    if base_text is None or head_text is None:
-        return False
-    base_split = _split_closed_frontmatter(base_text)
-    head_split = _split_closed_frontmatter(head_text)
-    if base_split is None or head_split is None:
-        return False
-    base_open, base_fm, base_close, base_raw_body = base_split
-    head_open, head_fm, head_close, head_raw_body = head_split
-    if (
-        base_open != head_open
-        or base_close != head_close
-        or base_raw_body != head_raw_body
-        or body_text(base_text) != body_text(head_text)
-    ):
-        return False
+    """Delegate DM-14 front-matter repair verification to the strict 4-invariant whitelist."""
     try:
-        base_fm_doc = parse_yaml_subset(base_fm)
-        head_fm_doc = parse_yaml_subset(head_fm)
-    except ParseError:
-        return False
-    if not isinstance(base_fm_doc, dict) or not isinstance(head_fm_doc, dict):
-        return False
-    # Protect all non-document_metadata frontmatter keys (e.g. document_id,
-    # doc_type, owner, language, title) from any modification.
-    base_fm_other = {k: v for k, v in base_fm_doc.items() if k != "document_metadata"}
-    head_fm_other = {k: v for k, v in head_fm_doc.items() if k != "document_metadata"}
-    if base_fm_other != head_fm_other:
-        return False
-    schema_root = root if (root / SCHEMA_FILE).is_file() else None
-    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
-    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
-    if not (
-        isinstance(base_meta, dict)
-        and isinstance(head_meta, dict)
-        and bool(base_errors)
-        and not head_errors
-    ):
-        return False
-    # Protect all top-level authoritative fields (domain, role, authority
-    # [canonical_status, normative_status, ...], steward, etc.).
-    base_top = {
-        k: v for k, v in base_meta.items() if k not in ("lifecycle", "bilingual_counterpart")
-    }
-    head_top = {
-        k: v for k, v in head_meta.items() if k not in ("lifecycle", "bilingual_counterpart")
-    }
-    if base_top != head_top:
-        return False
-    # Protect all lifecycle subtrees except lifecycle.archival (so approval
-    # [decision_status, approver, decision_date, ...], usage_status,
-    # modification_status, evidence_verification, supersession are immutable).
-    base_lc = base_meta.get("lifecycle")
-    head_lc = head_meta.get("lifecycle")
-    if not isinstance(base_lc, dict) or not isinstance(head_lc, dict):
-        return False
-    base_lc_rest = {k: v for k, v in base_lc.items() if k != "archival"}
-    head_lc_rest = {k: v for k, v in head_lc.items() if k != "archival"}
-    if base_lc_rest != head_lc_rest:
-        return False
-    archival_changed = (
-        ("archival" in base_lc) != ("archival" in head_lc)
-        or base_lc.get("archival") != head_lc.get("archival")
+        from dm14_metadata_repair import is_frontmatter_metadata_repair
+    except ImportError:
+        from scripts.dm14_metadata_repair import is_frontmatter_metadata_repair
+    return is_frontmatter_metadata_repair(
+        root,
+        merge_base,
+        rel,
+        git_fn=git,
+        check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
+        schema_file=SCHEMA_FILE,
     )
-    if archival_changed and not _archival_repair_allowed(
-        base_lc.get("archival"), head_lc.get("archival"), base_errors
-    ):
-        return False
-    bc_changed = (
-        ("bilingual_counterpart" in base_meta) != ("bilingual_counterpart" in head_meta)
-        or base_meta.get("bilingual_counterpart") != head_meta.get("bilingual_counterpart")
-    )
-    if bc_changed and not _bilingual_repair_allowed(base_meta, head_meta, base_errors):
-        return False
-    return archival_changed or bc_changed
 
 
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
