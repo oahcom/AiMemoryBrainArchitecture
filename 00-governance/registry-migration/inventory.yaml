@@ -702,3 +702,7 @@ entries:
   source_manifest: 14-ai-development/work-items/FIX-2026-P1-T1/manifest.yaml
   migration_state: NOT_MIGRATED
   registry_path: null
+- work_item_id: AID-2027-1250
+  source_manifest: 14-ai-development/work-items/AID-2027-1250/manifest.yaml
+  migration_state: NOT_MIGRATED
+  registry_path: null

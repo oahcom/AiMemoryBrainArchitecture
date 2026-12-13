@@ -35,95 +35,10 @@ env:
   AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC: "2026-12-01T00:00:00Z"
 
 jobs:
-  self-test-trusted-base:
-    name: Session Evidence self-test (base)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - name: Checkout trusted base revision
-        uses: actions/checkout@v4
-        with:
-          # merge_group: the queue base. pull_request: the PR base. The base is
-          # the trusted tree in both cases; a candidate head must never be it.
-          ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
-          persist-credentials: false
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install pinned YAML parser
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
-
-      - name: Self-test the trusted base validator
-        run: |
-          if [ -d tests/session_evidence ]; then
-            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
-          else
-            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (base tree has no tests/session_evidence)"
-          fi
-
-      # The merge-group candidate resolver is a new module: a trusted base that
-      # predates it cannot run it, and a missing module must never read as a
-      # green self-test. The guard is explicit (a file test), not an inferred
-      # exit code.
-      - name: Guard merge-group candidate module in trusted base
-        if: github.event_name == 'merge_group'
-        run: |
-          set -eu
-          if [ ! -f scripts/governance/merge_group/candidate.py ]; then
-            echo "AI-SESSION-EVIDENCE: INCOMPLETE"
-            echo "::error::trusted base lacks scripts/governance/merge_group/candidate.py"
-            exit 2
-          fi
-
-      - name: Self-test merge-group resolver in trusted base
-        if: github.event_name == 'merge_group'
-        run: |
-          set -eu
-          python3 -m unittest discover -s tests/merge_group -p "test_*.py" -v
-
-  self-test-pr-head:
-    name: Session Evidence self-test (head)
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    steps:
-      - name: Checkout PR head
-        uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-      - name: Install pinned YAML parser
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
-
-      - name: Self-test the PR head validator
-        run: |
-          if [ -d tests/session_evidence ]; then
-            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
-          else
-            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (PR head tree has no tests/session_evidence)"
-          fi
-
-      # The head tree must carry the resolver's own tests. A missing directory
-      # is a defect in the change under test, not a reason to skip.
-      - name: Self-test merge-group resolver in PR head
-        run: |
-          set -eu
-          if [ -d tests/merge_group ]; then
-            python3 -m unittest discover -s tests/merge_group -p "test_*.py" -v
-          else
-            echo "::error::PR head lacks tests/merge_group"
-            exit 1
-          fi
-
   validate:
     name: Session Evidence
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
@@ -132,31 +47,91 @@ jobs:
 
     steps:
       - name: Checkout trusted base revision
+        id: checkout_base
         uses: actions/checkout@v4
         with:
-          # merge_group: the queue base (see self-test-trusted-base).
+          # merge_group: the queue base. pull_request: the PR base. The base is
+          # the trusted tree in both cases; a candidate head must never be it.
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
+          persist-credentials: false
+
+      - name: Checkout PR head in isolated directory
+        id: checkout_head
+        uses: actions/checkout@v4
+        with:
+          path: _pr_head_selftest
           persist-credentials: false
 
       # tests/session_evidence/test_aid_2026_345_carriers.py imports PyYAML.
       # The runner image ships no YAML parser, so a missing install turns the
       # self-test into ModuleNotFoundError -- a red gate, never a skip.
       - uses: actions/setup-python@v5
+        id: setup_python
         with:
           python-version: "3.13"
       - name: Install pinned YAML parser
+        id: python_deps
+        if: always() && !cancelled() && steps.setup_python.outcome == 'success'
+        continue-on-error: true
         run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Self-test the trusted base validator and merge-group resolver
+        id: selftest_base
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ -d tests/session_evidence ]; then
+            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
+          else
+            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (base tree has no tests/session_evidence)"
+          fi
+          if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+            if [ ! -f scripts/governance/merge_group/candidate.py ]; then
+              echo "AI-SESSION-EVIDENCE: INCOMPLETE"
+              echo "::error::trusted base lacks scripts/governance/merge_group/candidate.py"
+              exit 2
+            fi
+            python3 -m unittest discover -s tests/merge_group -p "test_*.py" -v
+          fi
+
+      - name: Self-test the PR head validator and merge-group resolver
+        id: selftest_head
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
+        working-directory: _pr_head_selftest
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -d tests/session_evidence ]; then
+            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
+          else
+            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (PR head tree has no tests/session_evidence)"
+          fi
+          if [ -d tests/merge_group ]; then
+            python3 -m unittest discover -s tests/merge_group -p "test_*.py" -v
+          else
+            echo "::error::PR head lacks tests/merge_group"
+            exit 1
+          fi
 
       # Resolving PR context on an event that carries no pull_request object is
       # not a recovery case: push has no PR_NUMBER and no body to bind, so the
       # resolver must not be asked. The validate job states that event's verdict
       # itself (NOT_APPLICABLE) below.
       - name: Self-check PR context resolution
-        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        id: pr_context_selftest
+        if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         run: python3 scripts/ci/test_pr_context.py
 
       - name: Resolve current PR context
-        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+        id: pr_context
+        if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -165,6 +140,8 @@ jobs:
 
       - name: Validate session evidence
         id: validate
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -258,7 +235,9 @@ jobs:
       # `jq -j .body` does not, and shell substitution strips trailing newlines
       # either way, so any jq-based version can digest different bytes.
       - name: Bind the verdict to the body it judged
+        id: bind_body
         if: always()
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
@@ -502,7 +481,9 @@ jobs:
             python3 scripts/ci/bind_session_evidence_input.py capture
 
       - name: Ensure job summary contains a verdict
+        id: ensure_summary
         if: always()
+        continue-on-error: true
         env:
           VALIDATION_OUTCOME: ${{ steps.validate.outcome }}
         run: |
@@ -515,7 +496,9 @@ jobs:
           fi
 
       - name: Bind Session Evidence input to Check Run
+        id: bind_check_run
         if: always()
+        continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
@@ -533,3 +516,40 @@ jobs:
             exit 0
           fi
           python3 scripts/ci/bind_session_evidence_input.py finalize
+
+      - name: Aggregate Session Evidence verdict
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          failed=()
+          require_success() {
+            local label="$1" val="$2"
+            if [ "$val" != "success" ]; then
+              failed+=("${label} (${val:-unknown})")
+            fi
+          }
+          allow_skipped() {
+            local label="$1" val="$2"
+            case "$val" in
+              success|skipped) ;;
+              *) failed+=("${label} (${val:-unknown})") ;;
+            esac
+          }
+          require_success "checkout_base" "${{ steps.checkout_base.outcome }}"
+          require_success "checkout_head" "${{ steps.checkout_head.outcome }}"
+          require_success "setup_python" "${{ steps.setup_python.outcome }}"
+          require_success "python_deps" "${{ steps.python_deps.outcome }}"
+          require_success "selftest_base" "${{ steps.selftest_base.outcome }}"
+          require_success "selftest_head" "${{ steps.selftest_head.outcome }}"
+          allow_skipped "pr_context_selftest" "${{ steps.pr_context_selftest.outcome }}"
+          allow_skipped "pr_context" "${{ steps.pr_context.outcome }}"
+          require_success "validate" "${{ steps.validate.outcome }}"
+          require_success "bind_body" "${{ steps.bind_body.outcome }}"
+          require_success "ensure_summary" "${{ steps.ensure_summary.outcome }}"
+          require_success "bind_check_run" "${{ steps.bind_check_run.outcome }}"
+          if [ "${#failed[@]}" -gt 0 ]; then
+            echo "::error::Session Evidence failed (${#failed[@]} step(s)): ${failed[*]}"
+            exit 1
+          fi
+          echo "All Session Evidence checks passed."
