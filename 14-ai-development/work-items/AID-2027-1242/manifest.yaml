@@ -15,7 +15,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4084
 base_branch: release/2026-12-13
-base_commit_sha: "bebad080aae5a73aa734ad7e88837b05b7987226"
+base_commit_sha: "4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8"
 
 scope:
   objective: >-
@@ -103,7 +103,7 @@ documentation:
     blob_sha: "1443e3950f056e62f86f39cc6675f5cba08190f4"
   - path: ".github/workflows/test-reachability.yml"
     relationship: code
-    blob_sha: "a13d8cdf287ce831b9847bec220a6b728e52a797"
+    blob_sha: "9a60d0f2acae94de1bef8cb251546f43e6a22b07"
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: code
     blob_sha: "98032c2c582a0008345f72b37acb7b59921d01a5"
