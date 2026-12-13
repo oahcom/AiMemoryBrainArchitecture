@@ -236,14 +236,14 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             "Resolve effective push before SHA",
             "Self-check the gate",
         )
-        self.assertIn('[[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]]', step)
-        self.assertIn("INCOMPLETE: push.before unavailable", step)
-        run_marker = "        run: |\n"
-        script_start = step.index(run_marker) + len(run_marker)
-        script = "\n".join(
-            line[10:] if line.startswith("          ") else line
-            for line in step[script_start:].splitlines()
-        ) + "\n"
+        self.assertIn("source scripts/ci/ci_segment_lib.sh", step)
+        self.assertIn("resolve_push_before_sha", step)
+        lib_path = Path(__file__).resolve().parent / "ci_segment_lib.sh"
+        helper = lib_path.read_text(encoding="utf-8")
+        self.assertIn('[[ "$before_sha" =~ ^[0-9a-f]{40}$ ]]', helper)
+        self.assertIn("INCOMPLETE: push.before unavailable", helper)
+        self.assertIn("git merge-base --is-ancestor", helper)
+        script = f"source '{lib_path}' && resolve_push_before_sha\n"
 
         with tempfile.TemporaryDirectory() as tmp_dir:
             base_dir = Path(tmp_dir)
