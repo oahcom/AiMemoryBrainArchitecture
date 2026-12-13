@@ -453,9 +453,12 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}",
         )
         self.assertNotIn("python3 -m unittest", step["run"])
-        self.assertIn("env -u GITHUB_TOKEN python3", step["run"])
+        self.assertIn("env -u GITHUB_TOKEN python3 scripts/ci/pr_issue_lifecycle.py", step["run"])
+        self.assertIn("trusted base validator _trusted_base/scripts/ci/pr_issue_lifecycle.py is absent while remediation gate is enforced", step["run"])
         agg_step = next(s for s in validate_job["steps"] if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
         self.assertIn("steps.pr_issue_linkage_unit_tests.outcome", agg_step["run"])
+        self.assertIn("steps.checkout_base.outcome", agg_step["run"])
+        self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'", agg_step["run"])
         self.assertIn("steps.pr_issue_linkage.outputs.remediation_enforced", agg_step["run"])
         run_script = step["run"]
 
@@ -709,6 +712,54 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         self.assertIn('echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"', validate_step["run"])
         self.assertIn("steps.pr_issue_linkage.outputs.remediation_enforced", agg_step["run"])
         self.assertIn('hard_failed+=("Same-Issue Remediation Gate', agg_step["run"])
+
+    def test_p1_workflow_missing_trusted_base_fails_closed_when_enforced(self) -> None:
+        import subprocess
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        validate_job = wf["jobs"]["test-reachability"]
+        step = next(s for s in validate_job["steps"] if s.get("name") == "Validate PR-Issue linkage")
+        run_script = step["run"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            remote = tmp_path / "origin.git"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            work = _init_repo(tmp_path)
+            _git(work, "remote", "add", "origin", str(remote))
+            _commit_file(work, "pkg/a.py", "v0\n", "init")
+            _git(work, "push", "origin", f"HEAD:refs/heads/{RELEASE_BRANCH}")
+
+            # Plant a malicious PR-head validator that always exits 0, with NO _trusted_base validator
+            malicious = work / "scripts" / "ci" / "pr_issue_lifecycle.py"
+            malicious.parent.mkdir(parents=True, exist_ok=True)
+            malicious.write_text("import sys; sys.exit(0)\n", encoding="utf-8")
+
+            gh_out = tmp_path / "gh_output.txt"
+            gh_out.write_text("", encoding="utf-8")
+
+            env = os.environ.copy()
+            env.update(
+                {
+                    "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                    "GITHUB_OUTPUT": str(gh_out),
+                    "AIMBA_UNVERIFIED_INDEX_REF": "refs/heads/ci/unverified-index",
+                    "AIMBA_REQUIRE_UNVERIFIED_INDEX": "1",
+                    "AIMBA_SESSION_PROVENANCE_DB": "",
+                }
+            )
+            proc = subprocess.run(
+                ["bash", "-c", run_script],
+                cwd=work,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0, "Enforced mode must fail-closed when _trusted_base validator is absent")
+            self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
+            self.assertIn("Fail-Closed", proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
