@@ -65,7 +65,7 @@ AI-assisted normative documentation ratification and Work Item provenance regist
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1245/prompt-v1.md` (SHA-256 `f345a69b7d4c5d707a64c1cbc8176533db4c5f8806ae27d630bcd50815f2d537`, 2581 bytes, Git blob `ad58c5261d9abae8d431b85ba9a4dd63d3719415`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1245/prompt-v1.md` (SHA-256 `49cdc81c41cd0dd66c3a801080c2527aa84c6b05a5c9fefd28360ad1820810a8`, 2584 bytes, Git blob `657b8701c441be26907cab6f3eb453e3e985709f`).
 
 ## AI-visible output
 
