@@ -7,13 +7,14 @@ risk_rationale: >-
   tests/ci/fast_track/test_owner_ack_validator_http406.py, and AID-2026-1874 procedural
   evidence files. No crates/** files are modified.
 status: DISPATCHED
-id_status: PROVISIONAL
+id_status: CLAIMED
 sponsor: NOT_ASSERTED
 accountable_owner: "Owner I"
 acceptance_authority: NOT_ASSIGNED
 attribution: "No separate Owner or delegated authorization is asserted by this manifest."
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4123
 base_branch: release/2026-12-13
 
 scope:
@@ -34,6 +35,9 @@ documentation:
     relationship: code
   - path: tests/ci/fast_track/test_owner_ack_validator_http406.py
     relationship: code
+  - path: 14-ai-development/work-items/AID-2026-1874/prompt-v1.md
+    relationship: reference
+    blob_sha: "5fa8379f0664815d40e15aed062c4ab1948d3f82"
   - path: 14-ai-development/work-items/AID-2026-1874/session-evidence.md
     relationship: evidence
 
@@ -42,12 +46,22 @@ session_evidence:
     issue_refs:
       - "#4125"
     implementing_ai_session: "NOT_RECORDED"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1874/session-evidence.md"
-    executed_prompt_sha256: "4b42203c793450d9ecc3affd5dc065d03d16acdedfac3298e5dc76336bf1e560"
-    executed_prompt_bytes: 554
-    executed_prompt_provenance: "NOT_AVAILABLE"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1874/prompt-v1.md"
+    executed_prompt_sha256: "e8b414873012e5081b3d200e557904b8211bb57a5138581811400a40a004e60e"
+    executed_prompt_bytes: 619
+    executed_prompt_provenance: "VERIFIED"
+    prompt_file_blob_sha: "5fa8379f0664815d40e15aed062c4ab1948d3f82"
     session_reference_status: "NOT_RECORDED"
     session_evidence_ref: "14-ai-development/work-items/AID-2026-1874/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-1874/prompt-v1.md"
+prompt_sha256: "e8b414873012e5081b3d200e557904b8211bb57a5138581811400a40a004e60e"
+prompt_bytes: 619
+prompt_file_blob_sha: "5fa8379f0664815d40e15aed062c4ab1948d3f82"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
 
 implementation:
   status: IMPLEMENTED
@@ -59,6 +73,7 @@ implementation:
     - "scripts/ci/fast_track/owner_ack_validator.py"
     - "tests/ci/fast_track/test_owner_ack_validator_http406.py"
     - "14-ai-development/work-items/AID-2026-1874/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1874/prompt-v1.md"
     - "14-ai-development/work-items/AID-2026-1874/session-evidence.md"
   tests:
     - "PASS: python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v (92 tests)"
@@ -68,7 +83,9 @@ review:
   status: PENDING
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
-  evidence_refs: []
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-1874/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-1874/prompt-v1.md"
   blocker_reason: null
   exception_ref: null
   reviewed_base_sha: null
