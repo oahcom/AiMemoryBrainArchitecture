@@ -11,6 +11,7 @@ INLINE_RE = re.compile(r"(`+).*?\1", re.S)
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
 NONPARA_RE = re.compile(r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
+LIST_ITEM_RE = re.compile(r"^[ ]{0,3}(?:[-*+][ \t]+|1[.)][ \t]+)")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 EXEMPTION_LABEL = "no-issue-required"
 STAGE_LABELS = {"linked_in_review": "issue-sync:in-review", "integrated_daily_branch": "issue-sync:integrated", "in_release_train": "issue-sync:in-train", "released_to_main": "issue-sync:released", "returned_blocked": "issue-sync:blocked"}
@@ -33,12 +34,13 @@ def _issue_error(issue: Mapping[str, object] | None) -> str | None:
     return None if issue.get("state") in ("open", "closed") else "invalid issue state"
 
 def _without_code(body: str) -> str:
-    kept, fence, para, indented = [], None, {}, set()
+    kept, fence, para, indented, bq_para_open = [], None, {}, set(), False
     for line in body.splitlines():
         prefix = BLOCKQUOTE_RE.match(line).group(0)
         depth, content = prefix.count(">"), line[len(prefix):]
         if fence and depth < fence[2]:
             fence = None
+            bq_para_open = False
         if fence:
             m = FENCE_CLOSE_RE.fullmatch(content)
             if depth >= fence[2] and m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]:
@@ -46,20 +48,34 @@ def _without_code(body: str) -> str:
             continue
         if opened := FENCE_RE.match(content):
             fence = (opened.group(1)[0], len(opened.group(1)), depth)
+            bq_para_open = False
             continue
         is_blank, exp = not content.strip(" \t"), content.expandtabs(4)
         cols = len(exp) - len(exp.lstrip(" "))
+        if depth == 0 and bq_para_open:
+            if is_blank or NONPARA_RE.match(content) or LIST_ITEM_RE.match(content):
+                bq_para_open = False
+            else:
+                para[0] = False
+                continue
         if depth in indented and (is_blank or cols >= 4):
-            kept.append("") if is_blank else None
+            if depth > 0:
+                bq_para_open = False
+            elif is_blank:
+                kept.append("")
             continue
         indented.discard(depth)
         if cols >= 4 and not para.get(depth, False):
             indented.add(depth)
+            if depth > 0:
+                bq_para_open = False
             continue
         para[depth] = not (is_blank or bool(NONPARA_RE.match(content)))
         if depth:
+            bq_para_open = para[depth]
             para[0] = False
             continue
+        bq_para_open = False
         kept.append(line)
     return HTML_COMMENT_RE.sub("", INLINE_RE.sub("", "\n".join(kept)))
 

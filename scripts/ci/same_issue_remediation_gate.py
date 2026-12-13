@@ -87,10 +87,78 @@ class ClearanceDecision:
     net_diff_sha256: str | None = None
 
 
+_BQ_PREFIX_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
+_BQ_FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
+_BQ_FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
+_BQ_NONPARA_RE = re.compile(
+    r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
+)
+_BQ_LIST_ITEM_RE = re.compile(r"^[ ]{0,3}(?:[-*+][ \t]+|1[.)][ \t]+)")
+
+
 def _strip_blockquotes(text: str) -> str:
-    return "\n".join(
-        line for line in text.splitlines() if not _BLOCKQUOTE_LINE_RE.match(line)
-    )
+    """Strip Markdown blockquotes including CommonMark lazy-continuation lines."""
+    kept: list[str] = []
+    fence: tuple[str, int, int] | None = None
+    para: dict[int, bool] = {}
+    indented: set[int] = set()
+    bq_para_open = False
+    for line in text.splitlines():
+        prefix = _BQ_PREFIX_RE.match(line).group(0)
+        depth, content = prefix.count(">"), line[len(prefix) :]
+        if fence and depth < fence[2]:
+            fence = None
+            bq_para_open = False
+        if fence:
+            m = _BQ_FENCE_CLOSE_RE.fullmatch(content)
+            if (
+                depth >= fence[2]
+                and m
+                and m.group(1)[0] == fence[0]
+                and len(m.group(1)) >= fence[1]
+            ):
+                para[fence[2]] = False
+                fence = None
+            if depth == 0:
+                kept.append(line)
+            continue
+        if opened := _BQ_FENCE_RE.match(content):
+            fence = (opened.group(1)[0], len(opened.group(1)), depth)
+            bq_para_open = False
+            if depth == 0:
+                kept.append(line)
+            continue
+        is_blank = not content.strip(" \t")
+        exp = content.expandtabs(4)
+        cols = len(exp) - len(exp.lstrip(" "))
+        if depth == 0 and bq_para_open:
+            if is_blank or _BQ_NONPARA_RE.match(content) or _BQ_LIST_ITEM_RE.match(content):
+                bq_para_open = False
+            else:
+                para[0] = False
+                continue
+        if depth in indented and (is_blank or cols >= 4):
+            if depth > 0:
+                bq_para_open = False
+            else:
+                kept.append(line)
+            continue
+        indented.discard(depth)
+        if cols >= 4 and not para.get(depth, False):
+            indented.add(depth)
+            if depth > 0:
+                bq_para_open = False
+            else:
+                kept.append(line)
+            continue
+        para[depth] = not (is_blank or bool(_BQ_NONPARA_RE.match(content)))
+        if depth > 0:
+            bq_para_open = para[depth]
+            para[0] = False
+            continue
+        bq_para_open = False
+        kept.append(line)
+    return "\n".join(kept)
 
 
 def parse_remediates_references(

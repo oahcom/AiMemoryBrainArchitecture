@@ -750,7 +750,8 @@ class SameIssueRemediationGateTests(unittest.TestCase):
             ("   > Remediates: #3901", ()),
             (">> Remediates: #3901", ()),
             ("> > Remediates: #3901, #3902", ()),
-            ("> Remediates: #3901\n>> Remediates: #3902\nRemediates: #3903", (3903,)),
+            ("> Remediates: #3901\n>> Remediates: #3902\nRemediates: #3903", ()),
+            ("> Remediates: #3901\n>> Remediates: #3902\n\nRemediates: #3903", (3903,)),
             ("Intro\n> Remediates: #3901\n\nRemediates: #3902\n> > Remediates: #3904", (3902,)),
         ]
         for body, expected in cases:
@@ -796,6 +797,62 @@ class SameIssueRemediationGateTests(unittest.TestCase):
                     gate.evaluate_same_issue_remediation_gate(
                         pr_number=3950,
                         pr_body=blocked_body,
+                        issue_numbers=(4015,),
+                        index=idx,
+                        strip_code_fn=lc._without_code,
+                        issue_parser=lc.parse_issue_references,
+                    )
+                self.assertIn("#3901", str(ctx.exception))
+
+    def test_blockquote_lazy_continuation_cannot_forge_remediates(self) -> None:
+        """P1-01 regression: CommonMark blockquote lazy continuations must not forge Remediates declarations."""
+        cases = [
+            ("> This is quoted explanatory text\nRemediates: #3901", ()),
+            ("> quoted\nstill quoted\nRemediates: #3901", ()),
+            (">> nested quote\nRemediates: #3901", ()),
+            ("> > spaced nested\n  Remediates: #3901", ()),
+            ("> quoted\n    Remediates: #3901", ()),
+            ("> quoted\n\nRemediates: #3901", (3901,)),
+            ("> quoted\n> \nRemediates: #3901", (3901,)),
+            ("> # heading inside quote\nRemediates: #3901", (3901,)),
+            ("> quoted\n- Remediates: #3901", (3901,)),
+        ]
+        for body, expected in cases:
+            with self.subTest(body=body, strip="without_code"):
+                self.assertEqual(
+                    gate.parse_remediates_references(body, strip_code_fn=lc._without_code),
+                    expected,
+                )
+            with self.subTest(body=body, strip="none"):
+                self.assertEqual(
+                    gate.parse_remediates_references(body, strip_code_fn=None),
+                    expected,
+                )
+
+        # End-to-end gate must block when Remediates is a blockquote lazy continuation
+        entry_a = uidx.UnverifiedEntry(
+            pr=3901,
+            commit_sha="1" * 40,
+            parent_sha="0" * 40,
+            issues=(4015,),
+            files=("a.py",),
+        )
+        idx = uidx.UnverifiedIndex(
+            schema_version=1,
+            release_branch=RELEASE_BRANCH,
+            watermark_sha="1" * 40,
+            entries=(entry_a,),
+            by_issue={4015: (entry_a,)},
+        )
+        for lazy_body in (
+            "Closes #4015\n\n> This is quoted explanatory text\nRemediates: #3901",
+            "Closes #4015\n\n> > Nested quote\nstill quoted\nRemediates: #3901",
+        ):
+            with self.subTest(lazy_body=lazy_body):
+                with self.assertRaises(gate.RemediationGateError) as ctx:
+                    gate.evaluate_same_issue_remediation_gate(
+                        pr_number=3951,
+                        pr_body=lazy_body,
                         issue_numbers=(4015,),
                         index=idx,
                         strip_code_fn=lc._without_code,
