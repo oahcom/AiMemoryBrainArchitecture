@@ -259,18 +259,18 @@ class ReleaseApprovalDispatchAndSessionTests(unittest.TestCase):
                 f"Missing baseline prompt for Owner {owner_id}: {prompt_path}",
             )
 
-    def test_resolve_impacted_owners_maps_crates_and_bilateral_i(self) -> None:
+    def test_resolve_impacted_owners_maps_arch_domains_and_bilateral_i(self) -> None:
         module_owners, chief = ra.resolve_impacted_owners(
             [
-                "crates/memory-domain/src/lib.rs",
-                "crates/memory-storage-sqlite/src/forget_fence.rs",
-                "crates/bmcp-server/src/main.rs",
+                "02-domain-model/README.md",
+                "10-storage-consistency/forget-fence.md",
+                "08-bmcp-protocol/README.md",
                 "scripts/ci/check_test_reachability.py",
             ],
             self.config,
         )
         self.assertEqual(chief, "A")
-        # B (memory-domain), D (memory-storage-sqlite), H (bmcp-server),
+        # B (02-domain-model), D (10-storage-consistency), H (08-bmcp-protocol),
         # I (bilateral forget/fence co-trigger).
         self.assertEqual(module_owners, ["B", "D", "H", "I"])
 

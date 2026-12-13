@@ -224,7 +224,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
 
     def test_owner_f_fence_forget_requires_bilateral_owner_d_and_i_approval(self) -> None:
         changed = [
-            "crates/memory-runtime/src/fence_forget_guard.rs",
+            "05-memory-runtime/fence_forget_guard.md",
             "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md",
         ]
         module_owners, chief = ra.resolve_impacted_owners(changed, ra.load_release_owners())
@@ -256,8 +256,8 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
     def test_auth_bilateral_keyword_triggers_owner_d_and_i_with_boundary_matching(self) -> None:
         config = ra.load_release_owners()
         auth_changed = [
-            "crates/memory-runtime/src/auth_guard.py",
-            "crates/memory-runtime/src/auth-policy.rs",
+            "05-memory-runtime/auth_guard.md",
+            "05-memory-runtime/auth-policy.md",
         ]
         module_owners, chief = ra.resolve_impacted_owners(auth_changed, config)
         self.assertEqual(chief, "A")
@@ -287,9 +287,9 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
 
         # Substring lookalikes (authentic/author/authority) must NOT trigger bilateral D/I
         non_auth_changed = [
-            "crates/memory-runtime/src/authentic_notes.rs",
-            "crates/memory-runtime/src/author_profile.rs",
-            "crates/memory-runtime/src/authority_view.rs",
+            "05-memory-runtime/authentic_notes.md",
+            "05-memory-runtime/author_profile.md",
+            "05-memory-runtime/authority_view.md",
         ]
         non_auth_owners, non_auth_chief = ra.resolve_impacted_owners(non_auth_changed, config)
         self.assertEqual(non_auth_chief, "A")
