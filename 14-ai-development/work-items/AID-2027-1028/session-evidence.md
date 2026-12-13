@@ -53,7 +53,7 @@ document_metadata:
 - **Successor For:** `AID-2027-087` / ejected PR `#3850` (`1f8951c616543f016acb9291eaf81462b4ef7876`)
 - **Issue:** `#4111`
 - **Pull Request:** `#4113`
-- **Base Branch / SHA:** `release/2026-12-13` (`21a5cdb93329abb76d74fb3b9d251877d5a929a6`)
+- **Base Branch / SHA:** `release/2026-12-13` (`78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
 - **Source Branch:** `fix/aid-2027-087-remediation`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1028` (`ba92ad10b45761f00cee0841cf07ff6d16d4db34`)
 - **Date:** `2026-12-13`
