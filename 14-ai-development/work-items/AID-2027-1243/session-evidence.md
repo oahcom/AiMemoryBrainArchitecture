@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "NOT_ASSERTED — no Owner act or delegated authorization"
+  steward: "Owner H"
   lifecycle:
     approval:
       decision_status: Draft

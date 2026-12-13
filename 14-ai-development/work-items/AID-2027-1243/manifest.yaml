@@ -9,8 +9,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Owner H
+acceptance_authority: Owner H
 attribution: >-
   Pure-architecture BMCP protocol baseline convergence and ratification ledger
   for Umbrella #1873 targeting release/2026-12-13 (rebound from provisional AID-2027-1235).
@@ -78,7 +78,7 @@ documentation:
     blob_sha: "25b6e52124f5d1a2c14acf31350f82a2c6b24020"
   - path: "14-ai-development/work-items/AID-2027-1243/session-evidence.md"
     relationship: evidence
-    blob_sha: "81d1e87c495dbc8b15bf2bc349c5e4617e1f382f"
+    blob_sha: "8cf557479d761fff0907ffff0f66c782adc54441"
 
 implementation:
   status: NOT_APPLICABLE
