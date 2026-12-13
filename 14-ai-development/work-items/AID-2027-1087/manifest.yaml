@@ -36,19 +36,19 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "288bd2eaeacba39db62db58c272eb520e5f84b6d"
+    blob_sha: "5e4895cf82c6145fdd3e3f2ab6a20532c43ac056"
   - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "5f0aef68fbd7a529112cf58faee9ffeb93711ee8"
+    blob_sha: "cc67076847f476237bbd7a253198607055a6f7ea"
   - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "c756f98beb96e342ff5b06c4782e84efc32d2a5d"
+    blob_sha: "bfc28dde0d2a64bd513882f0aa925236079b5b3c"
   - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
     relationship: evidence
     blob_sha: "7ba4a0099967db36225ce178ae400d284ea1e419"
   - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
     relationship: evidence
-    blob_sha: "55915244185f8444e11d15a0b694c94973f25bf1"
+    blob_sha: "0dca4fc9708a457f948619e313eea4816676ee3d"
 implementation:
   status: IMPLEMENTED
   summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
