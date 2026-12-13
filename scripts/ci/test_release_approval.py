@@ -10,6 +10,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_approval as ra  # noqa: E402
 
+from test_release_approval_contracts_and_owners import (  # noqa: E402
+    ReleaseApprovalContractAndOwnersTestCase,
+)
 from test_release_approval_dispatch_and_session import (  # noqa: E402
     ReleaseApprovalDispatchAndSessionTests,
 )
@@ -27,6 +30,7 @@ __all__ = [
     "REPO_ROOT",
     "SHA",
     "ra",
+    "ReleaseApprovalContractAndOwnersTestCase",
     "ReleaseApprovalDispatchAndSessionTests",
     "ReleaseApprovalParserHardeningTests",
     "ReleaseApprovalSchemaContractTests",
@@ -38,6 +42,7 @@ class ReleaseApprovalFacadeTests(unittest.TestCase):
 
     def test_facade_exports_split_suites(self) -> None:
         for cls in (
+            ReleaseApprovalContractAndOwnersTestCase,
             ReleaseApprovalDispatchAndSessionTests,
             ReleaseApprovalParserHardeningTests,
             ReleaseApprovalSchemaContractTests,
