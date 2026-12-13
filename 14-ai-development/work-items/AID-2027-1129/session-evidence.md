@@ -59,7 +59,7 @@ implementing_ai_session: NOT_AVAILABLE
 Captured verbatim in `14-ai-development/work-items/AID-2027-1129/prompt-v1.md` (SHA-256 `4c25b5964a83312c01fd81ed4e62344663099bc56456f98f24c51cab03a1f61a`, 1413 bytes, blob `4c0d46c245dad02f4dd24b54e6bdcf78d713d953`).
 
 ## AI-visible output
-- Created 3 bilingual contract files (`02-domain-model/relation-evidence-association-and-assessment-contract.md`, `docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md`, `docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md`) pinned to root blob `97be2596c50e598702a75b45f5ec93956ff2638f` with 1:1:1 RFC 2119 verb parity.
+- Created 3 bilingual contract files (`02-domain-model/relation-evidence-association-and-assessment-contract.md`, `docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md`, `docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md`) pinned to root blob `7eaa698db64b4a609066beada8a377a9afb454a9` with 1:1:1 RFC 2119 verb parity.
 - Synchronized cross-references across 6 existing bilingual files (`relationships-and-provenance.md`, `core-entities.md`, and their EN/ZH-CN mirrors).
 - Claimed `AID-2027-1129` atomically and created 3 work-item files (`14-ai-development/work-items/AID-2027-1129/manifest.yaml`, `14-ai-development/work-items/AID-2027-1129/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1129/session-evidence.md`).
 
