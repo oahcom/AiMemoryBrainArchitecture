@@ -18,6 +18,7 @@ scope:
   objective: 'Deliver PR #3929 (fix(ci): fail-closed rollup PR work-item claim inheritance) with 1-to-1 Work Item AID-2027-884 traceability.'
   in_scope:
     - .github/workflows/document-management.yml
+    - .github/workflows/pr-gate.yml
     - .github/workflows/work-item-id-claim.yml
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py
@@ -42,6 +43,8 @@ evidence:
   implementation: scripts/ci/work_item_claim_events.py
 documentation:
   - path: .github/workflows/document-management.yml
+    relationship: implementation
+  - path: .github/workflows/pr-gate.yml
     relationship: implementation
   - path: .github/workflows/work-item-id-claim.yml
     relationship: implementation
@@ -70,6 +73,7 @@ implementation:
   summary: 'Fail-Closed Rollup PR work-item claim inheritance across check_work_item_claims.py, check_work_item_uniqueness.py, work_item_claim_events.py, and CI workflows plus 1-to-1 AID-2027-884 Work Item bundle.'
   files_changed:
     - .github/workflows/document-management.yml
+    - .github/workflows/pr-gate.yml
     - .github/workflows/work-item-id-claim.yml
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py

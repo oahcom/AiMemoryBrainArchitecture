@@ -703,3 +703,78 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
         self.assertIn("--pull-request-head-ref", seg)
         self.assertIn("test_rollup_work_item_claim_inheritance.py", seg)
         self.assertIn("test_rollup_fetch_open_pr_work_items.py", seg)
+
+
+class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
+    """P1 regression: RollupInheritanceContext.try_inherit must verify legacy predecessor PR on single PR_BOUND."""
+
+    def _run_try_inherit(
+        self,
+        *,
+        source_pr: int | None,
+        source_state: str,
+        target_pr: int = 500,
+    ) -> tuple[bool, int | None]:
+        from work_item_rollup_inheritance import RollupInheritanceContext
+
+        claim_sha = "b" * 40
+        record = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "claim": {"source_branch": "feat/legacy-src"},
+        }
+        events = {
+            "AID-2027-998": [
+                {
+                    "event_id": "evt-ctx-1",
+                    "event_type": "PR_BOUND",
+                    "work_item_id": "AID-2027-998",
+                    "claim_ref_sha": claim_sha,
+                    "related_pr": target_pr,
+                }
+            ]
+        }
+        pr_states = {target_pr: "CLOSED", 600: "OPEN"}
+        if source_pr is not None:
+            pr_states[source_pr] = source_state
+        branch_prs = {"feat/legacy-src": source_pr}
+
+        ctx = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=600,
+            pull_request_head_ref="rollup/batch-legacy",
+            event_records=events,
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=RuntimeError,
+            pr_states=pr_states,
+            branch_prs=branch_prs,
+            open_pr_work_items={600: {"AID-2027-998"}},
+        )
+        eff = ctx.effective_pr_from_events("AID-2027-998", record, claim_sha)
+        ok, _ = ctx.try_inherit("AID-2027-998", record, claim_sha)
+        return ok, eff
+
+    def test_try_inherit_rejects_open_legacy_source_pr(self) -> None:
+        ok, eff = self._run_try_inherit(source_pr=400, source_state="OPEN")
+        self.assertIsNone(eff)
+        self.assertFalse(ok)
+
+    def test_try_inherit_rejects_merged_legacy_source_pr(self) -> None:
+        ok, eff = self._run_try_inherit(source_pr=400, source_state="MERGED")
+        self.assertIsNone(eff)
+        self.assertFalse(ok)
+
+    def test_try_inherit_rejects_unknown_legacy_source_pr(self) -> None:
+        ok, eff = self._run_try_inherit(source_pr=400, source_state="UNKNOWN")
+        self.assertIsNone(eff)
+        self.assertFalse(ok)
+
+    def test_try_inherit_rejects_unresolvable_legacy_source_branch(self) -> None:
+        ok, eff = self._run_try_inherit(source_pr=None, source_state="CLOSED")
+        self.assertIsNone(eff)
+        self.assertFalse(ok)
+
+    def test_try_inherit_allows_closed_legacy_source_pr(self) -> None:
+        ok, eff = self._run_try_inherit(source_pr=400, source_state="CLOSED")
+        self.assertEqual(eff, 500)
+        self.assertTrue(ok)

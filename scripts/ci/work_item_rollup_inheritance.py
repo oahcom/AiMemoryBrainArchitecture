@@ -750,6 +750,30 @@ class RollupInheritanceContext:
         if len(pr_bound) == 1:
             rel = pr_bound[0].get("related_pr")
             if isinstance(rel, int) and not isinstance(rel, bool) and rel > 0:
+                recorded_raw = (
+                    claim_dict.get("pull_request_number")
+                    if isinstance(claim_dict, dict)
+                    else None
+                )
+                predecessor = (
+                    recorded_raw
+                    if isinstance(recorded_raw, int)
+                    and not isinstance(recorded_raw, bool)
+                    and recorded_raw > 0
+                    else None
+                )
+                if (
+                    predecessor is None
+                    and isinstance(claim_dict, dict)
+                    and claim_dict.get("source_branch")
+                ):
+                    resolved_pr, _ = self.claim_pr(claim_dict, self.repository)
+                    if resolved_pr is None:
+                        return None
+                    predecessor = resolved_pr
+                if predecessor is not None and predecessor != rel:
+                    if self.pr_state(predecessor, self.repository) != "CLOSED":
+                        return None
                 return rel
         if not pr_bound and any(
             ev.get("event_type") == "CLAIM_RELEASED" for ev in events_for_id
