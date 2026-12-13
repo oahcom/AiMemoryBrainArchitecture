@@ -117,22 +117,32 @@ def fetch_pr_gate_check_suite_ids(
     repo: str, commit_sha: str, token: str, api_url: str = DEFAULT_API_URL,
     opener: Callable[..., Any] = urllib.request.urlopen,
 ) -> frozenset[int]:
-    """Fetch check_suite_ids of completed/success pr-gate.yml pull_request runs for commit_sha."""
+    """Return {check_suite_id} iff the latest pr-gate.yml pull_request run on commit_sha succeeded."""
     base = api_url.rstrip("/")
     runs = _fetch_paginated_list(
         f"{base}/repos/{repo}/actions/workflows/{PR_GATE_WORKFLOW}/runs?head_sha={commit_sha}&event=pull_request&per_page=100&page={{page}}",
         "workflow_runs", token, opener=opener,
     )
-    suite_ids: set[int] = set()
+    target_sha = commit_sha.lower()
+    latest: dict[str, Any] | None = None
+    latest_id = 0
     for run in runs:
-        if not isinstance(run, dict):
+        if not isinstance(run, dict) or run.get("event") != "pull_request":
             continue
-        if run.get("event") != "pull_request" or run.get("status") != "completed" or run.get("conclusion") != "success":
+        if str(run.get("head_sha") or "").lower() != target_sha:
             continue
-        sid = run.get("check_suite_id")
-        if isinstance(sid, int) and not isinstance(sid, bool) and sid > 0:
-            suite_ids.add(sid)
-    return frozenset(suite_ids)
+        run_id = run.get("id")
+        if not isinstance(run_id, int) or isinstance(run_id, bool) or run_id <= 0:
+            continue
+        if run_id >= latest_id:
+            latest_id = run_id
+            latest = run
+    if latest is None or latest.get("status") != "completed" or latest.get("conclusion") != "success":
+        return frozenset()
+    sid = latest.get("check_suite_id")
+    if isinstance(sid, int) and not isinstance(sid, bool) and sid > 0:
+        return frozenset({sid})
+    return frozenset()
 
 
 def _run_matches_pr(run: dict[str, Any], pr_number: int, base_ref: str) -> bool:

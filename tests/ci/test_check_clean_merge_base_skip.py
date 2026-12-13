@@ -305,19 +305,47 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: FakeResponse({"check_runs": [{} for _ in range(100)]}))
 
+        # Latest run succeeded (older failed run + push + mismatched head_sha ignored)
         suites = fp.fetch_pr_gate_check_suite_ids(
             TEST_REPO, self.pr1, "tok",
             opener=lambda req, timeout=20: FakeResponse({
                 "workflow_runs": [
-                    {"event": "pull_request", "status": "completed", "conclusion": "success", "check_suite_id": SUITE_ID},
-                    {"event": "pull_request", "status": "completed", "conclusion": "failure", "check_suite_id": 111},
-                    {"event": "push", "status": "completed", "conclusion": "success", "check_suite_id": 222},
-                    {"event": "pull_request", "status": "in_progress", "conclusion": None, "check_suite_id": 333},
-                    {"event": "pull_request", "status": "completed", "conclusion": "success", "check_suite_id": True},
+                    {"id": 49999, "event": "pull_request", "head_sha": self.pr1, "status": "completed", "conclusion": "failure", "check_suite_id": 111},
+                    {"id": 50001, "event": "pull_request", "head_sha": self.pr1.upper(), "status": "completed", "conclusion": "success", "check_suite_id": SUITE_ID},
+                    {"id": 50002, "event": "push", "head_sha": self.pr1, "status": "completed", "conclusion": "failure", "check_suite_id": 222},
+                    {"id": 50003, "event": "pull_request", "head_sha": "0" * 40, "status": "completed", "conclusion": "failure", "check_suite_id": 333},
                 ]
             }),
         )
         self.assertEqual(suites, frozenset({SUITE_ID}))
+
+        # Stale green run superseded by newer failed or in_progress run on same p1 must fail-closed
+        for newer_status, newer_concl in (("completed", "failure"), ("in_progress", None), ("completed", "cancelled")):
+            with self.subTest(newer_status=newer_status, newer_concl=newer_concl):
+                stale_opener = lambda req, timeout=20, _s=newer_status, _c=newer_concl: FakeResponse({
+                    "workflow_runs": [
+                        {"id": 50001, "event": "pull_request", "head_sha": self.pr1, "status": "completed", "conclusion": "success", "check_suite_id": 1000},
+                        {"id": 50002, "event": "pull_request", "head_sha": self.pr1, "status": _s, "conclusion": _c, "check_suite_id": 2000},
+                    ]
+                })
+                self.assertEqual(fp.fetch_pr_gate_check_suite_ids(TEST_REPO, self.pr1, "tok", opener=stale_opener), frozenset())
+                dec_stale = self._eval(
+                    merge1,
+                    suite_ids_fetcher=lambda r, s, t, api_url="", _op=stale_opener: fp.fetch_pr_gate_check_suite_ids(r, s, t, api_url=api_url, opener=_op),
+                    check_runs_fetcher=lambda r, s, t, api_url="": _green_runs(suite_id=1000),
+                )
+                self.assertFalse(dec_stale.fast_pass)
+
+        # Mismatched head_sha only -> ignored -> empty set
+        mismatch_suites = fp.fetch_pr_gate_check_suite_ids(
+            TEST_REPO, self.pr1, "tok",
+            opener=lambda req, timeout=20: FakeResponse({
+                "workflow_runs": [
+                    {"id": 50001, "event": "pull_request", "head_sha": "a" * 40, "status": "completed", "conclusion": "success", "check_suite_id": SUITE_ID},
+                ]
+            }),
+        )
+        self.assertEqual(mismatch_suites, frozenset())
         with self.assertRaises(RuntimeError):
             fp.fetch_pr_gate_check_suite_ids(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
 
@@ -353,6 +381,9 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         owner_gate_idx = pr_gate.index("name: Release PR Owner Gate\n")
         owner_gate_snippet = pr_gate[owner_gate_idx : owner_gate_idx + 260]
         self.assertNotIn("fast_pass", owner_gate_snippet)
+        cb_idx = pr_gate.index("id: checkout_base\n")
+        cb_snippet = pr_gate[cb_idx : cb_idx + 200]
+        self.assertNotIn("fast_pass", cb_snippet)
 
 
 if __name__ == "__main__":

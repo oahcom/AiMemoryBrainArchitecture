@@ -628,7 +628,7 @@ jobs:
 
       - name: Checkout trusted base revision in isolated directory
         id: checkout_base
-        if: always() && !cancelled() && (((github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.fast-pass-gate.outputs.fast_pass != 'true') || (github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft))
+        if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         continue-on-error: true
         uses: actions/checkout@v4
         with:
