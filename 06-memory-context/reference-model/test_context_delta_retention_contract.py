@@ -237,6 +237,19 @@ GOVERNING_PHASE1_MIN_BYTE_RATIO = 0.70
 GOVERNING_PHASE1_MAX_REPLAY_LATENCY_MS = 50
 
 
+def _is_valid_nonneg_int(val):
+    return isinstance(val, int) and not isinstance(val, bool) and val >= 0
+
+
+def _is_valid_nonneg_number(val):
+    return (
+        isinstance(val, (int, float))
+        and not isinstance(val, bool)
+        and math.isfinite(val)
+        and val >= 0
+    )
+
+
 def fallback_error(
     chain_length,
     byte_ratio,
@@ -250,40 +263,33 @@ def fallback_error(
     full_snapshot_serialized_bytes=None,
     cumulative_delta_bytes=None,
 ):
+    if not _is_valid_nonneg_int(retries):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     if retries >= policy["max_fallback_retry_budget"]:
         return "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED"
-    if not fence_valid:
+    if fence_valid is not True:
         return "ERR_CTX_VER_FENCE_STALE"
-    if not integrity_valid or not schema_valid:
+    if integrity_valid is not True or schema_valid is not True:
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
-    # §7.1: non-finite, negative, or zero snapshot/delta byte counts MUST fail closed to C_bytes = true.
+    if not _is_valid_nonneg_int(chain_length):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    # §7.1: non-finite, negative, boolean, or zero snapshot/delta byte counts MUST fail closed to C_bytes = true.
+    if cumulative_delta_bytes is not None:
+        if not _is_valid_nonneg_number(cumulative_delta_bytes):
+            return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+        if full_snapshot_serialized_bytes is None:
+            return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     if full_snapshot_serialized_bytes is not None:
         if (
-            isinstance(full_snapshot_serialized_bytes, bool)
-            or not math.isfinite(full_snapshot_serialized_bytes)
+            not _is_valid_nonneg_number(full_snapshot_serialized_bytes)
             or full_snapshot_serialized_bytes <= 0
         ):
             return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
         if cumulative_delta_bytes is not None:
-            if (
-                isinstance(cumulative_delta_bytes, bool)
-                or not math.isfinite(cumulative_delta_bytes)
-                or cumulative_delta_bytes < 0
-            ):
-                return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
             byte_ratio = cumulative_delta_bytes / full_snapshot_serialized_bytes
-    if (
-        byte_ratio is None
-        or isinstance(byte_ratio, bool)
-        or not math.isfinite(byte_ratio)
-        or byte_ratio < 0
-    ):
+    if not _is_valid_nonneg_number(byte_ratio):
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
-    if (
-        isinstance(replay_latency_ms, bool)
-        or not math.isfinite(replay_latency_ms)
-        or replay_latency_ms < 0
-    ):
+    if not _is_valid_nonneg_number(replay_latency_ms):
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     effective_max_span = min(
         GOVERNING_PHASE1_MAX_DELTA_SPAN,
@@ -657,6 +663,23 @@ class CM18_05SemanticTests(unittest.TestCase):
             ),
             "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
         )
+
+        # Independent validation of boolean, negative, non-finite integer and orphan cumulative_delta_bytes inputs.
+        for bad_chain in (True, False, -1, 1.5, float("nan"), float("-inf"), float("inf")):
+            self.assertEqual(
+                fallback_error(bad_chain, 0.2, 0, policy),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        for bad_retries in (True, False, -1, 1.5, float("nan")):
+            self.assertEqual(
+                fallback_error(10, 0.2, bad_retries, policy),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        for orphan_delta in (-1, True, float("nan"), float("inf"), 10):
+            self.assertEqual(
+                fallback_error(10, 0.2, 0, policy, cumulative_delta_bytes=orphan_delta),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
 
     def _trusted_verifier(self, ack):
         return ack.get("signature") == "verified-by-test-trust-root"
