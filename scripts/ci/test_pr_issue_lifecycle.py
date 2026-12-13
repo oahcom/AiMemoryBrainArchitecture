@@ -107,9 +107,20 @@ class LifecycleTestSuite(unittest.TestCase):
 
     def test_workflow_security_bootstrap_and_fork_rejection(self):
         import yaml
-        wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
+        wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
+        wf = (wf_dir / "pr-issue-lifecycle.yml").read_text()
+        pr_gate = (wf_dir / "pr-gate.yml").read_text()
+        for needle in (
+            "permissions: {contents: read}",
+            "pull_request:",
+            "github.event.pull_request.head.repo.full_name == github.repository",
+            "github.event.pull_request.base.sha",
+        ):
             self.assertIn(needle, wf)
+        self.assertNotIn("pull_request_target:", wf)
+        self.assertNotIn("if: github.event_name == 'pull_request'", wf)
+        self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
+        self.assertIn("first-merge bootstrap", pr_gate)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")
@@ -121,7 +132,8 @@ class LifecycleTestSuite(unittest.TestCase):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
         with mock.patch("scripts.ci.pr_issue_lifecycle.GitHubIssueClient") as api:
-            self.assertEqual(run_main({"pull_request": {"head": {"repo": {"full_name": "attacker/fork"}}}}, {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_REPOSITORY": REPO}), 1)
+            for ev_name in ("pull_request", "pull_request_target"):
+                self.assertEqual(run_main({"pull_request": {"head": {"repo": {"full_name": "attacker/fork"}}}}, {"GITHUB_EVENT_NAME": ev_name, "GITHUB_REPOSITORY": REPO}), 1)
             self.assertEqual(run_main({}, {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, argv=("--pr-number", "42", "--stage", "   ")), 1)
             api.assert_not_called()
 

@@ -676,6 +676,51 @@ class ClaimAuthorityDriftTests(unittest.TestCase):
             "orphan.txt",
         )
 
+    def add_malformed_record(self, work_item_id: str) -> str:
+        """Point a claim ref at a commit carrying a malformed A record (missing target)."""
+        path = self.repo / RECORDS_DIR / f"{work_item_id}.yaml"
+        path.write_text(
+            f"schema_version: 1\nwork_item_id: {work_item_id}\nstatus: CLAIMED\n",
+            encoding="utf-8",
+        )
+        commit = self.commit(f"malformed record {work_item_id}")
+        git(
+            self.repo,
+            self.env,
+            "update-ref",
+            f"refs/heads/aid-claims/{work_item_id}",
+            commit,
+        )
+        return commit
+
+    def test_23_registered_malformed_record_is_legacy_unbound(self) -> None:
+        item = "AID-2026-780"
+        tip = self.add_malformed_record(item)
+        (self.repo / "orphan.txt").write_text(
+            f"{item} {tip}\n", encoding="utf-8"
+        )
+        self.check_case(
+            "registered malformed record ref is exempt",
+            0,
+            f"LEGACY_UNBOUND {item}",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
+    def test_24_malformed_record_tip_mismatch_fails_closed(self) -> None:
+        item = "AID-2026-781"
+        self.add_malformed_record(item)
+        (self.repo / "orphan.txt").write_text(
+            f"{item} {'0' * 40}\n", encoding="utf-8"
+        )
+        self.check_case(
+            "malformed record pinned to wrong tip is INCOMPLETE",
+            2,
+            "missing required field",
+            "--orphan-baseline",
+            "orphan.txt",
+        )
+
 
 def main() -> int:
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(
