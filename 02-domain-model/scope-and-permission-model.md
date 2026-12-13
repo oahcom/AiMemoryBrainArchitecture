@@ -88,7 +88,11 @@ A typed Scope reference includes:
 - created_at and optional closed_at;
 - policy_ref: governance policy selector.
 
-Structural `parent_scope_ids` on a `Scope` object are distinct from §5 `scope_refs` attached to a domain object (e.g., Claim, Event, or Memory): `parent_scope_ids` encode acyclic parent-child Scope DAG edges governed by §17.1, whereas `scope_refs` bind applicability and context scopes to a domain object.
+**Structural hierarchy validation:** Every value in `Scope.parent_scope_ids` MUST resolve to exactly one registered `Scope` entity. Each parent-child edge MUST be allowed by the §17.1 matrix; self-edges and transitive cycles MUST fail closed (`SCOPE_CYCLE_DETECTED`), while dangling references, malformed identifiers, and forbidden edges MUST fail closed (`SCOPE_INVALID`). DAG construction, parent/ancestor traversal, cycle detection, and any structural hierarchy evaluation operate exclusively over `Scope.parent_scope_ids` (or its consistent single-parent alias `parent_scope_id`).
+
+**Domain-object context binding:** `scope_refs` is a separate field on domain objects/records (for example, Claims, Events, and Memory) that binds the object to one or more applicability/context `Scope` entities. Every `scope_id` named by `scope_refs` MUST resolve to exactly one valid registered `Scope` entity; unresolved, dangling, ambiguous, or invalid references MUST fail closed and MUST NOT be ignored, treated as wildcards, or partially accepted. The binding is validated against the referenced Scope's identity and declared kind; action/resource required-dimension rules remain explicit under this section.
+
+**Mapping boundary:** A `scope_refs` binding is a reference from a domain object to a Scope entity, not a structural parent edge. It MUST NOT be inserted into, inferred as, or traversed as `Scope.parent_scope_ids`. A domain object may reference an Environment Scope through `scope_refs` to satisfy a required Environment context dimension without making that Environment Scope a structural parent. If a real hierarchy relationship is intended, it MUST be represented independently by an explicit `parent_scope_ids` edge and pass §17.1 validation. Scope hierarchy traversal, DAG acyclicity, and ancestor/descendant evaluation MUST NEVER use `scope_refs`.
 
 Agent Scope specializes this with agent_id, optional agent_instance_id, owner scope, and policy. Environment Scope binds environment_kind, environment_identity, tenant/project parent, optional environment version, and status.
 
@@ -305,7 +309,7 @@ The table below freezes pure `02-domain-model` structural compatibility cases ac
 
 | Case ID | Structural Topology / Binding | Domain Structural Verdict | Structural Rationale |
 |---|---|---|---|
-| `SP-STR-01` | Single-scope `User` or `Project` bound with required `Environment` context dimension (via `Environment` `scope_ref` or `parent_scope_ids`) | `VALIDATED` (structurally valid) | Closed `ScopeKind`, acyclic, required dimensions present |
+| `SP-STR-01` | Domain object bound to a single `User` or `Project` Scope plus required `Environment` context through `scope_refs`; every referenced ID resolves to a valid Scope entity | `VALIDATED` (structurally valid) | Domain-object references resolve independently; any Scope hierarchy is separately validated only through `Scope.parent_scope_ids` |
 | `SP-STR-02` | `Tenant` expressed via `Environment` (`tenant_or_project_scope_id`) | `VALIDATED` (structurally valid) | Satisfies §3 rule 2 (`Tenant` is not a `ScopeKind`) |
 | `SP-STR-03` | Raw `ScopeKind = Tenant` | `SCOPE_INVALID` | Unregistered kind outside closed 8-kind enumeration |
 | `SP-STR-04` | Multi-parent diamond DAG via §4 `parent_scope_ids` (`Task.parent_scope_ids = [Project, Agent]`, `Project.parent_scope_ids = [Environment]`, `Agent.parent_scope_ids = [Environment]`; distinct `scope_id`s) | `VALIDATED` (structurally valid, zero implicit grant) | All edges Allowed in §17.1 and acyclic under §4 `parent_scope_ids`; runtime Allow/Deny delegated to Owner I |

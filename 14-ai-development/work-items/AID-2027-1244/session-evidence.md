@@ -50,14 +50,14 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1244`
 - **Issue:** `#4086`
 - **Pull Request:** `#4082`
-- **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
+- **Base Branch / SHA:** `release/2026-12-14` (`c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`)
 - **Source Branch:** `feat/issue-3117-scope-dag-authority`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`)
 - **Date:** `2026-12-13`
 
 ## Session role / use case
 
-AI-assisted normative documentation ratification, bilingual `Source revision` calibration, and Work Item provenance registration for Issue `#4086` / PR `#4082` (`AID-2027-1244`) targeting `release/2026-12-13`.
+AI-assisted normative documentation ratification, bilingual `Source revision` calibration, and Work Item provenance registration for Issue `#4086` / PR `#4082` (`AID-2027-1244`) targeting `release/2026-12-14`.
 
 ## Session identity
 
@@ -74,3 +74,13 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
    - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `2d4270a5929923ffdae713ad5e8bdf496c1251e3`, `Source revision` calibrated to `193d9812d424a55c45789509b6802b211da09493`)
    - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `17a7aea056ad0e1de4119a9de596ba9ac8c6401c`, `源版本` calibrated to `193d9812d424a55c45789509b6802b211da09493`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, `14-ai-development/work-items/AID-2027-1244/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`, bound to PR `#4082` via `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`) and tracking Issue `#4086`.
+
+### P1 governance remediation provenance (PR #4082)
+
+- **Base revision:** `origin/release/2026-12-14` = `c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`.
+- **Pre-remediation PR head:** `7b30697028f4550639e9b071ee7ca892f731e864`.
+- **Merge commit before the remediation commit:** `d9e9bb4becde205f61deca320efcfcd9c7aa6ecc`; first parent `7b30697028f4550639e9b071ee7ca892f731e864`, second parent `c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`.
+- **Remediation commit parent:** `d9e9bb4becde205f61deca320efcfcd9c7aa6ecc` (the exact `HEAD` immediately before the remediation commit).
+- **Changed tracked-file inventory:** 5 files: `02-domain-model/scope-and-permission-model.md`, `docs/en/02-domain-model/scope-and-permission-model.md`, `docs/zh-CN/02-domain-model/scope-and-permission-model.md`, `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`.
+- **Immutable prompt snapshot:** `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` was not modified.
+- **Semantic correction:** `scope_refs` are domain-object context bindings whose IDs must resolve to valid Scope entities; structural DAG edges and all hierarchy traversal/cycle checks use only `Scope.parent_scope_ids`. Dangling or invalid references fail closed.

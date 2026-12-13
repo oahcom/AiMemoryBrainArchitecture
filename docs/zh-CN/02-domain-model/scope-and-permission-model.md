@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：193d9812d424a55c45789509b6802b211da09493
+- 源版本：dbe1113be08d4bcfa4186718ad09f904e64e21c6
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：Draft（与 frontmatter `decision_status: Draft` 一致；分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承已与 `09-security-governance` 及不变量 `I-13` 语义收敛、正式 Owner 核准待定；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN）
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -93,7 +93,11 @@ Domain Model 定义 Scope 类型、对象绑定、组合语义和引用约束。
 - created_at 和可选 closed_at；
 - policy_ref：Governance 策略选择器。
 
-`Scope` 对象上的结构性 `parent_scope_ids` 与 §5 中附着在领域对象（如 Claim、Event 或 Memory）上的 `scope_refs` 属于不同概念：`parent_scope_ids` 定义受 §17.1 约束的无环父子 Scope DAG 边，而 `scope_refs` 用于为领域对象绑定适用性与上下文 Scope。
+**结构层级校验：** `Scope.parent_scope_ids` 中的每个值都必须（MUST）唯一解析到一个已注册的 `Scope` 实体。每条父子边都必须（MUST）符合 §17.1 矩阵；自引用边和传递环必须 fail-closed（`SCOPE_CYCLE_DETECTED`），悬空引用、格式错误的标识符和禁止的边必须 fail-closed（`SCOPE_INVALID`）。DAG 构建、父级/祖先遍历、环检测及任何结构层级求值只能（MUST）基于 `Scope.parent_scope_ids`（或与之保持一致的单父别名 `parent_scope_id`）执行。
+
+**领域对象上下文绑定：** `scope_refs` 是附着于领域对象/记录（例如 Claim、Event 和 Memory）的独立字段，用于将对象绑定到一个或多个适用性/上下文 `Scope` 实体。`scope_refs` 指定的每个 `scope_id` 都必须（MUST）唯一解析到一个有效且已注册的 `Scope` 实体；无法解析、悬空、有歧义或无效的引用必须 fail-closed，不得（MUST NOT）忽略、视为通配符或部分接受。绑定必须根据被引用 Scope 的身份和声明类型进行校验；action/resource 的必需维度规则仍须在本节显式声明。
+
+**映射边界：** `scope_refs` 是领域对象到 Scope 实体的引用，不是结构性父边。不得（MUST NOT）将其插入、推断为或沿其遍历 `Scope.parent_scope_ids`。领域对象可以通过 `scope_refs` 引用 Environment Scope，以满足必需的 Environment 上下文维度，而无需将该 Environment Scope 设为结构性父级。如果确实存在层级关系，必须（MUST）通过独立的显式 `parent_scope_ids` 边表达，并通过 §17.1 校验。Scope 层级遍历、DAG 无环性及祖先/后代求值绝不得（MUST NEVER）使用 `scope_refs`。
 
 Agent Scope 在此基础上增加 agent_id、可选 agent_instance_id、Owner Scope 和 Policy。Environment Scope 绑定 environment_kind、environment_identity、Tenant/Project Parent、可选 Environment Version 和 Status。
 
@@ -310,7 +314,7 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 
 | 用例 ID | 结构拓扑 / 绑定输入 | 领域结构判定 | 结构性依据 |
 |---|---|---|---|
-| `SP-STR-01` | 单一 `User` 或 `Project` Scope 且绑定必填 `Environment` 上下文维度（经 `Environment` `scope_ref` 或 `parent_scope_ids`） | `VALIDATED`（结构合法） | 属于封闭 `ScopeKind`、无环且必填维度完整 |
+| `SP-STR-01` | 领域对象绑定单一 `User` 或 `Project` Scope，并通过 `scope_refs` 绑定必需的 `Environment` 上下文；每个被引用 ID 均解析为有效 Scope 实体 | `VALIDATED`（结构合法） | 领域对象引用独立解析；任何 Scope 层级仅通过 `Scope.parent_scope_ids` 单独校验 |
 | `SP-STR-02` | 通过 `Environment`（`tenant_or_project_scope_id`）表达 `Tenant` | `VALIDATED`（结构合法） | 满足 §3 第 2 条（`Tenant` 不是独立 `ScopeKind`） |
 | `SP-STR-03` | 直接传入裸 `ScopeKind = Tenant` | `SCOPE_INVALID` | 属于封闭 8 类枚举之外的未注册类型 |
 | `SP-STR-04` | 经 §4 `parent_scope_ids` 表达的多父菱形 DAG（`Task.parent_scope_ids = [Project, Agent]`、`Project.parent_scope_ids = [Environment]`、`Agent.parent_scope_ids = [Environment]`；`scope_id` 互异） | `VALIDATED`（结构合法，零隐式授权） | §17.1 中所有边均 Allowed 且在 §4 `parent_scope_ids` 下无环；运行时 `Allow`/`Deny` 委托 Owner I |
