@@ -47,6 +47,10 @@ evidence:
   session: "14-ai-development/work-items/AID-2028-002/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: code
+  - path: ".github/workflows/gates.yml"
+    relationship: code
   - path: "14-ai-development/work-items/AID-2028-002/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-002/prompt-v1.md"
