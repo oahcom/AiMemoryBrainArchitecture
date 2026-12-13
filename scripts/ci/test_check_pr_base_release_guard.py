@@ -670,16 +670,16 @@ class GuardTests(unittest.TestCase):
         self.assertIn("head.repo.full_name", err)
 
     def test_workflow_checkout_credentials_and_label_triggers(self) -> None:
-        workflow = (
-            Path(__file__).resolve().parents[2]
-            / ".github" / "workflows" / "pr-base-release-guard.yml"
-        ).read_text(encoding="utf-8")
+        wf_dir = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+        workflow = (wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
+        pr_gate = (wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
         self.assertIn("uses: actions/checkout@v4", workflow)
-        self.assertIn('branches: [main, "release/**"]', workflow)
-        self.assertIn("      - labeled", workflow)
-        self.assertIn("      - unlabeled", workflow)
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
+        self.assertIn("branches: [main, 'release/**']", pr_gate)
+        self.assertIn("labeled", pr_gate)
+        self.assertIn("unlabeled", pr_gate)
+        self.assertIn("check_pr_base_release_guard.py", pr_gate)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
