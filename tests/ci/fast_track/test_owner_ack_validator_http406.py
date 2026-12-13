@@ -273,5 +273,22 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
         cmd = run_mock.call_args.args[0]
         self.assertIn(f"{BASE_SHA}...{HEAD_SHA}", cmd)
 
+
+    def test_reconstruct_diff_fails_closed_when_zero_change_stats_incomplete_or_bool(self) -> None:
+        invalid_entries = [
+            {"filename": "scripts/ci/a.py", "status": "renamed", "changes": 0, "deletions": 0},
+            {"filename": "scripts/ci/a.py", "status": "renamed", "changes": 0, "additions": 0},
+            {"filename": "scripts/ci/a.py", "status": "renamed", "changes": 0},
+            {"filename": "scripts/ci/a.py", "status": "renamed", "changes": False, "additions": 0, "deletions": 0},
+            {"filename": "scripts/ci/a.py", "status": "renamed", "changes": 0, "additions": False, "deletions": 0},
+            {"filename": "scripts/ci/a.py", "status": "renamed", "changes": 0, "additions": 0, "deletions": False},
+        ]
+        for entry in invalid_entries:
+            with self.subTest(entry=entry):
+                with self.assertRaises(GitHubContextError) as ctx:
+                    _reconstruct_diff_from_files([entry])
+                self.assertIn("pr_diff_patch_missing:scripts/ci/a.py", str(ctx.exception))
+
+
 if __name__ == "__main__":
     unittest.main()

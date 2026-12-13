@@ -679,8 +679,8 @@ def _is_explicit_zero_change_entry(entry: Mapping[str, Any], status: str) -> boo
     if status not in _ZERO_CHANGE_NO_PATCH_STATUSES:
         return False
     changes = entry.get("changes")
-    additions = entry.get("additions", 0)
-    deletions = entry.get("deletions", 0)
+    additions = entry.get("additions")
+    deletions = entry.get("deletions")
     return (
         isinstance(changes, int)
         and not isinstance(changes, bool)
