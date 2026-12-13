@@ -52,7 +52,7 @@ documentation:
     blob_sha: "a412db0b70e6a330a8c7ea76a5171e7fdbbfe283"
   - path: "14-ai-development/work-items/AID-2027-1241/session-evidence.md"
     relationship: evidence
-    blob_sha: "926a774d3c5c4e7e57fc4d3d4828cdd956cd0597"
+    blob_sha: "a03a93cc7369ec97c157619b52555a3ed7b5151b"
   - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
     blob_sha: "e520f365672305accf4dddcd9a387d90d8c93a4d"
@@ -67,7 +67,7 @@ documentation:
     blob_sha: "7d14a4edb253d6f15ba3512fbe765383dcd75ac9"
   - path: ".github/workflows/pr-gate.yml"
     relationship: code
-    blob_sha: "4136999c17a7d60244a766373085c22aeb0b0fd2"
+    blob_sha: "4f1f25394d27927e2ee9f195a0e72c4e9887c3ec"
   - path: ".github/workflows/test-reachability.yml"
     relationship: code
     blob_sha: "2837340f6a1fbd5e91c3903c90e03398c35f4a62"
