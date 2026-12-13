@@ -20,7 +20,64 @@ from datetime import datetime, timezone
 try:
     from pr_issue_lifecycle import parse_issue_references
 except ImportError:  # pragma: no cover - package import path
-    from scripts.ci.pr_issue_lifecycle import parse_issue_references
+    try:
+        from scripts.ci.pr_issue_lifecycle import parse_issue_references
+    except ImportError:  # pragma: no cover - fallback until pr_issue_lifecycle lands on main
+        _ISSUE_REF_RE = re.compile(
+            r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+"
+            r"(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)"
+        )
+        _FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
+        _FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
+        _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
+        _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+        _BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
+        _NONPARA_RE = re.compile(
+            r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
+        )
+
+        def _without_code(body: str) -> str:
+            kept, fence, para, indented = [], None, {}, set()
+            for line in body.splitlines():
+                prefix = _BLOCKQUOTE_RE.match(line).group(0)
+                depth, content = prefix.count(">"), line[len(prefix):]
+                if fence and depth < fence[2]:
+                    fence = None
+                if fence:
+                    m = _FENCE_CLOSE_RE.fullmatch(content)
+                    if (
+                        depth >= fence[2]
+                        and m
+                        and m.group(1)[0] == fence[0]
+                        and len(m.group(1)) >= fence[1]
+                    ):
+                        para[fence[2]], fence = False, None
+                    continue
+                if opened := _FENCE_RE.match(content):
+                    fence = (opened.group(1)[0], len(opened.group(1)), depth)
+                    continue
+                is_blank, exp = not content.strip(" \t"), content.expandtabs(4)
+                cols = len(exp) - len(exp.lstrip(" "))
+                if depth in indented and (is_blank or cols >= 4):
+                    if is_blank:
+                        kept.append("")
+                    continue
+                indented.discard(depth)
+                if cols >= 4 and not para.get(depth, False):
+                    indented.add(depth)
+                    continue
+                para[depth] = not (is_blank or bool(_NONPARA_RE.match(content)))
+                kept.append(content if depth else line)
+            return _HTML_COMMENT_RE.sub("", _INLINE_CODE_RE.sub("", "\n".join(kept)))
+
+        def parse_issue_references(body: str) -> tuple[int, ...]:
+            if not isinstance(body, str):
+                raise TypeError("PR body must be text")
+            nums: dict[int, None] = {}
+            for match in _ISSUE_REF_RE.finditer(_without_code(body)):
+                for raw in re.findall(r"#([1-9][0-9]*)", match.group("refs")):
+                    nums[int(raw)] = None
+            return tuple(nums)
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
