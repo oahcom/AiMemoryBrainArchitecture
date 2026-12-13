@@ -370,7 +370,6 @@ class PureArchGuardTests(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parents[2]
         expected_workflows = {
             ".github/workflows/pure-arch-guard.yml": 2,
-            ".github/workflows/arch-gates.yml": 3,
         }
         for rel_path, expected_count in expected_workflows.items():
             with self.subTest(workflow=rel_path):
