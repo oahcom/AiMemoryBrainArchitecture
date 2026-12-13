@@ -53,7 +53,7 @@ document_metadata:
 # Inference Boundary Model（推理边界模型）
 
 - Source: [07-agent-integration/inference-boundary-model.md](../../../07-agent-integration/inference-boundary-model.md)
-- Source revision: dd982091dc519a8e6b2ae3a361561b38eb1070c0
+- Source revision: 316c8bbdc5fcdf24abc2d13235447f2d2432e050
 
 **状态：**安全/语义边界 DECIDED；执行细节 CANDIDATE；provider mapping OPEN  
 **Owner：**Session C — Agent 集成边界预设计  
