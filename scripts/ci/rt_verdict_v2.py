@@ -192,9 +192,17 @@ def check_ledger_freshness(
     return FRESHNESS_FRESH, head_sha, ledger_sha, "ledger baseline SHA matches HEAD"
 
 
+def _safe_nonbool_int(value: Any) -> int | None:
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    return None
+
+
 def compute_three_axis_verdict(
-    results: list[dict[str, Any]],
-    counts: dict[str, int],
+    results: Any,
+    counts: Any,
     *,
     head_sha: str | None,
     ledger_sha: str | None,
@@ -204,18 +212,100 @@ def compute_three_axis_verdict(
     allow_stale_ledger: bool = False,
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
-    unexpected_unverified = int(counts.get("unexpected_unverified", 0))
-    actual_pass = sum(1 for item in results if item.get("state") == "PASS")
-    actual_fail = sum(1 for item in results if item.get("state") == "FAIL")
-    actual_unverified = len(results) - actual_pass - actual_fail
-    empty_results = len(results) == 0
+    malformed_input = not isinstance(results, list) or not isinstance(counts, dict)
+    gates_payload: list[dict[str, Any]] = []
+    actual_pass = 0
+    actual_fail = 0
+    actual_unverified = 0
+
+    if isinstance(results, list):
+        for idx, item in enumerate(results):
+            if not isinstance(item, dict):
+                malformed_input = True
+                actual_unverified += 1
+                gates_payload.append(
+                    {
+                        "id": f"malformed_gate_{idx}",
+                        "state": "UNVERIFIED",
+                        "claim_status": CLAIM_UNVERIFIED,
+                        "reason": f"malformed gate entry type: {type(item).__name__}",
+                    }
+                )
+                continue
+            gate_id = item.get("id")
+            gate_state = item.get("state")
+            if not isinstance(gate_id, str) or not gate_id.strip():
+                malformed_input = True
+                actual_unverified += 1
+                gates_payload.append(
+                    {
+                        "id": f"malformed_gate_{idx}",
+                        "state": "UNVERIFIED",
+                        "claim_status": CLAIM_UNVERIFIED,
+                        "reason": "malformed gate entry: missing or non-string id",
+                    }
+                )
+                continue
+            if not isinstance(gate_state, str) or gate_state not in _STATE_TO_CLAIM:
+                malformed_input = True
+                actual_unverified += 1
+                gates_payload.append(
+                    {
+                        "id": gate_id,
+                        "state": "UNVERIFIED",
+                        "claim_status": CLAIM_UNVERIFIED,
+                        "reason": f"malformed gate entry: invalid state {gate_state!r}",
+                    }
+                )
+                continue
+            if gate_state == "PASS":
+                actual_pass += 1
+            elif gate_state == "FAIL":
+                actual_fail += 1
+            else:
+                actual_unverified += 1
+            reason_val = item.get("reason")
+            gates_payload.append(
+                {
+                    "id": gate_id,
+                    "state": gate_state,
+                    "claim_status": _STATE_TO_CLAIM.get(gate_state, CLAIM_UNVERIFIED),
+                    "reason": reason_val if isinstance(reason_val, str) and reason_val else "no reason recorded",
+                }
+            )
+    else:
+        gates_payload.append(
+            {
+                "id": "malformed_results",
+                "state": "UNVERIFIED",
+                "claim_status": CLAIM_UNVERIFIED,
+                "reason": f"malformed results type: {type(results).__name__}",
+            }
+        )
+
+    c_pass = _safe_nonbool_int(counts.get("PASS", 0)) if isinstance(counts, dict) else None
+    c_fail = _safe_nonbool_int(counts.get("FAIL", 0)) if isinstance(counts, dict) else None
+    c_unv = _safe_nonbool_int(counts.get("UNVERIFIED", 0)) if isinstance(counts, dict) else None
+    c_unexp = _safe_nonbool_int(counts.get("unexpected_unverified", 0)) if isinstance(counts, dict) else None
+    if c_pass is None or c_fail is None or c_unv is None or c_unexp is None:
+        malformed_input = True
+    pass_count = c_pass if c_pass is not None else 0
+    fail_count = c_fail if c_fail is not None else 0
+    unverified_count = c_unv if c_unv is not None else 0
+    unexpected_unverified = c_unexp if c_unexp is not None else 0
+
+    empty_results = isinstance(results, list) and len(results) == 0
     counts_mismatch = (
-        int(counts.get("PASS", 0)) != actual_pass
-        or int(counts.get("FAIL", 0)) != actual_fail
-        or int(counts.get("UNVERIFIED", 0)) != actual_unverified
+        pass_count != actual_pass
+        or fail_count != actual_fail
+        or unverified_count != actual_unverified
     )
 
-    if counts.get("FAIL", 0) > 0 or actual_fail > 0:
+    if malformed_input:
+        claim_status = CLAIM_UNVERIFIED
+        gate_action = ACTION_BLOCK_RELEASE
+        exit_code = EXIT_UNVERIFIED
+    elif fail_count > 0 or actual_fail > 0:
         claim_status = CLAIM_FALSIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
@@ -223,7 +313,7 @@ def compute_three_axis_verdict(
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
-    elif empty_results or counts_mismatch:
+    elif malformed_input or empty_results or counts_mismatch:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -243,7 +333,7 @@ def compute_three_axis_verdict(
     if exit_code == EXIT_FAIL:
         process_exit_code = EXIT_FAIL
         effective_ci_action = ACTION_FAIL
-    elif empty_results or counts_mismatch:
+    elif malformed_input or empty_results or counts_mismatch:
         process_exit_code = EXIT_UNVERIFIED
         effective_ci_action = ACTION_BLOCK_RELEASE
     elif freshness != FRESHNESS_FRESH and not allow_stale_ledger:
@@ -284,20 +374,12 @@ def compute_three_axis_verdict(
         },
         "freshness_reason": freshness_reason,
         "summary": {
-            "pass": int(counts.get("PASS", 0)),
-            "fail": int(counts.get("FAIL", 0)),
-            "unverified": int(counts.get("UNVERIFIED", 0)),
+            "pass": pass_count,
+            "fail": fail_count,
+            "unverified": unverified_count,
             "unexpected_unverified": unexpected_unverified,
         },
-        "gates": [
-            {
-                "id": item["id"],
-                "state": item["state"],
-                "claim_status": _STATE_TO_CLAIM.get(item["state"], CLAIM_UNVERIFIED),
-                "reason": item.get("reason") or "no reason recorded",
-            }
-            for item in results
-        ],
+        "gates": gates_payload,
     }
     return process_exit_code, payload
 
@@ -356,12 +438,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    results: list[dict[str, Any]] = []
-    counts: dict[str, int] = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+    results: Any = []
+    counts: Any = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
     if args.results_json is not None:
-        raw = json.loads(args.results_json.read_text(encoding="utf-8"))
-        results = list(raw.get("results", []))
-        counts.update({k: int(v) for k, v in dict(raw.get("counts", {})).items()})
+        try:
+            raw = json.loads(args.results_json.read_text(encoding="utf-8"))
+        except Exception:
+            raw = None
+        if isinstance(raw, dict):
+            results = raw.get("results", [])
+            raw_counts = raw.get("counts", {})
+            if isinstance(raw_counts, dict):
+                counts.update(raw_counts)
+            else:
+                counts = raw_counts
+        else:
+            results = raw
 
     freshness, head_sha, ledger_sha, reason = check_ledger_freshness(
         args.repo_root,

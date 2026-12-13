@@ -326,5 +326,66 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(payload_ok["gate_action"], verdict_v2.ACTION_PASS)
 
 
+    def test_malformed_results_inputs_fail_closed_to_unverified(self) -> None:
+        bad_cases = [
+            ("non_list_results", "not-a-list", {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0}),
+            ("none_results", None, {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0}),
+            ("non_dict_element", [123, {"id": "t1", "state": "PASS"}], {"PASS": 1, "FAIL": 0, "UNVERIFIED": 1}),
+            ("missing_id", [{"state": "PASS"}], {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0}),
+            ("non_string_id", [{"id": 999, "state": "PASS"}], {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0}),
+            ("empty_id", [{"id": "   ", "state": "PASS"}], {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0}),
+            ("missing_state", [{"id": "t1"}], {"PASS": 0, "FAIL": 0, "UNVERIFIED": 1}),
+            ("non_string_state", [{"id": "t1", "state": 1}], {"PASS": 0, "FAIL": 0, "UNVERIFIED": 1}),
+            ("non_dict_counts", [{"id": "t1", "state": "PASS"}], ["bad"]),
+            ("bool_counts", [{"id": "t1", "state": "PASS"}], {"PASS": True, "FAIL": 0, "UNVERIFIED": 0}),
+        ]
+        for label, bad_results, bad_counts in bad_cases:
+            with self.subTest(label=label):
+                rc, payload = verdict_v2.compute_three_axis_verdict(
+                    bad_results,
+                    bad_counts,
+                    head_sha="a" * 40,
+                    ledger_sha="a" * 40,
+                    freshness=verdict_v2.FRESHNESS_FRESH,
+                    strict_unverified=False,
+                    allow_stale_ledger=True,
+                )
+                self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+                self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+                self.assertEqual(payload["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+
+    def test_main_malformed_results_json_fails_closed_to_unverified(self) -> None:
+        subprocess.run(["git", "init", "-q"], cwd=str(self.root), check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.root), check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=str(self.root), check=True)
+        self._write_ledger("a" * 40)
+        subprocess.run(["git", "add", verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "anchor"], cwd=str(self.root), check=True)
+        head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(self.root), text=True).strip()
+        self._write_ledger(head_sha)
+        subprocess.run(["git", "add", verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "sync"], cwd=str(self.root), check=True)
+
+        for idx, raw_text in enumerate([
+            '{"results": "not-a-list", "counts": {}}',
+            '{"results": [42, {"state": "PASS"}], "counts": {"PASS": 1}}',
+            'not valid json {',
+        ]):
+            with self.subTest(idx=idx):
+                res_path = self.root / f"bad_results_{idx}.json"
+                out_path = self.root / f"verdict_{idx}.json"
+                res_path.write_text(raw_text, encoding="utf-8")
+                rc = verdict_v2.main([
+                    "--repo-root", str(self.root),
+                    "--results-json", str(res_path),
+                    "--verdict-out", str(out_path),
+                    "--allow-unchanged-rt-ancestor",
+                ])
+                self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+                verdict = json.loads(out_path.read_text(encoding="utf-8"))
+                self.assertEqual(verdict["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+                self.assertEqual(verdict["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+
 if __name__ == "__main__":
     unittest.main()
