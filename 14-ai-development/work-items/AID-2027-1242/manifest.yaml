@@ -107,10 +107,12 @@ documentation:
     blob_sha: "9a60d0f2acae94de1bef8cb251546f43e6a22b07"
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: code
-    blob_sha: "f440d85eae52b15a9b58cdf78f2c634da256b8e7"
+    blob_sha: "be5a35a6af519a7d7334de139c8b9d14da05ad82"
+
   - path: ".github/workflows/pr-gate.yml"
     relationship: code
-    blob_sha: "fa78c7b4e336edbe35dddbf9827f30d8b2a2e9f9"
+    blob_sha: "a4847aded9e89c26fbcdfce4ce45b32301d1fd38"
+
 
 implementation:
   status: IMPLEMENTED
