@@ -8,12 +8,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: "Owner C (Agent Integration Architect)"
 acceptance_authority: "Architecture Governance (Owner C)"
-attribution: "1-to-1 Work Item registration for Issue #1185 targeting release/2026-12-12."
+attribution: "1-to-1 Work Item registration for Issue #1185 targeting release/2026-12-13."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3977
-base_branch: release/2026-12-12
-base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+base_branch: release/2026-12-13
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 scope:
   objective: "Define deterministic C telemetry to B Event and E compilation semantic mapping contract for Issue #1185."
   in_scope:
@@ -41,24 +41,33 @@ evidence:
 documentation:
   - path: 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
+    blob_sha: "932604496517e3a6144893ebf66cfaeed87e4d7d"
   - path: docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
+    blob_sha: "92c46ceb15e058633df5d2331a7293d119f1c52b"
   - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
+    blob_sha: "5a449567883226244f00f6a8862284eb92188695"
   - path: 07-agent-integration/telemetry-model.md
     relationship: reference
+    blob_sha: "99579a732dc2d05549752bdae8f44d5d65886bfc"
   - path: docs/en/07-agent-integration/telemetry-model.md
     relationship: reference
+    blob_sha: "67545ba8a2a8f87e47c289163b9b3f8933f9e838"
   - path: docs/zh-CN/07-agent-integration/telemetry-model.md
     relationship: reference
+    blob_sha: "09ecdea92b2311f8e28ec6818835e010166dabf1"
   - path: 14-ai-development/work-items/AID-2027-1068/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1068/prompt-v1.md
     relationship: reference
+    blob_sha: "7e38e63f49db7197f6e7790b03a318bdfc179596"
   - path: 14-ai-development/work-items/AID-2027-1068/prompt-v2.md
     relationship: reference
+    blob_sha: "7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52"
   - path: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
     relationship: evidence
+    blob_sha: "a4de9b6f1c8be8f419165b3491398a844518d24e"
 implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime implementation."
