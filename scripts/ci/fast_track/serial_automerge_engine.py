@@ -287,31 +287,41 @@ class GitHubRestTransport:
                     f"expected_base_sha must be a 40-char hex SHA, got {expected_base_sha!r}.",
                 )
             clean_base_sha = expected_base_sha.strip().lower()
-        if clean_base_sha is None or effective_base_branch is None:
-            _, pr_data = self._request("GET", f"/repos/{repo}/pulls/{pr_number}")
-            pr_head_sha = str((((pr_data or {}).get("head") or {}).get("sha")) or "").strip().lower()
-            if pr_head_sha != clean_head_sha:
-                raise CasShaMismatchError(
-                    f"PR #{pr_number} head moved to {pr_head_sha!r} != expected {clean_head_sha!r} before merge."
-                )
-            pr_base = (pr_data or {}).get("base") or {}
-            pr_base_sha = str(pr_base.get("sha") or "").strip().lower()
-            pr_base_ref = str(pr_base.get("ref") or "").strip()
-            if clean_base_sha is None:
-                if not SHA40_RE.fullmatch(pr_base_sha):
-                    raise AutomergeError(
-                        "INVALID_BASE_SHA",
-                        f"PR #{pr_number} base.sha must be a 40-char hex SHA, got {pr_base_sha!r}.",
-                    )
-                clean_base_sha = pr_base_sha
-            elif pr_base_sha != clean_base_sha:
+        _, pr_data = self._request("GET", f"/repos/{repo}/pulls/{pr_number}")
+        pr_head_sha = str((((pr_data or {}).get("head") or {}).get("sha")) or "").strip().lower()
+        if pr_head_sha != clean_head_sha:
+            raise CasShaMismatchError(
+                f"PR #{pr_number} head moved to {pr_head_sha!r} != expected {clean_head_sha!r} before merge."
+            )
+        pr_base = (pr_data or {}).get("base") or {}
+        pr_base_sha = str(pr_base.get("sha") or "").strip().lower()
+        pr_base_ref = str(pr_base.get("ref") or "").strip()
+        if clean_base_sha is None:
+            if not SHA40_RE.fullmatch(pr_base_sha):
                 raise AutomergeError(
-                    "BASE_SHA_MISMATCH",
-                    f"PR #{pr_number} base_sha moved to {pr_base_sha!r} != expected {clean_base_sha!r} "
-                    "immediately before merge; aborting to prevent TOCTOU race.",
+                    "INVALID_BASE_SHA",
+                    f"PR #{pr_number} base.sha must be a 40-char hex SHA, got {pr_base_sha!r}.",
                 )
-            if effective_base_branch is None and pr_base_ref:
-                effective_base_branch = pr_base_ref
+            clean_base_sha = pr_base_sha
+        elif pr_base_sha != clean_base_sha:
+            raise AutomergeError(
+                "BASE_SHA_MISMATCH",
+                f"PR #{pr_number} base_sha moved to {pr_base_sha!r} != expected {clean_base_sha!r} "
+                "immediately before merge; aborting to prevent TOCTOU race.",
+            )
+        if not pr_base_ref:
+            raise AutomergeError(
+                "BASE_BRANCH_MISMATCH",
+                f"PR #{pr_number} base.ref is missing immediately before merge; aborting fail-closed.",
+            )
+        if effective_base_branch is None:
+            effective_base_branch = pr_base_ref
+        elif pr_base_ref != effective_base_branch:
+            raise AutomergeError(
+                "BASE_BRANCH_MISMATCH",
+                f"PR #{pr_number} base branch moved to {pr_base_ref!r} != expected {effective_base_branch!r} "
+                "immediately before merge; aborting to prevent TOCTOU race.",
+            )
         if effective_base_branch:
             _, ref_data = self._request(
                 "GET",

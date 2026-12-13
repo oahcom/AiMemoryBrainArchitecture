@@ -195,12 +195,16 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
             self.assertEqual(persisted["head_sha"], head_sha)
             self.assertEqual(ctx_race.exception.compensation_manifest["merge_sha"], merge_sha)
 
-        # Case C: GitHubRestTransport checks live ref before PUT /merge and parent after
+        # Case C: GitHubRestTransport checks PR metadata & live ref before PUT /merge and parent after
         rest = serial_automerge_engine.GitHubRestTransport(token="tok")
+        pr_meta_ok = (200, {"head": {"sha": head_sha}, "base": {"sha": base_sha, "ref": "release/2026-12-12"}})
         with mock.patch.object(
             rest,
             "_request",
-            return_value=(200, {"object": {"sha": drifted_base_sha}}),
+            side_effect=[
+                pr_meta_ok,
+                (200, {"object": {"sha": drifted_base_sha}}),
+            ],
         ) as api_mock:
             with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_rest:
                 rest.merge_pull_request(
@@ -211,12 +215,13 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                     base_branch="release/2026-12-12",
                 )
             self.assertEqual(ctx_rest.exception.code, "BASE_SHA_MISMATCH")
-            self.assertEqual(api_mock.call_count, 1)
+            self.assertEqual(api_mock.call_count, 2)
 
         with mock.patch.object(
             rest,
             "_request",
             side_effect=[
+                pr_meta_ok,
                 (200, {"object": {"sha": base_sha}}),
                 (200, {"merged": True, "sha": merge_sha}),
                 (200, {"parents": [{"sha": drifted_base_sha}, {"sha": head_sha}]}),
@@ -231,7 +236,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                     base_branch="release/2026-12-12",
                 )
             self.assertEqual(ctx_rest2.exception.code, "BASE_SHA_RACE_DETECTED")
-            put_call = api_mock2.call_args_list[1]
+            put_call = api_mock2.call_args_list[2]
             self.assertEqual(put_call.args[0], "PUT")
             self.assertEqual(put_call.kwargs["body"]["sha"], head_sha)
 
@@ -260,6 +265,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                     self._rest,
                     "_request",
                     side_effect=[
+                        (200, {"head": {"sha": head_sha}, "base": {"sha": base_sha, "ref": base_branch or "release/2026-12-12"}}),
                         (200, {"object": {"sha": base_sha}}),
                         (200, {"merged": True, "sha": merge_sha}),
                         serial_automerge_engine.AutomergeError(
@@ -505,7 +511,9 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
         state: dict[str, Any] = {
             "pr_head": head_sha,
             "pr_base": base_sha,
+            "pr_base_ref": "release/2026-12-14",
             "ref_sha": base_sha,
+            "pr_get_count": 0,
             "put_bodies": [],
         }
 
@@ -515,7 +523,8 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
 
             def do_GET(self) -> None:
                 if self.path == "/repos/oahcom/AiMemoryBrainArchitecture/pulls/4022":
-                    payload = {"head": {"sha": state["pr_head"]}, "base": {"sha": state["pr_base"], "ref": "release/2026-12-14"}}
+                    state["pr_get_count"] += 1
+                    payload = {"head": {"sha": state["pr_head"]}, "base": {"sha": state["pr_base"], "ref": state["pr_base_ref"]}}
                 elif self.path == "/repos/oahcom/AiMemoryBrainArchitecture/git/ref/heads/release/2026-12-14":
                     payload = {"object": {"sha": state["ref_sha"]}}
                 elif self.path == f"/repos/oahcom/AiMemoryBrainArchitecture/git/commits/{merge_sha}":
@@ -573,15 +582,34 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                 )
             self.assertEqual(state["put_bodies"], [])
 
-            # 3) Matching base and head sends PUT /merge with sha=head_sha
+            # 3) Base branch retarget detected BEFORE PUT /merge even when BOTH expected_base_sha and base_branch are passed
             state["pr_head"] = head_sha
+            state["pr_base_ref"] = "main"
+            prev_gets = state["pr_get_count"]
+            with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_branch:
+                rest.merge_pull_request(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    expected_head_sha=head_sha,
+                    expected_base_sha=base_sha,
+                    base_branch="release/2026-12-14",
+                )
+            self.assertEqual(ctx_branch.exception.code, "BASE_BRANCH_MISMATCH")
+            self.assertEqual(state["pr_get_count"], prev_gets + 1)
+            self.assertEqual(state["put_bodies"], [])
+
+            # 4) Matching base, base_branch, and head reads PR metadata then sends PUT /merge with sha=head_sha
+            state["pr_base_ref"] = "release/2026-12-14"
+            prev_gets = state["pr_get_count"]
             res = rest.merge_pull_request(
                 repo="oahcom/AiMemoryBrainArchitecture",
                 pr_number=4022,
                 expected_head_sha=head_sha,
                 expected_base_sha=base_sha,
+                base_branch="release/2026-12-14",
             )
             self.assertTrue(res["merged"])
+            self.assertEqual(state["pr_get_count"], prev_gets + 1)
             self.assertEqual(len(state["put_bodies"]), 1)
             self.assertEqual(state["put_bodies"][0]["sha"], head_sha)
         finally:
