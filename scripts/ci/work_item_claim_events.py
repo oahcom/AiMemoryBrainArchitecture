@@ -319,12 +319,35 @@ def resolve_binding(
         return None, problems
 
     effective = matching[0].get("related_pr")
-    if recorded is not None and recorded != effective:
-        state = pr_state_fn(recorded, repository)
+    predecessor = recorded
+    if (
+        predecessor is None
+        and isinstance(claim, dict)
+        and claim.get("source_branch")
+    ):
+        if claim_pr_fn is None:
+            problems.append(
+                f"binding transfer -> {effective} cannot be verified: "
+                "legacy claim records source_branch without pull_request_number "
+                "and no claim_pr_fn resolver was supplied"
+            )
+            return None, problems
+        resolved_pr, resolve_reason = claim_pr_fn(claim, repository)
+        if resolved_pr is None:
+            problems.append(
+                f"binding transfer -> {effective} is not authorised: "
+                f"legacy claim source_branch {claim.get('source_branch')!r} "
+                "could not be resolved to a source pull request "
+                f"({resolve_reason or 'unknown'})"
+            )
+            return None, problems
+        predecessor = resolved_pr
+    if predecessor is not None and predecessor != effective:
+        state = pr_state_fn(predecessor, repository)
         if state != "CLOSED":
             problems.append(
-                f"binding transfer {recorded} -> {effective} is not authorised: "
-                f"pull request {recorded} is {state}, and only a closed, unmerged "
+                f"binding transfer {predecessor} -> {effective} is not authorised: "
+                f"pull request {predecessor} is {state}, and only a closed, unmerged "
                 "pull request may hand the binding on"
             )
             return None, problems
@@ -417,6 +440,7 @@ def check_in_base_claim(
             events=bound_events,
             repository=repository,
             pr_state_fn=pr_state_fn,
+            claim_pr_fn=claim_pr_fn,
         )
         if binding_problems:
             return False, (

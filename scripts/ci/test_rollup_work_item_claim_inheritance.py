@@ -598,5 +598,88 @@ class RollupInheritanceFixture(unittest.TestCase):
         self.assertIn("CLAIM_EVENT_EVIDENCE_INVALID", output)
 
 
-if __name__ == "__main__":
-    unittest.main(verbosity=2)
+
+
+class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
+    """P1-1 regression: single PR_BOUND on legacy source_branch claim must verify source PR state."""
+
+    def _legacy_record(self, branch: str = "feat/legacy-owner") -> dict:
+        return {
+            "work_item_id": "AID-2027-999",
+            "status": "CLAIMED",
+            "claim": {
+                "source_branch": branch,
+            },
+        }
+
+    def _single_event(self, related_pr: int = 500) -> list[dict]:
+        return [
+            {
+                "event_id": "evt-single-1",
+                "event_type": "PR_BOUND",
+                "work_item_id": "AID-2027-999",
+                "claim_ref_sha": "a" * 40,
+                "related_pr": related_pr,
+            }
+        ]
+
+    def _call_resolve(self, *, pr_state_fn, claim_pr_fn, related_pr: int = 500):
+        from work_item_claim_events import resolve_binding
+
+        return resolve_binding(
+            self._legacy_record(),
+            work_item_id="AID-2027-999",
+            claim_ref_sha="a" * 40,
+            events=self._single_event(related_pr),
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pr_state_fn=pr_state_fn,
+            claim_pr_fn=claim_pr_fn,
+        )
+
+    def test_legacy_single_pr_bound_rejects_open_source_pr(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda pr, _repo: "OPEN" if pr == 400 else "UNKNOWN",
+            claim_pr_fn=lambda _claim, _repo: (400, ""),
+        )
+        self.assertIsNone(effective)
+        self.assertTrue(any("not authorised" in p and "OPEN" in p for p in problems), problems)
+
+    def test_legacy_single_pr_bound_rejects_merged_source_pr(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda pr, _repo: "MERGED" if pr == 400 else "UNKNOWN",
+            claim_pr_fn=lambda _claim, _repo: (400, ""),
+        )
+        self.assertIsNone(effective)
+        self.assertTrue(any("not authorised" in p and "MERGED" in p for p in problems), problems)
+
+    def test_legacy_single_pr_bound_fails_closed_when_source_branch_unresolvable(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda _pr, _repo: "CLOSED",
+            claim_pr_fn=lambda _claim, _repo: (None, "GitHub API unavailable"),
+        )
+        self.assertIsNone(effective)
+        self.assertTrue(any("could not be resolved" in p for p in problems), problems)
+
+    def test_legacy_single_pr_bound_fails_closed_without_claim_pr_fn(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda _pr, _repo: "CLOSED",
+            claim_pr_fn=None,
+        )
+        self.assertIsNone(effective)
+        self.assertTrue(any("no claim_pr_fn resolver was supplied" in p for p in problems), problems)
+
+    def test_legacy_single_pr_bound_allows_closed_unmerged_source_pr(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda pr, _repo: "CLOSED" if pr == 400 else "UNKNOWN",
+            claim_pr_fn=lambda _claim, _repo: (400, ""),
+        )
+        self.assertEqual(effective, 500)
+        self.assertEqual(problems, [])
+
+    def test_legacy_single_pr_bound_allows_same_pr_initial_binding(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda _pr, _repo: "OPEN",
+            claim_pr_fn=lambda _claim, _repo: (500, ""),
+        )
+        self.assertEqual(effective, 500)
+        self.assertEqual(problems, [])
