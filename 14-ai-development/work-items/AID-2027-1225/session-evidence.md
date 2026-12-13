@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -17,8 +17,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-12"
-      last_verification_note: "Records Issue #3880 09-security-governance zero-trust post-merge wiring and AID-2027-1225 registration; not Owner ratification."
+      last_verified_date: "2026-12-13"
+      last_verification_note: "Records Issue #3880 09-security-governance zero-trust post-merge wiring, AID-2027-1225 registration, and P1-01 governance closeout remediation; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -44,31 +44,123 @@ document_metadata:
 
 # Session Evidence — AID-2027-1225 (Issue #3880)
 
-## Work item
+## 1. 会话与提示词 (Session & Prompt Identity)
 
 - **Work Item ID:** `AID-2027-1225`
-- **Issue:** `#3880` (`[P0][Pure-Arch][Deep-Design]` replacement for `#3149`)
-- **Base branch:** `release/2026-12-12` (`7d574b675dc2501646c9696025f00561675e64ea`)
-- **Scope:** Pure-architecture documentation and bilingual mirror wiring only (zero changes to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`).
+- **Owning Issue / PR:** Issue `#3880` (`[P0][Pure-Arch][Deep-Design]` replacement for `#3149`), PR `#4065`
+- **Accountable Owner:** `Architecture Governance`
+- **Acceptance Authority:** `Architecture Governance`
+- **Original Implementing Session:**
+  - 会话标识：`NOT_EXPOSED_BY_PLATFORM`（原始实施平台未暴露可验证会话 ID，按仓内诚实记录规范保留哨兵值，未伪造）
+  - 执行角色：`DOCUMENTATION_AUTHOR`（delegated execution session）
+  - 会话日期（UTC）：`2026-12-12`（精确起止时间戳：`NOT_AVAILABLE`）
+  - `session_reference_status`：`NOT_RECORDED`
+  - 会话引用或可访问位置：`NOT_AVAILABLE`
+- **Governance Remediation Session（修复 P1-01 证据闭环）：**
+  - 会话标识：`gemini-c_d4b56db52ab76a3a`
+  - 执行角色：`RELEASE_GOVERNANCE_REMEDIATION`
+  - 会话开始时间（UTC）：`2026-12-13T17:16:00Z`
+  - 会话结束时间（UTC）：`2026-12-13T17:18:00Z`
+  - 变更目的：针对 PR `#4065` Reviewer 2 (`6b1ecfe5-5f98-83ec-87b9-006441580bc2`) 检出的 `P1-01`，补齐 `manifest.yaml` 中的 `accountable_owner` / `acceptance_authority`、明确区分原始基线与当前 PR 目标基线，并按 `14-ai-development/ai-development-standard.md` §13 补齐完整收尾记录。
+- **Prompt Version:**
+  - 提示词文件：`14-ai-development/work-items/AID-2027-1225/prompt-v1.md`
+  - 提示词版本：`v1`
+  - 提示词来源：原始 Issue `#3880` 派工提示词快照
+  - `executed_prompt_sha256`：`f82d834bf56a772f7893aa1e09e79cba3ddff067c050e0b64fbfc4c9a34a03e0`
+  - 提示词快照字节数：`2147`
+  - 快照 Git blob SHA：`6f148c74d72f2ab9f8482f016a0931caaea44d5d`
+  - 是否与派工时版本一致：是（`VERIFIED`，未改动 `prompt-v1.md`）
 
-## Summary of verified changes
+## 2. 决策与范围 (Decisions & Scope)
 
-1. Added non-destructive post-recovery navigation pointers in `09-security-governance/README.md` and its `docs/en/` and `docs/zh-CN/` mirrors referencing `zero-trust-memory-write-and-retrieval-side-channel-contract.md` (`#3880`) without altering existing `AID-2026-109` / `DG-DEV-01` statements.
-2. Wired `ADV-14` (L1–L5 write pipeline `ZT-WRITE-NEG-01..05` and R1–R3 retrieval side-channel `ZT-RET-NEG-06..16`) into `09-security-governance/threat-model-and-adversarial-test-plan.md` and its `docs/en/` and `docs/zh-CN/` mirrors (`NOT RUN`).
-3. Recorded `AID-2027-1225` work-item traceability (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`); `zero-trust-memory-write-and-retrieval-side-channel-contract.md` and its mirrors were not modified in this PR.
+### 2.1 已实施 (Implemented)
 
-## Session role / use case
+1. **[PROPOSED — awaiting Architecture Governance acceptance]** 在 `09-security-governance/README.md` 及 `docs/en/`、`docs/zh-CN/` 镜像中补充非破坏性导航指针，引用 `zero-trust-memory-write-and-retrieval-side-channel-contract.md`（`#3880`），完整保留原有 `AID-2026-109` 与 `DG-DEV-01` 文本。
+2. **[PROPOSED — awaiting Architecture Governance acceptance]** 在 `09-security-governance/threat-model-and-adversarial-test-plan.md` 及双语镜像中接入 `ADV-14`（覆盖 L1–L5 写入管线 `ZT-WRITE-NEG-01..05` 与 R1–R3 检索侧信道 `ZT-RET-NEG-06..16`，验证状态如实保留 `NOT RUN`）。
+3. **[PROPOSED — awaiting Architecture Governance acceptance]** 在 `05-memory-runtime/retrieval-engine.md` 及双语镜像中建立 L1–L5 / R1–R3 交叉引用，保持 `Draft` / `Unverified` / `Non-Canonical` / `Informative` 属性不变。
+4. **[PROPOSED — awaiting Architecture Governance acceptance]** 登记并补全 `AID-2027-1225` 工作项追溯记录（`manifest.yaml`、`prompt-v1.md`、`session-evidence.md`）。
 
-Role: DOCUMENTATION_AUTHOR (delegated execution session).
+### 2.2 未实施 (Not Implemented)
 
-Pure-architecture post-merge wiring and AID-2027-1225 closure for Issue `#3880` (`[P0][Pure-Arch][Deep-Design]` replacement for `#3149`) targeting `release/2026-12-12`.
+- 未修改 `zero-trust-memory-write-and-retrieval-side-channel-contract.md` 及其镜像正文（已在前置 PR 落仓）。
+- 未修改任何运行时实现路径（`crates/**`、`benchmarks/**`、`*.rs`、`Cargo.*`、`scripts/**`、`.github/**`）或 `14-ai-development/work-items/INDEX.md`。
+- `ADV-14` 16 项负向运行时测试（`ZT-WRITE-NEG-01..05`、`ZT-RET-NEG-06..16`）为 `NOT RUN`（本仓库为纯架构规范仓，不承载运行时测试实现）。
 
-## Actual AI input
+### 2.3 范围偏差 (Scope Deviation)
 
-Executed prompt snapshot: `14-ai-development/work-items/AID-2027-1225/prompt-v1.md` (`sha256: f82d834bf56a772f7893aa1e09e79cba3ddff067c050e0b64fbfc4c9a34a03e0`, `2147` bytes).
+- 是否偏离原始派工范围：否（仅在原始 12 文件范围内补齐 `AID-2027-1225/manifest.yaml` 与 `session-evidence.md` 的治理取证字段）。
+- 是否需要额外 Owner 裁决：否（最终架构合入仍由 `Architecture Governance` 负责验收）。
 
-## AI-visible output
+## 3. 仓库基线与改动路径 (Repository Baseline & Changed Paths)
 
-- `09-security-governance/README.md` (and `docs/en/`, `docs/zh-CN/` mirrors): post-recovery navigation pointers to `zero-trust-memory-write-and-retrieval-side-channel-contract.md` (`#3880`).
-- `09-security-governance/threat-model-and-adversarial-test-plan.md` (and `docs/en/`, `docs/zh-CN/` mirrors): `ADV-14` cross-referencing `ZT-WRITE-NEG-01..05` and `ZT-RET-NEG-06..16` (`NOT RUN`).
-- `14-ai-development/work-items/AID-2027-1225/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`: work-item traceability records.
+| 项目 | 实际值 |
+|---|---|
+| Repository | `oahcom/AiMemoryBrainArchitecture` |
+| Original authoring base | `release/2026-12-12` (`7d574b675dc2501646c9696025f00561675e64ea`) |
+| Current PR target base branch | `release/2026-12-13` |
+| Current PR merge-base SHA | `78febcaf24700c3fd0e26daef2bafa8063cf7b93` |
+| Head branch | `docs/issue-3880-zero-trust-index-closure` |
+| Prior reviewed Head SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` |
+| Remediation commit | 本次 P1-01 修复提交（推送后由 GitHub PR `#4065` HEAD 与 CI Run 精确绑定） |
+| Worktree 状态 | 隔离 `/tmp/wt-aimba-4065`（提交前零未跟踪/未提交残留） |
+| 实际改动文件数量 | `12`（`crates/**`: `0`，`14-ai-development/work-items/INDEX.md`: `0`） |
+
+### 3.1 改动路径清单 (12 Files)
+
+| 路径 | 变更类型 | 变更目的 | 对应验收标准 |
+|---|---|---|---|
+| `09-security-governance/README.md` | Modified | 索引 `#3880` 零信任契约文档 | AC-1 |
+| `docs/en/09-security-governance/README.md` | Modified | 英文镜像同步索引 `#3880` | AC-1 |
+| `docs/zh-CN/09-security-governance/README.md` | Modified | 中文镜像同步索引 `#3880` | AC-1 |
+| `09-security-governance/threat-model-and-adversarial-test-plan.md` | Modified | 接入 `ADV-14`（L1–L5 / R1–R3） | AC-2 |
+| `docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md` | Modified | 英文镜像同步 `ADV-14` | AC-2 |
+| `docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md` | Modified | 中文镜像同步 `ADV-14` | AC-2 |
+| `05-memory-runtime/retrieval-engine.md` | Modified | 交叉引用 L1–L5 / R1–R3（`#3880`） | AC-3 |
+| `docs/en/05-memory-runtime/retrieval-engine.md` | Modified | 英文镜像同步交叉引用 | AC-3 |
+| `docs/zh-CN/05-memory-runtime/retrieval-engine.md` | Modified | 中文镜像同步交叉引用 | AC-3 |
+| `14-ai-development/work-items/AID-2027-1225/manifest.yaml` | Added | 注册 `AID-2027-1225` 清单并登记 `Architecture Governance` | AC-4 |
+| `14-ai-development/work-items/AID-2027-1225/prompt-v1.md` | Added | 保存不可变原始派工提示词快照 | AC-4 |
+| `14-ai-development/work-items/AID-2027-1225/session-evidence.md` | Added | 记录实施与 P1-01 修复完整会话取证 | AC-4 |
+
+### 3.2 未纳入提交的变更
+
+- 是否存在未提交变更：否。
+
+## 4. 验证记录 (Verification)
+
+### 4.1 验证环境
+
+| 项目 | 实际值 |
+|---|---|
+| Operating system | Ubuntu Linux (`vm-43-ubuntu`) |
+| Shell | `bash` / `python3` |
+| Rust toolchain / compiler version | `NOT_APPLICABLE`（纯文档架构变更，零 Rust 改动） |
+| Repository | `oahcom/AiMemoryBrainArchitecture` |
+| Prior remote CI verified SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` (GitHub Actions Run `49129789982`, 3/3 `SUCCESS`) |
+| Local pre-push verification UTC | `2026-12-13T17:17Z` |
+
+### 4.2 逐项验证结果
+
+1. **Repository Hygiene Check**
+   - 命令：`python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD`
+   - 预期与结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由推送后 GitHub Actions `GOV-DOC-001 structural checks` 复验。
+2. **Work Item Manifest Schema Check**
+   - 命令：`python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json`
+   - 预期与结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由推送后 GitHub Actions `GOV-DOC-001 structural checks` 复验。
+3. **Pure Architecture Guard**
+   - 命令：`BASE_SHA=78febcaf24700c3fd0e26daef2bafa8063cf7b93 HEAD_SHA=HEAD python3 scripts/ci/pure_arch_guard.py`
+   - 预期与结果：本地隔离 worktree 执行 `PASS`（exit `0`），`crates/**` 改动数为 `0`。
+4. **Bilingual Docs & Diff Check**
+   - 命令：`git diff --check 78febcaf24700c3fd0e26daef2bafa8063cf7b93..HEAD`
+   - 预期与结果：`PASS`（exit `0`）。
+5. **ADV-14 Runtime Negative Tests (`ZT-WRITE-NEG-01..05`, `ZT-RET-NEG-06..16`)**
+   - 状态：`NOT RUN`（纯架构文档仓不含运行时实现，待下游实现仓落地后执行）。
+
+## 5. 独立审查、依赖与合入状态 (Review, Dependencies & Merge State)
+
+- **前置独立审查记录（针对 `36db910ee4d16244dec079a4b95b52d88eaeedf6`）：**
+  - Reviewer 1（`6b1ece1e-f1f8-83ee-bcc8-a3a263fb3acb` / `acct3`）：6/6 `PASS`（`VERDICT: APPROVE`）。
+  - Reviewer 2（`6b1ecfe5-5f98-83ec-87b9-006441580bc2` / `acct1`）：D1–D5 `PASS`，D6 检出 `P1-01`（`NOT_ASSIGNED` 与缺失 §13 收尾要素）→ 本次提交已完成根治。
+- **新 HEAD 独立审查状态：** 待推送新 HEAD 并完成 3/3 必选 PR Gate 后，由 2 路独立冷启动 ChatGPT 审查并发布 Schema V2 证据。
+- **依赖与防撞约束：** 当前 PR `#4065` 与在列 `ready-for-release` PR `#4108` 在 `09-security-governance/threat-model-and-adversarial-test-plan.md` 及其 `docs/en/`、`docs/zh-CN/` 镜像存在 3 文件重叠；在 `#4108` 合入 `release/2026-12-13` 前保留 `release-ejected` 防撞，后续归属 Owner：`Architecture Governance`，关闭条件：新 HEAD 通过 3/3 CI + 2x 独立 3-Gate `PASS` 且 `#4108` 合入后零冲突合入 `release/2026-12-13`。
+- **Merge State：** `UNMERGED`（`OPEN`，尚未合入 `release/2026-12-13`）。

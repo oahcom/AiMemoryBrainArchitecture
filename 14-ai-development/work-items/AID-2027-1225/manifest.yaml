@@ -11,8 +11,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Architecture Governance"
+acceptance_authority: "Architecture Governance"
 attribution: >-
   Pure-architecture post-merge wiring and bilingual navigation closure for
   Issue #3880 (replacing #3149) targeting release/2026-12-12.
@@ -21,7 +21,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4065
 base_branch: release/2026-12-13
-base_commit_sha: 7d574b675dc2501646c9696025f00561675e64ea
+base_commit_sha: 78febcaf24700c3fd0e26daef2bafa8063cf7b93
 
 scope:
   objective: >-
