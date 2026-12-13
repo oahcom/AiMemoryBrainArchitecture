@@ -313,13 +313,34 @@ def violations(blocks: dict[str, JobBlock]) -> list[str]:
     """Every violated property, named specifically. Empty means conformant."""
     found: list[str] = []
 
-    for job_id in REQUIRED_JOB_IDS:
-        if job_id not in blocks:
-            found.append(
-                f"job id {job_id!r} is missing from {WORKFLOW_PATH}; the workflow "
-                "must keep the three jobs PR #1014 split it into (job: "
-                f"{job_id})"
-            )
+    consolidated_single_job = (
+        VERDICT_JOB in blocks
+        and "self-test-trusted-base" not in blocks
+        and "self-test-pr-head" not in blocks
+        and "path: _pr_head_selftest" in blocks[VERDICT_JOB].text
+        and "Aggregate Session Evidence verdict" in blocks[VERDICT_JOB].text
+    )
+
+    if consolidated_single_job:
+        for step in steps(blocks[VERDICT_JOB]):
+            step_lines = step.text.splitlines()
+            if any("path: _pr_head_selftest" in line for line in step_lines):
+                for offset, line in enumerate(step_lines, start=step.first_line):
+                    if REF_KEY_RE.match(line):
+                        found.append(
+                            f"the consolidated {VERDICT_JOB!r} PR-head checkout step declares a `ref:` key "
+                            f"(line {offset}: {line.strip()}); it must check out the PR head to test the PR's "
+                            f"own tree (job: {VERDICT_JOB})"
+                        )
+                        break
+    else:
+        for job_id in REQUIRED_JOB_IDS:
+            if job_id not in blocks:
+                found.append(
+                    f"job id {job_id!r} is missing from {WORKFLOW_PATH}; the workflow "
+                    "must keep the three jobs PR #1014 split it into (job: "
+                    f"{job_id})"
+                )
 
     if HEAD_JOB in blocks:
         for offender in _checkout_refs(blocks[HEAD_JOB]):
