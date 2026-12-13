@@ -1,0 +1,108 @@
+work_item_id: AID-2027-086
+title: "PR #3211: Close QA-01/04/06 and I-22 evaluation contract with AIMBA-AF, multi-family adjudication, and release gates (#3202)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Bilingual architecture quality-attributes evaluation contract update
+  (QA-01/04/06 and I-22), brain-bench manifest schema with exact-path
+  hygiene admission, AID-2026-345 carrier line re-pin, and AID-2027-086
+  evidence bundle. Zero changes to crates/** or branch protection.
+status: IMPLEMENTED  # Documentation implementation state only; not an approval.
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3211
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+prompt_sha256: "e44b60df630f7a5c62a6ebbd640d1b47230d7c5a75cbf7616b89740f362a421f"
+prompt_bytes: 1138
+prompt_file_blob_sha: "548538f9c6764d9504f937bb6c000a71a64abbf9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Close the architecture evaluation contract for QA-01, QA-04, QA-06, and
+    invariant I-22 (public benchmarks, AIMBA-AF suites AF-01..AF-06,
+    cross-family multi-judge adjudication, statistical validity / B0..B4
+    ablations, release-blocking gates G-01..G-06, and manifest schema) across
+    canonical and bilingual mirrors for Issue #3202 / PR #3211, and register
+    AID-2027-086 session evidence.
+  in_scope:
+    - "01-system-architecture/system-quality-attributes.md"
+    - "docs/en/01-system-architecture/system-quality-attributes.md"
+    - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
+    - "14-ai-development/work-items/AID-2027-086/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "scripts/ci/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-086 is claimed in A authority (14-ai-development/work-items/INDEX.md untouched per INDEX.md:44)."
+    - "render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, check_source_revision_pointers.py, check_bilingual_docs.py, test_aid_2026_345_carriers.py, and session_evidence.validate pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+  implementation: "01-system-architecture/system-quality-attributes.md"
+
+documentation:
+  - path: "01-system-architecture/system-quality-attributes.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-086/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3202"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+    executed_prompt_sha256: "e44b60df630f7a5c62a6ebbd640d1b47230d7c5a75cbf7616b89740f362a421f"
+    executed_prompt_bytes: 1138
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED  # Implementation state; review and approval are separate.
+  summary: >-
+    Added the ID-keyed evaluation schema, synchronized canonical/EN/ZH
+    contracts, re-pinned carrier evidence, and registered this Work Item.
+  files_changed:
+    - "01-system-architecture/system-quality-attributes.md"
+    - "docs/en/01-system-architecture/system-quality-attributes.md"
+    - "docs/zh-CN/01-system-architecture/system-quality-attributes.md"
+    - "14-ai-development/work-items/AID-2027-086/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+  tests:
+    - "Local governance validators: render_work_item_index.py --check, check_work_item_registry.py --tree HEAD, check_repository_hygiene.py, check_source_revision_pointers.py, check_bilingual_docs.py, test_aid_2026_345_carriers.py, and scripts.governance.session_evidence.validate."
+
+review:
+  required: true
+  status: PENDING  # Independent review/approval is not complete.
+  implementation_identity: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-086/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-086/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,97 @@
+work_item_id: AID-2027-195
+title: "Bind independent Work Item and complete AID 3-piece bundle for PR #3568 (Issue #3397: PG3-02 normative source pinning & SSOT arbitration)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Documentation-only Track O Work Item registration binding PR #3568 (Issue #3397)
+  to an independent 1-to-1 Work Item (AID-2027-195) with explicit declaration of all 3
+  external business documentation files. Does not modify crates/** or
+  14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Track O independent 1-to-1 Work Item registration for PR #3568 (Issue #3397)
+  targeting release/2026-12-10.
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3568
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: >-
+    Standalone Pure-Arch PG3-02 normative source pinning, SYS/Owner isolation schema, and SSOT arbitration contract with 1:1 EN/zh-CN mirrors. Bind PR #3568 1-to-1 to AID-2027-195 on release/2026-12-10.
+  in_scope:
+    - "00-governance/normative-source-pin-and-scope-authority-contract.md"
+    - "docs/en/00-governance/normative-source-pin-and-scope-authority-contract.md"
+    - "docs/zh-CN/00-governance/normative-source-pin-and-scope-authority-contract.md"
+    - "14-ai-development/work-items/AID-2027-195/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-195/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-195/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md."
+    - "Unlocking or merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-195 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3568."
+    - "All 3 external business documentation paths in PR #3568 are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
+    - "PR #3568 targets release/2026-12-10 with explicit per-line changed paths (no brace expansion) in the PR body."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-195/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-195/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-195/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "00-governance/normative-source-pin-and-scope-authority-contract.md"
+    relationship: design
+  - path: "docs/en/00-governance/normative-source-pin-and-scope-authority-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/00-governance/normative-source-pin-and-scope-authority-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-195/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-195/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-195/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Standalone Pure-Arch PG3-02 normative source pinning, SYS/Owner isolation schema, and SSOT arbitration contract with 1:1 EN/zh-CN mirrors. Bound 1-to-1 to AID-2027-195 via 3-file Work Item bundle.
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+session_evidence:
+  - role: "Worker session for Track O AID-2027-195 registration on PR #3568 (Issue #3397)."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-195/prompt-v1.md"
+    executed_prompt_sha256: "46daa47b45c2d1dae816e4bc05d56b8c93ed938a380f6b199bd952ad33493513"
+    executed_prompt_bytes: 1139
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-195/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-195/prompt-v1.md"
+prompt_sha256: "46daa47b45c2d1dae816e4bc05d56b8c93ed938a380f6b199bd952ad33493513"
+prompt_bytes: 1139
+prompt_file_blob_sha: "58c4b62ab0d5583dc92eaf81c1fa3c1b9196e46b"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-195/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-195/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

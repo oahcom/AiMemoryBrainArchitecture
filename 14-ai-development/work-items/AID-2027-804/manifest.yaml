@@ -1,0 +1,95 @@
+work_item_id: AID-2027-804
+title: SEC18-02 external issuer federation, non-transitive trust & KMS key rotation contract (#3555)
+class: DOC
+risk: LOW
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-804 for zero-collision PR #3674 (Issue #3555); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: 'Track BS 1-to-1 Work Item registration for PR #3674 (Issue #3555) targeting release/2026-12-10.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3674
+base_branch: release/2026-12-10
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver PR #3674 (SEC18-02 external issuer federation, non-transitive trust & KMS key rotation contract (#3555)) with 1-to-1 Work Item AID-2027-804 traceability.'
+  in_scope:
+    - 09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    - docs/en/09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    - docs/zh-CN/09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    - 14-ai-development/work-items/AID-2027-804/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-804/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-804/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-804 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3674 and Issue #3555.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all 8 local validators with 0 self-violations.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-804/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-804/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-804/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    relationship: design
+  - path: docs/en/09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    relationship: reference
+  - path: docs/zh-CN/09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-804/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-804/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-804/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: SEC18-02 external issuer federation, non-transitive trust & KMS key rotation contract (#3555) plus 1-to-1 AID-2027-804 Work Item bundle.
+  files_changed:
+    - 09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    - docs/en/09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+    - docs/zh-CN/09-security-governance/external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md
+  tests:
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88ec0983d2d39b085fe346dda07566c610d26a84
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_repository_hygiene.py --base 88ec0983d2d39b085fe346dda07566c610d26a84 --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Worker session for PR #3674 (Issue #3555) and AID-2027-804 registration.'
+    issue_refs:
+      - '#1868'
+    implementing_ai_session: c618e3fe-791b-4489-88dd-d8e9d5e74fcd
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-804/prompt-v1.md
+    executed_prompt_sha256: 4a6840b8bde2ecae68473a511aef17a871f50fad06926b796856f28af5a6ba15
+    executed_prompt_bytes: 968
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-804/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-804/prompt-v1.md
+prompt_sha256: 4a6840b8bde2ecae68473a511aef17a871f50fad06926b796856f28af5a6ba15
+prompt_bytes: 968
+prompt_file_blob_sha: c581dee87d393ee534e634fd584db8b737e353de
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "c618e3fe-791b-4489-88dd-d8e9d5e74fcd"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-804/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-804/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
