@@ -972,6 +972,7 @@ jobs:
       - name: Run Fast-Track Owner ACK workflow regression tests
         id: fast_track_owner_ack_workflow_tests
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.python_deps.outcome == 'success'
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -1025,7 +1026,8 @@ jobs:
             "Session Evidence bind=${{ steps.se_bind.outcome }}" \
             "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
             "Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}" \
-            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"; do
+            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}" \
+            "Fast-Track Owner ACK workflow regression tests=${{ steps.fast_track_owner_ack_workflow_tests.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
