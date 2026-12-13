@@ -141,12 +141,17 @@ class LifecycleTestSuite(unittest.TestCase):
         wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
         wf = (wf_dir / "pr-issue-lifecycle.yml").read_text()
         pr_gate = (wf_dir / "pr-gate.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py"):
+        for needle in (
+            "permissions: {contents: read}",
+            "pull_request_target:",
+            "github.event.pull_request.head.repo.full_name == github.repository",
+            "github.event.pull_request.base.sha",
+        ):
             self.assertIn(needle, wf)
-        self.assertNotIn("pull_request_target:", wf)
+        self.assertNotIn("if: github.event_name == 'pull_request'", wf)
         self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
-        # Stdlib-only verification of concurrency, validate step GITHUB_TOKEN, and checkout persist-credentials: false.
+        # Stdlib-only verification of concurrency, pr-gate fail-closed validator, token isolation, and checkout persist-credentials: false.
         conc_match = re.search(r"(?ms)^concurrency:\n((?:[ \t]+.*\n)+)", wf)
         self.assertIsNotNone(conc_match)
         conc_block = conc_match.group(1)
@@ -154,23 +159,32 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIn("github.event.pull_request.number", conc_block)
         self.assertIn("inputs.pr_number", conc_block)
         val_step_match = re.search(
-            r"(?ms)^[ \t]+- name: Validate PR-Issue linkage with trusted validator\n(.*?)(?=^[ \t]+- |\n  [a-zA-Z0-9_-]+:|\Z)",
-            wf,
+            r"(?ms)^[ \t]+- name: Validate PR-Issue linkage\n(.*?)(?=^[ \t]+- name:|\Z)",
+            pr_gate,
         )
         self.assertIsNotNone(val_step_match)
         val_step_block = val_step_match.group(1)
-        self.assertRegex(val_step_block, r'GITHUB_TOKEN:\s*"\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}"')
+        self.assertRegex(val_step_block, r"GITHUB_TOKEN:\s*\$\{\{\s*secrets\.GITHUB_TOKEN\s*\}\}")
         # Fail-closed: when GITHUB_TOKEN is present in pull_request context, never fall back to untrusted PR head code.
         self.assertRegex(val_step_block, r'if \[ ! -f "\$validator" \]; then[\s\S]*?exit 1[\s\S]*?fi')
         self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", val_step_block)
         self.assertNotIn("falling back", val_step_block)
         self.assertNotIn("first-merge bootstrap", val_step_block)
+        self.assertNotIn("test_pr_issue_lifecycle.py", val_step_block)
+        unit_step_match = re.search(
+            r"(?ms)^[ \t]+- name: Unit tests for PR-Issue lifecycle\n(.*?)(?=^[ \t]+- name:|\Z)",
+            pr_gate,
+        )
+        self.assertIsNotNone(unit_step_match)
+        unit_step_block = unit_step_match.group(1)
+        self.assertIn("python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py", unit_step_block)
+        self.assertNotIn("GITHUB_TOKEN", unit_step_block)
         step_blocks = re.findall(
             r"(?ms)^([ \t]+- (?:name|uses):.*?)(?=^[ \t]+- (?:name|uses):|\n  [a-zA-Z0-9_-]+:|\Z)",
             wf,
         )
         checkout_blocks = [blk for blk in step_blocks if re.search(r"uses:\s*actions/checkout@", blk)]
-        self.assertGreaterEqual(len(checkout_blocks), 3)
+        self.assertGreaterEqual(len(checkout_blocks), 2)
         for blk in checkout_blocks:
             self.assertRegex(blk, r"persist-credentials:\s*false\b")
         for repo in ("attacker/fork", None):
@@ -180,7 +194,6 @@ class LifecycleTestSuite(unittest.TestCase):
             self.assertEqual(run_main({"pull_request": {"head": {"repo": {"full_name": "attacker/fork"}}}}, {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_REPOSITORY": REPO}), 1)
             self.assertEqual(run_main({}, {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, argv=("--pr-number", "42", "--stage", "   ")), 1)
             api.assert_not_called()
-
     def test_interleaved_lifecycle_transitions_preserve_single_stage_label(self):
         class InterleavingClient(FakeIssueClient):
             def __init__(self, on_comment):
