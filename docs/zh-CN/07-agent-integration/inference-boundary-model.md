@@ -119,7 +119,7 @@ Adapter 必须识别精确的 managed region。如果 Agent 无法隔离该区�
 
 ## 5. Delivery、receipt、acceptance、application
 
-规范投递生命周期状态与 `06-memory-context/context-versioning.md` §14.2 唯一权威投递生命周期状态机（Issue #3144）及 `07-agent-integration/applied-evidence-contract.md` Bug-05 §4–§5 只读派生观测视图保持 1-to-1 对齐。每次尝试绑定完整身份三元组 `(delivery_id, attempt_id, context_version_id)`（CV-46）。
+规范投递生命周期状态与 `06-memory-context/context-versioning.md` §14.2 唯一权威 10 态投递生命周期状态机（Issue #3144，含终态 `Expired`）保持 1-to-1 对齐；`07-agent-integration/applied-evidence-contract.md` Bug-05 §4–§5 的 8 态只读派生观测视图仅覆盖已应用/可观测证据子集，`Expired` 在派生观测视图中的独立映射不扩大本 PR 6 文件范围，留待派生证据契约单独演进。每次尝试绑定完整身份三元组 `(delivery_id, attempt_id, context_version_id)`（CV-46）。
 
 | 状态 / 标记 | 类别 | 含义 | 证据 |
 |---|---|---|---|

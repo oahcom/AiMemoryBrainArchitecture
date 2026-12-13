@@ -115,7 +115,7 @@ Adapter must identify the exact managed region. If the Agent cannot isolate it, 
 
 ## 5. Delivery, receipt, acceptance, application
 
-Normative delivery lifecycle states align 1-to-1 with the sole authoritative Delivery Lifecycle State Machine in `06-memory-context/context-versioning.md` §14.2 (Issue #3144) and the read-only derived observation view in `07-agent-integration/applied-evidence-contract.md` Bug-05 §4–§5. Each attempt is bound to the complete identity tuple `(delivery_id, attempt_id, context_version_id)` (CV-46).
+Normative delivery lifecycle states align 1-to-1 with the sole authoritative 10-state Delivery Lifecycle State Machine in `06-memory-context/context-versioning.md` §14.2 (Issue #3144), including terminal `Expired`. The 8-state read-only derived observation view in `07-agent-integration/applied-evidence-contract.md` Bug-05 §4–§5 covers only the applied/observable evidence subset; explicit projection of `Expired` into that derived observation contract is tracked separately and intentionally kept out of this PR's 6-file scope. Each attempt is bound to the complete identity tuple `(delivery_id, attempt_id, context_version_id)` (CV-46).
 
 | State / Marker | Class | Meaning | Evidence |
 |---|---|---|---|
