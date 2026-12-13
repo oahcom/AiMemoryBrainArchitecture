@@ -19,8 +19,41 @@ from datetime import datetime, timezone
 
 try:
     from pr_issue_lifecycle import parse_issue_references
-except ImportError:  # pragma: no cover - package import path
-    from scripts.ci.pr_issue_lifecycle import parse_issue_references
+except ModuleNotFoundError as exc:  # pragma: no cover - package import path
+    if exc.name != "pr_issue_lifecycle":
+        raise
+    try:
+        from scripts.ci.pr_issue_lifecycle import parse_issue_references
+    except ModuleNotFoundError as exc2:  # pragma: no cover - fallback until pr_issue_lifecycle lands on main
+        if exc2.name not in {
+            "scripts.ci.pr_issue_lifecycle",
+            "pr_issue_lifecycle",
+            "scripts",
+            "scripts.ci",
+        }:
+            raise
+        _ISSUE_REF_RE = re.compile(
+            r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+"
+            r"(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)"
+        )
+        try:
+            from markdown_strip import strip_markdown_blocks
+        except ModuleNotFoundError:
+            from scripts.ci.markdown_strip import strip_markdown_blocks
+        _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
+        _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+
+        def _without_code(body: str) -> str:
+            return _HTML_COMMENT_RE.sub("", _INLINE_CODE_RE.sub("", "\n".join(strip_markdown_blocks(body))))
+
+        def parse_issue_references(body: str) -> tuple[int, ...]:
+            if not isinstance(body, str):
+                raise TypeError("PR body must be text")
+            nums: dict[int, None] = {}
+            for match in _ISSUE_REF_RE.finditer(_without_code(body)):
+                for raw in re.findall(r"#([1-9][0-9]*)", match.group("refs")):
+                    nums[int(raw)] = None
+            return tuple(nums)
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")

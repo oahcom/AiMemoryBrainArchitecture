@@ -171,10 +171,17 @@ def resolve_commit(ref: str, label: str) -> str:
     return git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
 
 
-def load_yaml(blob: bytes) -> object:
-    import yaml
+_YAML_MODULE = None
+_YAML_SAFE_LOADER = None
 
-    return yaml.safe_load(blob.decode("utf-8"))
+
+def load_yaml(blob: bytes) -> object:
+    global _YAML_MODULE, _YAML_SAFE_LOADER
+    if _YAML_MODULE is None:
+        import yaml
+        _YAML_MODULE = yaml
+        _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+    return _YAML_MODULE.load(blob.decode("utf-8"), Loader=_YAML_SAFE_LOADER)
 
 
 def blob_at(commit: str, path: str) -> str | None:
