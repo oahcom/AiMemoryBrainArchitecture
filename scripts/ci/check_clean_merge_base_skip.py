@@ -237,7 +237,13 @@ def evaluate_clean_merge_base(
     check_runs_fetcher: Callable[..., list[dict[str, Any]]] = fetch_commit_check_runs,
     suite_ids_fetcher: Callable[..., frozenset[int]] = fetch_pr_gate_check_suite_ids,
 ) -> FastPassDecision:
-    """Evaluate all fail-closed invariants for merge-base fast-pass."""
+    """Evaluate all fail-closed invariants for merge-base fast-pass.
+
+    Note: ``before`` (``github.event.before``) is GitHub's official top-level webhook
+    field on ``pull_request`` (``action: "synchronize"``) events. If ``event_action``
+    is not ``"synchronize"`` or ``before_sha`` is missing/malformed, this detector
+    strictly fails closed (``fast_pass=False``) and falls back to full CI.
+    """
     if event_name != "pull_request" or event_action != "synchronize":
         return FastPassDecision(False, f"event {event_name}/{event_action} is not pull_request/synchronize")
     if not base_ref or base_ref == "main":

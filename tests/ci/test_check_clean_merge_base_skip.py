@@ -556,5 +556,25 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 self.assertFalse(dec_pr.fast_pass)
                 self.assertIn("PR delta (mb..p1) touched high-risk path", dec_pr.reason)
 
+    def test_non_synchronize_and_missing_before_fail_closed(self) -> None:
+        dummy_sha = "a" * 40
+        for action in ("opened", "reopened", "edited", ""):
+            with self.subTest(action=action):
+                dec = fp.evaluate_clean_merge_base(
+                    event_name="pull_request", event_action=action, base_ref="release/2026-12-14",
+                    head_sha=dummy_sha, before_sha=dummy_sha, pr_number=4162,
+                    repo="oahcom/AiMemoryBrainArchitecture", token="t",
+                )
+                self.assertFalse(dec.fast_pass)
+                self.assertIn("not pull_request/synchronize", dec.reason)
+        dec_missing = fp.evaluate_clean_merge_base(
+            event_name="pull_request", event_action="synchronize", base_ref="release/2026-12-14",
+            head_sha=dummy_sha, before_sha="", pr_number=4162,
+            repo="oahcom/AiMemoryBrainArchitecture", token="t",
+        )
+        self.assertFalse(dec_missing.fast_pass)
+        self.assertIn("before_sha", dec_missing.reason)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
