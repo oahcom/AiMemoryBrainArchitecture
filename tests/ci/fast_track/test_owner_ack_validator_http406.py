@@ -243,5 +243,35 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
         self.assertIn("rename from scripts/ci/old_name.py", diff)
         self.assertIn("rename to scripts/ci/new_name.py", diff)
 
+    def test_http_406_does_not_fallback_to_two_dot_git_diff(self) -> None:
+        fail_proc = subprocess.CompletedProcess(
+            args=["git", "diff"], returncode=128, stdout="", stderr="no merge base"
+        )
+        files_data = [
+            {
+                "filename": "scripts/ci/baz.py",
+                "status": "modified",
+                "patch": "@@ -1 +1 @@\n-old\n+new",
+            }
+        ]
+        with (
+            mock.patch(
+                "scripts.ci.fast_track.owner_ack_validator._github_api_get_text",
+                side_effect=_http_error(406),
+            ),
+            mock.patch("subprocess.run", return_value=fail_proc) as run_mock,
+        ):
+            diff = _load_pr_diff_text(
+                "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/1",
+                "tok",
+                base_sha=BASE_SHA,
+                head_sha=HEAD_SHA,
+                files_data=files_data,
+            )
+        self.assertIn("+new", diff)
+        run_mock.assert_called_once()
+        cmd = run_mock.call_args.args[0]
+        self.assertIn(f"{BASE_SHA}...{HEAD_SHA}", cmd)
+
 if __name__ == "__main__":
     unittest.main()

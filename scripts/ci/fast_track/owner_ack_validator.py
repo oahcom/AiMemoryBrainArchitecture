@@ -737,19 +737,18 @@ def _load_pr_diff_text(
             raise GitHubContextError(f"pr_diff_fetch_failed:HTTP_{exc.code}") from exc
 
     if _SHA40_RE.match(base_sha or "") and _SHA40_RE.match(head_sha or ""):
-        for rev_range in (f"{base_sha}...{head_sha}", f"{base_sha}..{head_sha}"):
-            try:
-                proc = subprocess.run(
-                    ["git", "diff", "--no-color", rev_range],
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                    check=False,
-                )
-            except (OSError, subprocess.SubprocessError):
-                proc = None
-            if proc is not None and proc.returncode == 0 and proc.stdout:
-                return proc.stdout
+        try:
+            proc = subprocess.run(
+                ["git", "diff", "--no-color", f"{base_sha}...{head_sha}"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            proc = None
+        if proc is not None and proc.returncode == 0 and proc.stdout:
+            return proc.stdout
 
     return _reconstruct_diff_from_files(files_data)
 
