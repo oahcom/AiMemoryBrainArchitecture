@@ -50,8 +50,8 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1244`
 - **Issue:** `#4086`
 - **Pull Request:** `#4082`
-- **Base Branch / SHA:** `release/2026-12-14` (`99fd1a8f0a3f958602f4ce6db786dae54dd998b3`)
-- **base_commit_sha:** `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`
+- **Base Branch / SHA:** `release/2026-12-14` (`457d9d2e0b8218f6eb2399a06ec7405c837bf42b`)
+- **base_commit_sha:** `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`
 - **Source Branch:** `feat/issue-3117-scope-dag-authority`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`)
 - **Date:** `2026-12-13`
@@ -88,8 +88,15 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 
 ### Follow-up remediation pass #2 provenance (PR #4082)
 
-- **Current base revision:** `origin/release/2026-12-14` = `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`.
+- **Base revision at initial pass-2 fetch (historical; release advanced during this task):** `origin/release/2026-12-14` = `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`.
 - **PR head before this merge:** `1c883b6b0a5909ab3ba119b9ea4dcb056b1996d9`.
 - **Merge commit before this remediation commit:** `5122cb71ba11f82f5b037ea27872b636d200acbc`; first parent `1c883b6b0a5909ab3ba119b9ea4dcb056b1996d9`, second parent `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`.
 - **Direct parent of this remediation commit:** `5122cb71ba11f82f5b037ea27872b636d200acbc`.
 - **This pass corrects:** the three domain-document Git blob IDs above, the Work Item base pointer, and the manifest pins for the updated evidence record. The immutable `prompt-v1.md` snapshot remains unchanged.
+
+### Latest release-base synchronization for remediation pass #2
+
+- **Current base revision:** `origin/release/2026-12-14` = `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`.
+- **Merge commit immediately before this final evidence-pin remediation commit:** `3387ac860e3267aadfa26108e832fc248c274b4f`; first parent `989c264c0022b32161d6a6ab16c7e05082758b0c`, second parent `457d9d2e0b8218f6eb2399a06ec7405c837bf42b`.
+- **Direct parent of this final remediation commit:** `3387ac860e3267aadfa26108e832fc248c274b4f`.
+- **Reason for refresh:** `origin/release/2026-12-14` advanced after the initial fetch during this remediation window; the final Work Item base pointer and evidence record are synchronized to the newer fetched head.
