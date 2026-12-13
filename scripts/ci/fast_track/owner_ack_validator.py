@@ -712,11 +712,14 @@ def _reconstruct_diff_from_files(files_data: Sequence[Mapping[str, Any]]) -> str
         if prev and status == "renamed":
             chunks.append(f"rename from {prev}")
             chunks.append(f"rename to {filename}")
-        old_hdr = "/dev/null" if status == "added" else f"a/{old_name}"
-        new_hdr = "/dev/null" if status == "removed" else f"b/{filename}"
-        chunks.append(f"--- {old_hdr}")
-        chunks.append(f"+++ {new_hdr}")
+        elif prev and status == "copied":
+            chunks.append(f"copy from {prev}")
+            chunks.append(f"copy to {filename}")
         if has_patch:
+            old_hdr = "/dev/null" if status == "added" else f"a/{old_name}"
+            new_hdr = "/dev/null" if status == "removed" else f"b/{filename}"
+            chunks.append(f"--- {old_hdr}")
+            chunks.append(f"+++ {new_hdr}")
             chunks.append(patch.rstrip("\n"))
     return "\n".join(chunks) + ("\n" if chunks else "")
 

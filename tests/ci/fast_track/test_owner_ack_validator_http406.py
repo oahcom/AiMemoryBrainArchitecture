@@ -290,5 +290,51 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
                 self.assertIn("pr_diff_patch_missing:scripts/ci/a.py", str(ctx.exception))
 
 
+
+    def test_reconstruct_diff_pure_rename_matches_git_diff_semantic_hash(self) -> None:
+        reconstructed = _reconstruct_diff_from_files(
+            [
+                {
+                    "filename": "scripts/ci/new_name.py",
+                    "previous_filename": "scripts/ci/old_name.py",
+                    "status": "renamed",
+                    "changes": 0,
+                    "additions": 0,
+                    "deletions": 0,
+                }
+            ]
+        )
+        self.assertNotIn("--- ", reconstructed)
+        self.assertNotIn("+++ ", reconstructed)
+        git_native = (
+            "diff --git a/scripts/ci/old_name.py b/scripts/ci/new_name.py\n"
+            "similarity index 100%\n"
+            "rename from scripts/ci/old_name.py\n"
+            "rename to scripts/ci/new_name.py\n"
+        )
+        self.assertEqual(
+            compute_semantic_patch_hash(reconstructed),
+            compute_semantic_patch_hash(git_native),
+        )
+
+    def test_reconstruct_diff_pure_copy_emits_copy_headers_without_content_headers(self) -> None:
+        reconstructed = _reconstruct_diff_from_files(
+            [
+                {
+                    "filename": "scripts/ci/copied_name.py",
+                    "previous_filename": "scripts/ci/orig_name.py",
+                    "status": "copied",
+                    "changes": 0,
+                    "additions": 0,
+                    "deletions": 0,
+                }
+            ]
+        )
+        self.assertIn("copy from scripts/ci/orig_name.py", reconstructed)
+        self.assertIn("copy to scripts/ci/copied_name.py", reconstructed)
+        self.assertNotIn("--- ", reconstructed)
+        self.assertNotIn("+++ ", reconstructed)
+
+
 if __name__ == "__main__":
     unittest.main()
