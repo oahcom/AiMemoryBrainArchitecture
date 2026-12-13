@@ -21,9 +21,9 @@ attribution: >-
 
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: null
+pull_request: 4133
 base_branch: release/2026-12-13
-base_commit_sha: 2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3
+base_commit_sha: 4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8
 
 scope:
   objective: >-
@@ -60,13 +60,13 @@ evidence:
 documentation:
   - path: "04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     relationship: normative
-    blob_sha: "43da3e0c3050a39fca38fc3e6a1bc8bef6d7b012"
+    blob_sha: "c11ad0610dd68476efa8e76bfdc154dc6d618c25"
   - path: "docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     relationship: normative
-    blob_sha: "e4a868955a23064ac04324377274dbaf216b6122"
+    blob_sha: "fa82a71f6a647f14fca41e841164047ee4aaeb4f"
   - path: "docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     relationship: normative
-    blob_sha: "e369fbf39617d0d939a94b6d4db7df90a9872069"
+    blob_sha: "eee384e33a209ea1e0cbeec417f9cc059362d8f8"
   - path: "14-ai-development/work-items/AID-2028-012/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-012/prompt-v1.md"

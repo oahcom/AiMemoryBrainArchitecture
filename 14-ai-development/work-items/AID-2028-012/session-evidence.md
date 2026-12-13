@@ -49,7 +49,7 @@ document_metadata:
 - **Work Item ID:** `AID-2028-012`
 - **Issue:** `#4132` (`spec(memory-compiler): clarify NFC/NFD coordinate basis for span_start_byte/span_end_byte in canonical_candidate_digest`)
 - **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
-- **Source Branch:** `docs/issue-4132-canonical-span-basis`
+- **Source Branch:** `docs/issue-4100-canonical-span-basis`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2028-012`
 - **Date:** `2026-12-13`
 
@@ -65,10 +65,12 @@ AI-assisted normative documentation clarification and bilingual mirror synchroni
 
 Captured verbatim in `14-ai-development/work-items/AID-2028-012/prompt-v1.md` (SHA-256 `0b76b1597e78893697595fc657333cfd87f3a6b74b2badbc864db9374a9b408e`, 1175 bytes, Git blob `147da997ed92497ba9e29c6791c83050bce995e3`).
 
+- **Issue #4100 -> #4132 Provenance Carry-Over Note:** `prompt-v1.md` is preserved verbatim and unmodified as the original execution prompt drafted under superseded Issue `#4100` (subsequently closed as `not_planned`). The resulting branch (`docs/issue-4100-canonical-span-basis`) and work product were carried forward directly into active tracking Issue `#4132` / PR `#4133` under Work Item `AID-2028-012` without rewriting historical prompt provenance.
+
 ## AI-visible output
 
 1. Clarified the dual-track byte-span coordinate basis across `04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` and its `docs/en/` and `docs/zh-CN/` mirrors:
-   - `04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `43da3e0c3050a39fca38fc3e6a1bc8bef6d7b012`)
-   - `docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `e4a868955a23064ac04324377274dbaf216b6122`, `Source revision` updated to `43da3e0c3050a39fca38fc3e6a1bc8bef6d7b012`)
-   - `docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `e369fbf39617d0d939a94b6d4db7df90a9872069`, `源版本` updated to `43da3e0c3050a39fca38fc3e6a1bc8bef6d7b012`)
+   - `04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `c11ad0610dd68476efa8e76bfdc154dc6d618c25`)
+   - `docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `fa82a71f6a647f14fca41e841164047ee4aaeb4f`, `Source revision` updated to `c11ad0610dd68476efa8e76bfdc154dc6d618c25`)
+   - `docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md` (blob `eee384e33a209ea1e0cbeec417f9cc059362d8f8`, `源版本` updated to `c11ad0610dd68476efa8e76bfdc154dc6d618c25`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2028-012/manifest.yaml`, `14-ai-development/work-items/AID-2028-012/prompt-v1.md`, and `14-ai-development/work-items/AID-2028-012/session-evidence.md`.
