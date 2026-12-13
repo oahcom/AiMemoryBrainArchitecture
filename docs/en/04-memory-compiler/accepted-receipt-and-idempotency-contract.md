@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror synchronized with canonical root blob 4cbe027c68cf73da650fc9afa51c9e37f220a043 aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-10 fail-closed vectors on release/2026-12-13. Owner ratification and runtime conformance remain NOT RUN."
+      last_verification_note: "Language mirror synchronized with canonical root blob 4fdcd7220708ef954b2df2c8c8a610e90eba4e17 aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-10 fail-closed vectors on release/2026-12-13. Owner ratification and runtime conformance remain NOT RUN."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
 - PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `858b0ca823d97bb715ff71c214cf31b658b41359`)
-- Source revision: 4cbe027c68cf73da650fc9afa51c9e37f220a043
+- Source revision: 4fdcd7220708ef954b2df2c8c8a610e90eba4e17
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head
@@ -119,7 +119,7 @@ Per `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` �
 
 Ingress MUST execute Stages 1–4 serially in exact order. Failure at Stages 1–3 MUST fail closed with **zero ledger state writes** and MUST NOT open the idempotency ledger for mutation:
 
-1. **Stage 1 — Auth & Layer-09 (`#2915` / `#3220` / `#3769`) Signature Verify:** Resolve Layer-09 registered `crypto_profile_id` with mandatory `(key_id, key_version)` / `kid` binding and canonical byte serialization. Unknown/unavailable profile -> `CRYPTO_PROFILE_UNAVAILABLE`; `EXPIRED` / `NOT_YET_VALID` key (outside `[not_before, not_after]` + bounded `clock_skew_tolerance`) -> `DENY_VERIFIER_UNKNOWN` (aligned with §3.4 and Layer-09 `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` L90); invalid/revoked/retired signature or missing/mismatched `kid` -> `SIGNATURE_INVALID`.
+1. **Stage 1 — Auth & Layer-09 (`#2915` / `#3220` / `#3769`) Signature Verify:** Resolve Layer-09 registered `crypto_profile_id` with mandatory `(key_id, key_version)` / `kid` binding and canonical byte serialization. Unknown/unavailable profile -> `CRYPTO_PROFILE_UNAVAILABLE`; `EXPIRED` / `NOT_YET_VALID` key (outside `[not_before, not_after]` + bounded `clock_skew_tolerance`) or unreachable/stale revocation metadata -> `DENY_VERIFIER_UNKNOWN` (aligned with §3.4 and Layer-09 `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` L90); forbidden or mismatched algorithm (`alg: none`, SHA-1, `HS*`, etc.) -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (`DENY_INVALID_ALGORITHM`); `RETIRED` key on `LIVE_CREDENTIAL` -> `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`; `REVOKED` key -> `ERR_SEC20_02_KEY_REVOKED` (`DENY_KEY_REVOKED`); tampered signature, missing/mismatched `kid`, or `GRACE` key used for new signing -> `SIGNATURE_INVALID`.
 2. **Stage 2 — Key Encoding & Entropy Pre-Check:** Validate §3.3 exact `caller_key` length, alphabet, and trusted `key_profile`. Failure -> `IDEMPOTENCY_KEY_INVALID`.
 3. **Stage 3 — Tenant & `ScopeContext` Namespace Binding:** Construct the complete Layer-08 §3.5 6-field `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` from authenticated context (`#3117`) and verify registry-bound `tool_ref` and `schema_major`. Failure -> `SCOPE_INVALID` / `SCOPE_DENIED`.
 4. **Stage 4 — Authoritative Idempotency Ledger Read/Write:** Re-verify current Scope Authorization (`PermissionEpoch`) and authoritative `ForgetFence` at the linearization point before consulting or mutating the ledger.
@@ -138,12 +138,13 @@ Layer-04 consumes Layer-09 `crypto_profile_id` and `TrustedKey` lifecycle states
 |---|---|---|---|
 | `ACTIVE` (registered `crypto_profile_id`, bound `kid`, within `[not_before, not_after]`) | Permitted (signing & verification) | Permitted | None |
 | `GRACE` (verify-only overlap within Layer-09 `rotation_grace_window` and `[not_before, not_after]`) | **Permitted verify-only** for in-flight live credentials; **new signing strictly forbidden** (must use newest `ACTIVE` key) | Permitted verify-only | `SIGNATURE_INVALID` if out of window or used for new signing |
-| `RETIRED` (past grace boundary, anchored at `retired_at_checkpoint_seq`) | **REJECTED** (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`) | Permitted verify-only strictly for pre-retirement records (`[not_before, retired_at)` and `sequence_number <= retired_at_ledger_sequence`) proven in pre-retirement Witness checkpoint | `SIGNATURE_INVALID` (live ingress or post-cutover/backdated audit) |
-| `REVOKED` (terminal irreversible; overrides `not_after` and `GRACE`) | **REJECTED** (`ERR_SEC20_02_KEY_REVOKED`) | **REJECTED** (`ERR_SEC20_02_KEY_REVOKED`) | `SIGNATURE_INVALID` |
+| `RETIRED` (past grace boundary, anchored at `retired_at_checkpoint_seq`) | **REJECTED** (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`) | Permitted verify-only strictly for pre-retirement records (`[not_before, retired_at)` and `sequence_number <= retired_at_ledger_sequence`) proven in pre-retirement Witness checkpoint | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` (live ingress) / `DENY_AUDIT_CONTINUITY_VIOLATION` (post-cutover/backdated audit) |
+| `REVOKED` (terminal irreversible; overrides `not_after` and `GRACE`) | **REJECTED** (`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`) | **REJECTED** (`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`) | `ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED` |
 | `EXPIRED` / `NOT_YET_VALID` (outside `[not_before, not_after]` + bounded `clock_skew_tolerance`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` |
 | Unknown / unregistered / unavailable `crypto_profile_id` | **REJECTED** (`CRYPTO_PROFILE_UNAVAILABLE`) | **REJECTED** (`CRYPTO_PROFILE_UNAVAILABLE`) | `CRYPTO_PROFILE_UNAVAILABLE` |
 | Unreachable or stale revocation metadata (CRL / OCSP / witness revocation feed) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` |
-| Missing or mismatched `kid` / invalid or forbidden algorithm (`alg: none`, SHA-1, `HS*`) | **REJECTED** | **REJECTED** | `SIGNATURE_INVALID` |
+| Forbidden or mismatched algorithm (`alg: none`, SHA-1, `HS*`, unlisted/mismatched) | **REJECTED** (`ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`) | **REJECTED** (`ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`) | `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM` |
+| Missing or mismatched `kid` / tampered signature | **REJECTED** (`SIGNATURE_INVALID`) | **REJECTED** (`SIGNATURE_INVALID`) | `SIGNATURE_INVALID` |
 
 ### 3.5 Payload-Hash Covered Fields, Retention Horizon & Post-Forget Irreversible Tombstone Token
 
@@ -172,7 +173,7 @@ Receipt replay reads the original record; it does not rerun compilation, renew r
 | Vector ID | Error Code (`SCREAMING_SNAKE_CASE`) | Trigger / Violation Condition | Expected Stage & Zero-Write Assertion |
 |---|---|---|---|
 | `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | Unknown, unregistered, or unavailable Layer-09 `crypto_profile_id` resolver | Stage 1 reject; ledger never opened; writes = `0`. |
-| `N-02` | `SIGNATURE_INVALID` (`DENY_VERIFIER_UNKNOWN` for `EXPIRED`/`NOT_YET_VALID`) | Tampered signature, absent/mismatched `kid`, forbidden algorithm, `REVOKED`/`RETIRED` key on `LIVE_CREDENTIAL`, or `GRACE` key used for new signing (`EXPIRED`/`NOT_YET_VALID` maps to `DENY_VERIFIER_UNKNOWN` per §3.2/§3.4 & Layer-09 L90) | Stage 1 reject; ledger never opened; writes = `0`. |
+| `N-02` | `SIGNATURE_INVALID` / `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (`DENY_INVALID_ALGORITHM`) / `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED` (`DENY_KEY_REVOKED`) / `DENY_VERIFIER_UNKNOWN` | Tampered signature, absent/mismatched `kid`, or `GRACE` key used for new signing (`SIGNATURE_INVALID`); forbidden or mismatched algorithm (`alg: none`, SHA-1, `HS*` -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`); `RETIRED` key on `LIVE_CREDENTIAL` (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`); `REVOKED` key (`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`); `EXPIRED`/`NOT_YET_VALID` (`DENY_VERIFIER_UNKNOWN` per §3.2/§3.4 & Layer-09 L86–L99) | Stage 1 reject; ledger never opened; writes = `0`. |
 | `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` bytes (including legacy `16..21` bytes), `>128` bytes, non-`[A-Za-z0-9._-]` byte, raw UUIDv4/UUIDv7, or untrusted `key_profile` | Stage 2 reject; ledger never opened; writes = `0`. |
 | `N-04` | `IDEMPOTENCY_CONFLICT` (1:1 alias of Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT`, `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175) | Same 6-field `HIdempotencyIdentity` within active horizon with differing `aimba:idempotency-request-digest:v1` digest | Stage 4 read-only reject (HTTP 422 / equivalent BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`); original record unchanged; writes = `0`. |
 | `N-05` | `IDEMPOTENCY_WINDOW_EXPIRED` | Replay at/after `admitted_at + replay_horizon`, below `(commit_watermark_floor, origin_timestamp_utc_floor)`, or hitting pruned-key tombstone | Stage 4 read-only reject; no re-append; writes = `0`. |

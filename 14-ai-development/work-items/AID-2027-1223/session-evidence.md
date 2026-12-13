@@ -81,7 +81,7 @@ session_reference_status: NOT_RECORDED
 
 ## Acceptance and authority
 
-- Independent cold-start review and Owner acceptance are NOT claimed by this session evidence record (`status: PENDING`, `accountable_owner: NOT_ASSIGNED`).
+- Independent cold-start review and Owner acceptance are NOT claimed by this session evidence record (`status: PENDING`, `accountable_owner: Owner E`).
 
 ## Final disposition
 
