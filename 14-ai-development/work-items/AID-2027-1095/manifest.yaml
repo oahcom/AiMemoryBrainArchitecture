@@ -6,9 +6,9 @@ risk_rationale: 'Distinguishes explicit A/B projection CONFLICT (exit 3, ERROR: 
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: 'Architecture Governance (scripts/ci)'
-acceptance_authority: 'aimba-release-train (release/2026-12-12)'
-attribution: '1-to-1 Work Item AID-2027-1095 closing Issue #1791 AC #8 and AC #9 on release/2026-12-12.'
+accountable_owner: "Owner A (scripts/ci)"
+acceptance_authority: "Architecture Governance (Owner A)"
+attribution: '1-to-1 Work Item AID-2027-1095 closing Issue #1791 AC #8 and AC #9 on release/2026-12-13.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4014
@@ -37,14 +37,18 @@ evidence:
 documentation:
   - path: scripts/ci/claim_work_item.py
     relationship: code
+    blob_sha: "5ab3f24dac42edfc437df0ce5d21b10aaebecc21"
   - path: scripts/ci/test_work_item_claims.py
     relationship: code
+    blob_sha: "960e68842e8200192a975372b2a9524eb3a749fa"
   - path: 14-ai-development/work-items/AID-2027-1095/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1095/prompt-v1.md
     relationship: reference
+    blob_sha: "ee9e9fa9d7d2dd65137894ed8a84a9e56c0d5fd9"
   - path: 14-ai-development/work-items/AID-2027-1095/session-evidence.md
     relationship: evidence
+    blob_sha: "8e19841bf0f97198a01fb30259481191d653e9fe"
 implementation:
   status: IMPLEMENTED
   summary: 'Added Conflict exception (exit 3, ERROR: B_PROJECTION_CONFLICT, OUTCOME: CONFLICT) and explicit OUTCOME: SUCCESS/PENDING markers in scripts/ci/claim_work_item.py, plus 7 real bare-git-repo --repair-projection regression tests in scripts/ci/test_work_item_claims.py.'
