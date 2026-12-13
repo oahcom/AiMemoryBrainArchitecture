@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261213T024310Z-e1c321522fe9
+work_item_id: AID-2027-1249
+actor: oahcom0831-design
+created_at: '2026-12-13T02:43:10Z'
+reason: 'Bind AID-2027-1249 claim to PR #4092 (Closes #4091 on release/2026-12-13)'
+related_pr: 4092
+claim_ref_sha: 5bc0e148ffc01b27e807547dce8d2fd41360afd0
+issue_number: 4091
+source_branch: refactor/split-repository-hygiene-from-3960
+repository: oahcom/AiMemoryBrainArchitecture
