@@ -107,14 +107,18 @@ class LifecycleTestSuite(unittest.TestCase):
 
     def test_workflow_security_bootstrap_and_fork_rejection(self):
         import yaml
-        wf = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap", "github.event.pull_request.head.repo.full_name == github.repository"):
+        wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
+        wf = (wf_dir / "pr-issue-lifecycle.yml").read_text()
+        pr_gate = (wf_dir / "pr-gate.yml").read_text()
+        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap"):
             self.assertIn(needle, wf)
+        self.assertNotIn("pull_request_target:", wf)
+        self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")
         self.assertIsInstance(conc, dict)
-        self.assertIs(conc.get("cancel-in-progress"), True)
+        self.assertIs(conc.get("cancel-in-progress"), False)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
         for repo in ("attacker/fork", None):
