@@ -226,10 +226,21 @@ def compute_three_axis_verdict(
         except CommitShaResolutionError:
             invalid_head_sha = True
 
-    effective_freshness = FRESHNESS_STALE if invalid_head_sha else freshness
+    normalized_ledger_sha: str | None = None
+    invalid_ledger_sha = False
+    if ledger_sha is not None:
+        try:
+            normalized_ledger_sha = validate_commit_sha(ledger_sha)
+        except CommitShaResolutionError:
+            invalid_ledger_sha = True
+
+    invalid_provenance_sha = invalid_head_sha or invalid_ledger_sha
+    effective_freshness = FRESHNESS_STALE if invalid_provenance_sha else freshness
     effective_freshness_reason = freshness_reason
     if invalid_head_sha and not effective_freshness_reason:
         effective_freshness_reason = "HEAD commit SHA unresolvable or invalid (fail-closed)"
+    elif invalid_ledger_sha and not effective_freshness_reason:
+        effective_freshness_reason = "ledger baseline SHA invalid (fail-closed)"
 
     malformed_input = not isinstance(results, list) or not isinstance(counts, dict)
     gates_payload: list[dict[str, Any]] = []
@@ -320,7 +331,7 @@ def compute_three_axis_verdict(
         or unverified_count != actual_unverified
     )
 
-    if malformed_input or invalid_head_sha:
+    if malformed_input or invalid_provenance_sha:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -352,7 +363,7 @@ def compute_three_axis_verdict(
     if exit_code == EXIT_FAIL:
         process_exit_code = EXIT_FAIL
         effective_ci_action = ACTION_FAIL
-    elif malformed_input or invalid_head_sha or empty_results or counts_mismatch:
+    elif malformed_input or invalid_provenance_sha or empty_results or counts_mismatch:
         process_exit_code = EXIT_UNVERIFIED
         effective_ci_action = ACTION_BLOCK_RELEASE
     elif effective_freshness != FRESHNESS_FRESH and not allow_stale_ledger:
@@ -374,7 +385,7 @@ def compute_three_axis_verdict(
     payload: dict[str, Any] = {
         "schema_version": VERDICT_SCHEMA_VERSION,
         "commit_sha": normalized_head_sha,
-        "ledger_baseline_sha": ledger_sha,
+        "ledger_baseline_sha": normalized_ledger_sha,
         "generated_at": (
             datetime.datetime.now(datetime.timezone.utc)
             .replace(microsecond=0)

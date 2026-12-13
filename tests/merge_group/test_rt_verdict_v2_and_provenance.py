@@ -474,5 +474,83 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         with self.assertRaises(prov.CommitShaResolutionError):
             prov.validate_commit_sha("0" * 40)
 
+    def test_invalid_or_all_zero_ledger_sha_fails_closed(self) -> None:
+        results = [{"id": "RT-01", "state": "PASS", "reason": "ok"}]
+        counts = {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        for label, bad_ledger in [
+            ("all_zeros", "0" * 40),
+            ("unknown", "UNKNOWN"),
+            ("malformed", "not-a-sha"),
+        ]:
+            with self.subTest(label=label):
+                rc, payload = verdict_v2.compute_three_axis_verdict(
+                    results,
+                    counts,
+                    head_sha="a" * 40,
+                    ledger_sha=bad_ledger,
+                    freshness=verdict_v2.FRESHNESS_FRESH,
+                    strict_unverified=False,
+                    allow_stale_ledger=True,
+                )
+                self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+                self.assertIsNone(payload["ledger_baseline_sha"])
+                self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+                self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+                self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+                self.assertEqual(payload["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+
+    def test_schema_forbids_all_zero_sha_on_all_commit_sha_fields(self) -> None:
+        schema_path = REPO / "scripts" / "ci" / "schemas" / "rt_verdict_v2.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        zero_const = {"const": "0" * 40}
+        self.assertEqual(schema["properties"]["commit_sha"]["not"], zero_const)
+        self.assertEqual(schema["properties"]["ledger_baseline_sha"]["not"], zero_const)
+        self.assertEqual(
+            schema["properties"]["dst_provenance"]["properties"]["commit_sha"]["not"],
+            zero_const,
+        )
+        try:
+            import jsonschema
+        except ImportError:
+            return
+        validator = jsonschema.Draft202012Validator(schema)
+        base = {
+            "schema_version": 2,
+            "commit_sha": "a" * 40,
+            "ledger_baseline_sha": "a" * 40,
+            "generated_at": "2026-12-14T00:00:00Z",
+            "claim_status": "VERIFIED",
+            "evidence_freshness": "FRESH",
+            "gate_action": "PASS",
+            "exit_code": 0,
+            "process_exit_code": 0,
+            "ci_policy": {
+                "strict_unverified": True,
+                "allow_stale_ledger": False,
+                "effective_ci_action": "PASS",
+            },
+            "summary": {"pass": 1, "fail": 0, "unverified": 0, "unexpected_unverified": 0},
+            "dst_provenance": {
+                "commit_sha": "a" * 40,
+                "dst_seed_u64": 42,
+                "fault_profile_id": "fp-1",
+                "invariant_suite_version": "v1",
+                "trace_digest_sha256": "b" * 64,
+                "replay_cmd": "cargo test",
+            },
+            "gates": [{"id": "RT-01", "state": "PASS", "claim_status": "VERIFIED", "reason": "ok"}],
+        }
+        self.assertEqual(list(validator.iter_errors(base)), [])
+        for field_name, mutator in [
+            ("commit_sha", lambda d: d.__setitem__("commit_sha", "0" * 40)),
+            ("ledger_baseline_sha", lambda d: d.__setitem__("ledger_baseline_sha", "0" * 40)),
+            ("dst_provenance.commit_sha", lambda d: d["dst_provenance"].__setitem__("commit_sha", "0" * 40)),
+        ]:
+            with self.subTest(field=field_name):
+                candidate = json.loads(json.dumps(base))
+                mutator(candidate)
+                self.assertTrue(list(validator.iter_errors(candidate)))
+
 if __name__ == "__main__":
     unittest.main()

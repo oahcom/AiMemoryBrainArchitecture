@@ -32,7 +32,8 @@
     "ledger_baseline_sha": {
       "type": ["string", "null"],
       "pattern": "^[0-9a-f]{40}$",
-      "description": "Anchored baseline commit SHA read from 13-engineering-decisions/rt-evidence-ledger.md, or null if absent/unreadable."
+      "not": { "const": "0000000000000000000000000000000000000000" },
+      "description": "Anchored baseline commit SHA read from 13-engineering-decisions/rt-evidence-ledger.md, or null if absent/unreadable (UNKNOWN and all-zero SHAs are forbidden)."
     },
     "generated_at": {
       "type": "string",
@@ -109,7 +110,11 @@
         "replay_cmd"
       ],
       "properties": {
-        "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "commit_sha": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$",
+          "not": { "const": "0000000000000000000000000000000000000000" }
+        },
         "dst_seed_u64": { "type": "integer", "minimum": 0 },
         "fault_profile_id": { "type": "string", "minLength": 1 },
         "invariant_suite_version": { "type": "string", "minLength": 1 },
