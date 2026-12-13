@@ -35,12 +35,15 @@
       "effective_from": "2026-12-12T18:00:00Z",
       "effective_until": null,
       "expected_app_id": 15368,
-      "source": "Pure-architecture de-Rust target state (GATE-GOV-RT-01, 2026-12-13): retired the three Rust-only required contexts (crate-layering, rt-gates, rust-workspace-test) after removing crates/, benchmarks/, Cargo.toml, Cargo.lock, and pure-Rust workflows; retains the three non-Rust required contexts.",
+      "source": "Pure-architecture de-Rust transitional state (GATE-GOV-RT-01, 2026-12-13): retains the three non-Rust required contexts plus the three transitional retired-Rust shims (crate-layering, rt-gates, rust-workspace-test) matching live main branch protection until an Administrator removes them.",
       "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
       "contexts": [
         "BMCP conformance suite (hard gate)",
         "GOV-DOC-001 structural checks",
-        "Test reachability"
+        "Test reachability",
+        "crate-layering",
+        "rt-gates",
+        "rust-workspace-test"
       ]
     }
   ]

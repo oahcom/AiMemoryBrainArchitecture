@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from typing import Any, Mapping, Sequence
 from urllib.parse import quote
@@ -666,6 +667,58 @@ def _load_ratchet_context_from_github(
     }
 
 
+
+def _local_git_diff_text(base_sha: str | None, head_sha: str) -> str | None:
+    """Compute unified diff from local git when GitHub .diff API returns 406/413."""
+    if not base_sha or not _SHA40_RE.match(base_sha) or not _SHA40_RE.match(head_sha):
+        return None
+    try:
+        subprocess.run(
+            ["git", "cat-file", "-e", f"{head_sha}^{{commit}}"],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        )
+    except Exception:
+        try:
+            subprocess.run(
+                ["git", "fetch", "--no-tags", "--depth=1", "origin", head_sha],
+                check=False,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=30,
+            )
+        except Exception:
+            return None
+    try:
+        res = subprocess.run(
+            ["git", "diff", "--no-ext-diff", "--no-color", base_sha, head_sha],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            timeout=30,
+        )
+        return res.stdout.decode("utf-8", errors="replace")
+    except Exception:
+        return None
+
+
+def _reconstruct_diff_from_files(files_data: Sequence[Mapping[str, Any]]) -> str | None:
+    """Reconstruct unified diff from PR files payload when every non-empty file has patch."""
+    chunks: list[str] = []
+    for entry in files_data:
+        filename = entry.get("filename")
+        patch = entry.get("patch")
+        if patch is None:
+            if (entry.get("changes") or 0) > 0:
+                return None
+            continue
+        prev = entry.get("previous_filename") or filename
+        chunks.append(f"diff --git a/{prev} b/{filename}\n--- a/{prev}\n+++ b/{filename}\n{patch}")
+    return "\n".join(chunks) if chunks else None
+
+
 def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
@@ -698,7 +751,15 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         f"https://api.github.com/repos/{repo}/commits/{head_sha}", token
     )
     head_commit_ts = commit_data["commit"]["committer"]["date"]
-    diff_text = _github_api_get_text(base, token, "application/vnd.github.v3.diff")
+    base_sha = (pr_data.get("base") or {}).get("sha")
+    try:
+        diff_text = _github_api_get_text(base, token, "application/vnd.github.v3.diff")
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (406, 413):
+            raise
+        diff_text = _local_git_diff_text(base_sha, head_sha)
+        if diff_text is None:
+            diff_text = _reconstruct_diff_from_files(files_data)
 
     nested_changed_files = [
         {

@@ -18,7 +18,7 @@ accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
 attribution: >-
   Unified CI Compression Wave 2-A and AMBA Pure-Architecture De-Rust
-  (GATE-GOV-RT-01) execution for PR #4073, tracked by Issue #4114 (continuing
+  (GATE-GOV-RT-01) execution for PR #4073, tracked by Issue #4121 (continuing
   umbrella Issue #4063), targeting release/2026-12-13.
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -31,7 +31,7 @@ scope:
     Unify PR #4073 (CI Workflow Compression Wave 2-A) and AMBA
     Pure-Architecture De-Rust (GATE-GOV-RT-01) into a single clean PR
     targeting release/2026-12-13; register claimed work item AID-2027-1250
-    with tracking Issue #4114; remediate dangling markdown links and stale
+    with tracking Issue #4121; remediate dangling markdown links and stale
     baselines; and pass all local and cloud CI governance gates without
     weakening fail-closed checks.
   in_scope:
@@ -62,7 +62,7 @@ scope:
   acceptance_criteria:
     - "PR #4073 merges chore/de-rust-pure-arch cleanly onto ci/compress-workflows-wave2-dual-emit with origin/release/2026-12-13 as ancestor."
     - "AID-2027-1250 has one authoritative refs/heads/aid-claims/AID-2027-1250 claim bound to PR #4073 and no leftover AID-2027-1232 references."
-    - "Fresh unedited tracking Issue #4114 is bound in AID-2027-1250 evidence and PR #4073 body."
+    - "Fresh unedited tracking Issue #4121 is bound in AID-2027-1250 evidence and PR #4073 body."
     - "Dangling markdown links to removed benchmarks/req02/ files and stale baseline entries are resolved so check_markdown_link_integrity.py exits 0."
     - "Local verification suite, cloud CI runnable checks, and aimba-release-train preflight checks complete cleanly."
 evidence:
@@ -98,7 +98,7 @@ implementation:
     Merged AMBA Pure-Architecture De-Rust (GATE-GOV-RT-01) into PR #4073
     (CI Workflow Compression Wave 2-A), resolved workflow and automerge-engine
     conflicts, replaced AID-2027-1232 with claimed work item AID-2027-1250,
-    bound fresh unedited tracking Issue #4114, and repaired dangling markdown
+    bound fresh unedited tracking Issue #4121, and repaired dangling markdown
     references and stale baselines.
   files_changed:
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
@@ -137,7 +137,7 @@ implementation:
 session_evidence:
   - role: "CI and governance unification worker for PR #4073 (Wave 2-A + AMBA De-Rust GATE-GOV-RT-01)."
     issue_refs:
-      - "#4114"
+      - "#4121"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
     executed_prompt_sha256: "54b8d6a69a29e5a28cc48b1be02f5c9f18430d10bfb379395b055940dff5f722"
