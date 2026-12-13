@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1248
 title: "docs(01-system-architecture): add Umbrella #3908 convergence & promotion ledger (AID-2027-1248)"
 class: DOC
-risk: UNASSESSED
+risk: LOW
 risk_rationale: "Pure-architecture convergence & promotion ledger for Umbrella #3908 (01-system-architecture); zero Rust/CI/forbidden path changes; preserves #3908 OPEN until main promotion."
 status: IN_PROGRESS
 id_status: CLAIMED
@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of pure-architecture Umbrell
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
-base_commit_sha: "a5d24031a949e6e15f5139fbc1ab0b4ee9fe3838"
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 pull_request: 4079
 scope:
   objective: "Deliver bilingual Umbrella #3908 convergence & promotion ledger for 01-system-architecture and add ledger pointers to system-architecture-specification.md (Root/EN/zh-CN)."
