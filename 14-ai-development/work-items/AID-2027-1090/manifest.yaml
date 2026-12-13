@@ -35,7 +35,7 @@ evidence:
 documentation:
   - path: "02-domain-model/memory-source-provenance-contract.md"
     relationship: design
-    blob_sha: "cbdd03188cb4e449b4d99466f9b1519702d49595"
+    blob_sha: "d8171e2a04c3e5dbbf9df9bba2e7687ecfe1c901"
   - path: "docs/en/02-domain-model/memory-source-provenance-contract.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/memory-source-provenance-contract.md"
