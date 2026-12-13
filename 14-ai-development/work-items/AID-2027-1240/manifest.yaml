@@ -70,7 +70,7 @@ documentation:
     blob_sha: "b3258459727ccf1fb89eda95bbafd1fb6a600809"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "fdd1407e6c5c6427cb84cff59d18232ad3200f84"
+    blob_sha: "d7b412cbe11ff28579afbf137bccaccac1a7e5ab"
   - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
     blob_sha: "4e02f5b84468ab9cd322f42acba8bac529c743d8"
