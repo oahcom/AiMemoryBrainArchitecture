@@ -907,10 +907,11 @@ jobs:
           python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 
       - name: Aggregate Test reachability verdict (hard-gate vs advisory)
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled()
         shell: bash
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          FAST_PASS: ${{ needs.fast-pass-gate.outputs.fast_pass || 'false' }}
         run: |
           set -euo pipefail
           {
@@ -940,6 +941,8 @@ jobs:
               skipped)
                 if [ "$label" = "release_pr_owner_gate" ]; then
                   status="SKIPPED"
+                elif [ "$FAST_PASS" = "true" ]; then
+                  status="SKIPPED (fast-pass)"
                 else
                   status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
                 fi

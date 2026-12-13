@@ -62,14 +62,14 @@ def _norm_path(path: str) -> str:
 
 
 def is_safe_docs_only_path(path: str) -> bool:
-    """Strict allowlist: only pure architecture/docs markdown or per-work-item metadata may fast-pass."""
+    """Strict allowlist: only pure architecture/docs markdown files (never governance manifests) may fast-pass."""
     norm = _norm_path(path)
     if not norm or norm != norm.strip() or ".." in norm.split("/"):
         return False
     if norm.startswith(WORK_ITEM_PREFIX):
         rel = norm[len(WORK_ITEM_PREFIX):]
         parts = rel.split("/")
-        if len(parts) == 2 and parts[0].startswith("aid-") and (parts[1].endswith(".md") or parts[1] == "manifest.yaml"):
+        if len(parts) == 2 and parts[0].startswith("aid-") and parts[1].endswith(".md"):
             return True
         return False
     if any(norm.startswith(prefix) for prefix in SAFE_DOC_PREFIXES):
@@ -306,7 +306,7 @@ def evaluate_clean_merge_base(
         )
     mb_sha = mb_lines[0]
 
-    pr_diff_res = _run_git(["diff", "--name-only", "-z", f"{mb_sha}..{p1}"], cwd)
+    pr_diff_res = _run_git(["diff", "--no-renames", "--name-only", "-z", f"{mb_sha}..{p1}"], cwd)
     if pr_diff_res.returncode != 0:
         return FastPassDecision(False, f"git diff {mb_sha[:12]}..{p1[:12]} failed", p1=p1, p2=p2, tree_sha=head_tree)
     pr_changed_paths = [p for p in pr_diff_res.stdout.split("\0") if p]
@@ -317,7 +317,7 @@ def evaluate_clean_merge_base(
             p1=p1, p2=p2, tree_sha=head_tree,
         )
 
-    diff_res = _run_git(["diff", "--name-only", "-z", f"{mb_sha}..{p2}"], cwd)
+    diff_res = _run_git(["diff", "--no-renames", "--name-only", "-z", f"{mb_sha}..{p2}"], cwd)
     if diff_res.returncode != 0:
         return FastPassDecision(False, f"git diff {mb_sha[:12]}..{p2[:12]} failed", p1=p1, p2=p2, tree_sha=head_tree)
     changed_paths = [p for p in diff_res.stdout.split("\0") if p]

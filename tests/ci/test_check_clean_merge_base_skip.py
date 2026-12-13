@@ -277,7 +277,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         for safe_doc in (
             "docs/readme.md",
             "07-agent-integration/inference-boundary-model.md",
-            "14-ai-development/work-items/AID-2027-1293/manifest.yaml",
+            "14-ai-development/work-items/AID-2027-1293/session-evidence.md",
             "14-ai-development/work-items/AID-2027-1293/session-evidence.md",
         ):
             with self.subTest(safe_doc=safe_doc):
@@ -574,6 +574,50 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         )
         self.assertFalse(dec_missing.fast_pass)
         self.assertIn("before_sha", dec_missing.reason)
+
+
+    def test_manifest_yaml_is_high_risk_and_workflow_aggregate_handles_fast_pass(self) -> None:
+        self.assertTrue(fp.is_high_risk_path("14-ai-development/work-items/AID-2027-1293/manifest.yaml"))
+        self.assertFalse(fp.is_safe_docs_only_path("14-ai-development/work-items/AID-2027-1293/manifest.yaml"))
+        wf_text = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
+        self.assertIn("FAST_PASS: ${{ needs.fast-pass-gate.outputs.fast_pass || 'false' }}", wf_text)
+        self.assertIn('elif [ "$FAST_PASS" = "true" ]; then', wf_text)
+
+    def test_rename_from_high_risk_to_docs_is_blocked_with_no_renames(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            def git(*args: str) -> str:
+                r = subprocess.run(["git", *args], cwd=repo, check=True, text=True, capture_output=True)
+                return r.stdout.strip()
+            git("init", "-b", "release/2026-12-14")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "T")
+            (repo / "scripts/ci").mkdir(parents=True)
+            (repo / "scripts/ci/secret.py").write_text("print('hi')\n" * 20, encoding="utf-8")
+            (repo / "docs/en").mkdir(parents=True)
+            (repo / "docs/en/a.md").write_text("# A\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-m", "base")
+            git("checkout", "-b", "pr-branch")
+            git("mv", "scripts/ci/secret.py", "docs/en/renamed.md")
+            git("commit", "-m", "rename high-risk to docs")
+            p1 = git("rev-parse", "HEAD")
+            git("checkout", "release/2026-12-14")
+            (repo / "docs/en/b.md").write_text("# B\n", encoding="utf-8")
+            git("add", "docs/en/b.md")
+            git("commit", "-m", "base doc update")
+            p2 = git("rev-parse", "HEAD")
+            git("update-ref", "refs/remotes/origin/release/2026-12-14", p2)
+            git("checkout", "pr-branch")
+            git("merge", "--no-ff", "release/2026-12-14", "-m", "merge base")
+            head = git("rev-parse", "HEAD")
+            dec = fp.evaluate_clean_merge_base(
+                event_name="pull_request", event_action="synchronize", base_ref="release/2026-12-14",
+                head_sha=head, before_sha=p1, pr_number=4162,
+                repo="oahcom/AiMemoryBrainArchitecture", token="t", cwd=str(repo),
+            )
+            self.assertFalse(dec.fast_pass)
+            self.assertIn("scripts/ci/secret.py", dec.reason)
 
 
 if __name__ == "__main__":
