@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "ZH-CN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 97be2596c50e598702a75b45f5ec93956ff2638f."
+      last_verification_note: "ZH-CN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 7eaa698db64b4a609066beada8a377a9afb454a9."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 # 按 Relation 粒度的 Evidence 关联与评估契约
 
 **状态：** Owner 决策 D-2 已落档（Issue `#1169`，`2026-11-25T21:01:34Z`）；Stage 1 纯架构候选契约（`02-domain-model`）。  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `97be2596c50e598702a75b45f5ec93956ff2638f`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `7eaa698db64b4a609066beada8a377a9afb454a9`
 
 ## 1. 目的与范围
 本契约记录 Issue `#1169` 的 Owner 决策 D-2，在 `02-domain-model/relationships-and-provenance.md`（§2、§4）与 `02-domain-model/core-entities.md`（§7、§8）基础上补充按 Relation 粒度的 Evidence 关联与评估语义，并与 `#1103`（Claim–Evidence 关联）、`#1159`（Relation 历史修订身份）及 `#1160`（规范 `EvidenceRef` 去重）保持协同。
@@ -64,7 +64,7 @@ document_metadata:
 - `actor_ref` 与 `provenance_ref`；
 - `correction_lineage`（`predecessor_assessment_revision_ref` 与更正原因），用于仅追加修订链。
 
-1. 当 Relation 状态或下游消费者依赖评估语义（角色、强度、方法或独立性）时，必须（MUST）通过规范二元组 `(evidence_link_ref, assessment_ref)`（即 `EvidenceLinkRef` 绑定其不可变 `assessment_revision_id`，与 `02-domain-model/core-entities.md` §12.1 对齐）锚定精确且不可变的 `EvidenceLink` 评估修订。
+1. 当 Relation 状态或下游消费者依赖评估语义（角色、强度、方法或独立性）时，必须（MUST）通过规范二元组 `(evidence_link_ref, assessment_ref)` 锚定精确且不可变的 `EvidenceLink` 评估修订：其中 `evidence_link_ref`（`EvidenceLinkRef`）标识稳定的 `EvidenceLink` 关联记录（`evidence_link_id`，遵循 `02-domain-model/relationships-and-provenance.md` §12.1），`assessment_ref` 为不可变评估修订引用，唯一解析至该 `EvidenceLink` 仅追加修订历史中的精确 `assessment_revision_id`，从而保证确定性的历史重建与可审计性。
 2. 仅当消费者不依赖评估语义时，才可以（MAY）引用裸 `EvidenceRef`（含遗留 `Relation.evidence_refs`）；消费者严禁（MUST NOT）从裸 `EvidenceRef` 或历史 `Evidence.evidential_role` 推断支持、反驳或强度语义。
 3. 更正 Relation 的证据评估必须（MUST）通过 `correction_lineage` 追加新的不可变评估修订，严禁（MUST NOT）原地修改底层 `Evidence` 记录或改写无关 Relation 或 Claim 的历史。
 
@@ -75,7 +75,7 @@ document_metadata:
 
 ## 5. 授权与 Forget 遍历
 1. 授权校验与 Forget 依赖发现必须（MUST）将 Relation–Evidence `EvidenceLink` 记录作为受治理依赖边进行遍历，并依据显式 `scope_refs` 与 Owner I 策略独立执行。
-2. 对 `Evidence` 执行 Forget 必须（MUST）抑制所有关联 `EvidenceLink` 记录及其支持贡献，同时不得删除或修改目标 `Relation` 记录本身。
+2. 对 `Evidence` 执行 Forget 必须（MUST）执行 `02-domain-model/relationships-and-provenance.md` §12.1 与 §12.3.1 定义的规范 `FORGOTTEN` → `INVALIDATED` 正向传播转换（归属 `EvidenceLink` 的 `ACTIVE` / `RETRACTED` / `INVALIDATED` 生命周期），从而抑制所有关联 `EvidenceLink` 记录及其支持贡献，同时不删除或修改目标 `Relation` 记录本身；为可审计性保留历史 `EvidenceLink` 记录不授予对已被遗忘 `Evidence` 的任何解引用权限。
 3. 历史 `EvidenceLink` 血缘严禁（MUST NOT）授予解引用或重建已被遗忘 `Evidence` 内容的权限。
 
 ## 6. 跨 Owner 权限边界
@@ -89,4 +89,4 @@ Owner B 拥有 `EvidenceLink` 领域语义、角色词表与独立性规则；Ow
 | `same_evidence_multi_role_isolation` | 同一 `EvidenceRef` 对 Relation A 为 `supporting`、对 Relation B 为 `contradicting` | 两条 `EvidenceLink` 独立共存 |
 | `assessment_correction_preserves_history` | 评估修订 R2 取代 Relation A 的 R1 | 锚定至 R1 的历史 Relation 状态保持不变 |
 | `bare_evidence_ref_no_support_inference` | 仅有遗留 `Relation.evidence_refs` 而无 `(evidence_link_ref, assessment_ref)` | 视为非权威数据；推断支持度为零 |
-| `forget_evidence_suppresses_link_not_relation` | Owner I Forget 抑制绑定于活跃 Relation 的 `Evidence` | 抑制 `EvidenceLink`；目标 `Relation` 保持完整 |
+| `forget_evidence_suppresses_link_not_relation` | Owner I Forget 将绑定于活跃 Relation 的 `Evidence` 转为 `FORGOTTEN` | `EvidenceLink` 按 §12.3.1 转为 `INVALIDATED`（`FORGOTTEN` → `INVALIDATED`）并被抑制；目标 `Relation` 保持完整 |

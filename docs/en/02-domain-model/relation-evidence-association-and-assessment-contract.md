@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 97be2596c50e598702a75b45f5ec93956ff2638f."
+      last_verification_note: "EN mirror synchronized with root 02-domain-model/relation-evidence-association-and-assessment-contract.md blob 7eaa698db64b4a609066beada8a377a9afb454a9."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 # Per-Relation Evidence Association and Assessment Contract
 
 **Status:** Owner Decision D-2 RECORDED (Issue `#1169`, `2026-11-25T21:01:34Z`); Candidate Stage 1 Pure-Architecture Contract (`02-domain-model`).  
-**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `97be2596c50e598702a75b45f5ec93956ff2638f`
+**Source revision:** `02-domain-model/relation-evidence-association-and-assessment-contract.md` @ `7eaa698db64b4a609066beada8a377a9afb454a9`
 
 ## 1. Purpose and Scope
 This contract records Owner Decision D-2 for Issue `#1169` and extends `02-domain-model/relationships-and-provenance.md` (§2, §4) and `02-domain-model/core-entities.md` (§7, §8) with per-Relation Evidence association and assessment semantics. It coordinates with `#1103` (Claim–Evidence association), `#1159` (Relation historical revision identity), and `#1160` (canonical EvidenceRef deduplication).
@@ -64,7 +64,7 @@ Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 - `actor_ref` and `provenance_ref`;
 - `correction_lineage` (`predecessor_assessment_revision_ref` and correction reason) for append-only revisions.
 
-1. Where a Relation state or downstream consumer depends on assessment semantics (role, strength, method, or independence), it MUST pin the exact immutable `EvidenceLink` assessment revision via the canonical pair `(evidence_link_ref, assessment_ref)` (an `EvidenceLinkRef` bound to its immutable `assessment_revision_id`, matching `02-domain-model/core-entities.md` §12.1).
+1. Where a Relation state or downstream consumer depends on assessment semantics (role, strength, method, or independence), it MUST pin the exact immutable `EvidenceLink` assessment revision via the canonical pair `(evidence_link_ref, assessment_ref)`: `evidence_link_ref` (`EvidenceLinkRef`) identifies the stable `EvidenceLink` association record (`evidence_link_id`, per `02-domain-model/relationships-and-provenance.md` §12.1), and `assessment_ref` is an immutable assessment-revision reference resolving uniquely to the exact `assessment_revision_id` within that `EvidenceLink`'s append-only revision history, guaranteeing deterministic historical reconstruction and auditability.
 2. A bare `EvidenceRef` (including legacy `Relation.evidence_refs`) MAY be referenced only where the consumer does not depend on the assessment; consumers MUST NOT infer support, refutation, or strength from a bare `EvidenceRef` or historical `Evidence.evidential_role`.
 3. Correcting a Relation's evidence assessment MUST append a new immutable assessment revision linked via `correction_lineage` and MUST NOT mutate the underlying `Evidence` record or rewrite unrelated Relation or Claim history.
 
@@ -75,7 +75,7 @@ Every Relation-targeted `EvidenceLink` assessment revision MUST carry:
 
 ## 5. Authorization and Forget Traversal
 1. Authorization checks and Forget dependency discovery MUST traverse Relation–Evidence `EvidenceLink` records as governed dependency edges using explicit `scope_refs` and Owner I policy.
-2. Forgetting an `Evidence` record MUST suppress all associated `EvidenceLink` records and their support contribution without deleting or mutating the target `Relation` record itself.
+2. Forgetting an `Evidence` record MUST execute the normative `FORGOTTEN` → `INVALIDATED` forward-propagation transition defined in `02-domain-model/relationships-and-provenance.md` §12.1 and §12.3.1 (within the `ACTIVE` / `RETRACTED` / `INVALIDATED` `EvidenceLink` lifecycle), suppressing all associated `EvidenceLink` records and their support contribution without deleting or mutating the target `Relation` record itself; retaining historical `EvidenceLink` records for auditability confers zero dereference authorization over forgotten `Evidence`.
 3. Historical `EvidenceLink` lineage MUST NOT grant authorization to dereference or reconstruct forgotten `Evidence` content.
 
 ## 6. Cross-Owner Authority Boundary
@@ -89,4 +89,4 @@ Owner B owns `EvidenceLink` domain semantics, role vocabulary, and independence 
 | `same_evidence_multi_role_isolation` | One `EvidenceRef` is `supporting` Relation A and `contradicting` Relation B | Both `EvidenceLink` records coexist with independent roles |
 | `assessment_correction_preserves_history` | Assessment revision R2 supersedes R1 on Relation A | Historical Relation state pinned to R1 remains unchanged |
 | `bare_evidence_ref_no_support_inference` | Legacy `Relation.evidence_refs` without `(evidence_link_ref, assessment_ref)` | Treated as non-authoritative; zero support inferred |
-| `forget_evidence_suppresses_link_not_relation` | Owner I Forget suppresses `Evidence` bound to active Relation | `EvidenceLink` suppressed; target `Relation` retained intact |
+| `forget_evidence_suppresses_link_not_relation` | Owner I Forget transitions `Evidence` to `FORGOTTEN` on active Relation | `EvidenceLink` transitions to `INVALIDATED` (`FORGOTTEN` → `INVALIDATED` per §12.3.1) and is suppressed; target `Relation` retained intact |
