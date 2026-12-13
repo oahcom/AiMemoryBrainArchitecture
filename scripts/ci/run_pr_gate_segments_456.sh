@@ -47,6 +47,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   init_segment "Repository hygiene"
   run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
   run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
+  run_check "test_repository_hygiene_push_before" python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
   run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
   run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
   run_check "test_precheck_pr_body" python3 -m scripts.ci.test_precheck_pr_body
@@ -129,7 +130,6 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
       scripts/governance/evidence/test_evidence_tiering.py \
       scripts/governance/evidence/test_template_example_executable.py \
       scripts/test_check_source_revision_pointers.py \
-      scripts/test_doc_mgmt_archive_dm14.py \
       scripts/test_precheck_delivery.py \
       tests/test_check_bilingual_docs_full.py \
       tests/test_policy_inheritance.py; do
@@ -220,6 +220,7 @@ pid5=$!
   init_segment "GOV-DOC-002"
   run_check "gov_doc_002_unit_tests" bash -euo pipefail -c '
     python3 scripts/test_check_document_management.py
+    python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py tests/test_dm14_metadata_repair.py
     PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
     python3 scripts/ci/test_work_item_uniqueness.py
     python3 scripts/ci/test_bind_claim_to_pull_request.py
