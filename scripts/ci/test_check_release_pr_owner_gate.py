@@ -20,6 +20,7 @@ import check_release_pr_owner_gate as gate
 SHA_1 = "1" * 40
 SHA_2 = "2" * 40
 SHA_3 = "3" * 40
+SHA_MIXED = "aAbBcCdDeEfF0123456789aAbBcCdDeEfF012345"
 REPO = "oahcom/AiMemoryBrainArchitecture"
 
 
@@ -31,12 +32,14 @@ def make_event(
     head_sha: str = SHA_1,
     base_repo: str = REPO,
     head_repo: str = REPO,
+    author: str = "contributor-user",
     draft: bool = False,
 ) -> dict:
     return {
         "pull_request": {
             "number": number,
             "draft": draft,
+            "user": {"login": author},
             "base": {"ref": base_ref, "repo": {"full_name": base_repo}},
             "head": {"ref": head_ref, "sha": head_sha, "repo": {"full_name": head_repo}},
         }
@@ -79,6 +82,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             env = {
                 "GITHUB_TOKEN": token,
                 "GITHUB_API_URL": "https://api.github.test",
+                gate.TRUSTED_LOGINS_ENV: "",
             }
             if extra_env:
                 env.update(extra_env)
@@ -117,19 +121,39 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertIn("draft", out)
         self.assertEqual(err, "")
 
-    def test_skip_same_repo_sync_branch_without_api(self) -> None:
-        rc, out, err = self.run_main(make_event(head_ref="sync/main-to-release-2026-12-13"))
-        self.assertEqual(rc, 0)
-        self.assertIn("same-repo sync PR", out)
-        self.assertEqual(err, "")
+    def test_skip_trusted_same_repo_valid_sync_branch_without_api(self) -> None:
+        for author in ("oahcom", "aimba-release-train", "github-actions[bot]"):
+            with self.subTest(author=author):
+                rc, out, err = self.run_main(
+                    make_event(head_ref="sync/main-to-release-2026-12-13", author=author)
+                )
+                self.assertEqual(rc, 0)
+                self.assertIn("trusted same-repo sync PR", out)
+                self.assertEqual(err, "")
 
-    def test_fork_spoofed_sync_branch_is_not_skipped(self) -> None:
+    def test_untrusted_author_sync_branch_is_not_exempt(self) -> None:
         rc, _, err = self.run_main(
-            make_event(head_ref="sync/main-to-release-2026-12-13", head_repo="attacker/AiMemoryBrainArchitecture"),
+            make_event(head_ref="sync/main-to-release-2026-12-13", author="regular-collaborator"),
             comments=[],
         )
         self.assertEqual(rc, 1)
         self.assertIn("0/2", err)
+
+    def test_invalid_date_or_fork_sync_branch_is_not_exempt(self) -> None:
+        cases = (
+            make_event(head_ref="sync/main-to-release-2026-02-30", author="oahcom"),
+            make_event(head_ref="sync/main-to-release-2026-12-13-extra", author="oahcom"),
+            make_event(
+                head_ref="sync/main-to-release-2026-12-13",
+                author="oahcom",
+                head_repo="attacker/AiMemoryBrainArchitecture",
+            ),
+        )
+        for ev in cases:
+            with self.subTest(head_ref=ev["pull_request"]["head"]["ref"]):
+                rc, _, err = self.run_main(ev, comments=[])
+                self.assertEqual(rc, 1)
+                self.assertIn("0/2", err)
 
     def test_zero_receipts_blocks(self) -> None:
         rc, _, err = self.run_main(make_event(), comments=[])
@@ -137,38 +161,38 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertIn("0/2", err)
 
     def test_passed_receipt_allows_even_after_subsequent_push(self) -> None:
-        comments = [make_comment(f"LGTM\n{receipt_marker(1, SHA_1, 'passed')}", assoc="OWNER")]
+        comments = [make_comment(f"LGTM\n{receipt_marker(1, SHA_1, 'passed')}", login="oahcom")]
         rc, out, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
         self.assertEqual(rc, 0)
         self.assertIn("PASSED:", out)
         self.assertEqual(err, "")
 
     def test_auto_bypassed_receipt_allows(self) -> None:
-        comments = [make_comment(receipt_marker(2, SHA_2, "auto_bypassed"), assoc="COLLABORATOR")]
+        comments = [make_comment(receipt_marker(2, SHA_2, "auto_bypassed"), login="aimba-release-train")]
         rc, out, _ = self.run_main(make_event(head_sha=SHA_2), comments=comments)
         self.assertEqual(rc, 0)
         self.assertIn("status=auto_bypassed", out)
 
     def test_run_1_changes_requested_blocks_with_retry_hint(self) -> None:
-        comments = [make_comment(receipt_marker(1, SHA_1, "changes_requested"), assoc="MEMBER")]
+        comments = [make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom")]
         rc, _, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
         self.assertEqual(rc, 1)
         self.assertIn("/owner-review", err)
         self.assertIn("owner-review-retry", err)
 
-    def test_run_2_changes_requested_same_head_blocks(self) -> None:
+    def test_run_2_changes_requested_same_head_blocks_case_insensitive_sha(self) -> None:
         comments = [
-            make_comment(receipt_marker(1, SHA_1, "changes_requested"), assoc="OWNER"),
-            make_comment(receipt_marker(2, SHA_2, "changes_requested"), assoc="OWNER"),
+            make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom"),
+            make_comment(receipt_marker(2, SHA_MIXED.upper(), "changes_requested"), login="oahcom"),
         ]
-        rc, _, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
+        rc, _, err = self.run_main(make_event(head_sha=SHA_MIXED.lower()), comments=comments)
         self.assertEqual(rc, 1)
         self.assertIn("Push a new fix commit", err)
 
     def test_run_2_changes_requested_new_head_auto_passes(self) -> None:
         comments = [
-            make_comment(receipt_marker(1, SHA_1, "changes_requested"), assoc="OWNER"),
-            make_comment(receipt_marker(2, SHA_2, "changes_requested"), assoc="OWNER"),
+            make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom"),
+            make_comment(receipt_marker(2, SHA_MIXED.lower(), "changes_requested"), login="oahcom"),
         ]
         rc, out, err = self.run_main(make_event(head_sha=SHA_3), comments=comments)
         self.assertEqual(rc, 0)
@@ -176,8 +200,22 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertIn("Chief Owner A", out)
         self.assertEqual(err, "")
 
-    def test_untrusted_external_forged_marker_ignored(self) -> None:
+    def test_single_comment_multiple_receipts_uses_last(self) -> None:
+        body = "\n".join([
+            "Run 1:",
+            receipt_marker(1, SHA_1, "changes_requested"),
+            "Run 2:",
+            receipt_marker(2, SHA_2, "passed"),
+        ])
+        rc, out, err = self.run_main(make_event(head_sha=SHA_2), comments=[make_comment(body, login="oahcom")])
+        self.assertEqual(rc, 0)
+        self.assertIn("run=2/2", out)
+        self.assertEqual(err, "")
+
+    def test_untrusted_member_collaborator_and_external_forgeries_ignored(self) -> None:
         comments = [
+            make_comment(receipt_marker(1, SHA_1, "passed"), assoc="MEMBER", login="some-member"),
+            make_comment(receipt_marker(1, SHA_1, "passed"), assoc="COLLABORATOR", login="some-collab"),
             make_comment(receipt_marker(1, SHA_1, "passed"), assoc="NONE", login="random-attacker"),
             make_comment(receipt_marker(2, SHA_1, "auto_bypassed"), assoc="FIRST_TIME_CONTRIBUTOR", login="ext2"),
         ]
@@ -185,25 +223,44 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("0/2", err)
 
-    def test_trusted_bot_login_accepted(self) -> None:
-        comments = [make_comment(receipt_marker(1, SHA_1, "passed"), assoc="NONE", login="github-actions[bot]")]
-        rc, out, _ = self.run_main(make_event(head_sha=SHA_1), comments=comments)
-        self.assertEqual(rc, 0)
-        self.assertIn("PASSED:", out)
+    def test_markdown_code_blocks_blockquotes_inline_and_run_3_ignored(self) -> None:
+        forged_body = "\n".join([
+            "```markdown",
+            receipt_marker(1, SHA_1, "passed"),
+            "```",
+            "~~~",
+            receipt_marker(1, SHA_1, "passed"),
+            "~~~",
+            f"> {receipt_marker(1, SHA_1, 'passed')}",
+            "> quoted intro",
+            receipt_marker(1, SHA_1, "passed"),
+            "",
+            f"    {receipt_marker(1, SHA_1, 'passed')}",
+            f"inline text {receipt_marker(1, SHA_1, 'passed')}",
+            f"<!-- aimba-owner-gate: run=3/2 head={SHA_1} status=passed -->",
+        ])
+        rc, _, err = self.run_main(make_event(head_sha=SHA_1), comments=[make_comment(forged_body, login="oahcom")])
+        self.assertEqual(rc, 1)
+        self.assertIn("0/2", err)
 
-    def test_configured_extra_trusted_bot_accepted(self) -> None:
-        comments = [make_comment(receipt_marker(1, SHA_1, "passed"), assoc="NONE", login="aimba-bot[bot]")]
-        rc, out, _ = self.run_main(
+    def test_trusted_bot_and_env_override_logins_accepted(self) -> None:
+        comments_bot = [make_comment(receipt_marker(1, SHA_1, "passed"), assoc="NONE", login="github-actions[bot]")]
+        rc1, out1, _ = self.run_main(make_event(head_sha=SHA_1), comments=comments_bot)
+        self.assertEqual(rc1, 0)
+        self.assertIn("PASSED:", out1)
+
+        comments_extra = [make_comment(receipt_marker(1, SHA_1, "passed"), assoc="NONE", login="Aimba-Bot[bot]")]
+        rc2, out2, _ = self.run_main(
             make_event(head_sha=SHA_1),
-            comments=comments,
-            extra_env={"AIMBA_OWNER_GATE_TRUSTED_BOTS": "aimba-bot[bot]"},
+            comments=comments_extra,
+            extra_env={gate.TRUSTED_LOGINS_ENV: "aimba-bot[bot]"},
         )
-        self.assertEqual(rc, 0)
-        self.assertIn("PASSED:", out)
+        self.assertEqual(rc2, 0)
+        self.assertIn("PASSED:", out2)
 
-    def test_fetch_pr_comments_pagination(self) -> None:
+    def test_fetch_pr_comments_pagination_and_overflow_fails_closed(self) -> None:
         page1 = [make_comment(f"noise {i}", assoc="NONE", login="u") for i in range(100)]
-        page2 = [make_comment(receipt_marker(1, SHA_1, "passed"), assoc="OWNER")]
+        page2 = [make_comment(receipt_marker(1, SHA_1, "passed"), login="oahcom")]
         requested_urls: list[str] = []
 
         def fake_opener(req, timeout=20):
@@ -221,7 +278,14 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(len(receipts), 1)
         self.assertEqual(receipts[0].status, "passed")
 
-    def test_api_failure_fails_closed(self) -> None:
+        def endless_opener(req, timeout=20):
+            return FakeResponse(page1)
+
+        with self.assertRaises(gate.GateError) as ctx:
+            gate.fetch_pr_comments(REPO, 4200, "tok", api_url="https://api.github.test", opener=endless_opener)
+        self.assertIn("exceeded 50 pages", str(ctx.exception))
+
+    def test_api_failure_and_missing_event_or_token_fail_closed(self) -> None:
         def failing_opener(req, timeout=20):
             raise urllib.error.URLError("network down")
 
@@ -232,22 +296,40 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("failed closed", err)
 
-    def test_missing_event_file_and_missing_token_fail_closed(self) -> None:
-        rc1, _, err1 = self.run_main(None)
-        self.assertEqual(rc1, 1)
-        self.assertIn("GITHUB_EVENT_PATH", err1)
+        rc_empty, _, err_empty = self.run_main(None)
+        self.assertEqual(rc_empty, 1)
+        self.assertIn("GITHUB_EVENT_PATH", err_empty)
 
         with tempfile.TemporaryDirectory() as tmp:
             missing = str(Path(tmp) / "does-not-exist.json")
             out_buf, err_buf = io.StringIO(), io.StringIO()
             with mock.patch.dict(os.environ, {"GITHUB_EVENT_PATH": missing, "GITHUB_TOKEN": "tok"}, clear=False):
                 with redirect_stdout(out_buf), redirect_stderr(err_buf):
-                    rc2 = gate.main([])
-            self.assertEqual(rc2, 1)
+                    rc_missing = gate.main([])
+            self.assertEqual(rc_missing, 1)
             self.assertIn("Cannot read event JSON", err_buf.getvalue())
 
         with self.assertRaises(gate.GateError):
             gate.fetch_pr_comments(REPO, 4200, "")
+
+    def test_pr_gate_workflow_wires_trusted_base_hard_gate(self) -> None:
+        pr_gate = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml").read_text(
+            encoding="utf-8"
+        )
+        unit_step = pr_gate.split("- name: Release PR Owner Gate unit tests", 1)[1].split("- name: Release PR Owner Gate", 1)[0]
+        gate_step = pr_gate.split("- name: Release PR Owner Gate\n", 1)[1].split("- name: Aggregate Test reachability verdict", 1)[0]
+        agg_step = pr_gate.split("- name: Aggregate Test reachability verdict", 1)[1]
+
+        self.assertIn("_trusted_base/scripts/ci/test_check_release_pr_owner_gate.py", unit_step)
+        self.assertIn("python3 scripts/ci/test_check_release_pr_owner_gate.py", unit_step)
+        self.assertNotIn("continue-on-error: true", unit_step)
+
+        self.assertIn("_trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_step)
+        self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", gate_step)
+        self.assertNotIn("continue-on-error: true", gate_step)
+
+        self.assertIn("release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}", agg_step)
+        self.assertIn("release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}", agg_step)
 
 
 if __name__ == "__main__":

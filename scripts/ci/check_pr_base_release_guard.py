@@ -15,7 +15,7 @@ from typing import Any
 
 REF_PREFIX = "refs/heads/release/"
 DATE_RE = re.compile(r"^release/(\d{4}-\d{2}-\d{2})$")
-HOTFIX_RE = re.compile(r"^hotfix/\d{4}-\d{2}-\d{2}(?:-[a-z0-9._-]+)?$")
+HOTFIX_RE = re.compile(r"^hotfix/(\d{4}-\d{2}-\d{2})(?:-[a-z0-9._-]+)?$")
 SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
 CST_TZ = timezone(timedelta(hours=8))
 CARRYOVER_LABEL = "allow-stale-release-carryover"
@@ -285,11 +285,28 @@ def _release_promotion_result(event: dict[str, Any], active: str | None, today: 
 
 
 
+def valid_hotfix_branch(ref: str) -> date | None:
+    """Return the calendar date only for a valid hotfix/YYYY-MM-DD[-suffix] ref."""
+    match = HOTFIX_RE.fullmatch(ref)
+    if not match:
+        return None
+    try:
+        parsed = date.fromisoformat(match.group(1))
+    except ValueError:
+        return None
+    if parsed.isoformat() != match.group(1):
+        return None
+    return parsed
+
+
 def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
     head = event["head_ref"]
-    if not HOTFIX_RE.fullmatch(head):
+    if not head.startswith("hotfix/"):
         return None
     number = event["number"]
+    if valid_hotfix_branch(head) is None:
+        return 1, (f"PR #{number} uses invalid hotfix branch {head!r}.\n"
+                   "Reason: branches under hotfix/ must use a valid calendar date format hotfix/YYYY-MM-DD[-suffix].")
     if not event["is_same_repo"]:
         return 1, (f"PR #{number} attempts to promote fork hotfix branch {head} into main.\n"
                    "Reason: only same-repository hotfix branches may be promoted into main.")

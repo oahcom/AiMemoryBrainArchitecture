@@ -10,6 +10,7 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any, Callable
 
@@ -17,16 +18,23 @@ DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
 MAX_COMMENT_PAGES = 50
 MAX_OWNER_RUNS = 2
-SYNC_BRANCH_PREFIX = "sync/main-to-release-"
+TRUSTED_LOGINS_ENV = "AIMBA_OWNER_GATE_TRUSTED_LOGINS"
+DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
+
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
-RECEIPT_RE = re.compile(
-    r"<!--\s*aimba-owner-gate:\s*"
-    r"run=(?P<run>[1-9]\d*)/2\s+"
+SYNC_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
+RECEIPT_LINE_RE = re.compile(
+    r"^[ \t]*<!--\s*aimba-owner-gate:\s*"
+    r"run=(?P<run>[12])/2\s+"
     r"head=(?P<head>[0-9a-fA-F]{40})\s+"
-    r"status=(?P<status>passed|changes_requested|auto_bypassed)\s*-->"
+    r"status=(?P<status>passed|changes_requested|auto_bypassed)\s*-->[ \t]*$"
 )
-TRUSTED_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
-DEFAULT_TRUSTED_BOTS = frozenset({"github-actions[bot]"})
+
+_FENCE_OPEN_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$")
+_FENCE_CLOSE_RE = re.compile(r"^[ ]{0,3}(`+|~+)[ \t]*$")
+_BQ_LINE_RE = re.compile(r"^[ ]{0,3}>")
+_BQ_PREFIX_RE = re.compile(r"^(?:[ ]{0,3}>[ \t]?)+")
+_BQ_BREAK_RE = re.compile(r"^[ ]{0,3}(?:#{1,6}(?:[ \t]|$)|(?:[-*+]|1[.)])[ \t]+|(?:[-*_][ \t]*){3,}$)")
 
 
 class GateError(Exception):
@@ -66,8 +74,16 @@ def parse_event(path: str) -> dict[str, Any]:
     head_sha = _req_str(head.get("sha"), "pull_request.head.sha")
     if not SHA_RE.fullmatch(head_sha):
         raise GateError(f"Invalid pull_request.head.sha: {head_sha!r}")
-    base_repo = _req_str((base.get("repo") or {}).get("full_name") if isinstance(base.get("repo"), dict) else None, "pull_request.base.repo.full_name")
-    head_repo = _req_str((head.get("repo") or {}).get("full_name") if isinstance(head.get("repo"), dict) else None, "pull_request.head.repo.full_name")
+    base_repo = _req_str(
+        (base.get("repo") or {}).get("full_name") if isinstance(base.get("repo"), dict) else None,
+        "pull_request.base.repo.full_name",
+    )
+    head_repo = _req_str(
+        (head.get("repo") or {}).get("full_name") if isinstance(head.get("repo"), dict) else None,
+        "pull_request.head.repo.full_name",
+    )
+    user = pr.get("user")
+    author = _req_str(user.get("login") if isinstance(user, dict) else None, "pull_request.user.login").lower()
     draft = pr.get("draft", False)
     if not isinstance(draft, bool):
         raise GateError("Invalid pull_request.draft")
@@ -77,38 +93,94 @@ def parse_event(path: str) -> dict[str, Any]:
         "head_ref": head_ref,
         "head_sha": head_sha.lower(),
         "repo": base_repo,
+        "author": author,
         "is_same_repo": head_repo.casefold() == base_repo.casefold(),
         "draft": draft,
     }
 
 
-def _trusted_bots_from_env() -> frozenset[str]:
-    extra = os.environ.get("AIMBA_OWNER_GATE_TRUSTED_BOTS", "")
-    return DEFAULT_TRUSTED_BOTS | {s.strip().casefold() for s in extra.split(",") if s.strip()}
+def trusted_logins_from_env() -> frozenset[str]:
+    """Return normalized lowercase trusted GitHub logins."""
+    extra = os.environ.get(TRUSTED_LOGINS_ENV, "")
+    return DEFAULT_TRUSTED_LOGINS | {s.strip().lower() for s in extra.split(",") if s.strip()}
 
 
-def is_trusted_comment(comment: Any, trusted_bots: frozenset[str]) -> bool:
+def is_valid_sync_branch(ref: str) -> bool:
+    """Return True iff ref matches sync/main-to-release-YYYY-MM-DD with a real calendar date."""
+    match = SYNC_BRANCH_RE.fullmatch(ref)
+    if not match:
+        return False
+    try:
+        parsed = date.fromisoformat(match.group(1))
+    except ValueError:
+        return False
+    return parsed.isoformat() == match.group(1)
+
+
+def is_trusted_comment(comment: Any, trusted_logins: frozenset[str]) -> bool:
+    """Trust comments strictly by explicit login allowlist (never broad MEMBER/COLLABORATOR)."""
     if not isinstance(comment, dict):
         return False
-    assoc = comment.get("author_association")
-    if isinstance(assoc, str) and assoc.upper() in TRUSTED_ASSOCIATIONS:
-        return True
     user = comment.get("user")
-    return isinstance(user, dict) and isinstance(user.get("login"), str) and user["login"].strip().casefold() in trusted_bots
+    if not isinstance(user, dict):
+        return False
+    login = user.get("login")
+    return isinstance(login, str) and login.strip().lower() in trusted_logins
 
 
-def extract_trusted_receipts(comments: list[dict[str, Any]], trusted_bots: frozenset[str] | None = None) -> list[OwnerReceipt]:
-    """Extract valid owner-gate machine receipts from trusted PR comments."""
-    bots = DEFAULT_TRUSTED_BOTS if trusted_bots is None else trusted_bots
+def _unquoted_non_code_lines(body: str) -> list[str]:
+    """Strip Markdown fenced/indented code blocks and blockquotes before parsing markers."""
+    out: list[str] = []
+    fence_char: str | None = None
+    fence_len = 0
+    in_blockquote = False
+    for line in body.splitlines():
+        if fence_char is not None:
+            closing = _FENCE_CLOSE_RE.match(line)
+            if closing and closing.group(1)[0] == fence_char and len(closing.group(1)) >= fence_len:
+                fence_char, fence_len = None, 0
+            continue
+        opening = _FENCE_OPEN_RE.match(line)
+        if opening and (opening.group(1)[0] == "~" or "`" not in opening.group(2)):
+            fence_char, fence_len = opening.group(1)[0], len(opening.group(1))
+            in_blockquote = False
+            continue
+        if _BQ_LINE_RE.match(line):
+            in_blockquote = bool(_BQ_PREFIX_RE.sub("", line).strip())
+            continue
+        if in_blockquote:
+            if not line.strip():
+                in_blockquote = False
+                continue
+            if _BQ_BREAK_RE.match(line):
+                in_blockquote = False
+            else:
+                continue
+        if line.startswith(("    ", "\t")):
+            continue
+        out.append(line)
+    return out
+
+
+def extract_trusted_receipts(
+    comments: list[dict[str, Any]],
+    trusted_logins: frozenset[str] | None = None,
+) -> list[OwnerReceipt]:
+    """Extract valid standalone owner-gate machine receipts from trusted PR comments."""
+    logins = DEFAULT_TRUSTED_LOGINS if trusted_logins is None else trusted_logins
     receipts: list[OwnerReceipt] = []
     for comment in comments:
-        if not is_trusted_comment(comment, bots):
+        if not is_trusted_comment(comment, logins):
             continue
         body = comment.get("body")
         if not isinstance(body, str) or not body:
             continue
-        for match in RECEIPT_RE.finditer(body):
-            receipts.append(OwnerReceipt(int(match.group("run")), match.group("head").lower(), match.group("status")))
+        for line in _unquoted_non_code_lines(body):
+            match = RECEIPT_LINE_RE.fullmatch(line)
+            if match:
+                receipts.append(
+                    OwnerReceipt(int(match.group("run")), match.group("head").lower(), match.group("status"))
+                )
     return receipts
 
 
@@ -146,14 +218,15 @@ def fetch_pr_comments(
     raise GateError(f"PR comment pagination exceeded {MAX_COMMENT_PAGES} pages")
 
 
-def check_skip(event: dict[str, Any]) -> tuple[int, str] | None:
+def check_skip(event: dict[str, Any], trusted_logins: frozenset[str] | None = None) -> tuple[int, str] | None:
     """Return (0, reason) if PR is exempt from release Owner gate, else None."""
+    logins = DEFAULT_TRUSTED_LOGINS if trusted_logins is None else trusted_logins
     if not event["base_ref"].startswith("release/"):
         return 0, f"Skipped: base_ref {event['base_ref']!r} is not a release/* branch."
     if event["draft"]:
         return 0, f"Skipped: PR #{event['number']} is a draft."
-    if event["head_ref"].startswith(SYNC_BRANCH_PREFIX) and event["is_same_repo"]:
-        return 0, f"Skipped: same-repo sync PR ({event['head_ref']} -> {event['base_ref']})."
+    if event["is_same_repo"] and is_valid_sync_branch(event["head_ref"]) and event["author"] in logins:
+        return 0, f"Skipped: trusted same-repo sync PR ({event['head_ref']} -> {event['base_ref']} by {event['author']})."
     return None
 
 
@@ -209,7 +282,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     try:
         event = parse_event(event_path)
-        skipped = check_skip(event)
+        logins = trusted_logins_from_env()
+        skipped = check_skip(event, logins)
         if skipped is not None:
             code, msg = skipped
         else:
@@ -219,7 +293,7 @@ def main(argv: list[str] | None = None) -> int:
                 token=os.environ.get("GITHUB_TOKEN", ""),
                 api_url=os.environ.get("GITHUB_API_URL", DEFAULT_API_URL),
             )
-            code, msg = evaluate_receipts(event, extract_trusted_receipts(comments, _trusted_bots_from_env()))
+            code, msg = evaluate_receipts(event, extract_trusted_receipts(comments, logins))
     except GateError as exc:
         msg = f"Release PR Owner Gate failed closed: {exc}"
         print(f"::error::{msg}", file=sys.stderr)

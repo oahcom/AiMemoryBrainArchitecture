@@ -723,5 +723,16 @@ class GuardTests(unittest.TestCase):
         self.assertIn("active release branch release/2026-12-13", out)
         self.assertEqual(err, "")
 
+    def test_invalid_calendar_date_hotfix_to_main_is_blocked(self) -> None:
+        for bad_head in ("hotfix/2026-02-30", "hotfix/2026-99-99", "hotfix/2026-02-30-urgent"):
+            with self.subTest(bad_head=bad_head):
+                code, _, err = self.run_guard(
+                    make_event(base="main", head=bad_head),
+                    ref("release/2026-12-13"),
+                    today=date(2026, 12, 13),
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("invalid hotfix branch", err)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
