@@ -3208,6 +3208,26 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
     )
 
 
+def _is_metadata_only_repair(root: Path, merge_base: str, rel: str) -> bool:
+    """Allow repairing invalid document_metadata frontmatter on an already-classified
+    historical-archive document when the body text is byte-for-byte identical."""
+    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
+    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
+    if base_text is None or head_text is None:
+        return False
+    if body_text(base_text) != body_text(head_text):
+        return False
+    schema_root = root if (root / SCHEMA_FILE).is_file() else None
+    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
+    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
+    return (
+        base_meta is not None
+        and head_meta is not None
+        and bool(base_errors)
+        and not head_errors
+    )
+
+
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
     """DM-14 content integrity for historical-archive.
 
@@ -3279,7 +3299,10 @@ def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
                 # membership relation is enforced by repository hygiene.
                 continue
             if historical_archive_path(rel):
-                if status.startswith("M") and _is_machine_approval_retirement(root, merge_base, rel):
+                if status.startswith("M") and (
+                    _is_machine_approval_retirement(root, merge_base, rel)
+                    or _is_metadata_only_repair(root, merge_base, rel)
+                ):
                     continue
                 errors.append(
                     "DM-14 historical-archive content is frozen: "
