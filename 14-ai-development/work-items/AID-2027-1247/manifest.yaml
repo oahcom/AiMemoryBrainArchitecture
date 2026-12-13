@@ -72,7 +72,7 @@ session_evidence:
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
-prompt_sha256: "639b56345d26e53a1f31757086ca1395d5987ef7b2eb99ec9f22f2888fe9473f"
+prompt_sha256: "cef4363c28cbe4c548cf8e30402a8de6031e4c498a4ea7b277f02909124a1208"
 prompt_bytes: 730
 prompt_file_blob_sha: "4495458ffe8ae6680c75eb16fd559aae38d167bf"
 prompt_file_commit_sha: null
