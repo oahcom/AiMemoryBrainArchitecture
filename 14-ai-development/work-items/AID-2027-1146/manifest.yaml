@@ -18,6 +18,7 @@ scope:
   objective: 'Close all P1/P2 PR-Issue lifecycle synchronization, release approval schema SSOT, and bilingual governance mirror pointer findings on release/2026-12-12 under 1-to-1 Work Item AID-2027-1146 (PR #4023).'
   in_scope:
     - .github/workflows/pr-issue-lifecycle.yml
+    - .github/workflows/test-reachability.yml
     - 00-governance/pure-arch-release-train-and-review-evidence-contract.md
     - 00-governance/release-fast-track-preapproval-contract.md
     - 00-governance/schemas/aimba-release-approval.schema.json
@@ -90,6 +91,9 @@ implementation:
     - scripts/ci/test_release_approval_dispatch_and_session.py
     - scripts/ci/test_release_approval_parser_hardening.py
     - scripts/ci/test_release_approval_schema_and_routing.py
+    - 14-ai-development/work-items/AID-2027-1146/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1146/session-evidence.md
   tests:
     - python3 -S -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_release_approval.py scripts/ci/test_hygiene_schema_rules.py
     - python3 scripts/check_source_revision_pointers.py

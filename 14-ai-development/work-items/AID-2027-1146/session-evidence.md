@@ -68,8 +68,9 @@ AI-assisted Track Fix-B remediation and 1-to-1 Work Item `AID-2027-1146` registr
 - Target PR: `#4023` (`fix/amba-release-lifecycle-p1`)
 - Base branch: `release/2026-12-13`
 - Base commit: `88607ad7c0adfec6c39dd7469d90a0118942f87e`
-- Changed files (`19/19`, matching `manifest.yaml` and `git diff origin/release/2026-12-13...HEAD`):
+- Changed files (`20/20`, matching `manifest.yaml` and `git diff origin/release/2026-12-13...HEAD`):
   - `.github/workflows/pr-issue-lifecycle.yml`
+  - `.github/workflows/test-reachability.yml`
   - `00-governance/pure-arch-release-train-and-review-evidence-contract.md`
   - `00-governance/release-fast-track-preapproval-contract.md`
   - `00-governance/schemas/aimba-release-approval.schema.json`
