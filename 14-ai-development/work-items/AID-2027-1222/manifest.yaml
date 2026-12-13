@@ -45,7 +45,7 @@ evidence:
 documentation:
   - path: ".github/workflows/gates.yml"
     relationship: implementation
-    blob_sha: "103d636cb804a8f1621d1aa6e21bb0a8919cd93f"
+    blob_sha: "3a648843231e59a1be4f248181bb64642d8684b5"
   - path: "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
     relationship: code
     blob_sha: "e1f775d8ecd5814bd860b49af63598365aac29d9"
