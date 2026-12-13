@@ -28,15 +28,60 @@ class LogicalComponentTraceabilityTest(unittest.TestCase):
             shutil.copy2(REPO_ROOT / "01-system-architecture" / name, arch / name)
         return tmp
 
-    def test_real_repo_passes_all_named_components(self) -> None:
+    def _copy_attributed_arch_docs(self, tmp: Path) -> Path:
+        root = self._copy_arch_docs(tmp)
+        ci_path = root / "01-system-architecture/component-interactions.md"
+        ci_text = ci_path.read_text(encoding="utf-8")
+        if "OBS[Memory Observer]" in ci_text:
+            ci_text = ci_text.replace("OBS[Memory Observer]", "OBS[Memory Observer (Owner F)]", 1)
+            ci_text = ci_text.replace(
+                "| Memory Observer |",
+                "| Memory Observer (subcomponent of Memory Runtime / Owner F) |",
+                1,
+            )
+            ci_path.write_text(ci_text, encoding="utf-8")
+        rm_path = root / "01-system-architecture/responsibility-matrix.md"
+        rm_text = rm_path.read_text(encoding="utf-8")
+        if "memory observer" not in rm_text.lower():
+            rm_text = rm_text.replace(
+                "Owner F owns activation policy;",
+                "Owner F owns activation policy and Memory Observer subcomponent;",
+                1,
+            )
+            rm_path.write_text(rm_text, encoding="utf-8")
+        return root
+
+    def test_real_repo_reflects_memory_observer_attribution_state(self) -> None:
+        ci_text = (REPO_ROOT / "01-system-architecture/component-interactions.md").read_text(encoding="utf-8")
         components, findings = mod.check_traceability(REPO_ROOT)
-        self.assertEqual(findings, [], msg=f"Unexpected findings: {findings}")
         self.assertEqual(len(components), 17)
-        self.assertTrue(
-            "Memory Observer" in components or "Memory Observer (Owner F)" in components,
-            msg=f"Expected Memory Observer in {components}",
-        )
-        self.assertEqual(mod.main(["--repo-root", str(REPO_ROOT)]), 0)
+        if "OBS[Memory Observer (Owner F)]" in ci_text:
+            self.assertEqual(findings, [], msg=f"Unexpected findings: {findings}")
+            self.assertIn("Memory Observer (Owner F)", components)
+            self.assertEqual(mod.main(["--repo-root", str(REPO_ROOT)]), 0)
+        else:
+            # Fail closed until PR #3986 lands explicit Owner F subcomponent attribution.
+            codes = {(f.code, f.component) for f in findings}
+            self.assertIn(("MISSING_OWNER_MAPPING", "Memory Observer"), codes)
+            self.assertEqual(mod.main(["--repo-root", str(REPO_ROOT)]), 1)
+
+    def test_fails_closed_on_unattributed_legacy_memory_observer(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = self._copy_attributed_arch_docs(Path(td))
+            ci_path = root / "01-system-architecture/component-interactions.md"
+            ci_text = ci_path.read_text(encoding="utf-8")
+            ci_text = ci_text.replace("OBS[Memory Observer (Owner F)]", "OBS[Memory Observer]", 1)
+            ci_text = ci_text.replace(
+                "| Memory Observer (subcomponent of Memory Runtime / Owner F) |",
+                "| Memory Observer |",
+                1,
+            )
+            ci_path.write_text(ci_text, encoding="utf-8")
+
+            _, findings = mod.check_traceability(root)
+            codes = {(f.code, f.component) for f in findings}
+            self.assertIn(("MISSING_OWNER_MAPPING", "Memory Observer"), codes)
+            self.assertEqual(mod.main(["--repo-root", str(root)]), 1)
 
     def test_fails_closed_when_component_missing_io_contract_and_owner(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -143,7 +188,7 @@ class LogicalComponentTraceabilityTest(unittest.TestCase):
 
     def test_inline_known_components_with_edges_pass_without_duplicates(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            root = self._copy_arch_docs(Path(td))
+            root = self._copy_attributed_arch_docs(Path(td))
             ci_path = root / "01-system-architecture/component-interactions.md"
             text = ci_path.read_text(encoding="utf-8")
             mutated = text.replace(
