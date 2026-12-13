@@ -22,7 +22,7 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: c34917872106da8b6bc664cf3c7aee25ccb58e44
+- Source revision: f92afd17460e5e29a7b0f0a5fafd162d34029820
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.
@@ -37,7 +37,7 @@ document_metadata:
    - `min_retained_delta_count: 64 [TO_VALIDATE]`, `max_retained_delta_count: 1024 [TO_VALIDATE]`.
    - `min_retention_horizon_seconds: 900 [TO_VALIDATE]`, `max_retention_horizon_seconds: 86400 [TO_VALIDATE]`.
    - `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]`, `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]`.
-   - **Phase 1 Normative Precedence (`#4109` C-05)**: Phase 1 normative effective fallback predicates and deterministic precedence are governed by `06-memory-context/context-versioning.md` §7 (§7.1: `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`). `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]` and `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` in this contract (and its §8 schema) serve solely as uncalibrated conservative upper bounds pending calibration and MUST NOT relax any effective predicate or threshold in `06-memory-context/context-versioning.md` §7.
+   - **Phase 1 Normative Precedence (`#4109` C-05)**: Phase 1 normative effective fallback predicates, deterministic precedence, and the three-dimensional Delta retention window (`100 entries`, `24 hours`, `max(4 * full_snapshot_bytes, 16 MiB)`, earliest applicable limit wins; `ForgetFence` truncates immediately) are governed by `06-memory-context/context-versioning.md` §7 (§7.1: `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`). `max_retained_delta_count: 1024 [TO_VALIDATE]`, `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]`, and `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` in this contract (and its §8 schema) serve solely as uncalibrated conservative upper bounds pending calibration and MUST NOT relax any effective predicate, fallback threshold, or retention cap (including the `100`-entry cap) in `06-memory-context/context-versioning.md` §7.
    - `max_fallback_retry_budget: 3 [TO_VALIDATE]`, `bookmark_emit_interval_seconds: 60 [TO_VALIDATE]`.
 2. **Strict Contiguity & Fail-Closed Gap Handling**:
    - `strict_contiguous_version_check: true`; `silent_applied_advance_on_gap: false` (FORBIDDEN).

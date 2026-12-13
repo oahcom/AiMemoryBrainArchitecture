@@ -22,7 +22,7 @@ document_metadata:
 # 上下文增量留存、快照哈希与断层回退契约（CM18-05）
 
 - 源规范：[`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- 源版本： c34917872106da8b6bc664cf3c7aee25ccb58e44
+- 源版本： f92afd17460e5e29a7b0f0a5fafd162d34029820
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3660`（`CM18-05`、`DF-03`、`MG-OPEN-04`，Owner G）。
 - **Stage 1 范围**：定义上下文增量留存窗口、断层触发全量快照回退、规范快照哈希毕业标准（`aimba-ctx-snap-sha256-jcs-v1`）以及持久化应用审计台账的独立规范契约。
@@ -37,7 +37,7 @@ document_metadata:
    - `min_retained_delta_count: 64 [TO_VALIDATE]`、`max_retained_delta_count: 1024 [TO_VALIDATE]`。
    - `min_retention_horizon_seconds: 900 [TO_VALIDATE]`、`max_retention_horizon_seconds: 86400 [TO_VALIDATE]`。
    - `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]`、`max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]`。
-   - **Phase 1 规范性生效阈值优先级（`#4109` C-05）**：Phase 1 规范性生效回退谓词与确定性优先级以 `06-memory-context/context-versioning.md` §7（§7.1：`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`）为准。本契约（及 §8 Schema）中的 `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]` 与 `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` 仅为待校准保守上界，不得放宽主合同 `06-memory-context/context-versioning.md` §7 的任何生效谓词或阈值。
+   - **Phase 1 规范性生效阈值优先级（`#4109` C-05）**：Phase 1 规范性生效回退谓词、确定性优先级以及三维 Delta 留存窗口（`100 entries`、`24 hours`、`max(4 * full_snapshot_bytes, 16 MiB)`，以最先触发的上限为准；`ForgetFence` 立即截断）均以 `06-memory-context/context-versioning.md` §7（§7.1：`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`）为准。本契约（及 §8 Schema）中的 `max_retained_delta_count: 1024 [TO_VALIDATE]`、`max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]` 与 `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` 仅为待校准保守上界，不得放宽主合同 `06-memory-context/context-versioning.md` §7 的任何生效谓词、回退阈值或留存上限（包括 `100` 条上限）。
    - `max_fallback_retry_budget: 3 [TO_VALIDATE]`、`bookmark_emit_interval_seconds: 60 [TO_VALIDATE]`。
 2. **严格连续性与 Fail-Closed 断层处理**：
    - `strict_contiguous_version_check: true`；`silent_applied_advance_on_gap: false`（严禁）。
