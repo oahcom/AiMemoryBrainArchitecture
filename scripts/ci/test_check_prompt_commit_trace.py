@@ -1274,6 +1274,33 @@ class BatchReaderAndAuditCacheTests(unittest.TestCase):
             self.assertEqual(rc_mismatch, 2)
             self.assertIn("does not match", err_buf.getvalue())
 
+    def test_nul_byte_in_path_or_spec_fails_closed(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.email", "t@example.invalid"], cwd=root, check=True)
+            subprocess.run(["git", "config", "user.name", "Test"], cwd=root, check=True)
+            (root / "secret.txt").write_bytes(b"top-secret\n")
+            subprocess.run(["git", "add", "secret.txt"], cwd=root, check=True)
+            subprocess.run(["git", "commit", "-qm", "c1"], cwd=root, check=True)
+            c1 = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+
+            reader = _GitBatchReader(root)
+            try:
+                self.assertEqual(reader.read_path_at_commit(c1, "secret.txt"), b"top-secret\n")
+                secret_oid = reader.resolve_path_blob_oid(c1, "secret.txt")
+                self.assertEqual(len(secret_oid), 40)
+
+                with self.assertRaises(ValueError):
+                    reader.read_path_at_commit(c1, "secret.txt\x00ignored.txt")
+                self.assertIsNone(reader.batch_check(f"{c1}:secret.txt\x00ignored.txt"))
+                self.assertIsNone(reader.batch_read(f"{c1}:secret.txt\x00ignored.txt"))
+                self.assertEqual(reader.resolve_path_blob_oid(c1, "secret.txt\x00ignored.txt"), "")
+            finally:
+                reader.close()
+
 
 if __name__ == "__main__":
     unittest.main()

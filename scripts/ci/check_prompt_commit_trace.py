@@ -203,7 +203,7 @@ class _GitBatchReader:
         return b"".join(chunks)
 
     def batch_check(self, spec: str) -> tuple[str, str, int] | None:
-        if "\n" in spec or "\r" in spec:
+        if "\n" in spec or "\r" in spec or "\x00" in spec:
             return None
         proc = self._ensure_check()
         assert proc.stdin is not None and proc.stdout is not None
@@ -212,7 +212,7 @@ class _GitBatchReader:
         return self._parse_header(proc.stdout.readline(), spec)
 
     def batch_read(self, spec: str) -> tuple[str, str, bytes] | None:
-        if "\n" in spec or "\r" in spec:
+        if "\n" in spec or "\r" in spec or "\x00" in spec:
             return None
         proc = self._ensure_batch()
         assert proc.stdin is not None and proc.stdout is not None
@@ -255,6 +255,8 @@ class _GitBatchReader:
         if not real(path):
             return None
         normalized = str(path).replace("\\", "/")
+        if "\x00" in normalized:
+            raise ValueError("embedded null byte in path")
         if normalized.startswith("/") or ".." in Path(normalized).parts:
             raise ValueError(f"manifest path is not repository-relative: {path}")
         key = (commit, normalized)
