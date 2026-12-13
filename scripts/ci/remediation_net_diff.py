@@ -104,7 +104,7 @@ def _first_parent(repo_root: str | Path, commit_sha: str) -> str:
 def _commit_files(repo_root: str | Path, commit_sha: str) -> tuple[str, ...]:
     proc = _run_git(
         repo_root,
-        ["diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "--first-parent", commit_sha],
+        ["diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-m", "--first-parent", commit_sha],
     )
     if proc.returncode != 0:
         raise NetDiffError(f"git diff-tree failed for {commit_sha}: {proc.stderr.strip()}")

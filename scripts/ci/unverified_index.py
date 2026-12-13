@@ -448,7 +448,7 @@ def scan_watermark_delta(
 
         files_proc = _run_git(
             repo_root,
-            ["diff-tree", "--no-commit-id", "--name-only", "-r", "-m", "--first-parent", commit_sha],
+            ["diff-tree", "--no-commit-id", "--name-only", "--no-renames", "-r", "-m", "--first-parent", commit_sha],
         )
         if files_proc.returncode != 0:
             raise WatermarkScanError(

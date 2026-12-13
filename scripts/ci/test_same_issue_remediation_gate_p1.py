@@ -893,5 +893,39 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
             self.assertNotIn(3901, entries[0].issues)
 
 
+    def test_rename_preserves_old_and_new_paths_in_net_diff_and_watermark(self) -> None:
+        from scripts.ci import remediation_net_diff as rnd
+        from scripts.ci import unverified_index as ui
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "src/legacy.py", "def keep():\n    return 1\n", "base")
+            # Rename src/legacy.py -> src/current.py (100% similarity triggers git rename detection)
+            subprocess.run(["git", "-C", str(root), "mv", "src/legacy.py", "src/current.py"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "rename legacy (#4015)"], check=True, capture_output=True)
+            pred = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+            entries = ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
+            self.assertEqual(len(entries), 1)
+            self.assertIn("src/legacy.py", entries[0].files)
+            self.assertIn("src/current.py", entries[0].files)
+
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/rename-cleanup"], check=True, capture_output=True)
+            pr_head = self._commit(root, "src/current.py", "def keep():\n    return 2\n", "fix renamed (#4015)")
+
+            res = rnd.compute_net_diff(
+                root,
+                predecessor_commits=[pred],
+                pr_base_sha=pred,
+                pr_head_sha=pr_head,
+            )
+            self.assertIn("src/legacy.py", res.target_paths)
+            self.assertIn("src/current.py", res.target_paths)
+            diff_txt = res.diff_bytes.decode("utf-8", "replace")
+            self.assertIn("src/legacy.py", diff_txt)
+            self.assertIn("src/current.py", diff_txt)
+
+
 if __name__ == "__main__":
     unittest.main()
