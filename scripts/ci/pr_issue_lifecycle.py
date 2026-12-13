@@ -5,12 +5,13 @@ from dataclasses import dataclass
 from urllib import error as urlerr, parse as urlparse, request as urlreq
 
 REF_RE = re.compile(r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)")
-FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
-FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
+try:
+    from markdown_strip import strip_markdown_blocks
+except ModuleNotFoundError:
+    from scripts.ci.markdown_strip import strip_markdown_blocks
+
 INLINE_RE = re.compile(r"(`+).*?\1", re.S)
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
-BLOCKQUOTE_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
-NONPARA_RE = re.compile(r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)")
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 EXEMPTION_LABEL = "no-issue-required"
 STAGE_LABELS = {"linked_in_review": "issue-sync:in-review", "integrated_daily_branch": "issue-sync:integrated", "in_release_train": "issue-sync:in-train", "released_to_main": "issue-sync:released", "returned_blocked": "issue-sync:blocked"}
@@ -33,32 +34,7 @@ def _issue_error(issue: Mapping[str, object] | None) -> str | None:
     return None if issue.get("state") in ("open", "closed") else "invalid issue state"
 
 def _without_code(body: str) -> str:
-    kept, fence, para, indented = [], None, {}, set()
-    for line in body.splitlines():
-        prefix = BLOCKQUOTE_RE.match(line).group(0)
-        depth, content = prefix.count(">"), line[len(prefix):]
-        if fence and depth < fence[2]:
-            fence = None
-        if fence:
-            m = FENCE_CLOSE_RE.fullmatch(content)
-            if depth >= fence[2] and m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]:
-                para[fence[2]], fence = False, None
-            continue
-        if opened := FENCE_RE.match(content):
-            fence = (opened.group(1)[0], len(opened.group(1)), depth)
-            continue
-        is_blank, exp = not content.strip(" \t"), content.expandtabs(4)
-        cols = len(exp) - len(exp.lstrip(" "))
-        if depth in indented and (is_blank or cols >= 4):
-            kept.append("") if is_blank else None
-            continue
-        indented.discard(depth)
-        if cols >= 4 and not para.get(depth, False):
-            indented.add(depth)
-            continue
-        para[depth] = not (is_blank or bool(NONPARA_RE.match(content)))
-        kept.append(content if depth else line)
-    return HTML_COMMENT_RE.sub("", INLINE_RE.sub("", "\n".join(kept)))
+    return HTML_COMMENT_RE.sub("", INLINE_RE.sub("", "\n".join(strip_markdown_blocks(body))))
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
     if not isinstance(body, str):
@@ -278,7 +254,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ev_name = os.environ.get("GITHUB_EVENT_NAME", "")
         if ev_name == "workflow_dispatch" and not (args.stage or "").strip():
             raise ValidationError("workflow_dispatch requires an explicit --stage")
-        if ev_name == "pull_request_target":
+        if ev_name in ("pull_request", "pull_request_target") and not args.validate_only:
             require_same_repo_head(payload, args.repository)
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
