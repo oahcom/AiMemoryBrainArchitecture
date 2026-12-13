@@ -72,3 +72,5 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1291/prompt-v1.md` (
    - `docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `9c4402ceaf7c9e92d671855f8607e27cdbc6297f`, `源版本` synced to `c34917872106da8b6bc664cf3c7aee25ccb58e44`)
 2. Verified `06-memory-context/reference-model/test_context_delta_retention_contract.py` (19/19 tests PASS).
 3. Merged `origin/release/2026-12-13` (`2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3`) and re-registered Work Item bundle under PR-bound atomic claim `refs/heads/aid-claims/AID-2027-1291` (`14-ai-development/work-items/AID-2027-1291/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`).
+
+- Reference model alignment: Updated `06-memory-context/reference-model/test_context_delta_retention_contract.py` so `fallback_error` enforces all six governing §7.1 predicates (`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`) without allowing subordinate `128` / `0.75 [TO_VALIDATE]` upper bounds to relax them, and added boundary tests (`test_governing_phase1_six_predicate_fallback_thresholds`, 20/20 unittest assertions passing).

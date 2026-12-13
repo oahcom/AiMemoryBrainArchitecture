@@ -33,6 +33,7 @@ scope:
     - "06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     - "docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     - "docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "06-memory-context/reference-model/test_context_delta_retention_contract.py"
     - "14-ai-development/work-items/AID-2027-1291/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1291/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1291/session-evidence.md"
@@ -81,6 +82,7 @@ implementation:
     - "06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     - "docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     - "docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
+    - "06-memory-context/reference-model/test_context_delta_retention_contract.py"
   tests:
     - "python3 -m unittest 06-memory-context/reference-model/test_context_delta_retention_contract.py"
     - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD"

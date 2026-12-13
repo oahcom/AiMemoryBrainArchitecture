@@ -232,11 +232,41 @@ def fallback_fence_error(snapshot_fence_epoch, authoritative_fence_epoch):
     return None
 
 
-def fallback_error(chain_length, byte_ratio, retries, policy):
+GOVERNING_PHASE1_MAX_DELTA_SPAN = 50
+GOVERNING_PHASE1_MIN_BYTE_RATIO = 0.70
+GOVERNING_PHASE1_MAX_REPLAY_LATENCY_MS = 50
+
+
+def fallback_error(
+    chain_length,
+    byte_ratio,
+    retries,
+    policy,
+    *,
+    replay_latency_ms=0,
+    fence_valid=True,
+    integrity_valid=True,
+    schema_valid=True,
+):
     if retries >= policy["max_fallback_retry_budget"]:
         return "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED"
-    if (chain_length > policy["max_delta_chain_len_for_catchup"]
-            or byte_ratio > policy["max_cumulative_delta_to_snapshot_bytes_ratio"]):
+    if not fence_valid:
+        return "ERR_CTX_VER_FENCE_STALE"
+    if not integrity_valid or not schema_valid:
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    effective_max_span = min(
+        GOVERNING_PHASE1_MAX_DELTA_SPAN,
+        policy["max_delta_chain_len_for_catchup"],
+    )
+    effective_byte_ratio = min(
+        GOVERNING_PHASE1_MIN_BYTE_RATIO,
+        policy["max_cumulative_delta_to_snapshot_bytes_ratio"],
+    )
+    if (
+        chain_length > effective_max_span
+        or byte_ratio >= effective_byte_ratio
+        or replay_latency_ms > GOVERNING_PHASE1_MAX_REPLAY_LATENCY_MS
+    ):
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     return None
 
@@ -515,6 +545,33 @@ class CM18_05SemanticTests(unittest.TestCase):
         self.assertEqual(fallback_error(10, 0.2, 3, policy),
                          "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED")
         self.assertIsNone(fallback_error(10, 0.2, 1, policy))
+
+    def test_governing_phase1_six_predicate_fallback_thresholds(self):
+        policy = contract_document()["retention_policy"]
+        # Subordinate uncalibrated bounds remain 128 / 0.75 in policy, never relaxing §7.1.
+        self.assertEqual(policy["max_delta_chain_len_for_catchup"], 128)
+        self.assertEqual(policy["max_cumulative_delta_to_snapshot_bytes_ratio"], 0.75)
+        # C_span (> 50)
+        self.assertIsNone(fallback_error(50, 0.2, 0, policy))
+        self.assertEqual(fallback_error(51, 0.2, 0, policy),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # C_bytes (>= 0.70)
+        self.assertIsNone(fallback_error(10, 0.699, 0, policy))
+        self.assertEqual(fallback_error(10, 0.70, 0, policy),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        self.assertEqual(fallback_error(10, 0.75, 0, policy),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # C_replay (> 50ms)
+        self.assertIsNone(fallback_error(10, 0.2, 0, policy, replay_latency_ms=50))
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, replay_latency_ms=51),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # C_fence | C_integrity | C_schema fail-closed
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, fence_valid=False),
+                         "ERR_CTX_VER_FENCE_STALE")
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, integrity_valid=False),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, schema_valid=False),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
 
     def _trusted_verifier(self, ack):
         return ack.get("signature") == "verified-by-test-trust-root"
