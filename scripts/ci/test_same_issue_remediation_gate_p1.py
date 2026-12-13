@@ -443,13 +443,21 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
         validate_job = wf["jobs"]["test-reachability"]
+        unit_step = next(s for s in validate_job["steps"] if s.get("name") == "Run PR-Issue linkage and remediation unit tests")
+        self.assertIn("python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py", unit_step["run"])
+        self.assertNotIn("GITHUB_TOKEN", unit_step.get("env") or {})
+
         step = next(s for s in validate_job["steps"] if s.get("name") == "Validate PR-Issue linkage")
         self.assertEqual(
             step["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"],
             "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}",
         )
-        self.assertIn("python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py", step["run"])
-        run_script = "\n".join(ln for ln in step["run"].splitlines() if not ln.strip().startswith("python3 -m unittest "))
+        self.assertNotIn("python3 -m unittest", step["run"])
+        self.assertIn("env -u GITHUB_TOKEN python3", step["run"])
+        agg_step = next(s for s in validate_job["steps"] if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
+        self.assertIn("steps.pr_issue_linkage_unit_tests.outcome", agg_step["run"])
+        self.assertIn("steps.pr_issue_linkage.outputs.remediation_enforced", agg_step["run"])
+        run_script = step["run"]
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

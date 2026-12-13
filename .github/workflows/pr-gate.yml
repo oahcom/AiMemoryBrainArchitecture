@@ -902,6 +902,15 @@ jobs:
           run_check "ratchet" python3 scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt
           finish_segment
 
+      - name: Run PR-Issue linkage and remediation unit tests
+        id: pr_issue_linkage_unit_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
+
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success'
@@ -915,15 +924,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
+          run_validator=(python3)
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
+            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py without GITHUB_TOKEN"
             validator=scripts/ci/pr_issue_lifecycle.py
+            run_validator=(env -u GITHUB_TOKEN python3)
           fi
           remediation_enforced=false
           extra_args=()
-          if python3 "$validator" --help | grep -q -- '--require-unverified-index'; then
+          if "${run_validator[@]}" "$validator" --help | grep -q -- '--require-unverified-index'; then
             if git fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index" 2>/dev/null; then
               remediation_enforced=true
               extra_args+=(--unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
@@ -950,7 +960,7 @@ jobs:
           if [ -n "${GITHUB_OUTPUT:-}" ]; then
             echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"
           fi
-          python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
+          "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
 
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
@@ -1054,6 +1064,10 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
+            hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
+          fi
 
           if [ "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}" = "true" ] && [ "${{ steps.pr_issue_linkage.outcome }}" != "success" ]; then
             hard_failed+=("Same-Issue Remediation Gate (${{ steps.pr_issue_linkage.outcome || 'unknown' }})")
