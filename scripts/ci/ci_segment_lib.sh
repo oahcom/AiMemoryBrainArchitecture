@@ -27,8 +27,12 @@ resolve_push_before_sha() {
   set -euo pipefail
   local before_sha="${EVENT_BEFORE:-}"
   local zero_sha="0000000000000000000000000000000000000000"
-  if { [ "${GITHUB_EVENT_NAME:-}" = "push" ] && [ "$before_sha" = "$zero_sha" ]; } || [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
-    git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+  local fallback_reason=""
+  if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+    git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main || {
+      echo "::error::INCOMPLETE: failed to fetch origin/main for workflow_dispatch" >&2
+      exit 2
+    }
     before_sha="$(git merge-base HEAD origin/main)" || {
       echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main" >&2
       exit 2
@@ -37,6 +41,59 @@ resolve_push_before_sha() {
       echo "::error::INCOMPLETE: empty merge-base against origin/main" >&2
       exit 2
     }
+  elif [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
+    if [ "$before_sha" = "$zero_sha" ]; then
+      fallback_reason="all-zero push before SHA"
+    else
+      [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
+        echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
+        exit 2
+      }
+      if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+        git fetch --no-tags --unshallow origin 2>/dev/null || true
+      fi
+      if ! git cat-file -e "${before_sha}^{commit}" 2>/dev/null; then
+        git fetch --no-tags origin "$before_sha" 2>/dev/null || true
+      fi
+      if [ "${GITHUB_REF_NAME:-}" = "main" ] || [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [[ "${GITHUB_REF_NAME:-}" == release/* ]] || [[ "${GITHUB_REF:-}" == refs/heads/release/* ]]; then
+        git cat-file -e "${before_sha}^{commit}" 2>/dev/null || {
+          echo "::error::INCOMPLETE: push before commit is unavailable on protected branch (${before_sha})" >&2
+          exit 2
+        }
+        git merge-base --is-ancestor "$before_sha" HEAD 2>/dev/null || {
+          echo "::error::INCOMPLETE: push before commit is not an ancestor of HEAD on protected branch (${before_sha})" >&2
+          exit 2
+        }
+      elif ! git cat-file -e "${before_sha}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$before_sha" HEAD 2>/dev/null; then
+        fallback_reason="unresolvable or non-ancestor push before SHA (${before_sha})"
+      fi
+    fi
+    if [ -n "$fallback_reason" ]; then
+      if [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [ "${GITHUB_REF_NAME:-}" = "main" ]; then
+        echo "::error::INCOMPLETE: refusing origin/main fallback on main branch push (would self-anchor to HEAD) for ${fallback_reason}" >&2
+        exit 2
+      fi
+      echo "::notice::Falling back to merge-base HEAD origin/main for ${fallback_reason}" >&2
+      if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+        git fetch --no-tags --unshallow origin
+      fi
+      git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main || {
+        echo "::error::INCOMPLETE: failed to fetch origin/main for ${fallback_reason}" >&2
+        exit 2
+      }
+      before_sha="$(git merge-base HEAD origin/main)" || {
+        echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for ${fallback_reason}" >&2
+        exit 2
+      }
+      test -n "$before_sha" || {
+        echo "::error::INCOMPLETE: empty merge-base against origin/main for ${fallback_reason}" >&2
+        exit 2
+      }
+      if [ "$before_sha" = "$(git rev-parse HEAD)" ]; then
+        echo "::error::INCOMPLETE: fallback merge-base against origin/main self-anchors to HEAD for ${fallback_reason}" >&2
+        exit 2
+      fi
+    fi
   fi
   echo "before_sha=${before_sha}" >> "$GITHUB_OUTPUT"
   if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then

@@ -32,6 +32,7 @@ scope:
   in_scope:
     - ".github/workflows/repository-hygiene.yml"
     - ".github/workflows/gates.yml"
+    - "scripts/ci/ci_segment_lib.sh"
     - "scripts/ci/test_gate_ratchet.py"
     - "scripts/ci/test_repository_hygiene_ratchet.py"
     - "14-ai-development/work-items/AID-2028-002/manifest.yaml"
@@ -54,6 +55,8 @@ documentation:
     relationship: code
   - path: ".github/workflows/gates.yml"
     relationship: code
+  - path: "scripts/ci/ci_segment_lib.sh"
+    relationship: code
   - path: "scripts/ci/test_gate_ratchet.py"
     relationship: code
   - path: "scripts/ci/test_repository_hygiene_ratchet.py"
@@ -74,6 +77,7 @@ implementation:
   files_changed:
     - ".github/workflows/repository-hygiene.yml"
     - ".github/workflows/gates.yml"
+    - "scripts/ci/ci_segment_lib.sh"
     - "scripts/ci/test_gate_ratchet.py"
     - "scripts/ci/test_repository_hygiene_ratchet.py"
   tests:

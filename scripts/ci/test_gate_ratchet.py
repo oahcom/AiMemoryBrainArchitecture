@@ -584,5 +584,88 @@ def main() -> None:
     unittest.main()
 
 
+
+
+class CiSegmentLibResolvePushBeforeTests(unittest.TestCase):
+    def _run_lib(self, repo: Path, env_overrides: dict[str, str]):
+        gh_out = repo / "github_output.txt"
+        gh_out.write_text("", encoding="utf-8")
+        gh_env = repo / "github_env.txt"
+        gh_env.write_text("", encoding="utf-8")
+        lib_path = Path(__file__).resolve().parent / "ci_segment_lib.sh"
+        env = os.environ.copy()
+        env.update({
+            "GITHUB_OUTPUT": str(gh_out),
+            "GITHUB_ENV": str(gh_env),
+            "GITHUB_EVENT_NAME": "push",
+            "GITHUB_REF": "refs/heads/release-staging/2026-12-13",
+            "GITHUB_REF_NAME": "release-staging/2026-12-13",
+        })
+        env.update(env_overrides)
+        proc = subprocess.run(
+            ["bash", "-lc", f"source '{lib_path}' && resolve_push_before_sha"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return proc, gh_out.read_text(encoding="utf-8")
+
+    def _init_repo(self) -> tuple[tempfile.TemporaryDirectory, Path, str, str]:
+        td = tempfile.TemporaryDirectory()
+        repo = Path(td.name)
+        subprocess.run(["git", "init", "-b", "main"], cwd=repo, check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+        (repo / "a.txt").write_text("base\n", encoding="utf-8")
+        subprocess.run(["git", "add", "a.txt"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-m", "base"], cwd=repo, check=True, capture_output=True)
+        base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", base_sha], cwd=repo, check=True)
+        subprocess.run(["git", "checkout", "-b", "release-staging/2026-12-13"], cwd=repo, check=True, capture_output=True)
+        (repo / "b.txt").write_text("feat\n", encoding="utf-8")
+        subprocess.run(["git", "add", "b.txt"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-m", "feat"], cwd=repo, check=True, capture_output=True)
+        head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+        return td, repo, base_sha, head_sha
+
+    def test_orphan_before_falls_back_to_merge_base(self):
+        td, repo, base_sha, _ = self._init_repo()
+        try:
+            proc, out = self._run_lib(repo, {"EVENT_BEFORE": "deadbeef" * 5})
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn(f"before_sha={base_sha}", out)
+        finally:
+            td.cleanup()
+
+    def test_main_branch_refuses_fallback(self):
+        td, repo, base_sha, _ = self._init_repo()
+        try:
+            subprocess.run(["git", "checkout", "main"], cwd=repo, check=True, capture_output=True)
+            proc, _ = self._run_lib(repo, {
+                "EVENT_BEFORE": "0" * 40,
+                "GITHUB_REF": "refs/heads/main",
+                "GITHUB_REF_NAME": "main",
+            })
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("refusing origin/main fallback", proc.stderr)
+        finally:
+            td.cleanup()
+
+    def test_release_branch_fails_closed_on_orphan_before(self):
+        td, repo, _, _ = self._init_repo()
+        try:
+            proc, _ = self._run_lib(repo, {
+                "EVENT_BEFORE": "deadbeef" * 5,
+                "GITHUB_REF": "refs/heads/release/2026-12-13",
+                "GITHUB_REF_NAME": "release/2026-12-13",
+            })
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("unavailable on protected branch", proc.stderr)
+        finally:
+            td.cleanup()
+
+
 if __name__ == "__main__":
     main()
