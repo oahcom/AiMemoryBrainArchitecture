@@ -62,7 +62,7 @@ AI-assisted pure-architecture cross-document conflict elimination, machine-check
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1242/prompt-v1.md` (SHA-256 `8147c906d6ebd1223009a2c5ff5c5aebf1d2102d2ca04d748db95f8ba550a1ea`, 2211 bytes, Git blob `791f78feb8e8cbb2694b949f1e2325aaccb8b5c2`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1242/prompt-v1.md` (SHA-256 `1e2531b5e19ed4d2512fd26f5b6b07386726eab4a4c9cb6dc2bb2675c11e20fe`, 2208 bytes, Git blob `732a550b03b1f64b61f330451dd30ce1679dd581`).
 
 ## AI-visible output
 

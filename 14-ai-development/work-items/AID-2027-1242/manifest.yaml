@@ -60,7 +60,7 @@ documentation:
     blob_sha: "732a550b03b1f64b61f330451dd30ce1679dd581"
   - path: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
     relationship: evidence
-    blob_sha: "01813ca4760b57c58582a962cfe3c8a1d19a2036"
+    blob_sha: "7bd0deaac53dfd51c08afc582d87efe2bf2edcdf"
   - path: "09-security-governance/README.md"
     relationship: normative
     blob_sha: "e836f0eed653e01c4e9385e61854ab9060ae3ff4"
