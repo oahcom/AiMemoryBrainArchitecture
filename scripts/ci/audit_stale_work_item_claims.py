@@ -350,18 +350,14 @@ def _classify_unregistered(
             ),
         )
 
-    try:
-        effective, binding_problems = _events.resolve_binding(
-            record,
-            work_item_id=work_item_id,
-            claim_ref_sha=ref_sha,
-            events=bound_events,
-            repository=repository,
-            pr_state_fn=_claims.pr_state,
-        )
-    except _claims.Incomplete as exc:
-        binding_problems = [str(exc)]
-        effective = None
+    effective, binding_problems = _events.resolve_binding(
+        record,
+        work_item_id=work_item_id,
+        claim_ref_sha=ref_sha,
+        events=bound_events,
+        repository=repository,
+        pr_state_fn=_claims.pr_state,
+    )
     if binding_problems:
         return ClaimLifecycleRecord(
             work_item_id=work_item_id,

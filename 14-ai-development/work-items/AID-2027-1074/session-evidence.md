@@ -75,6 +75,6 @@ The exact Track 97 task prompt is archived verbatim in `14-ai-development/work-i
 
 ## Verification boundary
 
-Covers all 7 files declared in `14-ai-development/work-items/AID-2027-1074/manifest.yaml` (including `scripts/ci/work_item_claim_events.py`). Does not modify `crates/**`, `main`, `14-ai-development/work-items/INDEX.md`, `scripts/ci/check_work_item_claims.py`, or branch protection.
+Covers all 8 files declared in `14-ai-development/work-items/AID-2027-1074/manifest.yaml` (including `scripts/ci/work_item_claim_events.py` and `scripts/ci/check_work_item_claims.py`). Does not modify `crates/**`, `main`, `14-ai-development/work-items/INDEX.md`, or branch protection.
 - Pull Request: #4004 (https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4004)
 - body_sha256: `a3ca8f426fdfb89d04f9dc7918978099e39c3aa5a99b41618b1838de1a4540ab`

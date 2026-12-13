@@ -555,60 +555,77 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("explicit --base-ref is required", buf.getvalue())
 
+    def test_read_claim_events_rejects_mismatched_work_item_id(self) -> None:
+        import subprocess as sp
+        from scripts.ci import work_item_claim_events as wce
+
+        bad_yaml = (
+            "work_item_id: AID-2027-9999\n"
+            "event_type: PR_BOUND\n"
+            "actor: bot\n"
+            "created_at: '2026-12-13T00:00:00Z'\n"
+            "reason: transfer\n"
+            "related_pr: 4004\n"
+            f"claim_ref_sha: {'a' * 40}\n"
+        )
+
+        def fake_try_git(*args):
+            return sp.CompletedProcess(args, 0, stdout=bad_yaml, stderr="")
+
+        bound, problems = wce.read_claim_events(
+            {"AID-2027-1074": {"evt-1": "b" * 40}},
+            "AID-2027-1074",
+            "a" * 40,
+            {"claim": {}},
+            try_git_fn=fake_try_git,
+            event_matches_claim_identity_fn=lambda e, c: True,
+        )
+        self.assertEqual(bound, [])
+        self.assertTrue(any("expected 'AID-2027-1074'" in p for p in problems))
+
+    def test_pr_state_fail_closed_on_unknown_state_and_bad_merged_at(self) -> None:
+        from unittest import mock
+        from scripts.ci import check_work_item_claims as claims
+
+        bad_payloads = (
+            {"state": "UNKNOWN", "merged_at": None},
+            {"merged_at": None},
+            {"state": "open", "merged_at": 123},
+            {"state": "closed", "merged_at": ""},
+            {"state": "open", "merged_at": "not-a-timestamp"},
+            {"state": "open", "merged_at": "2026-02-30T00:00:00Z"},
+            {"state": "closed", "merged_at": "2026-13-01T00:00:00Z"},
+            {"state": "closed", "merged_at": "2026-12-13T25:00:00Z"},
+        )
+        with mock.patch.object(claims, "_PR_STATES", None), mock.patch.object(
+            claims, "_token", return_value="tok"
+        ):
+            for bad_payload in bad_payloads:
+                with self.subTest(payload=bad_payload):
+                    with mock.patch.object(claims, "_api", return_value=bad_payload):
+                        with self.assertRaises(claims.Incomplete):
+                            claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture")
+            with mock.patch.object(
+                claims, "_api", return_value={"state": "closed", "merged_at": None}
+            ):
+                self.assertEqual(
+                    claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture"), "CLOSED"
+                )
+            with mock.patch.object(
+                claims, "_api", return_value={"state": "open", "merged_at": None}
+            ):
+                self.assertEqual(
+                    claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture"), "OPEN"
+                )
+            with mock.patch.object(
+                claims,
+                "_api",
+                return_value={"state": "closed", "merged_at": "2026-12-13T00:00:00Z"},
+            ):
+                self.assertEqual(
+                    claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture"), "MERGED"
+                )
 
 
 if __name__ == "__main__":
     unittest.main()
-
-
-def test_read_claim_events_rejects_mismatched_work_item_id(monkeypatch) -> None:
-    import subprocess as sp
-    from scripts.ci import work_item_claim_events as wce
-
-    bad_yaml = (
-        "work_item_id: AID-2027-9999\n"
-        "event_type: PR_BOUND\n"
-        "actor: bot\n"
-        "created_at: '2026-12-13T00:00:00Z'\n"
-        "reason: transfer\n"
-        "related_pr: 4004\n"
-        f"claim_ref_sha: {'a' * 40}\n"
-    )
-    def fake_try_git(*args):
-        return sp.CompletedProcess(args, 0, stdout=bad_yaml, stderr="")
-
-    bound, problems = wce.read_claim_events(
-        {"AID-2027-1074": {"evt-1": "b" * 40}},
-        "AID-2027-1074",
-        "a" * 40,
-        {"claim": {}},
-        try_git_fn=fake_try_git,
-        event_matches_claim_identity_fn=lambda e, c: True,
-    )
-    assert bound == []
-    assert any("expected 'AID-2027-1074'" in p for p in problems)
-
-
-def test_pr_state_fail_closed_on_unknown_state_and_bad_merged_at(monkeypatch) -> None:
-    import pytest
-    from scripts.ci import check_work_item_claims as claims
-
-    monkeypatch.setattr(claims, "_PR_STATES", None)
-    monkeypatch.setattr(claims, "_token", lambda: "tok")
-
-    for bad_payload in (
-        {"state": "UNKNOWN", "merged_at": None},
-        {"merged_at": None},
-        {"state": "open", "merged_at": 123},
-        {"state": "closed", "merged_at": ""},
-    ):
-        monkeypatch.setattr(claims, "_api", lambda path, tok, p=bad_payload: p)
-        with pytest.raises(claims.Incomplete):
-            claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture")
-
-    monkeypatch.setattr(claims, "_api", lambda path, tok: {"state": "closed", "merged_at": None})
-    assert claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture") == "CLOSED"
-    monkeypatch.setattr(claims, "_api", lambda path, tok: {"state": "open", "merged_at": None})
-    assert claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture") == "OPEN"
-    monkeypatch.setattr(claims, "_api", lambda path, tok: {"state": "closed", "merged_at": "2026-12-13T00:00:00Z"})
-    assert claims.pr_state(4004, "oahcom/AiMemoryBrainArchitecture") == "MERGED"

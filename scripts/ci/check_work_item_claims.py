@@ -60,6 +60,7 @@ import argparse
 import json
 import os
 import re
+from datetime import datetime
 import subprocess
 import sys
 import urllib.error
@@ -171,10 +172,22 @@ def pr_state(pull_request: int, repository: str | None) -> str:
         raise Incomplete(f"pull request {pull_request} response is not an object")
     merged_at = payload.get("merged_at")
     if merged_at is not None:
-        if not isinstance(merged_at, str) or not merged_at.strip():
+        if (
+            not isinstance(merged_at, str)
+            or not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z",
+                merged_at,
+            )
+        ):
             raise Incomplete(
                 f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
             )
+        try:
+            datetime.fromisoformat(merged_at[:-1] + "+00:00")
+        except ValueError as exc:
+            raise Incomplete(
+                f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
+            ) from exc
         return "MERGED"
     state = payload.get("state")
     if state == "open":
