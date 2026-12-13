@@ -738,7 +738,7 @@ class SameIssueRemediationGateTests(unittest.TestCase):
 
     def test_p1_01_workflow_and_cli_always_require_session_provenance_when_evidence_enabled(self) -> None:
         """P1-01 regression: workflow MUST pass --require-session-provenance whenever --require-remediation-evidence is enabled."""
-        wf = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        wf = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         text = wf.read_text(encoding="utf-8")
         self.assertIn("--require-remediation-evidence --require-session-provenance", text)
         self.assertNotIn("--session-provenance-db \"$AIMBA_SESSION_PROVENANCE_DB\" --require-session-provenance", text)

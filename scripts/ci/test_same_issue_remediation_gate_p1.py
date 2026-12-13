@@ -182,7 +182,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertEqual(full_dec.uncleared_reasons, {})
 
     def test_p1_workflow_and_lifecycle_remediation_evidence_enforcement(self) -> None:
-        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         wf_text = wf_path.read_text(encoding="utf-8")
         self.assertIn("--unverified-index-ref", wf_text)
         self.assertIn("--require-unverified-index", wf_text)
@@ -263,7 +263,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
 
     def test_p1_production_sqlite_provenance_author_auth_and_fail_closed_workflow_default(self) -> None:
         # 1. Verify workflow defaults to safe bootstrap ('0') while keeping strict Fail-Closed when required or provisioned
-        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         wf_text = wf_path.read_text(encoding="utf-8")
         self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'", wf_text)
         self.assertIn("Fail-Closed: unable to fetch required unverified index ref", wf_text)
@@ -440,15 +440,16 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
     def test_p0_workflow_bootstrap_cliff_safe_default_and_strict_fail_closed(self) -> None:
         import subprocess
 
-        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
-        validate_job = wf["jobs"]["validate-pr-issue-link"]
-        step = next(s for s in validate_job["steps"] if s.get("name") == "Validate PR-Issue linkage with trusted validator")
+        validate_job = wf["jobs"]["test-reachability"]
+        step = next(s for s in validate_job["steps"] if s.get("name") == "Validate PR-Issue linkage")
         self.assertEqual(
             step["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"],
             "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}",
         )
-        run_script = step["run"]
+        self.assertIn("python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py", step["run"])
+        run_script = "\n".join(ln for ln in step["run"].splitlines() if not ln.strip().startswith("python3 -m unittest "))
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
@@ -463,7 +464,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
 
             # Copy real validator into .trusted-base so workflow script exercises the exact path
             src_ci = Path(__file__).resolve().parent
-            tb_ci = work / ".trusted-base" / "scripts" / "ci"
+            tb_ci = work / "_trusted_base" / "scripts" / "ci"
             tb_ci.mkdir(parents=True, exist_ok=True)
             for fname in (
                 "pr_issue_lifecycle.py",
@@ -545,9 +546,9 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertIn("Same-Issue Remediation Gate BLOCKED PR #3920", res_prov.stderr)
 
     def test_p0_workflow_checkout_uses_full_history_fetch_depth_zero(self) -> None:
-        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-issue-lifecycle.yml"
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml"
         wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
-        steps = wf["jobs"]["validate-pr-issue-link"]["steps"]
+        steps = wf["jobs"]["test-reachability"]["steps"]
         checkout_step = next(
             (s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@") and "path" not in (s.get("with") or {})),
             None,
@@ -639,15 +640,15 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
 
     def test_p1_workflow_legacy_trusted_validator_fail_closed_and_bootstrap_notice(self) -> None:
         import subprocess
-        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-issue-lifecycle.yml"
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml"
         wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
-        steps = wf["jobs"]["validate-pr-issue-link"]["steps"]
-        validate_step = next(s for s in steps if s.get("name") == "Validate PR-Issue linkage with trusted validator")
-        run_script = validate_step["run"]
+        steps = wf["jobs"]["test-reachability"]["steps"]
+        validate_step = next(s for s in steps if s.get("name") == "Validate PR-Issue linkage")
+        run_script = "\n".join(ln for ln in validate_step["run"].splitlines() if not ln.strip().startswith("python3 -m unittest "))
         with tempfile.TemporaryDirectory() as td:
             work = Path(td) / "work"
             work.mkdir()
-            legacy_dir = work / ".trusted-base" / "scripts" / "ci"
+            legacy_dir = work / "_trusted_base" / "scripts" / "ci"
             legacy_dir.mkdir(parents=True)
             (legacy_dir / "pr_issue_lifecycle.py").write_text(
                 "import argparse, sys\n"
