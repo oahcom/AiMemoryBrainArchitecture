@@ -657,8 +657,13 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         validate_step = next(s for s in steps if s.get("name") == "Validate PR-Issue linkage")
         run_script = "\n".join(ln for ln in validate_step["run"].splitlines() if not ln.strip().startswith("python3 -m unittest "))
         with tempfile.TemporaryDirectory() as td:
-            work = Path(td) / "work"
-            work.mkdir()
+            td_path = Path(td)
+            remote = td_path / "origin.git"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            work = _init_repo(td_path)
+            _git(work, "remote", "add", "origin", str(remote))
+            _commit_file(work, "pkg/a.py", "v0\n", "init")
+            _git(work, "push", "origin", f"HEAD:refs/heads/{RELEASE_BRANCH}")
             legacy_dir = work / "_trusted_base" / "scripts" / "ci"
             legacy_dir.mkdir(parents=True)
             (legacy_dir / "pr_issue_lifecycle.py").write_text(
@@ -760,6 +765,172 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
             self.assertIn("Fail-Closed", proc.stderr)
 
+
+    def test_p1_workflow_bootstrap_allows_confirmed_absent_index_ref(self) -> None:
+        import subprocess
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        step = next(s for s in wf["jobs"]["test-reachability"]["steps"] if s.get("name") == "Validate PR-Issue linkage")
+        run_script = step["run"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            remote = tmp_path / "origin.git"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            work = _init_repo(tmp_path)
+            _git(work, "remote", "add", "origin", str(remote))
+            _commit_file(work, "pkg/a.py", "v0\n", "init")
+            _git(work, "push", "origin", f"HEAD:refs/heads/{RELEASE_BRANCH}")
+
+            validator = work / "_trusted_base" / "scripts" / "ci" / "pr_issue_lifecycle.py"
+            validator.parent.mkdir(parents=True, exist_ok=True)
+            validator.write_text(
+                "import argparse\n"
+                "p = argparse.ArgumentParser()\n"
+                "p.add_argument('--validate-only', action='store_true')\n"
+                "p.add_argument('--repo', default='')\n"
+                "p.add_argument('--require-unverified-index', action='store_true')\n"
+                "p.parse_args()\n"
+                "print('ok')\n",
+                encoding="utf-8",
+            )
+            gh_out = tmp_path / "gh_output.txt"
+            gh_out.write_text("", encoding="utf-8")
+            env = os.environ.copy()
+            env.update(
+                {
+                    "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                    "GITHUB_OUTPUT": str(gh_out),
+                    "AIMBA_UNVERIFIED_INDEX_REF": "refs/heads/ci/unverified-index",
+                    "AIMBA_REQUIRE_UNVERIFIED_INDEX": "0",
+                    "AIMBA_SESSION_PROVENANCE_DB": "",
+                }
+            )
+            proc = subprocess.run(["bash", "-c", run_script], cwd=work, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("confirmed absent on origin", proc.stdout)
+            self.assertIn("remediation_enforced=false", gh_out.read_text(encoding="utf-8"))
+
+    def test_p1_workflow_present_index_ref_fetch_failure_fails_closed(self) -> None:
+        import shutil
+        import stat
+        import subprocess
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        step = next(s for s in wf["jobs"]["test-reachability"]["steps"] if s.get("name") == "Validate PR-Issue linkage")
+        run_script = step["run"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            remote = tmp_path / "origin.git"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            work = _init_repo(tmp_path)
+            _git(work, "remote", "add", "origin", str(remote))
+            _commit_file(work, "pkg/a.py", "v0\n", "init")
+            _git(work, "push", "origin", f"HEAD:refs/heads/{RELEASE_BRANCH}")
+            _git(work, "push", "origin", "HEAD:refs/heads/ci/unverified-index")
+
+            validator = work / "_trusted_base" / "scripts" / "ci" / "pr_issue_lifecycle.py"
+            validator.parent.mkdir(parents=True, exist_ok=True)
+            validator.write_text(
+                "import argparse\n"
+                "p = argparse.ArgumentParser()\n"
+                "p.add_argument('--validate-only', action='store_true')\n"
+                "p.add_argument('--repo', default='')\n"
+                "p.add_argument('--require-unverified-index', action='store_true')\n"
+                "p.parse_args()\n",
+                encoding="utf-8",
+            )
+
+            real_git = shutil.which("git")
+            self.assertIsNotNone(real_git)
+            shim_dir = tmp_path / "shim_bin"
+            shim_dir.mkdir()
+            git_shim = shim_dir / "git"
+            git_shim.write_text(
+                f"#!/usr/bin/env bash\n"
+                f"if [ \"${{1:-}}\" = \"fetch\" ]; then\n"
+                f"  echo 'simulated fetch transport failure' >&2\n"
+                f"  exit 128\n"
+                f"fi\n"
+                f"exec \"{real_git}\" \"$@\"\n",
+                encoding="utf-8",
+            )
+            git_shim.chmod(git_shim.stat().st_mode | stat.S_IXUSR)
+
+            gh_out = tmp_path / "gh_output.txt"
+            gh_out.write_text("", encoding="utf-8")
+            env = os.environ.copy()
+            env.update(
+                {
+                    "PATH": f"{shim_dir}:{env.get('PATH', '')}",
+                    "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                    "GITHUB_OUTPUT": str(gh_out),
+                    "AIMBA_UNVERIFIED_INDEX_REF": "refs/heads/ci/unverified-index",
+                    "AIMBA_REQUIRE_UNVERIFIED_INDEX": "0",
+                    "AIMBA_SESSION_PROVENANCE_DB": "",
+                }
+            )
+            proc = subprocess.run(["bash", "-c", run_script], cwd=work, env=env, capture_output=True, text=True)
+            self.assertNotEqual(proc.returncode, 0, "Fetch failure when remote index ref exists must fail closed")
+            self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
+            self.assertIn("Fail-Closed", proc.stderr)
+
+    def test_p1_workflow_ls_remote_error_fails_closed_even_in_bootstrap(self) -> None:
+        import subprocess
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        step = next(s for s in wf["jobs"]["test-reachability"]["steps"] if s.get("name") == "Validate PR-Issue linkage")
+        run_script = step["run"]
+
+        for has_trusted_base in (True, False):
+            with tempfile.TemporaryDirectory() as tmp:
+                tmp_path = Path(tmp)
+                work = _init_repo(tmp_path)
+                # Point origin at a nonexistent local path to simulate transport/DNS/query failure (exit 128)
+                _git(work, "remote", "add", "origin", str(tmp_path / "unreachable-origin.git"))
+                _commit_file(work, "pkg/a.py", "v0\n", "init")
+
+                pr_head_val = work / "scripts" / "ci" / "pr_issue_lifecycle.py"
+                pr_head_val.parent.mkdir(parents=True, exist_ok=True)
+                pr_head_val.write_text("import sys; sys.exit(0)\n", encoding="utf-8")
+
+                if has_trusted_base:
+                    validator = work / "_trusted_base" / "scripts" / "ci" / "pr_issue_lifecycle.py"
+                    validator.parent.mkdir(parents=True, exist_ok=True)
+                    validator.write_text(
+                        "import argparse\n"
+                        "p = argparse.ArgumentParser()\n"
+                        "p.add_argument('--validate-only', action='store_true')\n"
+                        "p.add_argument('--repo', default='')\n"
+                        "p.add_argument('--require-unverified-index', action='store_true')\n"
+                        "p.parse_args()\n",
+                        encoding="utf-8",
+                    )
+
+                gh_out = tmp_path / "gh_output.txt"
+                gh_out.write_text("", encoding="utf-8")
+                env = os.environ.copy()
+                env.update(
+                    {
+                        "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                        "GITHUB_OUTPUT": str(gh_out),
+                        "AIMBA_UNVERIFIED_INDEX_REF": "refs/heads/ci/unverified-index",
+                        "AIMBA_REQUIRE_UNVERIFIED_INDEX": "0",
+                        "AIMBA_SESSION_PROVENANCE_DB": "",
+                    }
+                )
+                proc = subprocess.run(["bash", "-c", run_script], cwd=work, env=env, capture_output=True, text=True)
+                self.assertNotEqual(
+                    proc.returncode,
+                    0,
+                    f"ls-remote error must fail closed even in bootstrap mode (has_trusted_base={has_trusted_base})",
+                )
+                self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
+                self.assertIn("Fail-Closed", proc.stderr)
 
 if __name__ == "__main__":
     unittest.main()
