@@ -67,7 +67,7 @@ The task prompt snapshot is archived in `14-ai-development/work-items/AID-2027-1
 
 ## AI-visible output
 
-- Delivered 22 governance/script/test paths on `feat/issue-3327-pg1-05-gov-ssot-schema-v4` from `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
+- Delivered 34 governance/script/test paths on `feat/issue-3327-pg1-05-gov-ssot-schema-v4` from `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
 - `.github/workflows/repository-hygiene.yml`
 - `00-governance/architecture-document-management-policy.md`
 - `00-governance/architecture-document-metadata.schema.yaml`
@@ -88,6 +88,18 @@ The task prompt snapshot is archived in `14-ai-development/work-items/AID-2027-1
 - `scripts/doc_mgmt_bilingual_v4.py`
 - `scripts/gov_doc_fail_closed.py`
 - `scripts/test_check_document_management.py`
+- `tests/doc_mgmt_selfcheck/__init__.py`
+- `tests/doc_mgmt_selfcheck/common.py`
+- `tests/doc_mgmt_selfcheck/suite_approval_dm10.py`
+- `tests/doc_mgmt_selfcheck/suite_core_rules.py`
+- `tests/doc_mgmt_selfcheck/suite_fault_emissions.py`
+- `tests/doc_mgmt_selfcheck/suite_golden_boundaries.py`
+- `tests/doc_mgmt_selfcheck/suite_historical_archive.py`
+- `tests/doc_mgmt_selfcheck/suite_paths_bilingual.py`
+- `tests/doc_mgmt_selfcheck/suite_policy_guards.py`
+- `tests/doc_mgmt_selfcheck/suite_scan_schema_meta.py`
+- `tests/doc_mgmt_selfcheck/suite_schema_scope.py`
+- `tests/doc_mgmt_selfcheck/suite_steward_exemptions.py`
 - `tests/test_doc_mgmt_bilingual_v4.py`
 - `tests/test_v3_freeze_ssot.py`
 - Claimed `AID-2027-1083` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1083` + `origin/work-item-claims` projection).
@@ -95,7 +107,7 @@ The task prompt snapshot is archived in `14-ai-development/work-items/AID-2027-1
 
 ## Verification boundary
 
-This Work Item covers the 22 delivered paths and 3 `AID-2027-1083` Work Item files (25 files total).
+This Work Item covers the 34 delivered paths and 3 `AID-2027-1083` Work Item files (37 files total).
 
 ## Acceptance and authority
 

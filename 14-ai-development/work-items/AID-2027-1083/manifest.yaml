@@ -37,6 +37,18 @@ scope:
     - scripts/doc_mgmt_bilingual_v4.py
     - scripts/gov_doc_fail_closed.py
     - scripts/test_check_document_management.py
+    - tests/doc_mgmt_selfcheck/__init__.py
+    - tests/doc_mgmt_selfcheck/common.py
+    - tests/doc_mgmt_selfcheck/suite_approval_dm10.py
+    - tests/doc_mgmt_selfcheck/suite_core_rules.py
+    - tests/doc_mgmt_selfcheck/suite_fault_emissions.py
+    - tests/doc_mgmt_selfcheck/suite_golden_boundaries.py
+    - tests/doc_mgmt_selfcheck/suite_historical_archive.py
+    - tests/doc_mgmt_selfcheck/suite_paths_bilingual.py
+    - tests/doc_mgmt_selfcheck/suite_policy_guards.py
+    - tests/doc_mgmt_selfcheck/suite_scan_schema_meta.py
+    - tests/doc_mgmt_selfcheck/suite_schema_scope.py
+    - tests/doc_mgmt_selfcheck/suite_steward_exemptions.py
     - tests/test_doc_mgmt_bilingual_v4.py
     - tests/test_v3_freeze_ssot.py
     - 14-ai-development/work-items/AID-2027-1083/manifest.yaml
@@ -94,6 +106,30 @@ documentation:
     relationship: reference
   - path: scripts/test_check_document_management.py
     relationship: reference
+  - path: tests/doc_mgmt_selfcheck/__init__.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/common.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_approval_dm10.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_core_rules.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_fault_emissions.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_golden_boundaries.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_historical_archive.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_paths_bilingual.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_policy_guards.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_scan_schema_meta.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_schema_scope.py
+    relationship: reference
+  - path: tests/doc_mgmt_selfcheck/suite_steward_exemptions.py
+    relationship: reference
   - path: tests/test_doc_mgmt_bilingual_v4.py
     relationship: reference
   - path: tests/test_v3_freeze_ssot.py
@@ -128,6 +164,18 @@ implementation:
     - scripts/doc_mgmt_bilingual_v4.py
     - scripts/gov_doc_fail_closed.py
     - scripts/test_check_document_management.py
+    - tests/doc_mgmt_selfcheck/__init__.py
+    - tests/doc_mgmt_selfcheck/common.py
+    - tests/doc_mgmt_selfcheck/suite_approval_dm10.py
+    - tests/doc_mgmt_selfcheck/suite_core_rules.py
+    - tests/doc_mgmt_selfcheck/suite_fault_emissions.py
+    - tests/doc_mgmt_selfcheck/suite_golden_boundaries.py
+    - tests/doc_mgmt_selfcheck/suite_historical_archive.py
+    - tests/doc_mgmt_selfcheck/suite_paths_bilingual.py
+    - tests/doc_mgmt_selfcheck/suite_policy_guards.py
+    - tests/doc_mgmt_selfcheck/suite_scan_schema_meta.py
+    - tests/doc_mgmt_selfcheck/suite_schema_scope.py
+    - tests/doc_mgmt_selfcheck/suite_steward_exemptions.py
     - tests/test_doc_mgmt_bilingual_v4.py
     - tests/test_v3_freeze_ssot.py
   tests:
