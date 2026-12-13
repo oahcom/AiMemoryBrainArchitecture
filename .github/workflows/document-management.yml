@@ -12,12 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main]
+  # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 6).
   workflow_dispatch:
 permissions:
   contents: read
