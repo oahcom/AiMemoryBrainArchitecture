@@ -48,13 +48,13 @@ document_metadata:
 
 - **Work Item ID:** `AID-2027-1242`
 - **Issue:** `#3229`
-- **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
+- **Base Branch / SHA:** `release/2026-12-14` (`a3a16224686d6c91e326f868ec3b62c7a06ffc0b`)
 - **Source Branch:** `docs/issue-3229-phase1-stateless-auth-ruling-v2`
 - **Date:** `2026-12-13`
 
 ## Session role / use case
 
-AI-assisted pure-architecture cross-document conflict elimination, machine-checkable conflict matrix verification, and Work Item provenance registration for Issue `#3229` (`AID-2027-1242`) targeting `release/2026-12-13`.
+AI-assisted pure-architecture cross-document conflict elimination, machine-checkable conflict matrix verification, and Work Item provenance registration for Issue `#3229` (`AID-2027-1242`) targeting `release/2026-12-14`.
 
 ## Session identity
 

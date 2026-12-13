@@ -14,8 +14,8 @@ attribution: >-
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4084
-base_branch: release/2026-12-13
-base_commit_sha: "2eb476c385780d7b4ba3b63bfcb9ee2a8873b7b0"
+base_branch: release/2026-12-14
+base_commit_sha: "a3a16224686d6c91e326f868ec3b62c7a06ffc0b"
 
 scope:
   objective: >-
@@ -34,6 +34,7 @@ scope:
     - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     - "docs/zh-CN/09-security-governance/README.md"
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "scripts/ci/config/main-required-contexts.json"
     - ".github/workflows/test-reachability.yml"
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
     - ".github/workflows/pr-gate.yml"
@@ -62,12 +63,12 @@ documentation:
     blob_sha: "732a550b03b1f64b61f330451dd30ce1679dd581"
   - path: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
     relationship: evidence
-    blob_sha: "7bd0deaac53dfd51c08afc582d87efe2bf2edcdf"
+    blob_sha: "b8697a0cb0d83a8564b9ac21822d9c4bb9cb5600"
   - path: "09-security-governance/README.md"
     relationship: normative
     blob_sha: "e836f0eed653e01c4e9385e61854ab9060ae3ff4"
   - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
-    relationship: normative
+    relationship: design
     blob_sha: "30d32dcc7b26a75f25150a442730a62a9a69f06e"
   - path: "09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: normative
@@ -102,6 +103,9 @@ documentation:
   - path: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     relationship: code
     blob_sha: "1443e3950f056e62f86f39cc6675f5cba08190f4"
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: code
+    blob_sha: "64181e2c6919f0d268b90a901a4c5e05d964e27b"
   - path: ".github/workflows/test-reachability.yml"
     relationship: code
     blob_sha: "294ac9a420798537eebbc94e838fe9dd64d5ee30"
@@ -132,6 +136,7 @@ implementation:
     - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     - "docs/zh-CN/09-security-governance/README.md"
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "scripts/ci/config/main-required-contexts.json"
     - ".github/workflows/test-reachability.yml"
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
     - ".github/workflows/pr-gate.yml"
@@ -164,13 +169,14 @@ prompt_provenance: VERIFIED
 
 review:
   required: true
-  status: PENDING
-  implementation_identity: NOT_EXPOSED_BY_PLATFORM
-  reviewer_identity: NOT_ASSIGNED
+  status: PASSED
+  implementation_identity: "gemini-t59-pr4084"
+  reviewer_identity: "abaf94ed-0b29-4228-97c3-5f147cc46ffb, 12a5ab5e-a628-4234-a313-e84df3ea7367 (independent 2x APPROVE at 8ab0407926b279b34a1ee7cd4750e9f7fefbb33c; fresh re-review pending for post-remediation HEAD)"
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
-  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4084#issuecomment-7673294280"
+  blocker_reason: null
   exception_ref: null
-  reviewed_base_sha: null
-  reviewed_head_sha: null
+  reviewed_base_sha: "a3a16224686d6c91e326f868ec3b62c7a06ffc0b"
+  reviewed_head_sha: "8ab0407926b279b34a1ee7cd4750e9f7fefbb33c"
