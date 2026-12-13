@@ -439,7 +439,13 @@ def _enrich_changed_files_with_git_tree(
     return enriched
 
 
-def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
+def _load_context_from_github(
+    repo: str,
+    pr_number: int,
+    token: str,
+    *,
+    expected_base_sha: str | None = None,
+) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
     pr_labels = [
@@ -500,6 +506,14 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         raise GitHubContextError("invalid_or_missing_base_sha")
     if not base_branch:
         raise GitHubContextError("missing_base_branch")
+    if expected_base_sha is not None and expected_base_sha.strip():
+        exp_sha = expected_base_sha.strip()
+        if not _SHA40_RE.match(exp_sha):
+            raise GitHubContextError("invalid_expected_base_sha")
+        if base_sha.lower() != exp_sha.lower():
+            raise GitHubContextError(
+                f"base_sha_mismatch:expected={exp_sha.lower()}:actual={base_sha.lower()}"
+            )
 
     head_sha = pr_data["head"]["sha"]
     commit_data = _github_api_request(
@@ -584,6 +598,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--input-json", help="Path to local JSON payload for offline evaluation.")
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--pr-number", type=int, default=0)
+    parser.add_argument(
+        "--expected-base-sha",
+        default=os.environ.get("EXPECTED_BASE_SHA", ""),
+        help="40-hex base commit SHA checked out by the trusted workflow (fail-closed on drift).",
+    )
     parser.add_argument("--ack-ttl-hours", type=int, default=ACK_TTL_HOURS)
     parser.add_argument("--output-json", help="Write fast_track_ack_verdict.v1 JSON to path.")
     parser.add_argument("--output-markdown", help="Write idempotent status Markdown to path.")
@@ -622,7 +641,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
             return 1 if args.strict else 0
         try:
-            data = _load_context_from_github(args.repo, pr_num, token)
+            data = _load_context_from_github(
+                args.repo,
+                pr_num,
+                token,
+                expected_base_sha=args.expected_base_sha or None,
+            )
         except GitHubContextError as exc:
             context_error = f"github_context_error:{exc}"
             force_nonzero = True

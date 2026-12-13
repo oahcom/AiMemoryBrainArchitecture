@@ -945,5 +945,104 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
         self.assertEqual(verdict["fast_track_status"], STATUS_ELIGIBLE)
         self.assertEqual(verdict["approved_owners"], ["owner:A"])
 
+
+class TestOwnerAckBaseShaToctouFailClosed(unittest.TestCase):
+    """Regression tests for trust-chain base_sha TOCTOU fail-closed enforcement."""
+
+    def test_load_context_rejects_base_sha_drift(self) -> None:
+        from unittest import mock
+        from scripts.ci.fast_track import owner_ack_validator as validator
+
+        b0 = "a" * 40
+        b1 = "b" * 40
+        fake_pr = {
+            "labels": [{"name": "fast-track"}],
+            "changed_files": 0,
+            "base": {"sha": b1, "ref": "release/2026-12-14"},
+            "head": {"sha": "c" * 40},
+            "user": {"login": "alice"},
+        }
+        with (
+            mock.patch.object(validator, "_github_api_request", return_value=fake_pr),
+            mock.patch.object(validator, "_github_api_paginate", return_value=[]),
+        ):
+            with self.assertRaises(validator.GitHubContextError) as ctx:
+                validator._load_context_from_github(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    4022,
+                    "tok",
+                    expected_base_sha=b0,
+                )
+        self.assertIn("base_sha_mismatch", str(ctx.exception))
+        self.assertIn(b0, str(ctx.exception))
+        self.assertIn(b1, str(ctx.exception))
+
+    def test_load_context_rejects_invalid_expected_base_sha(self) -> None:
+        from unittest import mock
+        from scripts.ci.fast_track import owner_ack_validator as validator
+
+        fake_pr = {
+            "labels": [{"name": "fast-track"}],
+            "changed_files": 0,
+            "base": {"sha": "b" * 40, "ref": "release/2026-12-14"},
+            "head": {"sha": "c" * 40},
+            "user": {"login": "alice"},
+        }
+        with (
+            mock.patch.object(validator, "_github_api_request", return_value=fake_pr),
+            mock.patch.object(validator, "_github_api_paginate", return_value=[]),
+        ):
+            with self.assertRaises(validator.GitHubContextError) as ctx:
+                validator._load_context_from_github(
+                    "oahcom/AiMemoryBrainArchitecture",
+                    4022,
+                    "tok",
+                    expected_base_sha="not-a-sha",
+                )
+        self.assertIn("invalid_expected_base_sha", str(ctx.exception))
+
+    def test_cli_fails_closed_on_expected_base_sha_drift(self) -> None:
+        import json, os, tempfile
+        from pathlib import Path
+        from unittest import mock
+        from scripts.ci.fast_track import owner_ack_validator as validator
+
+        b0 = "a" * 40
+        b1 = "b" * 40
+        fake_pr = {
+            "labels": [{"name": "fast-track"}],
+            "changed_files": 0,
+            "base": {"sha": b1, "ref": "release/2026-12-14"},
+            "head": {"sha": "c" * 40},
+            "user": {"login": "alice"},
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_json = Path(tmpdir) / "verdict.json"
+            with (
+                mock.patch.dict(os.environ, {"GITHUB_TOKEN": "tok"}),
+                mock.patch.object(validator, "_github_api_request", return_value=fake_pr),
+                mock.patch.object(validator, "_github_api_paginate", return_value=[]),
+            ):
+                rc = validator.main([
+                    "--repo", "oahcom/AiMemoryBrainArchitecture",
+                    "--pr-number", "4022",
+                    "--expected-base-sha", b0,
+                    "--output-json", str(out_json),
+                ])
+            self.assertEqual(rc, 1)
+            verdict = json.loads(out_json.read_text(encoding="utf-8"))
+            self.assertFalse(verdict["eligible"])
+            self.assertFalse(verdict["fast_track_eligible"])
+            self.assertTrue(any("base_sha_mismatch" in f for f in verdict["failures"]))
+
+    def test_workflow_passes_expected_base_sha_to_validator(self) -> None:
+        from pathlib import Path
+
+        repo_root = Path(__file__).resolve().parents[3]
+        wf = (repo_root / ".github/workflows/fast-track-owner-ack.yml").read_text(encoding="utf-8")
+        self.assertIn("EXPECTED_BASE_SHA: ${{ steps.pr_meta.outputs.base_sha }}", wf)
+        self.assertIn('--expected-base-sha "${EXPECTED_BASE_SHA}"', wf)
+
+
 if __name__ == "__main__":
     unittest.main()
