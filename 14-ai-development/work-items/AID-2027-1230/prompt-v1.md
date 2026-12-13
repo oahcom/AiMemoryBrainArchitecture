@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "Owner A"
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Draft
