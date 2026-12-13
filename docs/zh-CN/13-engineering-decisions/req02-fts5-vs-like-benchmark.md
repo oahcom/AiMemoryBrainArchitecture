@@ -32,8 +32,8 @@ document_metadata:
 - 决策关系：ADR-REQ02-LEXICAL-001 另行记录了首个本地共置词法通道的**已接受——限定范围的首期决策**；本基准自身仍为候选证据。
 - 基线：`main@927eadcb1a8ee94cf533491823373b5ce5f4e204`
 - 蓝图输入：TAB-001 §4.3，Blob `7b6f2d139217dbe13ab3a3af31bfbff525f20e71`
-- 可执行脚本：[ `benchmarks/req02/fts5_vs_like.py`](../../../benchmarks/req02/fts5_vs_like.py)
-- 实测结果：[ `benchmarks/req02/results-2026-11-20.json`](../../../benchmarks/req02/results-2026-11-20.json)
+- 可执行脚本：`benchmarks/req02/fts5_vs_like.py`（历史归档；已在 GATE-GOV-RT-01 纯架构化中自仓库移除）
+- 实测结果：`benchmarks/req02/results-2026-11-20.json`（历史归档；已在 GATE-GOV-RT-01 纯架构化中自仓库移除）
 
 ## 问题
 
