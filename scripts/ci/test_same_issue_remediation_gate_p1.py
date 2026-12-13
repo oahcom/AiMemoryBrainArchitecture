@@ -478,6 +478,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             tb_ci = work / "_trusted_base" / "scripts" / "ci"
             tb_ci.mkdir(parents=True, exist_ok=True)
             for fname in (
+                "markdown_strip.py",
                 "pr_issue_lifecycle.py",
                 "remediation_net_diff.py",
                 "same_issue_remediation_gate.py",

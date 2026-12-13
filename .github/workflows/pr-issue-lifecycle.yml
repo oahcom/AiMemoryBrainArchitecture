@@ -1,10 +1,10 @@
 name: PR-Issue lifecycle
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '' && format('pr-{0}', inputs.pr_number)) || format('{0}-{1}', github.event_name, github.ref) }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || (github.event_name == 'workflow_dispatch' && inputs.pr_number != '' && format('pr-{0}', inputs.pr_number)) || format('{0}-{1}', github.event_name, github.ref) }}
   cancel-in-progress: false
 # PR validation consolidated into .github/workflows/pr-gate.yml.
 on:
-  pull_request_target: {branches: [main, "release/*"], types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]}
+  pull_request: {branches: [main, "release/*"], types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]}
   push: {branches: [main, "release/**", "release/*"]}
   workflow_dispatch:
     inputs:
@@ -26,13 +26,13 @@ jobs:
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
-    if: (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
+    if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: read, issues: write, pull-requests: read}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.ref }}", fetch-depth: 1, persist-credentials: false}
+        with: {ref: "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.ref }}", fetch-depth: 1, persist-credentials: false}
       - name: Synchronize lifecycle
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_REPOSITORY: "${{ github.repository }}", GITHUB_EVENT_PATH: "${{ github.event_path }}", LIFECYCLE_STAGE: "${{ inputs.stage || '' }}", LIFECYCLE_REASON: "${{ inputs.reason || '' }}", DISPATCH_PR_NUMBER: "${{ inputs.pr_number || '' }}"}
         shell: bash
