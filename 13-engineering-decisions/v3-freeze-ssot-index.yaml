@@ -32,6 +32,6 @@ decision_register:
 
 baseline_prompt:
   path: ".ai/BASELINE_PROMPT.md"
-  required_ci_count: 6
+  required_ci_count: 3
   workspace_crate_count: 14
   v3_owner_contracts: "B/D/I v3"

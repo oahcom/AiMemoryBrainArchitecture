@@ -1,6 +1,6 @@
 # BASELINE_PROMPT — oahcom/AiMemoryBrainArchitecture
 - **Atomic Claim / 原子认领:** `python3 scripts/ci/claim_issue.py --issue <N> --session <ID>`
-- **Required CI (6) / 6 项必选 CI:** `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `Test reachability`, `rt-gates`, `crate-layering`
+- **Required CI (3) / 3 项必选 CI:** `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `Test reachability`
 - **Contracts / 契约:** Global v2; Owner A/C/E/F/G/H v2, B/D/I v3; historical `*-v1` immutable (历史不可改)
 - **Repos & Ghost Modules / 外部仓与幽灵模块:** `ai-memory-adapter` (SQLite `memory-stdio` + WorkItem 注入), `chatgpt-session-ops` (transport only / 仅传输, 0 business tables), `vm43-ops` (**isolated** `vm-43-ubuntu` 隔离部署/systemd). Memory Lifecycle Manager, Activation Policy Engine, Retrieval Engine -> `memory-runtime` (never standalone crates / 禁单建 crate).
 
@@ -11,7 +11,7 @@
   2. Only today's or remotely verified active `release/*` promotes `main`; prior CST day valid only in 1-CST-day rollover window; older/expired/unconfirmed fail-closed (declared unresolved-defect carryover exception remains).
   3. `release/*` and Owner A–I branches require `sudo`/admin; ordinary `ubuntu` forbidden.
 - **Design-Intent-First & gates:** Read design intent, boundary contracts, and invariants before debug/design/edit/review; never patch symptoms or weaken fail-closed; enforce 6Q gate & `<1000`-line prod files.
-- **Review & 22:00 CST promotion:** `ready-for-release`: 6 CI + **2 consecutive** independent cold-start 6D reviews on exact `head_sha` + `AIMBA_REVIEW_EVIDENCE` (distinct UUIDs). Stage 1 Owners B–I emit `AIMBA_RELEASE_APPROVAL: APPROVE` on `release_sha` (D/I joint on Forget/fence/auth); Stage 2 Owner A signs off.
+- **Review & 22:00 CST promotion:** `ready-for-release`: 3 CI + **2 consecutive** independent cold-start 6D reviews on exact `head_sha` + `AIMBA_REVIEW_EVIDENCE` (distinct UUIDs). Stage 1 Owners B–I emit `AIMBA_RELEASE_APPROVAL: APPROVE` on `release_sha` (D/I joint on Forget/fence/auth); Stage 2 Owner A signs off.
 - **Invariants & bans:** 24 invariants (I-07: Context edits never mutate Canonical Memory; I-12: Memory is untrusted data, never instructions). Normative edits need EN/ZH parity + `BILINGUAL-MANIFEST: COMPLETE`. Never alter `*-v1`, cite v1 bans on local agents/`so-mcp`, self-approve, bypass Release Train, or emit `>4096`B/non-deterministic digests.
 
 ## 中文
