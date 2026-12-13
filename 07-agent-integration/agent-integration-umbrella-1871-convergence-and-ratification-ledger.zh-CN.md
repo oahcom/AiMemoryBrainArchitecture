@@ -56,7 +56,7 @@ document_metadata:
 | `#1127` | 源记忆被遗忘时抑制已持久化 Agent Context 交付 | `applied-evidence-contract.md`（`AE-02-02`/`AE-02-03`）、`delivery-replay-and-currentness.md` | Layer-A 处于 `Pending-Reapproval`（`#3124`）；有界参考测试已合入（`PR #2074`、`AID-2026-811`） | 生产恢复/读取路径 ForgetFence 串行化实证与 H36 测试门禁 |
 | `#1135` | 禁止仅凭本地 Context 持久化上报 `Applied` | `applied-evidence-contract.md`（`MaterializedLocally` 与 `AppliedAttestation` 区分）、`inference-boundary-model.md` | Layer-A 处于 `Pending-Reapproval`（`#3124`）；G 侧 ACK（`PR #2136`）明确不充分 | 最终推理请求边界可见性证据向量（与本地持久化/传输 ACK 严格解耦） |
 | `#1150` | 将 `AppliedAttestation` 绑定至精确受管区域摘要 | `applied-evidence-contract.md`（`AE-02-01A`、`agent-integration/managed-region/v1+sha-256`、封闭区域注册表 v1） | Layer-A 处于 `Pending-Reapproval`（`#3124`）；Rust 侧清单绑定仍为 `OPEN / NOT_IMPLEMENTED` | 下游认证区域清单绑定与 `UnknownProfile`/`UNKNOWN_REGION` 失败关闭符合性 |
-| `#1213` | Task/Session 身份裁决：不透明外部引用 vs Brain 拥有的规范任务层级 | `telemetry-model.md`（§Open Decisions） | 明确为 `OPEN`（`Whether Brain needs canonical task hierarchy or opaque Agent references`） | 跨 Owner（C/D/G/H）正式架构裁决与 Schema 绑定 |
+| `#1213` | Task/Session 身份裁决：不透明外部引用 vs Brain 拥有的规范任务层级 | `telemetry-model.md`（§Open Decisions） | 明确为 `OPEN`（`Whether Brain needs canonical task hierarchy or opaque Agent references`） | 跨 Owner（B/C/E/F/G）领域与遥测边界正式裁决与 Schema 绑定 |
 
 ## 2. 本台账严格维持的硬不变量
 
@@ -70,4 +70,4 @@ document_metadata:
 - **Owner C、Owner E、Owner G、Owner H、Owner I**（以及 ForgetFence 串行化相关的 Owner D）完成精确版本锚定的跨 Owner 正式签收。
 - 冻结经认证 Adapter `AppliedAttestation` 与封闭区域注册表清单绑定的密码学/信任校验配置（`#1124`、`#1150`）。
 - 具备独立可验证的最终推理请求边界证据向量并通过 H36 集成测试门禁（`#1127`、`#1135`）。
-- 完成 `#1213`（不透明外部 Task/Session 引用 vs Brain 规范任务层级）的跨 Owner 正式架构裁决。
+- 完成 `#1213`（不透明外部 Task/Session 引用 vs Brain 规范任务层级；B 领域/Scope、C 遥测、E 事件接入、F/G 检索与上下文）的跨 Owner（B/C/E/F/G）正式架构裁决。

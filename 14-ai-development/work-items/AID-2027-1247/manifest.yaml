@@ -38,10 +38,10 @@ evidence:
 documentation:
   - path: "07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md"
     relationship: design
-    blob_sha: "c888e31b72724cbade7752c406b7df17f785321a"
+    blob_sha: "9d5b2918322efd3455d7759f4dd2e4b162972805"
   - path: "07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md"
     relationship: design
-    blob_sha: "0593004a75e1b547cca2a0ecaa24bef1eb971e8e"
+    blob_sha: "b6d6cc2bb7f967ea06ab35fedd79f5fa3711830c"
   - path: "07-agent-integration/agent-integration-guide.md"
     relationship: reference
   - path: "docs/en/07-agent-integration/agent-integration-guide.md"

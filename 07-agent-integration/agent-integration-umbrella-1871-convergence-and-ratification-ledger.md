@@ -56,7 +56,7 @@ document_metadata:
 | `#1127` | Suppress persisted Agent Context deliveries when source Memory is forgotten | `applied-evidence-contract.md` (`AE-02-02`/`AE-02-03`), `delivery-replay-and-currentness.md` | Layer-A `Pending-Reapproval` (`#3124`); bounded reference test merged (`PR #2074`, `AID-2026-811`) | Production recovery/read-path ForgetFence serialization proof & H36 test gating |
 | `#1135` | Do not report `Applied` from local Context persistence alone | `applied-evidence-contract.md` (`MaterializedLocally` vs `AppliedAttestation`), `inference-boundary-model.md` | Layer-A `Pending-Reapproval` (`#3124`); G-side ACK (`PR #2136`) explicitly non-sufficient | Final-request boundary visibility evidence vector (distinct from local persistence/wire ACK) |
 | `#1150` | Bind `AppliedAttestation` to exact managed-region digest | `applied-evidence-contract.md` (`AE-02-01A`, `agent-integration/managed-region/v1+sha-256`, closed region registry v1) | Layer-A `Pending-Reapproval` (`#3124`); Rust inventory binding remains `OPEN / NOT_IMPLEMENTED` | Downstream authenticated region-inventory binding & fail-closed `UnknownProfile`/`UNKNOWN_REGION` conformance |
-| `#1213` | Task/Session identity: opaque external references vs Brain-owned canonical task hierarchy | `telemetry-model.md` (§Open Decisions) | Explicitly `OPEN` (`Whether Brain needs canonical task hierarchy or opaque Agent references`) | Formal cross-owner C/D/G/H architecture ruling & schema binding |
+| `#1213` | Task/Session identity: opaque external references vs Brain-owned canonical task hierarchy | `telemetry-model.md` (§Open Decisions) | Explicitly `OPEN` (`Whether Brain needs canonical task hierarchy or opaque Agent references`) | Formal cross-owner B/C/E/F/G domain & telemetry boundary ruling & schema binding |
 
 ## 2. Hard Invariants Preserved by This Ledger
 
@@ -70,4 +70,4 @@ document_metadata:
 - Exact version-pinned cross-owner acceptance across **Owner C, Owner E, Owner G, Owner H, and Owner I** (plus Owner D for ForgetFence serialization).
 - Pinned cryptographic/trust verification profile for authenticated Adapter `AppliedAttestation` and closed region-registry inventory binding (`#1124`, `#1150`).
 - Independently verified final-request boundary proof and H36 integration test gating (`#1127`, `#1135`).
-- Formal cross-owner disposition for `#1213` (opaque external Task/Session reference vs Brain-owned canonical task hierarchy).
+- Formal cross-owner B/C/E/F/G disposition for `#1213` (opaque external Task/Session reference vs Brain-owned canonical task hierarchy; B domain/Scope, C telemetry, E ingress, F/G retrieval/Context).
