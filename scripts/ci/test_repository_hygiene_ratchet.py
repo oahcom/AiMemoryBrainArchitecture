@@ -296,15 +296,19 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(gh_out.read_text(encoding="utf-8").strip(), f"before_sha={main_sha}")
 
-            # Main branch ref or self-anchoring origin/main == HEAD must fail closed (exit 2)
+            # Protected branches (main, release/*) must fail closed (exit 2) on orphan or non-ancestor before SHA
             for extra_env in (
                 {"GITHUB_REF": "refs/heads/main"},
                 {"GITHUB_REF_NAME": "main"},
+                {"REF_NAME": "main"},
+                {"REF_NAME": "release/2026-12-13"},
+                {"GITHUB_REF": "refs/heads/release/2026-12-13"},
             ):
-                env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), **extra_env)
-                proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-                self.assertEqual(proc.returncode, 2, proc.stderr)
-                self.assertIn("self-anchor", proc.stderr)
+                for bad_sha in ("f" * 40, side_sha):
+                    env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_sha, GITHUB_OUTPUT=str(gh_out), **extra_env)
+                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("INCOMPLETE:", proc.stderr)
 
             subprocess.run(["git", "-C", str(repo), "push", "origin", "main"], check=True, capture_output=True)
             env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")

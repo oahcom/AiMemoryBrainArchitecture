@@ -54,9 +54,13 @@ jobs:
               }
               if [[ "${REF_NAME:-}" == release-staging/* ]] && { [ "${EVENT_FORCED:-}" = "true" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; }; then
                 FALLBACK_REASON="force-pushed release-staging branch (${BEFORE_SHA})"
-              elif [ "${REF_NAME:-}" = "main" ] || [[ "${REF_NAME:-}" == release/* ]]; then
+              elif [ "${REF_NAME:-}" = "main" ] || [[ "${REF_NAME:-}" == release/* ]] || [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [[ "${GITHUB_REF:-}" == refs/heads/release/* ]]; then
                 git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || {
-                  echo "::error::INCOMPLETE: push before commit is unavailable (${BEFORE_SHA})" >&2
+                  echo "::error::INCOMPLETE: push before commit is unavailable on protected branch (${BEFORE_SHA})" >&2
+                  exit 2
+                }
+                git merge-base --is-ancestor "$BEFORE_SHA" "$TARGET_HEAD" 2>/dev/null || {
+                  echo "::error::INCOMPLETE: push before commit is not an ancestor of HEAD on protected branch (${BEFORE_SHA})" >&2
                   exit 2
                 }
               elif ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$BEFORE_SHA" "$TARGET_HEAD" 2>/dev/null; then

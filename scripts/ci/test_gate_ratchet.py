@@ -542,15 +542,18 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
             self.assertIn("unresolvable or non-ancestor push before SHA", proc.stderr)
             self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
 
-            # Main branch ref or self-anchoring origin/main == HEAD must fail closed (exit 2)
+            # Protected branches (main, release/*) must fail closed (exit 2) on orphan or non-ancestor before SHA
             for extra_env in (
                 {"GITHUB_REF": "refs/heads/main"},
                 {"GITHUB_REF_NAME": "main"},
+                {"GITHUB_REF": "refs/heads/release/2026-12-13"},
+                {"GITHUB_REF_NAME": "release/2026-12-13"},
             ):
-                env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, **extra_env)
-                proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-                self.assertEqual(proc.returncode, 2, proc.stderr)
-                self.assertIn("self-anchor", proc.stderr)
+                for bad_sha in ("f" * 40, side_sha):
+                    env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=bad_sha, **extra_env)
+                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("protected branch", proc.stderr)
 
             git(repo, "push", "origin", "main")
             env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")

@@ -259,7 +259,16 @@ jobs:
               if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null; then
                 git fetch --no-tags origin "$BASELINE_REF" 2>/dev/null || true
               fi
-              if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$BASELINE_REF" HEAD 2>/dev/null; then
+              if [ "${GITHUB_REF_NAME:-}" = "main" ] || [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [[ "${GITHUB_REF_NAME:-}" == release/* ]] || [[ "${GITHUB_REF:-}" == refs/heads/release/* ]]; then
+                git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null || {
+                  echo "::error::INCOMPLETE: push before commit is unavailable on protected branch (${BASELINE_REF})" >&2
+                  exit 2
+                }
+                git merge-base --is-ancestor "$BASELINE_REF" HEAD 2>/dev/null || {
+                  echo "::error::INCOMPLETE: push before commit is not an ancestor of HEAD on protected branch (${BASELINE_REF})" >&2
+                  exit 2
+                }
+              elif ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$BASELINE_REF" HEAD 2>/dev/null; then
                 FALLBACK_REASON="unresolvable or non-ancestor push before SHA (${BASELINE_REF})"
               fi
             fi
@@ -442,7 +451,16 @@ jobs:
                   echo "::error::INCOMPLETE: push.before unavailable"
                   exit 2
                 }
-                if ! git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$EVENT_BEFORE" "$HEAD_SHA" 2>/dev/null; then
+                if [ "${GITHUB_REF_NAME:-}" = "main" ] || [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [[ "${GITHUB_REF_NAME:-}" == release/* ]] || [[ "${GITHUB_REF:-}" == refs/heads/release/* ]]; then
+                  git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null || {
+                    echo "::error::INCOMPLETE: push before commit is unavailable on protected branch (${EVENT_BEFORE})" >&2
+                    exit 2
+                  }
+                  git merge-base --is-ancestor "$EVENT_BEFORE" "$HEAD_SHA" 2>/dev/null || {
+                    echo "::error::INCOMPLETE: push before commit is not an ancestor of HEAD on protected branch (${EVENT_BEFORE})" >&2
+                    exit 2
+                  }
+                elif ! git cat-file -e "${EVENT_BEFORE}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$EVENT_BEFORE" "$HEAD_SHA" 2>/dev/null; then
                   FALLBACK_REASON="unresolvable or non-ancestor push before SHA (${EVENT_BEFORE})"
                 fi
               fi
