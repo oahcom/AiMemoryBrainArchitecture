@@ -737,7 +737,7 @@ def verify_all_owner_approvals(
             approved=False,
             reason="Invalid non-string forbidden_sessions member (must be UUID; Fail-Closed)",
         )
-    raw_forbidden = [s.strip().lower() for s in forbidden_sessions if s and s.strip()]
+    raw_forbidden = [s.strip().lower() for s in forbidden_sessions]
     invalid_forbidden = [s for s in raw_forbidden if not _SESSION_UUID_RE.fullmatch(s)]
     if invalid_forbidden:
         return ApprovalGateDecision(

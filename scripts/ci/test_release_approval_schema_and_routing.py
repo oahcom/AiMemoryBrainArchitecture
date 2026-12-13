@@ -489,7 +489,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
 
         blank_res = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=("  ", ""))
         self.assertFalse(blank_res.approved)
-        self.assertIn("Empty forbidden_sessions", blank_res.reason)
+        self.assertIn("Invalid forbidden_sessions member", blank_res.reason)
 
         # 3. Explicit opt-in allow_empty_forbidden_sessions=True passes only when all other gates hold
         explicit_empty = ra.verify_all_owner_approvals(
@@ -511,12 +511,54 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         for bad_set in (
             ("worker-session-unavailable",),
             (WORKER_SID, "not-a-uuid"),
+            (WORKER_SID, ""),
+            (WORKER_SID, "   "),
+            ("",),
         ):
             res = ra.verify_all_owner_approvals(
                 ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=bad_set
             )
-            self.assertFalse(res.approved, f"must reject non-UUID forbidden_sessions={bad_set!r}")
+            self.assertFalse(res.approved, f"must reject invalid forbidden_sessions={bad_set!r}")
             self.assertIn("Invalid forbidden_sessions member", res.reason)
+            res_opt_in = ra.verify_all_owner_approvals(
+                ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=bad_set, allow_empty_forbidden_sessions=True
+            )
+            self.assertFalse(res_opt_in.approved, f"must reject invalid forbidden_sessions even with opt-in: {bad_set!r}")
+            self.assertIn("Invalid forbidden_sessions member", res_opt_in.reason)
+
+        for non_str_set in (
+            (WORKER_SID, None),
+            (WORKER_SID, 123),
+        ):
+            res_ns = ra.verify_all_owner_approvals(
+                ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=non_str_set  # type: ignore[arg-type]
+            )
+            self.assertFalse(res_ns.approved, f"must reject non-string forbidden_sessions={non_str_set!r}")
+            self.assertIn("Invalid non-string forbidden_sessions member", res_ns.reason)
+
+    def test_verify_all_owner_approvals_rejects_mixed_empty_and_non_string_forbidden_sessions(self) -> None:
+        approvals = [
+            ra.OwnerApproval("A", SHA, "11111111-1111-4111-8111-111111111111", "APPROVE", (), "Verified release invariants."),
+            ra.OwnerApproval("D", SHA, "22222222-2222-4222-8222-222222222222", "APPROVE", (), "Verified storage invariants."),
+        ]
+        for mixed_empty in ((WORKER_SID, ""), (WORKER_SID, "   "), ("",)):
+            res = ra.verify_all_owner_approvals(
+                ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=mixed_empty
+            )
+            self.assertFalse(res.approved)
+            self.assertIn("Invalid forbidden_sessions member", res.reason)
+            res_opt = ra.verify_all_owner_approvals(
+                ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=mixed_empty, allow_empty_forbidden_sessions=True
+            )
+            self.assertFalse(res_opt.approved)
+            self.assertIn("Invalid forbidden_sessions member", res_opt.reason)
+
+        for mixed_non_str in ((WORKER_SID, None), (WORKER_SID, 42)):
+            res = ra.verify_all_owner_approvals(
+                ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=mixed_non_str  # type: ignore[arg-type]
+            )
+            self.assertFalse(res.approved)
+            self.assertIn("Invalid non-string forbidden_sessions member", res.reason)
 
 if __name__ == "__main__":
     unittest.main()
