@@ -453,8 +453,8 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}",
         )
         self.assertNotIn("python3 -m unittest", step["run"])
-        self.assertIn("env -u GITHUB_TOKEN python3 scripts/ci/pr_issue_lifecycle.py", step["run"])
-        self.assertIn("trusted base validator _trusted_base/scripts/ci/pr_issue_lifecycle.py is absent while remediation gate is enforced", step["run"])
+        self.assertIn("refusing to execute untrusted PR head code", step["run"])
+        self.assertIn("Fail-Closed: trusted base validator $validator is absent", step["run"])
         agg_step = next(s for s in validate_job["steps"] if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
         self.assertIn("steps.pr_issue_linkage_unit_tests.outcome", agg_step["run"])
         self.assertIn("steps.checkout_base.outcome", agg_step["run"])

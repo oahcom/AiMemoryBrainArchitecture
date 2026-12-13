@@ -137,11 +137,14 @@ CandidateEnvelope {
   extraction_method: MethodRef
   uncertainty: UncertaintyRecord[]
   unresolved_questions: String[]
+  preserved_unknown_metadata?: JsonObject // optional serialization-layer extension bag (default {}); see CM15-04
   schema_status: "candidate-unfrozen"
 }
 ~~~
 
 CandidateProposition remains neutral pre-canonical extraction IR. It records proposition structure, modality, polarity, subject/object hypotheses, evidence pointers, source epistemic basis and qualifications. The Owner-approved semantic direction is Option A + I1 (separate Fact attestation; stable ClaimRef with immutable ClaimRevisionRef), but E does not instantiate canonical identities or implement the mapping. Exact B/D/I/Storage/H consumer contracts and schema/compatibility gates remain open; no canonical output schema is frozen.
+
+Serialization-layer determinism for `CandidateEnvelope` — including the immutable forward-compatible extension bag `preserved_unknown_metadata`, dual-track text fidelity (`surface_form_raw` vs. `normalized_form_versioned`), and `@order: canonical-set` / `@order: preserved` collection ordering — is normatively specified in [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (`aimba.cm.candidate-ser.v1.jcs`, CM15-04 / `#3420`, `I-05`/`I-16`).
 
 ### 6.3 Stage receipt
 
@@ -315,6 +318,8 @@ The compiler may return a reasoned outcome such as NO_CANDIDATE, PARTIAL, REVIEW
 
 Error classes include: EMPTY_INPUT; MALFORMED_SOURCE; UNSUPPORTED_CONTENT_TYPE/SCHEMA_VERSION; MISSING_REQUIRED_FIELD; DIGEST_OR_SPAN_MISMATCH; INVALID_TYPED_REFERENCE; SCOPE_MISMATCH; AMBIGUOUS_OR_UNRESOLVED; MISSING_EVIDENCE_OR_PROVENANCE; IDEMPOTENCY_CONFLICT; STALE_PERMISSION_EPOCH; FORGET_FENCE_BLOCKED; CANONICAL_VERSION_CONFLICT; ADR_MAPPING_BLOCKED; SERIALIZATION_PROFILE_UNSUPPORTED; and RETRYABLE_DEPENDENCY_UNAVAILABLE. Error details must not disclose protected content or object existence beyond the caller's authority.
 
+For the normative `ValidationReport` contract strictly bound to these 16 canonical top-level error classes (zero parallel top-level error codes), including the 6 dispositions (`ACCEPTED | ACCEPTED_WITH_WARNINGS | REJECTED_PERMANENT | REJECTED_RETRYABLE | QUARANTINED | DEFERRED`), nested serialization/Unicode/depth sub-reasons under `MALFORMED_SOURCE` and `SERIALIZATION_PROFILE_UNSUPPORTED`, and zero-echo caller-scoped redaction (`redacted_for_caller_scope: true`, `scfp1:` HMAC-SHA-256 `digest_fingerprint`, `I-12`/`I-13`), see [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (§3, CM15-04 / `#3420`).
+
 ## 21. Canonical Schema boundary and authority
 
 Canonical Schema is defined by the approved domain model and the accountable domain Owner contracts, not by Candidate IR field names, an E proposal, a storage adapter, or a serializer. The relevant source contracts include the D Canonical Memory Store and Memory Versioning contracts, B's Fact/Claim decision record, I's authorization/retention/Forget policy, and H's separately owned wire serialization rules.
@@ -407,7 +412,7 @@ This is real reference code and test evidence, not production integration or aut
 ### validate
 
 - **Input:** CandidateEnvelope/ExtractionIR plus the exact source/evidence references and a validation context carrying opaque, current owner-issued authorization/fence evidence where protected reads or boundary checks are required.
-- **Output:** ValidationReport with VALID, PARTIAL, INVALID, UNSUPPORTED, STALE_AUTHORITY or BLOCKED_BY_OWNER_CONTRACTS disposition and stable error code + field/path/reference for each finding.
+- **Output:** ValidationReport with one of the 6 normative dispositions (`ACCEPTED`, `ACCEPTED_WITH_WARNINGS`, `REJECTED_PERMANENT`, `REJECTED_RETRYABLE`, `QUARANTINED`, or `DEFERRED`; superseding the pre-CM15-04 informal outcome labels `VALID | PARTIAL | INVALID | UNSUPPORTED | STALE_AUTHORITY | BLOCKED_BY_OWNER_CONTRACTS`) and stable error code + field/path/reference for each finding; for the full 6-disposition, 16-class nested sub-reason, and zero-echo caller-scoped redacted (`redacted_for_caller_scope: true`, `scfp1:` HMAC) report contract, see [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (§3, CM15-04 / `#3420`).
 - **Errors:** required field/type/range violations, digest/span mismatch, unresolved required reference, scope mismatch, missing provenance, invalid modality/time/metadata, stale permission/fence, identity/lifecycle conflict and ADR block.
 - **Invariants:** validation never upgrades epistemic status, canonical lifecycle, identity, permission or truth; it validates candidate semantics and reports external authority outcomes without minting them.
 - **Side effects:** no canonical mutation, no permission grant, no fence update and no candidate-field deletion; any diagnostic/audit write is separately identified and idempotent.
@@ -424,7 +429,7 @@ This is real reference code and test evidence, not production integration or aut
 - **Permission/idempotency:** serialization is deterministic and safe to repeat; protected content may only be serialized for an authorized recipient/scope and in accordance with I retention/handling policy.
 - **Dependencies:** E candidate schema/profile; B domain semantics; I data handling/retention; H only if an external wire mapping is separately requested; D/Storage only for canonical persistence encoding.
 
-**Serialization profile status:** the internal candidate format and canonicalization profile are CANDIDATE, not frozen. The selected profile must specify UTF-8 handling, deterministic object-key ordering, stable enum tokens, numeric/time encoding, optional-field representation, collection ordering, extension handling and schema-version compatibility. Unicode code points and original surface forms are preserved; normalization must be explicit and versioned, never an implicit lossy rewrite. No serializer may silently omit unknown or unsupported source metadata. H wire encoding and D/Storage canonical persistence remain separate contracts.
+**Serialization profile status:** the internal `CandidateEnvelope` domain schema remains `CANDIDATE` (`schema_status: "candidate-unfrozen"`, not frozen), while its deterministic serialization and canonicalization profile is frozen at normative v1 (`aimba.cm.candidate-ser.v1.jcs`). The selected profile must specify UTF-8 handling, deterministic object-key ordering, stable enum tokens, numeric/time encoding, optional-field representation, collection ordering, extension handling and schema-version compatibility. Unicode code points and original surface forms are preserved; normalization must be explicit and versioned, never an implicit lossy rewrite. No serializer may silently omit unknown or unsupported source metadata. The normative v1 candidate serialization profile `aimba.cm.candidate-ser.v1.jcs` (RFC 8785 JCS + RFC 7493 I-JSON, BOM-free UTF-8, lone-surrogate/duplicate-key/non-finite/unsafe-integer/depth-`>32` hard-rejection, frozen Unicode `15.1.0` NFC + UTS #39 dual-track text fidelity, canonical collection ordering, and `preserved_unknown_metadata` digest inclusion) is specified in [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (§2, CM15-04 / `#3420`, `I-05`/`I-16`). H wire encoding and D/Storage canonical persistence remain separate contracts.
 
 ## 25. Runtime acceptance plan — architecture test matrix
 
