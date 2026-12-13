@@ -249,6 +249,10 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             "scripts/ci/test_rt_20_crate_graph.py",
             "benchmarks/brain-bench/benches/nt10.rs",
             ".github/workflows/arch-gates.yml",
+            "scripts/ci/test_check_rt_contract.py",
+            "scripts/ci/test_check_rt_gates.py",
+            "tests/merge_group/test_rt_verdict_v2_and_provenance.py",
+            "tests/merge_group/test_run_gate_mutation_suite.py",
         ):
             with self.subTest(relpath=relpath):
                 with tempfile.TemporaryDirectory() as sub_tmp:
