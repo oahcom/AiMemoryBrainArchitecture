@@ -251,6 +251,10 @@ jobs:
 
       - name: Verify verdict strong binding to Owner ACK run
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: https://api.github.com
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
           RUN_EVENT: ${{ steps.verify_ack_run.outputs.run_event }}
           RUN_HEAD_SHA: ${{ steps.verify_ack_run.outputs.run_head_sha }}
           RUN_PR_NUMBERS: ${{ steps.verify_ack_run.outputs.run_pr_numbers }}
@@ -263,6 +267,8 @@ jobs:
           import os
           import re
           import sys
+          import urllib.error
+          import urllib.request
 
           hex40_re = re.compile(r"^[0-9a-fA-F]{40}$")
           verdict_path = os.environ["VERDICT_PATH"]
@@ -307,16 +313,18 @@ jobs:
               print(f"Unexpected RUN_EVENT={run_event!r}", file=sys.stderr)
               sys.exit(1)
 
+          verdict_head_sha = verdict.get("head_sha")
+          if not isinstance(verdict_head_sha, str) or not hex40_re.match(verdict_head_sha):
+              print(f"Invalid verdict head_sha={verdict_head_sha!r}", file=sys.stderr)
+              sys.exit(1)
+          verdict_head_lower = verdict["head_sha"].lower()
+
           if run_event in {"pull_request", "pull_request_review"}:
               run_head_sha = os.environ["RUN_HEAD_SHA"].strip()
-              verdict_head_sha = verdict.get("head_sha")
               if not hex40_re.match(run_head_sha):
                   print(f"Invalid RUN_HEAD_SHA={run_head_sha!r}", file=sys.stderr)
                   sys.exit(1)
-              if not isinstance(verdict_head_sha, str) or not hex40_re.match(verdict_head_sha):
-                  print(f"Invalid verdict head_sha={verdict_head_sha!r}", file=sys.stderr)
-                  sys.exit(1)
-              if verdict["head_sha"].lower() != run_head_sha.lower():
+              if verdict_head_lower != run_head_sha.lower():
                   print(
                       f"Cross-PR/stale artifact rejected: verdict head_sha={verdict_head_sha!r} "
                       f"!= RUN_HEAD_SHA={run_head_sha!r}",
@@ -341,6 +349,140 @@ jobs:
                       file=sys.stderr,
                   )
                   sys.exit(1)
+
+          api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+          repo = os.environ["INPUT_REPO"].strip()
+          expected_base_branch = os.environ["INPUT_BASE_BRANCH"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+
+          def _gh_get(path):
+              req = urllib.request.Request(
+                  f"{api_base}{path}",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "aimba-fast-track-automerge",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+                  print(f"Live ACK re-verification request failed ({path}): {exc}", file=sys.stderr)
+                  sys.exit(1)
+
+          live_pr = _gh_get(f"/repos/{repo}/pulls/{expected_pr}")
+          if live_pr.get("state") != "open":
+              print(f"PR #{expected_pr} is not open (state={live_pr.get('state')!r})", file=sys.stderr)
+              sys.exit(1)
+          live_base_ref = str(((live_pr.get("base") or {}).get("ref") or "")).strip()
+          if live_base_ref != expected_base_branch:
+              print(f"PR #{expected_pr} base_branch={live_base_ref!r} != {expected_base_branch!r}", file=sys.stderr)
+              sys.exit(1)
+          live_head_sha = str(((live_pr.get("head") or {}).get("sha") or "")).strip().lower()
+          if not hex40_re.match(live_head_sha) or live_head_sha != verdict_head_lower:
+              print(
+                  f"Stale ACK rejected: live PR #{expected_pr} head_sha={live_head_sha!r} != verdict head_sha={verdict_head_lower!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          runs_payload = _gh_get(
+              f"/repos/{repo}/actions/workflows/fast-track-owner-ack.yml/runs?per_page=30"
+          )
+          expected_ack_id_int = int(expected_ack_run_id)
+          for wf_run in (runs_payload.get("workflow_runs") or []):
+              run_prs = [
+                  p.get("number")
+                  for p in (wf_run.get("pull_requests") or [])
+                  if isinstance(p, dict)
+              ]
+              if expected_pr in run_prs and int(wf_run.get("id") or 0) > expected_ack_id_int:
+                  print(
+                      f"Stale ack_run_id replay rejected: newer fast-track-owner-ack run {wf_run.get('id')} exists for PR #{expected_pr}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+
+          reviews = []
+          rev_page = 1
+          while True:
+              batch = _gh_get(f"/repos/{repo}/pulls/{expected_pr}/reviews?per_page=100&page={rev_page}")
+              if not isinstance(batch, list) or not batch:
+                  break
+              reviews.extend(batch)
+              if len(batch) < 100:
+                  break
+              rev_page += 1
+
+          latest_review_by_user = {}
+          active_approved_on_head = set()
+          for rev in reviews:
+              state = str(rev.get("state") or "").upper()
+              if state == "PENDING":
+                  continue
+              login = str(((rev.get("user") or {}).get("login") or "")).strip().lower()
+              if not login:
+                  continue
+              latest_review_by_user[login] = state
+              rev_commit = str(rev.get("commit_id") or "").strip().lower()
+              if state == "APPROVED" and rev_commit == live_head_sha:
+                  active_approved_on_head.add(login)
+              elif state in {"DISMISSED", "CHANGES_REQUESTED"}:
+                  active_approved_on_head.discard(login)
+
+          veto_users = sorted(u for u, st in latest_review_by_user.items() if st == "CHANGES_REQUESTED")
+          if veto_users:
+              print(
+                  f"Stale/vetoed ACK rejected: active CHANGES_REQUESTED by {veto_users!r} on PR #{expected_pr}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          acks = verdict.get("acks")
+          if not isinstance(acks, list) or not acks:
+              print("Verdict missing non-empty acks list", file=sys.stderr)
+              sys.exit(1)
+
+          comments_cache = None
+          for ack in acks:
+              if not isinstance(ack, dict):
+                  print("Invalid ack entry in verdict", file=sys.stderr)
+                  sys.exit(1)
+              ack_login = str(ack.get("owner_login") or "").strip().lower()
+              ack_channel = str(ack.get("ack_channel") or "").strip().lower()
+              if "review" in ack_channel:
+                  if not ack_login or ack_login not in active_approved_on_head or latest_review_by_user.get(ack_login) != "APPROVED":
+                      print(
+                          f"Withdrawn/stale review ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+              elif "comment" in ack_channel:
+                  if comments_cache is None:
+                      comments_cache = []
+                      c_page = 1
+                      while True:
+                          cbatch = _gh_get(f"/repos/{repo}/issues/{expected_pr}/comments?per_page=100&page={c_page}")
+                          if not isinstance(cbatch, list) or not cbatch:
+                              break
+                          comments_cache.extend(cbatch)
+                          if len(cbatch) < 100:
+                              break
+                          c_page += 1
+                  matched = any(
+                      str(((c.get("user") or {}).get("login") or "")).strip().lower() == ack_login
+                      and "AIMBA_OWNER_ACK" in str(c.get("body") or "")
+                      and live_head_sha in str(c.get("body") or "").lower()
+                      for c in comments_cache
+                  )
+                  if not matched:
+                      print(
+                          f"Withdrawn/stale comment ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
           EOF
 
       - name: Set up Python 3.11

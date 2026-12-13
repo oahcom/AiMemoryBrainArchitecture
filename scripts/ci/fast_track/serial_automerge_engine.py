@@ -279,6 +279,7 @@ class GitHubRestTransport:
             )
         clean_head_sha = expected_head_sha.strip().lower()
         clean_base_sha: str | None = None
+        effective_base_branch = base_branch.strip() if isinstance(base_branch, str) and base_branch.strip() else None
         if expected_base_sha is not None:
             if not isinstance(expected_base_sha, str) or not SHA40_RE.fullmatch(expected_base_sha.strip()):
                 raise AutomergeError(
@@ -286,18 +287,44 @@ class GitHubRestTransport:
                     f"expected_base_sha must be a 40-char hex SHA, got {expected_base_sha!r}.",
                 )
             clean_base_sha = expected_base_sha.strip().lower()
-            if base_branch:
-                _, ref_data = self._request(
-                    "GET",
-                    f"/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}",
+        if clean_base_sha is None or effective_base_branch is None:
+            _, pr_data = self._request("GET", f"/repos/{repo}/pulls/{pr_number}")
+            pr_head_sha = str((((pr_data or {}).get("head") or {}).get("sha")) or "").strip().lower()
+            if pr_head_sha != clean_head_sha:
+                raise CasShaMismatchError(
+                    f"PR #{pr_number} head moved to {pr_head_sha!r} != expected {clean_head_sha!r} before merge."
                 )
-                live_base_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip().lower()
-                if live_base_sha != clean_base_sha:
+            pr_base = (pr_data or {}).get("base") or {}
+            pr_base_sha = str(pr_base.get("sha") or "").strip().lower()
+            pr_base_ref = str(pr_base.get("ref") or "").strip()
+            if clean_base_sha is None:
+                if not SHA40_RE.fullmatch(pr_base_sha):
                     raise AutomergeError(
-                        "BASE_SHA_MISMATCH",
-                        f"Base branch {base_branch!r} moved to {live_base_sha!r} != expected {clean_base_sha!r} "
-                        "immediately before merge; aborting to prevent TOCTOU race.",
+                        "INVALID_BASE_SHA",
+                        f"PR #{pr_number} base.sha must be a 40-char hex SHA, got {pr_base_sha!r}.",
                     )
+                clean_base_sha = pr_base_sha
+            elif pr_base_sha != clean_base_sha:
+                raise AutomergeError(
+                    "BASE_SHA_MISMATCH",
+                    f"PR #{pr_number} base_sha moved to {pr_base_sha!r} != expected {clean_base_sha!r} "
+                    "immediately before merge; aborting to prevent TOCTOU race.",
+                )
+            if effective_base_branch is None and pr_base_ref:
+                effective_base_branch = pr_base_ref
+        if effective_base_branch:
+            _, ref_data = self._request(
+                "GET",
+                f"/repos/{repo}/git/ref/heads/{quote(effective_base_branch, safe='/')}",
+            )
+            live_base_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip().lower()
+            if live_base_sha != clean_base_sha:
+                raise AutomergeError(
+                    "BASE_SHA_MISMATCH",
+                    f"Base branch {effective_base_branch!r} moved to {live_base_sha!r} != expected {clean_base_sha!r} "
+                    "immediately before merge; aborting to prevent TOCTOU race.",
+                )
+        base_branch = effective_base_branch
         payload: dict[str, Any] = {
             "sha": clean_head_sha,
             "merge_method": merge_method,

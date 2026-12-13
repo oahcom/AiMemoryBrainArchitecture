@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import base64
 from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
+import threading
 import os
 from pathlib import Path
 import re
@@ -217,55 +219,186 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
 
         head_sha = "a" * 40
         base_sha = "b" * 40
-        verdict_obj = {
-            "schema_version": "fast_track_ack_verdict.v1",
-            "fast_track_status": "FAST_TRACK_ELIGIBLE",
-            "eligible": True,
-            "repo": "oahcom/AiMemoryBrainArchitecture",
-            "pr_number": 4022,
-            "base_branch": "release/2026-12-12",
-            "base_sha": base_sha,
-            "head_sha": head_sha,
-            "ack_run_id": "777888999",
+        state: dict[str, Any] = {
+            "pr": {
+                "state": "open",
+                "base": {"ref": "release/2026-12-12", "sha": base_sha},
+                "head": {"sha": head_sha},
+            },
+            "runs": [{"id": 777888999, "pull_requests": [{"number": 4022}]}],
+            "reviews": [
+                {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
+            ],
+            "comments": [],
         }
-        with tempfile.TemporaryDirectory() as tmpdir:
-            tmp = Path(tmpdir)
-            verdict_file = tmp / "fast_track_ack_verdict.v1.json"
-            verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
-            base_env = {
-                **os.environ,
-                "RUN_EVENT": "pull_request",
-                "RUN_HEAD_SHA": head_sha,
-                "RUN_PR_NUMBERS": "[]",
-                "INPUT_PR_NUMBER": "4022",
-                "INPUT_ACK_RUN_ID": "777888999",
-                "VERDICT_PATH": str(verdict_file),
+
+        class _Handler(BaseHTTPRequestHandler):
+            def log_message(self, fmt: str, *args: Any) -> None:
+                return
+
+            def do_GET(self) -> None:
+                if self.path == "/repos/oahcom/AiMemoryBrainArchitecture/pulls/4022":
+                    payload = state["pr"]
+                elif self.path.startswith("/repos/oahcom/AiMemoryBrainArchitecture/actions/workflows/fast-track-owner-ack.yml/runs"):
+                    payload = {"workflow_runs": state["runs"]}
+                elif self.path.startswith("/repos/oahcom/AiMemoryBrainArchitecture/pulls/4022/reviews"):
+                    payload = state["reviews"] if "page=1" in self.path or "page=" not in self.path else []
+                elif self.path.startswith("/repos/oahcom/AiMemoryBrainArchitecture/issues/4022/comments"):
+                    payload = state["comments"] if "page=1" in self.path or "page=" not in self.path else []
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            verdict_obj = {
+                "schema_version": "fast_track_ack_verdict.v1",
+                "fast_track_status": "FAST_TRACK_ELIGIBLE",
+                "eligible": True,
+                "repo": "oahcom/AiMemoryBrainArchitecture",
+                "pr_number": 4022,
+                "base_branch": "release/2026-12-12",
+                "base_sha": base_sha,
+                "head_sha": head_sha,
+                "ack_run_id": "777888999",
+                "acks": [
+                    {"owner": "I", "owner_login": "owner-i", "ack_channel": "shared_account_approved_review", "head_sha": head_sha},
+                ],
             }
-            for bad_pr_list in ("[]", "[9999]", "[true]"):
-                res = subprocess.run(
+            with tempfile.TemporaryDirectory() as tmpdir:
+                tmp = Path(tmpdir)
+                verdict_file = tmp / "fast_track_ack_verdict.v1.json"
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+                base_env = {
+                    **os.environ,
+                    "GITHUB_TOKEN": "tok",
+                    "GITHUB_API_URL": f"http://127.0.0.1:{server.server_address[1]}",
+                    "INPUT_REPO": "oahcom/AiMemoryBrainArchitecture",
+                    "INPUT_BASE_BRANCH": "release/2026-12-12",
+                    "RUN_EVENT": "pull_request",
+                    "RUN_HEAD_SHA": head_sha,
+                    "RUN_PR_NUMBERS": "[]",
+                    "INPUT_PR_NUMBER": "4022",
+                    "INPUT_ACK_RUN_ID": "777888999",
+                    "VERDICT_PATH": str(verdict_file),
+                }
+                for bad_pr_list in ("[]", "[9999]", "[true]"):
+                    res = subprocess.run(
+                        [sys.executable, "-c", script],
+                        cwd=tmpdir,
+                        env={**base_env, "RUN_PR_NUMBERS": bad_pr_list},
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(
+                        res.returncode,
+                        0,
+                        f"Expected fail-closed for RUN_PR_NUMBERS={bad_pr_list}, stdout={res.stdout}",
+                    )
+                    self.assertIn("Cross-PR/unbound artifact rejected", res.stderr)
+
+                ok_res = subprocess.run(
                     [sys.executable, "-c", script],
                     cwd=tmpdir,
-                    env={**base_env, "RUN_PR_NUMBERS": bad_pr_list},
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
                     capture_output=True,
                     text=True,
                     check=False,
                 )
-                self.assertNotEqual(
-                    res.returncode,
-                    0,
-                    f"Expected fail-closed for RUN_PR_NUMBERS={bad_pr_list}, stdout={res.stdout}",
-                )
-                self.assertIn("Cross-PR/unbound artifact rejected", res.stderr)
+                self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
 
-            ok_res = subprocess.run(
-                [sys.executable, "-c", script],
-                cwd=tmpdir,
-                env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
+                # P1-1: Replay rejected when newer fast-track-owner-ack run exists
+                state["runs"] = [
+                    {"id": 777889000, "pull_requests": [{"number": 4022}]},
+                    {"id": 777888999, "pull_requests": [{"number": 4022}]},
+                ]
+                r_stale_run = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_stale_run.returncode, 0)
+                self.assertIn("Stale ack_run_id replay rejected", r_stale_run.stderr)
+
+                # Reset runs; test CHANGES_REQUESTED veto blocks replay
+                state["runs"] = [{"id": 777888999, "pull_requests": [{"number": 4022}]}]
+                state["reviews"] = [
+                    {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
+                    {"user": {"login": "owner-a"}, "state": "CHANGES_REQUESTED", "commit_id": head_sha},
+                ]
+                r_veto = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_veto.returncode, 0)
+                self.assertIn("CHANGES_REQUESTED", r_veto.stderr)
+
+                # Test review withdrawal (DISMISSED) blocks replay
+                state["reviews"] = [
+                    {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
+                    {"user": {"login": "owner-i"}, "state": "DISMISSED", "commit_id": head_sha},
+                ]
+                r_dismissed = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_dismissed.returncode, 0)
+                self.assertIn("Withdrawn/stale review ACK rejected", r_dismissed.stderr)
+
+                # Test comment ACK withdrawal & issue_comment HEAD drift rejection
+                state["reviews"] = []
+                verdict_obj["acks"] = [
+                    {"owner": "I", "owner_login": "owner-i", "ack_channel": "shared_account_ratchet_comment", "head_sha": head_sha},
+                ]
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+                r_no_comment = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_EVENT": "issue_comment", "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_no_comment.returncode, 0)
+                self.assertIn("Withdrawn/stale comment ACK rejected", r_no_comment.stderr)
+
+                # With live PR head moved, issue_comment replay fails even if old comment exists
+                state["pr"]["head"]["sha"] = "c" * 40
+                state["comments"] = [{"user": {"login": "owner-i"}, "body": f"AIMBA_OWNER_ACK {head_sha}"}]
+                r_head_moved = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_EVENT": "issue_comment", "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_head_moved.returncode, 0)
+                self.assertIn("Stale ACK rejected", r_head_moved.stderr)
+        finally:
+            server.shutdown()
+            server.server_close()
 
     def test_p1_5_ack_replay_rejected_across_pr_bool_and_head_sha(self) -> None:
         head_sha = "a" * 40

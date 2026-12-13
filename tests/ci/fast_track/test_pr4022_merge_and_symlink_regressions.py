@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import base64
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import threading
 from datetime import datetime, timezone
 import io
 import json
@@ -492,6 +495,98 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                 owner_ack_validator._enrich_changed_files_with_git_tree(
                     "oahcom/AiMemoryBrainArchitecture", head_sha, files_data, "tok"
                 )
+
+
+    def test_p1_2_merge_pull_request_locks_base_and_head_before_put_merge_via_http(self) -> None:
+        head_sha = "a" * 40
+        base_sha = "b" * 40
+        drifted_sha = "d" * 40
+        merge_sha = "e" * 40
+        state: dict[str, Any] = {
+            "pr_head": head_sha,
+            "pr_base": base_sha,
+            "ref_sha": base_sha,
+            "put_bodies": [],
+        }
+
+        class _Handler(BaseHTTPRequestHandler):
+            def log_message(self, fmt: str, *args: Any) -> None:
+                return
+
+            def do_GET(self) -> None:
+                if self.path == "/repos/oahcom/AiMemoryBrainArchitecture/pulls/4022":
+                    payload = {"head": {"sha": state["pr_head"]}, "base": {"sha": state["pr_base"], "ref": "release/2026-12-14"}}
+                elif self.path == "/repos/oahcom/AiMemoryBrainArchitecture/git/ref/heads/release/2026-12-14":
+                    payload = {"object": {"sha": state["ref_sha"]}}
+                elif self.path == f"/repos/oahcom/AiMemoryBrainArchitecture/git/commits/{merge_sha}":
+                    payload = {"parents": [{"sha": base_sha}, {"sha": head_sha}]}
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                body = json.dumps(payload).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def do_PUT(self) -> None:
+                length = int(self.headers.get("Content-Length") or "0")
+                raw = self.rfile.read(length).decode("utf-8")
+                state["put_bodies"].append(json.loads(raw))
+                body = json.dumps({"merged": True, "sha": merge_sha}).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            rest = serial_automerge_engine.GitHubRestTransport(
+                token="tok",
+                api_base_url=f"http://127.0.0.1:{server.server_address[1]}",
+            )
+            # 1) Base drift detected BEFORE PUT /merge even when base_branch is omitted
+            state["ref_sha"] = drifted_sha
+            with self.assertRaises(serial_automerge_engine.AutomergeError) as ctx_base:
+                rest.merge_pull_request(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    expected_head_sha=head_sha,
+                    expected_base_sha=base_sha,
+                )
+            self.assertEqual(ctx_base.exception.code, "BASE_SHA_MISMATCH")
+            self.assertEqual(state["put_bodies"], [])
+
+            # 2) Head drift detected BEFORE PUT /merge when expected_base_sha is omitted
+            state["ref_sha"] = base_sha
+            state["pr_head"] = drifted_sha
+            with self.assertRaises(serial_automerge_engine.CasShaMismatchError):
+                rest.merge_pull_request(
+                    repo="oahcom/AiMemoryBrainArchitecture",
+                    pr_number=4022,
+                    expected_head_sha=head_sha,
+                )
+            self.assertEqual(state["put_bodies"], [])
+
+            # 3) Matching base and head sends PUT /merge with sha=head_sha
+            state["pr_head"] = head_sha
+            res = rest.merge_pull_request(
+                repo="oahcom/AiMemoryBrainArchitecture",
+                pr_number=4022,
+                expected_head_sha=head_sha,
+                expected_base_sha=base_sha,
+            )
+            self.assertTrue(res["merged"])
+            self.assertEqual(len(state["put_bodies"]), 1)
+            self.assertEqual(state["put_bodies"][0]["sha"], head_sha)
+        finally:
+            server.shutdown()
+            server.server_close()
 
 
 if __name__ == "__main__":
