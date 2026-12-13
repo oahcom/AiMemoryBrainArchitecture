@@ -606,7 +606,7 @@ class CiSegmentLibResolvePushBeforeTests(unittest.TestCase):
         })
         env.update(env_overrides)
         proc = subprocess.run(
-            ["bash", "-lc", f"source '{lib_path}' && resolve_push_before_sha"],
+            ["bash", "-c", f"source '{lib_path}' && resolve_push_before_sha"],
             cwd=str(repo),
             env=env,
             capture_output=True,
