@@ -24,17 +24,22 @@ jobs:
       strict_pr_count: ${{ steps.train_gate.outputs.strict_pr_count }}
     steps:
       - name: Checkout repository with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
+          persist-credentials: false
 
       - name: Fetch fast-track receipt refs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*" || true
+          set -euo pipefail
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=${auth_header}" fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*" || true
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -49,17 +54,70 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_REF: ${{ github.head_ref }}
         run: |
           python3 -m scripts.ci.fast_track.train_exempt_gate \
-            --base-ref "origin/${{ github.base_ref }}" \
-            --head-ref "origin/${{ github.head_ref }}" \
-            --target-branch "${{ github.head_ref }}" \
+            --base-ref "origin/${BASE_REF}" \
+            --head-ref "origin/${HEAD_REF}" \
+            --target-branch "${HEAD_REF}" \
             --output-json "fast-track-train-manifest.json" \
-            --github-output "${GITHUB_OUTPUT}"
+            --github-output "${GITHUB_OUTPUT}" \
+            --fail-on-strict
+
+      - name: Run Owner ACK validator for release train PR
+        id: owner_ack
+        if: ${{ !cancelled() && github.event.pull_request.number != '' }}
+        env:
+          PYTHONPATH: .
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 -m scripts.ci.fast_track.owner_ack_validator \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pr-number "${PR_NUMBER}" \
+            --output-json "fast_track_ack_verdict.v1.json" \
+            --output-markdown "fast_track_ack_status.md"
+
+      - name: Verify Owner ACK verdict artifact
+        if: ${{ !cancelled() && github.event.pull_request.number != '' }}
+        env:
+          PYTHONPATH: .
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          from scripts.ci.fast_track.owner_ack_validator import VERDICT_SCHEMA_VERSION
+
+          with open("fast_track_ack_verdict.v1.json", "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+          if verdict.get("schema_version") != VERDICT_SCHEMA_VERSION:
+              raise SystemExit(f"Invalid verdict schema_version: {verdict.get('schema_version')!r}")
+          if int(verdict.get("pr_number") or 0) != int(os.environ["PR_NUMBER"]):
+              raise SystemExit(f"Verdict pr_number mismatch: {verdict.get('pr_number')!r}")
+          status = verdict.get("fast_track_status")
+          if status not in ("ELIGIBLE", "FALLBACK_TO_TRAIN_STRICT_REVIEW"):
+              raise SystemExit(f"Invalid fast_track_status: {status!r}")
+          EOF
 
       - name: Upload release train audit manifest
-        uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fast-track-train-manifest
           path: fast-track-train-manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload Owner ACK verdict artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fast-track-owner-ack-verdict
+          path: |
+            fast_track_ack_verdict.v1.json
+            fast_track_ack_status.md
+          if-no-files-found: ignore
           retention-days: 30
