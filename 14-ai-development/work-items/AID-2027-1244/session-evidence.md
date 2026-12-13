@@ -70,7 +70,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 
 ## AI-visible output
 
-1. Ratified §17.3 Structural Compatibility Truth Table (`SP-STR-01`..`SP-STR-05`), `SP-NEG-02`, and `SP-NEG-04` (`SCOPE_INVALID`) across root and bilingual mirrors with calibrated `Source revision` pointers:
+1. Ratified §17.3 Structural Compatibility Truth Table (`SP-STR-01`..`SP-STR-05`), `SP-NEG-02`, and `DM-SP-NEG-04` (`SCOPE_INVALID`) across root and bilingual mirrors with calibrated `Source revision` pointers:
    - `02-domain-model/scope-and-permission-model.md` (blob `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
    - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `4f9f6201db8f378d091f1a9dd97b20ecc2875bbb`, `Source revision` calibrated to `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
    - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `2ef20748aaada723b9af4aa15d8f6d1a63efd83f`, `源版本` calibrated to `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
@@ -107,3 +107,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 - **Merge commit immediately before this final evidence-pin remediation commit:** `92a9ba931016010174799b039998ca95da8b5665`.
 - **Direct parent of this final remediation commit:** `92a9ba931016010174799b039998ca95da8b5665`.
 - **Merge parents:** first parent `95bcb27359998270abae948ae15a1ba5c274f348`; second parent `22e11391babb38a50cf3436aac09c18f7441ca9f`.
+
+### Remediation pass #3 — cross-owner vector identifier disambiguation (PR #4082)
+
+- **Current base revision:** `origin/release/2026-12-14` = `b15fd313623fd2b1bb3249116f8e5e3a01cfe5cf`.
+- **Change:** Renamed Owner B negative test vector `SP-NEG-04` to `DM-SP-NEG-04` across `02-domain-model/scope-and-permission-model.md` (`5b98d08965279297d3f765bf2e35b91cf03fe90b`), `docs/en/02-domain-model/scope-and-permission-model.md` (`154b10974dec2e7b63e8a4db7816bc9df938236f`), and `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (`947c6e5723e7c74c402a16e475387d4435eb84e4`) to eliminate identifier collision with Owner I `09-security-governance/scope-and-revocation-policy.md:213` (`SP-NEG-04`, untouched).
+- **Immutable prompt snapshot:** `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` remains unchanged (`47c0edc9b96e38ab164503fbb097c5422c93e072`).

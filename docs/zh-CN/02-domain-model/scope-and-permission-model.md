@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-SCOPE-PERMISSION-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/scope-and-permission-model.md)
-- 源版本：dbe1113be08d4bcfa4186718ad09f904e64e21c6
+- 源版本：5b98d08965279297d3f765bf2e35b91cf03fe90b
 - 对应英文：[Scope and Permission Model](../../en/02-domain-model/scope-and-permission-model.md)
 - 状态：Draft（与 frontmatter `decision_status: Draft` 一致；分离与隔离、`ScopeRef` 非凭证语义、单一所有权及禁止隐式继承已与 `09-security-governance` 及不变量 `I-13` 语义收敛、正式 Owner 核准待定；策略语言与角色/属性模型、Issuer 联邦及外部 I/H Owner 批准为 OPEN）
 - Owner：Domain Model 定义语义；Scope、Permission & Governance Engine 负责执行
@@ -331,4 +331,4 @@ PR #3041 曾试图在 #1866 下收口口岸边界权威绑定与 Scope 层级语
 | `SP-NEG-01` | 未注册 `ScopeKind`（如直接传入 `Tenant`）、缺失必填 `Environment` 维度或 `Forbidden` 父子边（`Session -> Task`） | 结构性拒绝（`SCOPE_INVALID`）；非法 Scope 在进入领域 Scope 解析输出前即被结构性拒绝（运行时下游执行阻断委托给 Owner I/H）。 |
 | `SP-NEG-02` | *（已委托 Owner I）* `VALIDATED` 或 `REJECTED` 路径上的运行时审计 Sink I/O 失败 | 由 `09-security-governance/scope-and-revocation-policy.md` §6.1 独占规范：`VALIDATED` 路径执行前审计失败转为 `REJECTED` 并返回 `AUDIT_UNAVAILABLE`（失败闭锁、零静默放行）；`REJECTED` 路径审计失败保留原始拒绝错误码（禁止掩盖）并递增强制失败指标 `scope_audit_write_failure_total`。 |
 | `SP-NEG-03` | 环状 `parent_scope_ids` / `parent_scope_id` 链（`T1 -> T2 -> T1`）或同 ID 自引用（`T1 -> T1`） | 结构性拒绝（`SCOPE_CYCLE_DETECTED`）；立即终止遍历，杜绝无限递归。 |
-| `SP-NEG-04` | `03-memory-brain` 入口边界缺失或存在歧义的 `ScopeContext` | 结构性拒绝（`SCOPE_INVALID`）；`03-memory-brain` 不得（MUST NOT）推断、默认填充或伪造 `ScopeContext`。 |
+| `DM-SP-NEG-04` | `03-memory-brain` 入口边界缺失或存在歧义的 `ScopeContext` | 结构性拒绝（`SCOPE_INVALID`）；`03-memory-brain` 不得（MUST NOT）推断、默认填充或伪造 `ScopeContext`。 |

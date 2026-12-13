@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: dbe1113be08d4bcfa4186718ad09f904e64e21c6
+- Source revision: 5b98d08965279297d3f765bf2e35b91cf03fe90b
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
 - Status: Draft (aligned with frontmatter `decision_status: Draft`; separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance semantically converged with `09-security-governance` and invariant `I-13`, formal Owner approval pending; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
@@ -331,4 +331,4 @@ The table below freezes pure `02-domain-model` structural compatibility cases ac
 | `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); invalid scope fails structural validation prior to entering domain scope-resolution output (runtime downstream execution blocking is delegated to Owner I/H). |
 | `SP-NEG-02` | *(Delegated to Owner I)* Runtime audit-sink I/O failure on `VALIDATED` or `REJECTED` paths | Governed exclusively by `09-security-governance/scope-and-revocation-policy.md` §6.1: `VALIDATED` path pre-execution audit failure transitions to `REJECTED` and returns `AUDIT_UNAVAILABLE` (fail-closed, zero silent allow); `REJECTED` path audit failure preserves the original denial error code (never masked) and increments the mandatory `scope_audit_write_failure_total` metric. |
 | `SP-NEG-03` | Cyclic `parent_scope_ids` / `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |
-| `SP-NEG-04` | Missing or ambiguous `ScopeContext` at `03-memory-brain` inbound boundary | Structurally rejected (`SCOPE_INVALID`); `03-memory-brain` MUST NOT infer, default, or fabricate `ScopeContext`. |
+| `DM-SP-NEG-04` | Missing or ambiguous `ScopeContext` at `03-memory-brain` inbound boundary | Structurally rejected (`SCOPE_INVALID`); `03-memory-brain` MUST NOT infer, default, or fabricate `ScopeContext`. |
