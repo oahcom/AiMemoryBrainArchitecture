@@ -23,6 +23,8 @@ permissions:
 jobs:
   repository-hygiene:
     name: Repository hygiene (hard gate)
+    # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 4).
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
