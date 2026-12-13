@@ -691,5 +691,16 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
 
 
 
+    def test_p1_remediation_gate_hard_fails_aggregate_when_enforced(self) -> None:
+        wf_path = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        steps = wf["jobs"]["test-reachability"]["steps"]
+        validate_step = next(s for s in steps if s.get("name") == "Validate PR-Issue linkage")
+        agg_step = next(s for s in steps if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
+        self.assertIn('echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"', validate_step["run"])
+        self.assertIn('echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"', validate_step["run"])
+        self.assertIn("steps.pr_issue_linkage.outputs.remediation_enforced", agg_step["run"])
+        self.assertIn('hard_failed+=("Same-Issue Remediation Gate', agg_step["run"])
+
 if __name__ == "__main__":
     unittest.main()
