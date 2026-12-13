@@ -38,10 +38,10 @@ evidence:
 documentation:
   - path: "01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md"
     relationship: design
-    blob_sha: "cc397bc9ee756abf0a36b2319725586044a0eb22"
+    blob_sha: "138513f13000076dc111225090bfff58973b04c4"
   - path: "01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md"
     relationship: design
-    blob_sha: "913e4579e821ea59cdcfa4e1cda0804d77653fa6"
+    blob_sha: "a91e3dfe37956d4604db7b11daae82566a8f8f18"
   - path: "01-system-architecture/system-architecture-specification.md"
     relationship: reference
   - path: "docs/en/01-system-architecture/system-architecture-specification.md"

@@ -74,7 +74,7 @@ document_metadata:
 
 ## 2. Hard Invariants & Promotion Exit Preconditions
 
-1. **Bounce-Back Provenance (`PR #3945`)**: Rollup `PR #3945` (`5a90c237461a029f376342a98040eaf6b5ee104d`) was marked `release-ejected` on `release/2026-12-12` (`2026-12-12T16:54:09Z`) due to missing `AIMBA_REVIEW_EVID` during Phase 0 evidence audit. All 20 underlying pure-architecture contracts are present on `release/2026-12-13`, but `#3908` MUST remain **OPEN** until promoted to `main`.
+1. **Bounce-Back Provenance (`PR #3945` / `Issue #3908`)**: Rollup `PR #3945` (`5a90c237461a029f376342a98040eaf6b5ee104d`) was merged into `release/2026-12-11` on `2026-12-11T13:42:31Z`; the entity marked `release-ejected` on `2026-12-12T16:54:09Z` due to missing `AIMBA_REVIEW_EVID` during Phase 0 evidence audit was **Issue `#3908`**. All 20 underlying pure-architecture contracts are present on `release/2026-12-13`, but `#3908` MUST remain **OPEN** until promoted to `main`.
 2. **Pure-Architecture Boundary**: Zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`; zero new top-level invariants beyond `I-01..I-24`.
 3. **Exit Preconditions to Close `#3908`**:
    - Active release-train promotion of `release/2026-12-13` (carrying all 20 contracts + valid `AIMBA_REVIEW_EVID` and `AID-2027-1248` provenance) into `main`.

@@ -74,7 +74,7 @@ document_metadata:
 
 ## 2. 硬不变量与晋升退出前提
 
-1. **打回溯源（`PR #3945`）**：汇总单 `PR #3945`（`5a90c237461a029f376342a98040eaf6b5ee104d`）于 `2026-12-12T16:54:09Z` 因 Phase 0 证据审计缺失 `AIMBA_REVIEW_EVID` 在 `release/2026-12-12` 被标记 `release-ejected`。20 份底层纯架构契约已落地 `release/2026-12-13`，但在正式晋升 `main` 前，`#3908` 必须保持 **OPEN**。
+1. **打回溯源（`PR #3945` / `Issue #3908`）**：汇总单 `PR #3945`（`5a90c237461a029f376342a98040eaf6b5ee104d`）已于 `2026-12-11T13:42:31Z` 合入 `release/2026-12-11`；真正于 `2026-12-12T16:54:09Z` 因 Phase 0 证据审计缺失 `AIMBA_REVIEW_EVID` 被标记 `release-ejected` 的实体为 **Issue `#3908`**。20 份底层纯架构契约已落地 `release/2026-12-13`，但在正式晋升 `main` 前，`#3908` 必须保持 **OPEN**。
 2. **纯架构仓边界**：零修改 `crates/**`、`benchmarks/**`、`*.rs`、`Cargo.*` 与 `14-ai-development/work-items/INDEX.md`；不新增 `I-01..I-24` 之外的顶层不变量。
 3. **关闭 `#3908` 退出前提**：
    - `release/2026-12-13`（携带全部 20 份契约、有效 `AIMBA_REVIEW_EVID` 与 `AID-2027-1248` 溯源）通过发布列车合入 `main`。
