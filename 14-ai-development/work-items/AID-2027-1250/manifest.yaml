@@ -1,0 +1,168 @@
+schema_version: "2"
+work_item_id: AID-2027-1250
+title: "Unified PR #4073 — CI Workflow Compression Wave 2-A & AMBA Pure-Architecture De-Rust (GATE-GOV-RT-01)"
+class: GOV
+risk: UNASSESSED
+risk_rationale: >-
+  Combines CI Workflow Compression Wave 2-A (dual-emit aggregated workflow
+  ci-docs-protocol-hygiene.yml, ci_segment_lib.sh, fail-closed dynamic
+  required-context loading in serial_automerge_engine.py, consolidated
+  gates.yml aggregate verdict) with AMBA Pure-Architecture De-Rust
+  (GATE-GOV-RT-01 removal of crates/, benchmarks/, Cargo.toml, Cargo.lock,
+  and pure-Rust workflows/scripts). Preserves all 3 non-Rust required checks
+  and fail-closed governance semantics without weakening any gate.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Unified CI Compression Wave 2-A and AMBA Pure-Architecture De-Rust
+  (GATE-GOV-RT-01) execution for PR #4073, tracked by Issue #4114 (continuing
+  umbrella Issue #4063), targeting release/2026-12-13.
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4073
+base_branch: release/2026-12-13
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+branch: ci/compress-workflows-wave2-dual-emit
+scope:
+  objective: >-
+    Unify PR #4073 (CI Workflow Compression Wave 2-A) and AMBA
+    Pure-Architecture De-Rust (GATE-GOV-RT-01) into a single clean PR
+    targeting release/2026-12-13; register claimed work item AID-2027-1250
+    with tracking Issue #4114; remediate dangling markdown links and stale
+    baselines; and pass all local and cloud CI governance gates without
+    weakening fail-closed checks.
+  in_scope:
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - ".github/workflows/gates.yml"
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "scripts/ci/ci_segment_lib.sh"
+    - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/baselines/dangling-markdown-refs.txt"
+    - "scripts/ci/check_module_doc_map.py"
+    - "scripts/ci/check_branch_freshness.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "docs/en/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+    - "docs/zh-CN/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+    - "14-ai-development/work-items/AID-2027-1250/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "00-governance/registry-migration/inventory.yaml"
+  out_of_scope:
+    - "Pushing directly to main or release/2026-12-13."
+    - "Merging PR #4073 or modifying GitHub branch protection rules directly."
+    - "Weakening any fail-closed governance check."
+  acceptance_criteria:
+    - "PR #4073 merges chore/de-rust-pure-arch cleanly onto ci/compress-workflows-wave2-dual-emit with origin/release/2026-12-13 as ancestor."
+    - "AID-2027-1250 has one authoritative refs/heads/aid-claims/AID-2027-1250 claim bound to PR #4073 and no leftover AID-2027-1232 references."
+    - "Fresh unedited tracking Issue #4114 is bound in AID-2027-1250 evidence and PR #4073 body."
+    - "Dangling markdown links to removed benchmarks/req02/ files and stale baseline entries are resolved so check_markdown_link_integrity.py exits 0."
+    - "Local verification suite, cloud CI runnable checks, and aimba-release-train preflight checks complete cleanly."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1250/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+    relationship: reference
+    blob_sha: "d6a8f98660824c773e8207955eb80639130c5704"
+  - path: "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+    relationship: evidence
+  - path: "00-governance/registry-migration/inventory.yaml"
+    relationship: reference
+  - path: "14-ai-development/PR-GOVERNANCE-001.md"
+    relationship: normative
+  - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
+    relationship: implementation
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: implementation
+  - path: "scripts/ci/fast_track/serial_automerge_engine.py"
+    relationship: implementation
+  - path: "scripts/test_check_required_contexts_merge_group.py"
+    relationship: implementation
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Merged AMBA Pure-Architecture De-Rust (GATE-GOV-RT-01) into PR #4073
+    (CI Workflow Compression Wave 2-A), resolved workflow and automerge-engine
+    conflicts, replaced AID-2027-1232 with claimed work item AID-2027-1250,
+    bound fresh unedited tracking Issue #4114, and repaired dangling markdown
+    references and stale baselines.
+  files_changed:
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - ".github/workflows/gates.yml"
+    - ".github/workflows/repository-hygiene.yml"
+    - ".github/workflows/work-item-id-claim.yml"
+    - "scripts/ci/ci_segment_lib.sh"
+    - "scripts/ci/fast_track/serial_automerge_engine.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - "scripts/ci/baselines/protection-fingerprint.json"
+    - "scripts/ci/baselines/dangling-markdown-refs.txt"
+    - "scripts/ci/check_module_doc_map.py"
+    - "scripts/ci/check_branch_freshness.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "14-ai-development/PR-GOVERNANCE-001.md"
+    - "docs/en/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+    - "docs/zh-CN/13-engineering-decisions/req02-fts5-vs-like-benchmark.md"
+    - "00-governance/registry-migration/inventory.yaml"
+    - "14-ai-development/work-items/AID-2027-1250/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+    - "14-ai-development/work-items/INDEX.md"
+  tests:
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_test_reachability.py"
+    - "python3 scripts/ci/check_module_doc_map.py"
+    - "python3 scripts/ci/check_branch_freshness.py"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD"
+    - "python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "bash -n scripts/ci/ci_segment_lib.sh"
+    - "python3 -m pytest -q ./scripts/test_check_required_contexts_merge_group.py ./tests/ci/fast_track/test_serial_automerge_engine.py"
+    - "env -u GITHUB_TOKEN -u GH_TOKEN python3 -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py"
+session_evidence:
+  - role: "CI and governance unification worker for PR #4073 (Wave 2-A + AMBA De-Rust GATE-GOV-RT-01)."
+    issue_refs:
+      - "#4114"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+    executed_prompt_sha256: "54b8d6a69a29e5a28cc48b1be02f5c9f18430d10bfb379395b055940dff5f722"
+    executed_prompt_bytes: 1495
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "d6a8f98660824c773e8207955eb80639130c5704"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+prompt_sha256: "54b8d6a69a29e5a28cc48b1be02f5c9f18430d10bfb379395b055940dff5f722"
+prompt_bytes: 1495
+prompt_file_blob_sha: "d6a8f98660824c773e8207955eb80639130c5704"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

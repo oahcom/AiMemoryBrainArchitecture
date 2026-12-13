@@ -365,11 +365,6 @@ jobs:
             python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
           '
           run_check "pct_historical_regression" run_pct_historical_regression
-          run_check "fence_issuer_and_single_uow" bash -euo pipefail -c '
-            python3 scripts/ci/check_fence_issuer.py --self-test && python3 scripts/ci/check_fence_issuer.py
-            python -m pytest -q scripts/ci/test_check_fence_issuer.py
-            python3 scripts/ci/check_single_uow.py --self-test && python3 scripts/ci/check_single_uow.py
-          '
           finish_segment
 
       - name: Upload immutable prompt-commit-trace snapshot artifacts

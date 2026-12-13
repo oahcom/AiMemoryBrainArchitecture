@@ -231,7 +231,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         self.assertEqual(verified.merge_commit_sha, self.MERGE_SHA)
 
     def test_l06_missing_or_skipped_required_ci_rejected(self) -> None:
-        missing_checks = [c for c in _all_green_checks() if c["name"] != "rt-gates"]
+        missing_checks = [c for c in _all_green_checks() if c["name"] != "Test reachability"]
         transport_missing = MockFastTrackTransport(
             pr=self._base_pr(),
             check_runs=missing_checks,

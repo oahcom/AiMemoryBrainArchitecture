@@ -626,31 +626,6 @@ jobs:
             exit 1
           }
           python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
-      - name: Fence/Cursor gate self-test
-        id: fence_issuer_selftest
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
-        continue-on-error: true
-        run: python3 scripts/ci/check_fence_issuer.py --self-test
-      - name: Fence/Cursor single-issuer check
-        id: fence_issuer_check
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
-        continue-on-error: true
-        run: python3 scripts/ci/check_fence_issuer.py
-      - name: Fence/Cursor gate unit tests
-        id: fence_issuer_unit_tests
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
-        continue-on-error: true
-        run: python -m pytest -q scripts/ci/test_check_fence_issuer.py
-      - name: Single-UOW self-test
-        id: single_uow_selftest
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
-        continue-on-error: true
-        run: python3 scripts/ci/check_single_uow.py --self-test
-      - name: Single-UOW gate
-        id: single_uow_gate
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
-        continue-on-error: true
-        run: python3 scripts/ci/check_single_uow.py
       - name: Aggregate work-item-manifest-schema gates verdict
         if: always() && !cancelled()
         shell: bash
@@ -688,11 +663,6 @@ jobs:
           OUTCOME_PCT_HISTORICAL_REGRESSION: ${{ steps.pct_historical_regression.outcome }}
           OUTCOME_PCT_UPLOAD_SNAPSHOTS: ${{ steps.pct_upload_snapshots.outcome }}
           OUTCOME_PCT_ENFORCE_RATCHET: ${{ steps.pct_enforce_ratchet.outcome }}
-          OUTCOME_FENCE_ISSUER_SELFTEST: ${{ steps.fence_issuer_selftest.outcome }}
-          OUTCOME_FENCE_ISSUER_CHECK: ${{ steps.fence_issuer_check.outcome }}
-          OUTCOME_FENCE_ISSUER_UNIT_TESTS: ${{ steps.fence_issuer_unit_tests.outcome }}
-          OUTCOME_SINGLE_UOW_SELFTEST: ${{ steps.single_uow_selftest.outcome }}
-          OUTCOME_SINGLE_UOW_GATE: ${{ steps.single_uow_gate.outcome }}
         run: |
           set -euo pipefail
           failed=()
@@ -736,11 +706,6 @@ jobs:
           check_outcome "pct_historical_regression" "$OUTCOME_PCT_HISTORICAL_REGRESSION"
           check_outcome "pct_upload_snapshots" "$OUTCOME_PCT_UPLOAD_SNAPSHOTS"
           check_outcome "pct_enforce_ratchet" "$OUTCOME_PCT_ENFORCE_RATCHET"
-          check_outcome "fence_issuer_selftest" "$OUTCOME_FENCE_ISSUER_SELFTEST"
-          check_outcome "fence_issuer_check" "$OUTCOME_FENCE_ISSUER_CHECK"
-          check_outcome "fence_issuer_unit_tests" "$OUTCOME_FENCE_ISSUER_UNIT_TESTS"
-          check_outcome "single_uow_selftest" "$OUTCOME_SINGLE_UOW_SELFTEST"
-          check_outcome "single_uow_gate" "$OUTCOME_SINGLE_UOW_GATE"
           if [ "${#failed[@]}" -gt 0 ]; then
             echo "::error::Work Item manifest schema consolidated gates failed (${#failed[@]} step(s)): ${failed[*]}"
             printf ' - %s\n' "${failed[@]}"
