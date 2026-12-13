@@ -7,13 +7,13 @@ status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: "Owner C (07-agent-integration)"
-acceptance_authority: "aimba-release-train (release/2026-12-12)"
+acceptance_authority: "aimba-release-train (release/2026-12-13)"
 attribution: 'Stage 1 Owner C P1 finding C-01 remediation for PR #4045 targeting release/2026-12-12.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4045
-base_branch: release/2026-12-12
-base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
+base_branch: release/2026-12-13
+base_commit_sha: "2085b842ce5c5a16fee9b86b16242c9ce156afb8"
 scope:
   objective: 'Defer normative retention, legal-hold, and Forget lifecycle/SLA authority in telemetry-operational-bounds-otel-crosswalk-and-redaction-contract.md to Owners I and D, mark telemetry durations as non-normative operational defaults, and add fail-closed Forget failure-recovery observability.'
   in_scope:

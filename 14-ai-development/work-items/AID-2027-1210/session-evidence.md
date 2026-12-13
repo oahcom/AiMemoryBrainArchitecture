@@ -47,7 +47,7 @@ document_metadata:
 # Session Evidence — AID-2027-1210
 
 - Work item: `AID-2027-1210`
-- Related issue(s): NONE (`no-issue-required`; original PG4-04 tracking issue `#3426` is already closed)
+- Related issue(s): #4124 (successor tracking issue for Stage 1 Owner C C-01 / AID-2027-1210; original PG4-04 issue `#3426` is closed)
 implementing_ai_session: 6b1cd83e-314c-83ec-b209-a22996eda944
 - Prompt snapshot record: `14-ai-development/work-items/AID-2027-1210/prompt-v1.md` (`18f683fe51d81e16d7d760819befbde2761fb05307da4fbf4ce777fbcdaeb93a`, 904 bytes)
 
