@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1248
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: null
+  pull_request_number: 4079
+  source_branch: docs/issue-3908-01-system-arch-umbrella-ledger
+  created_at: "2026-12-13T00:39:39Z"
+  expires_at: "2026-12-27T00:39:39Z"
+  nonce: "7f0f6ff679bad628f4a469c31293f3d9"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1248/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1248
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
