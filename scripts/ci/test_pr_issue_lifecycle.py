@@ -110,10 +110,14 @@ class LifecycleTestSuite(unittest.TestCase):
         wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
         wf = (wf_dir / "pr-issue-lifecycle.yml").read_text()
         pr_gate = (wf_dir / "pr-gate.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "refusing to execute untrusted PR code"):
+        for needle in (
+            "permissions: {contents: read}",
+            "pull_request_target:",
+            "github.event.pull_request.head.repo.full_name == github.repository",
+            "github.event.pull_request.base.sha",
+        ):
             self.assertIn(needle, wf)
-        self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", wf)
-        self.assertNotIn("pull_request_target:", wf)
+        self.assertNotIn("if: github.event_name == 'pull_request'", wf)
         self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
         self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", pr_gate)
         pg_doc = yaml.safe_load(pr_gate)
@@ -131,29 +135,12 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIs(conc.get("cancel-in-progress"), False)
         self.assertIn("github.event.pull_request.number", str(conc.get("group", "")))
         self.assertIn("inputs.pr_number", str(conc.get("group", "")))
-        test_job = doc["jobs"]["test-pr-issue-lifecycle"]
-        self.assertEqual(test_job.get("permissions"), {})
-        self.assertTrue(any("test_pr_issue_lifecycle.py" in str(s.get("run", "")) for s in test_job["steps"]))
-        self.assertFalse(any("GITHUB_TOKEN" in (s.get("env") or {}) for s in test_job["steps"]))
         validate_job = doc["jobs"]["validate-pr-issue-link"]
-        validate_if = str(validate_job.get("if", ""))
-        self.assertIn("github.event_name == 'pull_request'", validate_if)
-        self.assertNotIn("github.event_name == 'pull_request_target'", validate_if)
-        self.assertEqual(validate_job.get("permissions"), {"contents": "read", "issues": "read"})
-        validate_steps = validate_job["steps"]
-        self.assertFalse(any("test_pr_issue_lifecycle.py" in str(s.get("run", "")) for s in validate_steps))
-        checkout_steps = [s for s in validate_steps if str(s.get("uses", "")).startswith("actions/checkout@")]
-        self.assertEqual(len(checkout_steps), 1)
-        self.assertEqual((checkout_steps[0].get("with") or {}).get("ref"), "${{ github.event.pull_request.base.sha }}")
-        trusted_step = next(
-            (s for s in validate_steps if s.get("name") == "Validate PR-Issue linkage with trusted validator"),
-            None,
-        )
-        self.assertIsNotNone(trusted_step)
-        self.assertEqual(
-            (trusted_step.get("env") or {}).get("GITHUB_TOKEN"),
-            "${{ secrets.GITHUB_TOKEN }}",
-        )
+        self.assertEqual(validate_job.get("if"), "github.event_name == 'workflow_dispatch'")
+        self.assertFalse(any("GITHUB_TOKEN" in (s.get("env") or {}) for s in validate_job["steps"]))
+        sync_job = doc["jobs"]["sync-issue-lifecycle"]
+        self.assertIn("github.event_name == 'pull_request_target'", str(sync_job.get("if", "")))
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", str(sync_job.get("if", "")))
         pr_gate_doc = yaml.safe_load(pr_gate)
         reach_job = pr_gate_doc["jobs"]["test-reachability"]
         self.assertEqual((reach_job.get("permissions") or {}).get("issues"), "read")

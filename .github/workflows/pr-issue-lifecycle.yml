@@ -4,6 +4,7 @@ concurrency:
   cancel-in-progress: false
 # PR validation consolidated into .github/workflows/pr-gate.yml.
 on:
+  pull_request_target: {branches: [main, "release/*"], types: [opened, edited, synchronize, reopened, labeled, unlabeled, closed]}
   push: {branches: [main, "release/**", "release/*"]}
   workflow_dispatch:
     inputs:
@@ -12,47 +13,26 @@ on:
       reason: {description: 'Auditable transition reason', required: false, type: string}
 permissions: {contents: read}
 jobs:
-  test-pr-issue-lifecycle:
-    name: Run PR-Issue lifecycle unit tests
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+  validate-pr-issue-link:
+    name: Validate PR-Issue linkage
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: {}
+    permissions: {contents: read, issues: read}
     steps:
       - uses: actions/checkout@v4
         with: {fetch-depth: 1, persist-credentials: false}
       - name: Run lifecycle unit tests
         run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
-  validate-pr-issue-link:
-    name: Validate PR-Issue linkage
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {contents: read, issues: read}
-    steps:
-      - name: Checkout trusted base validator
-        uses: actions/checkout@v4
-        with: {ref: "${{ github.event.pull_request.base.sha }}", path: .trusted-base, fetch-depth: 1, persist-credentials: false}
-      - name: Validate PR-Issue linkage with trusted validator
-        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_EVENT_PATH: "${{ github.event_path }}"}
-        shell: bash
-        run: |
-          set -euo pipefail
-          validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py
-          if [ ! -f "$validator" ]; then
-            echo "::error::Trusted base validator missing at $validator; refusing to execute untrusted PR code"
-            exit 1
-          fi
-          python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
-    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/'))
+    if: (github.event_name == 'pull_request_target' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {contents: read, issues: write, pull-requests: read}
     steps:
       - uses: actions/checkout@v4
-        with: {ref: "${{ github.ref }}", fetch-depth: 1, persist-credentials: false}
+        with: {ref: "${{ github.event_name == 'pull_request_target' && github.event.pull_request.base.sha || github.ref }}", fetch-depth: 1, persist-credentials: false}
       - name: Synchronize lifecycle
         env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_REPOSITORY: "${{ github.repository }}", GITHUB_EVENT_PATH: "${{ github.event_path }}", LIFECYCLE_STAGE: "${{ inputs.stage || '' }}", LIFECYCLE_REASON: "${{ inputs.reason || '' }}", DISPATCH_PR_NUMBER: "${{ inputs.pr_number || '' }}"}
         shell: bash
