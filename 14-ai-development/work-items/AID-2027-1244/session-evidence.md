@@ -50,8 +50,8 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1244`
 - **Issue:** `#4086`
 - **Pull Request:** `#4082`
-- **Base Branch / SHA:** `release/2026-12-14` (`22e11391babb38a50cf3436aac09c18f7441ca9f`)
-- **base_commit_sha:** `22e11391babb38a50cf3436aac09c18f7441ca9f`
+- **Base Branch / SHA:** `release/2026-12-14` (`c83befdf97b87925ce7e80c9f5e2c0d7d8994e90`)
+- **base_commit_sha:** `c83befdf97b87925ce7e80c9f5e2c0d7d8994e90`
 - **Source Branch:** `feat/issue-3117-scope-dag-authority`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`)
 - **Date:** `2026-12-13`
@@ -71,9 +71,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 ## AI-visible output
 
 1. Ratified §17.3 Structural Compatibility Truth Table (`SP-STR-01`..`SP-STR-05`), `SP-NEG-02`, and `DM-SP-NEG-04` (`SCOPE_INVALID`) across root and bilingual mirrors with calibrated `Source revision` pointers:
-   - `02-domain-model/scope-and-permission-model.md` (blob `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
-   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `4f9f6201db8f378d091f1a9dd97b20ecc2875bbb`, `Source revision` calibrated to `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
-   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `2ef20748aaada723b9af4aa15d8f6d1a63efd83f`, `源版本` calibrated to `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
+   - `02-domain-model/scope-and-permission-model.md` (blob `fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa`)
+   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `667232a3aaa547659a33183577e886640cab69c0`, `Source revision` calibrated to `fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa`)
+   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `d7d825a1a7cb70904ed5382979c88b82c6d6d9a9`, `源版本` calibrated to `fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, `14-ai-development/work-items/AID-2027-1244/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`, bound to PR `#4082` via `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`) and tracking Issue `#4086`.
 
 ### P1 governance remediation provenance (PR #4082)
@@ -103,13 +103,19 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 
 ### Final frozen release-base synchronization for remediation pass #2
 
-- **Current base revision:** `origin/release/2026-12-14` = `22e11391babb38a50cf3436aac09c18f7441ca9f`.
+- **Historical base revision:** `origin/release/2026-12-14` = `22e11391babb38a50cf3436aac09c18f7441ca9f`.
 - **Merge commit immediately before this final evidence-pin remediation commit:** `92a9ba931016010174799b039998ca95da8b5665`.
 - **Direct parent of this final remediation commit:** `92a9ba931016010174799b039998ca95da8b5665`.
 - **Merge parents:** first parent `95bcb27359998270abae948ae15a1ba5c274f348`; second parent `22e11391babb38a50cf3436aac09c18f7441ca9f`.
 
 ### Remediation pass #3 — cross-owner vector identifier disambiguation (PR #4082)
 
-- **Current base revision:** `origin/release/2026-12-14` = `b15fd313623fd2b1bb3249116f8e5e3a01cfe5cf`.
-- **Change:** Renamed Owner B negative test vector `SP-NEG-04` to `DM-SP-NEG-04` across `02-domain-model/scope-and-permission-model.md` (`5b98d08965279297d3f765bf2e35b91cf03fe90b`), `docs/en/02-domain-model/scope-and-permission-model.md` (`154b10974dec2e7b63e8a4db7816bc9df938236f`), and `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (`947c6e5723e7c74c402a16e475387d4435eb84e4`) to eliminate identifier collision with Owner I `09-security-governance/scope-and-revocation-policy.md:213` (`SP-NEG-04`, untouched).
+- **Historical base revision:** `origin/release/2026-12-14` = `b15fd313623fd2b1bb3249116f8e5e3a01cfe5cf`.
+- **Change:** Renamed Owner B negative test vector `SP-NEG-04` to `DM-SP-NEG-04` across `02-domain-model/scope-and-permission-model.md`, `docs/en/02-domain-model/scope-and-permission-model.md`, and `docs/zh-CN/02-domain-model/scope-and-permission-model.md` to eliminate identifier collision with Owner I `09-security-governance/scope-and-revocation-policy.md:213` (`SP-NEG-04`, untouched).
 - **Immutable prompt snapshot:** `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` remains unchanged (`47c0edc9b96e38ab164503fbb097c5422c93e072`).
+
+### Remediation pass #4 — manifest & session-evidence blob pin synchronization (PR #4082)
+
+- **Current merge-base revision:** `release/2026-12-14` = `c83befdf97b87925ce7e80c9f5e2c0d7d8994e90`.
+- **Parent PR commit:** `8ab3cd65aac28230b5cba13167b098ae27c40f49`.
+- **Change:** Synchronized all stale blob SHA pins in `manifest.yaml` and `session-evidence.md` to exact current `git hash-object` blobs (`02-domain-model/scope-and-permission-model.md`: `fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa`; `docs/en/02-domain-model/scope-and-permission-model.md`: `667232a3aaa547659a33183577e886640cab69c0`; `docs/zh-CN/02-domain-model/scope-and-permission-model.md`: `d7d825a1a7cb70904ed5382979c88b82c6d6d9a9`; `prompt-v1.md` immutable: `47c0edc9b96e38ab164503fbb097c5422c93e072`).
