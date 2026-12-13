@@ -105,7 +105,8 @@ implementation:
     - python3 -m scripts.governance.session_evidence.validate
 session_evidence:
   - role: 'Track Fix-B remediation and 1-to-1 Work Item AID-2027-1146 registration for PR #4023.'
-    issue_refs: []
+    issue_refs:
+      - "#4115"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1146/prompt-v1.md
     executed_prompt_sha256: 6de9a78809f40fe61b41961a93f278a09a0edf4ff41c4786403f2b901b690474
