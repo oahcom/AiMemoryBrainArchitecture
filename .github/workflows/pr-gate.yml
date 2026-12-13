@@ -38,7 +38,7 @@ jobs:
     steps:
       - name: Checkout PR head with full history
         if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.base_ref != 'main'
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0

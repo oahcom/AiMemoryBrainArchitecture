@@ -317,6 +317,16 @@ def _write_github_output(output_path: str, decision: FastPassDecision) -> None:
         )
 
 
+def _load_event_payload(event_path: str) -> dict[str, Any]:
+    if not event_path:
+        return {}
+    path = Path(event_path)
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data if isinstance(data, dict) else {}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluate clean merge-base fast-pass eligibility.")
     parser.add_argument("--event-name", default=os.environ.get("GITHUB_EVENT_NAME", ""))
@@ -325,16 +335,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-sha", default=os.environ.get("PR_HEAD_SHA", ""))
     parser.add_argument("--before-sha", default=os.environ.get("PR_BEFORE_SHA", ""))
     parser.add_argument("--pr-number", default=os.environ.get("PR_NUMBER", ""))
+    parser.add_argument("--event-path", default=os.environ.get("GITHUB_EVENT_PATH", ""))
     parser.add_argument("--repo", default=os.environ.get("GITHUB_REPOSITORY", ""))
     parser.add_argument("--api-url", default=os.environ.get("GITHUB_API_URL", DEFAULT_API_URL))
     parser.add_argument("--cwd", default=".")
     parser.add_argument("--github-output", default=os.environ.get("GITHUB_OUTPUT", ""))
     args = parser.parse_args(argv)
     try:
-        pr_num = int(args.pr_number) if str(args.pr_number).strip().isdigit() else 0
+        payload = _load_event_payload(args.event_path)
+        pr_obj = payload.get("pull_request") if isinstance(payload.get("pull_request"), dict) else {}
+        event_action = args.event_action or str(payload.get("action") or "")
+        base_ref = args.base_ref or str((pr_obj.get("base") or {}).get("ref") or "")
+        head_sha = args.head_sha or str((pr_obj.get("head") or {}).get("sha") or "")
+        before_sha = args.before_sha or str(payload.get("before") or "")
+        raw_pr_num = args.pr_number if str(args.pr_number).strip() else str(pr_obj.get("number") or "")
+        pr_num = int(raw_pr_num) if str(raw_pr_num).strip().isdigit() else 0
         decision = evaluate_clean_merge_base(
-            event_name=args.event_name, event_action=args.event_action, base_ref=args.base_ref,
-            head_sha=args.head_sha, before_sha=args.before_sha, pr_number=pr_num, repo=args.repo,
+            event_name=args.event_name, event_action=event_action, base_ref=base_ref,
+            head_sha=head_sha, before_sha=before_sha, pr_number=pr_num, repo=args.repo,
             token=os.environ.get("GITHUB_TOKEN", "") or os.environ.get("GH_TOKEN", ""),
             cwd=args.cwd, api_url=args.api_url,
         )

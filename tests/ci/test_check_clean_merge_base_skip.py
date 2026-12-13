@@ -5,6 +5,12 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import re
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from unittest import mock
+import json
 import subprocess
 import sys
 import tempfile
@@ -367,6 +373,10 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
 
         pr_gate = (REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
         fp_section = pr_gate.split("  gov-doc-001:", 1)[0]
+        checkout_uses = re.findall(r"uses:\s*(actions/checkout@\S+)", pr_gate)
+        self.assertGreaterEqual(len(checkout_uses), 5)
+        for ref in checkout_uses:
+            self.assertRegex(ref, r"^actions/checkout@[0-9a-f]{40}$", f"Unpinned checkout action: {ref}")
         for needle in (
             "fast-pass-gate:",
             "actions: read",
@@ -385,6 +395,122 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         cb_snippet = pr_gate[cb_idx : cb_idx + 200]
         self.assertNotIn("fast_pass", cb_snippet)
 
+
+    def test_main_pull_request_synchronize_event_payload_integration(self) -> None:
+        merge_sha = self._merge_base_cleanly()
+        expected_tree = _git(self.repo, "rev-parse", f"{merge_sha}^{{tree}}")
+        repo_slug = TEST_REPO
+        pr1_sha = self.pr1
+
+        class _StubGitHubHandler(BaseHTTPRequestHandler):
+            def do_GET(self) -> None:  # noqa: N802
+                if self.path.startswith(f"/repos/{repo_slug}/actions/workflows/pr-gate.yml/runs"):
+                    body = {
+                        "workflow_runs": [
+                            {
+                                "id": 60001,
+                                "event": "pull_request",
+                                "head_sha": pr1_sha,
+                                "status": "completed",
+                                "conclusion": "success",
+                                "check_suite_id": SUITE_ID,
+                            }
+                        ]
+                    }
+                elif self.path.startswith(f"/repos/{repo_slug}/commits/{pr1_sha}/check-runs"):
+                    body = {"check_runs": _green_runs()}
+                else:
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                encoded = json.dumps(body).encode("utf-8")
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(encoded)))
+                self.end_headers()
+                self.wfile.write(encoded)
+
+            def log_message(self, fmt: str, *args: object) -> None:
+                return
+
+        server = HTTPServer(("127.0.0.1", 0), _StubGitHubHandler)
+        port = server.server_address[1]
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            # Case A: clean 2-parent merge-base synchronize event activates fast-pass
+            event_file = self.repo / "sync_clean_event.json"
+            event_file.write_text(
+                json.dumps(
+                    {
+                        "action": "synchronize",
+                        "before": pr1_sha,
+                        "after": merge_sha,
+                        "pull_request": {
+                            "number": PR_NUM,
+                            "head": {"sha": merge_sha},
+                            "base": {"ref": BASE_REF},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_clean = self.repo / "gh_out_clean.txt"
+            env_clean = {
+                "GITHUB_EVENT_NAME": "pull_request",
+                "GITHUB_EVENT_PATH": str(event_file),
+                "GITHUB_REPOSITORY": repo_slug,
+                "GITHUB_API_URL": f"http://127.0.0.1:{port}",
+                "GITHUB_TOKEN": "stub-token",
+                "GITHUB_OUTPUT": str(out_clean),
+            }
+            buf_clean = io.StringIO()
+            with mock.patch.dict(os.environ, env_clean, clear=False), redirect_stdout(buf_clean):
+                rc_clean = fp.main(["--cwd", str(self.repo)])
+            self.assertEqual(rc_clean, 0)
+            out_text = out_clean.read_text(encoding="utf-8")
+            self.assertIn("fast_pass=true\n", out_text)
+            self.assertIn(f"p1={pr1_sha}\n", out_text)
+            self.assertIn(f"p2={self.base1}\n", out_text)
+            self.assertIn(f"tree_sha={expected_tree}\n", out_text)
+            self.assertTrue(json.loads(buf_clean.getvalue())["fast_pass"])
+
+            # Case B: non-clean (evil merge) synchronize event fails closed
+            _git(self.repo, "checkout", "-q", "-B", "feat/evil", pr1_sha)
+            _git(self.repo, "merge", "-q", "--no-commit", "--no-ff", BASE_REF)
+            (self.repo / "docs/sneaky.md").write_text("injected\n", encoding="utf-8")
+            _git(self.repo, "add", "docs/sneaky.md")
+            _git(self.repo, "commit", "-q", "-m", "evil merge")
+            evil_sha = _git(self.repo, "rev-parse", "HEAD")
+
+            evil_event_file = self.repo / "sync_evil_event.json"
+            evil_event_file.write_text(
+                json.dumps(
+                    {
+                        "action": "synchronize",
+                        "before": pr1_sha,
+                        "after": evil_sha,
+                        "pull_request": {
+                            "number": PR_NUM,
+                            "head": {"sha": evil_sha},
+                            "base": {"ref": BASE_REF},
+                        },
+                    }
+                ),
+                encoding="utf-8",
+            )
+            out_evil = self.repo / "gh_out_evil.txt"
+            env_evil = dict(env_clean, GITHUB_EVENT_PATH=str(evil_event_file), GITHUB_OUTPUT=str(out_evil))
+            buf_evil = io.StringIO()
+            with mock.patch.dict(os.environ, env_evil, clear=False), redirect_stdout(buf_evil):
+                rc_evil = fp.main(["--cwd", str(self.repo)])
+            self.assertEqual(rc_evil, 0)
+            evil_text = out_evil.read_text(encoding="utf-8")
+            self.assertIn("fast_pass=false\n", evil_text)
+            self.assertFalse(json.loads(buf_evil.getvalue())["fast_pass"])
+        finally:
+            server.shutdown()
+            server.server_close()
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
