@@ -261,6 +261,78 @@ def validate_mirror_source_revision(root_path: Path, mirror_text: str, label: st
     return []
 
 
+
+def extract_policy_header_fields(text: str, label: str = "<policy>") -> dict[str, object]:
+    """Extract normalized top-level Scope Policy header fields for cross-mirror parity checks."""
+    header = extract_section(text, r"^#\s+.*$", r"^##\s+1\.\s+")
+    owner_m = re.search(r"^\s*-\s*Owner[:：]\s*(.+?)\s*$", header, flags=re.MULTILINE)
+    owner = owner_m.group(1).strip() if owner_m else ""
+
+    decided_clauses = tuple(
+        sorted(
+            name
+            for name, pat in (
+                ("revocation_semantics", r"(?:Revocation semantics|撤销语义)"),
+                ("permission_epoch", r"(?:monotonic `PermissionEpoch` advancement and propagation|单调递增的 `PermissionEpoch` 推进与传播)"),
+                ("reauth_matrix", r"(?:boundary-specific reauthorization matrix|按边界区分的重新授权矩阵)"),
+                ("no_silent_reinstatement", r"(?:prohibition of silent reinstatement|禁止静默恢复)"),
+            )
+            if re.search(pat, header)
+        )
+    )
+    open_gap_aligned = bool(
+        re.search(
+            r"(?:External recipient proof and end-to-end enforcement evidence remain \*\*OPEN\*\*;\s*these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics|"
+            r"外部接收方证明与端到端强制执行证据仍为\s*\*\*OPEN\*\*；这些证据缺口不改变也不降级已裁定的 DECIDED Phase 1 语义)",
+            header,
+        )
+    )
+    boundary_flags = tuple(
+        sorted(
+            name
+            for name, pat in (
+                ("owner_b_refs", r"(?:`ActorRef` and `ScopeRef`.*Owner B|`ActorRef` 和 `ScopeRef`.*Owner B)"),
+                ("owner_i_security", r"(?:Security principal identity and authorization assertions.*Owner I|安全主体身份及授权断言.*Owner I)"),
+            )
+            if re.search(pat, header)
+        )
+    )
+    rel_m = re.search(r"^\s*-\s*Related[:：]\s*(.+?)\s*$", header, flags=re.MULTILINE)
+    related_ids = tuple(re.findall(r"INT-[A-Z0-9]+-[0-9]+", rel_m.group(1))) if rel_m else ()
+    return {
+        "owner": owner,
+        "decided_clauses": decided_clauses,
+        "open_gap_aligned": open_gap_aligned,
+        "boundary_flags": boundary_flags,
+        "related_ids": related_ids,
+    }
+
+
+def validate_policy_header_parity(root_text: str, en_text: str, zh_text: str) -> list[str]:
+    """Verify Root, EN, and ZH Scope Policy top-level headers match across all normalized fields."""
+    errors: list[str] = []
+    root_f = extract_policy_header_fields(root_text, "root")
+    en_f = extract_policy_header_fields(en_text, "en")
+    zh_f = extract_policy_header_fields(zh_text, "zh-CN")
+    expected_clauses = ("no_silent_reinstatement", "permission_epoch", "reauth_matrix", "revocation_semantics")
+    expected_boundaries = ("owner_b_refs", "owner_i_security")
+    if root_f["owner"] != "Session I":
+        errors.append(f"root: unexpected Owner {root_f['owner']!r}")
+    if root_f["decided_clauses"] != expected_clauses:
+        errors.append(f"root: incomplete DECIDED clauses {root_f['decided_clauses']!r}")
+    if not root_f["open_gap_aligned"]:
+        errors.append("root: missing aligned OPEN evidence-gap non-downgrade clause")
+    if root_f["boundary_flags"] != expected_boundaries:
+        errors.append(f"root: incomplete Owner B/I boundary clauses {root_f['boundary_flags']!r}")
+    if not root_f["related_ids"]:
+        errors.append("root: missing Related IDs")
+    for name, mirror_f in (("en", en_f), ("zh-CN", zh_f)):
+        for key in ("owner", "decided_clauses", "open_gap_aligned", "boundary_flags", "related_ids"):
+            if mirror_f[key] != root_f[key]:
+                errors.append(f"{name}: header parity mismatch on {key}: {mirror_f[key]!r} != {root_f[key]!r}")
+    return errors
+
+
 def validate_policy_text(text: str, label: str = "<policy>") -> list[str]:
     """Validate scope-and-revocation-policy.md header status and §4.2, §12, §14, §15 invariants."""
     errors: list[str] = []
@@ -494,6 +566,23 @@ class Phase1StatelessAuthConflictMatrixTests(unittest.TestCase):
                 "mutated-auth-prohibition",
             )
         )
+
+
+    def test_policy_header_cross_mirror_parity_and_mutations(self) -> None:
+        root_text = POLICY_PATHS[0].read_text(encoding="utf-8")
+        en_text = POLICY_PATHS[1].read_text(encoding="utf-8")
+        zh_text = POLICY_PATHS[2].read_text(encoding="utf-8")
+        self.assertEqual([], validate_policy_header_parity(root_text, en_text, zh_text))
+        # Destructive negative mutations across all 5 normalized header dimensions
+        self.assertTrue(validate_policy_header_parity(root_text, en_text, zh_text.replace("Session I", "Session B", 1)))
+        self.assertTrue(validate_policy_header_parity(root_text, en_text, zh_text.replace("禁止静默恢复", "允许静默恢复", 1)))
+        self.assertTrue(
+            validate_policy_header_parity(
+                root_text, en_text, zh_text.replace("不改变也不降级已裁定的 DECIDED Phase 1 语义", "暂缓 Phase 1 语义", 1)
+            )
+        )
+        self.assertTrue(validate_policy_header_parity(root_text, en_text, zh_text.replace("Owner B", "Owner C", 1)))
+        self.assertTrue(validate_policy_header_parity(root_text, en_text, zh_text.replace("INT-X-04", "INT-X-99", 1)))
 
 
 if __name__ == "__main__":

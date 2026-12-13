@@ -15,7 +15,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4084
 base_branch: release/2026-12-13
-base_commit_sha: "2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3"
+base_commit_sha: "bebad080aae5a73aa734ad7e88837b05b7987226"
 
 scope:
   objective: >-
@@ -35,6 +35,7 @@ scope:
     - "docs/zh-CN/09-security-governance/README.md"
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     - ".github/workflows/test-reachability.yml"
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
     - "14-ai-development/work-items/AID-2027-1242/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
@@ -99,10 +100,13 @@ documentation:
     blob_sha: "291649b9f8cc9a0e8737855d147eea5db4f40b8a"
   - path: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     relationship: code
-    blob_sha: "72a878f00189f2958f928b4d5644f5d45340fd92"
+    blob_sha: "1443e3950f056e62f86f39cc6675f5cba08190f4"
   - path: ".github/workflows/test-reachability.yml"
     relationship: code
-    blob_sha: "b296174516ac379d898114b845d63e80967c40c2"
+    blob_sha: "a13d8cdf287ce831b9847bec220a6b728e52a797"
+  - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
+    relationship: code
+    blob_sha: "98032c2c582a0008345f72b37acb7b59921d01a5"
 
 implementation:
   status: IMPLEMENTED
@@ -123,6 +127,7 @@ implementation:
     - "docs/zh-CN/09-security-governance/README.md"
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     - ".github/workflows/test-reachability.yml"
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
   tests:
     - "python3 scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
