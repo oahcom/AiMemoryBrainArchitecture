@@ -37,7 +37,8 @@ class WorkItemManifestSchemaGateTests(unittest.TestCase):
         )
 
     def test_required_workflow_events_are_preserved(self):
-        triggers = self.workflow.get("on", self.workflow.get(True, {}))
+        pr_gate = yaml.safe_load((ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8"))
+        triggers = pr_gate.get("on", pr_gate.get(True, {}))
 
         self.assertIn("pull_request", triggers)
         self.assertIn("merge_group", triggers)
@@ -45,7 +46,7 @@ class WorkItemManifestSchemaGateTests(unittest.TestCase):
 
         self.assertEqual(
             triggers["pull_request"].get("branches"),
-            ["main", "release/*"],
+            ["main", "release/**"],
         )
         self.assertNotIn("paths", triggers["pull_request"])
         self.assertNotIn("paths-ignore", triggers["pull_request"])
