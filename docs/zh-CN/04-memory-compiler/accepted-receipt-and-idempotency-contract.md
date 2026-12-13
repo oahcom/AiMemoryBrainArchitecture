@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 86d1716e7435e8087790bcc8d415b70d5a8fe522 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 4cbe027c68cf73da650fc9afa51c9e37f220a043 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-10 负向向量（release/2026-12-13）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,12 +49,13 @@ document_metadata:
 
 - 文档 ID：E-RECEIPT-001
 - 版本：1.0
-- Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+- 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`86d1716e7435e8087790bcc8d415b70d5a8fe522`
+- PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `858b0ca823d97bb715ff71c214cf31b658b41359`）
+- 源版本：4cbe027c68cf73da650fc9afa51c9e37f220a043
 
-以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
-不表示该内容最初形成时的历史提交。
+`PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
+`源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
 - 对应英文：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 - 状态：E 的 CANDIDATE 契约；durable Storage 实现、D Producer API、H Envelope 和 I Policy 批准仍为 OPEN
 
@@ -161,11 +162,11 @@ Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状
 
 Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retention，也不绕过当前 Authorization/Forget。受控 Recompile 使用新的 DerivationRunId，并且必须通过当前 I/D 检查。
 
-### 3.6 可机检负向 Fail-Closed 验证矩阵（`N-01`..`N-09`，执行状态：`NOT RUN`）
+### 3.6 可机检负向 Fail-Closed 验证矩阵（`N-01`..`N-10`，执行状态：`NOT RUN`）
 
 | 向量 ID | 错误码（`SCREAMING_SNAKE_CASE`） | 触发 / 违规条件 | 预期阶段与零写入断言 |
 |---|---|---|---|
-| `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | 未知、未注册或不可用的 Layer-09 `crypto_profile_id` 解析器或撤销源不可达 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | 未知、未注册或不可用的 Layer-09 `crypto_profile_id` 解析器 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
 | `N-02` | `SIGNATURE_INVALID`（`EXPIRED`/`NOT_YET_VALID` 为 `DENY_VERIFIER_UNKNOWN`） | 伪造/篡改签名、缺失或不匹配 `kid`、禁用算法、`LIVE_CREDENTIAL` 使用 `REVOKED`/`RETIRED` 密钥或 `GRACE` 密钥用于新签发（`EXPIRED`/`NOT_YET_VALID` 按 §3.2/§3.4 与 Layer-09 L90 返回 `DENY_VERIFIER_UNKNOWN`） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
 | `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` 字节（含历史 `16..21` 字节）、`>128` 字节、含非 `[A-Za-z0-9._-]` 字节、原始 UUIDv4/UUIDv7 或不受信任 `key_profile` | 阶段 2 拒绝；未打开账本；写入数 = `0`。 |
 | `N-04` | `IDEMPOTENCY_CONFLICT`（与 Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT` 构成 1:1 别名映射，见 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175） | 活跃窗口内相同六字段 `HIdempotencyIdentity` 但 `aimba:idempotency-request-digest:v1` 摘要不同 | 阶段 4 只读拒绝（HTTP 422 / 等效 BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`）；原记录不变；写入数 = `0`。 |
@@ -174,6 +175,7 @@ Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retenti
 | `N-07` | `DIGEST_PROFILE_UNSUPPORTED` | 缺失、未注册或不支持的请求摘要 Profile ID/版本 | 前置账本拒绝；未打开账本；写入数 = `0`。 |
 | `N-08` | `DIGEST_PROFILE_MISMATCH` | 跨版本摘要比较或已记录摘要 Profile 版本不可用 | 阶段 4 只读拒绝/隔离；绝不等价比较；写入数 = `0`。 |
 | `N-09` | `SCOPE_INVALID` / `SCOPE_DENIED` | 租户/归属/命名空间注册表映射未解析、未注册 `tool_ref`、非法 `schema_major` 或 `ScopeContext` 授权被拒/撤销 | 阶段 3 / 阶段 4 拒绝；零披露；写入数 = `0`。 |
+| `N-10` | `DENY_VERIFIER_UNKNOWN` | 撤销元数据来源不可达或过期（CRL / OCSP / Witness 撤销流），与 §3.4 及 Layer-09 Fail-Closed 验签语义完全一致 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
 
 ## 4. 编译完成证据独立于 Work 生命周期
 

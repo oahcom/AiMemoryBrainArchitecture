@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror synchronized with canonical root blob 86d1716e7435e8087790bcc8d415b70d5a8fe522 aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-09 fail-closed vectors on release/2026-12-12. Owner ratification and runtime conformance remain NOT RUN."
+      last_verification_note: "Language mirror synchronized with canonical root blob 4cbe027c68cf73da650fc9afa51c9e37f220a043 aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-10 fail-closed vectors on release/2026-12-13. Owner ratification and runtime conformance remain NOT RUN."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,19 +49,17 @@ document_metadata:
 
 - Document ID: E-RECEIPT-001
 - Version: 1.0
-- Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+- Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
-- PR base source Blob: `86d1716e7435e8087790bcc8d415b70d5a8fe522`
+- PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `858b0ca823d97bb715ff71c214cf31b658b41359`)
+- Source revision: 4cbe027c68cf73da650fc9afa51c9e37f220a043
 
-These pins identify the canonical root source as it exists at the current
-PR base; they do not identify the historical commit where its content
-originated.
+`PR base source Blob` pins the canonical root source as it exists at the current
+PR base (`release/2026-12-13`); `Source revision` pins the current PR head
+canonical root source blob synchronized with this mirror (neither identifies the
+historical commit where the content originated).
 - Chinese counterpart: [Accepted Receipt、Compiler 完成与幂等契约](../../zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 - Status: CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN
-
-# Accepted Receipt, Compiler Completion and Idempotency Contract
-
-**Status:** CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN.
 **Owner:** Session E — Memory Compiler.
 **Integration:** INT-P1-03, INT-P1-04, INT-P1-06, INT-X-01, INT-X-06.
 **Authority:** E owns durable ingress receipt and compiler execution evidence. D owns Producer Admission ledger, canonical commit and CanonicalCommitCursor. F owns IndexWatermark. H owns wire/transport binding. I owns identity, authorization, PermissionEpoch, retention and global Forget policy.
@@ -169,11 +167,11 @@ Layer-04 consumes Layer-09 `crypto_profile_id` and `TrustedKey` lifecycle states
 
 Receipt replay reads the original record; it does not rerun compilation, renew retention or bypass current authorization/Forget. A controlled recompile is a new DerivationRunId and must pass current I/D checks.
 
-### 3.6 Machine-Checkable Negative Fail-Closed Vectors (`N-01`..`N-09`, Execution Status: `NOT RUN`)
+### 3.6 Machine-Checkable Negative Fail-Closed Vectors (`N-01`..`N-10`, Execution Status: `NOT RUN`)
 
 | Vector ID | Error Code (`SCREAMING_SNAKE_CASE`) | Trigger / Violation Condition | Expected Stage & Zero-Write Assertion |
 |---|---|---|---|
-| `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | Unknown, unregistered, or unavailable Layer-09 `crypto_profile_id` resolver or unreachable revocation source | Stage 1 reject; ledger never opened; writes = `0`. |
+| `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | Unknown, unregistered, or unavailable Layer-09 `crypto_profile_id` resolver | Stage 1 reject; ledger never opened; writes = `0`. |
 | `N-02` | `SIGNATURE_INVALID` (`DENY_VERIFIER_UNKNOWN` for `EXPIRED`/`NOT_YET_VALID`) | Tampered signature, absent/mismatched `kid`, forbidden algorithm, `REVOKED`/`RETIRED` key on `LIVE_CREDENTIAL`, or `GRACE` key used for new signing (`EXPIRED`/`NOT_YET_VALID` maps to `DENY_VERIFIER_UNKNOWN` per §3.2/§3.4 & Layer-09 L90) | Stage 1 reject; ledger never opened; writes = `0`. |
 | `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` bytes (including legacy `16..21` bytes), `>128` bytes, non-`[A-Za-z0-9._-]` byte, raw UUIDv4/UUIDv7, or untrusted `key_profile` | Stage 2 reject; ledger never opened; writes = `0`. |
 | `N-04` | `IDEMPOTENCY_CONFLICT` (1:1 alias of Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT`, `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175) | Same 6-field `HIdempotencyIdentity` within active horizon with differing `aimba:idempotency-request-digest:v1` digest | Stage 4 read-only reject (HTTP 422 / equivalent BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`); original record unchanged; writes = `0`. |
@@ -182,6 +180,7 @@ Receipt replay reads the original record; it does not rerun compilation, renew r
 | `N-07` | `DIGEST_PROFILE_UNSUPPORTED` | Missing, unregistered, or unsupported request-digest profile ID/version | Pre-ledger reject; ledger never opened; writes = `0`. |
 | `N-08` | `DIGEST_PROFILE_MISMATCH` | Cross-version digest comparison or unavailable recorded digest profile version | Stage 4 read-only reject/quarantine; never equate digests; writes = `0`. |
 | `N-09` | `SCOPE_INVALID` / `SCOPE_DENIED` | Unresolved tenant/owner/namespace registry mapping, unregistered `tool_ref`, invalid `schema_major`, or denied/revoked `ScopeContext` authorization | Stage 3 / Stage 4 reject; zero disclosure; writes = `0`. |
+| `N-10` | `DENY_VERIFIER_UNKNOWN` | Unreachable or stale revocation metadata source (CRL / OCSP / witness revocation feed), consistent with §3.4 and Layer-09 fail-closed verifier semantics | Stage 1 reject; ledger never opened; writes = `0`. |
 
 ## 4. Compiler completion evidence is separate from the work lifecycle
 
