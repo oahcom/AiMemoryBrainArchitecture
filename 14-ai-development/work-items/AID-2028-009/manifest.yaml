@@ -52,21 +52,21 @@ evidence:
 documentation:
   - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
-    blob_sha: "a49e361b4e0f27cde8d06adae6cf4d650c2bf81d"
+    blob_sha: "dd1984f9f6e071b7f69739396e0f9256fa35bbbf"
   - path: "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
-    blob_sha: "94f6231b81e0e42473cd96ef3386ad2f41f9efb6"
+    blob_sha: "5ba0d283475f0c2057fa757ae0712b7f61748c88"
   - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
-    blob_sha: "705c258df521b3016f7d4d8a7988fd28372d55ac"
+    blob_sha: "1c3e4613746bce0764eb14d4d78c0255feeccfde"
   - path: "14-ai-development/work-items/AID-2028-009/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-009/prompt-v1.md"
     relationship: reference
-    blob_sha: "db7da07978cc5313c15ab7e0c5dbee557053a2bb"
+    blob_sha: "cb15c0119770b9b4210a3b9bf2bf1355d8fe8f8e"
   - path: "14-ai-development/work-items/AID-2028-009/session-evidence.md"
     relationship: evidence
-    blob_sha: "929371fd3b1423c89d0c09f2690ef2f22d445f66"
+    blob_sha: "09966bd99719aa937c7fcccc96cf9c2ca27e1b62"
 
 implementation:
   status: IN_PROGRESS
@@ -90,9 +90,9 @@ session_evidence:
       - "#4129"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-009/prompt-v1.md"
-    executed_prompt_sha256: "2f9b89f4b4fec5b65a0e418220d2617cfcb4eaaa08ced1ac5729fe07cb0020d8"
+    executed_prompt_sha256: "73425ac39d59c7c229790f792f6d72ad3a14f002e4cd061ca7aebe3912ad80f5"
     executed_prompt_bytes: 2093
-    prompt_file_blob_sha: "db7da07978cc5313c15ab7e0c5dbee557053a2bb"
+    prompt_file_blob_sha: "cb15c0119770b9b4210a3b9bf2bf1355d8fe8f8e"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2028-009/session-evidence.md"
@@ -100,7 +100,7 @@ session_evidence:
 prompt_file: "14-ai-development/work-items/AID-2028-009/prompt-v1.md"
 prompt_sha256: "2f9b89f4b4fec5b65a0e418220d2617cfcb4eaaa08ced1ac5729fe07cb0020d8"
 prompt_bytes: 2093
-prompt_file_blob_sha: "db7da07978cc5313c15ab7e0c5dbee557053a2bb"
+prompt_file_blob_sha: "cb15c0119770b9b4210a3b9bf2bf1355d8fe8f8e"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
