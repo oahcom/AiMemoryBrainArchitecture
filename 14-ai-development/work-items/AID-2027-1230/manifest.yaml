@@ -24,6 +24,7 @@ scope:
   in_scope:
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
     - "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
@@ -47,6 +48,9 @@ documentation:
     relationship: implementation
   - path: "scripts/ci/test_check_manifest_base_pointers.py"
     relationship: code
+  - path: "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
+    relationship: code
+    blob_sha: "e18d4e27dde8f549002bc7cfd43731f91dcc38e4"
   - path: "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
@@ -62,8 +66,10 @@ implementation:
   files_changed:
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
+    - "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
   tests:
     - "python3 -m unittest -v scripts/ci/test_check_manifest_base_pointers.py"
+    - "python3 -m unittest -v scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit <HEAD_SHA> --baseline scripts/ci/baselines/manifest-base-pointers.txt"
     - "python3 scripts/ci/check_prompt_commit_trace.py --commit HEAD --base a36c675db317fcd6d68529ceed2d7e8904271d22 --baseline 14-ai-development/work-items/AID-2026-291/baseline.json"

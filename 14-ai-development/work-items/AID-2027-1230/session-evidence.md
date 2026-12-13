@@ -74,5 +74,5 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1230/prompt-v1.md`.
 ## AI-visible output
 
 1. Removed `_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS` in `scripts/ci/check_manifest_base_pointers.py` and implemented deterministic fail-closed `is_verified_squashed_release_base` (with immutable archive-tag fallback and successor release-branch provenance) without dead CLI flags.
-2. Expanded `scripts/ci/test_check_manifest_base_pointers.py` (43/43 passing) and removed the unused `--base-commit` pass-through from `.github/workflows/repository-hygiene.yml`.
+2. Expanded unit test coverage across `scripts/ci/test_check_manifest_base_pointers.py` and split release-promotion tests into `scripts/ci/test_check_manifest_base_pointers_release_promotion.py` (499 LOC / 14 tests / 56 asserts, blob `e18d4e27dde8f549002bc7cfd43731f91dcc38e4`), keeping all files `<1000 LOC`, and removed the unused `--base-commit` pass-through from `.github/workflows/repository-hygiene.yml`.
 3. Claimed `refs/heads/aid-claims/AID-2027-1230` bound to PR `#4064` and Issue `#4075` (rebound from `#4068`), and registered Work Item bundle `14-ai-development/work-items/AID-2027-1230/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
