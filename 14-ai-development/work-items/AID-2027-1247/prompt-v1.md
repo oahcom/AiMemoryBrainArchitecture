@@ -1,4 +1,4 @@
-# Prompt Snapshot — AID-2027-1236 (Issue #1871)
+# Prompt Snapshot — AID-2027-1247 (Issue #1871)
 
 Task: Advance pure-architecture documentation convergence for uncovered Umbrella Issue `#1871` (`U-07-AGENT`, `07-agent-integration`) targeting `release/2026-12-13`.
 Constraints:

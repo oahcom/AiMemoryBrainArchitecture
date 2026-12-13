@@ -13,13 +13,13 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1236/manifest.yaml"
-        - "14-ai-development/work-items/AID-2027-1236/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1247/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Layer-A convergence ledger for Issue #1871 (AID-2027-1236); does not declare runtime/provider conformance or close #1871."
+      last_verification_note: "Layer-A convergence ledger for Issue #1871 (AID-2027-1247); does not declare runtime/provider conformance or close #1871."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -42,7 +42,7 @@ document_metadata:
 # Agent Integration Umbrella #1871 (`U-07-AGENT`) Convergence & Layer-B Exit Ledger
 
 - **Issue**: `#1871` (`[arch-core][P0] Umbrella: Agent Integration & Applied Attestation (07-agent-integration)`)
-- **Work Item**: `AID-2027-1236`
+- **Work Item**: `AID-2027-1247`
 - **Status**: `Draft / Unverified` (`Non-Canonical / Informative`; Layer-A convergence ledger; does NOT declare runtime/provider conformance or close `#1871`)
 - **Sibling Translation**: `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md`
 - **Primary Owner**: Owner C (Agent Integration) — Cross-owner Layer-B sign-off: Owner G (Memory Context), Owner H (BMCP Protocol), Owner I (Security/Trust), Owner D (ForgetFence)
