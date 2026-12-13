@@ -381,32 +381,40 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
                     "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3921",
                     "body": "Fixes #4015\nRemediates: #3920\n",
                     "base": {"ref": "release/2026-12-13", "sha": pred},
-                    "head": {"ref": "fix/rem-3920", "sha": pr_head},
+                    "head": {"ref": "fix/rem-3920", "sha": pr_head, "repo": {"full_name": REPO}},
                     "comments": [ev_comment],
                 },
             }), encoding="utf-8")
 
+            clean_env = {
+                k: v
+                for k, v in os.environ.items()
+                if not k.startswith(("GITHUB_", "GH_", "AIMBA_", "LIFECYCLE_"))
+            }
+
             buf_fail = io.StringIO()
-            with redirect_stdout(buf_fail):
-                rc_fail = lc.main([
-                    "--event-path", str(event_path),
-                    "--evaluate-remediation-clearance",
-                    "--unverified-index", str(idx_path),
-                    "--repo-root", str(root),
-                ])
+            with mock.patch.dict(os.environ, clean_env, clear=True):
+                with redirect_stdout(buf_fail):
+                    rc_fail = lc.main([
+                        "--event-path", str(event_path),
+                        "--evaluate-remediation-clearance",
+                        "--unverified-index", str(idx_path),
+                        "--repo-root", str(root),
+                    ])
             self.assertEqual(rc_fail, 1)
             self.assertFalse(json.loads(buf_fail.getvalue())["sqlite_verified"])
 
             buf_ok = io.StringIO()
-            with redirect_stdout(buf_ok):
-                rc_ok = lc.main([
-                    "--event-path", str(event_path),
-                    "--evaluate-remediation-clearance",
-                    "--unverified-index", str(idx_path),
-                    "--repo-root", str(root),
-                    "--session-provenance-db", str(db_path),
-                    "--require-session-provenance",
-                ])
+            with mock.patch.dict(os.environ, clean_env, clear=True):
+                with redirect_stdout(buf_ok):
+                    rc_ok = lc.main([
+                        "--event-path", str(event_path),
+                        "--evaluate-remediation-clearance",
+                        "--unverified-index", str(idx_path),
+                        "--repo-root", str(root),
+                        "--session-provenance-db", str(db_path),
+                        "--require-session-provenance",
+                    ])
             self.assertEqual(rc_ok, 0)
             out = json.loads(buf_ok.getvalue())
             self.assertTrue(out["sqlite_verified"])
