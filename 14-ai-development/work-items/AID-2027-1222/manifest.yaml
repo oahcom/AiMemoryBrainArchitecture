@@ -3,7 +3,7 @@ title: "Handle release-staging force-push EVENT_BEFORE safely in prompt-commit-t
 class: GOV
 risk: LOW
 risk_rationale: >-
-  Fixes release-staging/* force-push EVENT_BEFORE resolution in .github/workflows/gates.yml (jobs.prompt-commit-trace) by falling back to git merge-base HEAD_SHA origin/main only for force-pushed release-staging/* branches while preserving strict fail-closed exit 2 on main and release/*, adds workflow tests, and registers AID-2027-1222 session evidence for PR #4054. Zero changes to crates/** or release_train*.py.
+  Fixes release-staging/* force-push EVENT_BEFORE resolution in .github/workflows/gates.yml (jobs.work-item-manifest-schema (pct_resolve_base)) by falling back to git merge-base HEAD_SHA origin/main only for force-pushed release-staging/* branches while preserving strict fail-closed exit 2 on main and release/*, adds workflow tests, and registers AID-2027-1222 session evidence for PR #4054. Zero changes to crates/** or release_train*.py.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -16,11 +16,11 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4054
 base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_commit_sha: "2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3"
 
 scope:
   objective: >-
-    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.prompt-commit-trace) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace_base_resolution.py, and bind AID-2027-1222 session evidence for PR #4054.
+    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.work-item-manifest-schema (pct_resolve_base)) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace_base_resolution.py, and bind AID-2027-1222 session evidence for PR #4054.
   in_scope:
     - ".github/workflows/gates.yml"
     - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
@@ -45,10 +45,10 @@ evidence:
 documentation:
   - path: ".github/workflows/gates.yml"
     relationship: implementation
-    blob_sha: "426f67ad89a6e6d606c30800e5a5a0c7c85cb50f"
+    blob_sha: "103d636cb804a8f1621d1aa6e21bb0a8919cd93f"
   - path: "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
     relationship: code
-    blob_sha: "709fcf3ef78ab7549a4f2e2bc1853144a1b278a7"
+    blob_sha: "e1f775d8ecd5814bd860b49af63598365aac29d9"
   - path: "14-ai-development/work-items/AID-2027-1222/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
@@ -56,7 +56,7 @@ documentation:
     blob_sha: "c2acf52233cd249f88b13a25152d6c408c0789f6"
   - path: "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
     relationship: evidence
-    blob_sha: "fa997b09a98086f0525c325a1c880739ce58a9d5"
+    blob_sha: "6dc393586e9c3acf316dfbcf088a0208c9d9fa3e"
 
 implementation:
   status: IN_PROGRESS
@@ -68,7 +68,7 @@ implementation:
   tests:
     - "python3 -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_check_prompt_commit_trace_base_resolution scripts.ci.test_run_captured -v"
     - "python3 -m scripts.governance.session_evidence.validate"
-    - "python3 scripts/ci/check_repository_hygiene.py --base 858b0ca823d97bb715ff71c214cf31b658b41359 --head HEAD"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3 --head HEAD"
 
 session_evidence:
   - role: "Implementation and AID-2027-1222 session provenance closure for PR #4054."

@@ -16,7 +16,7 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
         import yaml
 
         wf = yaml.safe_load(self.WORKFLOW_PATH.read_text(encoding="utf-8"))
-        steps = wf["jobs"]["prompt-commit-trace"]["steps"]
+        steps = wf["jobs"]["work-item-manifest-schema"]["steps"]
         for step in steps:
             if step.get("name") == "Resolve authoritative comparison base":
                 return step
