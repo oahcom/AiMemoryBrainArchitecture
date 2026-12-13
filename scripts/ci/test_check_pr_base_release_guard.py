@@ -673,7 +673,7 @@ class GuardTests(unittest.TestCase):
         wf_dir = Path(__file__).resolve().parents[2] / ".github" / "workflows"
         workflow = (wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
         pr_gate = (wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
-        self.assertIn("uses: actions/checkout@v4", workflow)
+        self.assertRegex(workflow, r"uses:\s+actions/checkout@[0-9a-f]{40}\b")
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
         self.assertIn("branches: [main, 'release/**', 'hotfix/**']", pr_gate)
