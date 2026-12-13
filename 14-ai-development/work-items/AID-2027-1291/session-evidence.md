@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1290/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1291/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-13"
-      last_verification_note: "Records Issue #4109 C-05 CM18-05 threshold alignment and AID-2027-1290 registration; not Owner ratification."
+      last_verification_note: "Records Issue #4135 / #4109 C-05 CM18-05 threshold alignment and AID-2027-1291 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -27,32 +27,34 @@ document_metadata:
       effective_date: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4109 C-05 and AID-2027-1290."
-    canonical_scope_id: "ai-development/aid-2027-1290-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #4135 / #4109 C-05 and AID-2027-1291."
+    canonical_scope_id: "ai-development/aid-2027-1291-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
+      - "issue-4135"
       - "issue-4109"
       - "cm18-05"
-      - "aid-2027-1290"
+      - "aid-2027-1291"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1290 (Issue #4109 C-05)
+# Session Evidence — AID-2027-1291 (Issue #4135 / #4109 C-05)
 
 ## Work item
 
-- **Work Item ID:** `AID-2027-1290`
-- **Issue:** `#4109` (item C-05: CM18-05 vs `context-versioning.md` §7 threshold alignment)
-- **Base Branch / SHA:** `release/2026-12-13` (`4652786f5da32ca2d78e88fb3964d666e3dd2535`)
+- **Work Item ID:** `AID-2027-1291`
+- **Issue:** `#4135` (dedicated tracking Issue for umbrella `#4109` item C-05: CM18-05 vs `context-versioning.md` §7 threshold alignment)
+- **Pull Request:** `#4134`
+- **Base Branch / SHA:** `release/2026-12-13` (`2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3`)
 - **Source Branch:** `docs/align-cm18-05-thresholds-4109`
-- **Claim Ref:** `refs/heads/aid-claims/AID-2027-1290` (`5f8e73292c24a9513f31dcf335739abce39f8430`)
+- **Claim Ref:** `refs/heads/aid-claims/AID-2027-1291` (`833e633a04553121d88223b98a1089b14d302b8e`, bound to PR `#4134`)
 - **Date:** `2026-12-13`
 
 ## Session role / use case
 
-AI-assisted normative documentation alignment and Work Item provenance registration for Issue `#4109` C-05 (`AID-2027-1290`) targeting `release/2026-12-13`.
+AI-assisted normative documentation alignment, base synchronization onto `release/2026-12-13` (`2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3`), and PR-bound Work Item provenance registration for Issue `#4135` / `#4109` C-05 (`AID-2027-1291`).
 
 ## Session identity
 
@@ -60,7 +62,7 @@ AI-assisted normative documentation alignment and Work Item provenance registrat
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1290/prompt-v1.md` (SHA-256 `c73b044488b7ee383a91d917375ee1a0648cec6a233a1a273e7aa4fc248c98b9`, 2840 bytes, Git blob `01cf76e7d142350e0e92ef1d211e3e1b599282bb`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1291/prompt-v1.md` (SHA-256 `d94fa0797be2e5ac3a271543abb046899ca7f3cdfe4fb0d846c0165b05b8c4aa`, 3025 bytes, Git blob `323788de542c2a381ebe248a196ed6b5ea78c7a0`).
 
 ## AI-visible output
 
@@ -69,4 +71,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1290/prompt-v1.md` (
    - `docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `e11b8b908d53c7e917e65c58c3485107300c9003`, `Source revision` synced to `03cddfa2c3a707f962e088644d262a8e16e6bdd7`)
    - `docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `8e84feafe9607950ed7cc96fc961ae3171053676`, `源版本` synced to `03cddfa2c3a707f962e088644d262a8e16e6bdd7`)
 2. Verified `06-memory-context/reference-model/test_context_delta_retention_contract.py` (19/19 tests PASS).
-3. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1290/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`, backed by atomic claim ref `refs/heads/aid-claims/AID-2027-1290`.
+3. Merged `origin/release/2026-12-13` (`2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3`) and re-registered Work Item bundle under PR-bound atomic claim `refs/heads/aid-claims/AID-2027-1291` (`14-ai-development/work-items/AID-2027-1291/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`).
