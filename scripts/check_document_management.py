@@ -3026,9 +3026,19 @@ def historical_archive_members(
     )
 
 
+def _git_tree_mode(root: Path, rev: str, rel: str) -> str | None:
+    entry = git(root, "ls-tree", "-z", rev, "--", rel, nul=True)
+    if not entry:
+        return None
+    record = entry.split("\0", 1)[0]
+    parts = record.split(" ", 2)
+    return parts[0] if len(parts) >= 3 and parts[0] else None
+
+
 def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bool:
     """Allow retiring a machine-stamped Approved status on an already-classified
-    historical-archive document when tree mode and every other byte are identical."""
+    historical-archive document when tree mode and every other byte/line ending
+    in the file are identical."""
     return _archive_is_machine_approval_retirement(
         root,
         merge_base,
@@ -3036,6 +3046,23 @@ def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bo
         schema_file=SCHEMA_FILE,
         git_fn=git,
         check_document_fn=check_document,
+    )
+
+
+def _is_metadata_only_repair(root: Path, merge_base: str, rel: str) -> bool:
+    """Delegate DM-14 front-matter repair verification to the strict 4-invariant whitelist."""
+    try:
+        from dm14_metadata_repair import is_frontmatter_metadata_repair
+    except ImportError:
+        from scripts.dm14_metadata_repair import is_frontmatter_metadata_repair
+    return is_frontmatter_metadata_repair(
+        root,
+        merge_base,
+        rel,
+        git_fn=git,
+        check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
+        schema_file=SCHEMA_FILE,
     )
 
 
