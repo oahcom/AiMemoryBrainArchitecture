@@ -923,6 +923,16 @@ jobs:
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
 
+      - name: Run Fast-Track Owner ACK workflow regression tests
+        id: fast_track_owner_ack_workflow_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.python_deps.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
+            PYTHONPATH=. python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
+          fi
+
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.checkout_base.outcome == 'success'
