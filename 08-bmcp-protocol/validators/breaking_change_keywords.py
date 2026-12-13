@@ -11,6 +11,7 @@ while providing recursive / fail-closed breaking-change coverage for:
 - not
 - if / then / else
 - unevaluatedProperties
+- unevaluatedItems
 """
 
 from __future__ import annotations
@@ -162,23 +163,29 @@ def _check_prefix_items(
         breaks.extend(
             _check_subschema_pair(old_pi[idx], new_pi[idx], path, f"prefixItems[{idx}]", check_fn)
         )
-    if len(new_pi) < len(old_pi) and "items" in new_schema:
-        # In Draft 2020-12, removed prefixItems slots fall under `items` (default True when absent).
-        # If `items` is restrictive (False, a schema dict, or malformed), contraction can reject
-        # previously valid instances.
-        new_items = new_schema["items"]
-        if new_items is not True:
-            for idx in range(len(new_pi), len(old_pi)):
-                breaks.extend(
-                    _check_subschema_pair(
-                        old_pi[idx],
-                        new_items,
-                        path,
-                        f"prefixItems[{idx}]->items",
-                        check_fn,
-                        default_when_absent=True,
+    if len(new_pi) < len(old_pi):
+        # In Draft 2020-12, removed prefixItems slots fall under `items` (if present) or
+        # `unevaluatedItems` (default True when absent). If either fallback is restrictive
+        # (False, a schema dict, or malformed), contraction can reject previously valid instances.
+        fallback_kw = (
+            "items"
+            if "items" in new_schema
+            else ("unevaluatedItems" if "unevaluatedItems" in new_schema else None)
+        )
+        if fallback_kw is not None:
+            fallback_schema = new_schema[fallback_kw]
+            if fallback_schema is not True:
+                for idx in range(len(new_pi), len(old_pi)):
+                    breaks.extend(
+                        _check_subschema_pair(
+                            old_pi[idx],
+                            fallback_schema,
+                            path,
+                            f"prefixItems[{idx}]->{fallback_kw}",
+                            check_fn,
+                            default_when_absent=True,
+                        )
                     )
-                )
     return breaks
 
 
@@ -401,6 +408,16 @@ def check_draft2020_12_breaking_keywords(
             new_schema.get("unevaluatedProperties", _ABSENT),
             path,
             "unevaluatedProperties",
+            check_fn,
+            default_when_absent=True,
+        )
+    )
+    breaks.extend(
+        _check_subschema_pair(
+            old_schema.get("unevaluatedItems", _ABSENT),
+            new_schema.get("unevaluatedItems", _ABSENT),
+            path,
+            "unevaluatedItems",
             check_fn,
             default_when_absent=True,
         )

@@ -828,5 +828,61 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             [],
         )
 
+    def test_24_unevaluated_items_breaking_changes(self) -> None:
+        """Draft 2020-12 unevaluatedItems tightening, subschema narrowing, malformed fail-closed, and prefixItems contraction."""
+        import canonical_validator as _cv
+
+        # Negative (breaking): adding unevaluatedItems: False to an unrestricted array
+        b_false = _cv.check_breaking_changes(
+            {"type": "array"},
+            {"type": "array", "unevaluatedItems": False},
+        )
+        self.assertTrue(b_false, "missed unevaluatedItems: False tightening")
+
+        # Negative (breaking): adding unevaluatedItems subschema constraint
+        b_schema = _cv.check_breaking_changes(
+            {"type": "array"},
+            {"type": "array", "unevaluatedItems": {"type": "string"}},
+        )
+        self.assertTrue(b_schema, "missed added unevaluatedItems subschema constraint")
+
+        # Negative (breaking): narrowing existing unevaluatedItems subschema recursively
+        b_narrow = _cv.check_breaking_changes(
+            {"type": "array", "unevaluatedItems": {"type": "string"}},
+            {"type": "array", "unevaluatedItems": {"type": "string", "minLength": 2}},
+        )
+        self.assertTrue(b_narrow, "missed narrowed unevaluatedItems subschema")
+
+        # Negative (breaking): contracting prefixItems when unevaluatedItems is restrictive
+        b_pi_ui = _cv.check_breaking_changes(
+            {"type": "array", "prefixItems": [{"type": "string"}, {"type": "integer"}], "unevaluatedItems": False},
+            {"type": "array", "prefixItems": [{"type": "string"}], "unevaluatedItems": False},
+        )
+        self.assertTrue(b_pi_ui, "missed prefixItems contraction under unevaluatedItems: False")
+
+        # Negative (fail-closed): malformed unevaluatedItems value
+        b_malformed = _cv.check_breaking_changes(
+            {"type": "array"},
+            {"type": "array", "unevaluatedItems": None},
+        )
+        self.assertTrue(b_malformed, "missed malformed unevaluatedItems fail-closed check")
+
+        # Positive (non-breaking): relaxing unevaluatedItems: False -> True or absent
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "array", "unevaluatedItems": False},
+                {"type": "array", "unevaluatedItems": True},
+            ),
+            [],
+        )
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "array", "unevaluatedItems": False},
+                {"type": "array"},
+            ),
+            [],
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
