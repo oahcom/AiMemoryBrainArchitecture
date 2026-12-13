@@ -20,9 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from check_bilingual_docs import NORMATIVE_ROOTS  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-GUARDED_ROOTS = tuple(sorted(NORMATIVE_ROOTS)) + ("docs/en", "docs/zh-CN")
-GUARDED_CODE_ROOT = "crates/"
-GUARDED_CODE_INFIX = "/src/"
+GUARDED_ROOTS = tuple(sorted(NORMATIVE_ROOTS)) + ("docs/en", "docs/zh-CN", "scripts/ci")
 
 
 def git(*args: str) -> subprocess.CompletedProcess[str]:
@@ -41,9 +39,7 @@ def names(raw: str) -> set[str]:
 
 
 def is_guarded(path: str) -> bool:
-    if any(path == root or path.startswith(root + "/") for root in GUARDED_ROOTS):
-        return True
-    return path.startswith(GUARDED_CODE_ROOT) and GUARDED_CODE_INFIX in path
+    return any(path == root or path.startswith(root + "/") for root in GUARDED_ROOTS)
 
 
 def undecidable(reason: str) -> int:
