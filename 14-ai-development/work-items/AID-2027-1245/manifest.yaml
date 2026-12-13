@@ -1,18 +1,19 @@
 work_item_id: AID-2027-1245
 title: "Bind 04-memory-compiler cross-module commit_watermark handoff & ES-NEG-07 (Issue #4087 / PR #4083)"
 class: DOC
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Documentation-only update to active normative successor
   04-memory-compiler/event-store-contract.md and its docs/en/ and docs/zh-CN/
   mirrors adding §5.1 Cross-Module Handoff & Invariant Binding and ES-NEG-07
-  (ATTESTATION_INVALID), plus AID-2027-1245 work-item provenance. Preserves frozen
-  DM-14 historical-archive files and does not touch crates/**, schemas, or CI.
+  (ATTESTATION_REJECTED -> INVALID_REQUEST_SYNTAX / SIGNATURE_INVALID), plus
+  AID-2027-1245 work-item provenance. Preserves frozen DM-14 historical-archive
+  files and does not touch crates/**, schemas, or CI.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner E (04-memory-compiler)"
+acceptance_authority: "Architecture Governance (Owner E)"
 attribution: >-
   Pure-Arch memory-compiler event-store contract ratification for Issue #4087
   / PR #4083 targeting release/2026-12-13.
@@ -54,13 +55,13 @@ evidence:
 documentation:
   - path: "04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "a56b1bb46547194abac80d27b0bc9abbd9b6abe8"
+    blob_sha: "b99c5864117a6437e2e034dc1d2cfeed869456bf"
   - path: "docs/en/04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "2beeb56bbb83e1bd93dbd9071ba8b12c4a049c14"
+    blob_sha: "002e77a5d12f79563d903625115d3cc987c97717"
   - path: "docs/zh-CN/04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "88c5f410c5fd02e4e63c1971b6ed79a988f6c811"
+    blob_sha: "7325e80bdd232cff57d61501bd8191f431ed4cf0"
   - path: "14-ai-development/work-items/AID-2027-1245/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1245/prompt-v1.md"
@@ -68,6 +69,7 @@ documentation:
     blob_sha: "657b8701c441be26907cab6f3eb453e3e985709f"
   - path: "14-ai-development/work-items/AID-2027-1245/session-evidence.md"
     relationship: evidence
+    blob_sha: "125e035e2c2443d4e1628dd637ee3f7386dffe6f"
 
 implementation:
   status: NOT_APPLICABLE
