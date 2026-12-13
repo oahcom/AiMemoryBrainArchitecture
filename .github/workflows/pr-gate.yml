@@ -243,6 +243,7 @@ jobs:
             python3 -m unittest discover -s scripts/ci -p "test_check_base_branch_health.py" -v
             (cd scripts && python3 -m unittest test_check_traceability test_check_traceability_rules test_check_traceability_sanitize)
           '
+          run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
           run_check "index_traceability" python3 scripts/check_traceability.py --index-only
           run_check "declared_check_contexts" bash -euo pipefail -c '
             python3 scripts/check_declared_check_contexts.py

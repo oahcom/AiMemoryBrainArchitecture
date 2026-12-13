@@ -32,6 +32,7 @@ scope:
     existing mandatory PR gate workflow ci-docs-protocol-hygiene.yml without
     adding a new workflow file or touching crates/**.
   in_scope:
+    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
     - "14-ai-development/work-items/AID-2027-1292/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
@@ -58,6 +59,8 @@ documentation:
     blob_sha: "8e32f62c1c088a02def1d8bb6f79e759eee156c5"
   - path: "14-ai-development/work-items/AID-2027-1292/session-evidence.md"
     relationship: evidence
+  - path: ".github/workflows/pr-gate.yml"
+    relationship: implementation
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: implementation
 implementation:
@@ -67,6 +70,7 @@ implementation:
     test_context_delta_retention_contract.py) into Segment 4 of
     .github/workflows/ci-docs-protocol-hygiene.yml and registered AID-2027-1292.
   files_changed:
+    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/ci-docs-protocol-hygiene.yml"
     - "14-ai-development/work-items/AID-2027-1292/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
