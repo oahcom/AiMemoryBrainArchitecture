@@ -778,6 +778,41 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         self.assertEqual(entries[binding_aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
         self.assertIn("PR_BOUND events bind this claim ref", entries[binding_aid]["diagnostic"])
 
+    def test_boolean_schema_version_in_claim_event_is_rejected(self) -> None:
+        for idx, bad_version in enumerate((True, False), start=1):
+            aid = f"AID-2027-921{idx}"
+            claim_sha = self.fixture.claim(
+                aid,
+                record_for(aid, claim={"issue_number": 42, "pull_request_number": 9010, "source_branch": f"feat/bool-{idx}"}),
+            )
+            self.fixture.write_event(
+                aid,
+                f"evt-bool-{idx}",
+                {
+                    "schema_version": bad_version,
+                    "event_type": "PR_BOUND",
+                    "event_id": f"evt-bool-{idx}",
+                    "work_item_id": aid,
+                    "actor": "tester",
+                    "created_at": "2026-12-12T10:00:00Z",
+                    "reason": "attempt bool schema_version bypass",
+                    "related_pr": 9010,
+                    "claim_ref_sha": claim_sha,
+                },
+            )
+
+        report = auditor.audit_claims(
+            base_ref=self.base,
+            remote=self.fixture.path,
+            repository=self.REPO,
+            repo=self.fixture.path,
+            pr_states={},
+        )
+        entries = {row["work_item_id"]: row for row in report["records"]}
+        for aid in ("AID-2027-9211", "AID-2027-9212"):
+            self.assertEqual(entries[aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
+            self.assertIn("CLAIM_INVALID", entries[aid]["diagnostic"])
+
     def test_missing_requested_aid_is_diagnostic_and_cli_fails_closed(self) -> None:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

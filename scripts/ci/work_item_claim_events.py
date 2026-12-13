@@ -112,7 +112,7 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
     """
     related_pr = event.get("related_pr")
     version = event.get("schema_version", 1)
-    if version not in (1, 2):
+    if type(version) is not int or version not in (1, 2):
         return False
     if version == 2:
         issue = event.get("issue_number")

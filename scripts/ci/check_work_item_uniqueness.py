@@ -474,7 +474,7 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
         ) from exc
     if not isinstance(data, dict):
         raise Incomplete(f"registry {registry} is not a mapping")
-    if data.get("schema_version") != 1:
+    if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
         raise Incomplete(f"registry {registry} does not declare schema_version: 1")
     claims = data.get("claims")
     if not isinstance(claims, list):
@@ -527,7 +527,7 @@ def load_authoritative_registry(
     if not isinstance(data, dict):
         raise Incomplete(f"registry {registry} on {ref} is not a mapping")
     schema_version = data.get("schema_version")
-    if schema_version not in (1, 2):
+    if type(schema_version) is not int or schema_version not in (1, 2):
         raise Incomplete(
             f"registry {registry} on {ref} declares unsupported "
             f"schema_version {schema_version!r}"
@@ -953,7 +953,7 @@ def read_aid_claim_events(
             if "event_id" in data and data["event_id"] != event_id:
                 valid = False
             version = data.get("schema_version", 1)
-            if version not in (1, 2):
+            if type(version) is not int or version not in (1, 2):
                 valid = False
             elif version == 2:
                 # A v2 PR_BOUND records the two identity fields the binding
@@ -1010,7 +1010,10 @@ def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
     comparison is scoped to the version that introduced the field. A v2 event
     missing either field is rejected by read_aid_claim_events.
     """
-    if event.get("schema_version", 1) < 2:
+    version = event.get("schema_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        return False
+    if version < 2:
         return True
     claim = claim if isinstance(claim, dict) else {}
     if event.get("issue_number") != claim.get("issue_number"):
