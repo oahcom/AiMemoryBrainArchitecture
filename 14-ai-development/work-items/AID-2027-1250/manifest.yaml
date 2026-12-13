@@ -75,7 +75,7 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
     relationship: reference
-    blob_sha: "d6a8f98660824c773e8207955eb80639130c5704"
+    blob_sha: "78dd6f179ae15c7666889683f1b43454f200134e"
   - path: "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
     relationship: evidence
   - path: "00-governance/registry-migration/inventory.yaml"
@@ -140,16 +140,16 @@ session_evidence:
       - "#4121"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
-    executed_prompt_sha256: "54b8d6a69a29e5a28cc48b1be02f5c9f18430d10bfb379395b055940dff5f722"
+    executed_prompt_sha256: "7a9337148e9ccc95fd6a48fe27f5ad25a59df4c880ec756eab68934a8bc51c9d"
     executed_prompt_bytes: 1495
     executed_prompt_provenance: VERIFIED
-    prompt_file_blob_sha: "d6a8f98660824c773e8207955eb80639130c5704"
+    prompt_file_blob_sha: "78dd6f179ae15c7666889683f1b43454f200134e"
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1250/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1250/prompt-v1.md"
-prompt_sha256: "54b8d6a69a29e5a28cc48b1be02f5c9f18430d10bfb379395b055940dff5f722"
+prompt_sha256: "7a9337148e9ccc95fd6a48fe27f5ad25a59df4c880ec756eab68934a8bc51c9d"
 prompt_bytes: 1495
-prompt_file_blob_sha: "d6a8f98660824c773e8207955eb80639130c5704"
+prompt_file_blob_sha: "78dd6f179ae15c7666889683f1b43454f200134e"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
