@@ -785,6 +785,7 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
 
 
     def test_format_constraint_breaking_changes(self) -> None:
+        import canonical_validator as _cv
         # Negative (breaking): adding format to an unrestricted string
         b_added = _cv.check_breaking_changes(
             {"type": "string"},
