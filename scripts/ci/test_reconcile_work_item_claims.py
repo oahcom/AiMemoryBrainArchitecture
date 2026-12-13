@@ -214,8 +214,8 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             self.assertEqual(report["totals"]["slice_b_tree_only"], 1)
             self.assertEqual(report["totals"]["slice_c_null_pr"], 2)
             self.assertEqual(report["totals"]["slice_d_multi_aid_prs"], 3)
-            self.assertEqual(report["totals"]["slice_d_unapproved_violations"], 1)
-            self.assertEqual(report["cardinality_violations"][0]["pull_request"], 9999)
+            self.assertEqual(report["totals"]["slice_d_unapproved_violations"], 2)
+            self.assertEqual([v["pull_request"] for v in report["cardinality_violations"]], [1329, 9999])
             self.assertEqual(report["totals"]["slice_e_stale_claimed"], 1)
             self.assertEqual(report["totals"]["slice_f_abandoned_no_history"], 1)
 
@@ -227,7 +227,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             # Verify resumable checkpoint skips completed steps
             plan1 = json.loads(plan1_path.read_text(encoding="utf-8"))
             plan1["steps"][0]["state"] = "COMPLETED"
-            plan1["steps"][0]["owner_decision_ref"] = "OWNER-DECISION-TEST-001"
+            plan1["steps"][0]["owner_decision_ref"] = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100001"
             completed_key = plan1["steps"][0]["step_key"]
             plan1_path.write_text(json.dumps(plan1), encoding="utf-8")
 
@@ -272,7 +272,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: clean_b}, "clean-b")
             plan_path = tmp / "completed-plan.json"
             plan_path.write_text(
-                json.dumps({"schema_version": 1, "steps": [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "OWNER-DECISION-500"}]}),
+                json.dumps({"schema_version": 1, "steps": [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-100500"}]}),
                 encoding="utf-8",
             )
             rc = rec.main([
@@ -1031,7 +1031,18 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             report,
             {"schema_version": 1, "steps": [{"step_key": "A:AID-2027-1002", "disposition": "OWNER_DECISION_REQUIRED", "state": "COMPLETED"}]},
         )
-        self.assertTrue(any("MISSING_OWNER_DECISION_REF" in e for e in errs), errs)
+        self.assertTrue(any("INVALID_OR_MISSING_OWNER_DECISION_REF" in e for e in errs), errs)
+        # Arbitrary non-canonical owner_decision_ref MUST be rejected on both resume and post-migration
+        plan_spoof = rec.build_resumable_plan(
+            report,
+            prior_checkpoint={"source_boundary": boundary, "steps": [{"step_key": "A:AID-2027-1002", "state": "COMPLETED", "owner_decision_ref": "fake-owner-approval"}]},
+        )
+        self.assertEqual(plan_spoof["steps"][0]["state"], "BLOCKED_OWNER_DECISION")
+        errs_spoof = rec.verify_post_migration(
+            report,
+            {"schema_version": 1, "steps": [{"step_key": "A:AID-2027-1002", "disposition": "OWNER_DECISION_REQUIRED", "state": "COMPLETED", "owner_decision_ref": "fake-owner-approval"}]},
+        )
+        self.assertTrue(any("INVALID_OR_MISSING_OWNER_DECISION_REF" in e for e in errs_spoof), errs_spoof)
 
     def test_load_policy_rejects_malformed_nested_types(self) -> None:
         with tempfile.TemporaryDirectory() as td:

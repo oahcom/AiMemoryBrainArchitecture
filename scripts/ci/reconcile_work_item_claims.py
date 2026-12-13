@@ -64,8 +64,34 @@ EVENT_REQUIRED_FIELDS = (
 )
 
 
+OWNER_DECISION_URL_RE = re.compile(
+    r"^https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/(?:(?:issues|pull)/[1-9][0-9]*#issuecomment-[1-9][0-9]*|commit/[0-9a-f]{40})$"
+)
+SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
 def _is_positive_int(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def _validate_owner_decision_ref(raw_ref: Any) -> str | None:
+    """Validate canonical Owner decision evidence URL or structured attestation dict."""
+    if isinstance(raw_ref, str):
+        s = raw_ref.strip()
+        return s if OWNER_DECISION_URL_RE.fullmatch(s) else None
+    if isinstance(raw_ref, dict):
+        issue = raw_ref.get("issue")
+        cid = raw_ref.get("comment_id")
+        approver = raw_ref.get("approver")
+        sha = raw_ref.get("evidence_sha256")
+        if (
+            isinstance(issue, str) and APPROVED_ISSUE_RE.fullmatch(issue)
+            and _is_positive_int(cid)
+            and isinstance(approver, str) and approver.strip()
+            and isinstance(sha, str) and SHA256_HEX_RE.fullmatch(sha)
+        ):
+            return f"{issue}#issuecomment-{cid}:{sha[:12]}"
+    return None
 
 
 def _validate_quarantine_attestation(
@@ -558,7 +584,7 @@ def build_reconciliation_report(
     # Slice A: ref-only IDs (in A without B) + duplicate branch/issue & null-issue detection
     a_only_ids = sorted(set(a_records) - set(b_rows))
     branch_issue_groups: dict[tuple[Any, Any], list[str]] = defaultdict(list)
-    for aid in a_only_ids:
+    for aid in sorted(a_records):
         rec = a_records[aid]
         if rec.get("source_branch") and rec.get("issue_number") is not None:
             branch_issue_groups[(rec["source_branch"], rec["issue_number"])].append(aid)
@@ -656,7 +682,7 @@ def build_reconciliation_report(
             "disposition": disposition,
         }
         slice_d.append(entry)
-        if disposition == "UNAPPROVED_MULTI_AID_PR":
+        if disposition != "APPROVED_BATCH":
             unapproved_cardinality_violations.append(entry)
 
     # Slice E: stale CLAIMED rows whose manifest is already in the target tree
@@ -747,8 +773,7 @@ def build_resumable_plan(
                 and step.get("state") in ("COMPLETED", "COMPLETED_SKIPPED_ON_RESUME")
                 and step.get("step_key")
             ):
-                raw_ref = step.get("owner_decision_ref")
-                ref = raw_ref.strip() if isinstance(raw_ref, str) and raw_ref.strip() else None
+                ref = _validate_owner_decision_ref(step.get("owner_decision_ref"))
                 completed_evidence[str(step["step_key"])] = ref
 
     steps: list[dict[str, Any]] = []
@@ -835,9 +860,8 @@ def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[
         state = step.get("state")
         if state in completed_states:
             if step.get("disposition") != "APPROVED_BATCH":
-                raw_ref = step.get("owner_decision_ref")
-                if not isinstance(raw_ref, str) or not raw_ref.strip():
-                    errors.append(f"MISSING_OWNER_DECISION_REF: {step['step_key']}")
+                if _validate_owner_decision_ref(step.get("owner_decision_ref")) is None:
+                    errors.append(f"INVALID_OR_MISSING_OWNER_DECISION_REF: {step['step_key']}")
                     continue
             expected_cleared.add(step["step_key"])
         else:
