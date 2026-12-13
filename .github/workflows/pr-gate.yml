@@ -909,17 +909,17 @@ jobs:
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success'
-        continue-on-error: true
         env:
           GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
           python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-            validator=scripts/ci/pr_issue_lifecycle.py
+            echo "::error::Trusted base validator missing at $validator; refusing to fall back to untrusted PR head code" >&2
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
 
@@ -995,6 +995,15 @@ jobs:
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
           done
 
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            pr_link_val="${{ steps.pr_issue_linkage.outcome }}"
+            case "$pr_link_val" in
+              success) pr_link_status="PASS" ;;
+              *) pr_link_status="FAIL"; hard_failed+=("Validate PR-Issue linkage (${pr_link_val:-unknown})") ;;
+            esac
+            echo "| Validate PR-Issue linkage | \`${pr_link_val:-unknown}\` | **${pr_link_status}** |" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
           {
             echo ""
             echo "### Advisory Checks (non-blocking, continue-on-error)"
@@ -1014,7 +1023,6 @@ jobs:
             "Session Evidence validate=${{ steps.se_validate.outcome }}" \
             "Session Evidence bind=${{ steps.se_bind.outcome }}" \
             "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
-            "Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}" \
             "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"

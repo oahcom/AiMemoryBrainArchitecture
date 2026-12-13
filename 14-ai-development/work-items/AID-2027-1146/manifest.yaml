@@ -17,6 +17,7 @@ base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 scope:
   objective: 'Close all P1/P2 PR-Issue lifecycle synchronization, release approval schema SSOT, and bilingual governance mirror pointer findings on release/2026-12-13 under 1-to-1 Work Item AID-2027-1146 (PR #4023).'
   in_scope:
+    - .github/workflows/pr-gate.yml
     - .github/workflows/pr-issue-lifecycle.yml
     - .github/workflows/test-reachability.yml
     - 00-governance/pure-arch-release-train-and-review-evidence-contract.md
@@ -75,6 +76,7 @@ implementation:
   status: IMPLEMENTED
   summary: 'Fixes PR-Issue lifecycle DAG commit pruning and fail-closed push sync, aligns release approval contracts/mirrors/schema SSOT, refreshes bilingual source-revision blob SHA pointers, and registers 1-to-1 Work Item AID-2027-1146 for PR #4023.'
   files_changed:
+    - .github/workflows/pr-gate.yml
     - .github/workflows/pr-issue-lifecycle.yml
     - .github/workflows/test-reachability.yml
     - 00-governance/pure-arch-release-train-and-review-evidence-contract.md
