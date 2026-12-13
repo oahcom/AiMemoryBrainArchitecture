@@ -338,7 +338,7 @@ def _validate_owner_decision_ref(
     raw_ref: Any,
     *,
     expected_repo: str = DEFAULT_EXPECTED_REPO,
-) -> str | None:
+) -> str | dict[str, Any] | None:
     """Validate canonical Owner decision evidence URL or structured attestation dict."""
     expected_norm = (expected_repo or "").strip().lower()
     if not expected_norm or "/" not in expected_norm:
@@ -363,7 +363,12 @@ def _validate_owner_decision_ref(
             and isinstance(approver, str) and approver.strip()
             and isinstance(sha, str) and SHA256_HEX_RE.fullmatch(sha)
         ):
-            return f"{issue}#issuecomment-{cid}:{sha[:12]}"
+            return {
+                "issue": issue.strip(),
+                "comment_id": int(cid),
+                "approver": approver.strip(),
+                "evidence_sha256": sha.strip().lower(),
+            }
     return None
 
 

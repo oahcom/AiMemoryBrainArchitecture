@@ -714,6 +714,194 @@ class TestReconcileWorkItemClaimsEdgeCases(unittest.TestCase):
             [],
         )
 
+    def test_p1_structured_owner_decision_ref_idempotent_double_resume_and_verify(self) -> None:
+        """P1-1: Structured attestation dict survives double build_resumable_plan and passes verify_post_migration."""
+        import copy
+        real_body = "OWNER APPROVE E:AID-2026-500"
+        real_sha = hashlib.sha256(real_body.encode("utf-8")).hexdigest()
+        att_dict = {
+            "issue": "oahcom/AiMemoryBrainArchitecture#1759",
+            "comment_id": 777,
+            "approver": "oahcom",
+            "evidence_sha256": real_sha,
+        }
+        b_rows = {
+            "AID-2026-500": {"work_item_id": "AID-2026-500", "status": "CLAIMED", "pull_request": 500},
+        }
+        report = rec.build_reconciliation_report(
+            {}, b_rows, {"AID-2026-500"}, _base_policy(),
+            a_digest="a" * 64, b_commit="b" * 40, b_digest="c" * 40, tree_commit="d" * 40,
+        )
+        plan0 = rec.build_resumable_plan(report)
+        self.assertTrue(any(s["step_key"] == "E:AID-2026-500" for s in plan0["steps"]))
+
+        resume1 = copy.deepcopy(plan0)
+        for step in resume1["steps"]:
+            if step["step_key"] == "E:AID-2026-500":
+                step["state"] = "COMPLETED"
+                step["owner_decision_ref"] = dict(att_dict)
+            else:
+                step["state"] = "COMPLETED"
+                step["owner_decision_ref"] = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-778"
+
+        plan1 = rec.build_resumable_plan(report, prior_checkpoint=resume1)
+        e_step1 = next(s for s in plan1["steps"] if s["step_key"] == "E:AID-2026-500")
+        self.assertEqual(e_step1["state"], "COMPLETED_SKIPPED_ON_RESUME")
+        self.assertIsInstance(e_step1["owner_decision_ref"], dict)
+        self.assertEqual(e_step1["owner_decision_ref"], att_dict)
+
+        plan2 = rec.build_resumable_plan(report, prior_checkpoint=plan1)
+        e_step2 = next(s for s in plan2["steps"] if s["step_key"] == "E:AID-2026-500")
+        self.assertEqual(e_step2["state"], "COMPLETED_SKIPPED_ON_RESUME")
+        self.assertIsInstance(e_step2["owner_decision_ref"], dict)
+        self.assertEqual(e_step2["owner_decision_ref"], att_dict)
+
+        clean_report = rec.build_reconciliation_report(
+            {"AID-2026-500": {"work_item_id": "AID-2026-500", "status": "MERGED", "pull_request": 500}},
+            {"AID-2026-500": {"work_item_id": "AID-2026-500", "status": "MERGED", "pull_request": 500}},
+            {"AID-2026-500"}, _base_policy(),
+            a_digest="a" * 64, b_commit="b" * 40, b_digest="c" * 40, tree_commit="d" * 40,
+        )
+
+        def fake_fetch(repo: str, comment_id: int) -> dict[str, Any]:
+            if comment_id == 777:
+                return {"user": {"login": "oahcom"}, "author_association": "OWNER", "body": real_body}
+            return {"user": {"login": "oahcom"}, "author_association": "OWNER", "body": "OWNER APPROVE C:AID-2026-500"}
+
+        errors = rec.verify_post_migration(
+            clean_report, plan2,
+            expected_repo="oahcom/AiMemoryBrainArchitecture",
+            comment_fetcher=fake_fetch,
+        )
+        self.assertEqual(errors, [])
+
+    def test_p1_read_authority_a_forwards_repository_to_pr_state_fn(self) -> None:
+        """P1-2: read_authority_a retains repository and forwards it to pr_state_fn even from non-default cwd."""
+        with tempfile.TemporaryDirectory() as td, tempfile.TemporaryDirectory() as other_cwd:
+            repo = Path(td) / "repo"
+            repo.mkdir()
+            _run_git(repo, "init", "-b", "main", "-q")
+            _run_git(repo, "config", "user.email", "test@example.com")
+            _run_git(repo, "config", "user.name", "Test")
+            (repo / "README.md").write_text("hi\n", encoding="utf-8")
+            (repo / "scripts" / "ci" / "baselines").mkdir(parents=True, exist_ok=True)
+            (repo / "scripts" / "ci" / "baselines" / "aid-claim-orphan-refs.txt").write_text("# empty\n", encoding="utf-8")
+            _run_git(repo, "add", "README.md", "scripts/ci/baselines/aid-claim-orphan-refs.txt")
+            _run_git(repo, "commit", "-m", "init", "-q")
+
+            claim_sha1 = _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-888",
+                {
+                    "scripts/ci/aid-claims/records/AID-2026-888.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 2,
+                            "work_item_id": "AID-2026-888",
+                            "status": "CLAIMED",
+                            "repository": "custom-org/custom-repo",
+                            "claim": {
+                                "issue_number": 1759,
+                                "pull_request_number": 888,
+                                "source_branch": "feat/issue-1759",
+                            },
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "add claim record 888",
+            )
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-888/20261212T010000Z-a-release",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-888/20261212T010000Z-a-release.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 1,
+                            "event_id": "20261212T010000Z-a-release",
+                            "work_item_id": "AID-2026-888",
+                            "event_type": "CLAIM_RELEASED",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:00Z",
+                            "reason": "release old pr",
+                            "related_pr": 888,
+                            "repository": "custom-org/event-repo",
+                            "claim_ref_sha": claim_sha1,
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "release 888",
+            )
+
+            seen_calls: list[tuple[int, str | None]] = []
+
+            def spy_state_fn(pr_num: int, repo_slug: str | None) -> str:
+                seen_calls.append((pr_num, repo_slug))
+                return "CLOSED"
+
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(other_cwd)
+                records, _digest = rec.read_authority_a(repo, pr_state_fn=spy_state_fn)
+            finally:
+                os.chdir(old_cwd)
+
+            self.assertIn("AID-2026-888", records)
+            self.assertEqual(records["AID-2026-888"].get("repository"), "custom-org/custom-repo")
+            self.assertEqual(seen_calls, [(888, "custom-org/event-repo")])
+
+            claim_sha2 = _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claims/AID-2026-889",
+                {
+                    "scripts/ci/aid-claims/records/AID-2026-889.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 2,
+                            "work_item_id": "AID-2026-889",
+                            "status": "CLAIMED",
+                            "claim": {
+                                "issue_number": 1759,
+                                "pull_request_number": 889,
+                                "source_branch": "feat/issue-1759",
+                                "repository": "custom-org/fallback-repo",
+                            },
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "add claim record 889",
+            )
+            _create_orphan_ref(
+                repo,
+                "refs/remotes/origin/aid-claim-events/AID-2026-889/20261212T010000Z-a-release",
+                {
+                    "scripts/ci/aid-claims/events/AID-2026-889/20261212T010000Z-a-release.yaml": yaml.safe_dump(
+                        {
+                            "schema_version": 1,
+                            "event_id": "20261212T010000Z-a-release",
+                            "work_item_id": "AID-2026-889",
+                            "event_type": "CLAIM_RELEASED",
+                            "actor": "tester",
+                            "created_at": "2026-12-12T01:00:00Z",
+                            "reason": "release old pr",
+                            "related_pr": 889,
+                            "claim_ref_sha": claim_sha2,
+                        },
+                        sort_keys=False,
+                    )
+                },
+                "release 889",
+            )
+            seen_calls.clear()
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(other_cwd)
+                records2, _digest2 = rec.read_authority_a(repo, pr_state_fn=spy_state_fn)
+            finally:
+                os.chdir(old_cwd)
+            self.assertIn((889, "custom-org/fallback-repo"), seen_calls)
+            self.assertEqual(records2["AID-2026-889"].get("repository"), "custom-org/fallback-repo")
+
 
 if __name__ == "__main__":
     unittest.main()

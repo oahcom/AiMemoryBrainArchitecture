@@ -273,7 +273,7 @@ def _resolve_effective_a_pr(aid: str, rec: dict[str, Any], events: list[dict[str
                 )
             state_fn = pr_state_fn or fetch_pr_state_readonly
             try:
-                pr_state = state_fn(rel_pr, rec.get("repository"))
+                pr_state = state_fn(rel_pr, event.get("repository") or rec.get("repository"))
             except Exception as exc:
                 raise AuthorityIncompleteError(
                     f"A_EVENT_PR_STATE_UNAVAILABLE: {aid}: cannot verify CLAIM_RELEASED PR #{rel_pr}: {exc}"
@@ -406,6 +406,7 @@ def read_authority_a(
             "work_item_id": aid,
             "ref": refname,
             "commit_sha": sha,
+            "repository": parsed.get("repository") or claim_block.get("repository"),
             "status": parsed.get("status"),
             "issue_number": claim_block.get("issue_number"),
             "pull_request_number": claim_block.get("pull_request_number"),
@@ -734,7 +735,7 @@ def build_resumable_plan(
     Never fabricates historical evidence: every step requiring human adjudication is
     emitted as BLOCKED_OWNER_DECISION until an explicit signed Owner decision is supplied.
     """
-    completed_evidence: dict[str, str | None] = {}
+    completed_evidence: dict[str, str | dict[str, Any] | None] = {}
     if prior_checkpoint is not None:
         if not isinstance(prior_checkpoint, dict) or prior_checkpoint.get("source_boundary") != report["measurement_boundary"]:
             raise AuthorityIncompleteError("RESUME_BOUNDARY_MISMATCH: prior_checkpoint source_boundary does not match current measurement_boundary")
