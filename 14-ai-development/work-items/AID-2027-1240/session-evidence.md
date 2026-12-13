@@ -49,7 +49,7 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1240`
 - **Issue:** `#3101` (tracking Issue `#4085`)
 - **Pull Request:** `#4080`
-- **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
+- **Base Branch / SHA:** `release/2026-12-13` (`6a87ec68d3d8808e7edb35796521662a64ec644e`)
 - **Source Branch:** `docs/issue-3101-permission-epoch-partial-scope`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1240` (`28a8cbeb5bd9bea58b6f8386325c49e1cecf5c04`)
 - **PR Binding Event Ref:** `refs/heads/aid-claim-events/AID-2027-1240/20261213T013115Z-67a5cae33efc` (`d1d0952bab3cef53512ce41e157d916f628c3d83`)
