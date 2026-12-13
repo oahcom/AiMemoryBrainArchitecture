@@ -16,6 +16,7 @@ import os
 import shutil
 import tempfile
 import unittest
+import unittest.mock
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
@@ -348,6 +349,34 @@ class DeclaredCheckContextsTest(unittest.TestCase):
         self.assertIn("branches/main.protection.required_status_checks.contexts", errors.getvalue())
         self.assertIn("OSError: connection refused", errors.getvalue())
 
+
+
+    def test_fetch_protected_contexts_percent_encodes_slash_in_release_branch(self) -> None:
+        captured_urls: list[str] = []
+
+        class _FakeResp:
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def read(self) -> bytes:
+                return b'{"protection": {"required_status_checks": {"contexts": ["rt-gates"]}}}'
+
+        def _fake_urlopen(req, timeout=20):
+            captured_urls.append(req.full_url)
+            return _FakeResp()
+
+        with unittest.mock.patch("urllib.request.urlopen", side_effect=_fake_urlopen):
+            contexts = checker.fetch_protected_contexts(
+                api="https://api.github.com",
+                repo="oahcom/AiMemoryBrainArchitecture",
+                branch="release/2026-12-13",
+            )
+        self.assertEqual(contexts, ["rt-gates"])
+        self.assertEqual(
+            captured_urls,
+            ["https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/branches/release%2F2026-12-13"],
+        )
 
 if __name__ == "__main__":
     unittest.main()

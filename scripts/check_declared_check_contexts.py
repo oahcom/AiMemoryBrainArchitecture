@@ -187,7 +187,7 @@ def fetch_protected_contexts(
     INCOMPLETE; this function never returns a value it did not read.
     """
     base = api or os.environ.get("GITHUB_API_URL") or DEFAULT_API
-    encoded_branch = urllib.parse.quote(branch, safe="/")
+    encoded_branch = urllib.parse.quote(branch, safe="")
     request = urllib.request.Request(
         f"{base.rstrip('/')}/repos/{repo}/branches/{encoded_branch}",
         headers={
