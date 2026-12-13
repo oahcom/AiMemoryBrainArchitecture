@@ -48,13 +48,13 @@ evidence:
 documentation:
   - path: 00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: ac5d805158001499c3329f3ab6f436399c6241b4
+    blob_sha: 4c903c07489e650e40e1bc1c6c655b320d8495d3
   - path: 00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: c67b5c9d7db7b6e6818537a44a9f51dbe4310cd3
   - path: 01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md
     relationship: normative
-    blob_sha: 1165c05ebc8628dc0a00c9394b0526392e14443c
+    blob_sha: fcb0bca8ab3837355948c462e2386da86748d4bb
   - path: 01-system-architecture/system-overview.md
     relationship: normative
     blob_sha: 8b1234de360a4be3fbc6c989b13c641db27cf469
@@ -63,13 +63,13 @@ documentation:
     blob_sha: 053db72fd19b94cef7e17b67f3d45b71ce60a60b
   - path: docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: 0cfb37d7ed031d06a3706ace4f86081defe6555c
+    blob_sha: 47bdf7e7933747420b0ac08f70d4ec35eaf55eb5
   - path: docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: 5301dad95e334a2418b94f6a9ef9a1d295684971
   - path: docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md
     relationship: normative
-    blob_sha: cb8cf444820a32d88b180c7c6b2b730cd4a90abd
+    blob_sha: 2dcba5abcd19c425d011fec8d62ee7def0eff7d8
   - path: docs/en/01-system-architecture/system-overview.md
     relationship: normative
     blob_sha: e38e075efc7e1fdc8d28925f3022c4f24a66bc89
@@ -78,13 +78,13 @@ documentation:
     blob_sha: 6ef6b027eee40d2894bcc1d3605c0f131dfbc816
   - path: docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: c4a1df3675d9bd7de7b083457458a6075b01b9ee
+    blob_sha: 621d5ec995957033965a4ff2233cc3e5826fc4a9
   - path: docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: febb4751244fdfc66f55b5160b862c29c5681d94
   - path: docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md
     relationship: normative
-    blob_sha: c3d3ac8c70c121a0e77633bc560b209cbb3fa01f
+    blob_sha: b31714282a4dc2c14c73c1ef651f6d9f9f747270
   - path: docs/zh-CN/01-system-architecture/system-overview.md
     relationship: normative
     blob_sha: b294b88ec8fa2affc92d075158ea54542e97fbe6
