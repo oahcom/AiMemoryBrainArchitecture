@@ -22,7 +22,7 @@ attribution: >-
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
-base_commit_sha: "27cfd2cf2da0508a7efb6a5e746615be8608c1e1"
+base_commit_sha: "6a87ec68d3d8808e7edb35796521662a64ec644e"
 branch: ci/wire-reference-model-gate-4109
 scope:
   objective: >-
@@ -84,7 +84,7 @@ implementation:
 session_evidence:
   - role: "CI and governance worker for Issue #4109 item C-06 reference-model PR gate wiring."
     issue_refs:
-      - "#4109"
+      - "#4143"
     implementing_ai_session: NOT_AVAILABLE
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1292/prompt-v1.md"
     executed_prompt_sha256: "5cf5fce4239e372c9caed238769a208eecbc8772f918fe3068eba2449a8d43ca"

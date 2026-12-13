@@ -82,7 +82,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 ## Final disposition
 
-- Tracking issue: `Refs #4109` (item C-06).
+- Tracking issue: `Refs #4143` (item C-06, umbrella `#4109`).
 - Work item: `AID-2027-1292`.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
