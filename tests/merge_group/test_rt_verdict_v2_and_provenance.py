@@ -259,5 +259,72 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(res_empty[6]["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
 
 
+    def test_ledger_only_edit_after_rt_change_fails_closed(self) -> None:
+        from scripts.ci.rt_gates import runner as rt_runner
+
+        subprocess.run(["git", "init", "-q"], cwd=str(self.root), check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.root), check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=str(self.root), check=True)
+
+        # 1. Baseline commit + anchor ledger to baseline SHA
+        (self.root / "README.md").write_text("v1\n", encoding="utf-8")
+        subprocess.run(["git", "add", "README.md"], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "baseline"], cwd=str(self.root), check=True)
+        base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(self.root), text=True).strip()
+        self._write_ledger(base_sha)
+        subprocess.run(["git", "add", verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "anchor ledger"], cwd=str(self.root), check=True)
+
+        # 2. Modify an RT-scoped implementation file without refreshing ledger
+        rt_file = self.root / "scripts" / "ci" / "rt_dummy_impl.py"
+        rt_file.parent.mkdir(parents=True, exist_ok=True)
+        rt_file.write_text("VALUE = 1\n", encoding="utf-8")
+        subprocess.run(["git", "add", "scripts/ci/rt_dummy_impl.py"], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "rt impl change"], cwd=str(self.root), check=True)
+        rt_commit_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(self.root), text=True).strip()
+
+        # 3. Make a ledger-only editorial edit leaving anchored baseline SHA unchanged
+        ledger_path = self.root / verdict_v2.DEFAULT_LEDGER_RELPATH
+        ledger_path.write_text(
+            ledger_path.read_text(encoding="utf-8") + "\nEditorial note without advancing anchor.\n",
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "add", verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "ledger-only edit"], cwd=str(self.root), check=True)
+
+        # 4. Must fail closed (STALE + EXIT_UNVERIFIED)
+        freshness, _, ledger_sha, reason = verdict_v2.check_ledger_freshness(
+            self.root, allow_ancestor_when_rt_unchanged=True
+        )
+        self.assertEqual(freshness, verdict_v2.FRESHNESS_STALE)
+        self.assertEqual(ledger_sha, base_sha)
+        self.assertIn("scripts/ci/rt_dummy_impl.py", reason)
+
+        rc, payload = rt_runner._evaluate_three_axis_verdict(
+            [{"id": "t1", "state": "PASS"}],
+            self.root,
+        )
+        self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+        self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+
+        # 5. Advancing anchored baseline SHA to the RT commit restores FRESH / PASS
+        self._write_ledger(rt_commit_sha)
+        subprocess.run(["git", "add", verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(self.root), check=True)
+        subprocess.run(["git", "commit", "-q", "-m", "advance ledger anchor"], cwd=str(self.root), check=True)
+        freshness_ok, _, ledger_sha_ok, _ = verdict_v2.check_ledger_freshness(
+            self.root, allow_ancestor_when_rt_unchanged=True
+        )
+        self.assertEqual(freshness_ok, verdict_v2.FRESHNESS_FRESH)
+        self.assertEqual(ledger_sha_ok, rt_commit_sha)
+        rc_ok, payload_ok = rt_runner._evaluate_three_axis_verdict(
+            [{"id": "t1", "state": "PASS"}],
+            self.root,
+        )
+        self.assertEqual(rc_ok, verdict_v2.EXIT_PASS)
+        self.assertEqual(payload_ok["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
+        self.assertEqual(payload_ok["gate_action"], verdict_v2.ACTION_PASS)
+
+
 if __name__ == "__main__":
     unittest.main()

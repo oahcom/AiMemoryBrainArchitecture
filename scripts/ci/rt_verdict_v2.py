@@ -37,7 +37,6 @@ RT_SCOPE_PREFIXES: tuple[str, ...] = (
     "scripts/ci/schemas/rt_verdict_v2.schema.json",
     "benchmarks/brain-bench/",
     ".github/workflows/arch-gates.yml",
-    "13-engineering-decisions/rt-evidence-ledger",
     "crates/",
     "08-bmcp-protocol/",
 )
@@ -169,98 +168,14 @@ def check_ledger_freshness(
                 f"git diff returned rc={diff.returncode} for {ledger_sha[:12]}..{head_sha[:12]} (fail-closed)",
             )
         changed = [line.strip() for line in diff.stdout.splitlines() if line.strip()]
+        normalized_ledger = Path(ledger_relpath).as_posix().lstrip("./")
         rt_changed = [
-            path for path in changed if any(path.startswith(pfx) for pfx in RT_SCOPE_PREFIXES)
+            path
+            for path in changed
+            if path != normalized_ledger
+            and any(path.startswith(pfx) for pfx in RT_SCOPE_PREFIXES)
         ]
         if rt_changed:
-            try:
-                ledger_log = subprocess.run(
-                    [
-                        "git",
-                        "log",
-                        "-n",
-                        "1",
-                        "--format=%H",
-                        f"{ledger_sha}..{head_sha}",
-                        "--",
-                        ledger_relpath,
-                    ],
-                    cwd=str(root),
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                    check=False,
-                )
-                rt_log = subprocess.run(
-                    [
-                        "git",
-                        "log",
-                        "-n",
-                        "1",
-                        "--format=%H",
-                        f"{ledger_sha}..{head_sha}",
-                        "--",
-                        *rt_changed,
-                    ],
-                    cwd=str(root),
-                    capture_output=True,
-                    text=True,
-                    timeout=30,
-                    check=False,
-                )
-            except (OSError, subprocess.SubprocessError) as exc:
-                return (
-                    FRESHNESS_STALE,
-                    head_sha,
-                    ledger_sha,
-                    f"git log check failed for {ledger_sha[:12]}..{head_sha[:12]} (fail-closed): {exc}",
-                )
-            if ledger_log.returncode != 0 or rt_log.returncode != 0:
-                return (
-                    FRESHNESS_STALE,
-                    head_sha,
-                    ledger_sha,
-                    f"git log returned non-zero for {ledger_sha[:12]}..{head_sha[:12]} (fail-closed)",
-                )
-            latest_ledger_commit = ledger_log.stdout.strip()
-            latest_rt_commit = rt_log.stdout.strip()
-            if latest_ledger_commit and latest_rt_commit:
-                if latest_ledger_commit == latest_rt_commit:
-                    return (
-                        FRESHNESS_FRESH,
-                        head_sha,
-                        ledger_sha,
-                        f"ledger {ledger_relpath} was updated alongside RT-scoped changes in {latest_ledger_commit[:12]}",
-                    )
-                try:
-                    rt_before_ledger = subprocess.run(
-                        [
-                            "git",
-                            "merge-base",
-                            "--is-ancestor",
-                            latest_rt_commit,
-                            latest_ledger_commit,
-                        ],
-                        cwd=str(root),
-                        capture_output=True,
-                        text=True,
-                        timeout=30,
-                        check=False,
-                    )
-                except (OSError, subprocess.SubprocessError) as exc:
-                    return (
-                        FRESHNESS_STALE,
-                        head_sha,
-                        ledger_sha,
-                        f"git ancestry check failed for RT vs ledger commits (fail-closed): {exc}",
-                    )
-                if rt_before_ledger.returncode == 0:
-                    return (
-                        FRESHNESS_FRESH,
-                        head_sha,
-                        ledger_sha,
-                        f"ledger {ledger_relpath} commit {latest_ledger_commit[:12]} is at or after RT-scoped commit {latest_rt_commit[:12]}",
-                    )
             sample = ", ".join(rt_changed[:3])
             return (
                 FRESHNESS_STALE,
