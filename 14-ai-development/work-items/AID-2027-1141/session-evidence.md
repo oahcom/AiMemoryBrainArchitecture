@@ -51,7 +51,7 @@ document_metadata:
 - Prompt v1: `14-ai-development/work-items/AID-2027-1141/prompt-v1.md` (`8d18b78138581dd9efa8a4d64c866cc0344ea635859edbbf1de5ff35eac0c652`, 826 bytes)
 
 ## Session role / use case
-Minimal P1 root-cause remediation for `#1175` (initial authoring base: `release/2026-12-12` / `57752862f0ec8f6a526a3575615e8c2d487c012e`; current PR verification/target base: `release/2026-12-13` / `858b0ca823d97bb715ff71c214cf31b658b41359`) adding Phase 1 single-ownership cardinality (`|owner_ids| == 1`) vs. Phase 2 multi-ownership extension boundary, mandatory `environment_version` with `UNVERSIONED_ENVIRONMENT_SCOPE` fail-closed error code, Stage-2 bidirectional back-links in `scope-and-permission-model.md` §14, and synchronized `docs/en/` + `docs/zh-CN/` bilingual mirrors.
+Minimal P1 root-cause remediation for `#1175` (initial authoring base: `release/2026-12-12` / `57752862f0ec8f6a526a3575615e8c2d487c012e`; current PR verification/target base: `release/2026-12-13` / `4652786f5da32ca2d78e88fb3964d666e3dd2535`) adding Phase 1 single-ownership cardinality (`|owner_ids| == 1`) vs. Phase 2 multi-ownership extension boundary, mandatory `environment_version` with `UNVERSIONED_ENVIRONMENT_SCOPE` fail-closed error code, Stage-2 bidirectional back-links in `scope-and-permission-model.md` §14, and synchronized `docs/en/` + `docs/zh-CN/` bilingual mirrors.
 
 ## Actual AI input
 See verbatim snapshot in `14-ai-development/work-items/AID-2027-1141/prompt-v1.md`.

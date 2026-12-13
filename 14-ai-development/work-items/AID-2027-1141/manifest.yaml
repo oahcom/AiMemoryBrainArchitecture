@@ -62,7 +62,7 @@ documentation:
     blob_sha: "ebc5314753ded52e832471a12be42f816f2b9fc2"
   - path: 14-ai-development/work-items/AID-2027-1141/session-evidence.md
     relationship: evidence
-    blob_sha: "b455f456be09e3acfdaf6dc7e0d474c90a21f8a5"
+    blob_sha: "92e5985c7a2a8c12abab0778b4a1cc363853b27e"
 implementation:
   status: NOT_APPLICABLE
   summary: 'Documentation-only P1 root-cause remediation for #1175.'
