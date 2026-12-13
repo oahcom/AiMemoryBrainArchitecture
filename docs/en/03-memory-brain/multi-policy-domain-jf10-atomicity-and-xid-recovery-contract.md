@@ -47,7 +47,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - Source: [`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- Source revision: 9442ac80f9e477dd01548115eec124959217aaef
+- Source revision: 97ed1de65ae244a1af026ded09474de6a05b43af
 
 # Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract
 
@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. Scope and Authority Boundaries
 
-This contract closes cross-`PolicyDomain` `JF-10` forget-fence atomicity and `Storage` Prepared-XID crash recovery without holding distributed physical database locks across `PolicyDomain` boundaries. It governs normative protocol states, ledger schema, fail-closed negative assertions, and verification gates (`GATE-SR-MPD-01`..`06`). Runtime implementation details, `crates/**` layout, and Stage 2 back-pointers in `03-memory-brain/forget-fence-operation-and-publication-gate.md` remain out of scope for Stage 1.
+**Phase Classification (`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED` for Phase 1)**: Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§7.1 & Phase 3.6.2), cross-`PolicyDomain` distributed atomicity, `BarrierDecisionProof(SEALED_COMMIT)` cross-domain quorum sealing, and optional `POSTGRES_NATIVE_2PC` (`pg_prepared_xacts.gid`) recovery specified in this document are strictly **`PHASE2_DEFERRED` (`BLOCKED / NOT ACCEPTED` for Phase 1)**. In Phase 1 (`SQLiteDurabilityProfile-V1`), multi-`PolicyDomain` forget coordination MUST use the non-atomic two-phase fail-closed coordinator in `03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md` (`SR22-02`, zero cross-`PolicyDomain` XA/2PC dependencies). This Phase 2 deferred specification defines the future non-blocking cross-`PolicyDomain` `JF-10` atomicity protocol and `Storage` Prepared-XID crash recovery contract without holding distributed physical database locks across `PolicyDomain` boundaries, gated on future joint Owners D, I, and Storage acceptance. It governs normative protocol states, ledger schema, fail-closed negative assertions, and verification gates (`GATE-SR-MPD-01`..`06`). Runtime implementation details, `crates/**` layout, and Stage 2 back-pointers in `03-memory-brain/forget-fence-operation-and-publication-gate.md` remain out of scope for Stage 1.
 
 - **Owner D** MUST be the sole authority that allocates monotonic `fence_epoch`, issues `global_op_id`, and seals `BarrierDecisionProof` (`SEALED_COMMIT` or `SEALED_ABORT`).
 - **Owner I** MUST enforce strict `PolicyDomain` isolation so a hung or failed target domain MUST NOT stall unrelated domains via physical locks.
@@ -90,7 +90,7 @@ Cross-domain `JF-10` execution MUST follow five monotonic phases:
 | `in_doubt_quarantine_reason` | `TEXT NULL` | Mandatory non-empty diagnostic reason when `IN_DOUBT_QUARANTINED` |
 
 - `SQLITE_WAL` and `SQLITE_JOURNAL` backends MUST use ledger-driven local ACID transactions with `backend_tx_handle = NULL` and MUST NOT depend on XA/2PC primitives.
-- `POSTGRES_LEDGER` MUST follow the ledger-only path; `POSTGRES_NATIVE_2PC` MAY bind `backend_tx_handle` to `pg_prepared_xacts.gid` (`< 200` bytes) and MUST reconcile or clear `pg_prepared_xacts` within `<= 1` recovery cycle after Owner D returns so `xmin` horizon and `VACUUM` are unblocked.
+- `POSTGRES_LEDGER` MUST follow the ledger-only path; `POSTGRES_NATIVE_2PC` is strictly **`PHASE2_DEFERRED`** (forbidden as a Phase 1 dependency per `SR22-02` `GATE-SR22-02-01` and `forget-fence-operation-and-publication-gate.md` §7.1) and, solely upon future Phase 2 multi-`PolicyDomain` ratification, MAY bind `backend_tx_handle` to `pg_prepared_xacts.gid` (`< 200` bytes) while reconciling or clearing `pg_prepared_xacts` within `<= 1` recovery cycle after Owner D returns so `xmin` horizon and `VACUUM` are unblocked.
 
 ## 4. Fail-Closed Negative Assertions
 

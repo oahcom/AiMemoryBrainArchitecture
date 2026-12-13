@@ -47,7 +47,7 @@ document_metadata:
     en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - 源规范：[`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- 源版本：9442ac80f9e477dd01548115eec124959217aaef
+- 源版本：97ed1de65ae244a1af026ded09474de6a05b43af
 
 # 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
 
@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. 范围与权责边界
 
-本契约收口跨 `PolicyDomain` 的 `JF-10` 遗忘栅栏原子协议与 `Storage` Prepared-XID 崩溃恢复边界，且不跨越 `PolicyDomain` 边界持有分布式物理数据库锁。本规范约束协议状态机、恢复台账模式、确定性 Fail-Closed 反例断言及验收门禁（`GATE-SR-MPD-01`..`06`）。运行时实现细节、`crates/**` 目录结构及 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的 Stage 2 反向指针不在 Stage 1 范围内。
+**阶段分级（Phase 1 明确为 `PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`）**：与 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§7.1 与 Phase 3.6.2）严格对齐，本规范定义的跨 `PolicyDomain` 分布式原子协议、`BarrierDecisionProof(SEALED_COMMIT)` 跨域法定人数封口及可选 `POSTGRES_NATIVE_2PC`（`pg_prepared_xacts.gid`）恢复路径均严格归类为 **`PHASE2_DEFERRED`（Phase 1 `BLOCKED / NOT ACCEPTED`）**。在 Phase 1（`SQLiteDurabilityProfile-V1`）阶段，多 `PolicyDomain` 遗忘协调 MUST 采用 `03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md`（`SR22-02`，零跨 `PolicyDomain` XA/2PC 依赖）的非原子两阶段 Fail-Closed 协调器。本 Phase 2 延后规范仅面向未来经 Owners D、I 与 Storage 联合验收后的跨域 `JF-10` 非阻塞原子协议与 `Storage` Prepared-XID 崩溃恢复边界，且不跨越 `PolicyDomain` 边界持有分布式物理数据库锁。本规范约束协议状态机、恢复台账模式、确定性 Fail-Closed 反例断言及验收门禁（`GATE-SR-MPD-01`..`06`）。运行时实现细节、`crates/**` 目录结构及 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的 Stage 2 反向指针不在 Stage 1 范围内。
 
 - **Owner D** MUST 作为唯一权威分配单调递增 `fence_epoch`、签发 `global_op_id` 并原子封口 `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`）。
 - **Owner I** MUST 强制执行严格 `PolicyDomain` 隔离，确保单个目标域挂起或失败 MUST NOT 通过物理锁阻塞无关域。
@@ -90,7 +90,7 @@ document_metadata:
 | `in_doubt_quarantine_reason` | `TEXT NULL` | 进入 `IN_DOUBT_QUARANTINED` 时必填非空诊断原因 |
 
 - `SQLITE_WAL` 与 `SQLITE_JOURNAL` 后端 MUST 采用台账驱动的本地 ACID 事务且令 `backend_tx_handle = NULL`，MUST NOT 依赖 XA/2PC 原语。
-- `POSTGRES_LEDGER` MUST 走纯台账路径；`POSTGRES_NATIVE_2PC` MAY 将 `backend_tx_handle` 绑定至 `pg_prepared_xacts.gid`（`< 200` 字节），且 MUST 在 Owner D 恢复后的 `<= 1` 个恢复周期内对账清理 `pg_prepared_xacts`，解除 `xmin` 水位与 `VACUUM` 阻塞。
+- `POSTGRES_LEDGER` MUST 走纯台账路径；`POSTGRES_NATIVE_2PC` 严格属于 **`PHASE2_DEFERRED`**（依据 `SR22-02` `GATE-SR22-02-01` 与 `forget-fence-operation-and-publication-gate.md` §7.1，严禁作为 Phase 1 依赖），仅在未来 Phase 2 多 `PolicyDomain` 原子性获联合批准后 MAY 将 `backend_tx_handle` 绑定至 `pg_prepared_xacts.gid`（`< 200` 字节），且 MUST 在 Owner D 恢复后的 `<= 1` 个恢复周期内对账清理 `pg_prepared_xacts`，解除 `xmin` 水位与 `VACUUM` 阻塞。
 
 ## 4. 确定性 Fail-Closed 反例断言
 
