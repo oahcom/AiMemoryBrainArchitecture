@@ -45,7 +45,7 @@ document_metadata:
 - **Work Item**：`AID-2027-1247`
 - **文档状态**：`Draft / Unverified`（`Non-Canonical / Informative`；Layer-A 架构收敛台账，不构成运行时/Provider 符合性声明，亦不关闭 `#1871`）
 - **姊妹英文主本**：`07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md`
-- **主责 Owner**：Owner C（Agent Integration）——跨 Owner Layer-B 签收方：Owner G（Memory Context）、Owner H（BMCP Protocol）、Owner I（Security/Trust）、Owner D（ForgetFence）
+- **主责 Owner**：Owner C（Agent Integration）——跨 Owner Layer-B 签收方：Owner E（Event Store / 消费侧）、Owner G（Memory Context）、Owner H（BMCP Protocol）、Owner I（Security/Trust）、Owner D（ForgetFence）
 
 ## 1. 归并子议题全量追溯矩阵（`U-07-AGENT`，6 个已归并关闭子单）
 
@@ -67,7 +67,7 @@ document_metadata:
 
 ## 3. Layer-B 退出前提（关闭 `#1871` 前必须满足）
 
-- **Owner C、Owner G、Owner H、Owner I**（以及 ForgetFence 串行化相关的 Owner D）完成精确版本锚定的跨 Owner 正式签收。
+- **Owner C、Owner E、Owner G、Owner H、Owner I**（以及 ForgetFence 串行化相关的 Owner D）完成精确版本锚定的跨 Owner 正式签收。
 - 冻结经认证 Adapter `AppliedAttestation` 与封闭区域注册表清单绑定的密码学/信任校验配置（`#1124`、`#1150`）。
 - 具备独立可验证的最终推理请求边界证据向量并通过 H36 集成测试门禁（`#1127`、`#1135`）。
 - 完成 `#1213`（不透明外部 Task/Session 引用 vs Brain 规范任务层级）的跨 Owner 正式架构裁决。

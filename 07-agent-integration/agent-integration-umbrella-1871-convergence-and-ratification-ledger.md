@@ -45,7 +45,7 @@ document_metadata:
 - **Work Item**: `AID-2027-1247`
 - **Status**: `Draft / Unverified` (`Non-Canonical / Informative`; Layer-A convergence ledger; does NOT declare runtime/provider conformance or close `#1871`)
 - **Sibling Translation**: `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md`
-- **Primary Owner**: Owner C (Agent Integration) — Cross-owner Layer-B sign-off: Owner G (Memory Context), Owner H (BMCP Protocol), Owner I (Security/Trust), Owner D (ForgetFence)
+- **Primary Owner**: Owner C (Agent Integration) — Cross-owner Layer-B sign-off: Owner E (Event Store / Consumer), Owner G (Memory Context), Owner H (BMCP Protocol), Owner I (Security/Trust), Owner D (ForgetFence)
 
 ## 1. Consolidated Child Issue Traceability (`U-07-AGENT`, 6 Closed Child Issues)
 
@@ -67,7 +67,7 @@ document_metadata:
 
 ## 3. Layer-B Exit Preconditions (Required Before Closing `#1871`)
 
-- Exact version-pinned cross-owner acceptance across **Owner C, Owner G, Owner H, and Owner I** (plus Owner D for ForgetFence serialization).
+- Exact version-pinned cross-owner acceptance across **Owner C, Owner E, Owner G, Owner H, and Owner I** (plus Owner D for ForgetFence serialization).
 - Pinned cryptographic/trust verification profile for authenticated Adapter `AppliedAttestation` and closed region-registry inventory binding (`#1124`, `#1150`).
 - Independently verified final-request boundary proof and H36 integration test gating (`#1127`, `#1135`).
 - Formal cross-owner disposition for `#1213` (opaque external Task/Session reference vs Brain-owned canonical task hierarchy).
