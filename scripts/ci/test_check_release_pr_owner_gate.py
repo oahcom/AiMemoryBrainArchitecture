@@ -324,13 +324,34 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertIn("python3 scripts/ci/test_check_release_pr_owner_gate.py", unit_step)
         self.assertNotIn("continue-on-error: true", unit_step)
 
-        self.assertIn("_trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_step)
+        self.assertIn("python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_step)
+        self.assertIn("origin/main:${rel}", gate_step)
+        self.assertNotIn("python3 scripts/ci/check_release_pr_owner_gate.py", gate_step)
         self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", gate_step)
         self.assertNotIn("continue-on-error: true", gate_step)
 
         self.assertIn("release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}", agg_step)
         self.assertIn("release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}", agg_step)
 
+
+    def test_duplicate_run_1_receipts_with_new_head_still_blocks_for_run_2(self) -> None:
+        comments = [
+            make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom"),
+            make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom"),
+        ]
+        rc, _, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
+        self.assertEqual(rc, 1)
+        self.assertIn("1/2", err)
+        self.assertIn("/owner-review", err)
+
+    def test_unicode_line_separators_cannot_bypass_blockquote_or_code(self) -> None:
+        marker = receipt_marker(1, SHA_1, "passed")
+        for sep in ("\u2028", "\u2029", "\u0085", "\x0b", "\x0c"):
+            with self.subTest(sep=repr(sep)):
+                body = f"> quoted{sep}{marker}\n    code{sep}{marker}\n```\n```{sep}{marker}"
+                rc, _, err = self.run_main(make_event(head_sha=SHA_1), comments=[make_comment(body, login="oahcom")])
+                self.assertEqual(rc, 1)
+                self.assertIn("0/2", err)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

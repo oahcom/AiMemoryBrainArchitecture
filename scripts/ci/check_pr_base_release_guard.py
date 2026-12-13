@@ -12,6 +12,11 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from markdown_strip import parse_iso_calendar_date
+except ModuleNotFoundError:
+    from scripts.ci.markdown_strip import parse_iso_calendar_date
+
 
 REF_PREFIX = "refs/heads/release/"
 DATE_RE = re.compile(r"^release/(\d{4}-\d{2}-\d{2})$")
@@ -106,18 +111,7 @@ def parse_event(path: str) -> dict[str, Any]:
 def valid_release_branch(ref: str) -> date | None:
     """Return the date only for an exact, valid release/YYYY-MM-DD ref."""
     match = DATE_RE.fullmatch(ref)
-    if not match:
-        return None
-
-    try:
-        parsed = date.fromisoformat(match.group(1))
-    except ValueError:
-        return None
-
-    if parsed.isoformat() != match.group(1):
-        return None
-
-    return parsed
+    return parse_iso_calendar_date(match.group(1)) if match else None
 
 
 def parse_remote_refs(output: str) -> list[tuple[date, str]]:
@@ -288,15 +282,7 @@ def _release_promotion_result(event: dict[str, Any], active: str | None, today: 
 def valid_hotfix_branch(ref: str) -> date | None:
     """Return the calendar date only for a valid hotfix/YYYY-MM-DD[-suffix] ref."""
     match = HOTFIX_RE.fullmatch(ref)
-    if not match:
-        return None
-    try:
-        parsed = date.fromisoformat(match.group(1))
-    except ValueError:
-        return None
-    if parsed.isoformat() != match.group(1):
-        return None
-    return parsed
+    return parse_iso_calendar_date(match.group(1)) if match else None
 
 
 def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:

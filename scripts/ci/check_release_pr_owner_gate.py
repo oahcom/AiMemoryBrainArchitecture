@@ -10,9 +10,13 @@ import sys
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from datetime import date
 from pathlib import Path
 from typing import Any, Callable
+
+try:
+    from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
+except ModuleNotFoundError:
+    from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
@@ -30,11 +34,6 @@ RECEIPT_LINE_RE = re.compile(
     r"status=(?P<status>passed|changes_requested|auto_bypassed)\s*-->[ \t]*$"
 )
 
-_FENCE_OPEN_RE = re.compile(r"^[ ]{0,3}(`{3,}|~{3,})(.*)$")
-_FENCE_CLOSE_RE = re.compile(r"^[ ]{0,3}(`+|~+)[ \t]*$")
-_BQ_LINE_RE = re.compile(r"^[ ]{0,3}>")
-_BQ_PREFIX_RE = re.compile(r"^(?:[ ]{0,3}>[ \t]?)+")
-_BQ_BREAK_RE = re.compile(r"^[ ]{0,3}(?:#{1,6}(?:[ \t]|$)|(?:[-*+]|1[.)])[ \t]+|(?:[-*_][ \t]*){3,}$)")
 
 
 class GateError(Exception):
@@ -108,13 +107,7 @@ def trusted_logins_from_env() -> frozenset[str]:
 def is_valid_sync_branch(ref: str) -> bool:
     """Return True iff ref matches sync/main-to-release-YYYY-MM-DD with a real calendar date."""
     match = SYNC_BRANCH_RE.fullmatch(ref)
-    if not match:
-        return False
-    try:
-        parsed = date.fromisoformat(match.group(1))
-    except ValueError:
-        return False
-    return parsed.isoformat() == match.group(1)
+    return bool(match and parse_iso_calendar_date(match.group(1)) is not None)
 
 
 def is_trusted_comment(comment: Any, trusted_logins: frozenset[str]) -> bool:
@@ -126,40 +119,6 @@ def is_trusted_comment(comment: Any, trusted_logins: frozenset[str]) -> bool:
         return False
     login = user.get("login")
     return isinstance(login, str) and login.strip().lower() in trusted_logins
-
-
-def _unquoted_non_code_lines(body: str) -> list[str]:
-    """Strip Markdown fenced/indented code blocks and blockquotes before parsing markers."""
-    out: list[str] = []
-    fence_char: str | None = None
-    fence_len = 0
-    in_blockquote = False
-    for line in body.splitlines():
-        if fence_char is not None:
-            closing = _FENCE_CLOSE_RE.match(line)
-            if closing and closing.group(1)[0] == fence_char and len(closing.group(1)) >= fence_len:
-                fence_char, fence_len = None, 0
-            continue
-        opening = _FENCE_OPEN_RE.match(line)
-        if opening and (opening.group(1)[0] == "~" or "`" not in opening.group(2)):
-            fence_char, fence_len = opening.group(1)[0], len(opening.group(1))
-            in_blockquote = False
-            continue
-        if _BQ_LINE_RE.match(line):
-            in_blockquote = bool(_BQ_PREFIX_RE.sub("", line).strip())
-            continue
-        if in_blockquote:
-            if not line.strip():
-                in_blockquote = False
-                continue
-            if _BQ_BREAK_RE.match(line):
-                in_blockquote = False
-            else:
-                continue
-        if line.startswith(("    ", "\t")):
-            continue
-        out.append(line)
-    return out
 
 
 def extract_trusted_receipts(
@@ -175,7 +134,7 @@ def extract_trusted_receipts(
         body = comment.get("body")
         if not isinstance(body, str) or not body:
             continue
-        for line in _unquoted_non_code_lines(body):
+        for line in strip_markdown_blocks(body):
             match = RECEIPT_LINE_RE.fullmatch(line)
             if match:
                 receipts.append(
@@ -239,7 +198,7 @@ def evaluate_receipts(event: dict[str, Any], receipts: list[OwnerReceipt]) -> tu
             "waiting for initial PR creation Owner review (0/2)."
         )
     latest = receipts[-1]
-    run_count = max(len(receipts), latest.run)
+    run_count = max((r.run for r in receipts), default=0)
     if latest.status in {"passed", "auto_bypassed"}:
         return 0, (
             f"PASSED: PR #{pr_num} Owner gate satisfied by trusted receipt "

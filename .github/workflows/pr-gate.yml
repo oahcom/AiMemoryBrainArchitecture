@@ -897,6 +897,7 @@ jobs:
           if [ "${{ steps.checkout_base.outcome }}" = "success" ] && [ -f "_trusted_base/scripts/ci/test_check_release_pr_owner_gate.py" ]; then
             python3 _trusted_base/scripts/ci/test_check_release_pr_owner_gate.py
           fi
+          python3 scripts/ci/test_markdown_strip.py
           python3 scripts/ci/test_check_release_pr_owner_gate.py
 
       - name: Release PR Owner Gate
@@ -908,15 +909,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ steps.checkout_base.outcome }}" = "success" ] && [ -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ]; then
-            python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
-          elif [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
             echo "::error::Release PR Owner Gate failed closed: trusted base checkout did not succeed." >&2
             exit 1
-          else
-            echo "::notice::Bootstrap mode: check_release_pr_owner_gate.py not yet on base commit; executing PR head copy."
-            python3 scripts/ci/check_release_pr_owner_gate.py
           fi
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+            echo "::notice::Base lacks owner gate files; staging trusted copies from origin/main."
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/markdown_strip.py; do
+              if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
+                echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable on trusted base or origin/main." >&2
+                exit 1
+              fi
+            done
+          fi
+          python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 
       - name: Aggregate Test reachability verdict (hard-gate vs advisory)
         if: always() && !cancelled()
