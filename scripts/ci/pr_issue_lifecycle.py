@@ -254,7 +254,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         ev_name = os.environ.get("GITHUB_EVENT_NAME", "")
         if ev_name == "workflow_dispatch" and not (args.stage or "").strip():
             raise ValidationError("workflow_dispatch requires an explicit --stage")
-        if ev_name == "pull_request_target":
+        if ev_name in ("pull_request", "pull_request_target") and not args.validate_only:
             require_same_repo_head(payload, args.repository)
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
