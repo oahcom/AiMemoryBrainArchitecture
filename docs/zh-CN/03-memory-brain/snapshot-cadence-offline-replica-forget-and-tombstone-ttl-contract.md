@@ -50,7 +50,7 @@ document_metadata:
 # 快照节奏、防复活 Tombstone TTL 与离线副本遗忘处置契约（`SR19-02` / `DF-04`）
 
 - 源规范：[根级规范文档](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
-- 源文件版本：cb3bed8abc7b377d54316181339608a2f0b72f2e
+- 源文件版本：6c7aeea5ced5f9368670480515941b24ebec1f48
 - 英文对应：[Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Disposition Contract](../../en/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - 状态：`Draft` / `Non-Canonical` / `Unverified`（面向 Issue `#3456` / `SR19-02` 的 Pure-Architecture Stage-1 伴随契约；待 Owner D / Owner I 联合批准）
 - 权威与边界：通过零冲突 Stage-1 伴随契约拟议收口 `03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 与 `01-system-architecture/data-flows.md`（`DF-04`）中的 4 处显式 `OPEN` / `PENDING` 未决项（Stage-2 最小反链延后；零触碰 `#3254`）。向 `SR19-01`/`SR19-03`/`SR19-06` 导出单调 64-bit `authoritative_forget_fence_generation`，并显式继承按 `ForgetOperation ID` 幂等且单调安装围栏的 `I-16` 语义。严格绑定规范不变量 `I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`GOV-DOC-002`；**不**引入超越 `I-24` 的顶层不变量。

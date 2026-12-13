@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob dddb3acded5f3390e116545f765ff473128c8eab）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob cd9a9c071d8819e4c132e47d3136fdfaacc75dcf）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
