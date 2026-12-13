@@ -67,8 +67,8 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1291/prompt-v1.md` (
 ## AI-visible output
 
 1. Declared explicit Phase 1 normative threshold precedence (`06-memory-context/context-versioning.md` §7 / §7.1: `C_span > 50`, `C_bytes >= 0.70`) and clarified that `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]` and `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` serve solely as uncalibrated conservative upper bounds pending calibration and MUST NOT relax the governing contract thresholds, without modifying `06-memory-context/context-versioning.md` or `crates/**`:
-   - `06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `03cddfa2c3a707f962e088644d262a8e16e6bdd7`)
-   - `docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `e11b8b908d53c7e917e65c58c3485107300c9003`, `Source revision` synced to `03cddfa2c3a707f962e088644d262a8e16e6bdd7`)
-   - `docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `8e84feafe9607950ed7cc96fc961ae3171053676`, `源版本` synced to `03cddfa2c3a707f962e088644d262a8e16e6bdd7`)
+   - `06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `c34917872106da8b6bc664cf3c7aee25ccb58e44`)
+   - `docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `7a2806486ec2409a240f7c5befdec4158981e26a`, `Source revision` synced to `c34917872106da8b6bc664cf3c7aee25ccb58e44`)
+   - `docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (blob `9c4402ceaf7c9e92d671855f8607e27cdbc6297f`, `源版本` synced to `c34917872106da8b6bc664cf3c7aee25ccb58e44`)
 2. Verified `06-memory-context/reference-model/test_context_delta_retention_contract.py` (19/19 tests PASS).
 3. Merged `origin/release/2026-12-13` (`2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3`) and re-registered Work Item bundle under PR-bound atomic claim `refs/heads/aid-claims/AID-2027-1291` (`14-ai-development/work-items/AID-2027-1291/manifest.yaml`, `prompt-v1.md`, and `session-evidence.md`).

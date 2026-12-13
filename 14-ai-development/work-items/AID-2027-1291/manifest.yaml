@@ -57,13 +57,13 @@ evidence:
 documentation:
   - path: "06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     relationship: normative
-    blob_sha: "03cddfa2c3a707f962e088644d262a8e16e6bdd7"
+    blob_sha: "c34917872106da8b6bc664cf3c7aee25ccb58e44"
   - path: "docs/en/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     relationship: normative
-    blob_sha: "e11b8b908d53c7e917e65c58c3485107300c9003"
+    blob_sha: "7a2806486ec2409a240f7c5befdec4158981e26a"
   - path: "docs/zh-CN/06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md"
     relationship: normative
-    blob_sha: "8e84feafe9607950ed7cc96fc961ae3171053676"
+    blob_sha: "9c4402ceaf7c9e92d671855f8607e27cdbc6297f"
   - path: "14-ai-development/work-items/AID-2027-1291/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1291/prompt-v1.md"
