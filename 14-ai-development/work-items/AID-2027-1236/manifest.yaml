@@ -64,12 +64,12 @@ session_evidence:
   - role: "Worker session for Umbrella #1871 (U-07-AGENT) pure-architecture convergence slice (AID-2027-1236)."
     issue_refs:
       - "#1871"
-    implementing_ai_session: "c_49ac2dec692e280d"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1236/prompt-v1.md"
     executed_prompt_sha256: "639b56345d26e53a1f31757086ca1395d5987ef7b2eb99ec9f22f2888fe9473f"
     executed_prompt_bytes: 730
     executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1236/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1236/prompt-v1.md"
 prompt_sha256: "639b56345d26e53a1f31757086ca1395d5987ef7b2eb99ec9f22f2888fe9473f"
@@ -82,7 +82,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "c_49ac2dec692e280d"
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1236/session-evidence.md"
