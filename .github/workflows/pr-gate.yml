@@ -42,6 +42,7 @@ jobs:
         shell: bash
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
           EVENT_BEFORE: ${{ github.event.before || '' }}
           EVENT_FORCED: ${{ github.event.forced }}
           REF_NAME: ${{ github.ref_name }}
@@ -754,7 +755,6 @@ jobs:
       - name: Run Fast-Track Owner ACK workflow regression tests
         id: fast_track_owner_ack_workflow_tests
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.python_deps.outcome == 'success'
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -824,6 +824,11 @@ jobs:
           )
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
+            case "${GITHUB_BASE_REF:-}" in
+              release/*)
+                hard_pairs+=("fast_track_owner_ack_workflow_tests=${{ steps.fast_track_owner_ack_workflow_tests.outcome }}")
+                ;;
+            esac
           fi
           for pair in "${hard_pairs[@]}"; do
             label="${pair%%=*}"
@@ -861,8 +866,7 @@ jobs:
             "Session Evidence validate=${{ steps.se_validate.outcome }}" \
             "Session Evidence bind=${{ steps.se_bind.outcome }}" \
             "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
-            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}" \
-            "Fast-Track Owner ACK workflow regression tests=${{ steps.fast_track_owner_ack_workflow_tests.outcome }}"; do
+            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
