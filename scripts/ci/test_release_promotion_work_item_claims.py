@@ -491,9 +491,14 @@ class ReleasePromotionWorkItemClaimTests(unittest.TestCase):
         pr_gate_wf = (REPO_ROOT / ".github/workflows/pr-gate.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("--pull-request-base-ref", pr_gate_wf)
-        self.assertIn("--pull-request-head-repo", pr_gate_wf)
-        self.assertIn("--pull-request-head-sha", pr_gate_wf)
+        pr_gate_seg456 = (
+            REPO_ROOT / "scripts/ci/run_pr_gate_segments_456.sh"
+        ).read_text(encoding="utf-8")
+        pr_gate_all = pr_gate_wf + "\n" + pr_gate_seg456
+        self.assertIn("scripts/ci/run_pr_gate_segments_456.sh", pr_gate_wf)
+        self.assertIn("--pull-request-base-ref", pr_gate_all)
+        self.assertIn("--pull-request-head-repo", pr_gate_all)
+        self.assertIn("--pull-request-head-sha", pr_gate_all)
         self.assertIn("--base-branch", pr_gate_wf)
         self.assertIn("--head-branch", pr_gate_wf)
         self.assertIn("--pr-head-sha", pr_gate_wf)
@@ -750,7 +755,9 @@ class ReleasePromotionWorkItemClaimTests(unittest.TestCase):
         self.assertIn("PROMOTION_ARGS+=(--resolve-promotion-from-pr)", claim_wf)
         self.assertEqual(doc_wf.count("--resolve-promotion-from-pr"), 2)
         pr_gate_wf = (repo_root / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
-        self.assertEqual(pr_gate_wf.count("--resolve-promotion-from-pr"), 2)
+        pr_gate_seg456 = (repo_root / "scripts/ci/run_pr_gate_segments_456.sh").read_text(encoding="utf-8")
+        self.assertIn("scripts/ci/run_pr_gate_segments_456.sh", pr_gate_wf)
+        self.assertEqual((pr_gate_wf + "\n" + pr_gate_seg456).count("--resolve-promotion-from-pr"), 2)
 
 
 
