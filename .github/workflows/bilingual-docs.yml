@@ -4,15 +4,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || (github.event_name == 'workflow_dispatch' && github.run_id) || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  push:
-    branches: [main, "release/*", "release-staging/*"]
-  pull_request:
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-  # Merge queue: the queue only reports checks produced by `merge_group`, so a
-  # required context that only listens to `pull_request` blocks every merge.
-  merge_group:
-    types: [checks_requested]
+  workflow_dispatch:
 
 permissions:
   contents: read

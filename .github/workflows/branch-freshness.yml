@@ -14,14 +14,10 @@ concurrency:
 # `fetch-depth: 0` is load-bearing: a shallow clone does not contain the merge
 # base, and the gate exits 2 rather than guessing.
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, ready_for_review]
-  merge_group:
   workflow_dispatch:
+
 permissions:
   contents: read
   pull-requests: read
