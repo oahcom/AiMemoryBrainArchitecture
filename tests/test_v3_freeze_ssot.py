@@ -251,5 +251,40 @@ class V3FreezeSsotTests(unittest.TestCase):
         errs_missing = ssot.check_ssot(root)
         self.assertTrue(any("pure_arch_rule" in e for e in errs_missing), errs_missing)
 
+    def test_index_od_title_en_drift_from_normative_contract_fails(self) -> None:
+        root = self._copy_fixture()
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        orig = "Single Physical SQLite File and Unified Write Transaction"
+        fake = "Drifted SQLite Title Not In Normative Contract"
+        idx_text = idx.read_text(encoding="utf-8")
+        mutated_idx = idx_text.replace(orig, fake, 1)
+        self.assertNotEqual(idx_text, mutated_idx)
+        idx.write_text(mutated_idx, encoding="utf-8")
+        # Even if decision-register.en.md is synchronized to the drifted index title,
+        # check_ssot must still catch SSOT_DRIFT against architecture-freeze-v3-contract.en.md.
+        dr_en = root / "13-engineering-decisions/decision-register.en.md"
+        dr_en.write_text(dr_en.read_text(encoding="utf-8").replace(orig, fake), encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("SSOT_DRIFT:" in e and "OD-01" in e and "title_en=" in e for e in errs),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+    def test_index_od_empty_title_zh_fails(self) -> None:
+        root = self._copy_fixture()
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        idx_text = idx.read_text(encoding="utf-8")
+        mutated = idx_text.replace('title_zh: "单物理 SQLite 文件与统一写事务"', 'title_zh: ""', 1)
+        self.assertNotEqual(idx_text, mutated)
+        idx.write_text(mutated, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any("SSOT_DRIFT:" in e and "OD-01" in e and "title_zh" in e for e in errs),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

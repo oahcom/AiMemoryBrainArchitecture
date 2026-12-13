@@ -174,6 +174,35 @@ def check_ssot(root: Path) -> list[str]:
         for d in decisions:
             did = d["id"]
             status = d["status"]
+            title_en = str(d.get("title_en") or "").strip()
+            title_zh = str(d.get("title_zh") or "").strip()
+            if key == "normative_ssot":
+                if not title_en:
+                    errors.append(
+                        f"SSOT_DRIFT: {INDEX_REL} {did} missing non-empty title_en"
+                    )
+                else:
+                    en_heading_pat = re.compile(
+                        rf"^##\s+{re.escape(did)}\s+[—–-]\s+{re.escape(title_en)}\s*$",
+                        re.M,
+                    )
+                    if not en_heading_pat.search(text):
+                        errors.append(
+                            f"SSOT_DRIFT: {rel} missing {did} heading matching title_en={title_en!r}"
+                        )
+            elif key == "informative_mirror":
+                if not title_zh:
+                    errors.append(
+                        f"SSOT_DRIFT: {INDEX_REL} {did} missing non-empty title_zh"
+                    )
+                zh_heading_pat = re.compile(
+                    rf"^##\s+(?:\d+\.\d+\s+)?{re.escape(did)}\s*[：:—–-]\s*\S+",
+                    re.M,
+                )
+                if not zh_heading_pat.search(text):
+                    errors.append(
+                        f"SSOT_DRIFT: {rel} missing {did} zh-CN section heading"
+                    )
             # Match section heading followed by Decision: Approved(.) / Owner 状态：Approved / 裁决：Approved
             pat = re.compile(
                 rf"^##\s+(?:\d+\.\d+\s+)?{re.escape(did)}\b(?:(?!\n##\s).)*?(?:\*\*Decision:\s*{re.escape(status)}\.?\*\*|Owner\s*状态[：:]\s*{re.escape(status)}|\*\*决定[：:]\s*{re.escape(status)}\.?\*\*|\*\*裁决[：:]\s*{re.escape(status)}\.?\*\*)",
