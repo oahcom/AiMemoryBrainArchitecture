@@ -31,7 +31,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for ADR-TEC-010 bilingual pair split from PR #3990 (#1872) and AID-2027-1141."
+    canonical_scope: "Informative worker-session provenance for Issue #1175 P1 scope-algebra remediation (PR #4025) and AID-2027-1141."
     canonical_scope_id: "ai-development/AID-2027-1141-session-evidence"
     canonical_scope_keywords:
       - session-evidence
@@ -57,7 +57,7 @@ Minimal P1 root-cause remediation for `#1175` (initial authoring base: `release/
 See verbatim snapshot in `14-ai-development/work-items/AID-2027-1141/prompt-v1.md`.
 
 ## AI-visible output
-- Updated `02-domain-model/formal-scope-composition-algebra-contract.md` (blob `791d264ba20ccb1d0481a60d07a7313490c89770`) and `02-domain-model/scope-and-permission-model.md` (blob `bf2ec597524057d7fe45cfae02b3d6625af5b08a`).
+- Updated `02-domain-model/formal-scope-composition-algebra-contract.md` (blob `22bac8c438d5e5f5bcef90951fe20c40ec817a90`) and `02-domain-model/scope-and-permission-model.md` (blob `2b51bfe37c2dbd470c5080303b2b51dd10ceb797`).
 - Updated `docs/en/` and `docs/zh-CN/` bilingual mirrors with matching `Source revision` blob SHAs:
   - `docs/en/02-domain-model/formal-scope-composition-algebra-contract.md`
   - `docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md`

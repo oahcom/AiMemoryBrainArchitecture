@@ -39,23 +39,30 @@ evidence:
 documentation:
   - path: 02-domain-model/formal-scope-composition-algebra-contract.md
     relationship: normative
+    blob_sha: "22bac8c438d5e5f5bcef90951fe20c40ec817a90"
   - path: 02-domain-model/scope-and-permission-model.md
     relationship: normative
+    blob_sha: "2b51bfe37c2dbd470c5080303b2b51dd10ceb797"
   - path: docs/en/02-domain-model/formal-scope-composition-algebra-contract.md
     relationship: normative
+    blob_sha: "65d50337eab0ae07f30eea20e67a935d9599cf35"
   - path: docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md
     relationship: normative
+    blob_sha: "c85b5cdce6daefb3df0e2ff824c1abcd1c7b6975"
   - path: docs/en/02-domain-model/scope-and-permission-model.md
     relationship: normative
+    blob_sha: "7569939c894523c6753a9962e4e0a77722225514"
   - path: docs/zh-CN/02-domain-model/scope-and-permission-model.md
     relationship: normative
+    blob_sha: "dff197e3b604ba6e08f50a203ee003f715568317"
   - path: 14-ai-development/work-items/AID-2027-1141/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1141/prompt-v1.md
     relationship: reference
+    blob_sha: "ebc5314753ded52e832471a12be42f816f2b9fc2"
   - path: 14-ai-development/work-items/AID-2027-1141/session-evidence.md
     relationship: evidence
-    blob_sha: "9053b4d312f0950d25de831ecb8ffcefe7627f39"
+    blob_sha: "b455f456be09e3acfdaf6dc7e0d474c90a21f8a5"
 implementation:
   status: NOT_APPLICABLE
   summary: 'Documentation-only P1 root-cause remediation for #1175.'
