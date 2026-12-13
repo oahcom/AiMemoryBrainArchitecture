@@ -47,7 +47,7 @@ document_metadata:
 # Phase 1 无状态授权裁决与 ADR
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-stateless-authorization-ruling-and-adr.md)
-- 源版本：bcfe1c5715c053e2ad2d07c46890a460217f89c1
+- 源版本：30d32dcc7b26a75f25150a442730a62a9a69f06e
 
 > **裁决记录状态：** 候选 / 待 Owner 确认。本文件处于 C22 审查边界内，仅为信息性、非规范提案；不取代规范契约，不授予权限，也不声称已实现。
 
@@ -57,7 +57,7 @@ document_metadata:
 
 ## 2. ADR——Phase 1 唯一裁决
 
-**候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、有效期窗口、原子首次使用 nonce/request-ID 防重放状态、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`，且在受保护提交或披露线性化点前必须执行最终授权复核（若期间权限被撤销或 `PermissionEpoch` 推进，则 `VALIDATED -> REJECTED`，严禁产生任何受保护提交或披露）。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。
+**候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、有效期窗口、原子首次使用 nonce/request-ID 防重放状态、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`，且在受保护提交或披露线性化点前必须执行最终授权复核（若期间权限被撤销或 `PermissionEpoch` 推进，则 `VALIDATED -> REJECTED`，严禁产生任何受保护提交或披露）。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。Phase 1 显式继承 `09-security-governance/principal-actor-and-authorization-contract.md` 定义的完整 Owner I 授权绑定元组（§2 `ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`、§4 及 Element 2 身份到授权绑定：经认证的 issuer 与 subject、解析后的 `Principal` / `ActorRef`、Producer/Adapter 身份、`action`、`resource`、`audience`、区分的 `ownership_scope_ref` 与 `applicability_scope_refs[]`、`requested_purpose`、适用时的 `delegation_chain_ref?` 与 `forget_fence_ref?`、凭证/委派来源及单调 `PermissionEpoch`）；任何缺失、存在歧义、未声明或未经认证的必需维度均须 fail-closed。
 
 该裁决落实 `09-security-governance/scope-and-revocation-policy.md`（§14）中的 `Phase 1 Stateless Authorization Gate (DECIDED)`，并与 `02-domain-model/scope-and-permission-model.md`（§11 与 §16）的域边界委托保持一致。严禁复用先前 allow 决策、签名决策租约、离线有界陈旧授权结果、陈旧副本或本地推断的授权状态。
 
@@ -73,9 +73,9 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ### 2.2 跨文档冲突矩阵与过渡期最严 Fail-Closed 优先级
 
-在历史基线 `release/2026-12-10`（`e479371c0e43739b67888350b859726e9da7cef6`）上，`09-security-governance` 中残留的缓存与租约条款曾缺少显式 `CANDIDATE (Phase 2)` 标注。在 `release/2026-12-13`（PR #4084 / `AID-2027-1242`）中，相关条款已完成同步对齐：
+在历史 `release/2026-12-10` 行号锚点快照（`e479371c0e43739b67888350b859726e9da7cef6`，区别于 PR #3353 的实际合入基线 `dee449a0c0aa676ce77725ca1186e21c4ae57a5d`）上，`09-security-governance` 中残留的缓存与租约条款曾缺少显式 `CANDIDATE (Phase 2)` 标注。在 `release/2026-12-13` / `release/2026-12-14`（PR #4084 / `AID-2027-1242`，对应 Issue #4129 / #3229）中，相关条款已完成同步对齐：
 
-| Canonical 锚点 | 历史基线立场（`release/2026-12-10`） | 同步后的 Phase 1 处置（`release/2026-12-13`） |
+| Canonical 锚点 | 历史基线立场（`release/2026-12-10`） | 同步后的 Phase 1 处置（`release/2026-12-13` / `release/2026-12-14`） |
 |---|---|---|
 | `02-domain-model/scope-and-permission-model.md` §11 与 §16（PR #3237 合入后） | 将跨请求授权决策缓存与 Decision Lease 裁决权显式委托给 Owner I（`09-security-governance`） | 确认 Owner I 单一权威边界；域层禁止隐式缓存 |
 | `09-security-governance/scope-and-revocation-policy.md` §14 | 明确冻结 `Phase 1 Stateless Authorization Gate (DECIDED)`，禁止 Phase 1 跨请求授权决策缓存与 Decision Lease | **Phase 1 最严控制基线** |
@@ -88,7 +88,7 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 | 状态 / 输入 | 必需检查 | 状态迁移 | 可观察结果 |
 |---|---|---|---|
-| `UNBOUND` + 新请求 | 解析完整请求信封；绑定 principal、tenant、audience、action、target scope、nonce 和请求标识 | 仅当所有字段完整且格式正确时继续 | 解析本身不产生任何权威 |
+| `UNBOUND` + 新请求 | 解析完整请求信封；绑定完整 Owner I 授权绑定元组（`ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`、解析后的 `Principal`/`ActorRef`、`resource`、`audience`、`action`、区分的 `ownership_scope_ref` 与 `applicability_scope_refs[]`、`requested_purpose`、适用时的 `delegation_chain_ref?` 与 `forget_fence_ref?`、经认证的 issuer/凭证来源）以及 nonce 和请求标识 | 仅当所有必需字段完整且格式正确时继续 | 解析本身不产生任何权威 |
 | `UNBOUND` + 绑定缺失、过期或重放 | 拒绝身份缺失、scope 有歧义、tenant/audience/issuer/action 不匹配、超过有效期窗口、证明格式错误或重复/复用 nonce | `REJECTED` | `SCOPE_MISMATCH` 或 `AUTHORIZATION_INDETERMINATE` |
 | 信任、策略与首次使用 nonce 均当前可用 | 验证 issuer 签名、当前 trust root、有效期窗口、原子首次使用 nonce/request-ID 接纳、D Fence 状态、当前 I `PermissionEpoch` 及精确 scope/action | `VALIDATED`，仅限本请求 | 仅允许进入绑定执行；仍受提交/披露前强制最终复核约束 |
 | `VALIDATED` 到达受保护提交/披露线性化点 | 在提交或披露前即刻执行最终授权复核，核验当前撤销状态、D Fence 新鲜度与当前 I `PermissionEpoch` | 仅当仍为最新时保持 `VALIDATED`；否则 `VALIDATED -> REJECTED` | 复核失败即中止，返回 `PERMISSION_EPOCH_STALE` 或 `POLICY_UNAVAILABLE`，零提交/零披露 |
@@ -124,15 +124,16 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ## 6. 跨文档对齐与前置依赖接线
 
-历史 PR `#3054` 已未合入关闭，PR `#3237` 已合入 `release/2026-12-09`（`2026-12-09T16:01:30Z`，合并提交 `031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13`），其历史已合流传播至包括 `release/2026-12-13` 在内的后续发布基线。针对 `09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md` 与 `09-security-governance/README.md`（含 `docs/en/` 与 `docs/zh-CN/` 镜像）的同步对齐修改现已完成，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。
+历史 PR `#3054` 已 `closed`（`merged=false`），且仅修改了 `security-and-identity-overview.md` 镜像与 `AID-2027-075`，不构成本 ADR 的前置依赖；PR `#3237` 已合入 `release/2026-12-09`（`2026-12-09T16:01:30Z`，合并提交 `031ffbe8eef3fea8a19d94fbb8be7f249b9c6f13`），其历史已合流传播至包括 `release/2026-12-13` 与 `release/2026-12-14` 在内的后续发布基线。由 Issue `#4129` 追踪（Issue `#3229` 后续事项；同步 PR `#4084`）的规范文档同步对齐——涵盖 `09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md` 与 `09-security-governance/README.md`（含 `docs/en/` 与 `docs/zh-CN/` 镜像）——现已应用并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证，同时已核验 `02-domain-model/scope-and-permission-model.md`（§11 与 §16）Owner I 委托边界与本裁决一致：
 
-| 同步项 | Canonical 章节锚点 | 已应用状态（`release/2026-12-13`，PR #4084） |
+| 同步项（Issue #4129 / #3229） | Canonical 章节锚点 | 已应用状态（`release/2026-12-13` / `release/2026-12-14`，PR #4084） |
 |---|---|---|
-| `scope-and-revocation-policy.md`（根目录、`docs/en/`、`docs/zh-CN/`） | `### 4.2` 租约与 `### 14.` 决策缓存及租约有效性 | **已应用（APPLIED）**：已标注 `CANDIDATE (Phase 2)` 且 Phase 1 禁止，并交叉引用本裁决（替代已未合入关闭的历史 PR `#3054`） |
+| `scope-and-revocation-policy.md`（根目录、`docs/en/`、`docs/zh-CN/`） | `### 4.2` 租约与 `### 14.` 决策缓存及租约有效性（含 §4.1、§12、§15 交叉引用） | **已应用（APPLIED）**：已标注 `CANDIDATE (Phase 2)` 且 Phase 1 禁止，并交叉引用本裁决（替代已未合入关闭的历史 PR `#3054`） |
 | `principal-actor-and-authorization-contract.md`（根目录、`docs/en/`、`docs/zh-CN/`） | `## 4.` 决策缓存与 `### 4.2` fail-closed 租约条款 | **已应用（APPLIED）**：已标注 `CANDIDATE (Phase 2)`，明确 Phase 1 禁止跨请求复用决策与租约，并交叉引用本裁决 |
+| `02-domain-model/scope-and-permission-model.md`（根目录、`docs/en/`、`docs/zh-CN/`） | §11 与 §16 Owner I 委托 | **已核验（VERIFIED）**：将跨请求授权决策缓存与 Decision Lease 裁决权显式委托给 Owner I（`09-security-governance`），与本 Phase 1 无状态裁决保持一致 |
 | `09-security-governance/README.md`（根目录、`docs/en/`、`docs/zh-CN/`） | 文档索引 | **已应用（APPLIED）**：已新增指向 `phase1-stateless-authorization-ruling-and-adr.md` 的索引条目 |
 
-**升格边界：** 上述全部跨文档同步对齐修改已在 PR #4084 中应用，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。本 ADR 从 `Draft` / `Non-Canonical` 升格为 `Canonical` / `Normative` 仍需在发布列车晋升阶段获得 Owner I / Architecture Governance 的明确批准。
+**升格边界：** Issue `#4129` / `#3229` 追踪的全部跨文档同步对齐修改已在 PR #4084 中应用，并由 `scripts/ci/test_phase1_stateless_auth_conflict_matrix.py` 机检验证。本 ADR 从 `Draft` / `Non-Canonical` 升格为 `Canonical` / `Normative` 仍需在发布列车晋升阶段获得 Owner I / Architecture Governance 的明确批准。
 
 ## 7. 验证边界
 
