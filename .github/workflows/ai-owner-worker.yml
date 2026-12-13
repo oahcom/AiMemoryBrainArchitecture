@@ -102,8 +102,8 @@ jobs:
           git add -A
           git reset -q -- .ai-worker/task.json .ai-worker/final-message.txt
           git diff --cached --check
-          if git diff --cached --summary | grep -q "create mode 120000"; then
-            echo "::error::symlink changes are not allowed in the pilot"
+          if ! git diff --cached --raw --no-renames | awk 'BEGIN { bad=0 } ($2 != "000000" && $2 != "100644" && $2 != "100755") { print "Disallowed staged mode:", $0 > "/dev/stderr"; bad=1 } END { exit bad }'; then
+            echo "::error::disallowed staged file mode: symlink changes are not allowed in the pilot (only 000000/100644/100755 permitted)"
             exit 3
           fi
           changed="$(git diff --cached --name-only)"
@@ -177,8 +177,8 @@ jobs:
           set -euo pipefail
           git apply --index /tmp/ai-owner-worker/ai-owner-worker.patch
           git diff --cached --check
-          if git diff --cached --summary | grep -q "create mode 120000" || git diff --cached --raw --no-renames | awk '{print $1, $2}' | grep -q "120000"; then
-            echo "::error::symlink changes are not allowed in the pilot"
+          if ! git diff --cached --raw --no-renames | awk 'BEGIN { bad=0 } ($2 != "000000" && $2 != "100644" && $2 != "100755") { print "Disallowed staged mode:", $0 > "/dev/stderr"; bad=1 } END { exit bad }'; then
+            echo "::error::disallowed staged file mode: symlink changes are not allowed in the pilot (only 000000/100644/100755 permitted)"
             exit 3
           fi
           changed="$(git -c core.quotePath=false diff --cached --name-only --no-renames)"
