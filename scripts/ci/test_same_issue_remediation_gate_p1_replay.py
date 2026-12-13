@@ -1,0 +1,411 @@
+"""P1 replay, watermark-delta, and pathspec-hardening unittest suite for Same-Issue Remediation Gate.
+
+Split from scripts/ci/test_same_issue_remediation_gate_p1.py to keep each module < 1000 lines
+without weakening or altering any assertion.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import yaml
+
+import scripts.ci.pr_issue_lifecycle as lc
+import scripts.ci.remediation_net_diff as rnd
+import scripts.ci.same_issue_remediation_gate as gate
+import scripts.ci.unverified_index as uidx
+from scripts.ci.test_same_issue_remediation_gate import (
+    R1_SESSION,
+    R2_SESSION,
+    RELEASE_BRANCH,
+    REPO,
+    W_SESSION,
+    _commit_file,
+    _git,
+    _init_repo,
+    _make_evidence_comment,
+)
+
+
+class TestLiteralPathspecHardening(unittest.TestCase):
+    def test_git_runner_enforces_literal_pathspecs(self) -> None:
+        import subprocess
+        rnd_path = Path(__file__).resolve().parent / "remediation_net_diff.py"
+        src = rnd_path.read_text(encoding="utf-8")
+        self.assertIn('"--literal-pathspecs"', src)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "t@t.local"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "t"], cwd=repo, check=True)
+            (repo / "a.txt").write_text("v1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=repo, check=True)
+            base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            (repo / "a.txt").write_text("v2\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "head"], cwd=repo, check=True)
+            head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            res = subprocess.run(
+                ["git", "--literal-pathspecs", "-C", str(repo), "diff", base_sha, head_sha, "--", ":(glob)*.txt"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(res.returncode, 0)
+            self.assertEqual(res.stdout.strip(), "")
+
+
+
+class TestWatermarkDeltaPrBodyResolution(unittest.TestCase):
+    def test_p1_watermark_delta_resolves_pr_body_issues_when_commit_omits_issue(self) -> None:
+        """P1: Squash commits whose subject/body omit #issue must still be caught via PR body resolver."""
+        from scripts.ci.same_issue_remediation_gate import RemediationGateError, evaluate_same_issue_remediation_gate
+        from scripts.ci.unverified_index import UnverifiedIndex
+        with tempfile.TemporaryDirectory() as td:
+            repo = _init_repo(Path(td))
+            wm_sha = _commit_file(repo, "a.txt", "base\n", "chore: base")
+            # Squash commit references only PR (#9099), NOT issue #4015
+            delta_sha = _commit_file(repo, "target.py", "buggy = True\n", "fix(ci): hotfix (#9099)")
+            head_sha = _commit_file(repo, "other.py", "x = 1\n", "chore: unrelated")
+
+            idx = UnverifiedIndex(
+                schema_version=1,
+                release_branch="release/2026-12-12",
+                watermark_sha=wm_sha,
+                entries=(),
+                by_issue={},
+            )
+
+            # With pr_issue_resolver returning (4015,), gate MUST catch PR #9099 and block PR #9100
+            with self.assertRaises(RemediationGateError) as ctx:
+                evaluate_same_issue_remediation_gate(
+                    pr_number=9100,
+                    pr_body="Closes #4015",
+                    issue_numbers=(4015,),
+                    index=idx,
+                    repo_root=repo,
+                    target_ref=head_sha,
+                    pr_base_sha=wm_sha,
+                    pr_head_sha=head_sha,
+                    pr_issue_resolver=lambda pr_num: (4015,) if pr_num == 9099 else (),
+                )
+            self.assertIn("#9099", str(ctx.exception))
+            self.assertIn(delta_sha[:12], str(ctx.exception))
+
+            # If pr_issue_resolver raises, scan MUST fail closed (RemediationGateError)
+            def _boom(_pr_num: int) -> tuple[int, ...]:
+                raise RuntimeError("GitHub API unavailable")
+
+            with self.assertRaises(RemediationGateError) as ctx2:
+                evaluate_same_issue_remediation_gate(
+                    pr_number=9100,
+                    pr_body="Closes #4015",
+                    issue_numbers=(4015,),
+                    index=idx,
+                    repo_root=repo,
+                    target_ref=head_sha,
+                    pr_base_sha=wm_sha,
+                    pr_head_sha=head_sha,
+                    pr_issue_resolver=_boom,
+                )
+            self.assertIn("Watermark incremental scan failed", str(ctx2.exception))
+
+
+
+import subprocess
+
+
+class TestIsolatedReplayMergeCommits(unittest.TestCase):
+    def _init_repo(self, root: Path) -> None:
+        subprocess.run(["git", "init", "-b", "release/2026-12-13", str(root)], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.com"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Test Bot"], check=True)
+
+    def _commit(self, root: Path, rel: str, content: str, msg: str) -> str:
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        subprocess.run(["git", "-C", str(root), "add", rel], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-m", msg], check=True, capture_output=True)
+        return subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+    def test_isolated_replay_handles_pr_back_merge_from_release(self) -> None:
+        from scripts.ci import remediation_net_diff as rnd
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "target.txt", "line1\nline2\nline3\nline4\nline5\n", "base")
+            pred = self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5\n", "pred (#4015)")
+            # Create remediation branch from pred before unrelated commit lands on release
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/remediation"], check=True, capture_output=True)
+            self._commit(root, "target.txt", "line1_fixed\nline2\nline3\nline4\nline5\n", "fix (#4015)")
+            # Unrelated intermediate commit on release touches same target.txt (non-overlapping line) and another file
+            subprocess.run(["git", "-C", str(root), "checkout", "release/2026-12-13"], check=True, capture_output=True)
+            self._commit(root, "other.txt", "unrelated\n", "unrelated other")
+            pr_base = self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5_unrelated\n", "unrelated target")
+            # Back-merge release into remediation branch
+            subprocess.run(["git", "-C", str(root), "checkout", "fix/remediation"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "merge", "--no-ff", "release/2026-12-13", "-m", "Merge release into fix"],
+                check=True, capture_output=True,
+            )
+            pr_head = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+            res = rnd.compute_net_diff(
+                root,
+                predecessor_commits=[pred],
+                pr_base_sha=pr_base,
+                pr_head_sha=pr_head,
+            )
+            self.assertEqual(res.isolated_mode, "commit_replay_isolated")
+            self.assertEqual(res.remediation_base_sha, base0)
+            diff_txt = res.diff_bytes.decode("utf-8", "replace")
+            self.assertIn("line1_fixed", diff_txt)
+            self.assertNotIn("line5_unrelated", diff_txt)
+            self.assertNotIn("other.txt", res.target_paths)
+
+    def test_isolated_replay_handles_predecessor_merge_commit(self) -> None:
+        from scripts.ci import remediation_net_diff as rnd
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "target.txt", "line1\nline2\nline3\nline4\nline5\n", "base")
+            # Predecessor landed via --no-ff merge commit on release
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "feat/pred"], check=True, capture_output=True)
+            self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5\n", "pred work")
+            subprocess.run(["git", "-C", str(root), "checkout", "release/2026-12-13"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "merge", "--no-ff", "feat/pred", "-m", "Merge pred (#4015)"],
+                check=True, capture_output=True,
+            )
+            pred_merge = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            # Unrelated intermediate commit touches target.txt
+            pr_base = self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5_unrelated\n", "unrelated")
+            # Remediation commit on top
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/rem2"], check=True, capture_output=True)
+            pr_head = self._commit(root, "target.txt", "line1_fixed2\nline2\nline3\nline4\nline5_unrelated\n", "fix2 (#4015)")
+
+            res = rnd.compute_net_diff(
+                root,
+                predecessor_commits=[pred_merge],
+                pr_base_sha=pr_base,
+                pr_head_sha=pr_head,
+            )
+            self.assertEqual(res.isolated_mode, "commit_replay_isolated")
+            self.assertEqual(res.remediation_base_sha, base0)
+            diff_txt = res.diff_bytes.decode("utf-8", "replace")
+            self.assertIn("line1_fixed2", diff_txt)
+            self.assertNotIn("line5_unrelated", diff_txt)
+
+    def test_watermark_delta_resolves_standard_merge_commit_pr_body_issue(self) -> None:
+        from scripts.ci import unverified_index as ui
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            watermark = self._commit(root, "target.txt", "base\n", "base")
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "feat/merge-pr"], check=True, capture_output=True)
+            self._commit(root, "target.txt", "merged_change\n", "work without issue ref")
+            subprocess.run(["git", "-C", str(root), "checkout", "release/2026-12-13"], check=True, capture_output=True)
+            subprocess.run(
+                [
+                    "git", "-C", str(root), "merge", "--no-ff", "feat/merge-pr",
+                    "-m", "Merge pull request #3901 from owner/feat-merge-pr",
+                ],
+                check=True,
+                capture_output=True,
+            )
+            merge_sha = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+            resolved_prs: list[int] = []
+            def resolver(pr_num: int) -> tuple[int, ...]:
+                resolved_prs.append(pr_num)
+                return (4015,) if pr_num == 3901 else ()
+
+            entries = ui.scan_watermark_delta(
+                root,
+                watermark,
+                merge_sha,
+                target_issues=(4015,),
+                pr_issue_resolver=resolver,
+            )
+            self.assertEqual(resolved_prs, [3901])
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0].commit_sha, merge_sha)
+            self.assertEqual(entries[0].pr, 3901)
+            self.assertIn(4015, entries[0].issues)
+            self.assertNotIn(3901, entries[0].issues)
+
+
+    def test_rename_preserves_old_and_new_paths_in_net_diff_and_watermark(self) -> None:
+        from scripts.ci import remediation_net_diff as rnd
+        from scripts.ci import unverified_index as ui
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "src/legacy.py", "def keep():\n    return 1\n", "base")
+            # Rename src/legacy.py -> src/current.py (100% similarity triggers git rename detection)
+            subprocess.run(["git", "-C", str(root), "mv", "src/legacy.py", "src/current.py"], check=True)
+            subprocess.run(["git", "-C", str(root), "commit", "-m", "rename legacy #4015 (#3902)"], check=True, capture_output=True)
+            pred = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+            entries = ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
+            self.assertEqual(len(entries), 1)
+            self.assertIn("src/legacy.py", entries[0].files)
+            self.assertIn("src/current.py", entries[0].files)
+
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/rename-cleanup"], check=True, capture_output=True)
+            pr_head = self._commit(root, "src/current.py", "def keep():\n    return 2\n", "fix renamed (#4015)")
+
+            res = rnd.compute_net_diff(
+                root,
+                predecessor_commits=[pred],
+                pr_base_sha=pred,
+                pr_head_sha=pr_head,
+            )
+            self.assertIn("src/legacy.py", res.target_paths)
+            self.assertIn("src/current.py", res.target_paths)
+            diff_txt = res.diff_bytes.decode("utf-8", "replace")
+            self.assertIn("src/legacy.py", diff_txt)
+            self.assertIn("src/current.py", diff_txt)
+
+    def test_watermark_scan_blocks_rs_us_injection_and_raises_on_malformed_record(self) -> None:
+        from unittest import mock
+        from scripts.ci import unverified_index as ui
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "src/a.py", "x = 1\n", "base")
+            injected_msg = "feat: normal subject (#3910)\n\nfoo\x1ebar\x1fbaz Refs #4015\n"
+            pred = self._commit(root, "src/a.py", "x = 2\n", injected_msg)
+
+            entries = ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
+            self.assertEqual(len(entries), 1)
+            self.assertEqual(entries[0].commit_sha, pred)
+            self.assertIn(4015, entries[0].issues)
+
+            for bad_stdout in (
+                f"{pred}\x00{base0}\x00subj\x00body",
+                f"{pred}\x00{base0}\x00only_three_fields\x00",
+                f"not-a-sha\x00{base0}\x00subj\x00body\x00",
+            ):
+                real_run = ui._run_git
+
+                def _fake_run(r, args, _bad=bad_stdout, _real=real_run):
+                    if args and args[0] == "log":
+                        return subprocess.CompletedProcess(args, 0, stdout=_bad, stderr="")
+                    return _real(r, args)
+
+                with mock.patch.object(ui, "_run_git", side_effect=_fake_run):
+                    with self.assertRaises(ui.WatermarkScanError):
+                        ui.scan_watermark_delta(root, base0, pred, target_issues=(4015,))
+
+    def test_cli_evaluate_remediation_clearance_entrypoint(self) -> None:
+        import io, sqlite3
+        from contextlib import redirect_stdout
+        from scripts.ci import remediation_net_diff as rnd
+
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "src/target.py", "v = 0\n", "base")
+            pred = self._commit(root, "src/target.py", "v = 1\n", "unverified change (#3920) Refs #4015")
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/rem-3920"], check=True, capture_output=True)
+            pr_head = self._commit(root, "src/target.py", "v = 2\n", "fix target (#4015)")
+
+            net = rnd.compute_net_diff(root, predecessor_commits=[pred], pr_base_sha=pred, pr_head_sha=pr_head)
+            idx_path = root / "unverified-index.json"
+            idx_path.write_text(json.dumps({
+                "schema_version": 1,
+                "release_branch": "release/2026-12-13",
+                "watermark_sha": pred,
+                "entries": [{
+                    "pr": 3920,
+                    "commit_sha": pred,
+                    "parent_sha": base0,
+                    "issues": [4015],
+                    "files": ["src/target.py"],
+                }],
+            }), encoding="utf-8")
+
+            db_path = root / "provenance.sqlite3"
+            con = sqlite3.connect(str(db_path))
+            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, request_json TEXT, result_json TEXT, created_at TEXT)")
+            w_id = "00000000-0000-4000-8000-000000000000"
+            r1_id = "11111111-1111-4111-8111-111111111111"
+            r2_id = "22222222-2222-4222-8222-222222222222"
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:00Z')", (w_id, "{}", "{}"))
+            for cid, rsha in ((r1_id, "a" * 64), (r2_id, "b" * 64)):
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', '2026-12-13T00:00:00Z')", (cid,))
+                con.execute(
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:01Z')",
+                    (cid, json.dumps({"prompt": f"review {pr_head}"}), json.dumps({"reply_sha256": rsha, "receipt_durable": True})),
+                )
+            con.commit()
+            con.close()
+
+            ev_payload = {
+                "schema_version": 2,
+                "head_sha": pr_head,
+                "worker_session": w_id,
+                "reviewer_1": r1_id,
+                "reviewer_2": r2_id,
+                "verdict": "APPROVE_2X",
+                "remediation_base_sha": net.remediation_base_sha,
+                "net_diff_sha256": net.net_diff_sha256,
+                "reviewer_1_reply": "FINAL_VERDICT: APPROVE",
+                "reviewer_2_reply": "FINAL_VERDICT: APPROVE",
+            }
+            ev_comment = {
+                "author_association": "OWNER",
+                "body": f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(ev_payload)} -->",
+            }
+            event_path = root / "event.json"
+            event_path.write_text(json.dumps({
+                "action": "synchronize",
+                "pull_request": {
+                    "number": 3921,
+                    "html_url": "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/3921",
+                    "body": "Fixes #4015\nRemediates: #3920\n",
+                    "base": {"ref": "release/2026-12-13", "sha": pred},
+                    "head": {"ref": "fix/rem-3920", "sha": pr_head},
+                    "comments": [ev_comment],
+                },
+            }), encoding="utf-8")
+
+            buf_fail = io.StringIO()
+            with redirect_stdout(buf_fail):
+                rc_fail = lc.main([
+                    "--event-path", str(event_path),
+                    "--evaluate-remediation-clearance",
+                    "--unverified-index", str(idx_path),
+                    "--repo-root", str(root),
+                ])
+            self.assertEqual(rc_fail, 1)
+            self.assertFalse(json.loads(buf_fail.getvalue())["sqlite_verified"])
+
+            buf_ok = io.StringIO()
+            with redirect_stdout(buf_ok):
+                rc_ok = lc.main([
+                    "--event-path", str(event_path),
+                    "--evaluate-remediation-clearance",
+                    "--unverified-index", str(idx_path),
+                    "--repo-root", str(root),
+                    "--session-provenance-db", str(db_path),
+                    "--require-session-provenance",
+                ])
+            self.assertEqual(rc_ok, 0)
+            out = json.loads(buf_ok.getvalue())
+            self.assertTrue(out["sqlite_verified"])
+            self.assertEqual(out["cleared_prs"], [3920])
+            self.assertEqual(out["uncleared_reasons"], {})
+
+
+if __name__ == "__main__":
+    unittest.main()
