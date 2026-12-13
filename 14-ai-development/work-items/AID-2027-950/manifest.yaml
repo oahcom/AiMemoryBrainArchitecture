@@ -52,7 +52,7 @@ documentation:
     blob_sha: c7ef6066fd854fa02e034e1c3872ea315d99fc04
   - path: .github/workflows/pr-gate.yml
     relationship: design
-    blob_sha: 008c5a9e1905213a5da7026236b367ef727d3a77
+    blob_sha: 5c7997665b5f87148a9a3d1317e6eea1e1e1898e
   - path: .github/workflows/work-item-id-claim.yml
     relationship: design
     blob_sha: 19dbdaf85431d9f15173f9874bde58ac0793021c
@@ -70,7 +70,7 @@ documentation:
     blob_sha: 7afd748e20ef5aacf394d62901ac9aa0dc1b239c
   - path: scripts/ci/test_release_promotion_work_item_claims.py
     relationship: design
-    blob_sha: 2e2c603a4f3fee62a361627c23ca877fc6c46c21
+    blob_sha: d051041f33ebdbaaa3029662c9860ba0c1beb338
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: design
     blob_sha: 4a33eb34e819fbd6a163f00a54e7dce4015494b7

@@ -360,6 +360,8 @@ jobs:
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}
           REPOSITORY_OWNER: ${{ github.repository_owner }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
           source scripts/ci/ci_segment_lib.sh
