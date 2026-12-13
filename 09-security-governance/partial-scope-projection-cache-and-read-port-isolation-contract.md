@@ -71,12 +71,13 @@ document_metadata:
 | Key Field | Required Value | Normative Rule |
 |---|---|---|
 | `projection_kind` | `CANONICAL` or `PARTIAL_SCOPE_PROJECTION` | MUST partition canonical `MemoryVersion` entries from non-canonical partial-scope projections. |
-| `authorized_scope_fingerprint` | Canonical digest of validated `ScopeContext` + policy version | MUST be present for `PARTIAL_SCOPE_PROJECTION`; cross-scope hits MUST NOT occur. |
+| `authorized_scope_fingerprint` | Canonical digest of validated authorization context covering at least authenticated `Principal`/`tenant`, resolved `Scope` (ownership/applicability), `action`, `audience`, `purpose`, `policy version`, and `(policy_domain, issuer, PermissionEpoch)` | MUST be present for `PARTIAL_SCOPE_PROJECTION`; MUST cover every dimension that affects authorized visible membership per `scope-and-revocation-policy.md` §1/§4.2; cross-principal, cross-scope, cross-`action`, cross-`audience`, or cross-`purpose` hits MUST NOT occur. |
 | `permission_epoch` | `(policy_domain, issuer, epoch)` | MUST match current verified high-water mark; stale TTL hits MUST NOT be served. |
 | `forget_fence_cursor` | Authoritative D fence cursor | MUST be revalidated before serving any cached projection. |
 
 1. A `PARTIAL_SCOPE_PROJECTION` entry MUST NOT populate, overwrite, or alias a `CANONICAL` cache slot.
 2. On any `(policy_domain, issuer)` epoch advancement or resynchronization expiry (`PERMISSION_EPOCH_RESYNC_FAILED`), all affected `PARTIAL_SCOPE_PROJECTION` cache entries MUST be invalidated immediately.
+3. Because authorization and decision leases bind `Principal`/`tenant`, `Scope`, `action`, `audience`, `purpose`, `policy version`, and `(policy_domain, issuer, PermissionEpoch)` (`09-security-governance/scope-and-revocation-policy.md` §1 and §4.2), a cached `PARTIAL_SCOPE_PROJECTION` entry MUST NOT be reused across any differing `action`, `audience`, or `purpose` (even when `Principal` and `Scope` are identical); mismatched requests MUST miss/reject with `CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH`.
 
 ## 4. `MemoryReadPort` Response Discrimination (`08-bmcp-protocol`)
 
@@ -98,3 +99,4 @@ document_metadata:
 | `PSP-NEG-05` | `MemoryReadPort` returns partial-scope payload with missing or contradictory `projection_mode` (not `"PARTIAL_SCOPE_PROJECTION"`) | `REJECTED` (`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, MCP tool result `IntegrityFailure` with `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`) |
 | `PSP-NEG-06` | `MemoryReadPort` returns partial-scope payload with missing or contradictory `aggregate_derivation_policy` (not `"DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`) | `REJECTED` (`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, MCP tool result `IntegrityFailure` with `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`) |
 | `PSP-NEG-07` | Anti-oracle boundary (I) selects `RESOURCE_NOT_FOUND` on empty/unauthorized partial-scope read, or protocol layer attempts to override it with `SCOPE_PROJECTION_DENIED` / `Unauthorized` | `REJECTED` (`RESOURCE_NOT_FOUND`, MCP tool result `NotFound` with `structured_reason: "RESOURCE_NOT_FOUND"`, zero partial payload, no existence-dependent error-code switching) |
+| `PSP-NEG-08` | Cached `PARTIAL_SCOPE_PROJECTION` entry is looked up under the same `Principal`/`Scope` but a different `action`, `audience`, or `purpose` | `REJECTED` (`CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH`, zero cross-`action`/`audience`/`purpose` cache hit) |

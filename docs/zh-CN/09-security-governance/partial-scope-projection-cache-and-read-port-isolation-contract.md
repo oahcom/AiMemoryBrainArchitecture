@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范: [09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md](../../../09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md)
-- 源版本: 7812c9f12557807f2d6df27b9555b4ad29f19669
+- 源版本: 4e02f5b84468ab9cd322f42acba8bac529c743d8
 
 # 部分域投影（`#1191` Option C）运行时缓存键与 `MemoryReadPort` 隔离契约
 
@@ -73,12 +73,13 @@ document_metadata:
 | 键字段 | 必需取值 | 规范性规则 |
 |---|---|---|
 | `projection_kind` | `CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION` | MUST 将规范 `MemoryVersion` 条目与非规范部分域投影严格分区。 |
-| `authorized_scope_fingerprint` | 经验证的 `ScopeContext` + 策略版本规范摘要 | `PARTIAL_SCOPE_PROJECTION` MUST 携带该字段；跨 Scope 缓存命中 MUST NOT 发生。 |
+| `authorized_scope_fingerprint` | 经验证授权上下文的规范摘要，至少覆盖经认证的 `Principal`/`tenant`、已解析 `Scope`（归属/适用域）、`action`、`audience`、`purpose`、`policy version` 及 `(policy_domain, issuer, PermissionEpoch)` | `PARTIAL_SCOPE_PROJECTION` MUST 携带该字段，并覆盖依据 `scope-and-revocation-policy.md` §1/§4.2 影响授权可见成员集的全部维度；跨 Principal、跨 Scope、跨 `action`、跨 `audience` 或跨 `purpose` 缓存命中 MUST NOT 发生。 |
 | `permission_epoch` | `(policy_domain, issuer, epoch)` | MUST 匹配当前经验证高水位；过期的 TTL 命中 MUST NOT 被服务。 |
 | `forget_fence_cursor` | 权威 D 围栏游标 | 在服务任何缓存投影前 MUST 重新校验。 |
 
 1. `PARTIAL_SCOPE_PROJECTION` 条目 MUST NOT 填充、覆盖或别名化 `CANONICAL` 缓存槽位。
 2. 一旦发生任意 `(policy_domain, issuer)` 代次推进或重同步超时（`PERMISSION_EPOCH_RESYNC_FAILED`），全部受影响的 `PARTIAL_SCOPE_PROJECTION` 缓存条目 MUST 立即失效。
+3. 由于鉴权与决策租约绑定 `Principal`/`tenant`、`Scope`、`action`、`audience`、`purpose`、`policy version` 与 `(policy_domain, issuer, PermissionEpoch)`（见 `09-security-governance/scope-and-revocation-policy.md` §1 与 §4.2），即使 `Principal` 与 `Scope` 完全相同，已缓存的 `PARTIAL_SCOPE_PROJECTION` 条目也 MUST NOT 跨不同的 `action`、`audience` 或 `purpose` 复用；任一维度不匹配的请求 MUST 未命中/以 `CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH` 拒绝。
 
 ## 4. `MemoryReadPort` 响应区分语义（`08-bmcp-protocol`）
 
@@ -100,3 +101,4 @@ document_metadata:
 | `PSP-NEG-05` | `MemoryReadPort` 返回部分域载荷但缺少或存在冲突的 `projection_mode`（非 `"PARTIAL_SCOPE_PROJECTION"`） | `REJECTED`（`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`，MCP 工具结果 `IntegrityFailure` 且 `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`） |
 | `PSP-NEG-06` | `MemoryReadPort` 返回部分域载荷但缺少或存在冲突的 `aggregate_derivation_policy`（非 `"DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`） | `REJECTED`（`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`，MCP 工具结果 `IntegrityFailure` 且 `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`） |
 | `PSP-NEG-07` | 空集/未授权部分域读取命中防探测策略由 I 裁决 `RESOURCE_NOT_FOUND`，或协议层试图将其覆写为 `SCOPE_PROJECTION_DENIED` / `Unauthorized` | `REJECTED`（`RESOURCE_NOT_FOUND`，MCP 工具结果 `NotFound` 且 `structured_reason: "RESOURCE_NOT_FOUND"`，零部分载荷且严禁按存在性切换错误码） |
+| `PSP-NEG-08` | 在相同 `Principal`/`Scope` 下以不同的 `action`、`audience` 或 `purpose` 查找已缓存的 `PARTIAL_SCOPE_PROJECTION` 条目 | `REJECTED`（`CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH`，严禁发生跨 `action`/`audience`/`purpose` 缓存命中） |

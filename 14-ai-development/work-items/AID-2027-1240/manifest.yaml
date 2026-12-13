@@ -73,22 +73,22 @@ documentation:
     blob_sha: "fdd1407e6c5c6427cb84cff59d18232ad3200f84"
   - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "7812c9f12557807f2d6df27b9555b4ad29f19669"
+    blob_sha: "4e02f5b84468ab9cd322f42acba8bac529c743d8"
   - path: "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "a0904225032993e50a44f574be884e77114234e0"
+    blob_sha: "e7b495ab592631a7b6e0efb32ea499c69a17f273"
   - path: "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "ea2e5d2cf45a5399ca2312644981f7f1be1c6f1c"
+    blob_sha: "393fbbabcaad98a04ef15d7aea9fd21f6b25935a"
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "7f4d2019bafc4c6d61cd0ef4d1022dde616f6b81"
+    blob_sha: "84d80a3da074fd000ebc9eee16d8bda9423359e6"
   - path: "docs/en/05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "c975ef461dad98161f911dfa54d400f7f32028e4"
+    blob_sha: "bb0590a2810fd15481802c70176290d155a9501d"
   - path: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
     relationship: normative
-    blob_sha: "fdc56277e5686b7bf80f925870ff521a414185ed"
+    blob_sha: "1c589821b7234b8abda335cbd65889c5115517ad"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
     blob_sha: "279e4cfa3b3cdb99e95b2e234b7fc3aef1491e75"
