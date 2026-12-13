@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2028-003
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 4089
+  pull_request_number: 4098
+  source_branch: fix/doc-mgmt-git-fetch-auth
+  created_at: "2026-12-13T03:53:06Z"
+  expires_at: "2026-12-27T03:53:06Z"
+  nonce: "3781fc312cd2caa16749d4d2183473f7"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2028-003/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2028-003
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
