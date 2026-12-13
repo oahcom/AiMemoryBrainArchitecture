@@ -55,13 +55,13 @@ evidence:
 documentation:
   - path: "04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "b99c5864117a6437e2e034dc1d2cfeed869456bf"
+    blob_sha: "d78379873660e972679a52f948000cfc9256793a"
   - path: "docs/en/04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "002e77a5d12f79563d903625115d3cc987c97717"
+    blob_sha: "1c9405420542f617eb5aed28c3228d4ee37354af"
   - path: "docs/zh-CN/04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "7325e80bdd232cff57d61501bd8191f431ed4cf0"
+    blob_sha: "74ae4407b830a4a5aa4e234b0364184d7c3773ef"
   - path: "14-ai-development/work-items/AID-2027-1245/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1245/prompt-v1.md"
