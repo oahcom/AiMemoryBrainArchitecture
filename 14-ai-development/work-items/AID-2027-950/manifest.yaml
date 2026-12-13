@@ -6,8 +6,8 @@ risk_rationale: 'Registers independent 1-to-1 Work Item AID-2027-950 for PR #393
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner A"
+acceptance_authority: "Owner A"
 attribution: 'Track 27 1-to-1 Work Item registration for PR #3933 targeting release/2026-12-12.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
@@ -18,6 +18,7 @@ scope:
   objective: 'Deliver PR #3933 (release-branch claim ancestry verification on release/* -> main promotions) with 1-to-1 Work Item AID-2027-950 traceability.'
   in_scope:
     - .github/workflows/document-management.yml
+    - .github/workflows/pr-gate.yml
     - .github/workflows/work-item-id-claim.yml
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py
@@ -48,43 +49,63 @@ evidence:
 documentation:
   - path: .github/workflows/document-management.yml
     relationship: design
+    blob_sha: c7ef6066fd854fa02e034e1c3872ea315d99fc04
+  - path: .github/workflows/pr-gate.yml
+    relationship: design
+    blob_sha: 008c5a9e1905213a5da7026236b367ef727d3a77
   - path: .github/workflows/work-item-id-claim.yml
     relationship: design
+    blob_sha: 19dbdaf85431d9f15173f9874bde58ac0793021c
   - path: scripts/ci/check_work_item_claims.py
     relationship: design
+    blob_sha: 7843dba2a1deb11b1653c19bba9809ee702c6e28
   - path: scripts/ci/check_work_item_uniqueness.py
     relationship: design
+    blob_sha: ce33d2d5d10b313d5725c373f12b352ae532ffdb
   - path: scripts/ci/work_item_uniqueness_ledger.py
     relationship: design
+    blob_sha: 56e99ee0c3afc8e0498898458d6afca7f9bd874c
   - path: scripts/ci/release_promotion_claim.py
     relationship: design
+    blob_sha: 7afd748e20ef5aacf394d62901ac9aa0dc1b239c
   - path: scripts/ci/test_release_promotion_work_item_claims.py
     relationship: design
+    blob_sha: 2e2c603a4f3fee62a361627c23ca877fc6c46c21
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: design
+    blob_sha: 4a33eb34e819fbd6a163f00a54e7dce4015494b7
   - path: scripts/ci/test_work_item_uniqueness_baselines.py
     relationship: design
+    blob_sha: 18bca6197a95e86022f7ec72b8e07a217d760386
   - path: scripts/ci/test_work_item_uniqueness_ownership.py
     relationship: design
+    blob_sha: 32cf8725fe052bbc0e44292fa839ad8a7dbb429c
   - path: scripts/ci/work_item_uniqueness_core_mixins.py
     relationship: design
+    blob_sha: 13fa80d54e22cbbdb445aa8f8e7a580008d7c6a4
   - path: scripts/ci/work_item_uniqueness_ledger_mixins.py
     relationship: design
+    blob_sha: d38aab18e4e8f0861b1416581cab57c04381dbae
   - path: scripts/ci/work_item_uniqueness_test_support.py
     relationship: design
+    blob_sha: 8fe3b8f1860cfc39035e8e57085249695013f116
   - path: scripts/ci/work_item_claim_ancestry.py
     relationship: design
+    blob_sha: ba58c93499f89fbf9ac08ea4faa64c6f30970103
   - path: 14-ai-development/work-items/AID-2027-950/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
     relationship: reference
+    blob_sha: 27bb7c9c900bab115b9a4c73fcb8e9b206526ae1
   - path: 14-ai-development/work-items/AID-2027-950/session-evidence.md
     relationship: evidence
+    blob_sha: 05320ba7ad5fda5f76804b17e1d5f9d67ad01023
 implementation:
   status: IMPLEMENTED
   summary: 'fix(ci): verify merged release-branch claim ancestry on release/* -> main promotions plus 1-to-1 AID-2027-950 Work Item bundle.'
   files_changed:
     - .github/workflows/document-management.yml
+    - .github/workflows/pr-gate.yml
     - .github/workflows/work-item-id-claim.yml
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py

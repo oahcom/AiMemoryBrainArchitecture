@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Owner A"
   lifecycle:
     approval:
       decision_status: Draft
@@ -66,8 +66,9 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
 
 ## AI-visible output
 
-- Aligned `fix/release-promotion-work-item-claim-ancestry` to `origin/release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`) and preserved all 14 delivered path(s) (including R1 P1 strict `pr_base_ref == head_branch` check & test, plus modular `<850`-line split of `test_work_item_uniqueness.py`):
+- Aligned `fix/release-promotion-work-item-claim-ancestry` to `origin/release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`) and preserved all 15 delivered path(s) (including R1 P1 strict `pr_base_ref == head_branch` check & test, plus modular `<850`-line split of `test_work_item_uniqueness.py`):
   - `.github/workflows/document-management.yml`
+  - `.github/workflows/pr-gate.yml`
   - `.github/workflows/work-item-id-claim.yml`
   - `scripts/ci/check_work_item_claims.py`
   - `scripts/ci/check_work_item_uniqueness.py`
@@ -86,7 +87,7 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
 
 ## Verification boundary
 
-This Work Item covers the 14 PR path(s) and the 3 `AID-2027-950` Work Item files (17 files total; `14-ai-development/work-items/AID-2027-950/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 15 PR path(s) and the 3 `AID-2027-950` Work Item files (18 files total; `14-ai-development/work-items/AID-2027-950/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

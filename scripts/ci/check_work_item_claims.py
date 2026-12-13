@@ -1,58 +1,23 @@
 #!/usr/bin/env python3
 """Verify that every newly introduced work-item id holds a valid claim ref.
 
-This checker owns exactly one question: *outside* the candidate tree, does
-another work item already own this id, and does this change hold a valid claim?
-Inside-tree duplicate declarations stay with ``check_work_item_uniqueness.py``;
-that rule is not reimplemented here (p76 section 5).
+Owns outside-tree claim ownership; inside-tree duplicates stay with
+``check_work_item_uniqueness.py`` (p76 section 5).
 
-Verdicts (p76 section 4), never merged into one vague "duplicate":
+Verdicts (p76 section 4):
+  CLAIM_VALID        exit 0  ref, record, identity binding and status valid
+  NOT_APPLICABLE     exit 0  nothing to check (``checked=0``), never printed as PASS
+  UNCLAIMED_ID       exit 1  candidate introduces an id with no claim ref
+  AID_ALREADY_CLAIMED exit 1 permanent tombstone (MERGED/ABANDONED/EXPIRED)
+  CLAIM_INVALID      exit 1  ref exists but record cannot authorise this use
+  QUARANTINED        exit 1  attestation with status QUARANTINED; permanently reserved
+  CLAIM_UNVERIFIED   exit 1  on base tree and claim names no readable pull request
+  CLAIM_TREE_MISMATCH exit 1 claim and candidate tree disagree about id or target path
+  INCOMPLETE         exit 2  refs, trees or API unreadable; fails closed
 
-  CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
-  UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
-  AID_ALREADY_CLAIMED exit 1 the record is structurally valid but its status is a
-                              permanent tombstone (MERGED/ABANDONED/EXPIRED), so
-                              it never authorises a new use
-  CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
-  QUARANTINED        exit 1  the claim ref carries an attestations/<AID>.yaml with
-                              status: QUARANTINED and no records/<AID>.yaml. The id
-                              is permanently reserved and never authorises a new
-                              use; this verdict exists so a quarantined id is
-                              distinguishable from an absent record, countable, and
-                              reportable. It is not a weaker CLAIM_INVALID: it
-                              fails exactly the same way, and only adds the reason
-                              and the quarantine timestamp to the message.
-  CLAIM_UNVERIFIED   exit 1  the id is already on the base tree and the claim names
-                              no pull request whose merge state can be read, so
-                              history cannot be told apart from a new grab
-  CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
-                              is already on the base tree and its claim is still
-                              held by an open pull request, the candidate carries
-                              no (or more than one) manifest, the directory and the
-                              declared id differ, or the target path is wrong
-  INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
-
-NOT_APPLICABLE exit 0 means the run had nothing to check (``checked=0`` and no
-historical claim), for example a ``mode=changed`` run whose diff touches no
-work-item manifest. It is reported under its own name so that "nothing was
-checked" is never printed as PASS: a green PASS with ``checked=0`` is the
-signature of a gate that verified nothing.
-
-A 404, a network error or an API permission error is never interpreted as
-"unclaimed": only a complete listing may produce UNCLAIMED_ID.
-
-Which pull request may *use* a claim is decided from two sources, in order. The
-claim record's ``claim.pull_request_number`` is the binding written at claim
-time and can never be rewritten, because the record is create-only. The
-append-only ``PR_BOUND`` event family (``refs/heads/aid-claim-events/<AID>/
-<event_id>``) lets that binding move without touching the record: exactly one
-event whose ``claim_ref_sha`` is this claim ref's own object SHA replaces it.
-Zero events leave the record binding in force; two or more are an integrity
-error and fail closed rather than falling back. A transfer is authorised only
-when the previously bound pull request is verified closed and unmerged, since a
-merged predecessor already delivered through that path and an open one would
-leave two pull requests holding the same delivery. Occupancy is untouched: this
-checker decides use, and ``Occupied(x)`` stays durable across any transfer.
+PR binding uses create-only ``claim.pull_request_number``, overridden only by a
+unique append-only ``PR_BOUND`` event matching ``claim_ref_sha`` when the prior
+PR is verified closed and unmerged.
 """
 from __future__ import annotations
 

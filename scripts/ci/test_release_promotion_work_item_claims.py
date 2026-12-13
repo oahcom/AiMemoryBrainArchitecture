@@ -488,6 +488,18 @@ class ReleasePromotionWorkItemClaimTests(unittest.TestCase):
         self.assertEqual(doc_wf.count("--pull-request-head-sha"), 2)
         self.assertIn("test_release_promotion_work_item_claims.py", doc_wf)
 
+        pr_gate_wf = (REPO_ROOT / ".github/workflows/pr-gate.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("--pull-request-base-ref", pr_gate_wf)
+        self.assertIn("--pull-request-head-repo", pr_gate_wf)
+        self.assertIn("--pull-request-head-sha", pr_gate_wf)
+        self.assertIn("--base-branch", pr_gate_wf)
+        self.assertIn("--head-branch", pr_gate_wf)
+        self.assertIn("--pr-head-sha", pr_gate_wf)
+        self.assertIn("--head-repository", pr_gate_wf)
+        self.assertIn("test_release_promotion_work_item_claims.py", pr_gate_wf)
+
     def test_synthetic_merge_commit_requires_real_pr_head_sha(self) -> None:
         info_fn = self.fx.pr_info_merged()
         # With real pr_head_sha, synthetic github.sha merge commit passes both gates.
@@ -719,6 +731,8 @@ class ReleasePromotionWorkItemClaimTests(unittest.TestCase):
         doc_wf = (repo_root / ".github/workflows/document-management.yml").read_text(encoding="utf-8")
         self.assertIn("PROMOTION_ARGS+=(--resolve-promotion-from-pr)", claim_wf)
         self.assertEqual(doc_wf.count("--resolve-promotion-from-pr"), 2)
+        pr_gate_wf = (repo_root / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
+        self.assertEqual(pr_gate_wf.count("--resolve-promotion-from-pr"), 2)
 
 
 
