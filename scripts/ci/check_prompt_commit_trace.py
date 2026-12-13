@@ -17,6 +17,11 @@ from pathlib import Path
 
 import yaml
 
+try:
+    from scripts.ci.audit_cache_validation import validate_audit_cache_summary
+except ModuleNotFoundError:
+    from audit_cache_validation import validate_audit_cache_summary
+
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -882,22 +887,20 @@ def main(argv: list[str] | None = None) -> int:
             if not args.from_audit_cache.is_file():
                 raise RuntimeError("required --from-audit-cache file is missing")
             cached = json.loads(args.from_audit_cache.read_text(encoding="utf-8"))
-            if not isinstance(cached, dict) or cached.get("schema_version") != 1:
+            if (
+                not isinstance(cached, dict)
+                or type(cached.get("schema_version")) is not int
+                or cached.get("schema_version") != 1
+            ):
                 raise RuntimeError("invalid audit-cache schema_version")
             cached_commit = resolve_commit(root, cached.get("commit"))
             cached_base = resolve_commit(root, cached.get("base"))
             if cached_commit != commit or cached_base != base:
                 raise RuntimeError("--from-audit-cache commit/base does not match")
             summary = cached.get("summary")
-            if (
-                not isinstance(summary, dict)
-                or not isinstance(summary.get("manifest_count"), int)
-                or not isinstance(summary.get("primary_status"), dict)
-                or not isinstance(summary.get("matrix"), dict)
-                or not isinstance(summary.get("findings"), dict)
-                or not isinstance(summary.get("manifests"), list)
-            ):
-                raise RuntimeError("invalid audit-cache summary payload")
+            validate_audit_cache_summary(
+                summary, expected_manifest_paths=manifest_paths(root, commit)
+            )
             result = summary
         else:
             result = summarize(audit(root, commit, base))
