@@ -745,5 +745,22 @@ class ReleaseApprovalParserHardeningTests(unittest.TestCase):
                 self.assertEqual(parsed.rejected_prs, expected)
 
 
+    def test_rejects_angle_bracket_template_placeholder_summary(self) -> None:
+        sha = "a" * 40
+        sid = "11111111-1111-4111-8111-111111111111"
+        for bad_summary in (
+            "<concise one-line rationale>",
+            "Verified <placeholder> invariants across release diff.",
+            "concise one-line rationale",
+        ):
+            reply = (
+                f"AIMBA_RELEASE_APPROVAL:\nowner: B\nrelease_sha: {sha}\n"
+                f"session_id: {sid}\nverdict: APPROVE\nrejected_prs: none\n"
+                f"summary: {bad_summary}\n"
+            )
+            parsed, err = ra.parse_owner_approval(reply, expected_owner="B", expected_sha=sha, expected_session_id=sid)
+            self.assertIsNone(parsed, f"should reject placeholder summary: {bad_summary!r}")
+            self.assertIn("placeholder", err)
+
 if __name__ == "__main__":
     unittest.main()

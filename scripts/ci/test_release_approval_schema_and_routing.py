@@ -503,5 +503,20 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         self.assertTrue(explicit_empty.approved)
 
 
+    def test_verify_all_owner_approvals_rejects_non_uuid_forbidden_sessions(self) -> None:
+        approvals = [
+            ra.OwnerApproval("A", SHA, "11111111-1111-4111-8111-111111111111", "APPROVE", (), "Verified release invariants."),
+            ra.OwnerApproval("D", SHA, "22222222-2222-4222-8222-222222222222", "APPROVE", (), "Verified storage invariants."),
+        ]
+        for bad_set in (
+            ("worker-session-unavailable",),
+            (WORKER_SID, "not-a-uuid"),
+        ):
+            res = ra.verify_all_owner_approvals(
+                ["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=bad_set
+            )
+            self.assertFalse(res.approved, f"must reject non-UUID forbidden_sessions={bad_set!r}")
+            self.assertIn("Invalid forbidden_sessions member", res.reason)
+
 if __name__ == "__main__":
     unittest.main()

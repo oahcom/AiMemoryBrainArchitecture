@@ -556,6 +556,11 @@ def _parse_single_approval_block(
         normalized_summary = " ".join(
             "".join(char for char in summary.lower() if not unicodedata.category(char).startswith("P")).split()
         )
+        placeholder_summaries = {
+            "concise oneline rationale", "concise one line rationale", "one line rationale",
+        }
+        if re.search(r"<[^>\n]{1,120}>", summary) or normalized_summary in placeholder_summaries:
+            return None, f"Owner {expected_owner}: summary must not contain template placeholder (Fail-Closed)"
         boilerplate_summaries = {
             "ok", "lgtm", "looks good", "looks good to me", "approved", "approve",
             "pass", "passed", "good", "fine", "yes", "ship it", "none", "na",
@@ -727,7 +732,19 @@ def verify_all_owner_approvals(
             approved=False,
             reason="Missing required forbidden_sessions (PR worker sessions) for session isolation check (Fail-Closed)",
         )
-    forbidden = {s.strip().lower() for s in forbidden_sessions if s and s.strip()}
+    if any(not isinstance(s, str) for s in forbidden_sessions):
+        return ApprovalGateDecision(
+            approved=False,
+            reason="Invalid non-string forbidden_sessions member (must be UUID; Fail-Closed)",
+        )
+    raw_forbidden = [s.strip().lower() for s in forbidden_sessions if s and s.strip()]
+    invalid_forbidden = [s for s in raw_forbidden if not _SESSION_UUID_RE.fullmatch(s)]
+    if invalid_forbidden:
+        return ApprovalGateDecision(
+            approved=False,
+            reason=f"Invalid forbidden_sessions member {invalid_forbidden[0]!r} (must be UUID; Fail-Closed)",
+        )
+    forbidden = set(raw_forbidden)
     if not forbidden and not allow_empty_forbidden_sessions:
         return ApprovalGateDecision(
             approved=False,
