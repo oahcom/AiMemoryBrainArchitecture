@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像已按 Issue #477（PR #3972）更新：修正 §9 过时依赖与测试表述以对齐 crates/memory-compiler/Cargo.toml 实态并补齐 GOV-DOC-002 元数据。当前 PR 基线的 04-memory-compiler/ 根目录下无独立同名源文件；独立语义审查与 CI 仍待完成。"
+      last_verification_note: "语言镜像已按 Issue #477（PR #3972）更新：移除 §9 过时的硬编码测试数与空依赖断言（纯架构仓库不包含 crates/** 目录，构建/测试/依赖事实归属外部实现仓）并补齐 GOV-DOC-002 元数据。当前 PR 基线的 04-memory-compiler/ 根目录下无独立同名源文件；独立语义审查与 CI 仍待完成。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -492,16 +492,16 @@ Schema、DDL、Public API、H Wire Format、Production Keys、Trust Root、Crypt
 
 ## 9. 已执行的验证
 
-| 检查 | 命令 | 结果 |
+| 检查 | 核验权威源 | 结果 |
 |---|---|---|
-| 构建 | `cargo build --offline -p memory-compiler` | 可复现检查；以当前 Head 实测结果为准 |
-| 测试 | `cargo test --offline -p memory-compiler` | 可复现检查；不在正文中硬编码静态测试数，以运行上述命令的实测结果为准 |
-| 依赖 | `crates/memory-compiler/Cargo.toml` 的 `[dependencies]` | 工作区与序列化依赖（`memory-domain`、`memory-context`、`memory-event-store`、`memory-store`、`serde`、`serde_json`、`sha2`）；`[dependencies]` 中无直接 SQLite、网络或模型提供方依赖 |
+| 构建 | 外部实现仓（`cargo build --offline -p memory-compiler`） | 纯架构仓库不包含 `crates/**` 目录；构建状态以目标实现仓实测结果为准 |
+| 测试 | 外部实现仓（`cargo test --offline -p memory-compiler`） | 不在规范正文中硬编码静态测试数；以目标实现仓实时运行输出为准 |
+| 依赖 | 目标实现仓对应 crate 的 `Cargo.toml` `[dependencies]` | 权威依赖声明位于实现仓 `Cargo.toml`，不由本纯架构规范静态断言 |
 
-历史勘误（Issue #477）：本节早期快照曾硬编码 `11 通过`、声称 `[dependencies]` 为空，并引用本地
-`gcc`/`cc1` 无法构建 `libsqlite3-sys` 的环境缺陷。随着 `crates/memory-compiler` 演进，上述断言已
-与源码失真；依赖与测试数量事实一律以 `crates/memory-compiler/Cargo.toml` 及实时运行
-`cargo test --offline -p memory-compiler` 输出为唯一权威依据。
+历史勘误（Issue #477）：本节早期快照曾硬编码 `11 通过`、声称 `[dependencies]` 为空，并引用拆仓前
+快照中本地 `gcc`/`cc1` 无法构建 `libsqlite3-sys` 的环境缺陷（后续草稿亦曾引用不存在于当前树的仓内
+crate 清单）。鉴于本仓库现为不包含 `crates/**` 的纯架构规范仓，依赖清单与实时测试数量事实一律以
+对应外部实现仓及其构建/测试实测输出为唯一权威依据，不再在本文正文中静态声称。
 
 阶段管线单元测试证明了什么：stage 管线独立执行两次准入，在六个条件全部成立之前拒绝暂存可见性，
 抑制过期的 worker generation，并要求完整依赖闭包。它们没有证明什么：任何真实 Event Store、

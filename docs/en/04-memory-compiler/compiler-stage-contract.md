@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror updated under Issue #477 (PR #3972): repaired stale §9 dependency/test claims to match live crates/memory-compiler/Cargo.toml and added GOV-DOC-002 frontmatter. No separate root file exists under 04-memory-compiler/ at this PR base; independent semantic review and CI remain pending."
+      last_verification_note: "Language mirror updated under Issue #477 (PR #3972): removed stale §9 hardcoded test-count and empty-dependency claims (pure-architecture repository holds no crates/** tree; build/test/dependency facts belong to external implementation repositories) and added GOV-DOC-002 frontmatter. No separate root file exists under 04-memory-compiler/ at this PR base; independent semantic review and CI remain pending."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -492,17 +492,18 @@ Schema, DDL, Public API, H Wire Format, production keys, Trust Root, Crypto Prof
 
 ## 9. Verification performed
 
-| Check | Command | Result |
+| Check | Verification Authority | Result |
 |---|---|---|
-| Build | `cargo build --offline -p memory-compiler` | Reproducible check; run command above for current head status |
-| Tests | `cargo test --offline -p memory-compiler` | Reproducible check; do not pin a static test count in prose — run command above for current count |
-| Dependencies | `crates/memory-compiler/Cargo.toml` `[dependencies]` | Workspace & serialization crates (`memory-domain`, `memory-context`, `memory-event-store`, `memory-store`, `serde`, `serde_json`, `sha2`); no direct SQLite, network, or model-provider dependency in `[dependencies]` |
+| Build | External implementation repository (`cargo build --offline -p memory-compiler`) | Architecture-only repository contains no `crates/**` tree; verify build status in the target implementation repository |
+| Tests | External implementation repository (`cargo test --offline -p memory-compiler`) | Do not pin a static test count in specification prose; verify live test counts in the target implementation repository |
+| Dependencies | Target implementation crate `Cargo.toml` `[dependencies]` | Authoritative dependency declarations live in the implementation repository's `Cargo.toml`, not in this pure-architecture specification |
 
 Historical note (Issue #477): an earlier snapshot of this section hardcoded `11 passed`, claimed
-`[dependencies]` was empty, and cited a local `gcc`/`cc1` `libsqlite3-sys` build defect. Those
-assertions drifted as `crates/memory-compiler` evolved; `crates/memory-compiler/Cargo.toml` and
-live `cargo test --offline -p memory-compiler` output are the sole authoritative sources for
-dependency and test-count facts.
+`[dependencies]` was empty, and cited a local `gcc`/`cc1` `libsqlite3-sys` build defect from a
+pre-split snapshot (and a later draft referenced an unverified in-tree crate manifest). Because
+this repository is now pure-architecture with no `crates/**` directory, dependency manifests and
+live test-count facts are governed solely by the corresponding external implementation repository
+and its live build/test output rather than static prose claims here.
 
 What the stage-pipeline unit tests prove: the stage pipeline enforces the two admissions
 independently, refuses staged visibility before all six conditions hold, suppresses a late worker
