@@ -50,7 +50,8 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1244`
 - **Issue:** `#4086`
 - **Pull Request:** `#4082`
-- **Base Branch / SHA:** `release/2026-12-14` (`c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`)
+- **Base Branch / SHA:** `release/2026-12-14` (`99fd1a8f0a3f958602f4ce6db786dae54dd998b3`)
+- **base_commit_sha:** `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`
 - **Source Branch:** `feat/issue-3117-scope-dag-authority`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`)
 - **Date:** `2026-12-13`
@@ -70,17 +71,25 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 ## AI-visible output
 
 1. Ratified §17.3 Structural Compatibility Truth Table (`SP-STR-01`..`SP-STR-05`), `SP-NEG-02`, and `SP-NEG-04` (`SCOPE_INVALID`) across root and bilingual mirrors with calibrated `Source revision` pointers:
-   - `02-domain-model/scope-and-permission-model.md` (blob `193d9812d424a55c45789509b6802b211da09493`)
-   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `2d4270a5929923ffdae713ad5e8bdf496c1251e3`, `Source revision` calibrated to `193d9812d424a55c45789509b6802b211da09493`)
-   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `17a7aea056ad0e1de4119a9de596ba9ac8c6401c`, `源版本` calibrated to `193d9812d424a55c45789509b6802b211da09493`)
+   - `02-domain-model/scope-and-permission-model.md` (blob `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
+   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `4f9f6201db8f378d091f1a9dd97b20ecc2875bbb`, `Source revision` calibrated to `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
+   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `2ef20748aaada723b9af4aa15d8f6d1a63efd83f`, `源版本` calibrated to `dbe1113be08d4bcfa4186718ad09f904e64e21c6`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, `14-ai-development/work-items/AID-2027-1244/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`, bound to PR `#4082` via `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`) and tracking Issue `#4086`.
 
 ### P1 governance remediation provenance (PR #4082)
 
-- **Base revision:** `origin/release/2026-12-14` = `c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`.
+- **First remediation pass base revision (historical):** `origin/release/2026-12-14` = `c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`.
 - **Pre-remediation PR head:** `7b30697028f4550639e9b071ee7ca892f731e864`.
 - **Merge commit before the remediation commit:** `d9e9bb4becde205f61deca320efcfcd9c7aa6ecc`; first parent `7b30697028f4550639e9b071ee7ca892f731e864`, second parent `c9ce6aaeb41ee9a93a9633eb6adcda410af5e061`.
 - **Remediation commit parent:** `d9e9bb4becde205f61deca320efcfcd9c7aa6ecc` (the exact `HEAD` immediately before the remediation commit).
 - **Changed tracked-file inventory:** 5 files: `02-domain-model/scope-and-permission-model.md`, `docs/en/02-domain-model/scope-and-permission-model.md`, `docs/zh-CN/02-domain-model/scope-and-permission-model.md`, `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`.
 - **Immutable prompt snapshot:** `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` was not modified.
 - **Semantic correction:** `scope_refs` are domain-object context bindings whose IDs must resolve to valid Scope entities; structural DAG edges and all hierarchy traversal/cycle checks use only `Scope.parent_scope_ids`. Dangling or invalid references fail closed.
+
+### Follow-up remediation pass #2 provenance (PR #4082)
+
+- **Current base revision:** `origin/release/2026-12-14` = `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`.
+- **PR head before this merge:** `1c883b6b0a5909ab3ba119b9ea4dcb056b1996d9`.
+- **Merge commit before this remediation commit:** `5122cb71ba11f82f5b037ea27872b636d200acbc`; first parent `1c883b6b0a5909ab3ba119b9ea4dcb056b1996d9`, second parent `99fd1a8f0a3f958602f4ce6db786dae54dd998b3`.
+- **Direct parent of this remediation commit:** `5122cb71ba11f82f5b037ea27872b636d200acbc`.
+- **This pass corrects:** the three domain-document Git blob IDs above, the Work Item base pointer, and the manifest pins for the updated evidence record. The immutable `prompt-v1.md` snapshot remains unchanged.
