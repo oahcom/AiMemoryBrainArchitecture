@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation 生命周期迁移与当前/历史可见性规范契约
-Source revision: `37557ee958a63e1b392968a21c47a4580cca49ab`
+Source revision: `288bd2eaeacba39db62db58c272eb520e5f84b6d`
 **适用范围与状态：** Issue `#1163`（`SPEC-DEFINED`，记录 2026-11-25 Owner 裁决；不授权运行时代码改动，亦不声称 `IMPL-VERIFIED`）。将 Owner B 生命周期枚举（`02-domain-model/core-entities.md` §7、`relationships-and-provenance.md` §3）、`#1159` D-1 不可变修订身份（`RelationRef`、`RelationRevision` / `RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision` 与显式 `current_head_revision_ref`）、`#1173` 受治恢复与 Owner D 分支提案（`entity-and-relationship-manager.md` §7）收敛为**统一的基于不可变修订的状态机**：每个不可变 `RelationRevision` 载荷严禁原地修改，生命周期迁移统一记录于独立的仅追加 `RelationRevisionDisposition` 载体中。
 
 ## 1. 跨 Owner 权责边界
@@ -72,12 +72,20 @@ Source revision: `37557ee958a63e1b392968a21c47a4580cca49ab`
 - **禁止的迁移（必须 FAIL-CLOSED）：** 直接 `(none) -> Active` 旁路（返回 `INVALID_LIFECYCLE_TRANSITION`；每个修订——包括初始创建、同身份 `Supersede` 后继 `R_next`、端点合并/分裂跨 Relation 后继初始修订及 `#1173` 受治恢复 `R_reinstated`——均**必须（MUST）**先进入 `Proposed` 并经满足全部第 3 节守卫的 `Proposed -> Active` 激活后，`current_head_revision_ref` 方可指向该修订）；任何终态迁出（`Superseded -> *`、`Retracted -> *`、`Rejected -> *`）；直接恢复（`Retracted -> Active`，**必须（MUST）**按第 4 节及 `#1173` 执行）；逆向/跳级迁移（`Active -> Proposed`、`Active -> Rejected`、`Proposed -> Superseded`、`Proposed -> Retracted`）。
 
 ## 3. 强制迁移前置守卫
-每次生命周期迁移**必须（MUST）**在 Owner D 写串行化点原子评估，并**必须（MUST）**同时满足以下五项守卫：
-1. **非空 `reason`：** 强制要求结构化非空 `transition_reason`；缺失或为空视作未授权静默删除，**必须（MUST）**拒绝（`MISSING_TRANSITION_REASON`）。
-2. **已认证 `actor`：** **必须（MUST）**携带可验证的发起主体 `ActorRef`（`MISSING_TRANSITION_ACTOR`）。
-3. **迁移 `authority`：** 操作者**必须（MUST）**具备对应迁移类型的显式权限（`INSUFFICIENT_TRANSITION_AUTHORITY`）。
-4. **Owner I `Scope`/`Permission` 校验：** **必须（MUST）**在写串行化点针对权威 `ScopeRef` 与目标操作实时校验 Owner I 授权（不得复用早期读缓存）（`AUTHORIZATION_SCOPE_DENIED`）。
-5. **必需 `evidence`：** 所有断言或撤回事实的迁移（`Proposed -> Active`、`Active -> Superseded`、`Active -> Retracted`，含受治恢复新修订 `R_reinstated` 的激活）**必须（MUST）**按 `02-domain-model/relationships-and-provenance.md` 附带溯源/证据（`MISSING_TRANSITION_EVIDENCE`）；任何路径均不得绕过 `Proposed -> Active` 无证据进入 `Active`。
+每次生命周期迁移**必须（MUST）**在 Owner D 写串行化点原子评估以下五项规范守卫，并严格按迁移适用矩阵执行：
+1. **非空 `reason`（通用守卫——全部 5 类迁移）：** 强制要求结构化非空 `transition_reason`；缺失或为空视作未授权静默删除，**必须（MUST）**拒绝（`MISSING_TRANSITION_REASON`）。
+2. **已认证 `actor`（通用守卫——全部 5 类迁移）：** **必须（MUST）**携带可验证的发起主体 `ActorRef`（`MISSING_TRANSITION_ACTOR`）。
+3. **迁移 `authority`（通用守卫——全部 5 类迁移）：** 操作者**必须（MUST）**具备对应迁移类型的显式权限（`INSUFFICIENT_TRANSITION_AUTHORITY`）。
+4. **Owner I `Scope`/`Permission` 校验（通用守卫——全部 5 类迁移）：** **必须（MUST）**在写串行化点针对权威 `ScopeRef` 与目标操作实时校验 Owner I 授权（不得复用早期读缓存）（`AUTHORIZATION_SCOPE_DENIED`）。
+5. **`evidence` 守卫（按迁移类别限定）：** 所有断言或撤回权威事实的迁移（`Proposed -> Active`、`Active -> Superseded`、`Active -> Retracted`，含受治恢复新修订 `R_reinstated` 的激活）**必须（MUST）**按 `02-domain-model/relationships-and-provenance.md` 附带溯源/证据（`MISSING_TRANSITION_EVIDENCE`）；任何路径均不得绕过 `Proposed -> Active` 无证据进入 `Active`。对于 `(none) -> Proposed`（初始候选暂存），`evidence_refs` **可以（MAY）**在提案时附带或延迟至 `Proposed -> Active` 阶段补齐（未满足守卫 5 前严禁激活进入 `Active`），且候选创建记录**必须（MUST）**持久化保存守卫 1–4 的审计元数据。对于 `Proposed -> Rejected`（拒绝未激活候选），正式事实断言 `evidence_refs` 为**可选（OPTIONAL）**（拒绝未证实或无依据候选时不强制要求），但守卫 1–4（结构化 `transition_reason`、`actor`、`authority` 与 Owner I `Scope`/`Permission`）仍为强制，且若附带拒绝证据/审计材料须在终态 `Rejected` 处置记录中不可变保留。
+
+| 生命周期迁移 | 守卫 1–4（`reason`、`actor`、`authority`、Owner I `Scope`/`Permission`） | 守卫 5（`evidence`）与审计要求 |
+|---|---|---|
+| `(none) -> Proposed` | **强制（REQUIRED，fail-closed）** | **可选 / 可延迟（OPTIONAL / DEFERRED）**；持久化候选创建审计记录；未通过守卫 5 前严禁激活至 `Active`。 |
+| `Proposed -> Rejected` | **强制（REQUIRED，fail-closed）** | **可选（OPTIONAL）**；强制记录结构化 `transition_reason` 与终态 `Rejected` 审计处置；如附带证据则不可变保留。 |
+| `Proposed -> Active`（含 `R_reinstated`） | **强制（REQUIRED，fail-closed）** | **强制（REQUIRED）**（缺失或为空返回 `MISSING_TRANSITION_EVIDENCE`）。 |
+| `Active -> Superseded` | **强制（REQUIRED，fail-closed）** | **强制（REQUIRED）**（缺失或为空返回 `MISSING_TRANSITION_EVIDENCE`）。 |
+| `Active -> Retracted` | **强制（REQUIRED，fail-closed）** | **强制（REQUIRED）**（缺失或为空返回 `MISSING_TRANSITION_EVIDENCE`）。 |
 
 ## 4. 替代、撤回与受治恢复语义
 - **替代（`Active -> Superseded`，单写事务原子提交）：**
@@ -115,3 +123,4 @@ Source revision: `37557ee958a63e1b392968a21c47a4580cca49ab`
 | `relation_revision_rejects_stale_expected_head` | 使用过期的 `expected_head_revision_ref` 或过期单调 `expected_revision` 尝试替代/撤回或推进头指针。 | 返回 `CONCURRENT_TRANSITION_CONFLICT` 失败关闭；`current_head_revision_ref` 与处置日志不变。 |
 | `direct_none_to_active_bypass_rejected` | 绕过 `Proposed` 及第 3 节证据守卫直接尝试 `(none) -> Active`。 | 返回 `INVALID_LIFECYCLE_TRANSITION` 失败关闭；无修订进入 `Active`。 |
 | `aggregate_projection_follows_latest_authoritative_lineage_head` | 执行 `Active(R1) -> Superseded(R1->R2) -> Active(R2) -> Retracted(R2)`；并测试从未 `Active` 且全部 `Proposed` 候选均转为 `Rejected` 的 `relation_id`。 | 前者投影为 `Relation.lifecycle_state == retracted`（非 `superseded`）且 `current_head_revision_ref == null`；后者不物化 `Relation.lifecycle_state` 聚合投影（绝不输出 `retracted`），仅保留修订级 `Rejected` 审计记录。 |
+| `guard_matrix_enforces_universal_guards_and_scoped_evidence` | 在满足守卫 1–4 且 `evidence_refs` 为空时执行 `(none) -> Proposed` 与 `Proposed -> Rejected`，随后分别缺失 `transition_reason`/`actor`/`authority`/Owner I 授权重试，并在无 `evidence_refs` 时尝试 `Proposed -> Active`。 | 满足守卫 1–4 且 `evidence_refs` 为空的 `(none) -> Proposed` 与 `Proposed -> Rejected` 成功并保留不可变审计处置；任一守卫 1–4 缺失均返回对应确定性拒绝码失败关闭；无 `evidence_refs` 的 `Proposed -> Active` 返回 `MISSING_TRANSITION_EVIDENCE` 失败关闭。 |

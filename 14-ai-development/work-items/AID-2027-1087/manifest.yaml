@@ -36,13 +36,13 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "37557ee958a63e1b392968a21c47a4580cca49ab"
+    blob_sha: "288bd2eaeacba39db62db58c272eb520e5f84b6d"
   - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "dba323ee4512ae1c584e0094883329423594e8f2"
+    blob_sha: "5f0aef68fbd7a529112cf58faee9ffeb93711ee8"
   - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: "af363485fee604bf516529b8033347f5c1aa75b2"
+    blob_sha: "c756f98beb96e342ff5b06c4782e84efc32d2a5d"
   - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
     relationship: evidence
     blob_sha: "7ba4a0099967db36225ce178ae400d284ea1e419"
