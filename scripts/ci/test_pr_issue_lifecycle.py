@@ -112,11 +112,12 @@ class LifecycleTestSuite(unittest.TestCase):
         pr_gate = (wf_dir / "pr-gate.yml").read_text()
         for needle in (
             "permissions: {contents: read}",
-            "pull_request_target:",
+            "pull_request:",
             "github.event.pull_request.head.repo.full_name == github.repository",
             "github.event.pull_request.base.sha",
         ):
             self.assertIn(needle, wf)
+        self.assertNotIn("pull_request_target:", wf)
         self.assertNotIn("if: github.event_name == 'pull_request'", wf)
         self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
         self.assertNotIn("validator=scripts/ci/pr_issue_lifecycle.py", pr_gate)
@@ -141,7 +142,7 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertEqual(validate_job.get("if"), "github.event_name == 'workflow_dispatch'")
         self.assertFalse(any("GITHUB_TOKEN" in (s.get("env") or {}) for s in validate_job["steps"]))
         sync_job = doc["jobs"]["sync-issue-lifecycle"]
-        self.assertIn("github.event_name == 'pull_request_target'", str(sync_job.get("if", "")))
+        self.assertIn("github.event_name == 'pull_request'", str(sync_job.get("if", "")))
         self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", str(sync_job.get("if", "")))
         pr_gate_doc = yaml.safe_load(pr_gate)
         reach_job = pr_gate_doc["jobs"]["test-reachability"]
@@ -159,7 +160,8 @@ class LifecycleTestSuite(unittest.TestCase):
             with self.assertRaisesRegex(lc.ValidationError, "head repository must match"):
                 lc.require_same_repo_head({"pull_request": {"head": {"repo": {"full_name": repo} if repo else None}}}, REPO)
         with mock.patch("scripts.ci.pr_issue_lifecycle.GitHubIssueClient") as api:
-            self.assertEqual(run_main({"pull_request": {"head": {"repo": {"full_name": "attacker/fork"}}}}, {"GITHUB_EVENT_NAME": "pull_request_target", "GITHUB_REPOSITORY": REPO}), 1)
+            for ev_name in ("pull_request", "pull_request_target"):
+                self.assertEqual(run_main({"pull_request": {"head": {"repo": {"full_name": "attacker/fork"}}}}, {"GITHUB_EVENT_NAME": ev_name, "GITHUB_REPOSITORY": REPO}), 1)
             self.assertEqual(run_main({}, {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": REPO}, argv=("--pr-number", "42", "--stage", "   ")), 1)
             api.assert_not_called()
 
