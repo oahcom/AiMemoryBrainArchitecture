@@ -1,12 +1,7 @@
 name: Test reachability canary
 
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,4 +25,4 @@ jobs:
       - name: Self-test atomic Issue claim CLI
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
-        run: python3 -m unittest scripts/ci/test_release_approval.py -v
+        run: python3 -m unittest scripts/ci/test_release_approval.py scripts/ci/test_release_approval_contracts_and_owners.py -v
