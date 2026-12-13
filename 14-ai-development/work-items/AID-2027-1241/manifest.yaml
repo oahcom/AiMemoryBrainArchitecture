@@ -55,16 +55,16 @@ documentation:
     blob_sha: "926a774d3c5c4e7e57fc4d3d4828cdd956cd0597"
   - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
-    blob_sha: "3669aca08599f880f52c03e4d25bade26c110e56"
+    blob_sha: "e520f365672305accf4dddcd9a387d90d8c93a4d"
   - path: "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
-    blob_sha: "b0adb1a919b2b56a8a71fd5e823f0bee7b9a90d8"
+    blob_sha: "47140227cc8a269bab14460dd858f3b7cda1d404"
   - path: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
-    blob_sha: "896e18a62c33d4cd4e11faa905d2e4e6b34a6ddf"
+    blob_sha: "772bc03140522b0acda6fecedd28a7349ea18c61"
   - path: "scripts/ci/test_bmcp_read_path_restore_fence_contract.py"
     relationship: code
-    blob_sha: "21f40ccb9bb961c04549825a625b160107206877"
+    blob_sha: "7d14a4edb253d6f15ba3512fbe765383dcd75ac9"
   - path: ".github/workflows/pr-gate.yml"
     relationship: code
     blob_sha: "4136999c17a7d60244a766373085c22aeb0b0fd2"

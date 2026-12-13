@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 3669aca08599f880f52c03e4d25bade26c110e56
+- Source revision: e520f365672305accf4dddcd9a387d90d8c93a4d
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -146,7 +146,7 @@ H -> I -> D -> 存储受保护读取路径上的每类内部阻断条件，都�
 | `N-RP-01` | 受保护读取进入 `H -> I -> D` | H 身份或证据信封缺失、格式错误或不匹配 | 存储前零字节拒绝 | `BMCP_IDENTITY_INVALID` / `-32030` | `IDENTITY_EVIDENCE_INVALID` |
 | `N-RP-02` | 并发 `FenceGeneration` 推进 | 快照读取后、首字节提交前 `FenceGeneration` 推进 | `abort-before-first-byte` 零字节中止 + 审计 | `STALE_FENCE_ABORT` / `-32033` | `FENCE_GENERATION_ADVANCED` |
 | `N-RP-03` | 并发 `PermissionEpoch` 撤销 | 撤销先于首字节提交线性化 | `abort-before-first-byte` 零字节中止 + 审计 | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
-| `N-RP-04` | 双进程竞态：发射先于撤销线性化 | 分块 `k` 先提交；分块 `k+1` 在撤销后进入串行域 | 分块 `k` 完成；分块 `k+1` 立即 `terminate-stream` + 审计 | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
+| `N-RP-04` | 双进程竞态：发射先于撤销线性化 | 分块 `k` 先提交；分块 `k+1` 在撤销后进入串行域 | 分块 `k` 完成；分块 `k+1` 立即 `terminate-stream` + 审计 | `BMCP_OUTCOME_INDETERMINATE` / `-32036` | `PERMISSION_EPOCH_STALE` |
 | `N-RP-05` | 协调者重启后旧进程恢复运行 | 旧进程携带陈旧 `fencing_token`（`< persisted_max`）尝试发射流式分块 | 提交前原子拒绝；零字节发射 + 审计 | `STALE_FENCE_ABORT` / `-32033` | `STALE_FENCING_TOKEN` |
 | `N-RP-06` | 跨进程串行协调者不可用或锁超时 | 锁获取失败或进入 `uncertain` 态（Rank 0 / 5s 上限） | Fail-Closed 零字节中止；禁止回退本地缓存 | `WATERMARK_UNAVAILABLE` / `-32033` | `COORDINATOR_UNAVAILABLE` |
 | `N-RP-07` | 并发恢复状态转换 | 发射前存储投影进入 `RESTORE_FENCED` 或 `UNKNOWN` | Fail-Closed 零字节中止（`RESTORE_FENCED`） | `WATERMARK_UNAVAILABLE` / `-32033` | `RESTORE_FENCED` |

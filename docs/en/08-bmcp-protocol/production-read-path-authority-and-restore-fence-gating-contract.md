@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 3669aca08599f880f52c03e4d25bade26c110e56
+- Source revision: e520f365672305accf4dddcd9a387d90d8c93a4d
 
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
@@ -146,7 +146,7 @@ This contract changes no executable implementation and does not prescribe physic
 | `N-RP-01` | Protected read enters `H -> I -> D` | Missing, malformed, or mismatched H identity/evidence envelope | Reject pre-storage; zero-byte emission | `BMCP_IDENTITY_INVALID` / `-32030` | `IDENTITY_EVIDENCE_INVALID` |
 | `N-RP-02` | Concurrent `FenceGeneration` advance | `FenceGeneration` advances after snapshot read and before first-byte commit | `abort-before-first-byte` with zero bytes emitted + audit | `STALE_FENCE_ABORT` / `-32033` | `FENCE_GENERATION_ADVANCED` |
 | `N-RP-03` | Concurrent `PermissionEpoch` revocation | Revocation linearizes before first-byte commit | `abort-before-first-byte` with zero bytes emitted + audit | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
-| `N-RP-04` | Dual-process race: emission commit linearizes before revocation | Chunk `k` commits before revocation; chunk `k+1` enters serialization domain after revocation | Chunk `k` completes; chunk `k+1` triggers `terminate-stream` + audit | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
+| `N-RP-04` | Dual-process race: emission commit linearizes before revocation | Chunk `k` commits before revocation; chunk `k+1` enters serialization domain after revocation | Chunk `k` completes; chunk `k+1` triggers `terminate-stream` + audit | `BMCP_OUTCOME_INDETERMINATE` / `-32036` | `PERMISSION_EPOCH_STALE` |
 | `N-RP-05` | Coordinator restart + paused old process resumes | Stale process attempts stream chunk emission with old `fencing_token` (`< persisted_max`) | Atomic pre-emission rejection; zero bytes emitted + audit | `STALE_FENCE_ABORT` / `-32033` | `STALE_FENCING_TOKEN` |
 | `N-RP-06` | Cross-process serialization coordinator unavailable or lock timeout | Lock acquisition fails or `uncertain` state (Rank 0 / 5s bound) | Fail-closed zero-byte abort; no local cache fallback | `WATERMARK_UNAVAILABLE` / `-32033` | `COORDINATOR_UNAVAILABLE` |
 | `N-RP-07` | Concurrent restore transition | Storage projection enters `RESTORE_FENCED` or `UNKNOWN` before emission | Fail-closed zero-byte abort (`RESTORE_FENCED`) | `WATERMARK_UNAVAILABLE` / `-32033` | `RESTORE_FENCED` |
