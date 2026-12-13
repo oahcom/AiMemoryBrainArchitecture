@@ -1,8 +1,7 @@
 name: Owner governance traceability (advisory)
 
 on:
-  push:
-    branches: [main]
+  # Automated push: main execution is consolidated into main-audits-and-models.yml.
   workflow_dispatch:
 permissions:
   contents: read
