@@ -338,16 +338,6 @@ excluded:
     reason: "Review transcripts of external tools. They record what a reviewer said, not what the architecture is; treating them as governed documents would let a review comment acquire normative standing."
     reason_zh: "外部工具的审查记录。它记录的是审查方说了什么，不是架构本身是什么；若视为受治理文档，会使审查意见获得规范效力。"
 
-  benchmarks:
-    kind: not-documentation
-    reason: "Benchmark harness notes, calibration procedures, and result logs; they document measurement mechanics and provisional methods, not architecture contracts, production defaults, or approved decisions. The brain-bench CALIBRATION.md procedure explicitly leaves thresholds provisional and requires human review."
-    reason_zh: "基准测试框架说明、校准流程与结果日志；它们记录测量机制和暂定方法，不构成架构契约、生产默认值或获批决策。brain-bench 的 CALIBRATION.md 明确保留暂定阈值并要求人工审查。"
-
-  crates:
-    kind: not-documentation
-    reason: "Rust source, including inline doc comments. Code is not a Markdown document."
-    reason_zh: "Rust 源码，含内联文档注释。代码不是 Markdown 文档。"
-
   experiments:
     kind: not-documentation
     reason: "Throwaway experiments; explicitly non-normative by construction."
