@@ -10,13 +10,13 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: "Owner A (scripts/ci)"
 acceptance_authority: "Architecture Governance (Owner A)"
 attribution: >-
-  Implementation, R1/R2 provenance hardening (branch-only trust anchors and A-claim/B-ledger reconciliation), and AID-2027-1230 session evidence registration for Issue #4075 / PR #4064 (initial execution baseline release/2026-12-12; current PR target base release/2026-12-13).
+  Implementation, R1/R2 provenance hardening (branch-only trust anchors and A-claim/B-ledger reconciliation), and AID-2027-1230 session evidence registration for Issue #4075 / PR #4064 (initial execution baseline release/2026-12-13; current PR target base release/2026-12-13).
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4064
 base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_commit_sha: 4652786f5da32ca2d78e88fb3964d666e3dd2535
 
 scope:
   objective: >-
@@ -76,7 +76,7 @@ implementation:
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit <HEAD_SHA> --baseline scripts/ci/baselines/manifest-base-pointers.txt"
     - "python3 scripts/ci/check_prompt_commit_trace.py --commit HEAD --base a36c675db317fcd6d68529ceed2d7e8904271d22 --baseline 14-ai-development/work-items/AID-2026-291/baseline.json"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-12"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
     - "python3 scripts/ci/check_work_item_uniqueness.py"
     - "python3 scripts/ci/check_repository_hygiene.py --base a36c675db317fcd6d68529ceed2d7e8904271d22 --head HEAD"
 
