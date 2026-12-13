@@ -225,11 +225,14 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 "base": {"ref": "release/2026-12-12", "sha": base_sha},
                 "head": {"sha": head_sha},
             },
-            "runs": [{"id": 777888999, "pull_requests": [{"number": 4022}]}],
+            "runs_pages": {
+                1: [{"id": 777888999, "created_at": "2026-12-13T10:00:00Z", "pull_requests": [{"number": 4022}]}],
+            },
             "reviews": [
                 {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
             ],
             "comments": [],
+            "minimized": {},
         }
 
         class _Handler(BaseHTTPRequestHandler):
@@ -240,7 +243,9 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 if self.path == "/repos/oahcom/AiMemoryBrainArchitecture/pulls/4022":
                     payload = state["pr"]
                 elif self.path.startswith("/repos/oahcom/AiMemoryBrainArchitecture/actions/workflows/fast-track-owner-ack.yml/runs"):
-                    payload = {"workflow_runs": state["runs"]}
+                    from urllib.parse import parse_qs, urlparse
+                    page_num = int(parse_qs(urlparse(self.path).query).get("page", ["1"])[0])
+                    payload = {"workflow_runs": state["runs_pages"].get(page_num, [])}
                 elif self.path.startswith("/repos/oahcom/AiMemoryBrainArchitecture/pulls/4022/reviews"):
                     payload = state["reviews"] if "page=1" in self.path or "page=" not in self.path else []
                 elif self.path.startswith("/repos/oahcom/AiMemoryBrainArchitecture/issues/4022/comments"):
@@ -255,6 +260,22 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
+
+            def do_POST(self) -> None:
+                if self.path == "/graphql":
+                    length = int(self.headers.get("Content-Length") or "0")
+                    req_obj = json.loads(self.rfile.read(length).decode("utf-8"))
+                    ids = (req_obj.get("variables") or {}).get("ids") or []
+                    nodes = [{"id": nid, "isMinimized": bool(state["minimized"].get(nid, False))} for nid in ids]
+                    body = json.dumps({"data": {"nodes": nodes}}).encode("utf-8")
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
+                self.send_response(404)
+                self.end_headers()
 
         server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -317,11 +338,14 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 )
                 self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
 
-                # P1-1: Replay rejected when newer fast-track-owner-ack run exists
-                state["runs"] = [
-                    {"id": 777889000, "pull_requests": [{"number": 4022}]},
-                    {"id": 777888999, "pull_requests": [{"number": 4022}]},
-                ]
+                # P1-1: Replay rejected when newer fast-track-owner-ack run exists (including across pages > 100)
+                state["runs_pages"] = {
+                    1: [{"id": 777890000 - i, "pull_requests": [{"number": 9999}]} for i in range(100)],
+                    2: [
+                        {"id": 777889000, "pull_requests": [{"number": 4022}]},
+                        {"id": 777888999, "created_at": "2026-12-13T10:00:00Z", "pull_requests": [{"number": 4022}]},
+                    ],
+                }
                 r_stale_run = subprocess.run(
                     [sys.executable, "-c", script],
                     cwd=tmpdir,
@@ -333,8 +357,32 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertNotEqual(r_stale_run.returncode, 0)
                 self.assertIn("Stale ack_run_id replay rejected", r_stale_run.stderr)
 
+                # P1-1b: Newer issue_comment run with empty pull_requests + newer PR comment activity rejects replay
+                state["runs_pages"] = {
+                    1: [
+                        {"id": 777889100, "event": "issue_comment", "pull_requests": []},
+                        {"id": 777888999, "created_at": "2026-12-13T10:00:00Z", "pull_requests": [{"number": 4022}]},
+                    ],
+                }
+                state["comments"] = [
+                    {"node_id": "IC_newer", "user": {"login": "owner-i"}, "body": "updated", "updated_at": "2026-12-13T10:05:00Z"},
+                ]
+                r_ic_stale = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_ic_stale.returncode, 0)
+                self.assertIn("Stale ack_run_id replay rejected", r_ic_stale.stderr)
+                state["comments"] = []
+
                 # Reset runs; test CHANGES_REQUESTED veto blocks replay
-                state["runs"] = [{"id": 777888999, "pull_requests": [{"number": 4022}]}]
+                state["runs_pages"] = {
+                    1: [{"id": 777888999, "created_at": "2026-12-13T10:00:00Z", "pull_requests": [{"number": 4022}]}],
+                }
                 state["reviews"] = [
                     {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
                     {"user": {"login": "owner-a"}, "state": "CHANGES_REQUESTED", "commit_id": head_sha},
@@ -383,9 +431,36 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertNotEqual(r_no_comment.returncode, 0)
                 self.assertIn("Withdrawn/stale comment ACK rejected", r_no_comment.stderr)
 
+                # Minimized comment ACK rejected via GraphQL isMinimized check
+                state["comments"] = [
+                    {"node_id": "IC_min_1", "user": {"login": "owner-i"}, "body": f"AIMBA_OWNER_ACK {head_sha}", "updated_at": "2026-12-13T09:59:00Z"},
+                ]
+                state["minimized"] = {"IC_min_1": True}
+                r_minimized = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_EVENT": "issue_comment", "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_minimized.returncode, 0)
+                self.assertIn("Minimized/withdrawn comment ACK rejected", r_minimized.stderr)
+
+                # Non-minimized comment ACK succeeds
+                state["minimized"] = {"IC_min_1": False}
+                r_comment_ok = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_EVENT": "issue_comment", "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(r_comment_ok.returncode, 0, f"Expected pass, stderr={r_comment_ok.stderr}")
+
                 # With live PR head moved, issue_comment replay fails even if old comment exists
                 state["pr"]["head"]["sha"] = "c" * 40
-                state["comments"] = [{"user": {"login": "owner-i"}, "body": f"AIMBA_OWNER_ACK {head_sha}"}]
                 r_head_moved = subprocess.run(
                     [sys.executable, "-c", script],
                     cwd=tmpdir,

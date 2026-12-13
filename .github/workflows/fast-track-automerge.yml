@@ -400,22 +400,108 @@ jobs:
               )
               sys.exit(1)
 
-          runs_payload = _gh_get(
-              f"/repos/{repo}/actions/workflows/fast-track-owner-ack.yml/runs?per_page=30"
-          )
+          def _gh_graphql(query: str, variables: dict) -> dict:
+              req = urllib.request.Request(
+                  f"{api_base}/graphql",
+                  data=json.dumps({"query": query, "variables": variables}).encode("utf-8"),
+                  method="POST",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "aimba-fast-track-automerge",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      payload = json.loads(resp.read().decode("utf-8"))
+              except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+                  print(f"GitHub GraphQL check failed fail-closed: {exc}", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(payload, dict) or payload.get("errors"):
+                  print(f"GitHub GraphQL returned errors fail-closed: {payload!r}", file=sys.stderr)
+                  sys.exit(1)
+              return payload.get("data") or {}
+
           expected_ack_id_int = int(expected_ack_run_id)
-          for wf_run in (runs_payload.get("workflow_runs") or []):
-              run_prs = [
-                  p.get("number")
-                  for p in (wf_run.get("pull_requests") or [])
-                  if isinstance(p, dict)
-              ]
-              if expected_pr in run_prs and int(wf_run.get("id") or 0) > expected_ack_id_int:
+          newer_issue_comment_runs = []
+          ack_run_created_at = ""
+          reached_expected_ack = False
+          max_run_pages = 10
+          for r_page in range(1, max_run_pages + 1):
+              runs_payload = _gh_get(
+                  f"/repos/{repo}/actions/workflows/fast-track-owner-ack.yml/runs?per_page=100&page={r_page}"
+              )
+              batch_runs = runs_payload.get("workflow_runs") or []
+              if not isinstance(batch_runs, list) or not batch_runs:
+                  reached_expected_ack = True
+                  break
+              page_min_id = None
+              for wf_run in batch_runs:
+                  run_id = int(wf_run.get("id") or 0)
+                  if page_min_id is None or (run_id and run_id < page_min_id):
+                      page_min_id = run_id
+                  if run_id == expected_ack_id_int:
+                      ack_run_created_at = str(wf_run.get("created_at") or "").strip()
+                      reached_expected_ack = True
+                  if run_id <= expected_ack_id_int:
+                      continue
+                  run_prs = [
+                      p.get("number")
+                      for p in (wf_run.get("pull_requests") or [])
+                      if isinstance(p, dict)
+                  ]
+                  if expected_pr in run_prs:
+                      print(
+                          f"Stale ack_run_id replay rejected: newer fast-track-owner-ack run {run_id} exists for PR #{expected_pr}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  if str(wf_run.get("event") or "").strip().lower() == "issue_comment" and not run_prs:
+                      newer_issue_comment_runs.append(wf_run)
+              if reached_expected_ack or (page_min_id is not None and page_min_id <= expected_ack_id_int) or len(batch_runs) < 100:
+                  reached_expected_ack = True
+                  break
+          if not reached_expected_ack:
+              print(
+                  f"Stale ack_run_id replay rejected: ack_run_id={expected_ack_id_int} older than {max_run_pages * 100} recent runs",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          comments_cache = None
+          def _load_pr_comments() -> list:
+              global comments_cache
+              if comments_cache is None:
+                  comments_cache = []
+                  c_page = 1
+                  while True:
+                      cbatch = _gh_get(f"/repos/{repo}/issues/{expected_pr}/comments?per_page=100&page={c_page}")
+                      if not isinstance(cbatch, list) or not cbatch:
+                          break
+                      comments_cache.extend(cbatch)
+                      if len(cbatch) < 100:
+                          break
+                      c_page += 1
+              return comments_cache
+
+          if newer_issue_comment_runs:
+              if not ack_run_created_at:
                   print(
-                      f"Stale ack_run_id replay rejected: newer fast-track-owner-ack run {wf_run.get('id')} exists for PR #{expected_pr}",
+                      f"Stale ack_run_id replay rejected: newer issue_comment run exists and ack_run_id={expected_ack_id_int} timestamp unavailable",
                       file=sys.stderr,
                   )
                   sys.exit(1)
+              pr_comments = _load_pr_comments()
+              for c in pr_comments:
+                  c_ts = str(c.get("updated_at") or c.get("created_at") or "").strip()
+                  if c_ts and c_ts >= ack_run_created_at:
+                      print(
+                          f"Stale ack_run_id replay rejected: newer issue_comment run {newer_issue_comment_runs[0].get('id')} with PR #{expected_pr} comment activity at {c_ts} >= {ack_run_created_at}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
 
           reviews = []
           rev_page = 1
@@ -457,7 +543,7 @@ jobs:
               print("Verdict missing non-empty acks list", file=sys.stderr)
               sys.exit(1)
 
-          comments_cache = None
+          minimized_by_node_id = {}
           for ack in acks:
               if not isinstance(ack, dict):
                   print("Invalid ack entry in verdict", file=sys.stderr)
@@ -472,26 +558,44 @@ jobs:
                       )
                       sys.exit(1)
               elif "comment" in ack_channel:
-                  if comments_cache is None:
-                      comments_cache = []
-                      c_page = 1
-                      while True:
-                          cbatch = _gh_get(f"/repos/{repo}/issues/{expected_pr}/comments?per_page=100&page={c_page}")
-                          if not isinstance(cbatch, list) or not cbatch:
-                              break
-                          comments_cache.extend(cbatch)
-                          if len(cbatch) < 100:
-                              break
-                          c_page += 1
-                  matched = any(
-                      str(((c.get("user") or {}).get("login") or "")).strip().lower() == ack_login
+                  pr_comments = _load_pr_comments()
+                  matching_comments = [
+                      c for c in pr_comments
+                      if str(((c.get("user") or {}).get("login") or "")).strip().lower() == ack_login
                       and "AIMBA_OWNER_ACK" in str(c.get("body") or "")
                       and live_head_sha in str(c.get("body") or "").lower()
-                      for c in comments_cache
-                  )
-                  if not matched:
+                  ]
+                  if not matching_comments:
                       print(
                           f"Withdrawn/stale comment ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  node_ids = [str(c.get("node_id") or "").strip() for c in matching_comments]
+                  if any(not nid for nid in node_ids):
+                      print(
+                          f"Comment ACK missing GraphQL node_id fail-closed for owner_login={ack_login!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  missing_ids = [nid for nid in node_ids if nid not in minimized_by_node_id]
+                  if missing_ids:
+                      gql_data = _gh_graphql(
+                          "query($ids:[ID!]!){ nodes(ids:$ids){ ... on IssueComment { id isMinimized } } }",
+                          {"ids": missing_ids},
+                      )
+                      nodes_list = gql_data.get("nodes")
+                      if not isinstance(nodes_list, list) or len(nodes_list) != len(missing_ids):
+                          print("GraphQL isMinimized lookup incomplete fail-closed", file=sys.stderr)
+                          sys.exit(1)
+                      for node in nodes_list:
+                          if not isinstance(node, dict) or not isinstance(node.get("isMinimized"), bool) or not node.get("id"):
+                              print(f"GraphQL isMinimized node malformed fail-closed: {node!r}", file=sys.stderr)
+                              sys.exit(1)
+                          minimized_by_node_id[str(node["id"])] = node["isMinimized"]
+                  if not any(minimized_by_node_id.get(nid) is False for nid in node_ids):
+                      print(
+                          f"Minimized/withdrawn comment ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
                           file=sys.stderr,
                       )
                       sys.exit(1)
