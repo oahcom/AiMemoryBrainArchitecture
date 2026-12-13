@@ -199,7 +199,7 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
             stdout=event_yaml.encode("utf-8"),
             stderr=b"",
         )
-        with mock.patch.object(checker, "run_git", return_value=fake_proc):
+        with unittest.mock.patch.object(checker, "run_git", return_value=fake_proc):
             parsed, problems = checker.read_aid_claim_events(
                 {self.WORK_ITEM_ID: {"20261212T000000Z-rel001": "a" * 40}},
                 {self.WORK_ITEM_ID: self.CLAIM_REF_SHA},
@@ -634,6 +634,179 @@ class CrossSystemClaimLivenessParityTests(unittest.TestCase):
         )
         self.assertIsNone(eff2)
         self.assertTrue(any("CLAIM_RELEASED" in p for p in probs2), probs2)
+
+
+class ExistingManifestAndNullBoundBProjectionTests(unittest.TestCase):
+    """P1 regressions: null-bound B fallback and malformed events on existing manifests."""
+
+    WORK_ITEM_ID = "AID-2026-465"
+    CLAIM_REF_SHA = "1" * 40
+    REPO = "oahcom/AiMemoryBrainArchitecture"
+
+    def _null_bound_b_claim(self) -> dict:
+        return {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "pull_request": None,
+            "repository": self.REPO,
+            "reservation": {
+                "ref": f"refs/heads/aid-claims/{self.WORK_ITEM_ID}",
+                "ref_commit_sha": self.CLAIM_REF_SHA,
+            },
+        }
+
+    def _a_record(self, pull_request_number: int | None = 42) -> dict:
+        return {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": pull_request_number,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+            },
+        }
+
+    def test_is_own_claim_revoked_when_a_transferred_or_released(self) -> None:
+        b_claim = self._null_bound_b_claim()
+        a_record = self._a_record(pull_request_number=42)
+
+        # Without events, legacy null-bound B fallback matches PR #42 on source_branch.
+        self.assertTrue(
+            checker.is_own_claim(
+                b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events={}, claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+        # After PR_BOUND transfer to #99, #42 MUST be denied even with null-bound B & matching branch.
+        transfer_events = {
+            self.WORK_ITEM_ID: [{
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "PR_BOUND",
+                "related_pr": 99,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00Z",
+                "event_id": "20261212T010000Z-transfer99",
+            }]
+        }
+        self.assertFalse(
+            checker.is_own_claim(
+                b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events=transfer_events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda _pr, _repo: "CLOSED",
+            )
+        )
+
+        # After CLAIM_RELEASED on #42, #42 MUST be denied even with null-bound B & matching branch.
+        release_events = {
+            self.WORK_ITEM_ID: [{
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "CLAIM_RELEASED",
+                "related_pr": 42,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00Z",
+                "event_id": "20261212T010000Z-release42",
+            }]
+        }
+        self.assertFalse(
+            checker.is_own_claim(
+                b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events=release_events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda _pr, _repo: "CLOSED",
+            )
+        )
+
+        # Malformed event evidence for the AID MUST also fail closed in is_own_claim.
+        self.assertFalse(
+            checker.is_own_claim(
+                b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events={},
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                event_problems_by_id={
+                    self.WORK_ITEM_ID: [f"CLAIM_EVENT_INVALID {self.WORK_ITEM_ID}/bad: corrupt"]
+                },
+            )
+        )
+
+    def test_existing_manifest_edit_fails_closed_on_malformed_event_and_revoked_b_fallback(self) -> None:
+        manifest_path = f"14-ai-development/work-items/{self.WORK_ITEM_ID}/manifest.yaml"
+        base_map = {self.WORK_ITEM_ID: [manifest_path]}
+        head_map = {self.WORK_ITEM_ID: [manifest_path]}
+        b_claim = self._null_bound_b_claim()
+        a_record = self._a_record(pull_request_number=42)
+
+        # Case 1: Malformed event for AID-2026-465 must fail closed on existing-manifest modification.
+        with (
+            unittest.mock.patch.object(checker, "resolve_commit", side_effect=["base_sha", "head_sha"]),
+            unittest.mock.patch.object(checker, "git", return_value=""),
+            unittest.mock.patch.object(checker, "build_id_map", side_effect=[(base_map, []), (head_map, [])]),
+            unittest.mock.patch.object(checker, "load_authoritative_registry", return_value=([b_claim], "origin/work-item-claims")),
+            unittest.mock.patch.object(checker, "list_aid_claim_refs", return_value={self.WORK_ITEM_ID: self.CLAIM_REF_SHA}),
+            unittest.mock.patch.object(checker, "fetch_aid_claim_refs", return_value=None),
+            unittest.mock.patch.object(checker, "list_aid_event_refs", return_value={self.WORK_ITEM_ID: {"bad": "2" * 40}}),
+            unittest.mock.patch.object(checker, "fetch_aid_event_refs", return_value=None),
+            unittest.mock.patch.object(
+                checker,
+                "read_aid_claim_events",
+                return_value=({}, [f"CLAIM_EVENT_INVALID {self.WORK_ITEM_ID}/bad: corrupt payload"]),
+            ),
+            unittest.mock.patch.object(checker, "read_aid_claim_records", return_value=({self.WORK_ITEM_ID: a_record}, [])),
+            unittest.mock.patch.object(checker, "changed_manifest_paths", return_value=[("M", manifest_path, manifest_path)]),
+        ):
+            rc = checker.check(
+                "base", "head",
+                registry_ref="origin/work-item-claims",
+                remote="origin",
+                pull_request=42,
+                repository=self.REPO,
+                pull_request_head_ref="work/aid-465",
+            )
+            self.assertEqual(rc, 1)
+
+        # Case 2: CLAIM_RELEASED on #42 revokes existing-manifest edit even when B is null-bound & branch matches.
+        release_events = {
+            self.WORK_ITEM_ID: [{
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "CLAIM_RELEASED",
+                "related_pr": 42,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00Z",
+                "event_id": "20261212T010000Z-release42",
+            }]
+        }
+        with (
+            unittest.mock.patch.object(checker, "resolve_commit", side_effect=["base_sha", "head_sha"]),
+            unittest.mock.patch.object(checker, "git", return_value=""),
+            unittest.mock.patch.object(checker, "build_id_map", side_effect=[(base_map, []), (head_map, [])]),
+            unittest.mock.patch.object(checker, "load_authoritative_registry", return_value=([b_claim], "origin/work-item-claims")),
+            unittest.mock.patch.object(checker, "list_aid_claim_refs", return_value={self.WORK_ITEM_ID: self.CLAIM_REF_SHA}),
+            unittest.mock.patch.object(checker, "fetch_aid_claim_refs", return_value=None),
+            unittest.mock.patch.object(checker, "list_aid_event_refs", return_value={self.WORK_ITEM_ID: {"rel": "3" * 40}}),
+            unittest.mock.patch.object(checker, "fetch_aid_event_refs", return_value=None),
+            unittest.mock.patch.object(checker, "read_aid_claim_events", return_value=(release_events, [])),
+            unittest.mock.patch.object(checker, "read_aid_claim_records", return_value=({self.WORK_ITEM_ID: a_record}, [])),
+            unittest.mock.patch.object(checker, "changed_manifest_paths", return_value=[("M", manifest_path, manifest_path)]),
+        ):
+            rc = checker.check(
+                "base", "head",
+                registry_ref="origin/work-item-claims",
+                remote="origin",
+                pull_request=42,
+                repository=self.REPO,
+                pull_request_head_ref="work/aid-465",
+            )
+            self.assertEqual(rc, 1)
 
 if __name__ == "__main__":
     unittest.main()

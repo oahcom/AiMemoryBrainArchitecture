@@ -502,15 +502,20 @@ def is_own_claim(
     repository: str | None,
     a_record: dict | None = None,
     pull_request_head_ref: str | None = None,
+    *,
+    events: dict[str, list[dict]] | None = None,
+    claim_ref_sha: str | None = None,
+    pr_state_fn=None,
+    event_problems_by_id: dict[str, list[str]] | None = None,
 ) -> bool:
     """Exempt an exact B owner or a verified legacy null-bound A projection.
 
     An explicit B pull_request binding is authoritative and is never
     overridden by branch evidence. A null-bound B row is exempt only when
     its exact A-claim reservation ref and corresponding live A record prove
-    the current PR's source branch. This B projection fallback does not
-    authorize the A record; A authorization still requires its explicit PR
-    number or one exact PR_BOUND event.
+    the current PR's source branch AND no A-side lifecycle event (PR_BOUND
+    transfer, CLAIM_RELEASED, or malformed event evidence) revokes or
+    invalidates the current PR's ownership.
     """
     if (
         claim.get("status") != "CLAIMED"
@@ -537,6 +542,20 @@ def is_own_claim(
         return False
     if a_record.get("status") != "CLAIMED":
         return False
+
+    if event_problems_by_id and isinstance(work_item_id, str) and event_problems_by_id.get(work_item_id):
+        return False
+
+    if events and isinstance(work_item_id, str) and events.get(work_item_id):
+        effective_pr = resolve_effective_bound_pr(
+            a_record,
+            events=events,
+            claim_ref_sha=claim_ref_sha,
+            pr_state_fn=pr_state_fn,
+            repository=repository,
+        )
+        if effective_pr != pull_request:
+            return False
 
     a_claim = a_record.get("claim")
     if not isinstance(a_claim, dict):

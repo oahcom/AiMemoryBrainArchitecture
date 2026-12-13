@@ -213,6 +213,8 @@ def check(
         a_claims: dict[str, str] = {}
         a_records: dict[str, dict] = {}
         a_problems: list[str] = []
+        event_records: dict[str, list[dict]] = {}
+        event_problems_by_id: dict[str, list[str]] = {}
         if registry_ref:
             claims, registry_source = load_authoritative_registry(
                 registry_ref, registry
@@ -234,7 +236,6 @@ def check(
             )
             # Event problems are scoped to the AID whose binding evidence is needed.
             # A malformed event for an unrelated AID must not red this candidate.
-            event_problems_by_id: dict[str, list[str]] = {}
             for problem in event_problems:
                 match = re.match(r"CLAIM_EVENT_INVALID (AID-[0-9]{4}-[0-9]{3,4})/", problem)
                 if match:
@@ -313,27 +314,40 @@ def check(
                 continue
 
             a_record = a_records.get(work_item_id)
-            a_owned = (
-                a_record is not None
-                and a_claim_authorises(
-                    a_record,
-                    pull_request,
-                    event_records,
-                    a_claims.get(work_item_id),
-                    repository=repository,
+            if event_problems_by_id.get(work_item_id):
+                violations.extend(event_problems_by_id[work_item_id])
+                violations.append(
+                    f"CLAIM_EVENT_EVIDENCE_INVALID {work_item_id}: "
+                    "this AID's event evidence is malformed; no event can "
+                    "authorize modifying an existing manifest"
                 )
-            )
-            b_owned = any(
-                claim.get("work_item_id") == work_item_id
-                and is_own_claim(
-                    claim,
-                    pull_request,
-                    repository,
-                    a_record,
-                    pull_request_head_ref,
+                a_owned = False
+                b_owned = False
+            else:
+                a_owned = (
+                    a_record is not None
+                    and a_claim_authorises(
+                        a_record,
+                        pull_request,
+                        event_records,
+                        a_claims.get(work_item_id),
+                        repository=repository,
+                    )
                 )
-                for claim in claims
-            )
+                b_owned = any(
+                    claim.get("work_item_id") == work_item_id
+                    and is_own_claim(
+                        claim,
+                        pull_request,
+                        repository,
+                        a_record,
+                        pull_request_head_ref,
+                        events=event_records,
+                        claim_ref_sha=a_claims.get(work_item_id),
+                        event_problems_by_id=event_problems_by_id,
+                    )
+                    for claim in claims
+                )
 
             if not (a_owned or b_owned or maintenance_authorized):
                 violations.append(
@@ -373,6 +387,9 @@ def check(
             repository,
             a_records.get(claim["work_item_id"]),
             pull_request_head_ref,
+            events=event_records,
+            claim_ref_sha=a_claims.get(claim["work_item_id"]),
+            event_problems_by_id=event_problems_by_id,
         ):
             continue
         blocked.setdefault(claim["work_item_id"], claim)
