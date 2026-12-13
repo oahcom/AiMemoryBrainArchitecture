@@ -1,0 +1,3 @@
+# Executed Prompt Snapshot — AID-2028-001
+
+Fix `.github/workflows/document-management.yml` so the three read-only `git fetch origin` steps (`Fetch the authoritative claim ledger`, `Enforce work-item uniqueness against the current target base`, and `Enforce work-item claim uniqueness`) inject in-memory `GITHUB_TOKEN` auth via `GIT_CONFIG_COUNT=1` while preserving `persist-credentials: false` on checkout, add `scripts/ci/test_document_management_fetch_auth.py`, and bind 1-to-1 Work Item `AID-2028-001` Session Evidence (`14-ai-development/work-items/AID-2028-001/{manifest.yaml,prompt-v1.md,session-evidence.md}`) for PR #4090 (Issue #4089) targeting `release/2026-12-13` without modifying `crates/**` or `14-ai-development/work-items/INDEX.md`.
