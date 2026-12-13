@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation 生命周期迁移与当前/历史可见性规范契约
-Source revision: `1b177cb0da27a87da147b16f264b04a367c4ddd3`
+Source revision: `51bb11b1bee5c73ebbecd652cbf9698e3048d444`
 **适用范围与状态：** Issue `#1163`（`SPEC-DEFINED`，记录 2026-11-25 Owner 裁决；不授权运行时代码改动，亦不声称 `IMPL-VERIFIED`）。将 Owner B 生命周期枚举（`02-domain-model/core-entities.md` §7、`relationships-and-provenance.md` §3）、`#1159` D-1 不可变修订身份（`RelationRef`、`RelationRevision` / `RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision`、`current_head_revision_ref` 与跨身份 `RelationTopologyTransition`）、`#1173` 受治恢复与 Owner D 分支提案（`entity-and-relationship-manager.md` §7）收敛为**统一的基于不可变修订的状态机**：每次生命周期或语义变更均追加新的不可变 `RelationRevision`（严禁原地修改既有 `RelationRevision` 载荷），将可审计迁移元数据记录于独立的仅追加 `RelationRevisionDisposition` 载体，并通过原子不可变 `RelationTopologyTransition` 记录绑定跨 `RelationRef` 的端点合并/分裂/替换拓扑迁移。
 
 ## 1. 跨 Owner 权责边界
@@ -104,8 +104,10 @@ Source revision: `1b177cb0da27a87da147b16f264b04a367c4ddd3`
 | 读取 API / 查询模式 | 允许返回的状态 | 规范语义 |
 |---|---|---|
 | **`read_current` / 当前图谱遍历** | **仅 `Active`** | 必须解析 `current_head_revision_ref` 且**当且仅当**其不可变 `lifecycle_state == Active` 时返回（当 `current_head_revision_ref` 为 `null` 或指向 `Proposed`、`Rejected`、`Superseded`、`Retracted` 时确定性返回空），严格排除所有非 `Active` 修订。 |
-| **显式历史读取（`read_revision(relation_revision_id)`）** | 任意已提交状态 | 必须接收精确 `relation_revision_id` 并返回**该精确不可变 `RelationRevision`**（含 `parent_revision_ref`、单调 `revision` 与 `lifecycle_state`）及其关联 `RelationRevisionDisposition`（及适用时的 `RelationTopologyTransition`）——绝不静默替换为 `current_head_revision_ref`。 |
-| **时点历史查询（`read_as_of(relation_id, as_of_cursor)`）** | `as_of_cursor` 时刻的精确修订 | 在 `as_of_cursor` 时点确定性解析精确 `RelationRevisionRef`、`lifecycle_state` 与处置态，不修改亦不隐藏替代/撤回审计历史。 |
+| **显式历史读取（`read_revision(relation_revision_id)`）** | 任意已提交状态（受 Owner I 授权约束） | 必须先针对权威 `ScopeRef` 强制执行 Owner I `Scope`/`Permission` 授权校验（权限缺失、不足、撤销或无法判定时必须以 `AUTHORIZATION_SCOPE_DENIED` fail-closed 拒绝，绝不绕过授权），通过后接收精确 `relation_revision_id` 并返回**该精确不可变 `RelationRevision`**（含 `parent_revision_ref`、单调 `revision` 与 `lifecycle_state`）及其关联 `RelationRevisionDisposition`（及适用时的 `RelationTopologyTransition`）——绝不静默替换为 `current_head_revision_ref`。 |
+| **时点历史查询（`read_as_of(relation_id, as_of_cursor)`）** | `as_of_cursor` 时刻的精确修订（受 Owner I 授权约束） | 必须先针对权威 `ScopeRef` 强制执行 Owner I `Scope`/`Permission` 授权校验（权限缺失、不足、撤销或无法判定时必须以 `AUTHORIZATION_SCOPE_DENIED` fail-closed 拒绝，绝不绕过授权），随后在 `as_of_cursor` 时点确定性解析精确 `RelationRevisionRef`、`lifecycle_state` 与处置态，不修改亦不隐藏替代/撤回审计历史。 |
+
+- **历史读取强制授权门禁（Owner I Fail-Closed 同等严格度）：** `read_revision(relation_revision_id)` 与 `read_as_of(relation_id, as_of_cursor)` 在返回任何修订、处置或 `RelationTopologyTransition` 记录之前，均必须针对权威 `ScopeRef` 执行与 `read_current` 同等严格的 Owner I `Scope`/`Permission` 授权校验；未授权或权限无法判定的历史读取必须以 `AUTHORIZATION_SCOPE_DENIED` fail-closed 拒绝，绝不得绕过作用域/权限校验或泄露未授权历史修订。
 
 ## 6. 并发、幂等、锚定与 Forget 交互
 1. **CAS 并发与幂等：** 迁移与链头推进在 Owner D 写串行化点基于 `expected_head_revision_ref`（或 `expected_revision_id`）、单调 `expected_revision` 与 `expected_lifecycle_state` 执行期望版本 CAS；陈旧期望或并发冲突必须 fail-closed（`CONCURRENT_TRANSITION_CONFLICT`），相同幂等键（或 `RelationTopologyTransition.transition_id`）与载荷的重试返回已记录结果而不重复生成修订、处置或拓扑迁移记录。
@@ -113,7 +115,7 @@ Source revision: `1b177cb0da27a87da147b16f264b04a367c4ddd3`
 3. **`Forget` 与出处依赖遍历：** Owner D 的 `Forget`/`ForgetFence` 与 Provenance 遍历必须覆盖全部 `RelationRevision` 记录（含 `Superseded` 与 `Retracted` 生命周期修订）及全部已提交的 `RelationTopologyTransition` 记录（依 `#1159` D-1 §4.4、§7 与 Owner I Forget 策略）；被遗忘的修订与拓扑迁移在当前与历史读取中均必须 fail-closed。
 
 ## 7. 确定性拒绝码与强制对抗性红测用例
-- **拒绝码（全部 fail-closed）：** `TERMINAL_STATE_EXIT_FORBIDDEN`（终态逃逸，含原地 `Retracted -> Active`）；`INVALID_LIFECYCLE_TRANSITION`（不在第 2 节允许列表）；`MISSING_TRANSITION_REASON`；`MISSING_TRANSITION_ACTOR`；`INSUFFICIENT_TRANSITION_AUTHORITY`；`AUTHORIZATION_SCOPE_DENIED`（Owner I 写入点拒权）；`MISSING_TRANSITION_EVIDENCE`；`SUPERSESSION_MISSING_SUCCESSOR`；`SUPERSESSION_IDENTITY_MISMATCH`；`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`；`INVALID_TOPOLOGY_TRANSITION`（`predecessor_revision_refs[]` 或 `successor_revision_refs[]` 缺失/为空、`transition_kind` 非法、或 `endpoint_successor_mapping` 缺失/歧义）；`CONCURRENT_TRANSITION_CONFLICT`（CAS 失配）。
+- **拒绝码（全部 fail-closed）：** `TERMINAL_STATE_EXIT_FORBIDDEN`（终态逃逸，含原地 `Retracted -> Active`）；`INVALID_LIFECYCLE_TRANSITION`（不在第 2 节允许列表）；`MISSING_TRANSITION_REASON`；`MISSING_TRANSITION_ACTOR`；`INSUFFICIENT_TRANSITION_AUTHORITY`；`AUTHORIZATION_SCOPE_DENIED`（Owner I 写入点或当前/历史读取授权拒权）；`MISSING_TRANSITION_EVIDENCE`；`SUPERSESSION_MISSING_SUCCESSOR`；`SUPERSESSION_IDENTITY_MISMATCH`；`SUPERSESSION_INCOMPATIBLE_ENDPOINTS`；`INVALID_TOPOLOGY_TRANSITION`（`predecessor_revision_refs[]` 或 `successor_revision_refs[]` 缺失/为空、`transition_kind` 非法、或 `endpoint_successor_mapping` 缺失/歧义）；`CONCURRENT_TRANSITION_CONFLICT`（CAS 失配）。
 - **强制对抗性红测用例：** 未来任何声称完成 Issue `#1163` `IMPL-VERIFIED` 的实现至少必须通过下表用例：
 | 用例套件 / ID | 测试场景 | 预期结果 |
 |---|---|---|
@@ -124,6 +126,7 @@ Source revision: `1b177cb0da27a87da147b16f264b04a367c4ddd3`
 | `transition_without_actor_rejected` | 缺失或无法验证 `actor_ref` 时尝试 `Proposed -> Active`、`Active -> Superseded` 或 `Active -> Retracted`。 | fail-closed 返回 `MISSING_TRANSITION_ACTOR`；修订状态与 `current_head_revision_ref` 不变。 |
 | `transition_with_insufficient_authority_rejected` | 已认证 `actor_ref` 缺少目标迁移类别所需 `authority_ref` 时尝试迁移。 | fail-closed 返回 `INSUFFICIENT_TRANSITION_AUTHORITY`；修订状态与处置日志不变。 |
 | `transition_denied_by_owner_i_scope_policy` | Owner I `Scope`/`Permission` 在 Owner D 写串行化点拒权（含陈旧读缓存场景）。 | fail-closed 返回 `AUTHORIZATION_SCOPE_DENIED`；修订状态与 `current_head_revision_ref` 不变。 |
+| `historical_read_denied_by_owner_i_scope_policy` | 在 Owner I `Scope`/`Permission` 缺失、不足、撤销或无法判定时调用 `read_revision(relation_revision_id)` 与 `read_as_of(relation_id, as_of_cursor)`。 | fail-closed 返回 `AUTHORIZATION_SCOPE_DENIED`；零未授权历史修订、处置或拓扑迁移数据泄露。 |
 | `transition_without_evidence_rejected` | 缺失或空 `evidence_refs` 时尝试 `Proposed -> Active`、`Active -> Superseded`、`Active -> Retracted` 或 `R_reinstated` 激活。 | fail-closed 返回 `MISSING_TRANSITION_EVIDENCE`；无任何修订进入 `Active`。 |
 | `supersession_without_successor_or_mismatched_endpoints_rejected` | 缺失后继引用、`relation_id` 不匹配或端点不兼容时尝试 `Active -> Superseded`。 | fail-closed 返回 `SUPERSESSION_MISSING_SUCCESSOR` / `SUPERSESSION_IDENTITY_MISMATCH` / `SUPERSESSION_INCOMPATIBLE_ENDPOINTS`。 |
 | `reinstatement_creates_new_revision_preserving_retracted_predecessor` | 撤回 `R_prev` 追加不可变 `R_retracted`（`current_head_revision_ref == R_retracted`），并在存在历史 `Rejected` 候选后依 `#1173` 受治恢复。 | 新 `Active` 修订 `R_reinstated` 满足 `parent_revision_ref == R_retracted.relation_revision_id` 且 `revision == max(all_prior_revisions) + 1`（不与 `Rejected` 修订号冲突）；`R_prev` 与 `R_retracted` 保持不可变。 |
