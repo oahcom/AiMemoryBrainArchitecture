@@ -757,9 +757,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
-            PYTHONPATH=. python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
-          fi
+          test -f "tests/ci/fast_track/test_owner_ack_workflow.py"
+          PYTHONPATH=. python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
 
       - name: Release PR Owner Gate unit tests
         id: release_pr_owner_gate_tests
