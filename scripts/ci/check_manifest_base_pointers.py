@@ -249,16 +249,12 @@ class Git:
             return self._release_ref_cache[branch]
 
         resolved_commit: str | None = None
-        for ref in (
-            f"refs/remotes/origin/{branch}^{{commit}}",
-            f"refs/heads/{branch}^{{commit}}",
-        ):
-            result = self.run("rev-parse", "--verify", "--end-of-options", ref)
-            if result.returncode == 0:
-                candidate = result.stdout.decode("ascii", "strict").strip()
-                if HEX40.fullmatch(candidate):
-                    resolved_commit = candidate.lower()
-                    break
+        ref = f"refs/remotes/origin/{branch}^{{commit}}"
+        result = self.run("rev-parse", "--verify", "--end-of-options", ref)
+        if result.returncode == 0:
+            candidate = result.stdout.decode("ascii", "strict").strip()
+            if HEX40.fullmatch(candidate):
+                resolved_commit = candidate.lower()
 
         self._release_ref_cache[branch] = resolved_commit
         return resolved_commit
@@ -271,7 +267,6 @@ class Git:
             "for-each-ref",
             "--format=%(refname)",
             "refs/remotes/origin/release/",
-            "refs/heads/release/",
         )
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
@@ -279,19 +274,14 @@ class Git:
                 detail or f"git for-each-ref failed ({result.returncode})"
             )
 
+        prefix = "refs/remotes/origin/"
         branches: set[str] = set()
         for raw_line in result.stdout.decode("utf-8", "replace").splitlines():
             ref = raw_line.strip()
-            candidate: str | None = None
-            for prefix in (
-                "refs/remotes/origin/",
-                "refs/heads/",
-            ):
-                if ref.startswith(prefix):
-                    candidate = ref[len(prefix):]
-                    break
-            if candidate and RELEASE_BRANCH_RE.fullmatch(candidate):
-                branches.add(candidate)
+            if ref.startswith(prefix):
+                candidate = ref[len(prefix):]
+                if RELEASE_BRANCH_RE.fullmatch(candidate):
+                    branches.add(candidate)
 
         ordered = sorted(branches)
         self._release_branches_cache = ordered
@@ -357,10 +347,11 @@ def _has_release_manifest_provenance(
 ) -> bool:
     """Verify exact `(normalized_branch, sha)` provenance at `manifest`.
 
-    Checks the declared release ref first, then any strict descendant
-    protected `release/YYYY-MM-DD` branch ref that carries
-    `release_tip` in its ancestry (e.g. a PR opened against release/D that
-    landed on successor release/D+1 and was cherry-picked onto main).
+    Checks the declared `refs/remotes/origin/release/YYYY-MM-DD` ref first,
+    then any strict descendant `refs/remotes/origin/release/YYYY-MM-DD` ref
+    that carries `release_tip` in its ancestry (e.g. a PR opened against
+    release/D that landed on successor release/D+1 and was cherry-picked onto
+    main). Local `refs/heads/release/*` branches are never trusted.
     """
     if git.read_manifest_base_pointer(release_tip, manifest) == (
         normalized_branch,
@@ -399,13 +390,18 @@ def is_verified_squashed_release_base(
     Fail-closed invariants (all must hold):
     1. Only top-level `/base_commit_sha` (`field == "base_commit_sha"`).
     2. `base_branch` strictly matches `^release/\\d{4}-\\d{2}-\\d{2}$`.
-    3. The declared release branch ref (`origin/release/...` or local
-       `release/...`) resolves to a real commit sharing history with `target`.
-    4. `sha` is a verified commit ancestor of that declared release branch ref.
-    5. The declared release ref (or a strict descendant `release/YYYY-MM-DD`
-       ref carrying `release_tip` as an ancestor) must itself record that
-       exact `(base_branch, sha)` at `manifest`; newly invented or tampered
-       unreachable pointers fail closed.
+    3. The declared remote release branch ref (`refs/remotes/origin/release/...`;
+       local `refs/heads/release/...` branches are never trusted) resolves to
+       a real commit sharing history with `target`.
+    4. `sha` is a verified commit ancestor of that remote release branch ref.
+    5. The declared remote release ref (or a strict descendant
+       `refs/remotes/origin/release/YYYY-MM-DD` ref carrying `release_tip` as
+       an ancestor) must itself record that exact `(base_branch, sha)` at
+       `manifest`; newly invented or tampered unreachable pointers fail closed.
+
+    Note: This checker verifies remote `origin/release/*` convergence pointers
+    under CI-controlled checkout; GitHub Ruleset / branch-protection
+    enforcement on `release/*` is a separate repository-administration boundary.
     """
     if pointer != "/base_commit_sha" or field != "base_commit_sha":
         return False

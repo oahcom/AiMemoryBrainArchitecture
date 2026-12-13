@@ -3,7 +3,7 @@ title: "Replace hardcoded #4036 exemption with deterministic squash/release prov
 class: GOV
 risk: LOW
 risk_rationale: >-
-  Replaces the hardcoded 4-tuple exemption in scripts/ci/check_manifest_base_pointers.py with deterministic, fail-closed release-branch squash provenance verification (strictly protected release/* branch refs and successor release branch provenance; no unprotected tag fallback), expands unit tests across scripts/ci/test_check_manifest_base_pointers*.py, and registers AID-2027-1230 provenance for Issue #4075 / PR #4064. Zero changes to crates/**.
+  Replaces the hardcoded 4-tuple exemption in scripts/ci/check_manifest_base_pointers.py with deterministic, fail-closed release-branch squash provenance verification (strictly remote refs/remotes/origin/release/* convergence refs and successor remote release-branch provenance; local refs/heads/release/* and unprotected tags fail closed), expands unit tests across scripts/ci/test_check_manifest_base_pointers*.py, and registers AID-2027-1230 provenance for Issue #4075 / PR #4064. Zero changes to crates/**.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -20,7 +20,7 @@ base_commit_sha: 4652786f5da32ca2d78e88fb3964d666e3dd2535
 
 scope:
   objective: >-
-    Remove _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS in scripts/ci/check_manifest_base_pointers.py in favor of deterministic protected release-branch squash provenance verification, expand unit test coverage to 47 tests across scripts/ci/test_check_manifest_base_pointers*.py, and register AID-2027-1230 provenance for Issue #4075 / PR #4064.
+    Remove _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS in scripts/ci/check_manifest_base_pointers.py in favor of deterministic remote origin/release/* squash provenance verification, expand unit test coverage to 47 tests across scripts/ci/test_check_manifest_base_pointers*.py, and register AID-2027-1230 provenance for Issue #4075 / PR #4064.
   in_scope:
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"
@@ -46,13 +46,13 @@ evidence:
 documentation:
   - path: "scripts/ci/check_manifest_base_pointers.py"
     relationship: implementation
-    blob_sha: "f85a0d54922e16ae5f21390989db06c5dffb287f"
+    blob_sha: "2d947657b99a662f76a2182503ad1b3cc2789b81"
   - path: "scripts/ci/test_check_manifest_base_pointers.py"
     relationship: code
     blob_sha: "ce7e24d68711a97cd9c634895f3c47e106b5b2f8"
   - path: "scripts/ci/test_check_manifest_base_pointers_release_promotion.py"
     relationship: code
-    blob_sha: "e22ab41e0a0ffda63a8a5be0cb65230acb931f5c"
+    blob_sha: "211cddfae8d8e095e606701a4cd74759e56bab4e"
   - path: "14-ai-development/work-items/AID-2027-1230/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1230/prompt-v1.md"
@@ -60,12 +60,12 @@ documentation:
     blob_sha: "b8b7c45a6c39f4c352f45b0a3ff4aede2a2ae57d"
   - path: "14-ai-development/work-items/AID-2027-1230/session-evidence.md"
     relationship: evidence
-    blob_sha: "d50cb6fa69e4011e72507e94966318515cb2c433"
+    blob_sha: "97444ba8ba154aecd32df107b5c0f250c26dd0b7"
 
 implementation:
   status: IN_PROGRESS
   summary: >-
-    Replaced the hardcoded #4036 SHA exemption in scripts/ci/check_manifest_base_pointers.py with deterministic protected release-branch squash provenance verification (branch-only trust anchors and successor release branch checks; unprotected release/archive tags fail closed), expanded scripts/ci/test_check_manifest_base_pointers*.py (47 tests, 25 subtests), and registered reconciled AID-2027-1230 provenance records.
+    Replaced the hardcoded #4036 SHA exemption in scripts/ci/check_manifest_base_pointers.py with deterministic remote origin/release/* squash provenance verification (remote refs/remotes/origin/release/* trust anchors and successor remote release-branch checks; local refs/heads/release/* and unprotected release/archive tags fail closed), expanded scripts/ci/test_check_manifest_base_pointers*.py (47 tests, 25 subtests), and registered reconciled AID-2027-1230 provenance records.
   files_changed:
     - "scripts/ci/check_manifest_base_pointers.py"
     - "scripts/ci/test_check_manifest_base_pointers.py"

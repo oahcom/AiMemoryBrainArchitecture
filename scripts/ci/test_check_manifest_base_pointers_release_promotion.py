@@ -22,6 +22,35 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
     commit_manifest_at = base_tests.ManifestBasePointerTests.commit_manifest_at
     run_checker = base_tests.ManifestBasePointerTests.run_checker
 
+    def _ensure_origin_remote(self) -> Path:
+        origin_bare = Path(self.temp.name) / "origin.git"
+        if not origin_bare.exists():
+            init = subprocess.run(
+                ["git", "init", "--bare", str(origin_bare)],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(init.returncode, 0, init.stderr)
+            self.git("remote", "add", "origin", origin_bare.resolve().as_uri())
+        return origin_bare
+
+    def _publish_origin_release_branch(
+        self, release_branch: str, *, delete_local: bool = True
+    ) -> str:
+        """Push a local release branch to bare origin and fetch remote-tracking ref."""
+        self._ensure_origin_remote()
+        self.git(
+            "push",
+            "origin",
+            f"refs/heads/{release_branch}:refs/heads/{release_branch}",
+        )
+        self.git("fetch", "origin", "--prune")
+        if delete_local:
+            self.git("branch", "-D", release_branch)
+        return self.git_text("rev-parse", f"refs/remotes/origin/{release_branch}")
+
     def test_no_hardcoded_historical_exemption_table_on_release_promotion(
         self,
     ) -> None:
@@ -32,7 +61,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
             hasattr(checker, "is_exempt_historical_squashed_release_base")
         )
 
-    def test_release_branch_provenance_allows_local_and_origin_release_refs(
+    def test_release_branch_provenance_requires_origin_and_rejects_local_heads(
         self,
     ) -> None:
         self.git("checkout", "-b", "release/2026-12-12")
@@ -48,21 +77,23 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
             f"base_commit_sha: {rel_base_sha}\n"
         )
         self.commit_manifest_at(manifest_rel, "AID-2027-9991", manifest_extra)
-        rel_tip_sha = self.git_text("rev-parse", "HEAD")
 
         # Switch back to diverged main and simulate cherry-picked staging promotion
         self.git("checkout", "main")
         target = self.commit_manifest_at(manifest_rel, "AID-2027-9991", manifest_extra)
 
-        # Case 1: local refs/heads/release/2026-12-12 present
-        local_res = self.run_checker(target)
-        self.assertEqual(local_res.returncode, 0, local_res.stdout + local_res.stderr)
-        self.assertIn("valid=1", local_res.stdout)
-        self.assertIn("policy=0", local_res.stdout)
+        # Case 1 (negative): forged local refs/heads/release/2026-12-12 ONLY MUST fail closed.
+        local_only_res = self.run_checker(target)
+        self.assertEqual(
+            local_only_res.returncode,
+            1,
+            local_only_res.stdout + local_only_res.stderr,
+        )
+        self.assertIn("POLICY ", local_only_res.stdout)
+        self.assertIn("reason=commit_is_not_ancestor", local_only_res.stdout)
 
-        # Case 2: only refs/remotes/origin/release/2026-12-12 present
-        self.git("update-ref", "refs/remotes/origin/release/2026-12-12", rel_tip_sha)
-        self.git("branch", "-D", "release/2026-12-12")
+        # Case 2 (positive): real bare origin refs/remotes/origin/release/2026-12-12 passes.
+        self._publish_origin_release_branch("release/2026-12-12", delete_local=True)
         origin_res = self.run_checker(target)
         self.assertEqual(origin_res.returncode, 0, origin_res.stdout + origin_res.stderr)
         self.assertIn("valid=1", origin_res.stdout)
@@ -76,8 +107,9 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.git("add", "rel-only.txt")
         self.git("commit", "-m", "release commit")
         rel_sha = self.git_text("rev-parse", "HEAD")
-
         self.git("checkout", "main")
+        self._publish_origin_release_branch("release/2026-12-12", delete_local=True)
+
         self.git("checkout", "-b", "side-branch")
         (self.root / "side-only.txt").write_text("side\n", encoding="utf-8")
         self.git("add", "side-only.txt")
@@ -114,7 +146,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         manifest_path: str = "14-ai-development/work-items/AID-2027-580/manifest.yaml",
         work_item_id: str = "AID-2027-580",
     ) -> tuple[str, str, str, str]:
-        """Create a release branch with a manifest, then squash-merge it into main.
+        """Create a release branch pushed to bare origin, then squash-merge into main.
 
         Returns (pre_squash_main, rel_base_sha, rel_other_sha, post_squash_main).
         """
@@ -143,6 +175,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.git("merge", "--squash", release_branch)
         self.git("commit", "-m", f"release: squash-merge {release_branch} into main")
         post_squash_main = self.git_text("rev-parse", "HEAD")
+        self._publish_origin_release_branch(release_branch, delete_local=True)
         return pre_squash_main, rel_base_sha, rel_other_sha, post_squash_main
 
     def test_no_hardcoded_historical_exemption_table(self) -> None:
@@ -165,7 +198,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         )
         self.assertEqual(anc.returncode, 1)
 
-        # 1. Standalone full-commit scan passes.
+        # 1. Standalone full-commit scan passes via refs/remotes/origin/release/2026-12-11.
         standalone = self.run_checker(post_squash)
         self.assertEqual(
             standalone.returncode, 0, standalone.stdout + standalone.stderr
@@ -186,16 +219,17 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.assertIn("valid=1", followup.stdout)
         self.assertIn("policy=0", followup.stdout)
 
-        # 3. Works when only refs/remotes/origin/release/YYYY-MM-DD exists (no local branch).
-        rel_tip = self.git_text("rev-parse", "refs/heads/release/2026-12-11")
-        self.git("update-ref", "refs/remotes/origin/release/2026-12-11", rel_tip)
-        self.git("branch", "-D", "release/2026-12-11")
-        remote_only = self.run_checker(pr_head)
+        # 3. Replacing origin/release/* with a forged local refs/heads/release/* fails closed.
+        rel_tip = self.git_text("rev-parse", "refs/remotes/origin/release/2026-12-11")
+        self.git("push", "origin", "--delete", "release/2026-12-11")
+        self.git("fetch", "origin", "--prune")
+        self.git("branch", "release/2026-12-11", rel_tip)
+        local_forged = self.run_checker(pr_head)
         self.assertEqual(
-            remote_only.returncode, 0, remote_only.stdout + remote_only.stderr
+            local_forged.returncode, 1, local_forged.stdout + local_forged.stderr
         )
-        self.assertIn("valid=1", remote_only.stdout)
-        self.assertIn("policy=0", remote_only.stdout)
+        self.assertIn("POLICY ", local_forged.stdout)
+        self.assertIn("reason=commit_is_not_ancestor", local_forged.stdout)
 
     def test_forged_sha_with_release_branch_fails_closed_as_invalid(
         self,
@@ -217,9 +251,6 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self,
     ) -> None:
         _, rel_base_sha, _, _ = self._setup_squashed_release_history()
-        # Attacker or misconfigured PR adds a brand-new manifest on main copying
-        # a real commit SHA from release/2026-12-11 that is NOT an ancestor of main
-        # and was never committed at this manifest path on release/2026-12-11.
         pr_head = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-999/manifest.yaml",
             "AID-2027-999",
@@ -241,9 +272,6 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self,
     ) -> None:
         _, _, rel_other_sha, _ = self._setup_squashed_release_history()
-        # Tamper with existing archived AID-2027-580 manifest to point to another
-        # real commit on release/2026-12-11 that differs from the manifest
-        # recorded on release/2026-12-11.
         pr_head = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-580/manifest.yaml",
             "AID-2027-580",
@@ -347,6 +375,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         orphan_sha = self.git_text("rev-parse", "HEAD")
 
         self.git("checkout", "main")
+        self._publish_origin_release_branch("release/2026-12-10", delete_local=True)
         target = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-993/manifest.yaml",
             "AID-2027-993",
@@ -393,9 +422,14 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
     ) -> None:
         _, rel_base_sha, _, _ = self._setup_squashed_release_history()
 
-        # Create successor release/2026-12-12 descending from release/2026-12-11,
+        # Create successor release/2026-12-12 descending from origin/release/2026-12-11,
         # carrying AID-2027-927 whose base_branch is release/2026-12-11.
-        self.git("checkout", "-b", "release/2026-12-12", "release/2026-12-11")
+        self.git(
+            "checkout",
+            "-b",
+            "release/2026-12-12",
+            "refs/remotes/origin/release/2026-12-11",
+        )
         rel12_commit = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-927/manifest.yaml",
             "AID-2027-927",
@@ -409,6 +443,22 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.git("cherry-pick", rel12_commit)
         main_head = self.git_text("rev-parse", "HEAD")
 
+        # While release/2026-12-12 exists ONLY locally (not pushed to origin),
+        # successor provenance MUST fail closed.
+        local_succ_rejected = self.run_checker(main_head)
+        self.assertEqual(
+            local_succ_rejected.returncode,
+            1,
+            local_succ_rejected.stdout + local_succ_rejected.stderr,
+        )
+        self.assertIn(
+            "POLICY 14-ai-development/work-items/AID-2027-927/manifest.yaml :: "
+            "/base_commit_sha reason=commit_is_not_ancestor",
+            local_succ_rejected.stdout,
+        )
+
+        # Once published to bare origin, refs/remotes/origin/release/2026-12-12 passes.
+        self._publish_origin_release_branch("release/2026-12-12", delete_local=True)
         standalone = self.run_checker(main_head)
         self.assertEqual(
             standalone.returncode, 0, standalone.stdout + standalone.stderr
@@ -416,7 +466,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.assertIn("valid=2", standalone.stdout)
         self.assertIn("policy=0", standalone.stdout)
 
-        # An unrelated release branch (not descending from release/2026-12-11)
+        # An unrelated release branch (not descending from origin/release/2026-12-11)
         # cannot vouch for a manifest claiming base_branch: release/2026-12-11.
         self.git("checkout", "-b", "release/2026-12-10", self.root_commit)
         self.commit_manifest_at(
@@ -427,6 +477,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
             f"base_commit_sha: {rel_base_sha}\n",
         )
         self.git("checkout", "main")
+        self._publish_origin_release_branch("release/2026-12-10", delete_local=True)
         spoofed = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-928/manifest.yaml",
             "AID-2027-928",
@@ -448,13 +499,14 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self,
     ) -> None:
         _, _, _, post_squash = self._setup_squashed_release_history()
-        rel_tip = self.git_text("rev-parse", "refs/heads/release/2026-12-11")
+        rel_tip = self.git_text("rev-parse", "refs/remotes/origin/release/2026-12-11")
         rel_tree = self.git_text(
-            "rev-parse", "refs/heads/release/2026-12-11^{tree}"
+            "rev-parse", "refs/remotes/origin/release/2026-12-11^{tree}"
         )
-        self.git("branch", "-D", "release/2026-12-11")
+        self.git("push", "origin", "--delete", "release/2026-12-11")
+        self.git("fetch", "origin", "--prune")
 
-        # Without a protected release branch, resolution fails closed.
+        # Without a remote origin/release/* branch, resolution fails closed.
         missing = self.run_checker(post_squash)
         self.assertEqual(missing.returncode, 1, missing.stdout + missing.stderr)
         self.assertIn("reason=commit_is_not_ancestor", missing.stdout)
@@ -471,7 +523,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.git("tag", "-d", "archive/release/2026-12-11")
 
         # Plain refs/tags/release/* and unprotected refs/tags/archive/release*
-        # tags MUST fail closed because repository rulesets protect branches only.
+        # tags MUST fail closed because provenance requires remote origin/release/* refs.
         for tag_name, annotated in (
             ("release/2026-12-11", True),
             ("release/2026-12-11", False),
@@ -502,10 +554,15 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
     ) -> None:
         _, rel_base_sha, _, _ = self._setup_squashed_release_history()
 
-        # Create a commit descending from release/2026-12-11 carrying AID-2027-929,
-        # tag it only with a plain mutable refs/tags/release/2026-12-12 tag (no branch),
+        # Create a commit descending from origin/release/2026-12-11 carrying AID-2027-929,
+        # tag it only with a plain mutable refs/tags/release/2026-12-12 tag (no remote branch),
         # and cherry-pick onto main.
-        self.git("checkout", "-b", "tmp-successor", "release/2026-12-11")
+        self.git(
+            "checkout",
+            "-b",
+            "tmp-successor",
+            "refs/remotes/origin/release/2026-12-11",
+        )
         succ_commit = self.commit_manifest_at(
             "14-ai-development/work-items/AID-2027-929/manifest.yaml",
             "AID-2027-929",
