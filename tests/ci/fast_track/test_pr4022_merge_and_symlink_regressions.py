@@ -131,6 +131,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                 worker_session_id="11111111-1111-4111-8111-111111111111",
                 automerge_actor_id="41898282",
                 transport=t_drift,
+                now=datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc),
             )
         self.assertEqual(ctx_drift.exception.code, "BASE_SHA_MISMATCH")
         self.assertFalse(t_drift.merge_called)
@@ -178,6 +179,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                     automerge_actor_id="41898282",
                     transport=t_race,
                     compensation_manifest_path=race_manifest_path,
+                    now=datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc),
                 )
             self.assertEqual(ctx_race.exception.code, "BASE_SHA_RACE_DETECTED")
             self.assertTrue(race_manifest_path.is_file())
