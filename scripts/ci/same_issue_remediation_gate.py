@@ -55,6 +55,7 @@ except ImportError:
 REMEDIATES_RE = re.compile(
     r"(?i)\bremediates\s*:[ \t]*(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)"
 )
+_BLOCKQUOTE_LINE_RE = re.compile(r"^[ \t]{0,3}>")
 
 
 class RemediationGateError(ValueError):
@@ -86,15 +87,22 @@ class ClearanceDecision:
     net_diff_sha256: str | None = None
 
 
+def _strip_blockquotes(text: str) -> str:
+    return "\n".join(
+        line for line in text.splitlines() if not _BLOCKQUOTE_LINE_RE.match(line)
+    )
+
+
 def parse_remediates_references(
     body: str,
     *,
     strip_code_fn: Callable[[str], str] | None = None,
 ) -> tuple[int, ...]:
-    """Parse ``Remediates: #A1, #A2`` PR numbers from a PR body (code/comments stripped)."""
+    """Parse ``Remediates: #A1, #A2`` PR numbers from a PR body (code/comments/blockquotes stripped)."""
     if not isinstance(body, str):
         raise TypeError("PR body must be text")
     cleaned = strip_code_fn(body) if strip_code_fn is not None else body
+    cleaned = _strip_blockquotes(cleaned)
     found: list[int] = []
     for match in REMEDIATES_RE.finditer(cleaned):
         for raw in re.findall(r"#([1-9][0-9]*)", match.group("refs")):

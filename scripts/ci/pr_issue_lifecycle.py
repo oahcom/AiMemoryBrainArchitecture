@@ -57,7 +57,10 @@ def _without_code(body: str) -> str:
             indented.add(depth)
             continue
         para[depth] = not (is_blank or bool(NONPARA_RE.match(content)))
-        kept.append(content if depth else line)
+        if depth:
+            para[0] = False
+            continue
+        kept.append(line)
     return HTML_COMMENT_RE.sub("", INLINE_RE.sub("", "\n".join(kept)))
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:

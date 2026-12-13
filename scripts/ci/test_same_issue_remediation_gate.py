@@ -743,6 +743,66 @@ class SameIssueRemediationGateTests(unittest.TestCase):
         self.assertIn("--require-remediation-evidence --require-session-provenance", text)
         self.assertNotIn("--session-provenance-db \"$AIMBA_SESSION_PROVENANCE_DB\" --require-session-provenance", text)
 
+    def test_blockquote_remediates_declarations_are_ignored(self) -> None:
+        """P1 regression: single-level and nested Markdown blockquotes must not count as Remediates declarations."""
+        cases = [
+            ("> Remediates: #3901, #3902", ()),
+            ("   > Remediates: #3901", ()),
+            (">> Remediates: #3901", ()),
+            ("> > Remediates: #3901, #3902", ()),
+            ("> Remediates: #3901\n>> Remediates: #3902\nRemediates: #3903", (3903,)),
+            ("Intro\n> Remediates: #3901\n\nRemediates: #3902\n> > Remediates: #3904", (3902,)),
+        ]
+        for body, expected in cases:
+            with self.subTest(body=body, strip="without_code"):
+                self.assertEqual(
+                    gate.parse_remediates_references(body, strip_code_fn=lc._without_code),
+                    expected,
+                )
+            with self.subTest(body=body, strip="none"):
+                self.assertEqual(
+                    gate.parse_remediates_references(body, strip_code_fn=None),
+                    expected,
+                )
+
+        # End-to-end gate must block when predecessor #3901 is only cited in a blockquote
+        entry_a = uidx.UnverifiedEntry(
+            pr=3901,
+            commit_sha="1" * 40,
+            parent_sha="0" * 40,
+            issues=(4015,),
+            files=("a.py",),
+        )
+        entry_b = uidx.UnverifiedEntry(
+            pr=3902,
+            commit_sha="2" * 40,
+            parent_sha="1" * 40,
+            issues=(4015,),
+            files=("b.py",),
+        )
+        idx = uidx.UnverifiedIndex(
+            schema_version=1,
+            release_branch=RELEASE_BRANCH,
+            watermark_sha="2" * 40,
+            entries=(entry_a, entry_b),
+            by_issue={4015: (entry_a, entry_b)},
+        )
+        for blocked_body in (
+            "Closes #4015\n> Remediates: #3901, #3902",
+            "Closes #4015\n>> Remediates: #3901\nRemediates: #3902",
+        ):
+            with self.subTest(blocked_body=blocked_body):
+                with self.assertRaises(gate.RemediationGateError) as ctx:
+                    gate.evaluate_same_issue_remediation_gate(
+                        pr_number=3950,
+                        pr_body=blocked_body,
+                        issue_numbers=(4015,),
+                        index=idx,
+                        strip_code_fn=lc._without_code,
+                        issue_parser=lc.parse_issue_references,
+                    )
+                self.assertIn("#3901", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
