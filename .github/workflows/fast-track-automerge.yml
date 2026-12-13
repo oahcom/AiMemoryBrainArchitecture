@@ -12,8 +12,8 @@ on:
         required: true
         type: string
       base_branch:
-        description: Target release/* branch (release/YYYY-MM-DD)
-        required: true
+        description: Optional target release/* branch label (advisory only; actual PR base is verified by the engine)
+        required: false
         type: string
       verdict_path:
         description: Path to fast_track_ack_verdict.v1 JSON file
@@ -25,7 +25,7 @@ on:
         type: string
 
 concurrency:
-  group: fast-track-automerge-${{ inputs.base_branch }}
+  group: fast-track-automerge
   cancel-in-progress: false
 
 permissions:
