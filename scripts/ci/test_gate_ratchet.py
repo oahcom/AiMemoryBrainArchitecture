@@ -528,6 +528,43 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertNotIn("Falling back", proc.stderr)
             self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+
+            # Existing commit on a side branch (non-ancestor of HEAD) must trigger fallback
+            git(repo, "checkout", "-b", "side-non-ancestor", main_sha)
+            (repo / "side.txt").write_text("side\n", encoding="utf-8")
+            git(repo, "add", "side.txt")
+            git(repo, "commit", "-m", "side commit")
+            side_sha = git(repo, "rev-parse", "HEAD")
+            git(repo, "checkout", "main")
+            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=side_sha)
+            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("unresolvable or non-ancestor push before SHA", proc.stderr)
+            self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+
+            # Main branch ref or self-anchoring origin/main == HEAD must fail closed (exit 2)
+            for extra_env in (
+                {"GITHUB_REF": "refs/heads/main"},
+                {"GITHUB_REF_NAME": "main"},
+            ):
+                env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, **extra_env)
+                proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 2, proc.stderr)
+                self.assertIn("self-anchor", proc.stderr)
+
+            git(repo, "push", "origin", "main")
+            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("self-anchors to HEAD", proc.stderr)
+
+            # Missing origin/main must fail closed (exit 2)
+            git(repo, "update-ref", "-d", "refs/remotes/origin/main")
+            subprocess.run(["git", "--git-dir", str(repo.parent / "remote.git"), "update-ref", "-d", "refs/heads/main"], check=True)
+            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("INCOMPLETE:", proc.stderr)
         finally:
             tmp.cleanup()
 

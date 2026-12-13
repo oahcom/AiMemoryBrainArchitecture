@@ -56,6 +56,10 @@ jobs:
               fi
             fi
             if [ -n "$FALLBACK_REASON" ]; then
+              if [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [ "${GITHUB_REF_NAME:-}" = "main" ]; then
+                echo "::error::INCOMPLETE: refusing origin/main fallback on main branch push (would self-anchor to HEAD) for ${FALLBACK_REASON}" >&2
+                exit 2
+              fi
               echo "::notice::Falling back to merge-base HEAD origin/main for ${FALLBACK_REASON}" >&2
               git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main || {
                 echo "::error::INCOMPLETE: failed to fetch origin/main for ${FALLBACK_REASON}" >&2
@@ -69,6 +73,10 @@ jobs:
                 echo "::error::INCOMPLETE: empty merge-base against origin/main for ${FALLBACK_REASON}" >&2
                 exit 2
               }
+              if [ "$BEFORE_SHA" = "$(git rev-parse HEAD)" ]; then
+                echo "::error::INCOMPLETE: fallback merge-base against origin/main self-anchors to HEAD for ${FALLBACK_REASON}" >&2
+                exit 2
+              fi
             fi
           fi
           echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"

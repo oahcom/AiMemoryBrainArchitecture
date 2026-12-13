@@ -263,6 +263,10 @@ jobs:
               fi
             fi
             if [ -n "$FALLBACK_REASON" ]; then
+              if [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [ "${GITHUB_REF_NAME:-}" = "main" ]; then
+                echo "::error::INCOMPLETE: refusing origin/main fallback on main branch push (would self-anchor to HEAD) for ${FALLBACK_REASON}" >&2
+                exit 2
+              fi
               echo "::notice::Falling back to merge-base HEAD origin/main for ${FALLBACK_REASON}" >&2
               if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
                 git fetch --no-tags --unshallow origin
@@ -279,6 +283,10 @@ jobs:
                 echo "::error::INCOMPLETE: empty merge-base against origin/main for ${FALLBACK_REASON}" >&2
                 exit 2
               }
+              if [ "$BASELINE_REF" = "$(git rev-parse HEAD)" ]; then
+                echo "::error::INCOMPLETE: fallback merge-base against origin/main self-anchors to HEAD for ${FALLBACK_REASON}" >&2
+                exit 2
+              fi
             fi
           fi
           test -n "$BASELINE_REF" || {
@@ -435,6 +443,10 @@ jobs:
                 fi
               fi
               if [ -n "$FALLBACK_REASON" ]; then
+                if [ "${GITHUB_REF:-}" = "refs/heads/main" ] || [ "${GITHUB_REF_NAME:-}" = "main" ]; then
+                  echo "::error::INCOMPLETE: refusing origin/main fallback on main branch push (would self-anchor to HEAD) for ${FALLBACK_REASON}" >&2
+                  exit 2
+                fi
                 echo "::notice::Falling back to merge-base HEAD origin/main for ${FALLBACK_REASON}" >&2
                 git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main || {
                   echo "::error::INCOMPLETE: failed to fetch origin/main for ${FALLBACK_REASON}" >&2
@@ -448,6 +460,10 @@ jobs:
                   echo "::error::INCOMPLETE: empty merge-base against origin/main for ${FALLBACK_REASON}" >&2
                   exit 2
                 }
+                if [ "$BASE_SHA" = "$HEAD_SHA" ]; then
+                  echo "::error::INCOMPLETE: fallback merge-base against origin/main self-anchors to HEAD for ${FALLBACK_REASON}" >&2
+                  exit 2
+                fi
               else
                 BASE_SHA="$EVENT_BEFORE"
               fi
