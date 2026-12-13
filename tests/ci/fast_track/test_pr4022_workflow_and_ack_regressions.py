@@ -696,10 +696,6 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 expected_repo="oahcom/AiMemoryBrainArchitecture",
             )
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_naive_ack_timestamp_rejected_in_owner_ack_core(self) -> None:
         from scripts.ci.fast_track.owner_ack_core import parse_iso_timestamp, validate_owner_acks
         from scripts.ci.fast_track.owner_ack_models import SessionIdentityRatchetContext
@@ -721,15 +717,15 @@ if __name__ == "__main__":
             "ack_timestamp": "2026-12-10T11:00:00",
         }
         ratchet = SessionIdentityRatchetContext(
-            producer_session_id="11111111-1111-4111-8111-111111111111",
-            producer_github_login="oahcom",
-            shared_github_logins=("oahcom",),
-            forbidden_session_ids=(),
+            worker_session_id="11111111-1111-4111-8111-111111111111",
+            worker_login="oahcom",
+            trusted_logins_by_owner={"I": frozenset({"oahcom"})},
         )
         verdict = validate_owner_acks(
             repo="oahcom/AiMemoryBrainArchitecture",
             pr_number=4022,
             head_sha=head_sha,
+            head_commit_timestamp="2026-12-10T10:00:00Z",
             pr_author="oahcom",
             required_owners=["I"],
             reviews=[],
@@ -750,3 +746,7 @@ if __name__ == "__main__":
             any("invalid_ack_timestamp" in str(f) for f in verdict["failures"]),
             f"Expected invalid_ack_timestamp failure, got {verdict['failures']!r}",
         )
+
+
+if __name__ == "__main__":
+    unittest.main()
