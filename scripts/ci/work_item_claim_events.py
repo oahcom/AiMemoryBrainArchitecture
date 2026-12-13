@@ -192,6 +192,12 @@ def read_claim_events(
         if not _event_values_valid(data, event_id):
             problems.append(f"{path} at {sha} violates the event contract")
             continue
+        if data.get("work_item_id") != work_item_id:
+            problems.append(
+                f"{path} at {sha} has work_item_id {data.get('work_item_id')!r}, "
+                f"expected {work_item_id!r}"
+            )
+            continue
         if data.get("claim_ref_sha") != claim_ref_sha:
             continue
         # A v2 event may only confirm what the claim already records: an
