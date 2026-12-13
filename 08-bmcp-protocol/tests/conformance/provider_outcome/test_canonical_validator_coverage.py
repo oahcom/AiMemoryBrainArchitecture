@@ -783,5 +783,49 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
             [],
         )
 
+
+    def test_format_constraint_breaking_changes(self) -> None:
+        # Negative (breaking): adding format to an unrestricted string
+        b_added = _cv.check_breaking_changes(
+            {"type": "string"},
+            {"type": "string", "format": "date-time"},
+        )
+        self.assertTrue(b_added, "missed added format constraint")
+
+        # Negative (breaking): changing format from one value to another
+        b_changed = _cv.check_breaking_changes(
+            {"type": "string", "format": "date"},
+            {"type": "string", "format": "date-time"},
+        )
+        self.assertTrue(b_changed, "missed changed format constraint")
+
+        # Negative (fail-closed): malformed new or old format value
+        b_malformed = _cv.check_breaking_changes(
+            {"type": "string"},
+            {"type": "string", "format": 123},
+        )
+        self.assertTrue(b_malformed, "missed malformed format constraint")
+        b_old_malformed = _cv.check_breaking_changes(
+            {"type": "string", "format": ""},
+            {"type": "string", "format": "date-time"},
+        )
+        self.assertTrue(b_old_malformed, "missed old malformed format constraint")
+
+        # Positive (non-breaking): identical format or relaxing by removing format
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "string", "format": "date-time"},
+                {"type": "string", "format": "date-time"},
+            ),
+            [],
+        )
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "string", "format": "date-time"},
+                {"type": "string"},
+            ),
+            [],
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

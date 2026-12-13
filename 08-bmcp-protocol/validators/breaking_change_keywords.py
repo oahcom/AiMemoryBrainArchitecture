@@ -322,6 +322,29 @@ def _check_combinators(
     return breaks
 
 
+
+
+def _check_format(
+    old_schema: dict[str, Any],
+    new_schema: dict[str, Any],
+    path: str,
+) -> list[str]:
+    """Fail closed when a JSON Schema format constraint is added, changed, or malformed."""
+    if "format" not in new_schema:
+        return []
+    new_fmt = new_schema["format"]
+    if not isinstance(new_fmt, str) or not new_fmt.strip():
+        return [f"{path}: format cannot be proven compatible (malformed {new_fmt!r})"]
+    if "format" not in old_schema:
+        return [f"{path}: added format constraint {new_fmt!r}"]
+    old_fmt = old_schema["format"]
+    if not isinstance(old_fmt, str) or not old_fmt.strip():
+        return [f"{path}: format cannot be proven compatible (old malformed {old_fmt!r})"]
+    if new_fmt != old_fmt:
+        return [f"{path}: format changed from {old_fmt!r} to {new_fmt!r}"]
+    return []
+
+
 def check_draft2020_12_breaking_keywords(
     old_schema: dict[str, Any],
     new_schema: dict[str, Any],
@@ -371,6 +394,7 @@ def check_draft2020_12_breaking_keywords(
     breaks.extend(_check_prefix_items(old_schema, new_schema, path, check_fn))
     breaks.extend(_check_contains(old_schema, new_schema, path, check_fn))
     breaks.extend(_check_not_and_conditionals(old_schema, new_schema, path, check_fn))
+    breaks.extend(_check_format(old_schema, new_schema, path))
     breaks.extend(
         _check_subschema_pair(
             old_schema.get("unevaluatedProperties", _ABSENT),
