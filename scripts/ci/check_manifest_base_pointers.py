@@ -248,13 +248,10 @@ class Git:
         if branch in self._release_ref_cache:
             return self._release_ref_cache[branch]
 
-        archive_dash = branch.replace("/", "-", 1)
         resolved_commit: str | None = None
         for ref in (
             f"refs/remotes/origin/{branch}^{{commit}}",
             f"refs/heads/{branch}^{{commit}}",
-            f"refs/tags/archive/{branch}^{{commit}}",
-            f"refs/tags/archive/{archive_dash}^{{commit}}",
         ):
             result = self.run("rev-parse", "--verify", "--end-of-options", ref)
             if result.returncode == 0:
@@ -275,7 +272,6 @@ class Git:
             "--format=%(refname)",
             "refs/remotes/origin/release/",
             "refs/heads/release/",
-            "refs/tags/archive/",
         )
         if result.returncode != 0:
             detail = result.stderr.decode("utf-8", "replace").strip()
@@ -290,13 +286,9 @@ class Git:
             for prefix in (
                 "refs/remotes/origin/",
                 "refs/heads/",
-                "refs/tags/archive/",
             ):
                 if ref.startswith(prefix):
-                    tail = ref[len(prefix):]
-                    if tail.startswith("release-"):
-                        tail = "release/" + tail[len("release-"):]
-                    candidate = tail
+                    candidate = ref[len(prefix):]
                     break
             if candidate and RELEASE_BRANCH_RE.fullmatch(candidate):
                 branches.add(candidate)
@@ -366,7 +358,7 @@ def _has_release_manifest_provenance(
     """Verify exact `(normalized_branch, sha)` provenance at `manifest`.
 
     Checks the declared release ref first, then any strict descendant
-    `release/YYYY-MM-DD` ref (branch or immutable archive tag) that carries
+    protected `release/YYYY-MM-DD` branch ref that carries
     `release_tip` in its ancestry (e.g. a PR opened against release/D that
     landed on successor release/D+1 and was cherry-picked onto main).
     """
@@ -407,9 +399,8 @@ def is_verified_squashed_release_base(
     Fail-closed invariants (all must hold):
     1. Only top-level `/base_commit_sha` (`field == "base_commit_sha"`).
     2. `base_branch` strictly matches `^release/\\d{4}-\\d{2}-\\d{2}$`.
-    3. The declared release ref (`origin/release/...`, local `release/...`, or
-       immutable archive tag) resolves to a real commit sharing history with
-       `target`.
+    3. The declared release branch ref (`origin/release/...` or local
+       `release/...`) resolves to a real commit sharing history with `target`.
     4. `sha` is a verified commit ancestor of that declared release branch ref.
     5. The declared release ref (or a strict descendant `release/YYYY-MM-DD`
        ref carrying `release_tip` as an ancestor) must itself record that

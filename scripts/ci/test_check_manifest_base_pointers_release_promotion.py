@@ -444,7 +444,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
             rejected.stdout,
         )
 
-    def test_deleted_release_branch_falls_back_to_immutable_archive_tags(
+    def test_deleted_release_branch_rejects_unprotected_archive_and_release_tags(
         self,
     ) -> None:
         _, _, _, post_squash = self._setup_squashed_release_history()
@@ -454,7 +454,7 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         )
         self.git("branch", "-D", "release/2026-12-11")
 
-        # Without branch or archive tag, resolution fails closed.
+        # Without a protected release branch, resolution fails closed.
         missing = self.run_checker(post_squash)
         self.assertEqual(missing.returncode, 1, missing.stdout + missing.stderr)
         self.assertIn("reason=commit_is_not_ancestor", missing.stdout)
@@ -470,52 +470,31 @@ class ManifestBasePointerReleasePromotionTests(unittest.TestCase):
         self.assertIn("reason=commit_is_not_ancestor", non_commit_tag.stdout)
         self.git("tag", "-d", "archive/release/2026-12-11")
 
-        # Plain mutable refs/tags/release/* tags MUST NOT impersonate formal release branches.
-        for annotated in (True, False):
-            with self.subTest(plain_release_tag_annotated=annotated):
-                if annotated:
-                    self.git(
-                        "tag",
-                        "-a",
-                        "release/2026-12-11",
-                        "-m",
-                        "spoofed release tag",
-                        rel_tip,
-                    )
-                else:
-                    self.git("tag", "release/2026-12-11", rel_tip)
-                rejected_tag = self.run_checker(post_squash)
-                self.assertEqual(
-                    rejected_tag.returncode,
-                    1,
-                    rejected_tag.stdout + rejected_tag.stderr,
-                )
-                self.assertIn(
-                    "reason=commit_is_not_ancestor", rejected_tag.stdout
-                )
-                self.git("tag", "-d", "release/2026-12-11")
-
-        # Annotated and lightweight immutable archive tags pass in priority order.
+        # Plain refs/tags/release/* and unprotected refs/tags/archive/release*
+        # tags MUST fail closed because repository rulesets protect branches only.
         for tag_name, annotated in (
+            ("release/2026-12-11", True),
+            ("release/2026-12-11", False),
             ("archive/release/2026-12-11", True),
+            ("archive/release/2026-12-11", False),
+            ("archive/release-2026-12-11", True),
             ("archive/release-2026-12-11", False),
         ):
-            with self.subTest(tag=tag_name):
+            with self.subTest(tag=tag_name, annotated=annotated):
                 if annotated:
                     self.git(
                         "tag",
                         "-a",
                         tag_name,
                         "-m",
-                        f"archive {tag_name}",
+                        f"unprotected tag {tag_name}",
                         rel_tip,
                     )
                 else:
                     self.git("tag", tag_name, rel_tip)
                 res = self.run_checker(post_squash)
-                self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
-                self.assertIn("valid=1", res.stdout)
-                self.assertIn("policy=0", res.stdout)
+                self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+                self.assertIn("reason=commit_is_not_ancestor", res.stdout)
                 self.git("tag", "-d", tag_name)
 
     def test_plain_release_tag_cannot_impersonate_successor_release_branch(
