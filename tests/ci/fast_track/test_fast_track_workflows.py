@@ -58,9 +58,11 @@ class TestFastTrackWorkflows(unittest.TestCase):
         self.assertIs(concurrency.get("cancel-in-progress"), False)
         group = concurrency.get("group")
         self.assertIsInstance(group, str)
-        self.assertEqual(group, "fast-track-automerge-${{ github.ref }}")
+        self.assertEqual(group, "fast-track-automerge")
+        self.assertNotIn("${{", group)
         self.assertNotIn("inputs.", group)
-        self.assertNotIn("vars.", group)
+        self.assertNotIn("github.ref", group)
+        self.assertIsNone(UNSAFE_EXPR_RE.search(group))
 
     def test_train_verify_workflow_enforces_fail_on_strict_and_owner_ack_artifact(self) -> None:
         steps = self._load_steps(TRAIN_VERIFY_WF, "verify-release-train")

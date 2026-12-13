@@ -25,7 +25,8 @@ on:
         type: string
 
 concurrency:
-  group: fast-track-automerge-${{ github.ref }}
+  # Static global lock: workflow_dispatch callers control both inputs.* and github.ref
+  group: fast-track-automerge
   cancel-in-progress: false
 
 permissions:
