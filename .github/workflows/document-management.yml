@@ -12,12 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main]
+  # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 6).
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           # Full history: DM-10 compares the current body against the body at
@@ -270,7 +265,7 @@ jobs:
       pull-requests: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
