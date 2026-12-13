@@ -137,9 +137,30 @@ def replay_claim_binding_events(
         )
     )
 
+    if len(relevant) > 1:
+        seen_timestamps: dict[str, str] = {}
+        for _, ev in relevant:
+            ts = str(ev.get("created_at") or "").strip()
+            eid = str(ev.get("event_id") or "?")
+            if not ts:
+                problems.append(
+                    f"event {eid} for {work_item_id} is missing created_at; "
+                    "cannot establish deterministic ordering"
+                )
+                return None, problems
+            if ts in seen_timestamps:
+                problems.append(
+                    f"ambiguous same-second claim events for {work_item_id} at {ts} "
+                    f"({seen_timestamps[ts]}, {eid}); failing closed instead of "
+                    "breaking ties with random event_id"
+                )
+                return None, problems
+            seen_timestamps[ts] = eid
+
     bound_by_event = False
     released_without_replacement = False
     active_pr_bound_ids: list[str] = []
+    released_prs: set[int] = set()
 
     for _, event in relevant:
         etype = event.get("event_type")
@@ -177,7 +198,14 @@ def replay_claim_binding_events(
             bound_by_event = False
             released_without_replacement = True
             active_pr_bound_ids.clear()
+            released_prs.add(related_pr)
         elif etype == "PR_BOUND":
+            if related_pr in released_prs:
+                problems.append(
+                    f"PR_BOUND for {work_item_id} references PR {related_pr}, "
+                    "which was already revoked by CLAIM_RELEASED; refusing re-authorisation"
+                )
+                return None, problems
             if bound_by_event:
                 identifiers = ", ".join(
                     sorted([*active_pr_bound_ids, str(event.get("event_id", "?"))])

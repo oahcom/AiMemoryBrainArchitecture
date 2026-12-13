@@ -584,5 +584,56 @@ class CrossSystemClaimLivenessParityTests(unittest.TestCase):
         )
         self.assertFalse(any("CLAIM_RELEASED" in p for p in push_probs), push_probs)
 
+    def test_same_second_events_and_revoked_pr_rebind_fail_closed(self) -> None:
+        from scripts.ci import work_item_claim_liveness as liveness_mod
+        record = {
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": 42,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+            },
+        }
+        ts_same = "2026-12-12T01:00:00Z"
+        ev_bound = {
+            "event_type": "PR_BOUND",
+            "event_id": "20261212T010000Z-ffffffffffff",
+            "work_item_id": self.WORK_ITEM_ID,
+            "claim_ref_sha": self.CLAIM_REF_SHA,
+            "related_pr": 42,
+            "created_at": ts_same,
+        }
+        ev_rel = {
+            "event_type": "CLAIM_RELEASED",
+            "event_id": "20261212T010000Z-000000000000",
+            "work_item_id": self.WORK_ITEM_ID,
+            "claim_ref_sha": self.CLAIM_REF_SHA,
+            "related_pr": 42,
+            "created_at": ts_same,
+        }
+        eff, probs = liveness_mod.replay_claim_binding_events(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=[ev_bound, ev_rel],
+            pr_state_fn=lambda pr, _repo: "CLOSED",
+            repository="oahcom/AiMemoryBrainArchitecture",
+        )
+        self.assertIsNone(eff)
+        self.assertTrue(any("same-second" in p for p in probs), probs)
+
+        # Even with distinct timestamps, re-binding an already-released PR fails closed
+        ev_bound_later = dict(ev_bound, created_at="2026-12-12T01:00:02Z", event_id="20261212T010002Z-bbbbbbbbbbbb")
+        eff2, probs2 = liveness_mod.replay_claim_binding_events(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=[ev_rel, ev_bound_later],
+            pr_state_fn=lambda pr, _repo: "CLOSED",
+            repository="oahcom/AiMemoryBrainArchitecture",
+        )
+        self.assertIsNone(eff2)
+        self.assertTrue(any("CLAIM_RELEASED" in p for p in probs2), probs2)
+
 if __name__ == "__main__":
     unittest.main()
