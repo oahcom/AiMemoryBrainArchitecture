@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1090
 title: "Define canonical relationship between MemorySource and Provenance source edges (#1168)"
 class: DOC
-risk: UNASSESSED
+risk: LOW
 risk_rationale: "Standalone Pure-Arch bilingual domain-model contract for Issue #1168; zero Rust or CI workflow changes."
 status: IN_PROGRESS
 id_status: CLAIMED
@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of standalone Domain Model contract for Issue #1168 and AID-2027-1090 provenance bundle."
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-12
-base_commit_sha: "ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea"
+base_branch: release/2026-12-13
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 pull_request: 4007
 scope:
   objective: "Define canonical semantic authority, field ownership, cardinality, consistency invariants, authorization, and Forget closure between MemorySource and Provenance.source_edges (Refs #1168)."
