@@ -69,13 +69,13 @@ documentation:
     blob_sha: "d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026"
   - path: "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
     relationship: evidence
-    blob_sha: "3559dfc35982f60eeca2194bc7371982e4761ca0"
+    blob_sha: "e118499c81eb6fddec46187d29f8d00a5c271cf9"
   - path: "14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt"
     relationship: evidence
     blob_sha: "bd373b60607c605e0ea6f53b78bd62f039523a61"
 
 session_evidence:
-  - role: evidence_remediation
+  - role: "historical_convergence_session (2026-12-09 AID-2027-087 / PR #3214, referenced by 2026-12-13 evidence_remediation)"
     issue_refs:
       - "#4111"
     implementing_ai_session: "6b196b36-c854-83ee-b16b-04d869d3a85b"
