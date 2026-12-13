@@ -89,6 +89,96 @@ EXPECTED_EVIDENCE_REFERENCE = (
     "--since 2026-11-29T10:57:57Z --limit 200"
 )
 
+EXPECTED_CANCELLED_2026_12_11_EVIDENCE_REFERENCE = (
+    "historical cancelled runs 2026-12-11; gh run 49090236660; "
+    "scripts/ci/check_red_required_merges.py "
+    "--since 2026-11-29T10:57:57Z --limit 200"
+)
+
+ALLOWED_EVIDENCE_REFERENCES = frozenset({
+    EXPECTED_EVIDENCE_REFERENCE,
+    EXPECTED_CANCELLED_2026_12_11_EVIDENCE_REFERENCE,
+})
+
+# Exact 15 historical 2026-12-11 cancelled-run debt event keys.
+HISTORICAL_CANCELLED_2026_12_11_KEYS: frozenset[tuple[str, str, str]] = frozenset({
+    (
+        "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+        "BMCP conformance suite (hard gate)",
+        "2026-12-11T05:37:05Z",
+    ),
+    (
+        "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+        "GOV-DOC-001 structural checks",
+        "2026-12-11T05:37:05Z",
+    ),
+    (
+        "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+        "Test reachability",
+        "2026-12-11T05:37:04Z",
+    ),
+    (
+        "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+        "crate-layering",
+        "2026-12-11T05:37:05Z",
+    ),
+    (
+        "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+        "rt-gates",
+        "2026-12-11T05:37:05Z",
+    ),
+    (
+        "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+        "rust-workspace-test",
+        "2026-12-11T05:37:05Z",
+    ),
+    (
+        "0d5ff5206b7dd7d7a15e03408cce79a3cf6656d7",
+        "GOV-DOC-001 structural checks",
+        "2026-12-11T05:36:06Z",
+    ),
+    (
+        "0d5ff5206b7dd7d7a15e03408cce79a3cf6656d7",
+        "Test reachability",
+        "2026-12-11T05:36:06Z",
+    ),
+    (
+        "ff11f2d15b10ad99aafe4eae9364679fe6a8c3f5",
+        "BMCP conformance suite (hard gate)",
+        "2026-12-11T05:37:05Z",
+    ),
+    (
+        "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+        "BMCP conformance suite (hard gate)",
+        "2026-12-11T05:11:23Z",
+    ),
+    (
+        "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+        "GOV-DOC-001 structural checks",
+        "2026-12-11T05:11:21Z",
+    ),
+    (
+        "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+        "Test reachability",
+        "2026-12-11T05:11:14Z",
+    ),
+    (
+        "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+        "crate-layering",
+        "2026-12-11T05:11:06Z",
+    ),
+    (
+        "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+        "rt-gates",
+        "2026-12-11T05:11:06Z",
+    ),
+    (
+        "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+        "rust-workspace-test",
+        "2026-12-11T05:11:16Z",
+    ),
+})
+
 SHA_A = "a" * 40
 SHA_B = "b" * 40
 CHECK = "Session Evidence"
@@ -217,12 +307,14 @@ class DebtLedgerTests(unittest.TestCase):
             for item in records
         ]
         observed_keys = [event_key(row) for row in observed_rows()]
+        expected_keys = set(observed_keys) | HISTORICAL_CANCELLED_2026_12_11_KEYS
 
+        self.assertEqual(len(HISTORICAL_CANCELLED_2026_12_11_KEYS), 15)
+        self.assertTrue(set(observed_keys).isdisjoint(HISTORICAL_CANCELLED_2026_12_11_KEYS))
         self.assertEqual(len(records), 77)
         self.assertEqual(len(ledger_keys), 77)
         self.assertEqual(len(set(ledger_keys)), 77)
-        self.assertTrue(set(observed_keys).issubset(set(ledger_keys)))
-        self.assertEqual(len(set(ledger_keys) - set(observed_keys)), 15)
+        self.assertEqual(set(ledger_keys), expected_keys)
 
     def test_actual_ledger_all_active_and_sorted(self):
         ledger_path = os.path.join(
@@ -238,11 +330,27 @@ class DebtLedgerTests(unittest.TestCase):
         )
         self.assertTrue(
             all(
-                isinstance(item["evidence_reference"], str)
-                and bool(item["evidence_reference"].strip())
+                item["evidence_reference"] in ALLOWED_EVIDENCE_REFERENCES
                 for item in records
             )
         )
+        observed_key_set = {event_key(row) for row in observed_rows()}
+        for item in records:
+            key = (
+                item["merge_sha"],
+                item["check_name"],
+                item["failure_timestamp"],
+            )
+            if key in observed_key_set:
+                self.assertEqual(
+                    item["evidence_reference"], EXPECTED_EVIDENCE_REFERENCE
+                )
+            else:
+                self.assertIn(key, HISTORICAL_CANCELLED_2026_12_11_KEYS)
+                self.assertEqual(
+                    item["evidence_reference"],
+                    EXPECTED_CANCELLED_2026_12_11_EVIDENCE_REFERENCE,
+                )
 
         sort_keys = [
             (item["merge_timestamp"], item["merge_sha"], item["check_name"])
