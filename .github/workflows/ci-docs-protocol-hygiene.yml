@@ -257,6 +257,7 @@ jobs:
             python3 scripts/ci/check_test_reachability.py
           '
           run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
+          run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
           run_check "unreachable_self_checks" bash -euo pipefail -c '
             for f in \
               08-bmcp-protocol/tests/test_protocol_index_consistency.py \
@@ -276,6 +277,8 @@ jobs:
               scripts/test_check_source_revision_pointers.py \
               scripts/test_precheck_delivery.py \
               tests/test_check_bilingual_docs_full.py \
+              tests/test_doc_mgmt_bilingual_v4.py \
+              tests/test_v3_freeze_ssot.py \
               tests/test_policy_inheritance.py; do
               python3 -m unittest "$f"
             done

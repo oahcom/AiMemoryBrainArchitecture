@@ -17,6 +17,7 @@ base_commit_sha: "27cfd2cf2da0508a7efb6a5e746615be8608c1e1"
 scope:
   objective: 'Deliver AMBA P0 Issue #3327 (PG1-05 V3 architecture freeze SSOT index and Metadata Schema v4) with 1-to-1 Work Item AID-2027-1083 traceability.'
   in_scope:
+    - .github/workflows/ci-docs-protocol-hygiene.yml
     - .github/workflows/repository-hygiene.yml
     - 00-governance/architecture-document-management-policy.md
     - 00-governance/architecture-document-metadata.schema.yaml
