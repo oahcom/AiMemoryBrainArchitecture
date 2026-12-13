@@ -4,6 +4,8 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import os
+from unittest import mock
 import subprocess
 import sys
 import tempfile
@@ -253,7 +255,7 @@ class BatchReaderAndAuditCacheTests(unittest.TestCase):
         import subprocess
         from contextlib import redirect_stderr, redirect_stdout
 
-        with tempfile.TemporaryDirectory() as tmp:
+        with mock.patch.dict(os.environ, {"AIMBA_AUDIT_CACHE_HMAC_KEY": "test-hmac-key-roundtrip"}), tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             subprocess.run(["git", "init", "-q", "-b", "main"], cwd=root, check=True)
             subprocess.run(["git", "config", "user.email", "t@example.invalid"], cwd=root, check=True)
@@ -515,6 +517,11 @@ class Wave3NestedPinCompletenessTests(unittest.TestCase):
 
 class AuditCacheIntegrityTests(unittest.TestCase):
     """Fail-closed validation tests for --from-audit-cache."""
+
+    def setUp(self):
+        patcher = mock.patch.dict(os.environ, {"AIMBA_AUDIT_CACHE_HMAC_KEY": "test-hmac-key-integrity"})
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def _setup_repo_with_manifest(self, root: Path):
         def git(*args):
@@ -882,3 +889,60 @@ class AuditCacheIntegrityTests(unittest.TestCase):
             rc_replay, _, err_replay = self._run_from_cache(root, c1, baseline_path, forged_empty)
             self.assertEqual(rc_replay, 2)
             self.assertIn("INCOMPLETE:", err_replay)
+
+    def test_valid_hmac_replay_skips_audit_and_missing_or_wrong_key_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            c1, baseline_path, cache_path = self._setup_repo_with_manifest(root)
+            payload = json.loads(cache_path.read_text(encoding="utf-8"))
+            self.assertIn("hmac_sha256", payload)
+
+            out, err = io.StringIO(), io.StringIO()
+            with mock.patch(
+                "scripts.ci.check_prompt_commit_trace.audit",
+                side_effect=AssertionError("audit() must not run on valid HMAC replay"),
+            ), redirect_stdout(out), redirect_stderr(err):
+                rc_ok = pct_main([
+                    "--root", str(root),
+                    "--commit", c1,
+                    "--base", c1,
+                    "--from-audit-cache", str(cache_path),
+                    "--baseline", str(baseline_path),
+                    "--base-snapshot", str(baseline_path),
+                    "--json",
+                ])
+            self.assertEqual(rc_ok, 0, err.getvalue())
+
+            bad_blobs = json.loads(json.dumps(payload))
+            for k in bad_blobs["manifest_blobs"]:
+                bad_blobs["manifest_blobs"][k] = "0" * 40
+            rc_blobs, _, err_blobs = self._run_from_cache(root, c1, baseline_path, bad_blobs)
+            self.assertEqual(rc_blobs, 2)
+            self.assertIn("INCOMPLETE:", err_blobs)
+
+            for bad_env in ({}, {"AIMBA_AUDIT_CACHE_HMAC_KEY": "   "}, {"AIMBA_AUDIT_CACHE_HMAC_KEY": "wrong-key"}):
+                with mock.patch.dict(os.environ, bad_env, clear=True):
+                    err_k = io.StringIO()
+                    with redirect_stderr(err_k):
+                        rc_k = pct_main([
+                            "--root", str(root),
+                            "--commit", c1,
+                            "--base", c1,
+                            "--from-audit-cache", str(cache_path),
+                            "--baseline", str(baseline_path),
+                            "--base-snapshot", str(baseline_path),
+                        ])
+                    self.assertEqual(rc_k, 2)
+                    self.assertIn("INCOMPLETE:", err_k.getvalue())
+            with mock.patch.dict(os.environ, {}, clear=True):
+                err_e = io.StringIO()
+                with redirect_stderr(err_e):
+                    rc_e = pct_main([
+                        "--root", str(root),
+                        "--commit", c1,
+                        "--base", c1,
+                        "--emit-baseline", str(root / "b2.json"),
+                        "--emit-audit-cache", str(root / "c2.json"),
+                    ])
+                self.assertEqual(rc_e, 2)
+                self.assertIn("INCOMPLETE:", err_e.getvalue())

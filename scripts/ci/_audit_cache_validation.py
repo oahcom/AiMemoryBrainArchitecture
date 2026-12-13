@@ -1,11 +1,17 @@
 """Fail-closed integrity validation for --from-audit-cache payloads."""
 from __future__ import annotations
 
+import hashlib
+import hmac
+import json
+import os
 import re
 import subprocess
 from pathlib import Path
 
 _HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+_HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
+AUDIT_CACHE_HMAC_ENV = "AIMBA_AUDIT_CACHE_HMAC_KEY"
 
 PRIMARY = (
     "NO_TRACE",
@@ -230,3 +236,65 @@ def validate_audit_cache_summary(
             or findings != expected_summary.get("findings")
         ):
             raise RuntimeError("audit-cache summary does not match verified Git audit")
+
+
+def require_audit_cache_hmac_key() -> bytes:
+    """Return the non-empty ephemeral HMAC key from environment or fail closed."""
+    raw = os.environ.get(AUDIT_CACHE_HMAC_ENV, "")
+    if not isinstance(raw, str) or not raw.strip():
+        raise RuntimeError(
+            f"missing or empty {AUDIT_CACHE_HMAC_ENV} for audit-cache authentication"
+        )
+    return raw.encode("utf-8")
+
+
+def compute_audit_cache_hmac(payload: dict, key: bytes) -> str:
+    """Compute canonical HMAC-SHA256 over the authenticated audit-cache fields."""
+    signed_body = {
+        "schema_version": payload.get("schema_version"),
+        "commit": payload.get("commit"),
+        "base": payload.get("base"),
+        "manifest_blobs": payload.get("manifest_blobs"),
+        "summary": payload.get("summary"),
+    }
+    canonical = json.dumps(
+        signed_body,
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    ).encode("utf-8")
+    return hmac.new(key, canonical, hashlib.sha256).hexdigest()
+
+
+def build_signed_audit_cache(
+    commit: str, base: str, manifest_blobs: dict[str, str], summary: dict
+) -> dict:
+    """Build and HMAC-sign an audit-cache payload using the ephemeral env key."""
+    key = require_audit_cache_hmac_key()
+    payload = {
+        "schema_version": 1,
+        "commit": commit,
+        "base": base,
+        "manifest_blobs": manifest_blobs,
+        "summary": summary,
+    }
+    payload["hmac_sha256"] = compute_audit_cache_hmac(payload, key)
+    return payload
+
+
+def verify_signed_audit_cache(cached: object) -> dict:
+    """Validate audit-cache schema_version and HMAC-SHA256 before trusting payload."""
+    key = require_audit_cache_hmac_key()
+    if (
+        not isinstance(cached, dict)
+        or type(cached.get("schema_version")) is not int
+        or cached.get("schema_version") != 1
+    ):
+        raise RuntimeError("invalid audit-cache schema_version")
+    mac = cached.get("hmac_sha256")
+    if not isinstance(mac, str) or not _HEX64_RE.match(mac):
+        raise RuntimeError("missing or invalid audit-cache hmac_sha256")
+    expected = compute_audit_cache_hmac(cached, key)
+    if not hmac.compare_digest(mac, expected):
+        raise RuntimeError("audit-cache hmac_sha256 verification failed")
+    return cached
