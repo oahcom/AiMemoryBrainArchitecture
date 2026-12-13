@@ -683,3 +683,23 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
         )
         self.assertEqual(effective, 500)
         self.assertEqual(problems, [])
+
+    def test_legacy_single_pr_bound_rejects_unknown_source_pr(self) -> None:
+        effective, problems = self._call_resolve(
+            pr_state_fn=lambda _pr, _repo: "UNKNOWN",
+            claim_pr_fn=lambda _claim, _repo: (400, ""),
+        )
+        self.assertIsNone(effective)
+        self.assertTrue(any("not authorised" in p and "UNKNOWN" in p for p in problems), problems)
+
+    def test_pr_gate_segment8_passes_pr_head_ref_to_check_work_item_claims(self) -> None:
+        pr_gate = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml").read_text(
+            encoding="utf-8"
+        )
+        seg_start = pr_gate.index("Segment 8 - work-item-id-claim")
+        seg_end = pr_gate.index("finish_segment", seg_start)
+        seg = pr_gate[seg_start:seg_end]
+        self.assertIn("PR_HEAD_REF:", seg)
+        self.assertIn("--pull-request-head-ref", seg)
+        self.assertIn("test_rollup_work_item_claim_inheritance.py", seg)
+        self.assertIn("test_rollup_fetch_open_pr_work_items.py", seg)
