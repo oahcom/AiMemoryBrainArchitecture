@@ -28,6 +28,7 @@ Exit codes:
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 import argparse
@@ -244,12 +245,13 @@ def _gha_compare(op: str, left: Any, right: Any) -> Any:
 class _GhaExprConstFolder:
     """3-valued constant folder for GitHub Actions `if:` boolean expressions."""
 
-    def __init__(self, expr: str) -> None:
+    def __init__(self, expr: str, env: dict[str, Any] | None = None) -> None:
         self.tokens: list[tuple[str, str]] = [
             (m.lastgroup or "OTHER", m.group(m.lastgroup or 0))
             for m in _EXPR_TOKEN_RE.finditer(expr)
         ]
         self.pos = 0
+        self.env: dict[str, Any] = {k.casefold(): v for k, v in (env or {}).items()}
 
     def _peek(self) -> tuple[str, str] | None:
         return self.tokens[self.pos] if self.pos < len(self.tokens) else None
@@ -348,26 +350,63 @@ class _GhaExprConstFolder:
             return float(val) if "." in val else int(val)
         if kind == "IDENT":
             self._advance()
-            is_dynamic = False
+            low = val.casefold()
+            if low == "fromjson" and self._peek() == ("OP", "("):
+                self._advance()
+                arg = self._parse_or()
+                if self._peek() == ("OP", ")"):
+                    self._advance()
+                    has_suffix = False
+                    while (nxt := self._peek()) is not None:
+                        if nxt == ("OP", "("):
+                            has_suffix = True
+                            self._advance()
+                            self._consume_balanced("(", ")")
+                        elif nxt == ("PUNCT", "["):
+                            has_suffix = True
+                            self._advance()
+                            self._consume_balanced("[", "]")
+                        elif nxt == ("PUNCT", "."):
+                            has_suffix = True
+                            self._advance()
+                            if (attr := self._peek()) is not None and attr[0] in ("IDENT", "NUM", "OTHER"):
+                                self._advance()
+                        else:
+                            break
+                    if not has_suffix and isinstance(arg, str):
+                        try:
+                            return json.loads(arg)
+                        except json.JSONDecodeError:
+                            return _UNKNOWN
+                    return _UNKNOWN
+                self._consume_balanced("(", ")")
+                return _UNKNOWN
+            parts = [low]
+            has_call_or_index = False
             while (nxt := self._peek()) is not None:
                 if nxt == ("OP", "("):
-                    is_dynamic = True
+                    has_call_or_index = True
                     self._advance()
                     self._consume_balanced("(", ")")
                 elif nxt == ("PUNCT", "["):
-                    is_dynamic = True
+                    has_call_or_index = True
                     self._advance()
                     self._consume_balanced("[", "]")
                 elif nxt == ("PUNCT", "."):
-                    is_dynamic = True
                     self._advance()
                     if (attr := self._peek()) is not None and attr[0] in ("IDENT", "NUM", "OTHER"):
+                        parts.append(attr[1].casefold())
                         self._advance()
+                    else:
+                        has_call_or_index = True
                 else:
                     break
-            if is_dynamic:
+            if not has_call_or_index:
+                dotted = ".".join(parts)
+                if dotted in self.env:
+                    return self.env[dotted]
+            if has_call_or_index or len(parts) > 1:
                 return _UNKNOWN
-            low = val.casefold()
             if low == "true":
                 return True
             if low == "false":
@@ -376,6 +415,10 @@ class _GhaExprConstFolder:
                 return None
             return _UNKNOWN
         return _UNKNOWN
+
+
+def _is_falsy_folded(folded: Any) -> bool:
+    return not _gha_truthy(folded)
 
 
 def is_constant_false_if(condition: Any) -> bool:
@@ -397,7 +440,31 @@ def is_constant_false_if(condition: Any) -> bool:
     folded = _GhaExprConstFolder(expr).parse()
     if folded is _UNKNOWN:
         return False
-    return not _gha_truthy(folded)
+    return _is_falsy_folded(folded)
+
+
+def is_merge_group_unsafe_if(condition: Any) -> bool:
+    """Fail-closed check: True if job `if:` is skipped or unprovable under `merge_group`."""
+    if condition is None:
+        return False
+    if is_constant_false_if(condition):
+        return True
+    if isinstance(condition, bool):
+        return condition is False
+    if isinstance(condition, (int, float)):
+        return condition == 0
+    if not isinstance(condition, str):
+        return True
+    expr = condition.strip()
+    match = _EXPR_WRAP_RE.match(expr)
+    if match:
+        expr = match.group(1).strip()
+    if not expr:
+        return True
+    folded = _GhaExprConstFolder(expr, env={"github.event_name": "merge_group"}).parse()
+    if folded is _UNKNOWN:
+        return True
+    return _is_falsy_folded(folded)
 
 
 def job_contexts(text: str) -> dict[str, int]:
@@ -713,6 +780,7 @@ def main(
                 and source[2][1]
                 and not source[3]
                 and not is_constant_false_if(source[4])
+                and not is_merge_group_unsafe_if(source[4])
             ),
             None,
         )
@@ -725,6 +793,12 @@ def main(
                 f"::error::{path}:{line}: produces platform-required "
                 f"context {context!r} (declared at {where}) with constant-false "
                 f"`if: {job_if!r}` which silently skips the gate"
+            )
+        elif is_merge_group_unsafe_if(job_if):
+            violations.append(
+                f"::error::{path}:{line}: produces platform-required "
+                f"context {context!r} (declared at {where}) with merge_group-unsafe "
+                f"`if: {job_if!r}` which is skipped or unprovable on merge_group"
             )
         elif bypasses:
             violations.append(

@@ -685,5 +685,75 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
                 self.assertIn("release/2026-12-13", err.getvalue())
 
 
+    def test_fromjson_and_merge_group_event_context_if_fail_closed(self) -> None:
+        from check_required_contexts_merge_group import is_constant_false_if, is_merge_group_unsafe_if
+
+        for expr in (
+            "${{ fromJSON('false') }}",
+            "${{ fromJSON('0') }}",
+            "${{ fromJSON('null') }}",
+            "${{ !fromJSON('true') }}",
+        ):
+            self.assertTrue(is_constant_false_if(expr), f"expected constant-false: {expr}")
+            self.assertTrue(is_merge_group_unsafe_if(expr), f"expected merge_group-unsafe: {expr}")
+
+        self.assertFalse(is_constant_false_if("${{ fromJSON('true') }}"))
+        self.assertFalse(is_merge_group_unsafe_if("${{ fromJSON('true') }}"))
+        self.assertFalse(
+            is_merge_group_unsafe_if("${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}")
+        )
+        self.assertTrue(is_merge_group_unsafe_if("${{ github.event_name == 'pull_request' }}"))
+        self.assertTrue(is_merge_group_unsafe_if("${{ needs.setup.outputs.run == 'true' }}"))
+
+        for bad_if in (
+            "${{ github.event_name == 'pull_request' }}",
+            "${{ fromJSON('false') }}",
+            "${{ needs.setup.outputs.run == 'true' }}",
+        ):
+            wf = f"""
+                name: Fixture
+                on:
+                  pull_request:
+                  merge_group:
+                    types: [checks_requested]
+                jobs:
+                  gate:
+                    name: Gate one
+                    if: {bad_if}
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: echo ok
+            """
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "14-ai-development").mkdir()
+                (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(DOC, encoding="utf-8")
+                (root / ".github/workflows").mkdir(parents=True)
+                (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(wf), encoding="utf-8")
+                rc = gate.main(root=root, protection=["Gate one"])
+                self.assertEqual(rc, 1, f"expected fail-closed rc=1 for if: {bad_if}")
+
+        good_wf = """
+            name: Fixture
+            on:
+              pull_request:
+              merge_group:
+                types: [checks_requested]
+            jobs:
+              gate:
+                name: Gate one
+                if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+                runs-on: ubuntu-latest
+                steps:
+                  - run: echo ok
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "14-ai-development").mkdir()
+            (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(DOC, encoding="utf-8")
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(good_wf), encoding="utf-8")
+            self.assertEqual(gate.main(root=root, protection=["Gate one"]), 0)
+
 if __name__ == "__main__":
     unittest.main()
