@@ -49,7 +49,7 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`b8321d374ded43fb1aa37ee4be6cc705765d8082`
+> 源版本：`2e8e3a7da0cff26f7730772f8914ece295b0dc9b`
 # Canonical Commit 与 Cursor 语义
 
 - 文档 ID：D-CURSOR-001
