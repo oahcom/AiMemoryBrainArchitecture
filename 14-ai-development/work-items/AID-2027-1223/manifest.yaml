@@ -38,13 +38,13 @@ evidence:
 documentation:
   - path: 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: design
-    blob_sha: 4647e7e0b1880aa9989ed22614b785602f6657af
+    blob_sha: 8c1cd2a93377aa16afa6cf393825ebcb69b6d97a
   - path: docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-    blob_sha: 839b3db9900135ca48732fba8be5d9db6943a456
+    blob_sha: 7dd960237f714a8b66542eaf429f773923e8c4e3
   - path: docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-    blob_sha: a76f324e487b631f48b310a29b341869f7745ca0
+    blob_sha: b78f861e40f36aaf733b0098bfe39c8fb7acee2c
   - path: 14-ai-development/work-items/AID-2027-1223/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md

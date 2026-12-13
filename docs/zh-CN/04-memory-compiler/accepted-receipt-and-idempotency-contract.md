@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 4647e7e0b1880aa9989ed22614b785602f6657af 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-10 负向向量（release/2026-12-13）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 8c1cd2a93377aa16afa6cf393825ebcb69b6d97a 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-10 负向向量（release/2026-12-13）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `858b0ca823d97bb715ff71c214cf31b658b41359`）
-- 源版本：4647e7e0b1880aa9989ed22614b785602f6657af
+- 源版本：8c1cd2a93377aa16afa6cf393825ebcb69b6d97a
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -114,7 +114,7 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 
 入口必须严格按顺序串行执行阶段 1–4；阶段 1–3 任一失败必须 Fail-Closed 拒绝，产生**零账本状态写入**，且严禁打开幂等账本执行变更：
 
-1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220` / `#3769`）验签：** 解析 Layer-09 注册的 `crypto_profile_id` 并强制校验 `(key_id, key_version)` / `kid` 绑定与规范字节序列化。未知/不可用 Profile -> `CRYPTO_PROFILE_UNAVAILABLE`；`EXPIRED` / `NOT_YET_VALID` 密钥（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`）或撤销元数据不可达/过期 -> `DENY_VERIFIER_UNKNOWN`（与 §3.4 及 Layer-09 `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` L90 严格一致）；禁止或不匹配算法（`alg: none`、SHA-1、`HS*` 等）-> `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`）；实时凭据使用 `RETIRED` 密钥 -> `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`；`REVOKED` 密钥 -> `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`）；缺失/不匹配/不可信 `kid`（密钥未在信任锚中）或签名编码畸形/无法解析 -> `UNKNOWN -> FAIL_CLOSED_DENY`（`DENY_VERIFIER_UNKNOWN`，与 Layer-09 L61/L90/L95 严格一致）；签名内容密码学验签不通过（篡改签名或载荷）或 `GRACE` 密钥用于新签发 -> `SIGNATURE_INVALID`。
+1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220` / `#3769`）验签：** 解析 Layer-09 注册的 `crypto_profile_id` 并强制校验 `(key_id, key_version)` / `kid` 绑定与规范字节序列化。未知/不可用 Profile -> `CRYPTO_PROFILE_UNAVAILABLE`；`EXPIRED` / `NOT_YET_VALID` 密钥（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`）或撤销元数据不可达/过期 -> `DENY_VERIFIER_UNKNOWN`（与 §3.4 及 Layer-09 `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` L90 严格一致）；禁止或不匹配算法（`alg: none`、SHA-1、`HS*` 等）-> `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`）；实时凭据使用 `RETIRED` 密钥或 `GRACE` 密钥用于新签发 -> `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`（与 Layer-09 L72/L86/L99 严格一致）；`REVOKED` 密钥 -> `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`）；缺失/不匹配/不可信 `kid`（密钥未在信任锚中）或签名编码畸形/无法解析 -> `UNKNOWN -> FAIL_CLOSED_DENY`（`DENY_VERIFIER_UNKNOWN`，与 Layer-09 L61/L90/L95 严格一致）；签名内容密码学验签不通过（篡改签名或载荷）-> `SIGNATURE_INVALID`。
 2. **阶段 2 — Key 编码与熵预检：** 校验 §3.3 精确 `caller_key` 长度、字符集与受信任 `key_profile`。失败 -> `IDEMPOTENCY_KEY_INVALID`。
 3. **阶段 3 — 租户与 `ScopeContext` 命名空间绑定：** 从已认证上下文构造完整 Layer-08 §3.5 六字段 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3117`）并校验注册表绑定的 `tool_ref` 与 `schema_major`。失败 -> `SCOPE_INVALID` / `SCOPE_DENIED`。
 4. **阶段 4 — 权威幂等账本读写：** 在线性化点重新校验当前 Scope Authorization（`PermissionEpoch`）与权威 `ForgetFence`，再访问或写入账本。
@@ -132,7 +132,7 @@ Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状
 | 密钥 / Profile 状态 | `LIVE_CREDENTIAL` 实时入口验签（阶段 1） | `HISTORICAL_AUDIT` / 历史归档回放验真 | 确定性错误码（零账本写入） |
 |---|---|---|---|
 | `ACTIVE`（已注册 `crypto_profile_id`、绑定 `kid` 且位于 `[not_before, not_after]`） | 允许（签发与验签） | 允许 | 无 |
-| `GRACE`（位于 Layer-09 `rotation_grace_window` 与 `[not_before, not_after]` 内的仅验签重叠期） | **仅允许验签**（用于轮换在途实时凭据）；**严禁新签发**（新签发必须仅使用最新 `ACTIVE` 密钥） | 允许仅验签 | 越界或用于新签发时返回 `SIGNATURE_INVALID` |
+| `GRACE`（位于 Layer-09 `rotation_grace_window` 与 `[not_before, not_after]` 内的仅验签重叠期） | **仅允许验签**（用于轮换在途实时凭据）；**严禁新签发**（新签发必须仅使用最新 `ACTIVE` 密钥） | 允许仅验签 | 用于新签发（Layer-09 §3.1 L72）或转入 `RETIRED` 后返回 `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`；超出 `[not_before, not_after]` 时间窗口返回 `DENY_VERIFIER_UNKNOWN`（Layer-09 §3.1 L71 / §3.3 L90） |
 | `RETIRED`（超出宽限边界，锚定于 `retired_at_checkpoint_seq`） | **拒绝**（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`） | 仅允许验证退役前记录（`[not_before, retired_at)` 且 `sequence_number <= retired_at_ledger_sequence` 并经退役前 Witness 检查点证明） | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`（实时入口） / `DENY_AUDIT_CONTINUITY_VIOLATION`（切换后/倒签审计） |
 | `REVOKED`（不可逆终态；优先级严格高于 `not_after` 与 `GRACE`） | **拒绝**（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | **拒绝**（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | `ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED` |
 | `EXPIRED` / `NOT_YET_VALID`（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN` |
@@ -170,7 +170,7 @@ Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retenti
 | 向量 ID | 错误码（`SCREAMING_SNAKE_CASE`） | 触发 / 违规条件 | 预期阶段与零写入断言 |
 |---|---|---|---|
 | `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | 未知、未注册或不可用的 Layer-09 `crypto_profile_id` 解析器 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
-| `N-02` | `SIGNATURE_INVALID` / `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`） / `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`） / `DENY_VERIFIER_UNKNOWN` | 签名内容密码学验签不通过（篡改签名或载荷）或 `GRACE` 密钥用于新签发（`SIGNATURE_INVALID`）；缺失/不匹配/不可信 `kid`（密钥未在信任锚中）、签名编码畸形/无法解析或 `EXPIRED`/`NOT_YET_VALID` 密钥（按 §3.2/§3.4 与 Layer-09 L61/L86–L99 返回 `UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`）；禁止或不匹配算法（`alg: none`、SHA-1、`HS*` -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`）；实时凭据使用 `RETIRED` 密钥（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`）；`REVOKED` 密钥（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-02` | `SIGNATURE_INVALID` / `ERR_SEC20_02_ALGORITHM_FORBIDDEN`（`DENY_INVALID_ALGORITHM`） / `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED`（`DENY_KEY_REVOKED`） / `DENY_VERIFIER_UNKNOWN` | 签名内容密码学验签不通过（篡改签名或载荷，`SIGNATURE_INVALID`）；缺失/不匹配/不可信 `kid`（密钥未在信任锚中）、签名编码畸形/无法解析或 `EXPIRED`/`NOT_YET_VALID`/时间窗口越界密钥（按 §3.2/§3.4 与 Layer-09 L61/L71/L90/L95 返回 `UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`）；禁止或不匹配算法（`alg: none`、SHA-1、`HS*` -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`）；实时凭据使用 `RETIRED` 密钥或 `GRACE` 密钥用于新签发（按 Layer-09 L72/L86/L99 返回 `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`）；`REVOKED` 密钥（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
 | `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` 字节（含历史 `16..21` 字节）、`>128` 字节、含非 `[A-Za-z0-9._-]` 字节、原始 UUIDv4/UUIDv7 或不受信任 `key_profile` | 阶段 2 拒绝；未打开账本；写入数 = `0`。 |
 | `N-04` | `IDEMPOTENCY_CONFLICT`（与 Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT` 构成 1:1 别名映射，见 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175） | 活跃窗口内相同六字段 `HIdempotencyIdentity` 但 `aimba:idempotency-request-digest:v1` 摘要不同 | 阶段 4 只读拒绝（HTTP 422 / 等效 BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`）；原记录不变；写入数 = `0`。 |
 | `N-05` | `IDEMPOTENCY_WINDOW_EXPIRED` | 重放达到/超过 `admitted_at + replay_horizon`、低于 `(commit_watermark_floor, origin_timestamp_utc_floor)` 或命中裁剪键墓碑 | 阶段 4 只读拒绝；不重新追加；写入数 = `0`。 |
