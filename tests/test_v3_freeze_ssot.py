@@ -305,5 +305,54 @@ class V3FreezeSsotTests(unittest.TestCase):
         self.assertEqual(ssot.main(["--root", str(root)]), 1)
 
 
+    def test_index_path_rebinding_rejected(self) -> None:
+        root = self._copy_fixture()
+        decoy = root / "13-engineering-decisions/decoy.md"
+        decoy.write_text(
+            (root / "13-engineering-decisions/architecture-freeze-v3-contract.en.md").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        idx.write_text(
+            idx.read_text(encoding="utf-8").replace(
+                'normative_ssot: "13-engineering-decisions/architecture-freeze-v3-contract.en.md"',
+                'normative_ssot: "13-engineering-decisions/decoy.md"',
+                1,
+            ),
+            encoding="utf-8",
+        )
+        errs = ssot.check_ssot(root)
+        self.assertTrue(any("path rebinding rejected" in e for e in errs), errs)
+
+    def test_index_path_traversal_and_render_escape_rejected(self) -> None:
+        root = self._copy_fixture()
+        outside = root.parent / "escaped-decision-register.md"
+        idx = root / "13-engineering-decisions/v3-freeze-ssot-index.yaml"
+        idx.write_text(
+            idx.read_text(encoding="utf-8").replace(
+                'zh_path: "13-engineering-decisions/decision-register.md"',
+                'zh_path: "../escaped-decision-register.md"',
+                1,
+            ),
+            encoding="utf-8",
+        )
+        errs = ssot.check_ssot(root)
+        self.assertTrue(any("traversal path" in e for e in errs), errs)
+        with self.assertRaises(SystemExit):
+            ssot.apply_render(root, ssot.load_index(root))
+        self.assertFalse(outside.exists())
+
+    def test_symlink_target_rejected(self) -> None:
+        root = self._copy_fixture()
+        real_copy = root / "13-engineering-decisions/real-register.md"
+        target = root / "13-engineering-decisions/decision-register.md"
+        real_copy.write_text(target.read_text(encoding="utf-8"), encoding="utf-8")
+        target.unlink()
+        target.symlink_to(real_copy)
+        errs = ssot.check_ssot(root)
+        self.assertTrue(any("symlink path" in e for e in errs), errs)
+        with self.assertRaises(SystemExit):
+            ssot.apply_render(root, ssot.load_index(root))
+
 if __name__ == "__main__":
     unittest.main()

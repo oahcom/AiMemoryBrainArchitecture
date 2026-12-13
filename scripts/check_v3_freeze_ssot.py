@@ -12,17 +12,58 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from governance_registry import ParseError, parse_yaml_subset  # noqa: E402
 
 INDEX_REL = "13-engineering-decisions/v3-freeze-ssot-index.yaml"
 REQUIRED_OWNER_DECISIONS = ("OD-01", "OD-02", "OD-03", "OD-04")
+EXPECTED_PATHS = {
+    "v3_freeze_contract.normative_ssot": "13-engineering-decisions/architecture-freeze-v3-contract.en.md",
+    "v3_freeze_contract.informative_mirror": "13-engineering-decisions/architecture-freeze-v3-contract.md",
+    "decision_register.zh_path": "13-engineering-decisions/decision-register.md",
+    "decision_register.en_path": "13-engineering-decisions/decision-register.en.md",
+    "baseline_prompt.path": ".ai/BASELINE_PROMPT.md",
+}
+
+
+def _resolve_pinned_repo_path(
+    root: Path,
+    raw_rel: object,
+    expected_rel: str,
+    field_name: str,
+) -> tuple[Path | None, str | None]:
+    if not isinstance(raw_rel, str) or not raw_rel:
+        return None, f"SSOT_DRIFT: {INDEX_REL} {field_name} must be a non-empty string"
+    if "\\" in raw_rel or raw_rel.startswith("/") or ":" in raw_rel:
+        return None, f"SSOT_DRIFT: {INDEX_REL} {field_name} rejects absolute or non-POSIX path {raw_rel!r}"
+    pure = PurePosixPath(raw_rel)
+    if any(part in ("", ".", "..") for part in pure.parts) or pure.as_posix() != raw_rel:
+        return None, f"SSOT_DRIFT: {INDEX_REL} {field_name} rejects non-canonical or traversal path {raw_rel!r}"
+    if raw_rel != expected_rel:
+        return (
+            None,
+            f"SSOT_DRIFT: {INDEX_REL} {field_name} path rebinding rejected: expected {expected_rel!r}, got {raw_rel!r}",
+        )
+    root_resolved = root.resolve()
+    cur = root
+    for part in pure.parts:
+        cur = cur / part
+        if cur.is_symlink():
+            return None, f"SSOT_DRIFT: {INDEX_REL} {field_name} rejects symlink path {raw_rel!r}"
+    try:
+        resolved = cur.resolve(strict=False)
+        resolved.relative_to(root_resolved)
+    except ValueError:
+        return None, f"SSOT_DRIFT: {INDEX_REL} {field_name} escapes repository root: {raw_rel!r}"
+    return cur, None
 
 
 def load_index(root: Path) -> dict:
-    index_path = root / INDEX_REL
+    index_path, err = _resolve_pinned_repo_path(root, INDEX_REL, INDEX_REL, "index_path")
+    if err is not None or index_path is None:
+        raise SystemExit(err or f"SSOT_DRIFT: invalid index {INDEX_REL}")
     if not index_path.is_file():
         raise SystemExit(f"SSOT_DRIFT: missing index {INDEX_REL}")
     try:
@@ -74,8 +115,13 @@ def _extract_block(text: str, begin: str, end: str) -> str | None:
 
 def apply_render(root: Path, index: dict) -> None:
     reg = index["decision_register"]
-    for lang, rel in (("zh", reg["zh_path"]), ("en", reg["en_path"])):
-        path = root / rel
+    for lang, field_key, rel in (
+        ("zh", "decision_register.zh_path", reg.get("zh_path")),
+        ("en", "decision_register.en_path", reg.get("en_path")),
+    ):
+        path, err = _resolve_pinned_repo_path(root, rel, EXPECTED_PATHS[field_key], field_key)
+        if err is not None or path is None:
+            raise SystemExit(err or f"SSOT_DRIFT: invalid {field_key}")
         text = path.read_text(encoding="utf-8")
         rendered = render_od_table(index, lang)
         existing = _extract_block(text, reg["begin_marker"], reg["end_marker"])
@@ -154,8 +200,12 @@ def check_ssot(root: Path) -> list[str]:
 
     # 1. Check architecture-freeze-v3-contract.en.md & .md
     for key in ("normative_ssot", "informative_mirror"):
-        rel = freeze[key]
-        path = root / rel
+        field_key = f"v3_freeze_contract.{key}"
+        rel = freeze.get(key)
+        path, path_err = _resolve_pinned_repo_path(root, rel, EXPECTED_PATHS[field_key], field_key)
+        if path_err is not None or path is None:
+            errors.append(path_err or f"SSOT_DRIFT: invalid {field_key}")
+            continue
         if not path.is_file():
             errors.append(f"SSOT_DRIFT: missing freeze contract {rel}")
             continue
@@ -215,8 +265,14 @@ def check_ssot(root: Path) -> list[str]:
                 )
 
     # 2. Check decision-register.md and decision-register.en.md rendered blocks + C-DEC-007
-    for lang, rel in (("zh", reg["zh_path"]), ("en", reg["en_path"])):
-        path = root / rel
+    for lang, field_key, rel in (
+        ("zh", "decision_register.zh_path", reg.get("zh_path")),
+        ("en", "decision_register.en_path", reg.get("en_path")),
+    ):
+        path, path_err = _resolve_pinned_repo_path(root, rel, EXPECTED_PATHS[field_key], field_key)
+        if path_err is not None or path is None:
+            errors.append(path_err or f"SSOT_DRIFT: invalid {field_key}")
+            continue
         if not path.is_file():
             errors.append(f"SSOT_DRIFT: missing decision register {rel}")
             continue
@@ -242,8 +298,12 @@ def check_ssot(root: Path) -> list[str]:
             )
 
     # 3. Check .ai/BASELINE_PROMPT.md
-    bp_path = root / bp["path"]
-    if not bp_path.is_file():
+    bp_path, bp_err = _resolve_pinned_repo_path(
+        root, bp.get("path"), EXPECTED_PATHS["baseline_prompt.path"], "baseline_prompt.path"
+    )
+    if bp_err is not None or bp_path is None:
+        errors.append(bp_err or "SSOT_DRIFT: invalid baseline_prompt.path")
+    elif not bp_path.is_file():
         errors.append(f"SSOT_DRIFT: missing {bp['path']}")
     else:
         bp_text = bp_path.read_text(encoding="utf-8")
