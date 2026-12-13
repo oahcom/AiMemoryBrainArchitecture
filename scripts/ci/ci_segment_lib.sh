@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Shared shell helpers for .github/workflows/ci-docs-protocol-hygiene.yml.
+# Shared shell helpers for .github/workflows/pr-gate.yml and .github/workflows/repository-hygiene.yml.
 
 init_segment() {
   SEGMENT_NAME="$1"
@@ -23,6 +23,32 @@ finish_segment() {
   fi
 }
 
+
+_resolve_origin_main_merge_base() {
+  local target_head="$1"
+  local context="${2:-}"
+  local suffix=""
+  if [ -n "$context" ]; then
+    suffix=" for ${context}"
+  fi
+  if ! git rev-parse --verify origin/main >/dev/null 2>&1; then
+    if ! git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main; then
+      echo "::error::INCOMPLETE: failed to fetch origin/main${suffix}" >&2
+      exit 2
+    fi
+  fi
+  local merge_base
+  merge_base="$(git merge-base "$target_head" origin/main)" || {
+    echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main${suffix}" >&2
+    exit 2
+  }
+  test -n "$merge_base" || {
+    echo "::error::INCOMPLETE: empty merge-base against origin/main${suffix}" >&2
+    exit 2
+  }
+  printf '%s\n' "$merge_base"
+}
+
 resolve_push_before_sha() {
   set -euo pipefail
   local before_sha="${EVENT_BEFORE:-}"
@@ -30,25 +56,19 @@ resolve_push_before_sha() {
   local target_head="${HEAD_SHA:-HEAD}"
   if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
     if [ "$before_sha" = "$zero_sha" ]; then
-      git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-      before_sha="$(git merge-base "$target_head" origin/main)" || {
-        echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
-        exit 2
-      }
-      test -n "$before_sha" || {
-        echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
-        exit 2
-      }
-    elif [[ "${REF_NAME:-}" == release-staging/* ]] && { [ "${EVENT_FORCED:-}" = "true" ] || ! git cat-file -e "${before_sha}^{commit}" 2>/dev/null; }; then
-      git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-      before_sha="$(git merge-base "$target_head" origin/main)" || {
-        echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for force-pushed release-staging branch" >&2
-        exit 2
-      }
-      test -n "$before_sha" || {
-        echo "::error::INCOMPLETE: empty merge-base against origin/main for force-pushed release-staging branch" >&2
-        exit 2
-      }
+      before_sha="$(_resolve_origin_main_merge_base "$target_head" "all-zero push before SHA")" || exit $?
+    elif [[ "${REF_NAME:-}" == release-staging/* ]]; then
+      if [ "${EVENT_FORCED:-}" = "true" ]; then
+        before_sha="$(_resolve_origin_main_merge_base "$target_head" "force-pushed release-staging branch")" || exit $?
+      else
+        [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
+          echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
+          exit 2
+        }
+        if ! git cat-file -e "${before_sha}^{commit}" 2>/dev/null; then
+          before_sha="$(_resolve_origin_main_merge_base "$target_head" "force-pushed release-staging branch")" || exit $?
+        fi
+      fi
     else
       [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
         echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
@@ -60,20 +80,12 @@ resolve_push_before_sha() {
       }
     fi
   elif [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
-    git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-    before_sha="$(git merge-base "$target_head" origin/main)" || {
-      echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main" >&2
-      exit 2
-    }
-    test -n "$before_sha" || {
-      echo "::error::INCOMPLETE: empty merge-base against origin/main" >&2
-      exit 2
-    }
+    before_sha="$(_resolve_origin_main_merge_base "$target_head")" || exit $?
   fi
   echo "before_sha=${before_sha}" >> "$GITHUB_OUTPUT"
-  if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+  if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] && [ -n "${GITHUB_ENV:-}" ]; then
     echo "BASE_SHA=${before_sha}" >> "$GITHUB_ENV"
-    echo "HEAD_SHA=${GITHUB_SHA}" >> "$GITHUB_ENV"
+    echo "HEAD_SHA=${GITHUB_SHA:-$target_head}" >> "$GITHUB_ENV"
   fi
 }
 

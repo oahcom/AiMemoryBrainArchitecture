@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -48,6 +49,7 @@ class RepositoryHygienePushBeforeTests(unittest.TestCase):
         / "workflows"
         / "repository-hygiene.yml"
     )
+    CI_SEGMENT_LIB_PATH = REPO_ROOT / "scripts" / "ci" / "ci_segment_lib.sh"
 
     def _load_push_before_step(self) -> dict:
         wf = yaml.safe_load(self.WORKFLOW_PATH.read_text(encoding="utf-8"))
@@ -57,16 +59,20 @@ class RepositoryHygienePushBeforeTests(unittest.TestCase):
                 return step
         self.fail("step id 'push-before' not found in repository-hygiene.yml")
 
-    def _init_repo_with_main_and_staging(self, tmpdir: Path) -> tuple[str, str]:
-        return _init_repo_with_main_and_staging(tmpdir)
-
     def _run_push_before_step(
         self, tmpdir: Path, step_run: str, env_overrides: dict[str, str]
     ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
+        lib_dest = tmpdir / "scripts" / "ci" / "ci_segment_lib.sh"
+        lib_dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(self.CI_SEGMENT_LIB_PATH, lib_dest)
         gh_output = tmpdir / "github_output.txt"
+        gh_env = tmpdir / "github_env.txt"
         gh_output.write_text("", encoding="utf-8")
+        gh_env.write_text("", encoding="utf-8")
         env = dict(os.environ)
+        env.pop("GITHUB_SHA", None)
         env["GITHUB_OUTPUT"] = str(gh_output)
+        env["GITHUB_ENV"] = str(gh_env)
         env.update(env_overrides)
         proc = subprocess.run(
             ["bash", "-c", step_run],
@@ -91,158 +97,29 @@ class RepositoryHygienePushBeforeTests(unittest.TestCase):
         self.assertEqual(step_env.get("EVENT_FORCED"), "${{ github.event.forced }}")
         self.assertEqual(step_env.get("REF_NAME"), "${{ github.ref_name }}")
         self.assertEqual(step_env.get("HEAD_SHA"), "${{ github.sha }}")
+        step_run = step.get("run", "")
+        self.assertIn("scripts/ci/ci_segment_lib.sh", step_run)
+        self.assertIn("resolve_push_before_sha", step_run)
 
-    def test_release_staging_force_push_or_unreachable_before_falls_back_to_origin_main_merge_base(
-        self,
-    ) -> None:
-        step = self._load_push_before_step()
-        missing_before = "2" * 40
-        with tempfile.TemporaryDirectory() as td:
-            tmpdir = Path(td)
-            main_sha, head_sha = self._init_repo_with_main_and_staging(tmpdir)
-            for forced_val, before_val in (
-                ("true", missing_before),
-                ("false", missing_before),
-                ("true", head_sha),
-            ):
-                with self.subTest(event_forced=forced_val, event_before=before_val):
-                    proc, outputs = self._run_push_before_step(
-                        tmpdir,
-                        step["run"],
-                        {
-                            "GITHUB_EVENT_NAME": "push",
-                            "EVENT_BEFORE": before_val,
-                            "EVENT_FORCED": forced_val,
-                            "REF_NAME": "release-staging/split-2026-12-12-test",
-                            "HEAD_SHA": head_sha,
-                        },
-                    )
-                    self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-                    self.assertEqual(outputs.get("before_sha"), main_sha)
-
-    def test_main_and_release_unreachable_before_remain_fail_closed_exit_2(
-        self,
-    ) -> None:
-        step = self._load_push_before_step()
-        missing_before = "3" * 40
-        with tempfile.TemporaryDirectory() as td:
-            tmpdir = Path(td)
-            main_sha, head_sha = self._init_repo_with_main_and_staging(tmpdir)
-            for ref_name in ("main", "release/2026-12-12"):
-                for forced_val in ("true", "false"):
-                    with self.subTest(ref_name=ref_name, event_forced=forced_val):
-                        proc, _ = self._run_push_before_step(
-                            tmpdir,
-                            step["run"],
-                            {
-                                "GITHUB_EVENT_NAME": "push",
-                                "EVENT_BEFORE": missing_before,
-                                "EVENT_FORCED": forced_val,
-                                "REF_NAME": ref_name,
-                                "HEAD_SHA": head_sha,
-                            },
-                        )
-                        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
-                        self.assertIn(
-                            "push before commit is unavailable",
-                            proc.stdout + proc.stderr,
-                        )
-
-            # Reachable EVENT_BEFORE on main and release/* resolves directly.
-            for ref_name in ("main", "release/2026-12-12"):
-                with self.subTest(reachable_ref=ref_name):
-                    proc_ok, outputs_ok = self._run_push_before_step(
-                        tmpdir,
-                        step["run"],
-                        {
-                            "GITHUB_EVENT_NAME": "push",
-                            "EVENT_BEFORE": main_sha,
-                            "EVENT_FORCED": "false",
-                            "REF_NAME": ref_name,
-                            "HEAD_SHA": head_sha,
-                        },
-                    )
-                    self.assertEqual(proc_ok.returncode, 0, proc_ok.stdout + proc_ok.stderr)
-                    self.assertEqual(outputs_ok.get("before_sha"), main_sha)
-
-    def test_all_zero_push_before_still_resolves_origin_main_merge_base(self) -> None:
+    def test_workflow_dispatch_delegates_to_ci_segment_lib_and_emits_nonempty_before_sha(self) -> None:
         step = self._load_push_before_step()
         with tempfile.TemporaryDirectory() as td:
             tmpdir = Path(td)
-            main_sha, head_sha = self._init_repo_with_main_and_staging(tmpdir)
+            main_sha, head_sha = _init_repo_with_main_and_staging(tmpdir)
             proc, outputs = self._run_push_before_step(
                 tmpdir,
                 step["run"],
                 {
-                    "GITHUB_EVENT_NAME": "push",
-                    "EVENT_BEFORE": "0" * 40,
-                    "EVENT_FORCED": "false",
-                    "REF_NAME": "release/2026-12-12",
-                    "HEAD_SHA": head_sha,
-                },
-            )
-            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            self.assertEqual(outputs.get("before_sha"), main_sha)
-
-    def test_non_push_event_passes_through_without_error(self) -> None:
-        step = self._load_push_before_step()
-        with tempfile.TemporaryDirectory() as td:
-            tmpdir = Path(td)
-            _, head_sha = self._init_repo_with_main_and_staging(tmpdir)
-            proc, outputs = self._run_push_before_step(
-                tmpdir,
-                step["run"],
-                {
-                    "GITHUB_EVENT_NAME": "pull_request",
+                    "GITHUB_EVENT_NAME": "workflow_dispatch",
                     "EVENT_BEFORE": "",
                     "EVENT_FORCED": "",
-                    "REF_NAME": "123/merge",
+                    "REF_NAME": "release-staging/split-2026-12-12-test",
                     "HEAD_SHA": head_sha,
                 },
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            self.assertEqual(outputs.get("before_sha"), "")
-
-    def test_orphan_history_merge_base_failure_fails_closed_exit_2(self) -> None:
-        step = self._load_push_before_step()
-        with tempfile.TemporaryDirectory() as td:
-            tmpdir = Path(td)
-            self._init_repo_with_main_and_staging(tmpdir)
-
-            def git(*args: str) -> str:
-                proc = subprocess.run(
-                    ["git", *args],
-                    cwd=tmpdir,
-                    capture_output=True,
-                    text=True,
-                    check=True,
-                )
-                return proc.stdout.strip()
-
-            git("checkout", "--orphan", "release-staging/orphan-2026-12-12")
-            git("rm", "-rf", ".")
-            (tmpdir / "orphan.txt").write_text("orphan\n", encoding="utf-8")
-            git("add", "orphan.txt")
-            git("commit", "-m", "orphan commit with no common ancestor")
-            orphan_head = git("rev-parse", "HEAD")
-
-            proc, outputs = self._run_push_before_step(
-                tmpdir,
-                step["run"],
-                {
-                    "GITHUB_EVENT_NAME": "push",
-                    "EVENT_BEFORE": "4" * 40,
-                    "EVENT_FORCED": "true",
-                    "REF_NAME": "release-staging/orphan-2026-12-12",
-                    "HEAD_SHA": orphan_head,
-                },
-            )
-            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
-            self.assertIn(
-                "failed to resolve authoritative merge-base against origin/main",
-                proc.stdout + proc.stderr,
-            )
-            self.assertEqual(outputs, {})
+            self.assertTrue(outputs.get("before_sha"))
+            self.assertEqual(outputs.get("before_sha"), main_sha)
 
 
 class CiSegmentLibPushBeforeTests(unittest.TestCase):
@@ -265,6 +142,7 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
         gh_output.write_text("", encoding="utf-8")
         gh_env.write_text("", encoding="utf-8")
         env = dict(os.environ)
+        env.pop("GITHUB_SHA", None)
         env["GITHUB_OUTPUT"] = str(gh_output)
         env["GITHUB_ENV"] = str(gh_env)
         env.update(env_overrides)
@@ -290,6 +168,11 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
         return proc, outputs, env_out
 
     def test_pr_gate_wires_push_before_env_and_unit_test(self) -> None:
+        wf = yaml.safe_load(self.PR_GATE_WORKFLOW_PATH.read_text(encoding="utf-8"))
+        on_cfg = wf.get("on") or wf.get(True) or {}
+        push_branches = (on_cfg.get("push") or {}).get("branches") or []
+        self.assertIn("release-staging/*", push_branches)
+
         step = self._load_pr_gate_step("push_before")
         step_env = step.get("env") or {}
         self.assertEqual(step_env.get("GITHUB_EVENT_NAME"), "${{ github.event_name }}")
@@ -328,6 +211,52 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
                     )
                     self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
                     self.assertEqual(outputs.get("before_sha"), main_sha)
+
+    def test_ci_segment_lib_release_staging_non_forced_malformed_or_empty_before_fails_closed_exit_2(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            _, head_sha = _init_repo_with_main_and_staging(tmpdir)
+            for bad_before in ("", "not-a-sha", "1234", "g" * 40):
+                with self.subTest(event_before=bad_before):
+                    proc, outputs, _ = self._run_resolve_push_before_sha(
+                        tmpdir,
+                        {
+                            "GITHUB_EVENT_NAME": "push",
+                            "EVENT_BEFORE": bad_before,
+                            "EVENT_FORCED": "false",
+                            "REF_NAME": "release-staging/split-2026-12-12-test",
+                            "HEAD_SHA": head_sha,
+                        },
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                    self.assertIn("push.before unavailable", proc.stderr)
+                    self.assertEqual(outputs, {})
+
+    def test_ci_segment_lib_git_fetch_failure_fails_closed_exit_2(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            _, head_sha = _init_repo_with_main_and_staging(tmpdir)
+            subprocess.run(
+                ["git", "update-ref", "-d", "refs/remotes/origin/main"],
+                cwd=tmpdir,
+                check=True,
+                capture_output=True,
+            )
+            proc, outputs, _ = self._run_resolve_push_before_sha(
+                tmpdir,
+                {
+                    "GITHUB_EVENT_NAME": "push",
+                    "EVENT_BEFORE": "0" * 40,
+                    "EVENT_FORCED": "false",
+                    "REF_NAME": "release-staging/split-2026-12-12-test",
+                    "HEAD_SHA": head_sha,
+                },
+            )
+            self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+            self.assertIn("::error::INCOMPLETE:", proc.stderr)
+            self.assertEqual(outputs, {})
 
     def test_ci_segment_lib_main_and_release_fail_closed_exit_2(self) -> None:
         missing_before = "3" * 40
@@ -446,7 +375,6 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
                     "GITHUB_EVENT_NAME": "workflow_dispatch",
                     "EVENT_BEFORE": "",
                     "HEAD_SHA": head_sha,
-                    "GITHUB_SHA": head_sha,
                 },
             )
             self.assertEqual(proc_wd.returncode, 0, proc_wd.stdout + proc_wd.stderr)
