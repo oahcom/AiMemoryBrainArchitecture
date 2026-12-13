@@ -1,14 +1,14 @@
 work_item_id: AID-2027-1230
 title: "Replace hardcoded #4036 exemption with deterministic squash/release provenance (#4075)"
 class: GOV
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Replaces the hardcoded 4-tuple exemption in scripts/ci/check_manifest_base_pointers.py with deterministic, fail-closed release-branch squash provenance verification (with archive tag fallback and successor release branch provenance), expands unit tests in scripts/ci/test_check_manifest_base_pointers.py, and registers AID-2027-1230 provenance for Issue #4075 / PR #4064. Zero changes to crates/**.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner A (scripts/ci)"
+acceptance_authority: "Architecture Governance (Owner A)"
 attribution: >-
   Implementation, R1 P1-01 provenance hardening, and AID-2027-1230 session evidence registration for Issue #4075 / PR #4064 (initial execution baseline release/2026-12-12; current PR target base release/2026-12-13).
 
