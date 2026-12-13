@@ -53,7 +53,7 @@ document_metadata:
 # Inference Boundary Model（推理边界模型）
 
 - Source: [07-agent-integration/inference-boundary-model.md](../../../07-agent-integration/inference-boundary-model.md)
-- Source revision: 316c8bbdc5fcdf24abc2d13235447f2d2432e050
+- Source revision: 22cfbf5b14f16e0537096618e66a4817c52a8894
 
 **状态：**安全/语义边界 DECIDED；执行细节 CANDIDATE；provider mapping OPEN  
 **Owner：**Session C — Agent 集成边界预设计  
@@ -123,7 +123,7 @@ Adapter 必须识别精确的 managed region。如果 Agent 无法隔离该区�
 
 | 状态 / 标记 | 类别 | 含义 | 证据 |
 |---|---|---|---|
-| `Prepared` | 非终态 | Brain 已生成并私密暂存投递产物（`DeliveryIntent`） | Brain delivery record |
+| `Prepared` | 非终态 | G 已私密暂存 `DeliveryIntent` 与不可变目标包；发前已完成当前 I/D 授权与 fence 校验、D 依赖注册校验及最终可见性门禁校验 | Brain delivery record + 发前 I/D 授权/fence、D 依赖注册与可见性门禁校验记录 |
 | `Dispatched` | 非终态 | Transport 已将产物交给 Adapter 端点（取代旧术语 `Delivered`） | H 传输交接记录 |
 | `Received` | 非终态 | Adapter 确认收到产物 | 经认证的 Adapter receipt |
 | `Accepted` | 非终态 | Adapter 已验证 scope、version、capability、budget、operations 且 G 完成独立边界/证据验证（映射 Bug-05 `Verified`） | Adapter acceptance + G 验证 |
@@ -179,7 +179,7 @@ Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256`
 ~~~mermaid
 stateDiagram-v2
   [*] --> Prepared
-  Prepared --> Dispatched: transport handoff
+  Prepared --> Dispatched: pre-dispatch I/D auth/fence, D dep & visibility verified + transport handoff
   Prepared --> Rejected: pre-dispatch validation / policy failure
   Prepared --> Expired: TTL elapsed before dispatch
   Dispatched --> Received: Adapter receipt
@@ -212,7 +212,7 @@ stateDiagram-v2
 终态 delivery states 为 `Applied`、`Rejected`、`Expired` 和 `Superseded`。`Unknown` 为非终态不确定性（fail-closed）。当同一 `(delivery_id, attempt_id, context_version_id)` 存在互斥终态事实时，派生视图叠加只读 fail-closed 覆写 `TerminalConflict`；严禁按到达序、LWW 或静默覆盖裁决，并冻结该尝试直至显式审计后使用新 `attempt_id` 重试。依据 CV-46，重试可复用 `DeliveryId`，但必须使用新的 `DeliveryAttemptId`。
 
 Transitions：
-- `Prepared` 到 `Dispatched`：transport 确认 handoff（取代旧术语 `Delivered`）。
+- `Prepared` 到 `Dispatched`：G 私密暂存 `DeliveryIntent` 与不可变目标包，发前完成当前 I/D 授权与 fence 校验、D 依赖注册校验及最终可见性门禁校验，并由 transport 确认 handoff（取代旧术语 `Delivered`）。
 - `Prepared` / `Dispatched` 到 `Rejected`：投递前策略/校验失败，或送达接收前遭传输/目标侧拒绝。
 - `Dispatched` 到 `Received`：绑定 `(delivery_id, attempt_id, context_version_id)` 的经认证 Adapter receipt。
 - `Received` 到 `Accepted`：scope/schema/capability/base/budget 验证与 G 独立边界验证通过。

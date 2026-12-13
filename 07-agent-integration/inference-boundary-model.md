@@ -119,7 +119,7 @@ Normative delivery lifecycle states align 1-to-1 with the sole authoritative 10-
 
 | State / Marker | Class | Meaning | Evidence |
 |---|---|---|---|
-| `Prepared` | Non-terminal | Brain produced and staged a delivery artifact (`DeliveryIntent`) | Brain delivery record |
+| `Prepared` | Non-terminal | G `DeliveryIntent` and immutable target package staged privately; current I/D auth/fence, D dependency registration, and final visibility gate verified before send | Brain delivery record + pre-dispatch I/D auth/fence, D dependency, and visibility gate verification |
 | `Dispatched` | Non-terminal | Transport handed artifact to Adapter endpoint (supersedes legacy `Delivered`) | H transport handoff record |
 | `Received` | Non-terminal | Adapter confirms artifact receipt | Authenticated Adapter receipt |
 | `Accepted` | Non-terminal | Adapter validated scope, version, capability, budget, operations + G independent boundary/evidence validation (maps Bug-05 `Verified`) | Adapter acceptance + G validation |
@@ -175,7 +175,7 @@ This section aligns with the sole normative Delivery Lifecycle State Machine in 
 ~~~mermaid
 stateDiagram-v2
   [*] --> Prepared
-  Prepared --> Dispatched: transport handoff
+  Prepared --> Dispatched: pre-dispatch I/D auth/fence, D dep & visibility verified + transport handoff
   Prepared --> Rejected: pre-dispatch validation / policy failure
   Prepared --> Expired: TTL elapsed before dispatch
   Dispatched --> Received: Adapter receipt
@@ -208,7 +208,7 @@ stateDiagram-v2
 Terminal delivery states are `Applied`, `Rejected`, `Expired`, and `Superseded`. `Unknown` is non-terminal uncertainty (fail-closed). `TerminalConflict` is a read-only fail-closed override overlaid when mutually exclusive terminal facts exist for the same `(delivery_id, attempt_id, context_version_id)`; it is never resolved by arrival order, LWW, or silent overwrite and freezes the attempt until explicit audit and retry with a fresh `attempt_id`. Per CV-46, a retry may reuse `DeliveryId` only with a distinct `DeliveryAttemptId`.
 
 Transitions:
-- `Prepared` to `Dispatched`: transport confirms handoff (supersedes legacy `Delivered`).
+- `Prepared` to `Dispatched`: G privately stages `DeliveryIntent` and immutable target package, verifies current I/D authorization and fence, D dependency registration, and final visibility gate before send, and transport confirms handoff (supersedes legacy `Delivered`).
 - `Prepared` / `Dispatched` to `Rejected`: pre-dispatch policy/validation failure or transport/target rejection before receipt.
 - `Dispatched` to `Received`: authenticated Adapter receipt bound to `(delivery_id, attempt_id, context_version_id)`.
 - `Received` to `Accepted`: scope/schema/capability/base/budget validation and G independent boundary validation pass.
