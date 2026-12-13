@@ -7,8 +7,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner H"
+acceptance_authority: "Owner H (with Owner D / Owner I co-acceptance per path_owner_resolver)"
 attribution: >-
   Pure-architecture closure and AID-2027-1241 session evidence registration for Issue #3223 targeting release/2026-12-13.
 date: "2026-12-13"
@@ -53,8 +53,10 @@ documentation:
     relationship: evidence
   - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
+    blob_sha: "d59a1078964c51b287b21b92970b537edbe8893a"
   - path: "scripts/ci/test_bmcp_read_path_restore_fence_contract.py"
     relationship: code
+    blob_sha: "e453bf6791aa45434f62724eb9b2b16b1645ee72"
 
 implementation:
   status: IMPLEMENTED

@@ -19,7 +19,7 @@ EXPECTED_MAPPINGS = {
     ("GRANT_INVALID", "PERMISSION_EPOCH_STALE", "PERMISSION_EPOCH_STALE", "-32033"),
     ("GRANT_REVOCATION_UNAVAILABLE", "AUTHORIZATION_INDETERMINATE", "REVOCATION_AUTHORITY_UNCERTAIN", "-32036"),
     ("WATERMARK_UNAVAILABLE", "AUTHORIZATION_INDETERMINATE", "RESTORE_FENCED", "-32036"),
-    ("STALE_FENCE_ABORT", "AUTHORIZATION_INDETERMINATE", "SNAPSHOT_INCONSISTENT", "-32035"),
+    ("STALE_FENCE_ABORT", "AUTHORIZATION_INDETERMINATE", "SNAPSHOT_INCONSISTENT", "-32033"),
     ("WATERMARK_UNAVAILABLE", "AUTHORIZATION_INDETERMINATE", "COORDINATOR_UNAVAILABLE", "-32036"),
 }
 
@@ -73,6 +73,29 @@ class BmcpReadPathRestoreFenceContractTests(unittest.TestCase):
                     any(code in n[4] for code in VALID_JSON_RPC),
                     f"Negative row {n[0]} in {path} missing valid JSON-RPC code: {n[4]}",
                 )
+
+
+    def test_stale_fence_abort_aligned_with_crosswalk_and_not_32035(self) -> None:
+        crosswalk_path = REPO_ROOT / "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
+        crosswalk_rows = _parse_table_rows(crosswalk_path.read_text(encoding="utf-8"))
+        code_to_row = {cells[0]: cells for cells in crosswalk_rows if len(cells) == 7 and cells[0].startswith("-3203")}
+        self.assertIn("-32033", code_to_row)
+        self.assertEqual(code_to_row["-32033"][1], "BMCP_AUTHORITY_OR_SCOPE_DENIED")
+        self.assertIn("fence", code_to_row["-32033"][6].lower())
+        self.assertIn("-32035", code_to_row)
+        self.assertEqual(code_to_row["-32035"][1], "BMCP_TRANSIENT_BACKPRESSURE")
+
+        for wire_code, _logical, _reason, rpc_code in EXPECTED_MAPPINGS:
+            if wire_code == "STALE_FENCE_ABORT":
+                self.assertEqual(rpc_code, "-32033")
+                self.assertNotEqual(rpc_code, "-32035")
+
+        for path in CONTRACT_PATHS:
+            rows = _parse_table_rows(path.read_text(encoding="utf-8"))
+            for cells in rows:
+                if len(cells) >= 5 and "STALE_FENCE_ABORT" in cells[4]:
+                    self.assertIn("-32033", cells[4], f"{path}: STALE_FENCE_ABORT row must use -32033: {cells}")
+                    self.assertNotIn("-32035", cells[4], f"{path}: STALE_FENCE_ABORT row must not collide with -32035: {cells}")
 
 
 if __name__ == "__main__":
