@@ -37,22 +37,22 @@ document_metadata:
 
 # Session Evidence — AID-2027-1087
 ## Work item
-- Work Item ID: `AID-2027-1087` | Related Issue: `#1163` | Base: `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`) | Branch: `docs/issue-1163-relation-lifecycle-visibility`
+- Work Item ID: `AID-2027-1087` | Related Issue: `#1163` | Initial Authoring Base: `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`) | Current PR Target Base: `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`) | Branch: `docs/issue-1163-relation-lifecycle-visibility`
 ## Session role / use case
 - Role: Normative architecture specification authoring and local governance gate verification on `vm-43-ubuntu` for Issue `#1163` (Owner Decision 2026-11-25, standalone 3-way bilingual contract).
 ## Session identity
-- Operator: `oahcom` | Execution host: `vm-43-ubuntu` | Date (UTC): `2026-12-11` (refined `2026-12-12`)
+- Operator: `oahcom` | Execution host: `vm-43-ubuntu` | Date (UTC): `2026-12-11` (refined `2026-12-12`, P1-01 lifecycle closure `2026-12-13`)
 implementing_ai_session: 420cd22e-5e27-4c51-abde-49bd01298bfa
 ## Actual AI input
 - Issue `#1163` problem statement, resolution points 1–8, acceptance criteria, Owner Decision (`2026-11-25T21:01:23Z`), and `14-ai-development/work-items/AID-2027-1087/prompt-v1.md` (`blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419`).
 ## AI-visible output
-- `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: cab80026149318e20fadfdc1ac090846a2d1ddd9`)
-- `docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: c912304914a20e75aa54edf673649fc832b5c7d8`, `Source revision: cab80026149318e20fadfdc1ac090846a2d1ddd9`)
-- `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: c6554baa41e937a0772903826061e5d11d800fce`, `Source revision: cab80026149318e20fadfdc1ac090846a2d1ddd9`)
+- `02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: 37557ee958a63e1b392968a21c47a4580cca49ab`)
+- `docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: dba323ee4512ae1c584e0094883329423594e8f2`, `Source revision: 37557ee958a63e1b392968a21c47a4580cca49ab`)
+- `docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md` (`blob_sha: af363485fee604bf516529b8033347f5c1aa75b2`, `Source revision: 37557ee958a63e1b392968a21c47a4580cca49ab`)
 - `14-ai-development/work-items/AID-2027-1087/manifest.yaml`, `14-ai-development/work-items/AID-2027-1087/prompt-v1.md`, `14-ai-development/work-items/AID-2027-1087/session-evidence.md`
 ## Verification boundary
 - Local governance/hygiene gates executed on `vm-43-ubuntu`; zero edits to `crates/**`, shared docs, or `14-ai-development/work-items/INDEX.md`; contract status recorded as `SPEC-DEFINED`.
 ## Acceptance and authority
 - Records controlling Owner Decision on Issue `#1163` (`2026-11-25`) preserving B/D/I/F boundaries; final merge approval rests with repository maintainers after remote CI passes.
 ## Final disposition
-- Status: Ready for PR review on `release/2026-12-12` (`Tracks #1163`), pending remote CI and maintainer review.
+- Status: Ready for PR review on `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`; initial authoring base `release/2026-12-12` `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`; `Refs #1163`), with P1-01 single-CAS `Supersede` & endpoint merge/split `(none) -> Proposed -> Section 3 guards -> Active` closure verified locally.

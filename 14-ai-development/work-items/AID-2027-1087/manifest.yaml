@@ -8,12 +8,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track CK7 1-to-1 Work Item registration for Issue #1163 targeting release/2026-12-12.'
+attribution: 'Track CK7 1-to-1 Work Item registration for Issue #1163 (initial authoring base release/2026-12-12 ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea; current PR target base release/2026-12-13 858b0ca823d97bb715ff71c214cf31b658b41359).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-12
+base_branch: release/2026-12-13
 pull_request: 4008
-base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
 issue_refs:
   - "#1163"
 scope:
@@ -36,19 +36,19 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: cab80026149318e20fadfdc1ac090846a2d1ddd9
+    blob_sha: 37557ee958a63e1b392968a21c47a4580cca49ab
   - path: docs/en/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: c912304914a20e75aa54edf673649fc832b5c7d8
+    blob_sha: dba323ee4512ae1c584e0094883329423594e8f2
   - path: docs/zh-CN/02-domain-model/relation-lifecycle-transitions-and-visibility-contract.md
     relationship: normative
-    blob_sha: c6554baa41e937a0772903826061e5d11d800fce
+    blob_sha: af363485fee604bf516529b8033347f5c1aa75b2
   - path: 14-ai-development/work-items/AID-2027-1087/prompt-v1.md
     relationship: evidence
     blob_sha: 7ba4a0099967db36225ce178ae400d284ea1e419
   - path: 14-ai-development/work-items/AID-2027-1087/session-evidence.md
     relationship: evidence
-    blob_sha: c0ec9e4f185a2bd21e437b89cbb7efd69daa94ae
+    blob_sha: 55915244185f8444e11d15a0b694c94973f25bf1
 implementation:
   status: IMPLEMENTED
   summary: 'Stage 1 pure-architecture normative contract for Issue #1163 with synchronized EN/ZH-CN mirrors; zero runtime code changes.'
