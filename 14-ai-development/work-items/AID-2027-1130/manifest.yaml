@@ -78,7 +78,7 @@ documentation:
     blob_sha: 395ef7576043161f3a82d4f9b02a0631a8295fa1
   - path: 10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
-    blob_sha: 4c5fcd10a77ab172e02d9fe2da5da8908f939438
+    blob_sha: 80c9a2916ddf6ebf1b60f4e87b5371526e2d4c71
   - path: 12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: normative
     blob_sha: fb38773aefccd3c85217ef5bb032728fa6404705
@@ -105,7 +105,7 @@ documentation:
     blob_sha: b12bfa2f4ad60c952a4d14713bb2395fb4e18c5a
   - path: docs/en/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
-    blob_sha: 6611ad5f394978b20f9c960af5a682f982cb2ac6
+    blob_sha: 97a8fd8c6f2a38a65a4c0a9fd3f7c5220887ebbb
   - path: docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: normative
     blob_sha: c79420d93591db369b4f0f32b74ef3e8229191b6
@@ -132,7 +132,7 @@ documentation:
     blob_sha: 4d64ceccd93e852fddfe9e74592ea9a80cddaf66
   - path: docs/zh-CN/10-storage-consistency/unified-forget-restore-fenced-witness-contract.md
     relationship: normative
-    blob_sha: fc34dc70cd1dadeacda32f2b32e16795a3b1963a
+    blob_sha: 63decda838c9f14ab2d1dcd45466f1587300e059
   - path: docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md
     relationship: normative
     blob_sha: 32b52502420b8dd3a210be2d70ce9a758f05fa92
