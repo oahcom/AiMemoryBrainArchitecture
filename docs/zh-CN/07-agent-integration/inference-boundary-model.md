@@ -180,12 +180,17 @@ Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256`
 stateDiagram-v2
   [*] --> Prepared
   Prepared --> Dispatched: transport handoff
+  Prepared --> Rejected: pre-dispatch validation / policy failure
+  Prepared --> Expired: TTL elapsed before dispatch
   Dispatched --> Received: Adapter receipt
+  Dispatched --> Rejected: transport / target rejection
   Dispatched --> Expired: TTL elapsed
   Received --> Accepted: validation succeeds
   Received --> Rejected: validation fails
+  Received --> Expired: TTL elapsed before acceptance
   Accepted --> Applied: applied at inference boundary
   Accepted --> Rejected: pre-apply condition invalid
+  Accepted --> Expired: TTL elapsed before apply
   Prepared --> Superseded: newer version
   Dispatched --> Superseded: newer version
   Received --> Superseded: newer version
@@ -208,6 +213,7 @@ stateDiagram-v2
 
 Transitions：
 - `Prepared` 到 `Dispatched`：transport 确认 handoff（取代旧术语 `Delivered`）。
+- `Prepared` / `Dispatched` 到 `Rejected`：投递前策略/校验失败，或送达接收前遭传输/目标侧拒绝。
 - `Dispatched` 到 `Received`：绑定 `(delivery_id, attempt_id, context_version_id)` 的经认证 Adapter receipt。
 - `Received` 到 `Accepted`：scope/schema/capability/base/budget 验证与 G 独立边界验证通过。
 - `Received` 到 `Rejected`：验证失败。

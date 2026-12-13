@@ -21,7 +21,7 @@ attribution: >-
 date: "2026-12-14"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-14
-base_commit_sha: "4604e6c79aaf5001a9d16021797f93c866b68a25"
+base_commit_sha: "df3c79e317923c0870084dc8c824b2e7fabfb4f9"
 branch: docs/issue-3144-inference-boundary-state-machine
 scope:
   objective: >-

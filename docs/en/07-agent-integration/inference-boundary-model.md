@@ -180,12 +180,17 @@ This section aligns with the sole normative Delivery Lifecycle State Machine in 
 stateDiagram-v2
   [*] --> Prepared
   Prepared --> Dispatched: transport handoff
+  Prepared --> Rejected: pre-dispatch validation / policy failure
+  Prepared --> Expired: TTL elapsed before dispatch
   Dispatched --> Received: Adapter receipt
+  Dispatched --> Rejected: transport / target rejection
   Dispatched --> Expired: TTL elapsed
   Received --> Accepted: validation succeeds
   Received --> Rejected: validation fails
+  Received --> Expired: TTL elapsed before acceptance
   Accepted --> Applied: applied at inference boundary
   Accepted --> Rejected: pre-apply condition invalid
+  Accepted --> Expired: TTL elapsed before apply
   Prepared --> Superseded: newer version
   Dispatched --> Superseded: newer version
   Received --> Superseded: newer version
@@ -208,6 +213,7 @@ Terminal delivery states are `Applied`, `Rejected`, `Expired`, and `Superseded`.
 
 Transitions:
 - `Prepared` to `Dispatched`: transport confirms handoff (supersedes legacy `Delivered`).
+- `Prepared` / `Dispatched` to `Rejected`: pre-dispatch policy/validation failure or transport/target rejection before receipt.
 - `Dispatched` to `Received`: authenticated Adapter receipt bound to `(delivery_id, attempt_id, context_version_id)`.
 - `Received` to `Accepted`: scope/schema/capability/base/budget validation and G independent boundary validation pass.
 - `Received` to `Rejected`: validation fails.
