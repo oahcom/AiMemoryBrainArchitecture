@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（双语源版本权威源；在 Owner 审批前 GOV-DOC-002 canonical_status 保持 Non-Canonical）
-- 源版本： 8b014b4f03e73eb3f122a82b92c0060b8d8b9191
+- 源版本： edf3f129fc6cc7a8e33f054d877a6df14701674c
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
@@ -217,7 +217,7 @@ stateDiagram-v2
 - **GATE-EPI-01 — Schema 与字段归属：** 拒绝 `EvidenceAssessment.role`，拒绝 `HIGH | MODERATE | LOW | INSUFFICIENT` 之外的非 GRADE `strength_tier`，并强制 `EvidenceLink.role` 为唯一证据角色字段。
 - **GATE-EPI-02 — 时间代数：** 确定性性质/边界测试覆盖四端点 `TimeValue` 顺序、退化 `[t, t)` 拒绝、时区模式一致性、`±14h` `FLOATING_UNKNOWN` 边界（拒绝 UTC/单点强制转换）、未知边界及 `evaluate_temporal_overlap` 全部四种结果。
 - **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制携带已登记核心内核关系 `aimba.core.rel/supersedes_retraction`（`1.0.0`，符号标签 `SUPERSEDES_RETRACTION`，裸用无版本标识符写入依 `GATE-DOM-02` fail-closed 拒绝）、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
-- **GATE-EPI-04 — Evidence `attestation` 与规范 `Fact` 边界（Owner 裁决 D-2，`#1160`）：** fail-closed 拒绝测试证明 `fact_revision_citing_fact_as_evidence_rejected`（将任何 `Fact`/`FactRevision` 作为 `Evidence` 引用时直接硬拒绝，杜绝自证循环）与 `duplicate_external_attestation_yields_one_evidence_ref`（捕获同一外部证明制品——含在同一已声明的 `normalization_profile_version` 下归并至同一完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（或经由源注册表显式、不可变且可审计的 profile 映射跨版本归并）的签发方别名或非规范摘要编码——时仅产生唯一共享 `EvidenceRef`，供 `FactRevision` 通过 `EvidenceLinkRef` 引用）。
+- **GATE-EPI-04 — Evidence `attestation` 与规范 `Fact` 边界（Owner 裁决 D-2，`#1160`）：** fail-closed 拒绝测试证明 `fact_revision_citing_fact_as_evidence_rejected`（将任何 `Fact`/`FactRevision` 作为 `Evidence` 引用时直接硬拒绝，杜绝自证循环）与 `duplicate_external_attestation_yields_one_evidence_ref`（捕获同一外部证明制品——含已声明的已登记 `normalization_profile_version` 所允许的签发方别名或确定性摘要别名（如已识别 `<hash_alg>` 的大小写十六进制折叠），在该 `normalization_profile_version` 下规范化并归并至同一完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`，或经由源注册表显式、不可变且可审计的 profile 映射跨版本归并——时仅产生唯一共享 `EvidenceRef`，供 `FactRevision` 通过 `EvidenceLinkRef` 引用；而任何未登记/未识别的摘要算法、缺失算法前缀或不可验证的非规范摘要编码 MUST 保持为 `UNKNOWN`（fail-closed），且 MUST NOT 并入任何 `CanonicalSourceIdentity`）。
 
 ## 12. 开放决策与接口
 
