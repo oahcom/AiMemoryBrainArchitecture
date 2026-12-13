@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: fbaabf3274302d0a95d60c76d7397789141f80c9
+- Source revision: 3669aca08599f880f52c03e4d25bade26c110e56
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -114,10 +114,10 @@ H -> I -> D -> 存储受保护读取路径上的每类内部阻断条件，都�
 |---|---|---|---|---|
 | 围栏代际陈旧或发射前 `FenceGeneration` 推进 | `STALE_FENCE_ABORT` | `FORGET_FENCE_ACTIVE` | `FENCE_GENERATION_ADVANCED` | `-32033` |
 | `PermissionEpoch` 已撤销或陈旧（废止未注册名 `PERMISSION_EPOCH_REVOKED`） | `GRANT_INVALID` | `PERMISSION_EPOCH_STALE` | `PERMISSION_EPOCH_STALE` | `-32033` |
-| 撤销权威不可用或进入 `09-security-governance/scope-and-revocation-policy.md` `uncertain` 态 | `GRANT_REVOCATION_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `REVOCATION_AUTHORITY_UNCERTAIN` | `-32036` |
-| 系统处于 `RESTORE_FENCED` 恢复隔离态（状态标识，非顶层线缆码） | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `RESTORE_FENCED` | `-32036` |
+| 撤销权威不可用或进入 `09-security-governance/scope-and-revocation-policy.md` `uncertain` 态 | `GRANT_REVOCATION_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `REVOCATION_AUTHORITY_UNCERTAIN` | `-32033` |
+| 系统处于 `RESTORE_FENCED` 恢复隔离态（状态标识，非顶层线缆码） | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `RESTORE_FENCED` | `-32033` |
 | 快照一致性失配（`SnapshotId` 绑定元组校验失败） | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `SNAPSHOT_INCONSISTENT` | `-32033` |
-| 跨进程串行协调者不可用或锁超时 | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` | `-32036` |
+| 跨进程串行协调者不可用或锁超时 | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` | `-32033` |
 | 披露提交边界旧 `fencing_token` 被拒（`fencing_token < persisted_max`） | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `STALE_FENCING_TOKEN` | `-32033` |
 
 ## 6. 冻结的实现债务与验收
@@ -148,6 +148,6 @@ H -> I -> D -> 存储受保护读取路径上的每类内部阻断条件，都�
 | `N-RP-03` | 并发 `PermissionEpoch` 撤销 | 撤销先于首字节提交线性化 | `abort-before-first-byte` 零字节中止 + 审计 | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
 | `N-RP-04` | 双进程竞态：发射先于撤销线性化 | 分块 `k` 先提交；分块 `k+1` 在撤销后进入串行域 | 分块 `k` 完成；分块 `k+1` 立即 `terminate-stream` + 审计 | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
 | `N-RP-05` | 协调者重启后旧进程恢复运行 | 旧进程携带陈旧 `fencing_token`（`< persisted_max`）尝试发射流式分块 | 提交前原子拒绝；零字节发射 + 审计 | `STALE_FENCE_ABORT` / `-32033` | `STALE_FENCING_TOKEN` |
-| `N-RP-06` | 跨进程串行协调者不可用或锁超时 | 锁获取失败或进入 `uncertain` 态（Rank 0 / 5s 上限） | Fail-Closed 零字节中止；禁止回退本地缓存 | `WATERMARK_UNAVAILABLE` / `-32036` | `COORDINATOR_UNAVAILABLE` |
-| `N-RP-07` | 并发恢复状态转换 | 发射前存储投影进入 `RESTORE_FENCED` 或 `UNKNOWN` | Fail-Closed 零字节中止（`RESTORE_FENCED`） | `WATERMARK_UNAVAILABLE` / `-32036` | `RESTORE_FENCED` |
+| `N-RP-06` | 跨进程串行协调者不可用或锁超时 | 锁获取失败或进入 `uncertain` 态（Rank 0 / 5s 上限） | Fail-Closed 零字节中止；禁止回退本地缓存 | `WATERMARK_UNAVAILABLE` / `-32033` | `COORDINATOR_UNAVAILABLE` |
+| `N-RP-07` | 并发恢复状态转换 | 发射前存储投影进入 `RESTORE_FENCED` 或 `UNKNOWN` | Fail-Closed 零字节中止（`RESTORE_FENCED`） | `WATERMARK_UNAVAILABLE` / `-32033` | `RESTORE_FENCED` |
 | `N-RP-08` | 快照或锁序违规 | `SnapshotId` 四元组失配，或拆分 `D1.a`/`D1.b` 快照与逆序加锁 | 丢弃私有暂存；零字节中止 | `STALE_FENCE_ABORT` / `-32033` | `SNAPSHOT_INCONSISTENT` |
