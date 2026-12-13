@@ -733,25 +733,22 @@ def reconcile_gate_report(
     else:
         freshness, head_sha, ledger_sha = FRESHNESS_FRESH, None, None
         freshness_reason = "ledger check not requested for synthetic fixture"
-    verdict_exit, verdict = compute_three_axis_verdict(
+    process_exit, verdict = compute_three_axis_verdict(
         results, counts, head_sha=head_sha, ledger_sha=ledger_sha,
         freshness=freshness, freshness_reason=freshness_reason,
+        strict_unverified=strict_unverified,
+        allow_stale_ledger=allow_stale_ledger,
     )
     print(
-        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} ({})".format(
+        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} effective_ci_action={} process_exit_code={} ({})".format(
             verdict["claim_status"], verdict["evidence_freshness"],
-            verdict["gate_action"], freshness_reason,
+            verdict["gate_action"], verdict["ci_policy"]["effective_ci_action"],
+            verdict["process_exit_code"], freshness_reason,
         )
     )
     if verdict_out is not None:
         write_verdict_v2(Path(verdict_out), verdict)
-    if counts["FAIL"] or counts["unexpected_unverified"]:
-        return EXIT_FAIL, counts
-    if not allow_stale_ledger and freshness != FRESHNESS_FRESH:
-        return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
-    if strict_unverified and counts["UNVERIFIED"]:
-        return verdict_exit if verdict_exit != EXIT_PASS else EXIT_UNVERIFIED, counts
-    return EXIT_PASS, counts
+    return process_exit, counts
 
 
 def _format_result(result):
@@ -847,32 +844,29 @@ def execute_registry(
         ledger_sha = None
         freshness_reason = "ledger check not requested for synthetic fixture"
 
-    exit_code, verdict = compute_three_axis_verdict(
+    process_exit, verdict = compute_three_axis_verdict(
         results,
         counts,
         head_sha=head_sha,
         ledger_sha=ledger_sha,
         freshness=freshness,
         freshness_reason=freshness_reason,
+        strict_unverified=True,
+        allow_stale_ledger=False,
     )
     print(
-        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} ({})".format(
+        "RT VERDICT V2: claim_status={} evidence_freshness={} gate_action={} effective_ci_action={} process_exit_code={} ({})".format(
             verdict["claim_status"],
             verdict["evidence_freshness"],
             verdict["gate_action"],
+            verdict["ci_policy"]["effective_ci_action"],
+            verdict["process_exit_code"],
             freshness_reason,
         )
     )
     if verdict_out is not None:
         write_verdict_v2(Path(verdict_out), verdict)
-
-    if counts["FAIL"]:
-        return EXIT_FAIL, counts
-
-    if counts["UNVERIFIED"] or freshness == FRESHNESS_STALE:
-        return EXIT_UNVERIFIED, counts
-
-    return exit_code, counts
+    return process_exit, counts
 
 
 def main(argv=None):

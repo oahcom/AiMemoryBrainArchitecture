@@ -516,6 +516,91 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(verdict_data["evidence_freshness"], "STALE")
         self.assertEqual(verdict_data["claim_status"], "UNVERIFIED")
         self.assertEqual(verdict_data["gate_action"], "BLOCK_RELEASE")
+        self.assertEqual(verdict_data["exit_code"], contract.EXIT_UNVERIFIED)
+        self.assertEqual(verdict_data["process_exit_code"], contract.EXIT_PASS)
+        self.assertEqual(
+            verdict_data["ci_policy"],
+            {
+                "strict_unverified": False,
+                "allow_stale_ledger": True,
+                "effective_ci_action": "ALLOW_STALE_LEDGER",
+            },
+        )
+
+    def test_allow_unverified_reconciles_process_exit_code_and_unexpected_unverified_fails_closed(self) -> None:
+        test_path = "scripts/ci/test_fixture.py"
+        (self.root / test_path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / test_path).write_text("# fixture\n", encoding="utf-8")
+        commit = "d" * 40
+        ledger_path = self.root / "13-engineering-decisions" / "rt-evidence-ledger.md"
+        ledger_path.parent.mkdir(parents=True, exist_ok=True)
+        ledger_path.write_text(f"Anchored baseline SHA: `{commit}`\n", encoding="utf-8")
+        gates = []
+        for i in range(1, 21):
+            g = self._passing_gate(f"RT-{i:02d}")
+            g["command"] = ["python3", "-m", "pytest", test_path, "-v"]
+            g["required_paths"] = [test_path]
+            g["expected"] = {"exit_code": 0, "stdout_regex": "ASSERTION_OK"}
+            g["coverage_complete"] = i == 1
+            if not g["coverage_complete"]:
+                g["unverified_reason"] = "registered partial coverage"
+            gates.append(g)
+        registry = {"schema_version": 1, "exclusions": [], "gates": gates}
+        report = {
+            "schema_version": 2,
+            "commit_sha": commit,
+            "exit_code": 0,
+            "summary": {"passed": 20, "failed": 0, "not_runnable": 0, "path_missing": 0, "registered_pending": 0},
+            "gates": [
+                {
+                    "id": f"RT-{i:02d}",
+                    "exit_code": 0,
+                    "state": "PASSED",
+                    "attempts": [{"target": test_path, "exit_code": 0, "stdout": "ASSERTION_OK", "stderr": ""}],
+                }
+                for i in range(1, 21)
+            ],
+        }
+        rep_path = self.root / "report_allow.json"
+        rep_path.write_text(json.dumps(report), encoding="utf-8")
+        verdict_allow = self.root / "out" / "verdict_allow.json"
+        with mock.patch.object(
+            contract.subprocess,
+            "run",
+            return_value=type("Completed", (), {"returncode": 0, "stdout": commit, "stderr": ""})(),
+        ):
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_allow, _ = contract.reconcile_gate_report(
+                    registry, rep_path, self.root, strict_unverified=False, verdict_out=verdict_allow
+                )
+        self.assertEqual(rc_allow, contract.EXIT_PASS)
+        v_allow = json.loads(verdict_allow.read_text(encoding="utf-8"))
+        self.assertEqual(v_allow["claim_status"], "UNVERIFIED")
+        self.assertEqual(v_allow["gate_action"], "BLOCK_RELEASE")
+        self.assertEqual(v_allow["exit_code"], contract.EXIT_UNVERIFIED)
+        self.assertEqual(v_allow["process_exit_code"], contract.EXIT_PASS)
+        self.assertEqual(v_allow["ci_policy"]["effective_ci_action"], "ALLOW_EXPECTED_UNVERIFIED")
+
+        # Unexpected UNVERIFIED must produce FAIL in both gate_action and process_exit_code even with --allow-unverified
+        report["gates"][1]["attempts"][0]["stdout"] = "NO_MARKER"
+        rep_unexp = self.root / "report_unexp.json"
+        rep_unexp.write_text(json.dumps(report), encoding="utf-8")
+        verdict_unexp = self.root / "out" / "verdict_unexp.json"
+        with mock.patch.object(
+            contract.subprocess,
+            "run",
+            return_value=type("Completed", (), {"returncode": 0, "stdout": commit, "stderr": ""})(),
+        ):
+            with contextlib.redirect_stdout(io.StringIO()):
+                rc_unexp, _ = contract.reconcile_gate_report(
+                    registry, rep_unexp, self.root, strict_unverified=False, verdict_out=verdict_unexp
+                )
+        self.assertEqual(rc_unexp, contract.EXIT_FAIL)
+        v_unexp = json.loads(verdict_unexp.read_text(encoding="utf-8"))
+        self.assertEqual(v_unexp["gate_action"], "FAIL")
+        self.assertEqual(v_unexp["exit_code"], contract.EXIT_FAIL)
+        self.assertEqual(v_unexp["process_exit_code"], contract.EXIT_FAIL)
+        self.assertEqual(v_unexp["ci_policy"]["effective_ci_action"], "FAIL")
 
     def test_execute_registry_fails_closed_when_ledger_missing_by_default(self) -> None:
         gates = [self._passing_gate(f"RT-{i:02d}") for i in range(1, 21)]

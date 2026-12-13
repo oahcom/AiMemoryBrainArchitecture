@@ -55,14 +55,14 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
     MutantSpec(
         mutant_id="M01-rt-contract-unverified-pass",
         gate="check_rt_contract",
-        target_relpath="scripts/ci/check_rt_contract.py",
+        target_relpath="scripts/ci/rt_verdict_v2.py",
         anchor=(
-            '    if counts["UNVERIFIED"] or freshness == FRESHNESS_STALE:\n'
-            "        return EXIT_UNVERIFIED, counts"
+            '    elif counts.get("UNVERIFIED", 0) > 0 and strict_unverified:\n'
+            "        process_exit_code = EXIT_UNVERIFIED"
         ),
         replacement=(
-            '    if counts["UNVERIFIED"] or freshness == FRESHNESS_STALE:\n'
-            "        return EXIT_PASS, counts"
+            '    elif counts.get("UNVERIFIED", 0) > 0 and strict_unverified:\n'
+            "        process_exit_code = EXIT_PASS"
         ),
         support_files=(
             "scripts/ci/check_rt_contract.py",

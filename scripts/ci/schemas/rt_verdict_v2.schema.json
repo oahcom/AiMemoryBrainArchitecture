@@ -14,6 +14,8 @@
     "evidence_freshness",
     "gate_action",
     "exit_code",
+    "process_exit_code",
+    "ci_policy",
     "summary",
     "gates"
   ],
@@ -52,7 +54,33 @@
     },
     "exit_code": {
       "type": "integer",
-      "enum": [0, 1, 2, 3]
+      "enum": [0, 1, 2, 3],
+      "description": "Strict release-grade exit code derived fail-closed from claim_status and evidence_freshness."
+    },
+    "process_exit_code": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3],
+      "description": "Actual CLI process exit code after applying explicit ci_policy flags."
+    },
+    "ci_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strict_unverified", "allow_stale_ledger", "effective_ci_action"],
+      "properties": {
+        "strict_unverified": { "type": "boolean" },
+        "allow_stale_ledger": { "type": "boolean" },
+        "effective_ci_action": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "ALLOW_EXPECTED_UNVERIFIED",
+            "ALLOW_STALE_LEDGER",
+            "BLOCK_RELEASE",
+            "FAIL"
+          ]
+        }
+      },
+      "description": "Explicit CI override policy that reconciles strict gate_action/exit_code with process_exit_code."
     },
     "freshness_reason": {
       "type": "string"
@@ -134,6 +162,38 @@
           "claim_status": { "const": "VERIFIED" },
           "evidence_freshness": { "const": "FRESH" },
           "exit_code": { "const": 0 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate_action": { "const": "FAIL" }
+        }
+      },
+      "then": {
+        "properties": {
+          "exit_code": { "const": 1 },
+          "process_exit_code": { "const": 1 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate_action": { "const": "BLOCK_RELEASE" },
+          "process_exit_code": { "const": 0 }
+        }
+      },
+      "then": {
+        "properties": {
+          "ci_policy": {
+            "properties": {
+              "effective_ci_action": {
+                "enum": ["ALLOW_EXPECTED_UNVERIFIED", "ALLOW_STALE_LEDGER"]
+              }
+            }
+          }
         }
       }
     }

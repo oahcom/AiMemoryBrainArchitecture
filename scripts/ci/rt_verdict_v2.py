@@ -277,10 +277,17 @@ def compute_three_axis_verdict(
     ledger_sha: str | None,
     freshness: str,
     freshness_reason: str = "",
+    strict_unverified: bool = True,
+    allow_stale_ledger: bool = False,
 ) -> tuple[int, dict[str, Any]]:
-    """Compute fail-closed exit code and rt_verdict_v2 payload from results."""
+    """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
+    unexpected_unverified = int(counts.get("unexpected_unverified", 0))
     if counts.get("FAIL", 0) > 0:
         claim_status = CLAIM_FALSIFIED
+        gate_action = ACTION_FAIL
+        exit_code = EXIT_FAIL
+    elif unexpected_unverified > 0:
+        claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
     elif counts.get("UNVERIFIED", 0) > 0:
@@ -296,6 +303,25 @@ def compute_three_axis_verdict(
         gate_action = ACTION_PASS
         exit_code = EXIT_PASS
 
+    if exit_code == EXIT_FAIL:
+        process_exit_code = EXIT_FAIL
+        effective_ci_action = ACTION_FAIL
+    elif freshness != FRESHNESS_FRESH and not allow_stale_ledger:
+        process_exit_code = EXIT_UNVERIFIED
+        effective_ci_action = ACTION_BLOCK_RELEASE
+    elif counts.get("UNVERIFIED", 0) > 0 and strict_unverified:
+        process_exit_code = EXIT_UNVERIFIED
+        effective_ci_action = ACTION_BLOCK_RELEASE
+    elif exit_code == EXIT_PASS:
+        process_exit_code = EXIT_PASS
+        effective_ci_action = ACTION_PASS
+    elif freshness != FRESHNESS_FRESH:
+        process_exit_code = EXIT_PASS
+        effective_ci_action = "ALLOW_STALE_LEDGER"
+    else:
+        process_exit_code = EXIT_PASS
+        effective_ci_action = "ALLOW_EXPECTED_UNVERIFIED"
+
     payload: dict[str, Any] = {
         "schema_version": VERDICT_SCHEMA_VERSION,
         "commit_sha": head_sha or ("0" * 40),
@@ -310,11 +336,18 @@ def compute_three_axis_verdict(
         "evidence_freshness": freshness,
         "gate_action": gate_action,
         "exit_code": exit_code,
+        "process_exit_code": process_exit_code,
+        "ci_policy": {
+            "strict_unverified": bool(strict_unverified),
+            "allow_stale_ledger": bool(allow_stale_ledger),
+            "effective_ci_action": effective_ci_action,
+        },
         "freshness_reason": freshness_reason,
         "summary": {
             "pass": int(counts.get("PASS", 0)),
             "fail": int(counts.get("FAIL", 0)),
             "unverified": int(counts.get("UNVERIFIED", 0)),
+            "unexpected_unverified": unexpected_unverified,
         },
         "gates": [
             {
@@ -326,7 +359,7 @@ def compute_three_axis_verdict(
             for item in results
         ],
     }
-    return exit_code, payload
+    return process_exit_code, payload
 
 
 def write_verdict_v2(path: Path, payload: dict[str, Any]) -> None:
