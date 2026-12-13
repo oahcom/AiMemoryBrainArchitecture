@@ -19,7 +19,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4074
 base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_commit_sha: "4652786f5da32ca2d78e88fb3964d666e3dd2535"
 
 scope:
   objective: >-
@@ -55,10 +55,10 @@ evidence:
 documentation:
   - path: "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.md"
     relationship: design
-    blob_sha: "5989b62bcb58edc8ef5f7e25fd39ebf40e88e7ae"
+    blob_sha: "4526efbc551d32cb9c2dd8d6a719632376834be0"
   - path: "13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.en.md"
     relationship: design
-    blob_sha: "a7bb0516f2054a379a9dafb6019b1bf9a551e513"
+    blob_sha: "e2e3938e74b14aa2203b3f0e6f0f2cc1e471aebd"
   - path: "13-engineering-decisions/README.md"
     relationship: reference
     blob_sha: "980f76cc151a35be0d15511b127599961ae25845"

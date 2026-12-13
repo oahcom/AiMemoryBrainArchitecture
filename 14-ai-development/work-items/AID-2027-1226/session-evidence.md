@@ -49,7 +49,7 @@ document_metadata:
 - **Work Item ID**: `AID-2027-1226`
 - **Related Issue**: `#2699` (`[REQ-2633][Governance & Calibration]`)
 - **Initial Execution Baseline**: `release/2026-12-12` (`a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e`)
-- **Current PR Verification Baseline**: `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
+- **Current PR Verification Baseline**: `release/2026-12-13` (`4652786f5da32ca2d78e88fb3964d666e3dd2535`)
 - **AI-assisted work**: `YES`
 - **Implementing AI Session**: `NOT_EXPOSED_BY_PLATFORM`
 
@@ -65,7 +65,7 @@ Archived verbatim in `14-ai-development/work-items/AID-2027-1226/prompt-v1.md` (
 
 - Authored bilingual pure-architecture audit & calibration ledger (`13-engineering-decisions/req-2699-historical-audit-and-calibration-ledger.md` + `req-2699-historical-audit-and-calibration-ledger.en.md`) and wired non-destructive Section 11 pointers in `13-engineering-decisions/README.md` and `README.en.md`.
 - Audited all 67 Open PRs via paginated REST (`#2699`, `#1873`, `#1871`, `#3908` each had `0` Open PRs).
-- Audited live REST metadata of all 12 historical top-level REQs (`#262`–`#266`, `#345`–`#351`) and scanned all `118` `[待实测校准]` occurrences across `24` files on `origin/release/2026-12-12`.
+- Audited live REST metadata of all 12 historical REQs (`#262`–`#266`, `#345`–`#351`; pure-arch spec scope only, non-runtime) and reproduced `118` `[待实测校准]` hits / `24` files on `release/2026-12-13` (`4652786f5da32ca2d78e88fb3964d666e3dd2535`) via `git grep -o '\[待实测校准\]' 4652786f5da32ca2d78e88fb3964d666e3dd2535 | wc -l` (`47` active-path literal hits = 14 T1 + 33 T4, reconciled with Owner's `50` confirmed active calibration items = 24 benchmarks + 9 crates + 17 arch docs incl. 3 non-bracket items; 0/50 completed).
 - Verified zero forbidden paths (`pure_arch_policy.is_forbidden_path`), single file `< 1,000` lines, diff `<= 28,672 B`, and local passes of `check_repository_hygiene.py`, `check_work_item_manifest_schema.py`, `check_manifest_base_pointers.py`, and `check_work_item_placeholders.py`.
 
 ### Changed Files (7/7)
