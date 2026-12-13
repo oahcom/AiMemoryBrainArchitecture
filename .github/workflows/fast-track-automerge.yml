@@ -543,6 +543,14 @@ jobs:
               print("Verdict missing non-empty acks list", file=sys.stderr)
               sys.exit(1)
 
+          from datetime import datetime, timedelta, timezone
+          ack_ttl_hours = verdict.get("ack_ttl_hours", 168)
+          if isinstance(ack_ttl_hours, bool) or not isinstance(ack_ttl_hours, (int, float)) or ack_ttl_hours <= 0 or ack_ttl_hours > 168:
+              print(f"Invalid ack_ttl_hours={ack_ttl_hours!r} in verdict fail-closed", file=sys.stderr)
+              sys.exit(1)
+          eval_now = datetime.now(timezone.utc)
+          ttl_delta = timedelta(hours=float(ack_ttl_hours))
+          clock_skew = timedelta(minutes=5)
           minimized_by_node_id = {}
           for ack in acks:
               if not isinstance(ack, dict):
@@ -550,6 +558,43 @@ jobs:
                   sys.exit(1)
               ack_login = str(ack.get("owner_login") or "").strip().lower()
               ack_channel = str(ack.get("ack_channel") or "").strip().lower()
+              raw_ack_ts = ack.get("ack_timestamp")
+              if not isinstance(raw_ack_ts, str) or not raw_ack_ts.strip():
+                  print(
+                      f"Missing ack_timestamp in verdict fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              norm_ack_ts = raw_ack_ts.strip()
+              if norm_ack_ts.endswith("Z"):
+                  norm_ack_ts = norm_ack_ts[:-1] + "+00:00"
+              try:
+                  ack_dt = datetime.fromisoformat(norm_ack_ts)
+              except ValueError:
+                  print(
+                      f"Invalid ack_timestamp={raw_ack_ts!r} in verdict fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if ack_dt.tzinfo is None:
+                  print(
+                      f"Timezone-naive ack_timestamp={raw_ack_ts!r} rejected fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              ack_dt_utc = ack_dt.astimezone(timezone.utc)
+              if ack_dt_utc - eval_now > clock_skew:
+                  print(
+                      f"Future ack_timestamp={raw_ack_ts!r} rejected fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if eval_now - ack_dt_utc > ttl_delta:
+                  print(
+                      f"Expired ACK rejected at automerge time for owner_login={ack_login!r} ack_timestamp={raw_ack_ts!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
               if "review" in ack_channel:
                   if not ack_login or ack_login not in active_approved_on_head or latest_review_by_user.get(ack_login) != "APPROVED":
                       print(

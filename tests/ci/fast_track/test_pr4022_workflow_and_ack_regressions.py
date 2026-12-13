@@ -281,6 +281,10 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
+            from datetime import datetime, timedelta, timezone
+            fresh_ack_ts = (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat()
+            expired_ack_ts = (datetime.now(timezone.utc) - timedelta(hours=169)).isoformat()
+            future_ack_ts = (datetime.now(timezone.utc) + timedelta(minutes=30)).isoformat()
             verdict_obj = {
                 "schema_version": "fast_track_ack_verdict.v1",
                 "fast_track_status": "FAST_TRACK_ELIGIBLE",
@@ -291,8 +295,15 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 "base_sha": base_sha,
                 "head_sha": head_sha,
                 "ack_run_id": "777888999",
+                "ack_ttl_hours": 168,
                 "acks": [
-                    {"owner": "I", "owner_login": "owner-i", "ack_channel": "shared_account_approved_review", "head_sha": head_sha},
+                    {
+                        "owner": "I",
+                        "owner_login": "owner-i",
+                        "ack_channel": "shared_account_approved_review",
+                        "head_sha": head_sha,
+                        "ack_timestamp": fresh_ack_ts,
+                    },
                 ],
             }
             with tempfile.TemporaryDirectory() as tmpdir:
@@ -337,6 +348,38 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
+
+                # Expired review ACK (>168h) rejected at automerge time
+                verdict_obj["acks"][0]["ack_timestamp"] = expired_ack_ts
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+                r_expired_rev = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_expired_rev.returncode, 0)
+                self.assertIn("Expired ACK rejected at automerge time", r_expired_rev.stderr)
+
+                # Future review ACK (>5m skew) rejected at automerge time
+                verdict_obj["acks"][0]["ack_timestamp"] = future_ack_ts
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+                r_future_rev = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_future_rev.returncode, 0)
+                self.assertIn("Future ack_timestamp=", r_future_rev.stderr)
+
+                # Restore fresh timestamp for subsequent checks
+                verdict_obj["acks"][0]["ack_timestamp"] = fresh_ack_ts
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
 
                 # P1-1: Replay rejected when newer fast-track-owner-ack run exists (including across pages > 100)
                 state["runs_pages"] = {
@@ -444,6 +487,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                         "head_sha": head_sha,
                         "source_node_id": "IC_min_1",
                         "ack_payload_sha256": valid_ack_sha256,
+                        "ack_timestamp": fresh_ack_ts,
                     },
                 ]
                 verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
@@ -512,6 +556,22 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                     check=False,
                 )
                 self.assertEqual(r_comment_ok.returncode, 0, f"Expected pass, stderr={r_comment_ok.stderr}")
+
+                # Expired comment ACK (>168h) rejected at automerge time
+                verdict_obj["acks"][0]["ack_timestamp"] = expired_ack_ts
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+                r_expired_comment = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_EVENT": "issue_comment", "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_expired_comment.returncode, 0)
+                self.assertIn("Expired ACK rejected at automerge time", r_expired_comment.stderr)
+                verdict_obj["acks"][0]["ack_timestamp"] = fresh_ack_ts
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
 
                 # With live PR head moved, issue_comment replay fails even if old comment exists
                 state["pr"]["head"]["sha"] = "c" * 40
