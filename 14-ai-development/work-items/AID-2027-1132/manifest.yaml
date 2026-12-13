@@ -20,7 +20,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4017
 base_branch: release/2026-12-13
-base_commit_sha: "2085b842ce5c5a16fee9b86b16242c9ce156afb8"
+base_commit_sha: "6a87ec68d3d8808e7edb35796521662a64ec644e"
 scope:
   objective: >-
     Deliver the hardened, zero-new-CI-job, strictly Fail-Closed Same-Issue Remediation Gate
