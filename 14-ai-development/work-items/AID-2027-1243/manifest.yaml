@@ -55,10 +55,10 @@ evidence:
 documentation:
   - path: "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md"
     relationship: design
-    blob_sha: "444ea058ecf197df708779315500e00bbe17af5a"
+    blob_sha: "083f9f8b36e20d0c3a52d37c96a8d3cf8cd2d73b"
   - path: "08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md"
     relationship: design
-    blob_sha: "1da8c87b5143c3213141e22424a9771fc2e5399e"
+    blob_sha: "26cca00766266c65494255f3be90787641d3611b"
   - path: "08-bmcp-protocol/protocol-index.md"
     relationship: reference
     blob_sha: "bfc3c64a4e35a9de4e6ac8c1e655ac60e167384e"
