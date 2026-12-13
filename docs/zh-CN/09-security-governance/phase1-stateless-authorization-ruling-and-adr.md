@@ -54,7 +54,7 @@ document_metadata:
 
 ## 2. ADR——Phase 1 唯一裁决
 
-**候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、有效期窗口、原子首次使用 nonce/request-ID 防重放状态、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`，且在受保护提交或披露线性化点前必须执行最终授权复核（若期间权限被撤销或 `PermissionEpoch` 推进，则 `VALIDATED -> REJECTED`，严禁产生任何受保护提交或披露）。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。
+**候选裁决：Phase 1 严格逐请求无状态。** 每个受保护操作均须独立验证当前 issuer trust、principal、tenant、audience、action、scope、有效期窗口、原子首次使用 nonce/request-ID 防重放状态、策略可用性、D Fence 新鲜度及 I `PermissionEpoch`。逐请求状态机为 `UNBOUND -> VALIDATED | REJECTED`，且在受保护提交或披露线性化点前必须执行最终授权复核（若期间权限被撤销或 `PermissionEpoch` 推进，则 `VALIDATED -> REJECTED`，严禁产生任何受保护提交或披露）。`VALIDATED` 决策仅属于当前请求，MUST NOT 作为后续请求的授权凭证复用。Phase 1 显式继承 `09-security-governance/principal-actor-and-authorization-contract.md` 定义的完整 Owner I 授权绑定元组（§2 `ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`、§4 及 Element 2 身份到授权绑定：经认证的 issuer 与 subject、解析后的 `Principal` / `ActorRef`、Producer/Adapter 身份、`action`、`resource`、`audience`、`ScopeRef`、凭证/委派来源及单调 `PermissionEpoch`）；任何缺失、未声明或未经认证的必需维度均须 fail-closed。
 
 该裁决落实 `09-security-governance/scope-and-revocation-policy.md`（§14，`291` 行）中的 `Phase 1 Stateless Authorization Gate (DECIDED)`，并与 `02-domain-model/scope-and-permission-model.md`（§11，`214` 行；§16，`271` 行——PR #3237 合入后的现行锚点，对应 `#3229` 历史基线 `:218, 280`）的域边界委托保持一致。严禁复用先前 allow 决策、签名决策租约、离线有界陈旧授权结果、陈旧副本或本地推断的授权状态。
 
@@ -70,9 +70,9 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ### 2.2 跨文档冲突矩阵与过渡期最严 Fail-Closed 优先级
 
-在当前 `release/2026-12-10`（`e479371c0e43739b67888350b859726e9da7cef6`）基线上，`09-security-governance` 中残留的缓存与租约条款仍缺少显式 `CANDIDATE (Phase 2)` 标注：
+在历史 `release/2026-12-10` 行号锚点快照（`e479371c0e43739b67888350b859726e9da7cef6`，下文行号即基于该快照测得；区别于 PR #3353 的实际合入基线 `dee449a0c0aa676ce77725ca1186e21c4ae57a5d`）上，`09-security-governance` 中残留的缓存与租约条款缺少显式 `CANDIDATE (Phase 2)` 标注。执行规范同步时须在当前活跃发布分支上重新解析精确行号：
 
-| Canonical 锚点 | 当前 `release/2026-12-10` 中的立场 | Phase 1 处置与过渡期最严 Fail-Closed 优先级 |
+| Canonical 锚点 | 历史 `release/2026-12-10`（`e479371c`）立场 | Phase 1 处置与过渡期最严 Fail-Closed 优先级 |
 |---|---|---|
 | `02-domain-model/scope-and-permission-model.md` §11（`214` 行）与 §16（`271` 行）（PR #3237 合入后；历史基线 `:218, 280`） | 将跨请求授权决策缓存与 Decision Lease 裁决权显式委托给 Owner I（`09-security-governance`） | 确认 Owner I 单一权威边界；域层禁止隐式缓存 |
 | `09-security-governance/scope-and-revocation-policy.md` §14（`291` 行） | 明确冻结 `Phase 1 Stateless Authorization Gate (DECIDED)`，禁止 Phase 1 跨请求授权决策缓存与 Decision Lease | **Phase 1 最严控制基线** |
@@ -85,7 +85,7 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 | 状态 / 输入 | 必需检查 | 状态迁移 | 可观察结果 |
 |---|---|---|---|
-| `UNBOUND` + 新请求 | 解析完整请求信封；绑定 principal、tenant、audience、action、target scope、nonce 和请求标识 | 仅当所有字段完整且格式正确时继续 | 解析本身不产生任何权威 |
+| `UNBOUND` + 新请求 | 解析完整请求信封；绑定完整 Owner I 授权绑定元组（`ScopeBinding = (tenant, user, project, agent, agent_instance, task, session, environment)`、解析后的 `Principal`/`ActorRef`、`resource`、`audience`、`action`、`ScopeRef`、经认证的 issuer/凭证来源）以及 nonce 和请求标识 | 仅当所有必需字段完整且格式正确时继续 | 解析本身不产生任何权威 |
 | `UNBOUND` + 绑定缺失、过期或重放 | 拒绝身份缺失、scope 有歧义、tenant/audience/issuer/action 不匹配、超过有效期窗口、证明格式错误或重复/复用 nonce | `REJECTED` | `SCOPE_MISMATCH` 或 `AUTHORIZATION_INDETERMINATE` |
 | 信任、策略与首次使用 nonce 均当前可用 | 验证 issuer 签名、当前 trust root、有效期窗口、原子首次使用 nonce/request-ID 接纳、D Fence 状态、当前 I `PermissionEpoch` 及精确 scope/action | `VALIDATED`，仅限本请求 | 仅允许进入绑定执行；仍受提交/披露前强制最终复核约束 |
 | `VALIDATED` 到达受保护提交/披露线性化点 | 在提交或披露前即刻执行最终授权复核，核验当前撤销状态、D Fence 新鲜度与当前 I `PermissionEpoch` | 仅当仍为最新时保持 `VALIDATED`；否则 `VALIDATED -> REJECTED` | 复核失败即中止，返回 `PERMISSION_EPOCH_STALE` 或 `POLICY_UNAVAILABLE`，零提交/零披露 |
@@ -121,15 +121,16 @@ Phase 1 MUST NOT 跨请求静默缓存授权结果。Phase 1 MUST NOT 将 `POLIC
 
 ## 6. 跨文档对齐与前置依赖接线
 
-本 PR 刻意采用纯增量交付，与在途开放 PR #3054（修改 `09-security-governance/principal-actor-and-authorization-contract.md`、`09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/README.md` 及其镜像）保持零文件重叠。PR #3237 已合入 `release/2026-12-10`。待 PR #3054 合入后，须在另一个获授权的后续 PR 中执行下列最小同步；本 PR 不修改任何既有文件。
+本 ADR 刻意保持 `Draft / Unverified / Non-Canonical / Informative` 状态，不直接修改 `02-domain-model/` 或 `09-security-governance/` 下的既有规范文档。历史 PR #3054 已 `closed`（`merged=false`），且仅修改了 `security-and-identity-overview.md` 镜像与 `AID-2027-075`，不构成本 ADR 的前置依赖。PR #3237 已合入。获授权的后续规范文档同步由 Issue #4129 追踪（Issue #3229 后续事项；在途同步 PR #4084）：
 
-| 前置项 | 合并后的精确锚点 | 最小后续接线 |
+| 追踪项 | 历史 `e479371c` 锚点（合入时须重新解析） | 最小后续接线 |
 |---|---|---|
-| #3054（OPEN） | `09-security-governance/scope-and-revocation-policy.md` §4.1（`134–137` 行）、§4.2（`141` 行）、§12（`279–281` 行）、§14（`293–297` 行）、§15（`301` 行） | 将残留的 Decision Lease、bounded-staleness 离线模式与缓存读写条款逐条标注为 `CANDIDATE (Phase 2)`，并交叉引用本 Owner 确认的裁决 |
-| #3054（OPEN） | `09-security-governance/principal-actor-and-authorization-contract.md` §4（`215` 行）与 §4.2（`234, 239` 行） | 将 Decision Cache 与短期可撤销租约标记为 `CANDIDATE (Phase 2)`，并交叉引用本 Phase 1 无状态裁决 |
-| #3054（OPEN） | `09-security-governance/README.md`（及 `docs/en/`、`docs/zh-CN/` 镜像） | 新增指向 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 的索引条目 |
+| #4129 / #3229 | `09-security-governance/scope-and-revocation-policy.md`（及 `docs/en/`、`docs/zh-CN/` 镜像）§4.1（`134–137` 行）、§4.2（`141` 行）、§12（`279–281` 行）、§14（`293–297` 行）、§15（`301` 行） | 将残留的 Decision Lease、bounded-staleness 离线模式与缓存读写条款逐条标注为 `CANDIDATE (Phase 2)`，并交叉引用本 Owner 确认的裁决 |
+| #4129 / #3229 | `09-security-governance/principal-actor-and-authorization-contract.md`（及 `docs/en/`、`docs/zh-CN/` 镜像）§4（`215` 行）与 §4.2（`234, 239` 行） | 将 Decision Cache 与短期可撤销租约标记为 `CANDIDATE (Phase 2)`，并交叉引用本 Phase 1 无状态裁决 |
+| #4129 / #3229 | `02-domain-model/scope-and-permission-model.md`（及 `docs/en/`、`docs/zh-CN/` 镜像）§11（`214` 行）与 §16（`271` 行） | 在 ADR 升格前核验并同步 Owner I 委托交叉引用与本 Phase 1 无状态裁决 |
+| #4129 / #3229 | `09-security-governance/README.md`（及 `docs/en/`、`docs/zh-CN/` 镜像） | 新增指向 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 的索引条目 |
 
-**Owner 批准阻断门禁（Blocking Synchronization Gate）：** 在 PR #3054 合入并由后续获授权 PR 完成上述全部 `09-security-governance` 锚点同步（在合入提交上重新解析标题与行号）之前，本提案**禁止**从 `Draft` / `Non-Canonical` 升格为 Owner 批准的 `Canonical` / `Normative` 状态。
+**Owner 批准阻断门禁（Blocking Synchronization Gate）：** 在 Issue #4129（及 Issue #3229）追踪的获授权规范同步合入并更新上述全部 `09-security-governance` 与 `02-domain-model` 锚点及双语镜像（在活跃合入提交上重新解析标题与行号）之前，本提案**禁止**从 `Draft` / `Non-Canonical` 升格为 Owner 批准的 `Canonical` / `Normative` 状态。
 
 ## 7. 验证边界
 
