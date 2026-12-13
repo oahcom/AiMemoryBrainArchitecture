@@ -12,8 +12,8 @@ attribution: 'Track 27 1-to-1 Work Item registration for PR #3933 targeting rele
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3933
-base_branch: release/2026-12-12
-base_commit_sha: "c72d25639571977d978ce85e9683b10e2ee5b4bd"
+base_branch: release/2026-12-13
+base_commit_sha: "21a5cdb93329abb76d74fb3b9d251877d5a929a6"
 scope:
   objective: 'Deliver PR #3933 (release-branch claim ancestry verification on release/* -> main promotions) with 1-to-1 Work Item AID-2027-950 traceability.'
   in_scope:

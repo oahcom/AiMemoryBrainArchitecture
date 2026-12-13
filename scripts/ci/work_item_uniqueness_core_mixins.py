@@ -374,4 +374,3 @@ class _IdentityAndDuplicateTestsMixin:
 
             self.assertViolation(result)
             self.assertIn("duplicate_declarations=1", result.stdout)
-
