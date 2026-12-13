@@ -120,6 +120,28 @@ def _range_commits(repo_root: str | Path, base_sha: str, head_sha: str) -> tuple
     return tuple(line.strip().lower() for line in proc.stdout.splitlines() if line.strip())
 
 
+def _commit_parents(repo_root: str | Path, commit_sha: str) -> tuple[str, ...]:
+    proc = _run_git(repo_root, ["rev-list", "--parents", "-n", "1", commit_sha])
+    if proc.returncode != 0:
+        raise NetDiffError(
+            f"git rev-list --parents failed for {commit_sha}: {proc.stderr.strip()}"
+        )
+    parts = [p.strip().lower() for p in proc.stdout.strip().split() if p.strip()]
+    return tuple(parts[1:])
+
+
+def _pr_authored_commits(repo_root: str | Path, base_sha: str, head_sha: str) -> tuple[str, ...]:
+    proc = _run_git(repo_root, ["rev-list", "--reverse", "--no-merges", f"{base_sha}..{head_sha}"])
+    if proc.returncode != 0:
+        raise NetDiffError(
+            f"git rev-list --no-merges failed for {base_sha}..{head_sha}: {proc.stderr.strip()}"
+        )
+    commits = tuple(line.strip().lower() for line in proc.stdout.splitlines() if line.strip())
+    if commits:
+        return commits
+    return _range_commits(repo_root, base_sha, head_sha)
+
+
 def _resolve_earliest_base(
     repo_root: str | Path,
     predecessor_commits: Sequence[str],
@@ -175,6 +197,9 @@ def _compute_isolated_replay_diff(
     remediation_base_sha: str,
     chain_commits: Sequence[str],
     target_paths: Sequence[str],
+    *,
+    pr_base_sha: str | None = None,
+    predecessor_set: frozenset[str] = frozenset(),
 ) -> bytes:
     """Replay ONLY ``chain_commits`` onto ``remediation_base_sha`` in a temp worktree."""
     tmp_dir = Path(tempfile.mkdtemp(prefix="aimba-netdiff-"))
@@ -190,7 +215,18 @@ def _compute_isolated_replay_diff(
         if co_proc.returncode != 0:
             raise NetDiffError(f"failed to checkout base tree: {co_proc.stderr.strip()}")
         for commit_sha in chain_commits:
-            cp_proc = _run_git(wt_dir, ["cherry-pick", "--no-commit", commit_sha])
+            parents = _commit_parents(repo_root, commit_sha)
+            if len(parents) > 1:
+                if (
+                    pr_base_sha is not None
+                    and commit_sha not in predecessor_set
+                    and any(_is_ancestor(repo_root, p, pr_base_sha) for p in parents[1:])
+                ):
+                    continue
+                cp_args = ["cherry-pick", "-m", "1", "--no-commit", "--allow-empty", commit_sha]
+            else:
+                cp_args = ["cherry-pick", "--no-commit", "--allow-empty", commit_sha]
+            cp_proc = _run_git(wt_dir, cp_args)
             if cp_proc.returncode != 0:
                 raise NetDiffError(
                     f"isolated net-diff replay conflicted while applying chain commit "
@@ -232,7 +268,7 @@ def compute_net_diff(
     earliest_base, sorted_preds = _resolve_earliest_base(
         repo_root, predecessor_commits, head_b, remediation_base_sha
     )
-    pr_commits = _range_commits(repo_root, base_b, head_b)
+    pr_commits = _pr_authored_commits(repo_root, base_b, head_b)
     if not pr_commits:
         raise NetDiffError(f"remediation PR has no commits in {base_b}..{head_b}")
 
@@ -274,7 +310,12 @@ def compute_net_diff(
         mode = "path_scoped"
     else:
         diff_bytes = _compute_isolated_replay_diff(
-            repo_root, earliest_base, chain_commits, target_paths
+            repo_root,
+            earliest_base,
+            chain_commits,
+            target_paths,
+            pr_base_sha=base_b,
+            predecessor_set=frozenset(sorted_preds),
         )
         mode = "commit_replay_isolated"
 

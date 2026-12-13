@@ -766,5 +766,92 @@ class TestWatermarkDeltaPrBodyResolution(unittest.TestCase):
                 )
             self.assertIn("Watermark incremental scan failed", str(ctx2.exception))
 
+
+
+import subprocess
+
+
+class TestIsolatedReplayMergeCommits(unittest.TestCase):
+    def _init_repo(self, root: Path) -> None:
+        subprocess.run(["git", "init", "-b", "release/2026-12-13", str(root)], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.com"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Test Bot"], check=True)
+
+    def _commit(self, root: Path, rel: str, content: str, msg: str) -> str:
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(content, encoding="utf-8")
+        subprocess.run(["git", "-C", str(root), "add", rel], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-m", msg], check=True, capture_output=True)
+        return subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+    def test_isolated_replay_handles_pr_back_merge_from_release(self) -> None:
+        import remediation_net_diff as rnd
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "target.txt", "line1\nline2\nline3\nline4\nline5\n", "base")
+            pred = self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5\n", "pred (#4015)")
+            # Create remediation branch from pred before unrelated commit lands on release
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/remediation"], check=True, capture_output=True)
+            self._commit(root, "target.txt", "line1_fixed\nline2\nline3\nline4\nline5\n", "fix (#4015)")
+            # Unrelated intermediate commit on release touches same target.txt (non-overlapping line) and another file
+            subprocess.run(["git", "-C", str(root), "checkout", "release/2026-12-13"], check=True, capture_output=True)
+            self._commit(root, "other.txt", "unrelated\n", "unrelated other")
+            pr_base = self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5_unrelated\n", "unrelated target")
+            # Back-merge release into remediation branch
+            subprocess.run(["git", "-C", str(root), "checkout", "fix/remediation"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "merge", "--no-ff", "release/2026-12-13", "-m", "Merge release into fix"],
+                check=True, capture_output=True,
+            )
+            pr_head = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+
+            res = rnd.compute_net_diff(
+                root,
+                predecessor_commits=[pred],
+                pr_base_sha=pr_base,
+                pr_head_sha=pr_head,
+            )
+            self.assertEqual(res.isolated_mode, "commit_replay_isolated")
+            self.assertEqual(res.remediation_base_sha, base0)
+            diff_txt = res.diff_bytes.decode("utf-8", "replace")
+            self.assertIn("line1_fixed", diff_txt)
+            self.assertNotIn("line5_unrelated", diff_txt)
+            self.assertNotIn("other.txt", res.target_paths)
+
+    def test_isolated_replay_handles_predecessor_merge_commit(self) -> None:
+        import remediation_net_diff as rnd
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self._init_repo(root)
+            base0 = self._commit(root, "target.txt", "line1\nline2\nline3\nline4\nline5\n", "base")
+            # Predecessor landed via --no-ff merge commit on release
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "feat/pred"], check=True, capture_output=True)
+            self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5\n", "pred work")
+            subprocess.run(["git", "-C", str(root), "checkout", "release/2026-12-13"], check=True, capture_output=True)
+            subprocess.run(
+                ["git", "-C", str(root), "merge", "--no-ff", "feat/pred", "-m", "Merge pred (#4015)"],
+                check=True, capture_output=True,
+            )
+            pred_merge = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            # Unrelated intermediate commit touches target.txt
+            pr_base = self._commit(root, "target.txt", "line1_pred\nline2\nline3\nline4\nline5_unrelated\n", "unrelated")
+            # Remediation commit on top
+            subprocess.run(["git", "-C", str(root), "checkout", "-b", "fix/rem2"], check=True, capture_output=True)
+            pr_head = self._commit(root, "target.txt", "line1_fixed2\nline2\nline3\nline4\nline5_unrelated\n", "fix2 (#4015)")
+
+            res = rnd.compute_net_diff(
+                root,
+                predecessor_commits=[pred_merge],
+                pr_base_sha=pr_base,
+                pr_head_sha=pr_head,
+            )
+            self.assertEqual(res.isolated_mode, "commit_replay_isolated")
+            self.assertEqual(res.remediation_base_sha, base0)
+            diff_txt = res.diff_bytes.decode("utf-8", "replace")
+            self.assertIn("line1_fixed2", diff_txt)
+            self.assertNotIn("line5_unrelated", diff_txt)
+
 if __name__ == "__main__":
     unittest.main()
