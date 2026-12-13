@@ -299,6 +299,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                     automerge_actor_id="41898282",
                     transport=t_lookup_fail,
                     compensation_manifest_path=lookup_manifest_path,
+                    now=datetime(2026, 12, 12, 12, 0, tzinfo=timezone.utc),
                 )
             self.assertEqual(ctx_lookup.exception.code, "POST_MERGE_PARENT_LOOKUP_FAILED")
             self.assertNotEqual(ctx_lookup.exception.code, "BASE_SHA_RACE_DETECTED")
