@@ -51,7 +51,7 @@ document_metadata:
 
 ## 1. Audit Ledger for the 12 Historical Top-Level REQs (For Owner Decision)
 
-Captured from `2026-12-12T18:00Z` GitHub Issue metadata and aligned with the `2026-12-05` Owner ruling (keep `#346`/`#350` closed; do not reopen top-level REQs). None carries `owner-verified`; only `#266` is `open`.
+Captured from `2026-12-12T18:00Z` GitHub Issue metadata and aligned with the `2026-12-05` Owner ruling (historically kept `#346`/`#350` closed without reopening top-level REQs, while reopening `#262` and `#266` at that time; current live state: `#262` has since been `closed` on `2026-12-09T02:00:26Z`, and only `#266` remains `open`). None of the 12 issues carries `owner-verified`.
 
 | Issue | REQ | State / Closed At (UTC) | Pure-Arch Spec Coverage | Owner Recommendation |
 | --- | --- | --- | --- | --- |
@@ -72,17 +72,17 @@ Captured from `2026-12-12T18:00Z` GitHub Issue metadata and aligned with the `20
 
 ## 2. `[待实测校准]` Placeholder Inventory & Governance Tiers (118 Hits / 24 Files)
 
-Repository scan identifies **118** `[待实测校准]` hits across 24 files in 5 tiers:
+Repository scan identifies **118** `[待实测校准]` hits across 24 files in 5 tiers. Per Owner Issue `#2699` rulings (`2026-12-04` `issuecomment-7413035098` and `2026-12-05` `issuecomment-7430747299`), **50 active calibration items** remain confirmed (**24** benchmarks + **9** crates + **17** architecture docs; **0/50** completed), and this 50-item active scope MUST NOT be narrowed without explicit Owner re-authorization:
 
 | Tier | Files | Hits | Paths & Scope | Disposition |
 | --- | --- | --- | --- | --- |
-| **T1 Active Normative Contract** | 1 | 14 | `13-engineering-decisions/architecture-freeze-v3-contract.md` (OD-02/03, Lock/WAL, Provider cache caps) | **Retain** until new impl-repo E2E/calibration trackers (in-repo `#2690`/`#2184` closed) & Owner LLM budget approval |
+| **T1 Active Normative Contract** | 1 | 14 | Canonical `13-engineering-decisions/architecture-freeze-v3-contract.en.md` (and non-canonical zh-CN counterpart `13-engineering-decisions/architecture-freeze-v3-contract.md`, holding the 14 zh-CN `[待实测校准]` hits: OD-02/03, Lock/WAL, Provider cache caps) | **Retain** as part of the Owner-confirmed 50 active calibration items (17 architecture-doc items including T1's 14; 0/50 completed) until new impl-repo E2E/calibration trackers (in-repo `#2690`/`#2184` closed) & Owner LLM budget approval |
 | **T2 Historical Owner ADRs** | 2 | 9 | `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`(8), `OWNER-RULING-architecture-baseline-2026-12-01.md`(1) | **Read-only frozen** |
 | **T3 Historical Work-Item Archives** | 12 | 58 | `AID-2026-846/952/988/1000/1003`, `AID-2027-018` | **Read-only frozen** |
-| **T4 In-Repo Frozen Legacy Paths** | 7 | 33 | In-repo `benchmarks/brain-bench/`(24), `crates/memory-context/`(8), `crates/brain-cli/recall-limits.defaults.conf`(1) | **In-repo read-only** (protected by `pure_arch_policy.py`, not external repo paths; future runs live in separate impl repo) |
+| **T4 Active Calibration Items (Code/Benchmark Paths — In-Repo Read-Only)** | 7 | 33 | Owner-confirmed active calibration items: `benchmarks/brain-bench/`(24), `crates/memory-context/`(8), `crates/brain-cli/recall-limits.defaults.conf`(1) (**33** of the **50** active calibration items; **0/50** completed) | **Retain as Owner-confirmed active calibration items** (MUST NOT be downgraded to frozen legacy paths or narrowed from the 50-item active scope without explicit Owner re-authorization). Execution boundary: this pure-architecture repo keeps `crates/**` and `benchmarks/**` strictly read-only (`pure_arch_policy.py`), so actual code verification and empirical calibration for these 33 active items MUST run in the separate implementation repo |
 | **T5 CI Validators & Tests** | 2 | 4 | `scripts/ci/check_rt_contract.py`(3), `scripts/ci/test_check_rt_contract.py`(1) | **Keep intact** |
 
 ## 3. Preconditions for Empirical Calibration
 
 1. **Owner Sign-Off**: Adjudicate Section 1 and apply `owner-verified` (keeping `#346`/`#350` closed).
-2. **Empirical Gate**: Open fresh E2E/calibration trackers in the separate implementation repo (not reusing closed in-repo `#2690`/`#2184`) and record Owner LLM API budget approval before backfilling T1's 14 parameters.
+2. **Empirical Gate**: Open fresh E2E/calibration trackers in the separate implementation repo (not reusing closed in-repo `#2690`/`#2184`) and record Owner LLM API budget approval before executing the **50** Owner-confirmed active calibration items (24 benchmarks + 9 crates + 17 architecture docs; 0/50 completed) and backfilling T1's 14 parameters.
