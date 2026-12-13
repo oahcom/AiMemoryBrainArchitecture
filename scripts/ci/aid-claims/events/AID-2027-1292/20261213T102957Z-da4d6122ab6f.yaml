@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261213T102957Z-da4d6122ab6f
+work_item_id: AID-2027-1292
+actor: oahcom
+created_at: '2026-12-13T10:30:30Z'
+reason: 'Bind AID-2027-1292 to PR #4137 for C-06 reference-model gate'
+related_pr: 4137
+claim_ref_sha: 8275889067b73532af394fe5d50b9c88ac36d42a
+issue_number: 4109
+source_branch: ci/wire-reference-model-gate-4109
+repository: oahcom/AiMemoryBrainArchitecture
