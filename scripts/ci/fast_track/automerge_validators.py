@@ -33,10 +33,10 @@ MAIN_REQUIRED_CONTEXTS_CONFIG_PATH: Path = (
     Path(__file__).resolve().parents[1] / "config" / "main-required-contexts.json"
 )
 
-FAST_TRACK_EXTRA_CI_CHECKS: tuple[str, ...] = (
-    "Session Evidence",
-    "enforce-release-base",
-)
+# Under #4139, Session Evidence and enforce-release-base execute as steps inside
+# the consolidated 3-job PR Gate check runs defined in main-required-contexts.json,
+# rather than as standalone GitHub Check Runs.
+FAST_TRACK_EXTRA_CI_CHECKS: tuple[str, ...] = ()
 
 
 def _load_required_ci_checks(

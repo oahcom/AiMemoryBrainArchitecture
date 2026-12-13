@@ -685,8 +685,16 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         active = [inv for inv in raw["inventories"] if inv.get("effective_until") is None][-1]
         for ctx_name in active["contexts"]:
             self.assertIn(ctx_name, REQUIRED_CI_CHECKS)
-        self.assertIn("Session Evidence", REQUIRED_CI_CHECKS)
-        self.assertIn("enforce-release-base", REQUIRED_CI_CHECKS)
+        self.assertEqual(
+            REQUIRED_CI_CHECKS,
+            (
+                "BMCP conformance suite (hard gate)",
+                "GOV-DOC-001 structural checks",
+                "Test reachability",
+            ),
+        )
+        self.assertNotIn("Session Evidence", REQUIRED_CI_CHECKS)
+        self.assertNotIn("enforce-release-base", REQUIRED_CI_CHECKS)
 
     def test_r2_p0_2_post_merge_patch_id_failure_raises_compensation_manifest(self) -> None:
         transport = MockFastTrackTransport(
