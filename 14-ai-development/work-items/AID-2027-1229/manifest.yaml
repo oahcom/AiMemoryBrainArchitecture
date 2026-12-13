@@ -1,14 +1,14 @@
 work_item_id: AID-2027-1229
 title: "Add Owner J and Owner K session prompts v1 aligned with release-train (#4070)"
 class: GOV
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Synchronizes Owner J and Owner K bilingual session prompts into 14-ai-development/prompts/owners/ and updates the Owner README index in compliance with DM-02/DM-12/DM-15 and Global ChatGPT Session Contract v2, and registers AID-2027-1229 provenance for Issue #4070 / PR #4061. Zero changes to crates/**.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner I (14-ai-development)"
+acceptance_authority: "Architecture Governance (Owner I)"
 attribution: >-
   Implementation and AID-2027-1229 session evidence registration for Issue #4070 / PR #4061 targeting release/2026-12-13.
 
@@ -46,10 +46,13 @@ evidence:
 documentation:
   - path: "14-ai-development/prompts/owners/J/owner-session-v1.md"
     relationship: reference
+    blob_sha: "4739d46576dcb9c14576f828d622497586690b1f"
   - path: "14-ai-development/prompts/owners/K/owner-session-v1.md"
     relationship: reference
+    blob_sha: "d634ae5db3f2d859923e0f52273b813f781e1f2b"
   - path: "14-ai-development/prompts/owners/README.md"
     relationship: reference
+    blob_sha: "b64a69ac0f69ea73a1ff704106835ca3da7fd4be"
   - path: "14-ai-development/work-items/AID-2027-1229/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1229/prompt-v1.md"
@@ -57,6 +60,7 @@ documentation:
     blob_sha: "60b057a3e46d956e17e75c72caebce18307e92a4"
   - path: "14-ai-development/work-items/AID-2027-1229/session-evidence.md"
     relationship: evidence
+    blob_sha: "9c11557278725dd5824283b636fc8d57c714934d"
 
 implementation:
   status: IN_PROGRESS
