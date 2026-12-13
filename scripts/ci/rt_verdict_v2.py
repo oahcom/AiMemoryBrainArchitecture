@@ -12,11 +12,18 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from rt_gates_provenance import (
-    CommitShaResolutionError,
-    resolve_commit_sha_strict,
-    validate_commit_sha,
-)
+try:
+    from rt_gates_provenance import (
+        CommitShaResolutionError,
+        resolve_commit_sha_strict,
+        validate_commit_sha,
+    )
+except ImportError:  # pragma: no cover
+    from scripts.ci.rt_gates_provenance import (
+        CommitShaResolutionError,
+        resolve_commit_sha_strict,
+        validate_commit_sha,
+    )
 
 VERDICT_SCHEMA_VERSION = 2
 DEFAULT_LEDGER_RELPATH = "13-engineering-decisions/rt-evidence-ledger.md"

@@ -53,7 +53,7 @@ AID-2027-1025 — fix(ci): enforce RT verdict v2 fail-closed exit codes, YAML AS
 
 ## Session role / use case
 
-AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3328` on `origin/release/2026-12-12` (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), claiming `AID-2027-1025` atomically and authoring the 4-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `prompt-v2.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted Batch-162 pure-architecture implementation for reopened P0 Issue `#3328` on `origin/release/2026-12-14` (`2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3`), claiming `AID-2027-1025` atomically and authoring the 4-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `prompt-v2.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
