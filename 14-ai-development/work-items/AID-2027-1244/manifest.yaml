@@ -1,7 +1,7 @@
 work_item_id: AID-2027-1244
 title: "Ratify 02-domain-model structural compatibility truth table & SP-NEG-04 (Issue #4086 / PR #4082)"
 class: DOC
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Documentation-only update to 02-domain-model/scope-and-permission-model.md
   and its docs/en/ and docs/zh-CN/ mirrors adding §17.3 Structural Compatibility
@@ -11,8 +11,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner B (Domain Model Architect)"
+acceptance_authority: "Architecture Governance (Owner B)"
 attribution: >-
   Pure-Arch domain-model contract ratification for Issue #4086 / PR #4082
   targeting release/2026-12-13.
