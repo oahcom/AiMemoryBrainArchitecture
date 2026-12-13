@@ -65,12 +65,12 @@ AI-assisted normative documentation ratification, bilingual `Source revision` ca
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (SHA-256 `d884accca9baf49587727850bd6642ac81e1c0f9c0a41fe365ccee5838dcda02`, 2629 bytes, Git blob `9f846c30a9597da52592cc4578e556675fce9a27`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (SHA-256 `f08eddf7b9e969e3a83ba74b57ac32e890b7d42990241044e465002b3125b6b6`, 2626 bytes, Git blob `47c0edc9b96e38ab164503fbb097c5422c93e072`).
 
 ## AI-visible output
 
 1. Ratified §17.3 Structural Compatibility Truth Table (`SP-STR-01`..`SP-STR-05`), `SP-NEG-02`, and `SP-NEG-04` (`SCOPE_INVALID`) across root and bilingual mirrors with calibrated `Source revision` pointers:
-   - `02-domain-model/scope-and-permission-model.md` (blob `8347cecd6b5e5ab4be2ac5d068434174bc4f2813`)
-   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `334fa53f1d92e9dbb0639ad7f08bb0c5796f49d9`, `Source revision` calibrated to `8347cecd6b5e5ab4be2ac5d068434174bc4f2813`)
-   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `ccc688dd646b5da9a14a43e12fa336d1cb6b7dcc`, `源版本` calibrated to `8347cecd6b5e5ab4be2ac5d068434174bc4f2813`)
+   - `02-domain-model/scope-and-permission-model.md` (blob `55208492ac99875db4b5e3fef0ec065d00c74312`)
+   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `f04cce64a1d4b7f363a44dc26b0f12fa28920887`, `Source revision` calibrated to `55208492ac99875db4b5e3fef0ec065d00c74312`)
+   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `0c0d91904e1940a0ebe5d01f7ca100f24f4356ac`, `源版本` calibrated to `55208492ac99875db4b5e3fef0ec065d00c74312`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, `14-ai-development/work-items/AID-2027-1244/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`, bound to PR `#4082` via `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`) and tracking Issue `#4086`.

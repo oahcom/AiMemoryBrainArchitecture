@@ -41,7 +41,7 @@ scope:
     - "Modifying 14-ai-development/work-items/INDEX.md."
   acceptance_criteria:
     - "Root and bilingual mirrors include §17.3 (SP-STR-01..SP-STR-05), SP-NEG-02, and SP-NEG-04."
-    - "docs/en/ and docs/zh-CN/ Source revision pointers match exact root blob SHA 8347cecd6b5e5ab4be2ac5d068434174bc4f2813."
+    - "docs/en/ and docs/zh-CN/ Source revision pointers match exact root blob SHA 55208492ac99875db4b5e3fef0ec065d00c74312."
     - "All 8 local governance gates (GOV-DOC-001, GOV-DOC-002, Source revision, uniqueness, manifest parse/schema, session evidence, test reachability) pass."
 
 evidence:
@@ -55,13 +55,13 @@ evidence:
 documentation:
   - path: "02-domain-model/scope-and-permission-model.md"
     relationship: normative
-    blob_sha: "8347cecd6b5e5ab4be2ac5d068434174bc4f2813"
+    blob_sha: "55208492ac99875db4b5e3fef0ec065d00c74312"
   - path: "docs/en/02-domain-model/scope-and-permission-model.md"
     relationship: normative
-    blob_sha: "334fa53f1d92e9dbb0639ad7f08bb0c5796f49d9"
+    blob_sha: "f04cce64a1d4b7f363a44dc26b0f12fa28920887"
   - path: "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
     relationship: normative
-    blob_sha: "ccc688dd646b5da9a14a43e12fa336d1cb6b7dcc"
+    blob_sha: "0c0d91904e1940a0ebe5d01f7ca100f24f4356ac"
   - path: "14-ai-development/work-items/AID-2027-1244/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
@@ -69,7 +69,7 @@ documentation:
     blob_sha: "47c0edc9b96e38ab164503fbb097c5422c93e072"
   - path: "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
     relationship: evidence
-    blob_sha: "435c09253867eebb4beaf6771d450e6d9b6766f0"
+    blob_sha: "4ffbcf4b311e189d197ef0e60ea23938a977e614"
 
 implementation:
   status: NOT_APPLICABLE
