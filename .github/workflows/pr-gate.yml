@@ -712,6 +712,14 @@ jobs:
           set -euo pipefail
           python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
+      - name: Fast-Track workflow regression unit tests
+        id: fast_track_workflow_tests
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests.ci.fast_track.test_fast_track_workflows -v
+
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.checkout_base.outcome == 'success'
