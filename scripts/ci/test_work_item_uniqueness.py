@@ -1126,9 +1126,13 @@ class WorkItemUniquenessTests(unittest.TestCase):
     def test_merge_group_uses_head_sha_and_base_ref(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
-        self.assertIn(
-            "  merge_group:\n    types: [checks_requested]",
-            workflow,
+        consolidated = (REPO / ".github" / "workflows" / "ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
+        pr_gate = (REPO / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
+        self.assertTrue(
+            "  merge_group:\n    types: [checks_requested]" in workflow
+            or "  merge_group:\n    types: [checks_requested]" in consolidated
+            or "  merge_group:\n    types: [checks_requested]" in pr_gate,
+            "merge_group checks_requested trigger must be active in document-management.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
         self.assertIn(
             "MG_BASE: ${{ github.event.merge_group.base_sha }}",
