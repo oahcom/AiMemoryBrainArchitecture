@@ -30,15 +30,15 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_conflict_status: None
-    normative_status: Normative
+    canonical_conflict_status: Under-Review
+    normative_status: Informative
   bilingual_counterpart:
     source: "02-domain-model/memory-source-provenance-contract.md"
     en: null
     zh-CN: "docs/zh-CN/02-domain-model/memory-source-provenance-contract.md"
 ---
 - Source: [`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- Source revision: 36bfe1e680d5c4f408f5c57bb05d0bfc7632dcfd
+- Source revision: cbdd03188cb4e449b4d99466f9b1519702d49595
 
 # MemorySource vs. Provenance Source Edges Canonical Authority Contract (`#1168`)
 
@@ -51,7 +51,7 @@ document_metadata:
 1. **`Provenance` (`Provenance.source_edges[]`) is the sole canonical derivation-lineage authority** for every `source -> derived_target` relationship across `MemoryVersion`, `ClaimRevision`, `RelationRevision`, `FactRevision`, and `ContextVersion`.
 2. **`MemorySource` is a canonical constrained specialization** over a single backing `Provenance.source_edges[]` entry, re-stating only `role`, `source_ref`, and `memory_source_id` (aligned with `#1168` Owner Decision C1 #4 and `crates/memory-domain/src/lib.rs:437-441`). It is **not** an independent competing lineage graph and does not own separate locator, Scope, time, availability, or digest authority.
 3. Every `MemorySource` MUST be bound by an external immutable association `provenance_edge_ref = (provenance_id, edge_index)` to its authoritative `Provenance.source_edges[]` entry (preserving the current three-field Rust struct in `crates/memory-domain/src/lib.rs:437-441`; any future persisted-field evolution tracked in `#1105` MUST preserve exact 1-to-1 binding semantics).
-4. **Normative Precedence & Legacy Reconciliation**: Under `#1168` Owner Decision C1 #4, this contract is the sole normative authority for `MemorySource` vs. `Provenance.source_edges` field ownership and cardinality. Any conflicting legacy prose assigning `locator`, `Scope`, `time`, `availability`, or `digest` ownership to `MemorySource` in `02-domain-model/core-entities.md:225`, `02-domain-model/relationships-and-provenance.md:158`, and `02-domain-model/phase-2-domain-extension.md:161` is **explicitly superseded** and treated as non-normative legacy text pending post-release follow-up sync (left untouched here to preserve the Zero-Overlap Delivery Boundary).
+4. **Candidate Precedence & Legacy Reconciliation**: Under `#1168` Owner Decision C1 #4, this Draft/Candidate contract specifies the target `MemorySource` vs. `Provenance.source_edges` field ownership and cardinality model. Legacy prose assigning `locator`, `Scope`, `time`, `availability`, or `digest` ownership to `MemorySource` in `02-domain-model/core-entities.md:225`, `02-domain-model/relationships-and-provenance.md:158`, and `02-domain-model/phase-2-domain-extension.md:161` remains under reconciliation (`canonical_conflict_status: Under-Review`); formal supersession and normative promotion take effect only after Owner B ratification and post-release follow-up sync of those legacy documents (left untouched here to preserve the Zero-Overlap Delivery Boundary).
 
 ## 2. Authoritative Field Ownership Matrix
 

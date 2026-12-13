@@ -30,15 +30,15 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_conflict_status: None
-    normative_status: Normative
+    canonical_conflict_status: Under-Review
+    normative_status: Informative
   bilingual_counterpart:
     source: "02-domain-model/memory-source-provenance-contract.md"
     en: "docs/en/02-domain-model/memory-source-provenance-contract.md"
     zh-CN: null
 ---
 - 源规范：[`02-domain-model/memory-source-provenance-contract.md`](../../../02-domain-model/memory-source-provenance-contract.md)
-- 源版本： 36bfe1e680d5c4f408f5c57bb05d0bfc7632dcfd
+- 源版本： cbdd03188cb4e449b4d99466f9b1519702d49595
 
 # MemorySource 与 Provenance 源边规范权威契约（`#1168`）
 
@@ -51,7 +51,7 @@ document_metadata:
 1. **`Provenance`（`Provenance.source_edges[]`）是唯一的规范派生血缘权威**，覆盖所有 `MemoryVersion`、`ClaimRevision`、`RelationRevision`、`FactRevision` 与 `ContextVersion` 的 `source -> derived_target` 关系。
 2. **`MemorySource` 是受约束的规范特化记录**，一对一绑定到底层某条 `Provenance.source_edges[]` 边，仅复述 `role`、`source_ref` 与 `memory_source_id`（与 `#1168` Owner Decision C1 #4 及 `crates/memory-domain/src/lib.rs:437-441` 一致）；**不是**与之竞争的独立血缘真相，亦不单独持有 locator、Scope、time、availability 或 digest 权威。
 3. 每条 `MemorySource` 必须通过外部不可变关联 `provenance_edge_ref = (provenance_id, edge_index)` 绑定至其权威 `Provenance.source_edges[]` 条目（保持 `crates/memory-domain/src/lib.rs:437-441` 现有三字段 Rust 结构；后续 `#1105` 中任何持久化字段演进均须保持严格一对一绑定语义）。
-4. **规范优先级与历史文本衔接**：依据 `#1168` Owner Decision C1 #4，本契约是 `MemorySource` 与 `Provenance.source_edges` 字段归属及基数的唯一规范权威。`02-domain-model/core-entities.md:225`、`02-domain-model/relationships-and-provenance.md:158` 与 `02-domain-model/phase-2-domain-extension.md:161` 中将 `locator`、`Scope`、`time`、`availability` 或 `digest` 归属给 `MemorySource` 的冲突历史表述**在此被明确取代**，在后续合入后同步清理前视为非规范历史文本（为严守零冲突交付边界，本 PR 不修改上述在途文件）。
+4. **候选优先级与历史文本衔接**：依据 `#1168` Owner Decision C1 #4，本草案/候选（Draft/Candidate）契约定义了 `MemorySource` 与 `Provenance.source_edges` 字段归属及基数的目标模型。`02-domain-model/core-entities.md:225`、`02-domain-model/relationships-and-provenance.md:158` 与 `02-domain-model/phase-2-domain-extension.md:161` 中将 `locator`、`Scope`、`time`、`availability` 或 `digest` 归属给 `MemorySource` 的历史表述仍处于协调评审状态（`canonical_conflict_status: Under-Review`）；正式取代与提升为规范性权威须待 Owner B 正式批准并完成上述历史文档的合入后同步更新（为严守零冲突交付边界，本 PR 不修改上述在途文件）。
 
 ## 2. 权威字段归属矩阵
 
