@@ -12,7 +12,7 @@ attribution: 'Track 97 1-to-1 Work Item registration for Issue #1831; original r
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
-base_commit_sha: 32d2f0ca9365a3abc4030162829d4c4bade65dab
+base_commit_sha: 21a5cdb93329abb76d74fb3b9d251877d5a929a6
 scope:
   objective: 'Deliver read-only lifecycle classification for immutable aid-claims/AID-* refs after manifest registration and pin Issue #1831 regression tests under AID-2027-1074.'
   in_scope:

@@ -365,6 +365,7 @@ jobs:
             python3 scripts/ci/test_bind_claim_to_pull_request.py
             python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
             python3 scripts/ci/test_work_item_claims.py
+            python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
           '
           run_check "work_item_uniqueness" bash -euo pipefail -c '
             if [ "$EVENT_NAME" = "workflow_dispatch" ]; then echo "::notice::workflow_dispatch: skipping event-bound work-item uniqueness diff check"; exit 0; fi
