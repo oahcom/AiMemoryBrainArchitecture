@@ -1,0 +1,12 @@
+work_item_id: AID-2026-1874
+session_evidence:
+  - role: implementing_session
+    issue_refs:
+      - "#4125"
+    implementing_ai_session: "vm-43-ubuntu-direct"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1874/session-evidence.md"
+    executed_prompt_sha256: "4b42203c793450d9ecc3affd5dc065d03d16acdedfac3298e5dc76336bf1e560"
+    executed_prompt_bytes: 554
+    executed_prompt_provenance: "NOT_AVAILABLE"
+    session_reference_status: "NOT_RECORDED"
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1874/session-evidence.md"
