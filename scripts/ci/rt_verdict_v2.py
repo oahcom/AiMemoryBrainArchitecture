@@ -36,7 +36,6 @@ RT_SCOPE_PREFIXES: tuple[str, ...] = (
     "tests/merge_group/",
     "scripts/ci/schemas/rt_verdict_v2.schema.json",
     "benchmarks/brain-bench/",
-    ".github/workflows/arch-gates.yml",
     "crates/",
     "08-bmcp-protocol/",
 )

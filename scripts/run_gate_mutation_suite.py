@@ -53,6 +53,77 @@ class MutantOutcome:
 
 DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
     MutantSpec(
+        mutant_id="M01-rt-contract-stale-ledger-bypass",
+        gate="check_rt_contract",
+        target_relpath="scripts/ci/rt_verdict_v2.py",
+        anchor="        if not allow_ancestor_when_rt_unchanged:",
+        replacement="        if False:",
+        support_files=(
+            "scripts/ci/rt_verdict_v2.py",
+            "scripts/ci/rt_gates_provenance.py",
+            "tests/merge_group/test_rt_verdict_v2_and_provenance.py",
+        ),
+        test_target=(
+            "test_rt_verdict_v2_and_provenance."
+            "RtVerdictV2AndProvenanceTests."
+            "test_check_ledger_freshness_stale_when_sha_lags"
+        ),
+        cwd_relpath="tests/merge_group",
+        pythonpath_relpaths=("scripts/ci", "tests/merge_group"),
+    ),
+    MutantSpec(
+        mutant_id="M02-rt-contract-unverified-exit-zero",
+        gate="check_rt_contract",
+        target_relpath="scripts/ci/rt_verdict_v2.py",
+        anchor=(
+            '    elif counts.get("UNVERIFIED", 0) > 0 and strict_unverified:\n'
+            '        process_exit_code = EXIT_UNVERIFIED'
+        ),
+        replacement=(
+            '    elif counts.get("UNVERIFIED", 0) > 0 and strict_unverified:\n'
+            '        process_exit_code = EXIT_PASS'
+        ),
+        support_files=(
+            "scripts/ci/rt_verdict_v2.py",
+            "scripts/ci/rt_gates_provenance.py",
+            "tests/merge_group/test_rt_verdict_v2_and_provenance.py",
+        ),
+        test_target=(
+            "test_rt_verdict_v2_and_provenance."
+            "RtVerdictV2AndProvenanceTests."
+            "test_compute_three_axis_verdict_fail_closed_exit_codes"
+        ),
+        cwd_relpath="tests/merge_group",
+        pythonpath_relpaths=("scripts/ci", "tests/merge_group"),
+    ),
+    MutantSpec(
+        mutant_id="M03-rt-contract-unknown-sha-allowed",
+        gate="check_rt_contract",
+        target_relpath="scripts/ci/rt_gates_provenance.py",
+        anchor=(
+            '    if not cleaned or cleaned.upper() == UNKNOWN_COMMIT_SHA:\n'
+            '        raise CommitShaResolutionError(\n'
+            '            "UNKNOWN commit SHA is forbidden; fail-closed provenance requires a concrete Git HEAD SHA"\n'
+            '        )'
+        ),
+        replacement=(
+            '    if not cleaned or cleaned.upper() == UNKNOWN_COMMIT_SHA:\n'
+            '        return UNKNOWN_COMMIT_SHA'
+        ),
+        support_files=(
+            "scripts/ci/rt_gates_provenance.py",
+            "scripts/ci/rt_verdict_v2.py",
+            "tests/merge_group/test_rt_verdict_v2_and_provenance.py",
+        ),
+        test_target=(
+            "test_rt_verdict_v2_and_provenance."
+            "RtVerdictV2AndProvenanceTests."
+            "test_provenance_rejects_unknown_and_non_hex_sha"
+        ),
+        cwd_relpath="tests/merge_group",
+        pythonpath_relpaths=("scripts/ci", "tests/merge_group"),
+    ),
+    MutantSpec(
         mutant_id="M04-merge-group-paths-bypass-disabled",
         gate="check_required_contexts_merge_group",
         target_relpath="scripts/check_required_contexts_merge_group.py",

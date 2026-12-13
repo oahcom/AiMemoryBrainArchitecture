@@ -66,17 +66,17 @@ implementing_ai_session: 8e4c9a21-5b7d-4e3f-9a12-6c8f0d3e4b71
 ## Actual AI input
 
 The exact Batch-162 task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1025/prompt-v1.md` (SHA-256 `a8f2245239a7a003d96fd6edc923ecda5100204e02f4c0b0e06ecb4b6220d12c`, 1801 bytes).
-The follow-up P1-1 + P1-2 surgical remediation prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1025/prompt-v2.md` (SHA-256 `a28aba72fcbed8e665e04a7d3546e343ebe08b445a048d6c589c97078bef9d42`, 1420 bytes); `prompt-v1.md` remains immutable.
+The follow-up P1 surgical remediation prompt is archived verbatim in `14-ai-development/work-items/AID-2027-1025/prompt-v2.md` (SHA-256 `997b90352de972f6a907a6a407cc23f8d7d73a6ef1ae79f7d60becfc625f08aa`, 1303 bytes, blob SHA `8bd9e79782efeafe5fd20553a1613195ef413e56`); `prompt-v1.md` remains immutable.
 
 ## AI-visible output
 
 - Added `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_verdict_v2.py`, and `scripts/ci/rt_gates_provenance.py`, and updated `scripts/ci/hygiene_schema_rules.py`.
 - Updated `scripts/ci/rt_gates/` (`constants.py` disallows `UNKNOWN` commit SHA fail-closed via `rt_gates_provenance.py`; `runner.py` wires `rt_verdict_v2.check_ledger_freshness` and `compute_three_axis_verdict` directly into `run_discovered_tests`, returning fail-closed `EXIT_UNVERIFIED (2)` on empty results or stale/unresolvable ledger SHA).
-- Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `2e6a0ab6bbd8f30ae75c9592ac39b3ef69506f8b` (`release/2026-12-14` + PR `#3976` RT changes).
+- Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `2e6a0ab6bbd8f30ae75c9592ac39b3ef69506f8b` (`release/2026-12-14` + PR `#3976` RT changes) and clarified that `scripts/ci/rt_gates/` and `rt_verdict_v2.py` are local/CLI evaluators not yet wired into `.github/workflows/*.yml` (tracked in `#3328`).
 - Refactored `scripts/check_required_contexts_merge_group.py` to `yaml.safe_load` AST (rejecting missing `merge_group`, `paths:`/`paths-ignore:` bypasses, constant-false `if:`, and duplicate job keys/names) with unit tests.
 - Extended `scripts/check_declared_check_contexts.py` to support both `main` and `release/*` branches with unit tests.
 - Fixed `scripts/check_governance_operation_traceability.py` (`require_group_closure: bool = True` default and dead `len(values) != 5` branch removed) with unit tests.
-- Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across 10 mutants `M04`–`M13` over 6 core meta-gate modules after `#4131` De-Rust retired `M01`–`M03`) and wired reachable unit tests under `tests/merge_group/`.
+- Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across all 13 mutants `M01`–`M13` over all 6 `#3328` §6.4 gate categories: `check_rt_contract`, `check_required_contexts_merge_group`, `check_traceability`, `check_governance_operation_traceability`, `bmcp-conformance`, `gov_doc_fail_closed`) and wired reachable unit tests under `tests/merge_group/`.
 - Strictly preserved zero changes to `crates/**`, `benchmarks/**`, `14-ai-development/work-items/INDEX.md`, and all `.github/workflows/*.yml` files.
 
 ## Verification boundary
@@ -90,7 +90,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Final disposition
 
 - Effective timestamp: 2026-12-12T02:55:00Z
-- Related issue(s): `#1868` (`LEGACY_UNDECLARED | N/A`), `#3328`
+- Related issue(s): `#3328` (PR-only `issue_refs: []` attribution since `#3328` declares `AI-assisted work: NO`)
 - Disposition: IMPLEMENTED for Issue `#3328` and `AID-2027-1025` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.

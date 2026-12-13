@@ -24,7 +24,7 @@ document_metadata:
 
 ## 1. Authority Mapping, Verdict Model, and Freshness
 
-This ledger provides the single authoritative mapping between `RT-01`–`RT-20` in the V3 frozen contract (`13-engineering-decisions/architecture-freeze-v3-contract.md` §4, covering `OD-01`–`OD-04`, `BR-01`–`BR-05b`, `NT-02`–`NT-10`) and the machine-enforced registries (`scripts/ci/rt_gates.json` and `scripts/ci/rt_contract.json`, evaluated by `scripts/ci/rt_gates/` and `scripts/ci/rt_verdict_v2.py`).
+This ledger provides the single authoritative mapping between `RT-01`–`RT-20` in the V3 frozen contract (`13-engineering-decisions/architecture-freeze-v3-contract.md` §4, covering `OD-01`–`OD-04`, `BR-01`–`BR-05b`, `NT-02`–`NT-10`) and the local/CLI registries (`scripts/ci/rt_gates.json` and `scripts/ci/rt_contract.json`, evaluated by `scripts/ci/rt_gates/` and `scripts/ci/rt_verdict_v2.py`; not yet wired into `.github/workflows/*.yml`, tracked in `#3328`).
 
 - **Anchored baseline SHA**: `2e6a0ab6bbd8f30ae75c9592ac39b3ef69506f8b` (`2026-12-14`, `release/2026-12-14`, `0 crates/**`; includes `#3328` three-axis verdict schema `scripts/ci/schemas/rt_verdict_v2.schema.json` with single-source-of-truth `process_exit_code` & `ci_policy` reconciliation, fail-closed exit code `2` & ledger freshness checks in `scripts/ci/rt_verdict_v2.py`, and strict `UNKNOWN` SHA rejection in `scripts/ci/rt_gates_provenance.py`; `rt_gates.json` static audit `path_missing=0`, `registered_pending=0`).
 - **Tracked issues**: Parent `#2620`, Umbrella `#1865`–`#1873`, and NT-10 benchmark tracking `#1874`.
@@ -77,6 +77,6 @@ Summary at baseline `2e6a0ab6bbd8f30ae75c9592ac39b3ef69506f8b`: **Independent ve
 
 ## 4. Promotion & Closure Criteria
 
-1. **Dual-registry discipline**: `scripts/ci/rt_gates/` verifies that all registered paths and `case_names` exist and execute with zero silent skips; `scripts/ci/rt_verdict_v2.py` keeps the 19 incomplete gates at `coverage_complete: false` (`UNVERIFIED`, exit code `2`) until real proofs land.
+1. **Dual-registry discipline**: `scripts/ci/rt_gates/` verifies locally/via CLI that all registered paths and `case_names` exist and execute with zero silent skips; `scripts/ci/rt_verdict_v2.py` keeps the 19 incomplete gates at `coverage_complete: false` (`UNVERIFIED`, exit code `2`) until real proofs land (CI workflow wiring of `rt_gates/` remains tracked in `#3328`).
 2. **Rust-side unfreeze closure**: Promoting any non-`PROVEN` gate requires closing its Rust-side debt in `crates/**` (rewriting `RT-08` against real Stage transitions, wiring `RT-01` `AdmissionLedgerPort`, adding `RT-10` mixed-taint differential equivalence, `RT-14` cross-process crash-erasure audit, `RT-18` `OutputTaintPolicy`/`EffectParity`, `RT-20` NT-10 benchmarks, and `bmcp-server` `VerifiedReadAuthority` reads) and re-verifying in the same PR before setting `coverage_complete: true` and `PROVEN`.
 3. **Bilingual parity**: `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` must stay strictly mirrored on baseline SHA, verdict counts, RT-01–RT-20 rows, and Umbrella mappings.

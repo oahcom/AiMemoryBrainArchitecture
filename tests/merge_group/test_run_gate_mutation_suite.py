@@ -20,9 +20,20 @@ class GateMutationSuiteTests(unittest.TestCase):
     def test_default_mutation_suite_kills_100_percent(self) -> None:
         code, summary = suite.run_suite(repo_root=REPO)
         self.assertEqual(code, 0, summary)
-        self.assertGreaterEqual(summary["total_mutants"], 10)
+        self.assertEqual(summary["total_mutants"], 13, summary)
         self.assertEqual(summary["survived"], 0, summary)
         self.assertEqual(summary["kill_rate_pct"], 100.0)
+        required_gates = {
+            "check_rt_contract",
+            "check_required_contexts_merge_group",
+            "check_traceability",
+            "check_governance_operation_traceability",
+            "bmcp-conformance",
+            "gov_doc_fail_closed",
+        }
+        observed_gates = {item["gate"] for item in summary["outcomes"]}
+        self.assertTrue(required_gates.issubset(observed_gates), observed_gates - required_gates)
+        self.assertTrue(all(item["killed"] for item in summary["outcomes"]))
 
     def test_surviving_mutant_fails_closed(self) -> None:
         with tempfile.TemporaryDirectory() as raw_tmp:

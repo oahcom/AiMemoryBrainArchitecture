@@ -1,8 +1,8 @@
-# Prompt Snapshot v2 — AID-2027-1025 (#3976 / #3328 P1-1 + P1-2 Fix)
+# Prompt Snapshot v2 — AID-2027-1025 (#3976 / #3328 P1 Remediation)
 
-Surgical P1-1 + P1-2 remediation on PR `#3976` (`AID-2027-1025`, target `release/2026-12-12`, `0 crates/**`, `<= 30f`):
+Surgical P1 remediation on PR `#3976` (`AID-2027-1025`, target `release/2026-12-14`, `0 crates/**`):
 - Keep `14-ai-development/work-items/AID-2027-1025/prompt-v1.md` immutable.
-- Replace unconditional `--allow-stale-ledger` in `.github/workflows/arch-gates.yml` (line 97) with `--allow-unchanged-rt-ancestor` so `rt-gates` allows unchanged-RT ancestors while staying fail-closed (`exit 2`) whenever any RT-scoped path changes (`scripts/ci/check_rt_`, `scripts/ci/rt_`, `crates/`, `08-bmcp-protocol/`).
-- Re-anchor `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to the post-RT-change commit `e03322e509abc908742f22022474ea9daf6103c5` so PR `#3976` itself evaluates `FRESH` under `--allow-unchanged-rt-ancestor`.
-- Reconcile `14-ai-development/work-items/AID-2027-1025/manifest.yaml` (`in_scope`, `out_of_scope`, `documentation`, `implementation.files_changed`, `review.evidence_refs`) and `session-evidence.md` to eliminate the `out_of_scope` contradiction without adding `#3328` to `session_evidence[0].issue_refs`.
-- Run all targeted tests, mutation suite (`13/13 KILLED`), `check_rt_contract.py --gate-report`, `check_work_item_claims.py --pull-request 3976`, `check_work_item_uniqueness.py`, and `scripts.governance.session_evidence.validate` sequentially (`exit 0`).
+- Restore all 6 required `#3328` §6.4 gate categories (`13/13 KILLED`, `M01`–`M13`) in `scripts/run_gate_mutation_suite.py` by adding `M01`–`M03` for `check_rt_contract` (`rt_verdict_v2.py` & `rt_gates_provenance.py`), and enforce all 6 categories in `tests/merge_group/test_run_gate_mutation_suite.py`.
+- Remove stale `.github/workflows/arch-gates.yml` from `scripts/ci/rt_verdict_v2.py`, and clarify in `13-engineering-decisions/rt-evidence-ledger.{md,en.md}` that `scripts/ci/rt_gates/` and `rt_verdict_v2.py` are local/CLI evaluators not yet wired into `.github/workflows/*.yml` (tracked in `#3328`).
+- Unify `AID-2027-1025` Work Item attribution (`manifest.yaml` `base_commit_sha`, `issue_refs: []` PR-only attribution for `#3328`, removing unrelated `#1868` across `manifest.yaml`, `session-evidence.md`, and PR `#3976` body).
+- Run `check_test_reachability.py`, `check_repository_hygiene.py`, `check_source_revision_pointers.py`, `check_bilingual_docs.py`, `run_gate_mutation_suite.py`, and all targeted `pytest`/`unittest` suites (`exit 0`).
