@@ -12,7 +12,7 @@ attribution: 'Minimal P1 root-cause remediation AID-2027-1141 for #1175 targetin
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_commit_sha: "4652786f5da32ca2d78e88fb3964d666e3dd2535"
 scope:
   objective: 'Close #1175 P1 gaps in formal-scope-composition-algebra-contract.md and scope-and-permission-model.md §14 with bilingual parity.'
   in_scope:
