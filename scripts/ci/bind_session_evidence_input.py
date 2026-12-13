@@ -17,6 +17,12 @@ from typing import Any
 
 MARKER = "AI-GATE-INPUT-SHA256:"
 CHECK_RUN_NAME = "Session Evidence"
+
+
+def active_check_run_name() -> str:
+    """Return the active Check Run name, honoring CHECK_RUN_NAME env override."""
+    override = os.environ.get("CHECK_RUN_NAME", "").strip()
+    return override or CHECK_RUN_NAME
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 VERIFY_ATTEMPTS = 6
 VERIFY_DELAY_SECONDS = 2.0
@@ -209,7 +215,7 @@ class GitHubAPI:
             raise BindingError("invalid workflow jobs response")
         matching_jobs = [
             job for job in jobs["jobs"]
-            if isinstance(job, dict) and job.get("name") == CHECK_RUN_NAME
+            if isinstance(job, dict) and job.get("name") == active_check_run_name()
         ]
         if len(matching_jobs) != 1:
             raise BindingError(
@@ -236,7 +242,7 @@ class GitHubAPI:
         checks_url = (
             f"{self.root}/repos/{self.repository}/commits/"
             f"{urllib.parse.quote(head_sha, safe='')}/check-runs"
-            f"?check_name={urllib.parse.quote(CHECK_RUN_NAME)}&per_page=100"
+            f"?check_name={urllib.parse.quote(active_check_run_name())}&per_page=100"
         )
         checks = self.request("GET", checks_url)
         if (
@@ -248,7 +254,7 @@ class GitHubAPI:
             item for item in checks["check_runs"]
             if isinstance(item, dict)
             and item.get("id") == check_id
-            and item.get("name") == CHECK_RUN_NAME
+            and item.get("name") == active_check_run_name()
             and item.get("head_sha") == head_sha
         ]
         if len(found) != 1:
@@ -268,7 +274,7 @@ class GitHubAPI:
     def patch_check_run_summary(self, check_id: int, summary: str) -> None:
         url = f"{self.root}/repos/{self.repository}/check-runs/{check_id}"
         self.request("PATCH", url, {
-            "name": CHECK_RUN_NAME,
+            "name": active_check_run_name(),
             "output": {
                 "title": "Session Evidence input binding",
                 "summary": summary,
