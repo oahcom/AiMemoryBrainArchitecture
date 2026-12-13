@@ -1,5 +1,5 @@
-work_item_id: AID-2028-001
-pull_request: 4090
+work_item_id: AID-2028-003
+pull_request: 4098
 title: "fix(ci): provide in-memory GITHUB_TOKEN auth for git fetch in document-management.yml (#4089)"
 class: GOVERNANCE
 risk: UNASSESSED
@@ -7,8 +7,8 @@ risk_rationale: >-
   Preserves persist-credentials: false on checkout while injecting in-memory
   GITHUB_TOKEN auth via GIT_CONFIG_COUNT=1 for the three read-only git fetch
   origin steps in .github/workflows/document-management.yml, adds
-  scripts/ci/test_document_management_fetch_auth.py, and binds AID-2028-001
-  Session Evidence for PR #4090 (Issue #4089). Zero crates/** or INDEX.md
+  scripts/ci/test_document_management_fetch_auth.py, and binds AID-2028-003
+  Session Evidence for PR #4098 (Issue #4089). Zero crates/** or INDEX.md
   changes. No human Owner risk assessment is recorded.
 status: IN_PROGRESS
 id_status: CLAIMED
@@ -16,8 +16,8 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  User-authorized CI remediation and AID-2028-001 Work Item registration for
-  PR #4090 (Issue #4089) targeting release/2026-12-13.
+  User-authorized CI remediation and AID-2028-003 Work Item registration for
+  PR #4098 (Issue #4089) targeting release/2026-12-13.
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
@@ -26,31 +26,35 @@ scope:
   objective: >-
     Restore private-repo git fetch reachability for refs/heads/work-item-claims
     and target base in .github/workflows/document-management.yml without
-    persisting credentials to .git/config, bound 1-to-1 to AID-2028-001 and
+    persisting credentials to .git/config, bound 1-to-1 to AID-2028-003 and
     Issue #4089.
   in_scope:
     - ".github/workflows/document-management.yml"
     - "scripts/ci/test_document_management_fetch_auth.py"
-    - "14-ai-development/work-items/AID-2028-001/manifest.yaml"
-    - "14-ai-development/work-items/AID-2028-001/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2028-001/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-003/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-003/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
     - "Persisting tokens in .git/config or elevating workflow permissions beyond contents: read."
   acceptance_criteria:
-    - "AID-2028-001 holds a valid create-only claim ref bound to PR #4090."
+    - "AID-2028-003 holds a valid create-only claim ref bound to PR #4098."
     - "scripts/ci/test_document_management_fetch_auth.py, check_document_management.py, and scripts.governance.session_evidence.validate pass locally with exit 0."
 evidence:
-  record: "14-ai-development/work-items/AID-2028-001/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2028-001/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2028-001/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2028-003/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2028-003/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "14-ai-development/work-items/AID-2028-001/manifest.yaml"
+  - path: ".github/workflows/document-management.yml"
+    relationship: code
+  - path: "scripts/ci/test_document_management_fetch_auth.py"
+    relationship: code
+  - path: "14-ai-development/work-items/AID-2028-003/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2028-001/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2028-001/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2028-003/session-evidence.md"
     relationship: evidence
 implementation:
   status: IMPLEMENTED
@@ -58,7 +62,7 @@ implementation:
     Injected in-memory GITHUB_TOKEN auth via GIT_CONFIG_COUNT=1 for the three
     git fetch origin steps in .github/workflows/document-management.yml, added
     scripts/ci/test_document_management_fetch_auth.py, and registered
-    AID-2028-001 Session Evidence. Zero crates/** changes.
+    AID-2028-003 Session Evidence. Zero crates/** changes.
   files_changed:
     - ".github/workflows/document-management.yml"
     - "scripts/ci/test_document_management_fetch_auth.py"
@@ -66,17 +70,17 @@ implementation:
     - "python3 scripts/ci/test_document_management_fetch_auth.py"
     - "python3 -m scripts.governance.session_evidence.validate"
 session_evidence:
-  - role: "Worker session for PR #4090 (Issue #4089) CI fetch-auth fix and AID-2028-001 registration."
+  - role: "Worker session for PR #4098 (Issue #4089) CI fetch-auth fix and AID-2028-003 registration."
     issue_refs:
       - "#4089"
     implementing_ai_session: "ac065e8a-b639-4a68-ac1e-eedd7d09f43b"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-001/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
     executed_prompt_sha256: "e3afa2958406810e132d383ca029755d7a93de518cec915531d97e49244eb987"
     executed_prompt_bytes: 751
     executed_prompt_provenance: VERIFIED
     session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2028-001/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2028-001/prompt-v1.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2028-003/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
 prompt_sha256: "e3afa2958406810e132d383ca029755d7a93de518cec915531d97e49244eb987"
 prompt_bytes: 751
 prompt_file_blob_sha: "d983fc4f86c9fb8f206f7ed1d6b1cdf8d48f4abe"
@@ -90,8 +94,8 @@ review:
   implementation_identity: "ac065e8a-b639-4a68-ac1e-eedd7d09f43b"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2028-001/session-evidence.md"
-    - "14-ai-development/work-items/AID-2028-001/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-003/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-003/prompt-v1.md"
   blocker_reason: "Remote CI completion and independent cold-start dual review on the new head SHA remain pending."
   exception_ref: null
   reviewed_base_sha: null
