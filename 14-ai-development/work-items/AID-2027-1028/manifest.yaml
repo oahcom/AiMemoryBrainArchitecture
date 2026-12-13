@@ -26,8 +26,8 @@ prompt_bytes: 2556
 prompt_file_blob_sha: "d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_status: EXECUTED
-prompt_provenance: VERIFIED
+prompt_status: RECORDED
+prompt_provenance: NOT_VERIFIED
 
 scope:
   objective: >-
@@ -69,7 +69,7 @@ documentation:
     blob_sha: "d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026"
   - path: "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
     relationship: evidence
-    blob_sha: "c568a3e2becfdc7d91b6e571a797850ece412cbf"
+    blob_sha: "e894308a97e4932184769d73e894a46ad3722168"
   - path: "14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt"
     relationship: evidence
     blob_sha: "bd373b60607c605e0ea6f53b78bd62f039523a61"
@@ -109,7 +109,7 @@ implementation:
 review:
   required: true
   status: PENDING
-  implementation_identity: "6b196b36-c854-83ee-b16b-04d869d3a85b"
+  implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1028/session-evidence.md"

@@ -66,7 +66,7 @@ document_metadata:
 
 ## Actual AI input
 
-- Remediation prompt snapshot: `14-ai-development/work-items/AID-2027-1028/prompt-v1.md` (SHA-256 `75c7ff74184d09a56d0d4f06ec89a0c01c09a0a0331bc1447cefbfa4b968b7dd`, `2556` bytes, Git blob `d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026`).
+- Remediation prompt snapshot: `14-ai-development/work-items/AID-2027-1028/prompt-v1.md` (SHA-256 `75c7ff74184d09a56d0d4f06ec89a0c01c09a0a0331bc1447cefbfa4b968b7dd`, `2556` bytes, Git blob `d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026`; `prompt_status: RECORDED`, `prompt_provenance: NOT_VERIFIED` — no independent `2026-12-13` remediation execution session ID is asserted).
 - Prior convergence session `6b196b36-c854-83ee-b16b-04d869d3a85b` (job `cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d`, `2026-12-09T14:55:32Z`) sanitized derivative summary pinned in `14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt` (SHA-256 `cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0`, `1278` bytes, Git blob `bd373b60607c605e0ea6f53b78bd62f039523a61`; `executed_prompt_provenance: NOT_VERIFIED`).
 
 ## AI-visible output
@@ -90,5 +90,5 @@ implementing_ai_session: 6b196b36-c854-83ee-b16b-04d869d3a85b
 
 ## 2. Governance boundary
 
-- Owner B (`MB-01`) remains accountable Owner; `review.status` remains `PENDING`; `reviewer_identity` remains `NOT_ASSIGNED`.
+- Owner B (`MB-01`) remains accountable Owner; `review.status` remains `PENDING`; `review.implementation_identity` is `NOT_AVAILABLE` (no independent `2026-12-13` remediation execution session is asserted; `6b196b36-c854-83ee-b16b-04d869d3a85b` is strictly the `2026-12-09` historical convergence session for `AID-2027-087` / PR `#3214`); `reviewer_identity` remains `NOT_ASSIGNED`.
 - This record does not assert Owner approval or alter `#3850`'s historical `release-ejected` audit record (label removed `2026-12-13T06:22:16Z`).
