@@ -17,19 +17,28 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
+try:
+    from pr_issue_lifecycle import parse_issue_references
+except ImportError:  # pragma: no cover - package import path
+    from scripts.ci.pr_issue_lifecycle import parse_issue_references
+
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 CLAIM_PREFIX = "refs/heads/aid-claims/"
 EVENT_PREFIX = "refs/heads/aid-claim-events/"
+RELEASE_BRANCH_PREFIX = "release/"
 RECORD_PATH = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 
 BINDING_FACTS_WITH_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequest(number: $pr) {
       number
       headRefName
+      baseRefName
+      body
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
@@ -41,9 +50,12 @@ query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
 BINDING_FACTS_WITHOUT_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequest(number: $pr) {
       number
       headRefName
+      baseRefName
+      body
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
@@ -128,6 +140,23 @@ def _claim_number_is_not_found(errors) -> bool:
             and error.get("path") == ["repository", "issue"]
             for error in errors
         )
+    )
+
+
+def _is_non_default_release_branch(
+    base_ref: object, default_branch: object
+) -> bool:
+    """Return True only for a non-default ``release/*`` target branch."""
+    if not isinstance(base_ref, str) or not isinstance(default_branch, str):
+        return False
+    if not base_ref or base_ref != base_ref.strip():
+        return False
+    if not default_branch.strip():
+        return False
+    return (
+        base_ref.startswith(RELEASE_BRANCH_PREFIX)
+        and len(base_ref) > len(RELEASE_BRANCH_PREFIX)
+        and base_ref != default_branch
     )
 
 
@@ -230,6 +259,23 @@ def pull_request_facts(api: GitHub, repository: str, pull_request: int,
         and isinstance(node.get("number"), int)
         and not isinstance(node.get("number"), bool)
     }
+    default_branch_node = repository_node.get("defaultBranchRef")
+    default_branch = (
+        default_branch_node.get("name")
+        if isinstance(default_branch_node, dict) else None
+    )
+    if (
+        resolved_kind == "issue"
+        and issue_number is not None
+        and issue_number not in linked
+        and _is_non_default_release_branch(
+            pull.get("baseRefName"), default_branch
+        )
+    ):
+        body = pull.get("body")
+        if isinstance(body, str) and body.strip():
+            if issue_number in parse_issue_references(body):
+                linked.add(issue_number)
     return head, linked, resolved_kind
 
 

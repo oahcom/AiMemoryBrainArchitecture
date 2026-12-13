@@ -20,14 +20,8 @@ MARKER = "\u5f85\u5b9e\u6d4b\u6821\u51c6"
 REQUIRED_CONTEXTS_PATH = Path(
     "scripts/ci/config/main-required-contexts.json"
 )
-RT_GATES_PATH = Path("scripts/ci/rt_gates.json")
 ALLOWLIST_PATH = Path(
     "scripts/ci/config/base-health-allowlist.yaml"
-)
-
-RUST_SNAPSHOT_PATHS = (
-    Path("crates"),
-    Path("benchmarks/brain-bench"),
 )
 
 IGNORED_PARTS = {".git", "target"}
@@ -95,44 +89,6 @@ def tracked_files(repo_root: Path) -> list[Path]:
             files,
             key=lambda path: path.relative_to(repo_root).as_posix(),
         )
-
-
-def count_rust_files(
-    repo_root: Path,
-    directory: Path,
-) -> dict[str, int]:
-    """Count Rust files and their total splitlines() line count."""
-    absolute_directory = repo_root / directory
-
-    if not absolute_directory.is_dir():
-        return {"files": 0, "lines": 0}
-
-    files = sorted(
-        (
-            path
-            for path in absolute_directory.rglob("*.rs")
-            if path.is_file()
-            and not any(
-                part in IGNORED_PARTS
-                for part in path.relative_to(repo_root).parts
-            )
-        ),
-        key=lambda path: path.relative_to(repo_root).as_posix(),
-    )
-
-    total_lines = 0
-
-    for path in files:
-        content = path.read_text(
-            encoding="utf-8",
-            errors="replace",
-        )
-        total_lines += len(content.splitlines())
-
-    return {
-        "files": len(files),
-        "lines": total_lines,
-    }
 
 
 def count_marker_occurrences(
@@ -234,33 +190,6 @@ def load_required_contexts(repo_root: Path) -> list[str]:
     return contexts
 
 
-def load_gate_counts(repo_root: Path) -> dict[str, int]:
-    """Read registered_pending and gates counts."""
-    document = json.loads(
-        (repo_root / RT_GATES_PATH).read_text(
-            encoding="utf-8"
-        )
-    )
-
-    registered_pending = document.get("registered_pending")
-    gates = document.get("gates")
-
-    if not isinstance(registered_pending, list):
-        raise ValueError(
-            "registered_pending must be a list."
-        )
-
-    if not isinstance(gates, list):
-        raise ValueError(
-            "gates must be a list."
-        )
-
-    return {
-        "registered_pending": len(registered_pending),
-        "gates": len(gates),
-    }
-
-
 def load_active_allowlist(
     repo_root: Path,
 ) -> list[dict[str, str]]:
@@ -359,14 +288,6 @@ def generate_digest(repo_root: Path) -> bytes:
             "Unable to determine HEAD commit SHA."
         )
 
-    rust_snapshot = {
-        directory.as_posix(): count_rust_files(
-            repo_root,
-            directory,
-        )
-        for directory in RUST_SNAPSHOT_PATHS
-    }
-
     marker_statistics = count_marker_occurrences(
         repo_root
     )
@@ -380,12 +301,10 @@ def generate_digest(repo_root: Path) -> bytes:
         "required_contexts": load_required_contexts(
             repo_root
         ),
-        "rt_gates": load_gate_counts(repo_root),
         "allowlist_entries": {
             "count": len(exemptions),
             "entries": exemptions,
         },
-        "rust_snapshot": rust_snapshot,
         "calibration_marker": marker_statistics,
         "release_train_rules": {
             "claim_cli": "python3 scripts/ci/claim_issue.py --issue <N> --session <ID>",
@@ -415,7 +334,6 @@ def generate_digest(repo_root: Path) -> bytes:
         "bilingual_and_ci_rules": {
             "pr_manifest_marker": "BILINGUAL-MANIFEST: COMPLETE",
             "pre_push_checks": [
-                "cargo fmt --all",
                 "python3 scripts/ci/check_test_reachability.py",
             ],
             "normative_roots": [

@@ -22,13 +22,13 @@ database is INCOMPLETE (exit 2).
 from __future__ import annotations
 
 import argparse
+import atexit
 import json
 import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from types import MappingProxyType
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -38,6 +38,12 @@ except ImportError:
     print("INCOMPLETE: PyYAML is required; install PyYAML==6.0.2", file=sys.stderr)
     raise SystemExit(2)
 
+_YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+def _load_yaml(text: str) -> Any:
+    return yaml.load(text, Loader=_YAML_LOADER)
+
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_ROOT = "14-ai-development/work-items"
@@ -45,6 +51,7 @@ MANIFEST_ROOT = "14-ai-development/work-items"
 SELF_REPOSITORY = "oahcom/AiMemoryBrainArchitecture"
 
 HEX40 = re.compile(r"^[0-9a-fA-F]{40}$")
+RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
 BASE_FIELD_HINT = re.compile(r"(?:base|commit|sha)", re.IGNORECASE)
 GITHUB_REPOSITORY_URL = re.compile(
     r"(?:^|[/@:])github\.com[:/]([^/\s]+/[^/\s?#]+)",
@@ -77,202 +84,6 @@ EXCLUDED_TOP_LEVEL_SUBTREES = {"review"}
 EXCLUDED_SUFFIXES = ("_note", "_source")
 
 BASELINE_PREFIXES = ("INVALID ", "POLICY ", "INCOMPLETE ")
-RELEASE_BRANCH_PATTERN = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
-
-# Closed, provenance-preserving exemption for the 4 pre-squash release/2026-12-11
-# base commits orphaned from main's ancestry when PR #3884 squash-merged
-# release/2026-12-11 into main (Refs #3931). Historical manifests remain immutable;
-# each entry is pinned to exact (manifest_rel_path, base_branch, base_commit_sha)
-# so full, single-branch, and shallow checkouts of main/release-staging pass
-# without weakening ancestry enforcement for any other work item, branch, or SHA.
-_HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS: MappingProxyType[
-    tuple[str, str, str], str
-] = MappingProxyType(
-    {
-        (
-            "14-ai-development/work-items/AID-2027-580/manifest.yaml",
-            "release/2026-12-11",
-            "4f7e20eb902256a2f4cf8e7c13f374b909daa3ff",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3549)",
-        (
-            "14-ai-development/work-items/AID-2027-866/manifest.yaml",
-            "release/2026-12-11",
-            "1f8951c616543f016acb9291eaf81462b4ef7876",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3834)",
-        (
-            "14-ai-development/work-items/AID-2027-922/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3863)",
-        (
-            "14-ai-development/work-items/AID-2027-927/manifest.yaml",
-            "release/2026-12-11",
-            "3fe59d5f1497615d27bf487f44c187a13d528e49",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (PR #3867)",
-        # 20 pre-squash release/2026-12-10/11 manifests orphaned from main when
-        # PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup, Refs #3931).
-        (
-            "14-ai-development/work-items/AID-2027-1002/manifest.yaml",
-            "release/2026-12-10",
-            "acf223d174a5894b200f029751b61f0e90e15177",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-1003/manifest.yaml",
-            "release/2026-12-10",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-123/manifest.yaml",
-            "release/2026-12-11",
-            "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-127/manifest.yaml",
-            "release/2026-12-10",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-130/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-136/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-146/manifest.yaml",
-            "release/2026-12-11",
-            "1f8951c616543f016acb9291eaf81462b4ef7876",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-326/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-415/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-517/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-559/manifest.yaml",
-            "release/2026-12-11",
-            "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-601/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-631/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-803/manifest.yaml",
-            "release/2026-12-10",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-851/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-909/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-933/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-978/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-981/manifest.yaml",
-            "release/2026-12-10",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        (
-            "14-ai-development/work-items/AID-2027-994/manifest.yaml",
-            "release/2026-12-11",
-            "88ec0983d2d39b085fe346dda07566c610d26a84",
-        ): "PR #3884 squash-merged release/2026-12-11 into main (20-PR rollup)",
-        # 3 release/2026-12-12 manifests whose base commits were rewritten when
-        # split-promotion cherry-picked PRs #3928/#3989/#4018 onto main (Refs #3931).
-        (
-            "14-ai-development/work-items/AID-2027-1015/manifest.yaml",
-            "release/2026-12-12",
-            "c72d25639571977d978ce85e9683b10e2ee5b4bd",
-        ): "release/2026-12-12 split-promotion cherry-pick onto main (PR #3928)",
-        (
-            "14-ai-development/work-items/AID-2027-1026/manifest.yaml",
-            "release/2026-12-12",
-            "f94672bc821368861de3e97bbacef293c9b67efd",
-        ): "release/2026-12-12 split-promotion cherry-pick onto main (PR #3989)",
-        (
-            "14-ai-development/work-items/AID-2027-1139/manifest.yaml",
-            "release/2026-12-12",
-            "f94672bc821368861de3e97bbacef293c9b67efd",
-        ): "release/2026-12-12 split-promotion cherry-pick onto main (PR #4018)",
-    }
-)
-
-
-def is_exempt_historical_squashed_release_base(
-    manifest: str,
-    pointer: str,
-    field: str,
-    base_branch: str | None,
-    sha: str,
-) -> bool:
-    """Return True only for exact pinned pre-squash release/2026-12-11 pointers."""
-    if pointer != "/base_commit_sha" or field != "base_commit_sha":
-        return False
-    if not isinstance(base_branch, str) or not base_branch.strip():
-        return False
-    return (
-        manifest,
-        base_branch.strip(),
-        sha,
-    ) in _HISTORICAL_SQUASHED_RELEASE_BASE_COMMITS
-
-
-def is_ancestor_of_declared_release_branch(
-    git: Git,
-    pointer: str,
-    field: str,
-    base_branch: str | None,
-    sha: str,
-) -> bool:
-    """Return True when /base_commit_sha is an ancestor of its declared release/YYYY-MM-DD ref."""
-    if pointer != "/base_commit_sha" or field != "base_commit_sha":
-        return False
-    if not isinstance(base_branch, str):
-        return False
-    branch = base_branch.strip()
-    if not RELEASE_BRANCH_PATTERN.fullmatch(branch):
-        return False
-    resolver = getattr(git, "resolve_branch_ref", None)
-    if resolver is None:
-        return False
-    branch_tip = resolver(branch)
-    if branch_tip is None:
-        return False
-    return git.is_ancestor(sha, branch_tip) is True
 
 
 @dataclass(frozen=True)
@@ -339,6 +150,116 @@ class GitFailure(RuntimeError):
 class Git:
     def __init__(self, root: Path):
         self.root = root
+        self._release_ref_cache: dict[str, str | None] = {}
+        self._release_branches_cache: list[str] | None = None
+        self._common_ancestor_cache: dict[tuple[str, str], bool] = {}
+        self._object_type_cache: dict[str, str | None] = {}
+        self._ancestor_cache: dict[tuple[str, str], bool] = {}
+        self._manifest_pointer_cache: dict[
+            tuple[str, str], tuple[str | None, str | None] | None
+        ] = {}
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._batch_check_proc: subprocess.Popen[bytes] | None = None
+        atexit.register(self.close)
+
+    def close(self) -> None:
+        for attr in ("_batch_proc", "_batch_check_proc"):
+            proc = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if proc is None:
+                continue
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except Exception:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=2)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+            for pipe in (proc.stdout, proc.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
+
+    def _ensure_batch(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is not None and self._batch_proc.poll() is None:
+            return self._batch_proc
+        try:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise GitFailure(f"cannot execute git cat-file --batch: {exc}") from exc
+        return self._batch_proc
+
+    def _ensure_batch_check(self) -> subprocess.Popen[bytes]:
+        if (
+            self._batch_check_proc is not None
+            and self._batch_check_proc.poll() is None
+        ):
+            return self._batch_check_proc
+        try:
+            self._batch_check_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise GitFailure(
+                f"cannot execute git cat-file --batch-check: {exc}"
+            ) from exc
+        return self._batch_check_proc
+
+    def _batch_read_blob(self, spec: str) -> bytes | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch()
+        assert proc.stdin is not None and proc.stdout is not None
+        try:
+            proc.stdin.write((spec + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
+            raise GitFailure(f"cannot read Git blob {spec}: {exc}") from exc
+        if not header:
+            self.close()
+            raise GitFailure(f"git cat-file --batch closed unexpectedly for {spec}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            return None
+        parts = line.split()
+        if len(parts) < 3:
+            raise GitFailure(f"unexpected git cat-file --batch header for {spec}: {line!r}")
+        obj_type = parts[1]
+        try:
+            size = int(parts[2])
+        except ValueError as exc:
+            raise GitFailure(f"invalid blob size for {spec}: {line!r}") from exc
+        data = proc.stdout.read(size)
+        trailer = proc.stdout.read(1)
+        if len(data) != size or trailer != b"\n":
+            self.close()
+            raise GitFailure(f"truncated git cat-file --batch payload for {spec}")
+        if obj_type != "blob":
+            return None
+        return data
 
     def run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         try:
@@ -411,38 +332,238 @@ class Git:
         )
 
     def read_blob(self, commit: str, path: str) -> bytes:
-        return self.require("cat-file", "blob", f"{commit}:{path}")
+        spec = f"{commit}:{path}"
+        data = self._batch_read_blob(spec)
+        if data is None:
+            raise GitFailure(f"git cat-file blob {spec} failed (missing or non-blob)")
+        return data
 
     def object_type(self, sha: str) -> str | None:
-        result = self.run("cat-file", "-t", sha)
-        if result.returncode == 0:
-            return result.stdout.decode("ascii", "strict").strip()
-        return None
+        if sha in self._object_type_cache:
+            return self._object_type_cache[sha]
+        if "\n" in sha or "\r" in sha:
+            return None
+        proc = self._ensure_batch_check()
+        assert proc.stdin is not None and proc.stdout is not None
+        try:
+            proc.stdin.write((sha + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
+            raise GitFailure(f"git cat-file --batch-check failed: {exc}") from exc
+        if not header:
+            self.close()
+            raise GitFailure(f"git cat-file --batch-check closed unexpectedly for {sha}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            self._object_type_cache[sha] = None
+            return None
+        parts = line.split()
+        obj_type = parts[1] if len(parts) >= 3 else None
+        self._object_type_cache[sha] = obj_type
+        return obj_type
 
     def is_ancestor(self, ancestor: str, descendant: str) -> bool | None:
+        key = (ancestor, descendant)
+        if key in self._ancestor_cache:
+            return self._ancestor_cache[key]
         result = self.run(
             "merge-base", "--is-ancestor", ancestor, descendant
         )
         if result.returncode == 0:
+            self._ancestor_cache[key] = True
             return True
         if result.returncode == 1:
+            self._ancestor_cache[key] = False
             return False
         detail = result.stderr.decode("utf-8", "replace").strip()
         raise GitFailure(
             detail or f"git merge-base --is-ancestor failed ({result.returncode})"
         )
 
-    def resolve_branch_ref(self, branch: str) -> str | None:
-        """Resolve origin/<branch> or local <branch> to a full commit SHA, or None if absent."""
-        for ref in (f"refs/remotes/origin/{branch}", f"refs/heads/{branch}"):
-            result = self.run(
-                "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"
+    def resolve_release_branch(self, branch: str) -> str | None:
+        if not RELEASE_BRANCH_RE.fullmatch(branch):
+            return None
+        if branch in self._release_ref_cache:
+            return self._release_ref_cache[branch]
+
+        resolved_commit: str | None = None
+        ref = f"refs/remotes/origin/{branch}^{{commit}}"
+        result = self.run("rev-parse", "--verify", "--end-of-options", ref)
+        if result.returncode == 0:
+            candidate = result.stdout.decode("ascii", "strict").strip()
+            if HEX40.fullmatch(candidate):
+                resolved_commit = candidate.lower()
+
+        self._release_ref_cache[branch] = resolved_commit
+        return resolved_commit
+
+    def list_release_branches(self) -> list[str]:
+        if self._release_branches_cache is not None:
+            return self._release_branches_cache
+
+        result = self.run(
+            "for-each-ref",
+            "--format=%(refname)",
+            "refs/remotes/origin/release/",
+        )
+        if result.returncode != 0:
+            detail = result.stderr.decode("utf-8", "replace").strip()
+            raise GitFailure(
+                detail or f"git for-each-ref failed ({result.returncode})"
             )
-            if result.returncode == 0:
-                resolved = result.stdout.decode("ascii", "strict").strip()
-                if HEX40.fullmatch(resolved):
-                    return resolved.lower()
-        return None
+
+        prefix = "refs/remotes/origin/"
+        branches: set[str] = set()
+        for raw_line in result.stdout.decode("utf-8", "replace").splitlines():
+            ref = raw_line.strip()
+            if ref.startswith(prefix):
+                candidate = ref[len(prefix):]
+                if RELEASE_BRANCH_RE.fullmatch(candidate):
+                    branches.add(candidate)
+
+        ordered = sorted(branches)
+        self._release_branches_cache = ordered
+        return ordered
+
+    def has_common_ancestor(self, commit_a: str, commit_b: str) -> bool:
+        key = (commit_a, commit_b)
+        if key in self._common_ancestor_cache:
+            return self._common_ancestor_cache[key]
+        result = self.run("merge-base", commit_a, commit_b)
+        if result.returncode == 0:
+            self._common_ancestor_cache[key] = True
+            return True
+        if result.returncode == 1:
+            self._common_ancestor_cache[key] = False
+            return False
+        detail = result.stderr.decode("utf-8", "replace").strip()
+        raise GitFailure(
+            detail or f"git merge-base failed ({result.returncode})"
+        )
+
+    def read_manifest_base_pointer(
+        self, commit: str, manifest: str
+    ) -> tuple[str | None, str | None] | None:
+        key = (commit, manifest)
+        if key in self._manifest_pointer_cache:
+            return self._manifest_pointer_cache[key]
+        raw = self._batch_read_blob(f"{commit}:{manifest}")
+        if raw is None:
+            self._manifest_pointer_cache[key] = None
+            return None
+        try:
+            document = _load_yaml(raw.decode("utf-8", "strict"))
+        except (UnicodeError, yaml.YAMLError):
+            self._manifest_pointer_cache[key] = None
+            return None
+        if not isinstance(document, dict):
+            self._manifest_pointer_cache[key] = None
+            return None
+        raw_branch = document.get("base_branch")
+        branch = (
+            raw_branch.strip()
+            if isinstance(raw_branch, str) and raw_branch.strip()
+            else None
+        )
+        raw_sha = document.get("base_commit_sha")
+        sha = (
+            raw_sha.strip().lower()
+            if isinstance(raw_sha, str) and HEX40.fullmatch(raw_sha.strip())
+            else None
+        )
+        entry = (branch, sha)
+        self._manifest_pointer_cache[key] = entry
+        return entry
+
+
+def _has_release_manifest_provenance(
+    git: Git,
+    release_tip: str,
+    normalized_branch: str,
+    sha: str,
+    manifest: str,
+) -> bool:
+    """Verify exact `(normalized_branch, sha)` provenance at `manifest`.
+
+    Checks the declared `refs/remotes/origin/release/YYYY-MM-DD` ref first,
+    then any strict descendant `refs/remotes/origin/release/YYYY-MM-DD` ref
+    that carries `release_tip` in its ancestry (e.g. a PR opened against
+    release/D that landed on successor release/D+1 and was cherry-picked onto
+    main). Local `refs/heads/release/*` branches are never trusted.
+    """
+    if git.read_manifest_base_pointer(release_tip, manifest) == (
+        normalized_branch,
+        sha,
+    ):
+        return True
+
+    for candidate_branch in git.list_release_branches():
+        if candidate_branch == normalized_branch:
+            continue
+        candidate_tip = git.resolve_release_branch(candidate_branch)
+        if candidate_tip is None or candidate_tip == release_tip:
+            continue
+        if git.is_ancestor(release_tip, candidate_tip) is not True:
+            continue
+        if git.read_manifest_base_pointer(candidate_tip, manifest) == (
+            normalized_branch,
+            sha,
+        ):
+            return True
+
+    return False
+
+
+def is_verified_squashed_release_base(
+    git: Git,
+    manifest: str,
+    pointer: str,
+    field: str,
+    base_branch: str | None,
+    sha: str,
+    target: str,
+) -> bool:
+    """Verify a non-ancestor /base_commit_sha via release/* squash provenance.
+
+    Fail-closed invariants (all must hold):
+    1. Only top-level `/base_commit_sha` (`field == "base_commit_sha"`).
+    2. `base_branch` strictly matches `^release/\\d{4}-\\d{2}-\\d{2}$`.
+    3. The declared remote release branch ref (`refs/remotes/origin/release/...`;
+       local `refs/heads/release/...` branches are never trusted) resolves to
+       a real commit sharing history with `target`.
+    4. `sha` is a verified commit ancestor of that remote release branch ref.
+    5. The declared remote release ref (or a strict descendant
+       `refs/remotes/origin/release/YYYY-MM-DD` ref carrying `release_tip` as
+       an ancestor) must itself record that exact `(base_branch, sha)` at
+       `manifest`; newly invented or tampered unreachable pointers fail closed.
+
+    Note: This checker verifies remote `origin/release/*` convergence pointers
+    under CI-controlled checkout; GitHub Ruleset / branch-protection
+    enforcement on `release/*` is a separate repository-administration boundary.
+    """
+    if pointer != "/base_commit_sha" or field != "base_commit_sha":
+        return False
+    if not isinstance(base_branch, str):
+        return False
+    normalized_branch = base_branch.strip()
+    if not RELEASE_BRANCH_RE.fullmatch(normalized_branch):
+        return False
+
+    release_tip = git.resolve_release_branch(normalized_branch)
+    if release_tip is None:
+        return False
+
+    if not git.has_common_ancestor(release_tip, target):
+        return False
+
+    if git.is_ancestor(sha, release_tip) is not True:
+        return False
+
+    return _has_release_manifest_provenance(
+        git, release_tip, normalized_branch, sha, manifest
+    )
 
 
 def json_quote(value: Any) -> str:
@@ -747,11 +868,6 @@ def inspect_pointer(
 
     object_type = git.object_type(sha)
     if object_type is None:
-        if is_exempt_historical_squashed_release_base(
-            manifest, pointer, field, base_branch, sha
-        ):
-            scan.valid += 1
-            return
         category = "INCOMPLETE" if shallow_or_partial else "INVALID"
         reason = (
             "object_missing_in_incomplete_object_database"
@@ -785,27 +901,25 @@ def inspect_pointer(
         scan.valid += 1
         return
 
-    if is_exempt_historical_squashed_release_base(
-        manifest, pointer, field, base_branch, sha
-    ):
-        scan.valid += 1
-        return
-
     try:
-        release_ancestor = is_ancestor_of_declared_release_branch(
-            git, pointer, field, base_branch, sha
-        )
+        if is_verified_squashed_release_base(
+            git,
+            manifest,
+            pointer,
+            field,
+            base_branch,
+            sha,
+            target,
+        ):
+            scan.valid += 1
+            return
     except GitFailure as exc:
         scan.add(
             "INCOMPLETE",
             manifest,
             pointer,
-            f"reason=ancestry_check_failed detail={json_quote(str(exc))} sha={sha}",
+            f"reason=release_provenance_check_failed detail={json_quote(str(exc))} sha={sha}",
         )
-        return
-
-    if release_ancestor:
-        scan.valid += 1
         return
 
     if shallow_or_partial:
@@ -840,7 +954,7 @@ def scan_commit(root: Path, commit: str) -> tuple[Scan, str]:
     for manifest in manifests:
         try:
             raw = git.read_blob(target, manifest)
-            document = yaml.safe_load(raw.decode("utf-8", "strict"))
+            document = _load_yaml(raw.decode("utf-8", "strict"))
         except (GitFailure, UnicodeError, yaml.YAMLError) as exc:
             scan.fatal = True
             scan.add(
