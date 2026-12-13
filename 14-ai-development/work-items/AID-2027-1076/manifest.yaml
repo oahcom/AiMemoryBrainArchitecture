@@ -84,7 +84,7 @@ documentation:
     blob_sha: f809459b35b3367804a3d79d1cff6d90b0b551aa
   - path: 04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
-    blob_sha: dd688863302a7881af030e2c2d9936688414aa6c
+    blob_sha: 5da20ba0bd9f54d1c2754d8b4d40eb4face3a92b
   - path: 05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
     relationship: normative
     blob_sha: 133b42c5117b74e346efe3328f345f71a37d465c
@@ -108,7 +108,7 @@ documentation:
     blob_sha: ef6edb4ed4dd66a177755a861b06311956912b05
   - path: docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
-    blob_sha: 9037dff778d3bb92edb282514dfe73296110b55b
+    blob_sha: 86ad2479012788972f7e19e10f55938476a51cc5
   - path: docs/en/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
     relationship: normative
     blob_sha: 54f64891d7a94a4d5234d39d3ea928baf30eeee5
@@ -132,7 +132,7 @@ documentation:
     blob_sha: dcdd9c01cd507d27fd977ca9b391da1ca75fc7f7
   - path: docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
-    blob_sha: 87ee2ffcdf66d0b217a6a2f290b448be6ba0c07b
+    blob_sha: 6c3fc596fd82dcccb94a4d08e3554c6e34343fdd
   - path: docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
     relationship: normative
     blob_sha: 43e75cbe45d2d69e5344a27d5815451ea42d28f6
