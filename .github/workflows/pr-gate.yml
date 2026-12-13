@@ -911,6 +911,7 @@ jobs:
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success'
         continue-on-error: true
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
         shell: bash
         run: |
