@@ -413,6 +413,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
           python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
+          python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
 
   test-reachability:
     name: Test reachability
