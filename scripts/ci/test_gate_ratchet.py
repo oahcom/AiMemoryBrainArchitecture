@@ -434,6 +434,104 @@ class CommentedCountTests(unittest.TestCase):
         )
 
 
+class BilingualPushBeforeValidationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.workflow = GATES_WORKFLOW.read_text(encoding="utf-8")
+
+    def _extract_bilingual_push_before_script(self) -> str:
+        start = self.workflow.index("      - name: Ratchet the GOV-DOC-001 full scan\n")
+        run_marker = "        run: |\n"
+        script_start = self.workflow.index(run_marker, start) + len(run_marker)
+        after_anchor = self.workflow.index('          test -n "$BASELINE_REF" || {', script_start)
+        end_marker = '          if ! git cat-file -e "${BASELINE_REF}^{commit}"'
+        script_end = self.workflow.index(end_marker, after_anchor)
+        lines = [
+            line[10:] if line.startswith("          ") else line
+            for line in self.workflow[script_start:script_end].splitlines()
+        ]
+        lines.append('echo "RESOLVED=${BASELINE_REF}"')
+        return "\n".join(lines) + "\n"
+
+    def _make_repo_with_origin_main(self) -> tuple[tempfile.TemporaryDirectory, Path, str, str]:
+        tmp = tempfile.TemporaryDirectory()
+        base_dir = Path(tmp.name)
+        remote = base_dir / "remote.git"
+        repo = base_dir / "work"
+        subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True, text=True)
+        subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
+        git(repo, "config", "user.email", "ratchet-test@example.invalid")
+        git(repo, "config", "user.name", "Ratchet Test")
+        git(repo, "checkout", "-b", "main")
+        (repo / "README.md").write_text("main\n", encoding="utf-8")
+        git(repo, "add", "README.md")
+        git(repo, "commit", "-m", "main base")
+        main_sha = git(repo, "rev-parse", "HEAD")
+        git(repo, "remote", "add", "origin", str(remote))
+        git(repo, "push", "-u", "origin", "main")
+        (repo / "branch.txt").write_text("branch\n", encoding="utf-8")
+        git(repo, "add", "branch.txt")
+        git(repo, "commit", "-m", "branch head")
+        head_sha = git(repo, "rev-parse", "HEAD")
+        return tmp, repo, main_sha, head_sha
+
+    def test_rejects_non_all_zero_non_40_hex_push_before(self) -> None:
+        script = self._extract_bilingual_push_before_script()
+        self.assertIn('[[ "$BASELINE_REF" =~ ^[0-9a-f]{40}$ ]]', script)
+        self.assertIn("INCOMPLETE: push.before unavailable", script)
+        tmp, repo, _, _ = self._make_repo_with_origin_main()
+        try:
+            for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
+                with self.subTest(bad_ref=bad_ref):
+                    env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=bad_ref)
+                    proc = subprocess.run(
+                        ["bash", "-c", script],
+                        cwd=repo,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
+        finally:
+            tmp.cleanup()
+
+    def test_accepts_ancestor_and_falls_back_for_zero_or_orphan_hex(self) -> None:
+        script = self._extract_bilingual_push_before_script()
+        tmp, repo, main_sha, _ = self._make_repo_with_origin_main()
+        try:
+            for ref, expected_notice in (
+                ("0" * 40, "all-zero push before SHA"),
+                ("f" * 40, "unresolvable or non-ancestor push before SHA"),
+            ):
+                with self.subTest(ref=ref):
+                    env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=ref)
+                    proc = subprocess.run(
+                        ["bash", "-c", script],
+                        cwd=repo,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertIn(expected_notice, proc.stderr)
+                    self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+
+            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=main_sha)
+            proc = subprocess.run(
+                ["bash", "-c", script],
+                cwd=repo,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("Falling back", proc.stderr)
+            self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+        finally:
+            tmp.cleanup()
+
+
 def main() -> None:
     for path in (
         GATES_WORKFLOW,

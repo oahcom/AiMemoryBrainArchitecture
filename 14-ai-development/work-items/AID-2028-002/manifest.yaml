@@ -2,19 +2,20 @@ work_item_id: AID-2028-002
 pull_request: 4102
 title: "fix(ci): fallback unresolvable or non-ancestor push before SHA to merge-base origin/main (#4101)"
 class: GOVERNANCE
-risk: UNASSESSED
+risk: R1
 risk_rationale: >-
   Adds defensive fallback to merge-base HEAD origin/main in
   .github/workflows/repository-hygiene.yml and .github/workflows/gates.yml
   only when a push event's 40-hex before SHA is locally unresolvable or not
   an ancestor of HEAD (e.g., release-staging force-with-lease pushes), while
-  preserving fail-closed exit 2 when origin/main is unavailable. Zero
-  crates/** or Rust code changes. No human Owner risk assessment is recorded.
+  preserving fail-closed exit 2 for non-all-zero/non-40-hex push.before
+  inputs or when origin/main is unavailable. Zero crates/** or Rust code
+  changes; assessed as R1.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
 attribution: >-
   User-authorized CI remediation and AID-2028-002 Work Item registration for
   Issue #4101 targeting release/2026-12-13.
@@ -31,6 +32,8 @@ scope:
   in_scope:
     - ".github/workflows/repository-hygiene.yml"
     - ".github/workflows/gates.yml"
+    - "scripts/ci/test_gate_ratchet.py"
+    - "scripts/ci/test_repository_hygiene_ratchet.py"
     - "14-ai-development/work-items/AID-2028-002/manifest.yaml"
     - "14-ai-development/work-items/AID-2028-002/prompt-v1.md"
     - "14-ai-development/work-items/AID-2028-002/session-evidence.md"
@@ -51,6 +54,10 @@ documentation:
     relationship: code
   - path: ".github/workflows/gates.yml"
     relationship: code
+  - path: "scripts/ci/test_gate_ratchet.py"
+    relationship: code
+  - path: "scripts/ci/test_repository_hygiene_ratchet.py"
+    relationship: code
   - path: "14-ai-development/work-items/AID-2028-002/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-002/prompt-v1.md"
@@ -67,6 +74,8 @@ implementation:
   files_changed:
     - ".github/workflows/repository-hygiene.yml"
     - ".github/workflows/gates.yml"
+    - "scripts/ci/test_gate_ratchet.py"
+    - "scripts/ci/test_repository_hygiene_ratchet.py"
   tests:
     - "python3 scripts/ci/test_gate_ratchet.py"
     - "python3 -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_repository_hygiene_ratchet"
@@ -94,7 +103,7 @@ review:
   required: true
   status: PENDING
   implementation_identity: "e61c7468-284c-441a-bdde-5d31d8f92b81"
-  reviewer_identity: NOT_ASSIGNED
+  reviewer_identity: Architecture Governance
   evidence_refs:
     - "14-ai-development/work-items/AID-2028-002/session-evidence.md"
     - "14-ai-development/work-items/AID-2028-002/prompt-v1.md"

@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import os
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -227,6 +230,58 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             "return 2",
             self.ratchet,
         )
+
+    def test_push_before_rejects_non_all_zero_non_40_hex_and_allows_fallback(self):
+        step = self._step(
+            "Resolve effective push before SHA",
+            "Self-check the gate",
+        )
+        self.assertIn('[[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]]', step)
+        self.assertIn("INCOMPLETE: push.before unavailable", step)
+        run_marker = "        run: |\n"
+        script_start = step.index(run_marker) + len(run_marker)
+        script = "\n".join(
+            line[10:] if line.startswith("          ") else line
+            for line in step[script_start:].splitlines()
+        ) + "\n"
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            base_dir = Path(tmp_dir)
+            remote = base_dir / "remote.git"
+            repo = base_dir / "work"
+            gh_out = base_dir / "github_output.txt"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True, text=True)
+            subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
+            subprocess.run(["git", "-C", str(repo), "checkout", "-b", "main"], check=True, capture_output=True)
+            (repo / "README.md").write_text("main\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "main"], check=True, capture_output=True)
+            main_sha = subprocess.run(
+                ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+            ).stdout.strip()
+            subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(remote)], check=True)
+            subprocess.run(["git", "-C", str(repo), "push", "-u", "origin", "main"], check=True, capture_output=True)
+            (repo / "f.txt").write_text("f\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "f.txt"], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "head"], check=True, capture_output=True)
+
+            for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
+                with self.subTest(bad_ref=bad_ref):
+                    gh_out.write_text("", encoding="utf-8")
+                    env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_ref, GITHUB_OUTPUT=str(gh_out))
+                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
+
+            for ref in ("0" * 40, "f" * 40, main_sha):
+                with self.subTest(ref=ref):
+                    gh_out.write_text("", encoding="utf-8")
+                    env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=ref, GITHUB_OUTPUT=str(gh_out))
+                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertEqual(gh_out.read_text(encoding="utf-8").strip(), f"before_sha={main_sha}")
 
 
 if __name__ == "__main__":

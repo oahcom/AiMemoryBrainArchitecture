@@ -46,8 +46,14 @@ jobs:
             FALLBACK_REASON=""
             if [ "$BEFORE_SHA" = "$ZERO_SHA" ]; then
               FALLBACK_REASON="all-zero push before SHA"
-            elif [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] && { ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$BEFORE_SHA" HEAD 2>/dev/null; }; then
-              FALLBACK_REASON="unresolvable or non-ancestor push before SHA (${BEFORE_SHA})"
+            else
+              [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::INCOMPLETE: push.before unavailable" >&2
+                exit 2
+              }
+              if ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || ! git merge-base --is-ancestor "$BEFORE_SHA" HEAD 2>/dev/null; then
+                FALLBACK_REASON="unresolvable or non-ancestor push before SHA (${BEFORE_SHA})"
+              fi
             fi
             if [ -n "$FALLBACK_REASON" ]; then
               echo "::notice::Falling back to merge-base HEAD origin/main for ${FALLBACK_REASON}" >&2

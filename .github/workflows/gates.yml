@@ -247,7 +247,11 @@ jobs:
             FALLBACK_REASON=""
             if [ "$BASELINE_REF" = "$ZERO_SHA" ]; then
               FALLBACK_REASON="all-zero push before SHA"
-            elif [[ "$BASELINE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+            else
+              [[ "$BASELINE_REF" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::INCOMPLETE: push.before unavailable" >&2
+                exit 2
+              }
               if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
                 git fetch --no-tags --unshallow origin 2>/dev/null || true
               fi
