@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Owner A"
   lifecycle:
     approval:
       decision_status: Draft
@@ -60,7 +60,7 @@ document_metadata:
 
 ## Session role / use case
 
-AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4075` / PR `#4064` (`AID-2027-1230`) targeting `release/2026-12-12`.
+AI-assisted implementation, verification, and Work Item provenance registration for Issue `#4075` / PR `#4064` (`AID-2027-1230`) targeting `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`; initial execution baseline `release/2026-12-12`).
 
 ## Session identity
 
@@ -70,7 +70,7 @@ AI-assisted implementation, verification, and Work Item provenance registration 
 
 Captured verbatim in `14-ai-development/work-items/AID-2027-1230/prompt-v1.md`.
 
-> **Issue Rebinding & Audit Note (`#4068 -> #4075`):** `prompt-v1.md` is an immutable verbatim executed-prompt snapshot locked by `prompt_sha256` (`3ccf93bf9c26844c173ec79aca4fcb713ca27431053e8c39b6c474d3b1ab872d`) and `prompt_file_blob_sha` (`5a44c223442425433832daf7d6010977999609d9`) in `manifest.yaml`. It therefore preserves its original references to Issue `#4068` and the initial `--base-commit` draft. Subsequently, PR `#4064` and Work Item `AID-2027-1230` were rebound from `#4068` to compliant Issue `#4075`, and Round-1 audit remediation removed the unused `--base-commit` CLI flag and `.github/workflows/repository-hygiene.yml` pass-through so all provenance checks execute unconditionally via `is_verified_squashed_release_base`.
+> **Issue Rebinding & Audit Note (`#4068 -> #4075`):** `prompt-v1.md` is an immutable verbatim executed-prompt snapshot locked by `prompt_sha256` (`c557997739183e39192561ad7152e34a164f3cb0801184a701d04e5a9aa56e8c`) and `prompt_file_blob_sha` (`b8b7c45a6c39f4c352f45b0a3ff4aede2a2ae57d`) in `manifest.yaml`. It therefore preserves its original references to Issue `#4068` and the initial `--base-commit` draft. Subsequently, PR `#4064` and Work Item `AID-2027-1230` were rebound from `#4068` to compliant Issue `#4075`, and Round-1 audit remediation removed the unused `--base-commit` CLI flag and `.github/workflows/repository-hygiene.yml` pass-through so all provenance checks execute unconditionally via `is_verified_squashed_release_base`.
 
 ## AI-visible output
 
