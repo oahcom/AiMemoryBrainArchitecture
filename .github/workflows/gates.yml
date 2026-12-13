@@ -142,6 +142,8 @@ jobs:
 
   work-item-manifest-schema:
     name: Work Item manifest schema (read-only baseline)
+    # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 5).
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
