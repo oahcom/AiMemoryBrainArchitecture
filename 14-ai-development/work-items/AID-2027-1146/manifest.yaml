@@ -2,20 +2,20 @@ work_item_id: AID-2027-1146
 title: 'fix(ci): PR-Issue lifecycle DAG pruning and release approval SSOT (#4023)'
 class: CODE
 risk: MEDIUM
-risk_rationale: 'Hardens PR-Issue lifecycle push synchronization (parent-based DAG frontier pruning, fail-closed checks) and aligns governance contracts, EN/ZH mirrors, and aimba-release-approval.schema.json for release/2026-12-12; zero edits to crates/** or INDEX.md.'
+risk_rationale: 'Hardens PR-Issue lifecycle push synchronization (parent-based DAG frontier pruning, fail-closed checks) and aligns governance contracts, EN/ZH mirrors, and aimba-release-approval.schema.json for release/2026-12-13; zero edits to crates/** or INDEX.md.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: 'Architecture Governance (release/2026-12-12)'
-acceptance_authority: 'aimba-release-train (release/2026-12-12)'
-attribution: 'Track Fix-B 1-to-1 Work Item registration AID-2027-1146 for PR #4023 targeting release/2026-12-12.'
+accountable_owner: 'Architecture Governance (release/2026-12-13)'
+acceptance_authority: 'aimba-release-train (release/2026-12-13)'
+attribution: 'Track Fix-B 1-to-1 Work Item registration AID-2027-1146 for PR #4023 targeting release/2026-12-13.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4023
 base_branch: release/2026-12-13
-base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
+base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 scope:
-  objective: 'Close all P1/P2 PR-Issue lifecycle synchronization, release approval schema SSOT, and bilingual governance mirror pointer findings on release/2026-12-12 under 1-to-1 Work Item AID-2027-1146 (PR #4023).'
+  objective: 'Close all P1/P2 PR-Issue lifecycle synchronization, release approval schema SSOT, and bilingual governance mirror pointer findings on release/2026-12-13 under 1-to-1 Work Item AID-2027-1146 (PR #4023).'
   in_scope:
     - .github/workflows/pr-issue-lifecycle.yml
     - .github/workflows/test-reachability.yml
@@ -98,8 +98,8 @@ implementation:
     - python3 -S -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_release_approval.py scripts/ci/test_hygiene_schema_rules.py
     - python3 scripts/check_source_revision_pointers.py
     - python3 -m pytest -q scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_release_approval.py scripts/ci/test_hygiene_schema_rules.py
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 88607ad7c0adfec6c39dd7469d90a0118942f87e
-    - python3 scripts/ci/check_repository_hygiene.py --base 88607ad7c0adfec6c39dd7469d90a0118942f87e --head HEAD
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 858b0ca823d97bb715ff71c214cf31b658b41359
+    - python3 scripts/ci/check_repository_hygiene.py --base 858b0ca823d97bb715ff71c214cf31b658b41359 --head HEAD
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_registry.py --tree HEAD --root .
     - python3 -m scripts.governance.session_evidence.validate

@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Owner A (Principal Integration Architect) / Owner I (Security & Governance Architect)"
   lifecycle:
     approval:
       decision_status: Draft
@@ -67,7 +67,7 @@ AI-assisted Track Fix-B remediation and 1-to-1 Work Item `AID-2027-1146` registr
 
 - Target PR: `#4023` (`fix/amba-release-lifecycle-p1`)
 - Base branch: `release/2026-12-13`
-- Base commit: `88607ad7c0adfec6c39dd7469d90a0118942f87e`
+- Base commit: `858b0ca823d97bb715ff71c214cf31b658b41359`
 - Changed files (`20/20`, matching `manifest.yaml` and `git diff origin/release/2026-12-13...HEAD`):
   - `.github/workflows/pr-issue-lifecycle.yml`
   - `.github/workflows/test-reachability.yml`
