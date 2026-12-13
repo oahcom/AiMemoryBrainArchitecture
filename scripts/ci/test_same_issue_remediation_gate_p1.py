@@ -366,7 +366,7 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             con.execute(
                 "CREATE TABLE chatgpt_jobs ("
                 "conversation_id TEXT, operation TEXT, status TEXT, "
-                "request_json TEXT, result_json TEXT, created_at TEXT)"
+                "request_json TEXT, result_json TEXT, resolved_account TEXT, requested_account TEXT, created_at TEXT)"
             )
             con.commit()
             con.close()
@@ -391,25 +391,29 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             # Populate valid worker + 2 cold-start reviewers with distinct durable reply_sha256
             con = sqlite3.connect(str(db_path))
             con.executemany(
-                "INSERT INTO chatgpt_jobs VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO chatgpt_jobs VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 [
-                    (W_SESSION, "session.send", "succeeded", "{}", "{}", "2026-12-12T00:00:00Z"),
-                    (R1_SESSION, "session.create", "succeeded", "{}", "{}", "2026-12-12T00:01:00Z"),
+                    (W_SESSION, "session.send", "succeeded", "{}", "{}", "acct1", "acct1", "2026-12-12T00:00:00Z"),
+                    (R1_SESSION, "session.create", "succeeded", "{}", "{}", "acct7", "acct7", "2026-12-12T00:01:00Z"),
                     (
                         R1_SESSION,
                         "session.send",
                         "succeeded",
                         json.dumps({"prompt": f"Review PR #3910 head {c_fix}"}),
                         json.dumps({"receipt_durable": True, "reply_sha256": __import__("hashlib").sha256(f"R1 independent review for {c_fix}\nFINAL_VERDICT: APPROVE".encode("utf-8")).hexdigest()}),
+                        "acct7",
+                        "acct7",
                         "2026-12-12T00:02:00Z",
                     ),
-                    (R2_SESSION, "session.create", "succeeded", "{}", "{}", "2026-12-12T00:01:00Z"),
+                    (R2_SESSION, "session.create", "succeeded", "{}", "{}", "acct8", "acct8", "2026-12-12T00:01:00Z"),
                     (
                         R2_SESSION,
                         "session.send",
                         "succeeded",
                         json.dumps({"prompt": f"Audit PR #3910 head {c_fix}"}),
                         json.dumps({"receipt_durable": True, "reply_sha256": __import__("hashlib").sha256(f"R2 independent audit for {c_fix}\nFINAL_VERDICT: APPROVE".encode("utf-8")).hexdigest()}),
+                        "acct8",
+                        "acct8",
                         "2026-12-12T00:02:00Z",
                     ),
                 ],

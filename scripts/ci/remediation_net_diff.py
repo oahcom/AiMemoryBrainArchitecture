@@ -554,11 +554,19 @@ def build_sqlite_session_verifier(
                 cur.execute("PRAGMA table_info(chatgpt_jobs)")
                 cols = {str(r[1]) for r in cur.fetchall()}
                 req_col = "arguments_json" if "arguments_json" in cols else "request_json"
-                acct_expr = (
-                    "COALESCE(resolved_account, requested_account)"
-                    if {"resolved_account", "requested_account"}.issubset(cols)
-                    else "NULL"
-                )
+                has_resolved = "resolved_account" in cols
+                has_requested = "requested_account" in cols
+                if has_resolved and has_requested:
+                    acct_expr = "COALESCE(NULLIF(TRIM(resolved_account), ''), NULLIF(TRIM(requested_account), ''))"
+                elif has_resolved:
+                    acct_expr = "NULLIF(TRIM(resolved_account), '')"
+                elif has_requested:
+                    acct_expr = "NULLIF(TRIM(requested_account), '')"
+                else:
+                    return (
+                        False,
+                        "chatgpt_jobs schema lacks resolved_account/requested_account columns for reviewer account verification",
+                    )
                 reply_digests: set[str] = set()
                 reviewer_accounts: list[str] = []
                 for role, sess_id in (("reviewer_1", rev1), ("reviewer_2", rev2)):
@@ -613,12 +621,16 @@ def build_sqlite_session_verifier(
                             False,
                             f"{role} {sess_id} lacks a durable SHA-bound ({head[:12]}) session.send receipt matching {role}_reply digest in SQLite SSOT",
                         )
+                    if not matched_acct:
+                        return (
+                            False,
+                            f"{role} {sess_id} lacks a non-empty reviewer account in SQLite SSOT",
+                        )
                     reply_digests.add(matched_digest)
-                    if matched_acct:
-                        reviewer_accounts.append(matched_acct)
+                    reviewer_accounts.append(matched_acct)
                 if len(reply_digests) != 2:
                     return False, "reviewer_1 and reviewer_2 must have distinct durable reply_sha256 digests"
-                if len(reviewer_accounts) == 2 and reviewer_accounts[0] == reviewer_accounts[1]:
+                if len(reviewer_accounts) != 2 or reviewer_accounts[0] == reviewer_accounts[1]:
                     return False, "reviewer_1 and reviewer_2 must use distinct reviewer accounts"
             finally:
                 con.close()

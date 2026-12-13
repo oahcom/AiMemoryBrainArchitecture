@@ -336,21 +336,21 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
 
             db_path = root / "provenance.sqlite3"
             con = sqlite3.connect(str(db_path))
-            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, request_json TEXT, result_json TEXT, created_at TEXT)")
+            con.execute("CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, request_json TEXT, result_json TEXT, resolved_account TEXT, requested_account TEXT, created_at TEXT)")
             w_id = "00000000-0000-4000-8000-000000000000"
             r1_id = "11111111-1111-4111-8111-111111111111"
             r2_id = "22222222-2222-4222-8222-222222222222"
-            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:00Z')", (w_id, "{}", "{}"))
+            con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, 'acct1', 'acct1', '2026-12-13T00:00:00Z')", (w_id, "{}", "{}"))
             r1_txt = f"R1 replay audit for {pr_head}\nFINAL_VERDICT: APPROVE"
             r2_txt = f"R2 replay verification for {pr_head}\nFINAL_VERDICT: APPROVE"
             import hashlib as _hl
             r1_sha = _hl.sha256(r1_txt.encode("utf-8")).hexdigest()
             r2_sha = _hl.sha256(r2_txt.encode("utf-8")).hexdigest()
-            for cid, rsha in ((r1_id, r1_sha), (r2_id, r2_sha)):
-                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', '2026-12-13T00:00:00Z')", (cid,))
+            for cid, rsha, acct in ((r1_id, r1_sha, "acct7"), (r2_id, r2_sha, "acct8")):
+                con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', ?, ?, '2026-12-13T00:00:00Z')", (cid, acct, acct))
                 con.execute(
-                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:01Z')",
-                    (cid, json.dumps({"prompt": f"review {pr_head}"}), json.dumps({"reply_sha256": rsha, "receipt_durable": True})),
+                    "INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, ?, ?, '2026-12-13T00:00:01Z')",
+                    (cid, json.dumps({"prompt": f"review {pr_head}"}), json.dumps({"reply_sha256": rsha, "receipt_durable": True}), acct, acct),
                 )
             con.commit()
             con.close()
@@ -582,6 +582,83 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
                 _ev(r1_ok, r2_ok, r1_sha, r2_sha), expected_head_sha=head,
                 expected_remediation_base_sha=base, expected_net_diff_sha256=net_sha, session_verifier=sv,
             )
+
+
+    def test_p1_r2_sqlite_reviewer_account_independence_fail_closed(self) -> None:
+        import hashlib as _hl
+        head = "a" * 40
+        base = "b" * 40
+        net_sha = "c" * 64
+        w_id = "00000000-0000-4000-8000-000000000010"
+        r1_id = "11111111-1111-4111-8111-111111111110"
+        r2_id = "22222222-2222-4222-8222-222222222210"
+        r1_ok = f"R1 acct audit for {head}\nFINAL_VERDICT: APPROVE"
+        r2_ok = f"R2 acct audit for {head}\nFINAL_VERDICT: APPROVE"
+        r1_sha = _hl.sha256(r1_ok.encode("utf-8")).hexdigest()
+        r2_sha = _hl.sha256(r2_ok.encode("utf-8")).hexdigest()
+        ev = {
+            "schema_version": "2",
+            "head_sha": head,
+            "worker_session": w_id,
+            "reviewer_1": r1_id,
+            "reviewer_2": r2_id,
+            "verdict": "APPROVE_2X",
+            "remediation_base_sha": base,
+            "net_diff_sha256": net_sha,
+            "reviewer_1_reply": r1_ok,
+            "reviewer_2_reply": r2_ok,
+            "reviewer_1_reply_sha256": r1_sha,
+            "reviewer_2_reply_sha256": r2_sha,
+        }
+
+        def _check(schema_sql: str, r1_accts, r2_accts):
+            with tempfile.TemporaryDirectory() as tmp:
+                db = Path(tmp) / "ssot.sqlite3"
+                con = sqlite3.connect(str(db))
+                con.execute(schema_sql)
+                if r1_accts is None:
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}', '2026-12-13T00:00:00Z')", (w_id,))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', '2026-12-13T00:00:01Z')", (r1_id,))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', '2026-12-13T00:00:01Z')", (r2_id,))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:02Z')", (r1_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": r1_sha})))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, '2026-12-13T00:00:02Z')", (r2_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": r2_sha})))
+                else:
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', '{}', '{}', 'acct1', 'acct1', '2026-12-13T00:00:00Z')", (w_id,))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', ?, ?, '2026-12-13T00:00:01Z')", (r1_id, r1_accts[0], r1_accts[1]))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.create', 'succeeded', '{}', '{}', ?, ?, '2026-12-13T00:00:01Z')", (r2_id, r2_accts[0], r2_accts[1]))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, ?, ?, '2026-12-13T00:00:02Z')", (r1_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": r1_sha}), r1_accts[0], r1_accts[1]))
+                    con.execute("INSERT INTO chatgpt_jobs VALUES (?, 'session.send', 'succeeded', ?, ?, ?, ?, '2026-12-13T00:00:02Z')", (r2_id, json.dumps({"prompt": f"review {head}"}), json.dumps({"receipt_durable": True, "reply_sha256": r2_sha}), r2_accts[0], r2_accts[1]))
+                con.commit()
+                con.close()
+                return rnd.build_sqlite_session_verifier(db)(ev, head)
+
+        full_schema = (
+            "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, "
+            "arguments_json TEXT, result_json TEXT, resolved_account TEXT, requested_account TEXT, created_at TEXT)"
+        )
+        no_acct_schema = (
+            "CREATE TABLE chatgpt_jobs (conversation_id TEXT, operation TEXT, status TEXT, "
+            "arguments_json TEXT, result_json TEXT, created_at TEXT)"
+        )
+        # 1. Same reviewer account (case-insensitive) -> FAIL
+        ok, msg = _check(full_schema, ("acct7", "acct7"), ("ACCT7 ", "acct7"))
+        self.assertFalse(ok)
+        self.assertIn("distinct reviewer accounts", msg)
+        # 2. Both reviewer accounts NULL -> FAIL
+        ok, msg = _check(full_schema, (None, None), (None, None))
+        self.assertFalse(ok)
+        self.assertIn("non-empty reviewer account", msg)
+        # 3. Only one reviewer account non-empty -> FAIL
+        ok, msg = _check(full_schema, ("acct7", "acct7"), (None, "  "))
+        self.assertFalse(ok)
+        self.assertIn("non-empty reviewer account", msg)
+        # 4. Schema missing both account columns -> FAIL
+        ok, msg = _check(no_acct_schema, None, None)
+        self.assertFalse(ok)
+        self.assertIn("resolved_account/requested_account", msg)
+        # 5. Distinct accounts with matching digests -> PASS
+        ok, msg = _check(full_schema, (None, "acct7"), ("acct8", None))
+        self.assertTrue(ok, msg)
 
 
 if __name__ == "__main__":
