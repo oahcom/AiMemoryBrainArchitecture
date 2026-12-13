@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md)
-- Source revision: 5b5ce59573a7fa9c58dc7616f163551d5abf65b4
+- Source revision: 7812c9f12557807f2d6df27b9555b4ad29f19669
 - Scope: pure architecture specification closing the residual cross-layer gap of Issue `#3101` on top of merged PR `#3259` (`dee449a0c0`); zero edits to `crates/**`, hotspot security docs, or `INDEX.md`.
 
 ## 1. Baseline Verification Anchor (`PermissionEpoch` Bounded Resync)
@@ -65,7 +65,7 @@ document_metadata:
 1. Within any `MemoryVersion` disclosure, `claim_revision_refs` MUST be the sole authoritative membership set.
 2. Under `#1128` Option B partial-scope projection, `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset.
 3. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
-4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload, returning `SCOPE_PROJECTION_DENIED` by default or anti-oracle `RESOURCE_NOT_FOUND` when anti-oracle existence-hiding policy applies (per `09-security-governance/scope-and-revocation-policy.md` §15.1 and `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5); protocol layers (including Layer-08 `MemoryReadPort`) MUST preserve this decision and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `SCOPE_PROJECTION_DENIED`.
+4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload and deterministically select the error code per `09-security-governance/scope-and-revocation-policy.md` §15.1: unconditionally returning anti-oracle `RESOURCE_NOT_FOUND` for callers without existence-probing authority or in resource-level anti-enumeration contexts, and returning `SCOPE_PROJECTION_DENIED` ONLY when the caller already operates within an authenticated, authorized context boundary AND policy explicitly enables explicit projection denial (with zero existence or sensitive-detail leakage in either branch). Protocol layers (including Layer-08 `MemoryReadPort`, per `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 and §5.1–§5.2) MUST deterministically map `RESOURCE_NOT_FOUND` to MCP tool result `NotFound` (`structured_reason: "RESOURCE_NOT_FOUND"`) and `SCOPE_PROJECTION_DENIED` to `Unauthorized` (`structured_reason: "SCOPE_PROJECTION_DENIED"`), and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `Unauthorized` or `SCOPE_PROJECTION_DENIED`.
 
 ## 3. Runtime Cache-Key Isolation (`05-memory-runtime`)
 
@@ -95,4 +95,7 @@ document_metadata:
 | `PSP-NEG-01` | Partial-scope projection inserted under `CANONICAL` cache key | `REJECTED` (`CACHE_KEY_PROJECTION_ALIASING`) |
 | `PSP-NEG-02` | Partial-scope `entity_refs` copies canonical array containing unauthorized entity | `REJECTED` (`CANONICAL_ARRAY_LEAKAGE`) |
 | `PSP-NEG-03` | Cached partial-scope entry served after `PermissionEpoch` resync expiry | `REJECTED` (`PERMISSION_EPOCH_RESYNC_FAILED`) |
-| `PSP-NEG-04` | `MemoryReadPort` returns partial-scope payload without `is_canonical_memory_version: false` | `REJECTED` (`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`) |
+| `PSP-NEG-04` | `MemoryReadPort` returns partial-scope payload without `is_canonical_memory_version: false` | `REJECTED` (`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, MCP tool result `IntegrityFailure`) |
+| `PSP-NEG-05` | `MemoryReadPort` returns partial-scope payload with missing or contradictory `projection_mode` (not `"PARTIAL_SCOPE_PROJECTION"`) | `REJECTED` (`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, MCP tool result `IntegrityFailure` with `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`) |
+| `PSP-NEG-06` | `MemoryReadPort` returns partial-scope payload with missing or contradictory `aggregate_derivation_policy` (not `"DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`) | `REJECTED` (`NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, MCP tool result `IntegrityFailure` with `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`) |
+| `PSP-NEG-07` | Anti-oracle boundary (I) selects `RESOURCE_NOT_FOUND` on empty/unauthorized partial-scope read, or protocol layer attempts to override it with `SCOPE_PROJECTION_DENIED` / `Unauthorized` | `REJECTED` (`RESOURCE_NOT_FOUND`, MCP tool result `NotFound` with `structured_reason: "RESOURCE_NOT_FOUND"`, zero partial payload, no existence-dependent error-code switching) |

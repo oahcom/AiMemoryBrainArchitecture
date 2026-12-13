@@ -64,22 +64,22 @@ evidence:
 documentation:
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "43feacc12206bae4efa8f369a47ea415929047f8"
+    blob_sha: "0cc3c294e8fca1815a02c158660992cdef324b0e"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "55d25c36034eca23c4844925ffe2c894d61a2b03"
+    blob_sha: "b3258459727ccf1fb89eda95bbafd1fb6a600809"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "26fc79263cf441a639abfea241a77c11743780f7"
+    blob_sha: "fdd1407e6c5c6427cb84cff59d18232ad3200f84"
   - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "5b5ce59573a7fa9c58dc7616f163551d5abf65b4"
+    blob_sha: "7812c9f12557807f2d6df27b9555b4ad29f19669"
   - path: "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "cdbef5114ddaa801e728647c567632cbec4e8104"
+    blob_sha: "a0904225032993e50a44f574be884e77114234e0"
   - path: "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "bad65889d8fb12e4ad9081d459264f4bbce5ac97"
+    blob_sha: "ea2e5d2cf45a5399ca2312644981f7f1be1c6f1c"
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
     blob_sha: "7f4d2019bafc4c6d61cd0ef4d1022dde616f6b81"
@@ -91,10 +91,10 @@ documentation:
     blob_sha: "fdc56277e5686b7bf80f925870ff521a414185ed"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
-    blob_sha: "110da7c90d8a90ae0d29e4c766ebddf2a9e94495"
+    blob_sha: "279e4cfa3b3cdb99e95b2e234b7fc3aef1491e75"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
     relationship: normative
-    blob_sha: "988ca19d3ff10a1659fea558f64200134201bf6f"
+    blob_sha: "135726fdbcb1b1da0e2fb7343b5aec4df5bd7f67"
   - path: "14-ai-development/work-items/AID-2027-1240/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
