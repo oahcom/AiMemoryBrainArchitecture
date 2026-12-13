@@ -381,6 +381,8 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
         for bad_branch in (
             "release/2099-01-01",
             "release/2026-12-14",
+            "release/2026-12-11",
+            "release/2026-12-04",
             "release/2026-02-30",
             "release/2026-13-01",
         ):

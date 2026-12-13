@@ -15,6 +15,7 @@ RECEIPT_SCHEMA_VERSION_V1 = "aimba.fast_track.receipt.v1"
 MIN_HMAC_SECRET_BYTES = 32
 RELEASE_BRANCH_RE = re.compile(r"^release/\d{4}-\d{2}-\d{2}$")
 CST_TIMEZONE = timezone(timedelta(hours=8))
+RELEASE_BRANCH_ROLLOVER_DAYS = 1
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 
@@ -23,8 +24,9 @@ def validate_release_branch_date(
     base_branch: str,
     *,
     now: datetime | None = None,
+    max_rollover_days: int = RELEASE_BRANCH_ROLLOVER_DAYS,
 ) -> date:
-    """Validate release/YYYY-MM-DD syntax, calendar date, and CST (UTC+8) upper bound."""
+    """Validate release/YYYY-MM-DD syntax, calendar date, and active CST (UTC+8) release window."""
     if not isinstance(base_branch, str) or not RELEASE_BRANCH_RE.fullmatch(base_branch):
         raise ValueError(
             f"base_branch {base_branch!r} does not match ^release/\\d{{4}}-\\d{{2}}-\\d{{2}}$."
@@ -43,6 +45,14 @@ def validate_release_branch_date(
     if branch_date > today_cst:
         raise ValueError(
             f"base_branch {base_branch!r} date {branch_date.isoformat()} exceeds current CST (UTC+8) date {today_cst.isoformat()}."
+        )
+    if max_rollover_days < 0:
+        raise ValueError("max_rollover_days must be non-negative.")
+    earliest_active_cst = today_cst - timedelta(days=max_rollover_days)
+    if branch_date < earliest_active_cst:
+        raise ValueError(
+            f"base_branch {base_branch!r} date {branch_date.isoformat()} is older than active CST (UTC+8) release window "
+            f"[{earliest_active_cst.isoformat()}, {today_cst.isoformat()}]."
         )
     return branch_date
 

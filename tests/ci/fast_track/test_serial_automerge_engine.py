@@ -173,6 +173,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
     HEAD_SHA = "2" * 40
     MERGE_SHA = "3" * 40
     SECRET = b"aimba-fast-track-engine-secret-32b!"
+    DEFAULT_NOW = datetime(2026, 12, 10, 15, 0, 0, tzinfo=timezone.utc)
 
     def _base_verdict(self, **overrides) -> dict:
         data = {
@@ -262,6 +263,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx_missing:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport_missing,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -281,6 +283,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx_skipped:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport_skipped,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -300,6 +303,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(CasShaMismatchError) as ctx:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -317,6 +321,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -356,6 +361,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -373,6 +379,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -540,6 +547,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -559,6 +567,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx_short:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -572,6 +581,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
 
         with self.assertRaises(AutomergeError) as ctx_worker:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -628,6 +638,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         verdict_no_branch.pop("base_branch")
         with self.assertRaises(AutomergeError) as ctx_branch:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -642,6 +653,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         # Cross-repo forged verdict rejected
         with self.assertRaises(AutomergeError) as ctx_repo:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -656,6 +668,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         # Cross-PR forged verdict rejected
         with self.assertRaises(AutomergeError) as ctx_pr:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -802,6 +815,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             )
             with self.assertRaises(AutomergeError) as ctx:
                 execute_serial_automerge(
+                    now=self.DEFAULT_NOW,
                     transport=transport,
                     repo=self.REPO,
                     pr_number=self.PR_NUMBER,
@@ -820,6 +834,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         )
         with self.assertRaises(AutomergeError) as ctx:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -836,6 +851,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
         verdict_no_base_sha.pop("base_sha")
         with self.assertRaises(AutomergeError) as ctx_missing:
             execute_serial_automerge(
+                now=self.DEFAULT_NOW,
                 transport=transport,
                 repo=self.REPO,
                 pr_number=self.PR_NUMBER,
@@ -861,6 +877,7 @@ class SerialAutomergeEngineTest(unittest.TestCase):
             )
             with self.assertRaises(CasShaMismatchError):
                 execute_serial_automerge(
+                    now=self.DEFAULT_NOW,
                     transport=transport,
                     repo=self.REPO,
                     pr_number=self.PR_NUMBER,

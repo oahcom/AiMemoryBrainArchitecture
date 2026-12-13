@@ -91,6 +91,13 @@ jobs:
                   file=sys.stderr,
               )
               sys.exit(1)
+          earliest_active_cst = today_cst - timedelta(days=1)
+          if branch_date < earliest_active_cst:
+              print(
+                  f"Stale release branch rejected: {base_branch!r} < earliest active CST ({earliest_active_cst.isoformat()})",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
 
           ref_url = f"https://api.github.com/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}"
           req = urllib.request.Request(
