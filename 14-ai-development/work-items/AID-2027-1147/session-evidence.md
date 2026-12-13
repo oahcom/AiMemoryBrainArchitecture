@@ -58,12 +58,12 @@ Governance work-item evidence registration for PR #4028 (F1-A Layer-10 crates/ p
 See verbatim snapshot in `14-ai-development/work-items/AID-2027-1147/prompt-v1.md`.
 
 ## AI-visible output
-- `10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` (blob `92d24b83135178fe38e39012229462d9ef946f66`)
-- `10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` (blob `0c46dc1a67c1a2d524ffbdc4c4e58c15091bb50a`)
-- `docs/en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` (blob `d5f08b0db9eaae659b02eaddc4a32ae9bc37cfb0`)
-- `docs/en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` (blob `232d8c43a0aeea58fd27cb68615c80bf45b0ca7f`)
-- `docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` (blob `8348ebb26482776234eaab78cd34cb6963339670`)
-- `docs/zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` (blob `ede09cc9fc263155f4724845b91ab4bf2daf27f4`)
+- `10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` (blob `e1d8b958c957765d92120f9d1e68f8cca2fed5b1`)
+- `10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` (blob `0d4a1c28cf811934550a2d6f5b05a17bea2aa32d`)
+- `docs/en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` (blob `ce0281cdfc56511e50ce854e98522241bdc4145e`)
+- `docs/en/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` (blob `a054d10ac7acf685e733675ee7c7fce3e6b04ad4`)
+- `docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` (blob `91b086516762114558fa55b1919242c0c4fab3c2`)
+- `docs/zh-CN/10-storage-consistency/forget-t2-streaming-and-vector-binary-encoding-contract.md` (blob `f45283c7ffba685956cbd24750a1fc2ba91b18fe`)
 - Registered `AID-2027-1147` manifest, prompt snapshot, and session evidence.
 
 ## Verification
