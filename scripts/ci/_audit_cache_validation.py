@@ -1,6 +1,12 @@
 """Fail-closed integrity validation for --from-audit-cache payloads."""
 from __future__ import annotations
 
+import re
+import subprocess
+from pathlib import Path
+
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+
 PRIMARY = (
     "NO_TRACE",
     "DIGEST_UNPINNED",
@@ -36,6 +42,31 @@ _FINDINGS_SET = frozenset(FINDINGS)
 
 def _is_non_neg_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool) and value >= 0
+
+
+def manifest_blob_shas(root: Path, commit: str, paths: list[str]) -> dict[str, str]:
+    """Resolve exact Git blob SHAs for all manifest paths at commit."""
+    if not paths:
+        return {}
+    proc = subprocess.run(
+        ["git", "-C", str(root), "ls-tree", "-z", commit, "--", *paths],
+        capture_output=True,
+        check=False,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f"failed to resolve manifest blob SHAs at {commit}")
+    blobs: dict[str, str] = {}
+    for entry in proc.stdout.split(b"\x00"):
+        if not entry:
+            continue
+        meta, _, rel = entry.partition(b"\t")
+        parts = meta.decode("utf-8", errors="strict").split()
+        if len(parts) != 3 or parts[1] != "blob" or not _HEX40_RE.match(parts[2]):
+            raise RuntimeError("invalid git ls-tree entry for manifest blob")
+        blobs[rel.decode("utf-8", errors="strict")] = parts[2]
+    if set(blobs.keys()) != set(paths):
+        raise RuntimeError("resolved manifest blob set does not match expected paths")
+    return blobs
 
 
 def _validate_manifest_row(idx: int, row: object, seen_manifests: set[str]) -> None:
@@ -87,6 +118,9 @@ def validate_audit_cache_summary(
     summary: object,
     *,
     expected_manifest_paths: list[str] | None = None,
+    expected_summary: dict | None = None,
+    cached_manifest_blobs: object = None,
+    expected_manifest_blobs: dict[str, str] | None = None,
 ) -> None:
     """Validate audit-cache summary structure, rows, and aggregate counts."""
     if not isinstance(summary, dict):
@@ -155,3 +189,44 @@ def validate_audit_cache_summary(
         for k in FINDINGS
     ):
         raise RuntimeError("audit-cache findings counts do not match manifests")
+
+    if expected_manifest_blobs is not None:
+        if not isinstance(cached_manifest_blobs, dict):
+            raise RuntimeError("missing or invalid audit-cache manifest_blobs binding")
+        if set(cached_manifest_blobs.keys()) != set(expected_manifest_blobs.keys()):
+            raise RuntimeError("audit-cache manifest_blobs keys do not match commit")
+        for path, expected_sha in expected_manifest_blobs.items():
+            actual_sha = cached_manifest_blobs.get(path)
+            if not isinstance(actual_sha, str) or actual_sha != expected_sha:
+                raise RuntimeError(
+                    f"audit-cache manifest blob SHA mismatch for {path}"
+                )
+
+    if expected_summary is not None:
+        expected_rows = {
+            row["manifest"]: row for row in expected_summary.get("manifests", [])
+        }
+        actual_rows = {row["manifest"]: row for row in manifests}
+        if set(actual_rows.keys()) != set(expected_rows.keys()):
+            raise RuntimeError("audit-cache manifest set does not match verified Git audit")
+        bound_fields = (
+            "work_item_id",
+            "primary_status",
+            "prompt_dimension",
+            "commit_dimension",
+            "findings",
+            "initial_registration_eligible",
+        )
+        for path, exp_row in expected_rows.items():
+            act_row = actual_rows[path]
+            for field in bound_fields:
+                if act_row.get(field) != exp_row.get(field):
+                    raise RuntimeError(
+                        f"audit-cache integrity mismatch for {path} field {field}"
+                    )
+        if (
+            primary_status != expected_summary.get("primary_status")
+            or matrix != expected_summary.get("matrix")
+            or findings != expected_summary.get("findings")
+        ):
+            raise RuntimeError("audit-cache summary does not match verified Git audit")

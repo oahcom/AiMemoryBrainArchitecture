@@ -18,9 +18,9 @@ from pathlib import Path
 import yaml
 
 try:
-    from scripts.ci._audit_cache_validation import validate_audit_cache_summary
+    from scripts.ci._audit_cache_validation import manifest_blob_shas, validate_audit_cache_summary
 except ModuleNotFoundError:
-    from _audit_cache_validation import validate_audit_cache_summary
+    from _audit_cache_validation import manifest_blob_shas, validate_audit_cache_summary
 
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
@@ -898,9 +898,8 @@ def main(argv: list[str] | None = None) -> int:
             if cached_commit != commit or cached_base != base:
                 raise RuntimeError("--from-audit-cache commit/base does not match")
             summary = cached.get("summary")
-            validate_audit_cache_summary(
-                summary, expected_manifest_paths=manifest_paths(root, commit)
-            )
+            m_paths = manifest_paths(root, commit)
+            validate_audit_cache_summary(summary, expected_manifest_paths=m_paths, expected_summary=summarize(audit(root, commit, base)), cached_manifest_blobs=cached.get("manifest_blobs"), expected_manifest_blobs=manifest_blob_shas(root, commit, m_paths))
             result = summary
         else:
             result = summarize(audit(root, commit, base))
@@ -909,6 +908,7 @@ def main(argv: list[str] | None = None) -> int:
                     "schema_version": 1,
                     "commit": commit,
                     "base": base,
+                    "manifest_blobs": manifest_blob_shas(root, commit, manifest_paths(root, commit)),
                     "summary": result,
                 }
                 args.emit_audit_cache.write_text(

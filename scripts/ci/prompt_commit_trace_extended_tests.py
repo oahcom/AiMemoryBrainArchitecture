@@ -739,3 +739,46 @@ class AuditCacheIntegrityTests(unittest.TestCase):
         bad_summary["manifests"] = []
         with self.assertRaises(RuntimeError):
             validate_audit_cache_summary(bad_summary)
+
+    def test_forged_traceable_status_with_recomputed_aggregates_exits_2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            c1, baseline_path, cache_path = self._setup_repo_with_manifest(root)
+            payload = json.loads(cache_path.read_text(encoding="utf-8"))
+            self.assertEqual(payload["summary"]["manifests"][0]["primary_status"], "NO_TRACE")
+            self.assertIn("manifest_blobs", payload)
+
+            # Forge failing manifest to TRACEABLE and recompute all aggregates consistently.
+            forged = json.loads(json.dumps(payload))
+            row = forged["summary"]["manifests"][0]
+            row["primary_status"] = "TRACEABLE"
+            row["prompt_dimension"] = "PINNED_OK"
+            row["commit_dimension"] = "REACHABLE"
+            row["findings"] = []
+            for k in forged["summary"]["primary_status"]:
+                forged["summary"]["primary_status"][k] = 0
+            forged["summary"]["primary_status"]["TRACEABLE"] = 1
+            for p in forged["summary"]["matrix"]:
+                for c in forged["summary"]["matrix"][p]:
+                    forged["summary"]["matrix"][p][c] = 0
+            forged["summary"]["matrix"]["PINNED_OK"]["REACHABLE"] = 1
+            for f in forged["summary"]["findings"]:
+                forged["summary"]["findings"][f] = 0
+            rc, _, err = self._run_from_cache(root, c1, baseline_path, forged)
+            self.assertEqual(rc, 2)
+            self.assertIn("INCOMPLETE:", err)
+
+            # Tamper manifest_blobs SHA while keeping summary untouched.
+            bad_blob = json.loads(json.dumps(payload))
+            for k in bad_blob["manifest_blobs"]:
+                bad_blob["manifest_blobs"][k] = "0" * 40
+            rc_blob, _, err_blob = self._run_from_cache(root, c1, baseline_path, bad_blob)
+            self.assertEqual(rc_blob, 2)
+            self.assertIn("INCOMPLETE:", err_blob)
+
+            # Missing manifest_blobs binding must also fail closed.
+            no_blobs = json.loads(json.dumps(payload))
+            del no_blobs["manifest_blobs"]
+            rc_missing, _, err_missing = self._run_from_cache(root, c1, baseline_path, no_blobs)
+            self.assertEqual(rc_missing, 2)
+            self.assertIn("INCOMPLETE:", err_missing)
