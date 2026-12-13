@@ -655,9 +655,27 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
         # 4. Schema missing both account columns -> FAIL
         ok, msg = _check(no_acct_schema, None, None)
         self.assertFalse(ok)
-        self.assertIn("resolved_account/requested_account", msg)
-        # 5. Distinct accounts with matching digests -> PASS
-        ok, msg = _check(full_schema, (None, "acct7"), ("acct8", None))
+        self.assertIn("resolved_account and requested_account", msg)
+        # 4a. Schema missing ONLY resolved_account -> FAIL
+        only_req_schema = (
+            "CREATE TABLE chatgpt_jobs ("
+            "conversation_id TEXT, operation TEXT, status TEXT, "
+            "arguments_json TEXT, result_json TEXT, requested_account TEXT)"
+        )
+        ok, msg = _check(only_req_schema, None, None)
+        self.assertFalse(ok)
+        self.assertIn("resolved_account and requested_account", msg)
+        # 4b. Schema missing ONLY requested_account -> FAIL
+        only_res_schema = (
+            "CREATE TABLE chatgpt_jobs ("
+            "conversation_id TEXT, operation TEXT, status TEXT, "
+            "arguments_json TEXT, result_json TEXT, resolved_account TEXT)"
+        )
+        ok, msg = _check(only_res_schema, None, None)
+        self.assertFalse(ok)
+        self.assertIn("resolved_account and requested_account", msg)
+        # 5. Distinct accounts with matching digests (whitespace/case normalized) -> PASS
+        ok, msg = _check(full_schema, ("  acct7 ", "acct7"), (" ACCT8", "acct8"))
         self.assertTrue(ok, msg)
 
     def test_p1_reply_allows_technical_fail_closed_body_and_blocks_negative_verdict_lines(self) -> None:

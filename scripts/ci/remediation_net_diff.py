@@ -561,17 +561,12 @@ def build_sqlite_session_verifier(
                 req_col = "arguments_json" if "arguments_json" in cols else "request_json"
                 has_resolved = "resolved_account" in cols
                 has_requested = "requested_account" in cols
-                if has_resolved and has_requested:
-                    acct_expr = "COALESCE(NULLIF(TRIM(resolved_account), ''), NULLIF(TRIM(requested_account), ''))"
-                elif has_resolved:
-                    acct_expr = "NULLIF(TRIM(resolved_account), '')"
-                elif has_requested:
-                    acct_expr = "NULLIF(TRIM(requested_account), '')"
-                else:
+                if not (has_resolved and has_requested):
                     return (
                         False,
-                        "chatgpt_jobs schema lacks resolved_account/requested_account columns for reviewer account verification",
+                        "chatgpt_jobs schema must contain both resolved_account and requested_account columns for reviewer account verification",
                     )
+                acct_expr = "COALESCE(NULLIF(TRIM(resolved_account), ''), NULLIF(TRIM(requested_account), ''))"
                 reply_digests: set[str] = set()
                 reviewer_accounts: list[str] = []
                 for role, sess_id in (("reviewer_1", rev1), ("reviewer_2", rev2)):
