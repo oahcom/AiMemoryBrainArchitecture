@@ -669,15 +669,44 @@ def _load_ratchet_context_from_github(
 
 
 
+_ZERO_CHANGE_NO_PATCH_STATUSES = frozenset(
+    {"renamed", "added", "removed", "changed", "unchanged", "copied"}
+)
+
+
+def _is_explicit_zero_change_entry(entry: Mapping[str, Any], status: str) -> bool:
+    """Return True only when GitHub explicitly reports zero line changes for a metadata-only entry."""
+    if status not in _ZERO_CHANGE_NO_PATCH_STATUSES:
+        return False
+    changes = entry.get("changes")
+    additions = entry.get("additions", 0)
+    deletions = entry.get("deletions", 0)
+    return (
+        isinstance(changes, int)
+        and not isinstance(changes, bool)
+        and changes == 0
+        and isinstance(additions, int)
+        and not isinstance(additions, bool)
+        and additions == 0
+        and isinstance(deletions, int)
+        and not isinstance(deletions, bool)
+        and deletions == 0
+    )
+
+
 def _reconstruct_diff_from_files(files_data: Sequence[Mapping[str, Any]]) -> str:
-    """Reconstruct unified diff text from GitHub PR /files pagination entries."""
+    """Reconstruct unified diff text from GitHub PR /files pagination entries (fail-closed on missing patch)."""
     chunks: list[str] = []
     for entry in files_data:
         filename = str(entry.get("filename") or "")
         if not filename:
-            continue
+            raise GitHubContextError("pr_diff_file_entry_missing_filename")
         prev = str(entry.get("previous_filename") or "")
         status = str(entry.get("status") or "")
+        patch = entry.get("patch")
+        has_patch = isinstance(patch, str) and bool(patch.strip())
+        if not has_patch and not _is_explicit_zero_change_entry(entry, status):
+            raise GitHubContextError(f"pr_diff_patch_missing:{filename}")
         old_name = prev or filename
         chunks.append(f"diff --git a/{old_name} b/{filename}")
         if prev and status == "renamed":
@@ -687,8 +716,7 @@ def _reconstruct_diff_from_files(files_data: Sequence[Mapping[str, Any]]) -> str
         new_hdr = "/dev/null" if status == "removed" else f"b/{filename}"
         chunks.append(f"--- {old_hdr}")
         chunks.append(f"+++ {new_hdr}")
-        patch = entry.get("patch")
-        if isinstance(patch, str) and patch:
+        if has_patch:
             chunks.append(patch.rstrip("\n"))
     return "\n".join(chunks) + ("\n" if chunks else "")
 

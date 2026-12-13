@@ -184,5 +184,64 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
         self.assertIn("+new", ctx["diff_text"])
 
 
+    def test_reconstruct_diff_missing_patch_fails_closed(self) -> None:
+        files_data = [
+            {
+                "filename": "scripts/ci/large.py",
+                "status": "modified",
+                "changes": 500,
+                "additions": 400,
+                "deletions": 100,
+            }
+        ]
+        with self.assertRaises(GitHubContextError) as ctx:
+            _reconstruct_diff_from_files(files_data)
+        self.assertIn("pr_diff_patch_missing:scripts/ci/large.py", str(ctx.exception))
+
+    def test_reconstruct_diff_empty_patch_fails_closed(self) -> None:
+        for bad_patch in ("", "   \n", None):
+            files_data = [
+                {
+                    "filename": "scripts/ci/bin.dat",
+                    "status": "modified",
+                    "patch": bad_patch,
+                }
+            ]
+            with self.assertRaises(GitHubContextError) as ctx:
+                _reconstruct_diff_from_files(files_data)
+            self.assertIn("pr_diff_patch_missing:scripts/ci/bin.dat", str(ctx.exception))
+
+    def test_reconstruct_diff_mixed_complete_and_incomplete_files_fails_closed(self) -> None:
+        files_data = [
+            {
+                "filename": "scripts/ci/ok.py",
+                "status": "modified",
+                "patch": "@@ -1 +1 @@\n-a\n+b",
+            },
+            {
+                "filename": "scripts/ci/truncated.py",
+                "status": "modified",
+                "changes": 1200,
+            },
+        ]
+        with self.assertRaises(GitHubContextError) as ctx:
+            _reconstruct_diff_from_files(files_data)
+        self.assertIn("pr_diff_patch_missing:scripts/ci/truncated.py", str(ctx.exception))
+
+    def test_reconstruct_diff_pure_zero_change_rename_allowed(self) -> None:
+        files_data = [
+            {
+                "filename": "scripts/ci/new_name.py",
+                "previous_filename": "scripts/ci/old_name.py",
+                "status": "renamed",
+                "changes": 0,
+                "additions": 0,
+                "deletions": 0,
+            }
+        ]
+        diff = _reconstruct_diff_from_files(files_data)
+        self.assertIn("rename from scripts/ci/old_name.py", diff)
+        self.assertIn("rename to scripts/ci/new_name.py", diff)
+
 if __name__ == "__main__":
     unittest.main()
