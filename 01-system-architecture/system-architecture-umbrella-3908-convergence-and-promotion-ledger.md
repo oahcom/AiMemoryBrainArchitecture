@@ -13,13 +13,13 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1237/manifest.yaml"
-        - "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1248/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Pure-Architecture convergence and promotion ledger for Issue #3908 (AID-2027-1237); does not declare Owner ratification or close #3908."
+      last_verification_note: "Pure-Architecture convergence and promotion ledger for Issue #3908 (AID-2027-1248); does not declare Owner ratification or close #3908."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -42,7 +42,7 @@ document_metadata:
 # System Architecture Umbrella #3908 (`01-system-architecture`) Convergence & Promotion Ledger
 
 - **Issue**: `#3908` (`[Umbrella][01-system-architecture] Consolidate 20 pure-arch PRs & 23 open sub-issues (release/2026-12-11)`)
-- **Work Item**: `AID-2027-1237`
+- **Work Item**: `AID-2027-1248`
 - **Status**: `Draft / Unverified` (`Non-Canonical / Informative`; Pure-Architecture convergence ledger on `release/2026-12-13`; does NOT declare Owner ratification or close `#3908`)
 - **Sibling Translation**: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md`
 - **Primary Owner**: Owner A (System Architecture) — Promotion gate requires `main` merge & Phase 0 `AIMBA_REVIEW_EVID` verification
@@ -77,5 +77,5 @@ document_metadata:
 1. **Bounce-Back Provenance (`PR #3945`)**: Rollup `PR #3945` (`5a90c237461a029f376342a98040eaf6b5ee104d`) was marked `release-ejected` on `release/2026-12-12` (`2026-12-12T16:54:09Z`) due to missing `AIMBA_REVIEW_EVID` during Phase 0 evidence audit. All 20 underlying pure-architecture contracts are present on `release/2026-12-13`, but `#3908` MUST remain **OPEN** until promoted to `main`.
 2. **Pure-Architecture Boundary**: Zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`; zero new top-level invariants beyond `I-01..I-24`.
 3. **Exit Preconditions to Close `#3908`**:
-   - Active release-train promotion of `release/2026-12-13` (carrying all 20 contracts + valid `AIMBA_REVIEW_EVID` and `AID-2027-1237` provenance) into `main`.
+   - Active release-train promotion of `release/2026-12-13` (carrying all 20 contracts + valid `AIMBA_REVIEW_EVID` and `AID-2027-1248` provenance) into `main`.
    - Zero `pure_arch_policy`, `GOV-DOC-002`, and `check_repository_hygiene.py` regressions.

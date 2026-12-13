@@ -1,4 +1,4 @@
-# Prompt Snapshot — AID-2027-1237 (Issue #3908)
+# Prompt Snapshot — AID-2027-1248 (Issue #3908)
 
 Task: Advance pure-architecture documentation convergence for uncovered Umbrella Issue `#3908` (`01-system-architecture`) targeting `release/2026-12-13`.
 Constraints:

@@ -1,5 +1,5 @@
-work_item_id: AID-2027-1237
-title: "docs(01-system-architecture): add Umbrella #3908 convergence & promotion ledger (AID-2027-1237)"
+work_item_id: AID-2027-1248
+title: "docs(01-system-architecture): add Umbrella #3908 convergence & promotion ledger (AID-2027-1248)"
 class: DOC
 risk: UNASSESSED
 risk_rationale: "Pure-architecture convergence & promotion ledger for Umbrella #3908 (01-system-architecture); zero Rust/CI/forbidden path changes; preserves #3908 OPEN until main promotion."
@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: "User-authorized AI-assisted authoring of pure-architecture Umbrella #3908 convergence ledger and AID-2027-1237 provenance bundle."
+attribution: "User-authorized AI-assisted authoring of pure-architecture Umbrella #3908 convergence ledger and AID-2027-1248 provenance bundle."
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
@@ -22,37 +22,37 @@ scope:
     - "01-system-architecture/system-architecture-specification.md"
     - "docs/en/01-system-architecture/system-architecture-specification.md"
     - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
-    - "14-ai-development/work-items/AID-2027-1237/manifest.yaml"
-    - "14-ai-development/work-items/AID-2027-1237/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1248/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1248/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, CI workflows, or 14-ai-development/work-items/INDEX.md."
     - "Closing #3908 prior to main promotion."
   acceptance_criteria:
     - "Bilingual ledger and Root/EN/zh-CN spec pointers verified; 0 forbidden paths; single file < 1,000 lines; diff <= 28,672 B; all 5 local CI gates pass."
 evidence:
-  record: "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2027-1237/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1248/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
   - path: "01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md"
     relationship: design
-    blob_sha: "abfaddd0f58b0348705f6e7043adeba5e3dc1f23"
+    blob_sha: "cc397bc9ee756abf0a36b2319725586044a0eb22"
   - path: "01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md"
     relationship: design
-    blob_sha: "41c89bac3a24adb71ac9141a99044273c6e2414e"
+    blob_sha: "913e4579e821ea59cdcfa4e1cda0804d77653fa6"
   - path: "01-system-architecture/system-architecture-specification.md"
     relationship: reference
   - path: "docs/en/01-system-architecture/system-architecture-specification.md"
     relationship: reference
   - path: "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-1237/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2027-1248/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2027-1237/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2027-1248/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
     relationship: evidence
 implementation:
   status: NOT_APPLICABLE
@@ -61,18 +61,18 @@ implementation:
   tests:
     - "Local pure_arch_policy.is_forbidden_path, check_repository_hygiene.py, check_work_item_manifest_schema.py, check_manifest_base_pointers.py, check_work_item_placeholders.py."
 session_evidence:
-  - role: "Worker session for Umbrella #3908 (01-system-architecture) pure-architecture convergence slice (AID-2027-1237)."
+  - role: "Worker session for Umbrella #3908 (01-system-architecture) pure-architecture convergence slice (AID-2027-1248)."
     issue_refs:
       - "#3908"
-    implementing_ai_session: "c_49ac2dec692e280d"
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1237/prompt-v1.md"
-    executed_prompt_sha256: "f4f18ed6e87d0d712065f578b2316c579e8d4b7da7b8c5c18959c81a9d06e027"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1248/prompt-v1.md"
+    executed_prompt_sha256: "c158b986eb0312016d0c08cd7e2bf17d0272624fce2c19e638d069bad44549cb"
     executed_prompt_bytes: 681
     executed_prompt_provenance: VERIFIED
-    session_reference_status: RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
-prompt_file: "14-ai-development/work-items/AID-2027-1237/prompt-v1.md"
-prompt_sha256: "f4f18ed6e87d0d712065f578b2316c579e8d4b7da7b8c5c18959c81a9d06e027"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1248/prompt-v1.md"
+prompt_sha256: "c158b986eb0312016d0c08cd7e2bf17d0272624fce2c19e638d069bad44549cb"
 prompt_bytes: 681
 prompt_file_blob_sha: "cfc3a7cebcbfd2fc65f109b339a6816fc6fe5c4e"
 prompt_file_commit_sha: null
@@ -82,11 +82,11 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: "c_49ac2dec692e280d"
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
-    - "14-ai-development/work-items/AID-2027-1237/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1248/prompt-v1.md"
   blocker_reason: "Remote CI completion and main promotion remain pending."
   exception_ref: null
   reviewed_base_sha: null

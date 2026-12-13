@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-ARCH-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-architecture-specification.md)
-- 源版本：0650d372d40fb59f352ee9120e94f77afad0f42b
+- 源版本：0b7f6c5fc582d65c3220291d72a6ea9e79cdfefc
 - 对应英文：[System Architecture Specification](../../en/01-system-architecture/system-architecture-specification.md)
 - 状态：DECIDED（已决议基线），其中明确标记的候选项和验证项除外
 

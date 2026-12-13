@@ -13,13 +13,13 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1237/manifest.yaml"
-        - "14-ai-development/work-items/AID-2027-1237/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1248/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1248/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3908（AID-2027-1237）纯架构收敛与晋升台账；不声明 Owner 批准，也不关闭 #3908。"
+      last_verification_note: "Issue #3908（AID-2027-1248）纯架构收敛与晋升台账；不声明 Owner 批准，也不关闭 #3908。"
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -42,7 +42,7 @@ document_metadata:
 # 系统架构伞状议题 #3908（`01-system-architecture`）收敛与晋升台账
 
 - **关联议题**：`#3908`（`[Umbrella][01-system-architecture] Consolidate 20 pure-arch PRs & 23 open sub-issues (release/2026-12-11)`）
-- **Work Item**：`AID-2027-1237`
+- **Work Item**：`AID-2027-1248`
 - **文档状态**：`Draft / Unverified`（`Non-Canonical / Informative`；`release/2026-12-13` 纯架构收敛台账，不构成 Owner 批准声明，亦不关闭 `#3908`）
 - **姊妹英文主本**：`01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md`
 - **主责 Owner**：Owner A（System Architecture）——晋升门禁要求合入 `main` 并通过 Phase 0 `AIMBA_REVIEW_EVID` 校验
@@ -77,5 +77,5 @@ document_metadata:
 1. **打回溯源（`PR #3945`）**：汇总单 `PR #3945`（`5a90c237461a029f376342a98040eaf6b5ee104d`）于 `2026-12-12T16:54:09Z` 因 Phase 0 证据审计缺失 `AIMBA_REVIEW_EVID` 在 `release/2026-12-12` 被标记 `release-ejected`。20 份底层纯架构契约已落地 `release/2026-12-13`，但在正式晋升 `main` 前，`#3908` 必须保持 **OPEN**。
 2. **纯架构仓边界**：零修改 `crates/**`、`benchmarks/**`、`*.rs`、`Cargo.*` 与 `14-ai-development/work-items/INDEX.md`；不新增 `I-01..I-24` 之外的顶层不变量。
 3. **关闭 `#3908` 退出前提**：
-   - `release/2026-12-13`（携带全部 20 份契约、有效 `AIMBA_REVIEW_EVID` 与 `AID-2027-1237` 溯源）通过发布列车合入 `main`。
+   - `release/2026-12-13`（携带全部 20 份契约、有效 `AIMBA_REVIEW_EVID` 与 `AID-2027-1248` 溯源）通过发布列车合入 `main`。
    - `pure_arch_policy`、`GOV-DOC-002` 与 `check_repository_hygiene.py` 门禁零回归。
