@@ -724,6 +724,9 @@ jobs:
                 tests.ci.fast_track.test_owner_ack_validator \
                 tests.ci.fast_track.test_owner_ack_validator_p1 \
                 -v
+              if [ -f "tests/ci/fast_track/test_fast_track_workflows.py" ]; then
+                python3 -m unittest tests.ci.fast_track.test_fast_track_workflows -v
+              fi
               python3 -m scripts.ci.fast_track.owner_ack_validator \
                 --repo "${GITHUB_REPOSITORY}" \
                 --pr-number "${PR_NUMBER}" \
@@ -736,8 +739,12 @@ jobs:
               tests.ci.fast_track.test_path_owner_resolver \
               tests.ci.fast_track.test_owner_ack_validator \
               tests.ci.fast_track.test_owner_ack_validator_p1 \
+              tests.ci.fast_track.test_fast_track_workflows \
               -v
             echo "Bootstrap mode: owner_ack_validator.py not yet on base commit; live Owner ACK evaluation disabled per P1-7."
+          fi
+          if [ -f "tests/ci/fast_track/test_fast_track_workflows.py" ]; then
+            python3 -m unittest tests.ci.fast_track.test_fast_track_workflows -v
           fi
 
       - name: Upload Fast-Track Owner ACK verdict artifact
