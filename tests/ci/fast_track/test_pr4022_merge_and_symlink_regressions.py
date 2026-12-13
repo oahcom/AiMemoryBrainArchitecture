@@ -339,7 +339,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
         cross_owner_patch = (
             "new file mode 120000\n"
             "@@ -0,0 +1 @@\n"
-            "+../09-security-governance/policy.md\n"
+            "+../02-domain-model/core.md\n"
             "\\ No newline at end of file"
         )
         with self.assertRaises(path_owner_resolver.PathResolutionError):
@@ -418,7 +418,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
                     ],
                 }
             if url.endswith(f"/git/blobs/{blob_sha}"):
-                encoded = base64.b64encode(b"../09-security-governance/policy.md").decode("ascii")
+                encoded = base64.b64encode(b"../02-domain-model/core.md").decode("ascii")
                 return {"encoding": "base64", "content": encoded}
             raise AssertionError(f"Unexpected URL: {url}")
 
@@ -440,7 +440,7 @@ class TestPR4022MergeAndSymlinkRegressions(unittest.TestCase):
         self.assertEqual(ctx["changed_files"][0]["mode"], "120000")
         self.assertEqual(
             ctx["changed_files"][0]["symlink_target"],
-            "../09-security-governance/policy.md",
+            "../02-domain-model/core.md",
         )
         with self.assertRaises(path_owner_resolver.PathResolutionError):
             path_owner_resolver.resolve_owners_for_changes(ctx["changed_files"])

@@ -25,6 +25,11 @@ jobs:
       - name: Self-test atomic Issue claim CLI
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
-        run: python3 -m unittest scripts/ci/test_release_approval.py scripts/ci/test_release_approval_contracts_and_owners.py -v
+        run: |
+          python3 -m unittest scripts/ci/test_release_approval.py -v
+          python3 -m unittest scripts/ci/test_release_approval_dispatch_and_session.py -v
+          python3 -m unittest scripts/ci/test_release_approval_parser_hardening.py -v
+          python3 -m unittest scripts/ci/test_release_approval_schema_and_routing.py -v
+          python3 -m unittest scripts/ci/test_release_approval_contracts_and_owners.py -v
       - name: Self-test BMCP read-path restore-fence contract
         run: python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v

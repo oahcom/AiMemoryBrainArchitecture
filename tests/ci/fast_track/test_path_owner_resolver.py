@@ -63,7 +63,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("10-storage-consistency/wal.md", ("D",)),
             ("14-ai-development/workflow.md", ("I",)),
             (".github/workflows/ci.yml", ("A", "I")),
-            ("scripts/tools/check.py", ("A",)),
+            ("scripts/tools/check.py", ("A", "I")),
             ("tests/unit/sample.py", ("I",)),
             (".governance/rules.md", ("I",)),
         ]
@@ -230,7 +230,7 @@ class TestPathOwnerResolver(unittest.TestCase):
 
         # Non-CI scripts remain Owner A; non-CI tests remain Owner I per release-owners.json SSOT.
         res_scripts = resolve_owners_for_changes(["scripts/tools/check.py"])
-        self.assertEqual(res_scripts.required_owners, ("A",))
+        self.assertEqual(res_scripts.required_owners, ("A", "I"))
         res_tests = resolve_owners_for_changes(["tests/unit/sample.py"])
         self.assertEqual(res_tests.required_owners, ("I",))
 
@@ -244,7 +244,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             res_sec = resolve_owners_for_changes(["scripts/security/audit.py"])
             self.assertEqual(res_sec.required_owners, ("I",))
             res_tools = resolve_owners_for_changes(["scripts/tools/check.py"])
-            self.assertEqual(res_tools.required_owners, ("A",))
+            self.assertEqual(res_tools.required_owners, ("A", "I"))
 
 
 if __name__ == "__main__":

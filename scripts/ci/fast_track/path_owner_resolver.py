@@ -66,6 +66,7 @@ def _load_release_owners_ssot(
 
     layer_to_owner: dict[str, str] = {}
     ssot_dir_to_owner: dict[str, str] = {}
+    ssot_dir_co_owners: dict[str, set[str]] = {}
     bilateral_keywords: list[str] = []
 
     for owner_id in sorted(owners_cfg.keys()):
@@ -92,12 +93,8 @@ def _load_release_owners_ssot(
             norm = norm.strip("/")
             if not norm:
                 continue
-            existing = ssot_dir_to_owner.get(norm)
-            if existing is not None and existing != owner_id:
-                raise PathResolutionError(
-                    f"Conflicting SSOT owners for '{norm}': {existing} vs {owner_id}."
-                )
-            ssot_dir_to_owner[norm] = owner_id
+            ssot_dir_to_owner.setdefault(norm, owner_id)
+            ssot_dir_co_owners.setdefault(norm, set()).add(owner_id)
 
         for kw in entry.get("bilateral_path_keywords") or ():
             if isinstance(kw, str) and kw.strip() and kw.strip() not in bilateral_keywords:
@@ -111,10 +108,13 @@ def _load_release_owners_ssot(
 
     directory_to_owner = dict(ssot_dir_to_owner)
     directory_to_owner.update(_SUPPLEMENTAL_DIRECTORY_OWNERS)
-    return layer_to_owner, directory_to_owner, tuple(bilateral_keywords)
+    directory_co_owners: dict[str, frozenset[str]] = {
+        k: frozenset(v) for k, v in ssot_dir_co_owners.items() if len(v) > 1
+    }
+    return layer_to_owner, directory_to_owner, directory_co_owners, tuple(bilateral_keywords)
 
 
-LAYER_TO_OWNER, DIRECTORY_TO_OWNER, BILATERAL_SECURITY_KEYWORDS = _load_release_owners_ssot()
+LAYER_TO_OWNER, DIRECTORY_TO_OWNER, DIRECTORY_CO_OWNERS, BILATERAL_SECURITY_KEYWORDS = _load_release_owners_ssot()
 
 # High-risk overlay rules: (rule_name, compiled_regex, overlay_owners).
 HIGH_RISK_OVERLAY_RULES: tuple[tuple[str, re.Pattern[str], frozenset[str]], ...] = (
@@ -231,8 +231,8 @@ def _strip_docs_locale_prefix(norm_path: str) -> str:
     return norm_path
 
 
-def _resolve_base_layer_owner(norm_path: str) -> str:
-    """Map a validated, normalized path to its base AIMBA layer owner (A-I)."""
+def _resolve_base_layer_owners(norm_path: str) -> frozenset[str]:
+    """Map a validated, normalized path to its base AIMBA layer owner(s) (A-I)."""
     _check_forbidden_path(norm_path)
     effective_path = _strip_docs_locale_prefix(norm_path)
     parts = effective_path.split("/")
@@ -240,7 +240,9 @@ def _resolve_base_layer_owner(norm_path: str) -> str:
 
     if len(parts) < 2:
         if top_segment in ROOT_FILE_OWNERS and top_segment in DIRECTORY_TO_OWNER:
-            return DIRECTORY_TO_OWNER[top_segment]
+            owners = {DIRECTORY_TO_OWNER[top_segment]}
+            owners.update(DIRECTORY_CO_OWNERS.get(top_segment, frozenset()))
+            return frozenset(owners)
         raise PathResolutionError(
             f"Unmapped root-level path '{norm_path}': must reside under a mapped layer A-I."
         )
@@ -253,12 +255,19 @@ def _resolve_base_layer_owner(norm_path: str) -> str:
             if best_prefix is None or len(prefix) > len(best_prefix):
                 best_prefix = prefix
     if best_prefix is not None:
-        return DIRECTORY_TO_OWNER[best_prefix]
+        owners = {DIRECTORY_TO_OWNER[best_prefix]}
+        owners.update(DIRECTORY_CO_OWNERS.get(best_prefix, frozenset()))
+        return frozenset(owners)
 
     raise PathResolutionError(
         f"Unmapped path '{norm_path}': top segment '{top_segment}' is not in "
         "DIRECTORY_TO_OWNER (no layer-prefix fallback is permitted)."
     )
+
+
+def _resolve_base_layer_owner(norm_path: str) -> str:
+    """Return primary base owner for backward compatibility."""
+    return sorted(_resolve_base_layer_owners(norm_path))[0]
 
 
 def _resolve_overlay_owners(norm_path: str) -> tuple[frozenset[str], tuple[str, ...]]:
@@ -275,9 +284,9 @@ def _resolve_overlay_owners(norm_path: str) -> tuple[frozenset[str], tuple[str, 
 def resolve_single_path(raw_path: str) -> tuple[frozenset[str], tuple[str, ...]]:
     """Resolve a single repository-relative path to (owners, triggered_overlays)."""
     norm_path = _validate_safe_relative_path(raw_path)
-    base_owner = _resolve_base_layer_owner(norm_path)
+    base_owners = _resolve_base_layer_owners(norm_path)
     overlay_owners, triggered = _resolve_overlay_owners(norm_path)
-    return frozenset({base_owner}) | overlay_owners, triggered
+    return base_owners | overlay_owners, triggered
 
 
 def parse_owner_labels(labels: Iterable[str]) -> frozenset[str]:
