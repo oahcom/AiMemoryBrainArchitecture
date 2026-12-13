@@ -1,17 +1,16 @@
 work_item_id: AID-2027-1226
 title: "Pure-architecture audit ledger for 12 historical REQs and [待实测校准] calibration inventory (Issue #2699)"
 class: DOC
-risk: UNASSESSED
+risk: LOW
 risk_rationale: >-
   Pure-architecture governance documentation slice for Issue #2699 targeting
   release/2026-12-13. Does not modify crates/**, benchmarks/**, *.rs, Cargo.*,
-  scripts/**, .github/**, or 14-ai-development/work-items/INDEX.md. No human
-  Owner risk assessment is recorded.
+  scripts/**, .github/**, or 14-ai-development/work-items/INDEX.md.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner A (Principal Integration Architect)"
+acceptance_authority: "Architecture Governance (Owner A)"
 attribution: >-
   Pure-architecture historical REQ audit and [待实测校准] governance ledger for
   Issue #2699 targeting release/2026-12-13.
