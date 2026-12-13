@@ -30,6 +30,7 @@ scope:
     multi-issue/rollup intersection with anti-laundering clearance, and tamper-resistant SQLite
     SSOT verification without GraphQL closingIssuesReferences.
   in_scope:
+    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/pr-issue-lifecycle.yml"
     - "scripts/ci/pr_issue_lifecycle.py"
     - "scripts/ci/unverified_index.py"
@@ -56,6 +57,8 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-1132/session-evidence.md"
   implementation: "scripts/ci/same_issue_remediation_gate.py"
 documentation:
+  - path: ".github/workflows/pr-gate.yml"
+    relationship: implementation
   - path: ".github/workflows/pr-issue-lifecycle.yml"
     relationship: implementation
   - path: "scripts/ci/pr_issue_lifecycle.py"
@@ -87,6 +90,7 @@ implementation:
     .github/workflows/pr-issue-lifecycle.yml (zero new CI jobs), and added 1-to-1 Work Item
     AID-2027-1132 for Issue #4015.
   files_changed:
+    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/pr-issue-lifecycle.yml"
     - "scripts/ci/pr_issue_lifecycle.py"
     - "scripts/ci/unverified_index.py"

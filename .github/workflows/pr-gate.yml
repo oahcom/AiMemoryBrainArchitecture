@@ -1165,8 +1165,8 @@ jobs:
             hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
           fi
 
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}" != "0" ] && [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
-            hard_failed+=("Trusted-base checkout required for Same-Issue Remediation Gate (${{ steps.checkout_base.outcome || 'unknown' }})")
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            hard_failed+=("Trusted-base checkout required for PR-Issue linkage and Same-Issue Remediation Gate (${{ steps.checkout_base.outcome || 'unknown' }})")
           fi
 
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}" != "0" ] && [ "${{ steps.pr_issue_linkage.outcome }}" != "success" ]; then

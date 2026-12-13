@@ -932,5 +932,21 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                 self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
                 self.assertIn("Fail-Closed", proc.stderr)
 
+    def test_p1_workflow_checkout_base_failure_is_unconditional_hard_gate(self) -> None:
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        validate_job = wf["jobs"]["test-reachability"]
+        agg_step = next(
+            s for s in validate_job["steps"]
+            if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)"
+        )
+        agg_run = agg_step["run"]
+        unconditional_guard = (
+            'if [ "${{ github.event_name }}" = "pull_request" ] '
+            '&& [ "${{ steps.checkout_base.outcome }}" != "success" ]; then'
+        )
+        self.assertIn(unconditional_guard, agg_run)
+
+
 if __name__ == "__main__":
     unittest.main()
