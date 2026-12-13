@@ -46,7 +46,7 @@ class WorkItemManifestSchemaGateTests(unittest.TestCase):
 
         self.assertEqual(
             triggers["pull_request"].get("branches"),
-            ["main", "release/**"],
+            ["main", "release/**", "hotfix/**"],
         )
         self.assertNotIn("paths", triggers["pull_request"])
         self.assertNotIn("paths-ignore", triggers["pull_request"])
