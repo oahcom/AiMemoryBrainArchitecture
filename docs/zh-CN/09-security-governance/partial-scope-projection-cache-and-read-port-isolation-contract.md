@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范: [09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md](../../../09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md)
-- 源版本: 624c927aba128d4afcffba1d50b9b108ed675b0b
+- 源版本: 5b5ce59573a7fa9c58dc7616f163551d5abf65b4
 
 # 部分域投影（`#1191` Option C）运行时缓存键与 `MemoryReadPort` 隔离契约
 
@@ -66,7 +66,7 @@ document_metadata:
 1. 在任何 `MemoryVersion` 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。
 2. 在 `#1128` Option B 部分域投影下，`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 严格由 I 授权可见的 `ClaimRevision` 子集确定性衍生。
 3. 实现 MUST NOT 将规范 `MemoryVersion` 的引用数组或预计算聚合摘要直接复制到部分域投影中。
-4. 若授权可见 `ClaimRevision` 子集为空，或鉴权状态为 `Unknown` / `RevocationPending`，边界 MUST 以 `SCOPE_PROJECTION_DENIED` 失败关闭且零部分载荷输出。
+4. 若授权可见 `ClaimRevision` 子集为空，或鉴权状态为 `Unknown` / `RevocationPending`，安全治理边界（I）MUST 失败关闭且零部分载荷外泄：默认返回 `SCOPE_PROJECTION_DENIED`，当反探测策略要求隐藏存在性时可返回反探测错误码 `RESOURCE_NOT_FOUND`（与 `09-security-governance/scope-and-revocation-policy.md` §15.1 及 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 完全一致）；协议层（含 Layer-08 `MemoryReadPort`）MUST 保留该裁决，MUST NOT 将反探测 `RESOURCE_NOT_FOUND` 覆写为 `SCOPE_PROJECTION_DENIED`。
 
 ## 3. 运行时缓存键隔离（`05-memory-runtime`）
 

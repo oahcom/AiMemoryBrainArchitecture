@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md)
-- Source revision: 624c927aba128d4afcffba1d50b9b108ed675b0b
+- Source revision: 5b5ce59573a7fa9c58dc7616f163551d5abf65b4
 - Scope: pure architecture specification closing the residual cross-layer gap of Issue `#3101` on top of merged PR `#3259` (`dee449a0c0`); zero edits to `crates/**`, hotspot security docs, or `INDEX.md`.
 
 ## 1. Baseline Verification Anchor (`PermissionEpoch` Bounded Resync)
@@ -65,7 +65,7 @@ document_metadata:
 1. Within any `MemoryVersion` disclosure, `claim_revision_refs` MUST be the sole authoritative membership set.
 2. Under `#1128` Option B partial-scope projection, `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset.
 3. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
-4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the boundary MUST fail closed with `SCOPE_PROJECTION_DENIED` and emit zero partial payload.
+4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload, returning `SCOPE_PROJECTION_DENIED` by default or anti-oracle `RESOURCE_NOT_FOUND` when anti-oracle existence-hiding policy applies (per `09-security-governance/scope-and-revocation-policy.md` §15.1 and `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5); protocol layers (including Layer-08 `MemoryReadPort`) MUST preserve this decision and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `SCOPE_PROJECTION_DENIED`.
 
 ## 3. Runtime Cache-Key Isolation (`05-memory-runtime`)
 

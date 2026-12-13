@@ -33,6 +33,9 @@ scope:
     - "09-security-governance/scope-and-revocation-policy.md"
     - "docs/en/09-security-governance/scope-and-revocation-policy.md"
     - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     - "05-memory-runtime/working-set-and-cache.md"
     - "docs/en/05-memory-runtime/working-set-and-cache.md"
     - "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
@@ -68,6 +71,15 @@ documentation:
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
     blob_sha: "26fc79263cf441a639abfea241a77c11743780f7"
+  - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: normative
+    blob_sha: "5b5ce59573a7fa9c58dc7616f163551d5abf65b4"
+  - path: "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: normative
+    blob_sha: "cdbef5114ddaa801e728647c567632cbec4e8104"
+  - path: "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: normative
+    blob_sha: "bad65889d8fb12e4ad9081d459264f4bbce5ac97"
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
     blob_sha: "7f4d2019bafc4c6d61cd0ef4d1022dde616f6b81"
@@ -87,9 +99,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
     relationship: reference
-    blob_sha: "5fcfb63de35b3fe9f016edd6a713e7c2f17c6f3f"
+    blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
   - path: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
     relationship: evidence
+    blob_sha: "b878bfaef2612813fec0aef3175022d9d30e44b5"
 
 implementation:
   status: NOT_APPLICABLE
@@ -100,6 +113,9 @@ implementation:
     - "09-security-governance/scope-and-revocation-policy.md"
     - "docs/en/09-security-governance/scope-and-revocation-policy.md"
     - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     - "05-memory-runtime/working-set-and-cache.md"
     - "docs/en/05-memory-runtime/working-set-and-cache.md"
     - "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
@@ -117,17 +133,17 @@ session_evidence:
       - "#4085"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
-    executed_prompt_sha256: "4994fe0454de032dbc18f9b7134bf06f68567e567307d2b5d01a548e8ee15060"
-    executed_prompt_bytes: 3003
-    prompt_file_blob_sha: "5fcfb63de35b3fe9f016edd6a713e7c2f17c6f3f"
+    executed_prompt_sha256: "7f84a96e58c9dbbfb18588b32cfbef1e48bbd1e6b2deb14dd8175dac6600a20f"
+    executed_prompt_bytes: 3000
+    prompt_file_blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
 
 prompt_file: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
-prompt_sha256: "4994fe0454de032dbc18f9b7134bf06f68567e567307d2b5d01a548e8ee15060"
-prompt_bytes: 3003
-prompt_file_blob_sha: "5fcfb63de35b3fe9f016edd6a713e7c2f17c6f3f"
+prompt_sha256: "7f84a96e58c9dbbfb18588b32cfbef1e48bbd1e6b2deb14dd8175dac6600a20f"
+prompt_bytes: 3000
+prompt_file_blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED

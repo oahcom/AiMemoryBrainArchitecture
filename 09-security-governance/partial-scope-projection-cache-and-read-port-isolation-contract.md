@@ -64,7 +64,7 @@ document_metadata:
 1. Within any `MemoryVersion` disclosure, `claim_revision_refs` MUST be the sole authoritative membership set.
 2. Under `#1128` Option B partial-scope projection, `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset.
 3. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
-4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the boundary MUST fail closed with `SCOPE_PROJECTION_DENIED` and emit zero partial payload.
+4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload, returning `SCOPE_PROJECTION_DENIED` by default or anti-oracle `RESOURCE_NOT_FOUND` when anti-oracle existence-hiding policy applies (per `09-security-governance/scope-and-revocation-policy.md` §15.1 and `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5); protocol layers (including Layer-08 `MemoryReadPort`) MUST preserve this decision and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `SCOPE_PROJECTION_DENIED`.
 
 ## 3. Runtime Cache-Key Isolation (`05-memory-runtime`)
 
