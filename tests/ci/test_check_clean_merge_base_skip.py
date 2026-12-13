@@ -20,6 +20,7 @@ import check_clean_merge_base_skip as fp  # noqa: E402
 BASE_REF = "release/2026-12-14"
 TEST_REPO = "oahcom/AiMemoryBrainArchitecture"
 PR_NUM = 4162
+SUITE_ID = 132857276262
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -40,7 +41,9 @@ def _pr_entry(number: int = PR_NUM, base_ref: str = BASE_REF) -> dict:
     return {"number": number, "base": {"ref": base_ref}}
 
 
-def _green_runs(start_id: int = 100, *, pr_number: int = PR_NUM, base_ref: str = BASE_REF) -> list[dict]:
+def _green_runs(
+    start_id: int = 100, *, pr_number: int = PR_NUM, base_ref: str = BASE_REF, suite_id: int = SUITE_ID
+) -> list[dict]:
     return [
         {
             "id": start_id + idx,
@@ -48,6 +51,7 @@ def _green_runs(start_id: int = 100, *, pr_number: int = PR_NUM, base_ref: str =
             "status": "completed",
             "conclusion": "success",
             "app": {"id": fp.GITHUB_ACTIONS_APP_ID, "slug": "github-actions"},
+            "check_suite": {"id": suite_id},
             "pull_requests": [_pr_entry(pr_number, base_ref)],
         }
         for idx, name in enumerate(fp.REQUIRED_CHECKS)
@@ -102,6 +106,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             "token": "tok",
             "cwd": str(self.repo),
             "check_runs_fetcher": lambda repo, sha, tok, api_url="": _green_runs(),
+            "suite_ids_fetcher": lambda repo, sha, tok, api_url="": frozenset({SUITE_ID}),
         }
         kwargs.update(overrides)
         return fp.evaluate_clean_merge_base(**kwargs)
@@ -180,22 +185,30 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertFalse(dec_conf.fast_pass)
         self.assertIn("conflicts", dec_conf.reason)
 
-    def test_parent1_checks_strict_pr_binding_app_and_id_validation(self) -> None:
+    def test_parent1_checks_strict_pr_binding_suite_app_and_id_validation(self) -> None:
         merge_sha = self._merge_base_cleanly()
         base_two = _green_runs()[:2]
         third = fp.REQUIRED_CHECKS[2]
         bad_cases = (
             ("missing_one", base_two),
-            ("push_event_no_prs", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": []}]),
+            ("push_event_no_prs", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": []}]),
             ("other_pr_number", _green_runs(pr_number=9999, base_ref=BASE_REF)),
             ("other_base_ref_hotfix", _green_runs(pr_number=PR_NUM, base_ref="hotfix/2026-12-14")),
-            ("app_is_none", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": None, "pull_requests": [_pr_entry()]}]),
-            ("app_missing", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "pull_requests": [_pr_entry()]}]),
-            ("app_slug_mismatch", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "evil"}, "pull_requests": [_pr_entry()]}]),
-            ("id_zero", [*base_two, {"id": 0, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
-            ("id_bool", [*base_two, {"id": True, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
-            ("id_str", [*base_two, {"id": "999", "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
-            ("failed_rerun", [*_green_runs(100), {"id": 500, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
+            ("app_is_none", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": None, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("app_missing", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("app_slug_mismatch", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "evil"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("id_zero", [*base_two, {"id": 0, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("id_bool", [*base_two, {"id": True, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("id_str", [*base_two, {"id": "999", "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("suite_missing", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
+            ("suite_foreign_workflow", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": 999999}, "pull_requests": [_pr_entry()]}]),
+            ("suite_bool", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": True}, "pull_requests": [_pr_entry()]}]),
+            ("failed_rerun", [*_green_runs(100), {"id": 500, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]}]),
+            ("cross_workflow_spoof_higher_id", [
+                *base_two,
+                {"id": 150, "name": third, "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]},
+                {"id": 9999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": 888888}, "pull_requests": [_pr_entry()]},
+            ]),
         )
         for label, runs in bad_cases:
             with self.subTest(case=label):
@@ -203,13 +216,25 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 self.assertFalse(dec.fast_pass, f"{label} unexpectedly passed")
                 self.assertIn("not green", dec.reason)
 
+        # Empty allowed_check_suite_ids must fail-closed
+        dec_empty_suites = self._eval(merge_sha, suite_ids_fetcher=lambda r, s, t, api_url="": frozenset())
+        self.assertFalse(dec_empty_suites.fast_pass)
+        self.assertIn("no completed/success pr-gate.yml", dec_empty_suites.reason)
+
         rerun_ok = [
-            {"id": 50, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]},
+            {"id": 50, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "check_suite": {"id": SUITE_ID}, "pull_requests": [_pr_entry()]},
             *_green_runs(200),
         ]
         self.assertTrue(self._eval(merge_sha, check_runs_fetcher=lambda r, s, t, api_url="": rerun_ok).fast_pass)
 
-    def test_high_risk_paths_case_insensitive_and_expanded_prefixes(self) -> None:
+    def test_pr_delta_dot_github_rejected_and_high_risk_paths(self) -> None:
+        # PR delta (mb..p1) touching .github/ must be rejected even if base delta (mb..p2) is docs-only
+        _git(self.repo, "checkout", "-q", "-B", "pr-gh", self.pr1)
+        p1_gh = _commit_file(self.repo, ".GitHub/workflows/spoof.yml", "name: spoof\n", "add spoof workflow")
+        dec_pr_gh = self._eval(self._merge_base_cleanly(), before_sha=p1_gh)
+        self.assertFalse(dec_pr_gh.fast_pass)
+        self.assertIn("PR delta (mb..p1) touched .github/", dec_pr_gh.reason)
+
         risky_paths = (
             ".GitHub/workflows/pr-gate.yml",
             "scripts/other_tool.py",
@@ -271,7 +296,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertFalse(dec_cc.fast_pass)
         self.assertIn("ambiguous (count=2)", dec_cc.reason)
 
-    def test_api_errors_and_chained_merge_base_and_workflow_wiring(self) -> None:
+    def test_fetchers_api_errors_chained_merge_and_workflow_wiring(self) -> None:
         merge1 = self._merge_base_cleanly()
         with self.assertRaises(RuntimeError):
             fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "")
@@ -279,6 +304,22 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
         with self.assertRaises(RuntimeError):
             fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: FakeResponse({"check_runs": [{} for _ in range(100)]}))
+
+        suites = fp.fetch_pr_gate_check_suite_ids(
+            TEST_REPO, self.pr1, "tok",
+            opener=lambda req, timeout=20: FakeResponse({
+                "workflow_runs": [
+                    {"event": "pull_request", "status": "completed", "conclusion": "success", "check_suite_id": SUITE_ID},
+                    {"event": "pull_request", "status": "completed", "conclusion": "failure", "check_suite_id": 111},
+                    {"event": "push", "status": "completed", "conclusion": "success", "check_suite_id": 222},
+                    {"event": "pull_request", "status": "in_progress", "conclusion": None, "check_suite_id": 333},
+                    {"event": "pull_request", "status": "completed", "conclusion": "success", "check_suite_id": True},
+                ]
+            }),
+        )
+        self.assertEqual(suites, frozenset({SUITE_ID}))
+        with self.assertRaises(RuntimeError):
+            fp.fetch_pr_gate_check_suite_ids(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
 
         out_file = self.repo / "gh_out.txt"
         with redirect_stdout(io.StringIO()):
@@ -297,16 +338,21 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertEqual(dec2.p1, merge1)
 
         pr_gate = (REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
+        fp_section = pr_gate.split("  gov-doc-001:", 1)[0]
         for needle in (
             "fast-pass-gate:",
+            "actions: read",
             "PR_BEFORE_SHA:",
             "PR_NUMBER:",
             'trap \'rm -rf "$tmp_dir"\' EXIT',
             'if ! git archive "origin/${GITHUB_BASE_REF}" scripts/ci/check_clean_merge_base_skip.py',
-            "tests/ci/test_check_clean_merge_base_skip.py",
         ):
-            self.assertIn(needle, pr_gate)
+            self.assertIn(needle, fp_section)
+        self.assertIn("tests/ci/test_check_clean_merge_base_skip.py", pr_gate)
         self.assertEqual(pr_gate.count("needs: fast-pass-gate"), 3)
+        owner_gate_idx = pr_gate.index("name: Release PR Owner Gate\n")
+        owner_gate_snippet = pr_gate[owner_gate_idx : owner_gate_idx + 260]
+        self.assertNotIn("fast_pass", owner_gate_snippet)
 
 
 if __name__ == "__main__":

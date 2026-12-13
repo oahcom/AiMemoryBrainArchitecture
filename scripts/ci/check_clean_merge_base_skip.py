@@ -19,6 +19,7 @@ DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
 MAX_CHECK_PAGES = 10
 GITHUB_ACTIONS_APP_ID = 15368
+PR_GATE_WORKFLOW = "pr-gate.yml"
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 REQUIRED_CHECKS: tuple[str, ...] = (
     "BMCP conformance suite (hard gate)",
@@ -38,11 +39,16 @@ class FastPassDecision:
     tree_sha: str = ""
 
 
-def is_high_risk_path(path: str) -> bool:
-    """Return True if path touches CI workflows, scripts, BMCP, CI tests, or dependency manifests."""
+def _norm_path(path: str) -> str:
     norm = path.lower()
     while norm.startswith("./"):
         norm = norm[2:]
+    return norm
+
+
+def is_high_risk_path(path: str) -> bool:
+    """Return True if path touches CI workflows, scripts, BMCP, CI tests, or dependency manifests."""
+    norm = _norm_path(path)
     if not norm:
         return False
     if any(norm.startswith(prefix) for prefix in HIGH_RISK_PREFIXES):
@@ -63,36 +69,70 @@ def _run_git(args: list[str], cwd: str) -> subprocess.CompletedProcess[str]:
     )
 
 
-def fetch_commit_check_runs(
-    repo: str, commit_sha: str, token: str, api_url: str = DEFAULT_API_URL,
-    opener: Callable[..., Any] = urllib.request.urlopen,
-) -> list[dict[str, Any]]:
-    """Fetch all GitHub Check Runs for commit_sha with bounded pagination."""
+def _github_headers(token: str) -> dict[str, str]:
     if not token or not token.strip():
-        raise RuntimeError("GITHUB_TOKEN is required to inspect parent1 check runs")
-    headers = {
+        raise RuntimeError("GITHUB_TOKEN is required to inspect parent1 workflow/check runs")
+    return {
         "Accept": "application/vnd.github+json",
         "Authorization": f"Bearer {token.strip()}",
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "aimba-clean-merge-base-fast-pass",
     }
-    base = api_url.rstrip("/")
-    runs: list[dict[str, Any]] = []
+
+
+def _fetch_paginated_list(
+    url_template: str, list_key: str, token: str, opener: Callable[..., Any] = urllib.request.urlopen,
+) -> list[dict[str, Any]]:
+    headers = _github_headers(token)
+    items: list[dict[str, Any]] = []
     for page in range(1, MAX_CHECK_PAGES + 1):
-        url = f"{base}/repos/{repo}/commits/{commit_sha}/check-runs?per_page=100&page={page}"
-        req = urllib.request.Request(url, headers=headers, method="GET")
+        req = urllib.request.Request(url_template.format(page=page), headers=headers, method="GET")
         try:
             with opener(req, timeout=TIMEOUT_SECONDS) as resp:
                 payload = json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
-            raise RuntimeError(f"GitHub check-runs API error on page {page}: {exc}") from exc
-        if not isinstance(payload, dict) or not isinstance(payload.get("check_runs"), list):
-            raise RuntimeError(f"Unexpected check-runs payload on page {page}")
-        batch = payload["check_runs"]
-        runs.extend(batch)
+            raise RuntimeError(f"GitHub {list_key} API error on page {page}: {exc}") from exc
+        if not isinstance(payload, dict) or not isinstance(payload.get(list_key), list):
+            raise RuntimeError(f"Unexpected {list_key} payload on page {page}")
+        batch = payload[list_key]
+        items.extend(batch)
         if len(batch) < 100:
-            return runs
-    raise RuntimeError(f"check-runs pagination exceeded {MAX_CHECK_PAGES} pages")
+            return items
+    raise RuntimeError(f"{list_key} pagination exceeded {MAX_CHECK_PAGES} pages")
+
+
+def fetch_commit_check_runs(
+    repo: str, commit_sha: str, token: str, api_url: str = DEFAULT_API_URL,
+    opener: Callable[..., Any] = urllib.request.urlopen,
+) -> list[dict[str, Any]]:
+    """Fetch all GitHub Check Runs for commit_sha with bounded pagination."""
+    base = api_url.rstrip("/")
+    return _fetch_paginated_list(
+        f"{base}/repos/{repo}/commits/{commit_sha}/check-runs?per_page=100&page={{page}}",
+        "check_runs", token, opener=opener,
+    )
+
+
+def fetch_pr_gate_check_suite_ids(
+    repo: str, commit_sha: str, token: str, api_url: str = DEFAULT_API_URL,
+    opener: Callable[..., Any] = urllib.request.urlopen,
+) -> frozenset[int]:
+    """Fetch check_suite_ids of completed/success pr-gate.yml pull_request runs for commit_sha."""
+    base = api_url.rstrip("/")
+    runs = _fetch_paginated_list(
+        f"{base}/repos/{repo}/actions/workflows/{PR_GATE_WORKFLOW}/runs?head_sha={commit_sha}&event=pull_request&per_page=100&page={{page}}",
+        "workflow_runs", token, opener=opener,
+    )
+    suite_ids: set[int] = set()
+    for run in runs:
+        if not isinstance(run, dict):
+            continue
+        if run.get("event") != "pull_request" or run.get("status") != "completed" or run.get("conclusion") != "success":
+            continue
+        sid = run.get("check_suite_id")
+        if isinstance(sid, int) and not isinstance(sid, bool) and sid > 0:
+            suite_ids.add(sid)
+    return frozenset(suite_ids)
 
 
 def _run_matches_pr(run: dict[str, Any], pr_number: int, base_ref: str) -> bool:
@@ -102,8 +142,7 @@ def _run_matches_pr(run: dict[str, Any], pr_number: int, base_ref: str) -> bool:
     for pr in prs:
         if not isinstance(pr, dict):
             continue
-        num = pr.get("number")
-        base = pr.get("base")
+        num, base = pr.get("number"), pr.get("base")
         if (
             isinstance(num, int) and not isinstance(num, bool) and num == pr_number
             and isinstance(base, dict) and base.get("ref") == base_ref
@@ -117,11 +156,14 @@ def verify_parent_checks_green(
     *,
     pr_number: int,
     base_ref: str,
+    allowed_check_suite_ids: frozenset[int],
     required_checks: tuple[str, ...] = REQUIRED_CHECKS,
 ) -> tuple[bool, str]:
-    """Verify every required check has its latest GitHub Actions PR run completed=success."""
+    """Verify every required check has its latest pr-gate.yml GitHub Actions PR run completed=success."""
     if not isinstance(pr_number, int) or isinstance(pr_number, bool) or pr_number <= 0 or not base_ref:
         return False, "invalid pr_number or base_ref for check-run verification"
+    if not allowed_check_suite_ids:
+        return False, f"no completed/success {PR_GATE_WORKFLOW} pull_request workflow runs found on parent1"
     latest_by_name: dict[str, dict[str, Any]] = {}
     for run in check_runs:
         if not isinstance(run, dict):
@@ -134,6 +176,10 @@ def verify_parent_checks_green(
             continue
         run_id = run.get("id")
         if not isinstance(run_id, int) or isinstance(run_id, bool) or run_id <= 0:
+            continue
+        suite = run.get("check_suite")
+        suite_id = suite.get("id") if isinstance(suite, dict) else None
+        if not isinstance(suite_id, int) or isinstance(suite_id, bool) or suite_id <= 0 or suite_id not in allowed_check_suite_ids:
             continue
         if not _run_matches_pr(run, pr_number, base_ref):
             continue
@@ -150,7 +196,7 @@ def verify_parent_checks_green(
     ]
     if bad:
         return False, "parent1 required PR checks not green: " + ", ".join(bad)
-    return True, "all parent1 required PR checks completed/success"
+    return True, "all parent1 required pr-gate.yml PR checks completed/success"
 
 
 def evaluate_clean_merge_base(
@@ -158,6 +204,7 @@ def evaluate_clean_merge_base(
     pr_number: int, repo: str, token: str, cwd: str = ".", api_url: str = DEFAULT_API_URL,
     required_checks: tuple[str, ...] = REQUIRED_CHECKS,
     check_runs_fetcher: Callable[..., list[dict[str, Any]]] = fetch_commit_check_runs,
+    suite_ids_fetcher: Callable[..., frozenset[int]] = fetch_pr_gate_check_suite_ids,
 ) -> FastPassDecision:
     """Evaluate all fail-closed invariants for merge-base fast-pass."""
     if event_name != "pull_request" or event_action != "synchronize":
@@ -210,10 +257,21 @@ def evaluate_clean_merge_base(
             False, f"merge-base(p1, p2) is missing or ambiguous (count={len(mb_lines)})",
             p1=p1, p2=p2, tree_sha=head_tree,
         )
+    mb_sha = mb_lines[0]
 
-    diff_res = _run_git(["diff", "--name-only", "-z", f"{mb_lines[0]}..{p2}"], cwd)
+    pr_diff_res = _run_git(["diff", "--name-only", "-z", f"{mb_sha}..{p1}"], cwd)
+    if pr_diff_res.returncode != 0:
+        return FastPassDecision(False, f"git diff {mb_sha[:12]}..{p1[:12]} failed", p1=p1, p2=p2, tree_sha=head_tree)
+    pr_gh_paths = [p for p in pr_diff_res.stdout.split("\0") if p and _norm_path(p).startswith(".github/")]
+    if pr_gh_paths:
+        return FastPassDecision(
+            False, f"PR delta (mb..p1) touched .github/ path(s): {', '.join(pr_gh_paths[:5])}",
+            p1=p1, p2=p2, tree_sha=head_tree,
+        )
+
+    diff_res = _run_git(["diff", "--name-only", "-z", f"{mb_sha}..{p2}"], cwd)
     if diff_res.returncode != 0:
-        return FastPassDecision(False, f"git diff {mb_lines[0][:12]}..{p2[:12]} failed", p1=p1, p2=p2, tree_sha=head_tree)
+        return FastPassDecision(False, f"git diff {mb_sha[:12]}..{p2[:12]} failed", p1=p1, p2=p2, tree_sha=head_tree)
     changed_paths = [p for p in diff_res.stdout.split("\0") if p]
     risky = [p for p in changed_paths if is_high_risk_path(p)]
     if risky:
@@ -223,10 +281,14 @@ def evaluate_clean_merge_base(
         )
 
     try:
+        allowed_suites = suite_ids_fetcher(repo, p1, token, api_url=api_url)
         runs = check_runs_fetcher(repo, p1, token, api_url=api_url)
     except Exception as exc:
-        return FastPassDecision(False, f"failed to fetch parent1 check runs: {exc}", p1=p1, p2=p2, tree_sha=head_tree)
-    ok, check_msg = verify_parent_checks_green(runs, pr_number=pr_number, base_ref=base_ref, required_checks=required_checks)
+        return FastPassDecision(False, f"failed to fetch parent1 workflow/check runs: {exc}", p1=p1, p2=p2, tree_sha=head_tree)
+    ok, check_msg = verify_parent_checks_green(
+        runs, pr_number=pr_number, base_ref=base_ref,
+        allowed_check_suite_ids=allowed_suites, required_checks=required_checks,
+    )
     if not ok:
         return FastPassDecision(False, check_msg, p1=p1, p2=p2, tree_sha=head_tree)
     return FastPassDecision(

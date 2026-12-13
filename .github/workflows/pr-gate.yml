@@ -28,6 +28,7 @@ jobs:
     permissions:
       contents: read
       checks: read
+      actions: read
     outputs:
       fast_pass: ${{ steps.eval.outputs.fast_pass || 'false' }}
       reason: ${{ steps.eval.outputs.reason || 'not eligible' }}
