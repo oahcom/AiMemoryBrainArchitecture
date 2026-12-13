@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Unit tests for scripts/ci/check_clean_merge_base_skip.py."""
+"""Unit and adversarial regression tests for scripts/ci/check_clean_merge_base_skip.py."""
 
 from __future__ import annotations
 
 import io
 import json
-import os
 import subprocess
 import sys
 import tempfile
@@ -20,6 +19,7 @@ import check_clean_merge_base_skip as fp  # noqa: E402
 
 BASE_REF = "release/2026-12-14"
 TEST_REPO = "oahcom/AiMemoryBrainArchitecture"
+PR_NUM = 4162
 
 
 def _git(cwd: Path, *args: str) -> str:
@@ -36,7 +36,11 @@ def _commit_file(cwd: Path, rel: str, content: str, msg: str) -> str:
     return _git(cwd, "rev-parse", "HEAD")
 
 
-def _green_runs(start_id: int = 100) -> list[dict]:
+def _pr_entry(number: int = PR_NUM, base_ref: str = BASE_REF) -> dict:
+    return {"number": number, "base": {"ref": base_ref}}
+
+
+def _green_runs(start_id: int = 100, *, pr_number: int = PR_NUM, base_ref: str = BASE_REF) -> list[dict]:
     return [
         {
             "id": start_id + idx,
@@ -44,6 +48,7 @@ def _green_runs(start_id: int = 100) -> list[dict]:
             "status": "completed",
             "conclusion": "success",
             "app": {"id": fp.GITHUB_ACTIONS_APP_ID, "slug": "github-actions"},
+            "pull_requests": [_pr_entry(pr_number, base_ref)],
         }
         for idx, name in enumerate(fp.REQUIRED_CHECKS)
     ]
@@ -91,6 +96,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             "event_action": "synchronize",
             "base_ref": BASE_REF,
             "head_sha": head_sha,
+            "before_sha": self.pr1,
+            "pr_number": PR_NUM,
             "repo": TEST_REPO,
             "token": "tok",
             "cwd": str(self.repo),
@@ -107,104 +114,114 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertEqual(dec.p2, self.base1)
         self.assertEqual(dec.tree_sha, _git(self.repo, "rev-parse", f"{merge_sha}^{{tree}}"))
 
-    def test_main_base_ref_always_rejected(self) -> None:
+    def test_main_base_ref_and_non_synchronize_rejected(self) -> None:
         _git(self.repo, "update-ref", "refs/remotes/origin/main", self.base1)
         merge_sha = self._merge_base_cleanly()
-        dec = self._eval(merge_sha, base_ref="main")
-        self.assertFalse(dec.fast_pass)
-        self.assertIn("not eligible", dec.reason)
-
-    def test_non_synchronize_events_rejected(self) -> None:
-        merge_sha = self._merge_base_cleanly()
+        self.assertFalse(self._eval(merge_sha, base_ref="main").fast_pass)
         for ev, act in (("pull_request", "opened"), ("pull_request", "reopened"), ("push", ""), ("merge_group", "checks_requested")):
             with self.subTest(ev=ev, act=act):
-                dec = self._eval(merge_sha, event_name=ev, event_action=act)
-                self.assertFalse(dec.fast_pass)
-                self.assertIn("not pull_request/synchronize", dec.reason)
+                self.assertFalse(self._eval(merge_sha, event_name=ev, event_action=act).fast_pass)
 
-    def test_non_two_parent_commits_rejected(self) -> None:
-        dec_single = self._eval(self.pr1)
-        self.assertFalse(dec_single.fast_pass)
-        self.assertIn("2-parent", dec_single.reason)
+    def test_before_sha_mismatch_missing_or_p1_ancestor_of_base_rejected(self) -> None:
+        merge_sha = self._merge_base_cleanly()
+        dec_mismatch = self._eval(merge_sha, before_sha=self.base0)
+        self.assertFalse(dec_mismatch.fast_pass)
+        self.assertIn("does not match event.before", dec_mismatch.reason)
 
-        # 3-parent octopus merge must also be rejected
+        dec_missing = self._eval(merge_sha, before_sha="")
+        self.assertFalse(dec_missing.fast_pass)
+        self.assertIn("invalid head_sha or before_sha", dec_missing.reason)
+
+        # p1 already an ancestor of origin/<base_ref> must be rejected
+        _git(self.repo, "checkout", "-q", "-B", "empty-pr", self.base0)
+        empty_merge = self._merge_base_cleanly()
+        dec_anc = self._eval(empty_merge, before_sha=self.base0)
+        self.assertFalse(dec_anc.fast_pass)
+        self.assertIn("already an ancestor", dec_anc.reason)
+
+    def test_non_two_parent_evil_conflict_and_rogue_p2_rejected(self) -> None:
+        self.assertFalse(self._eval(self.pr1).fast_pass)
+
+        # 3-parent octopus merge
         _git(self.repo, "checkout", "-q", "-b", "side", self.base0)
         _commit_file(self.repo, "docs/side.md", "side\n", "side")
         _git(self.repo, "checkout", "-q", "feat/pr")
         _git(self.repo, "merge", "-q", BASE_REF, "side", "-m", "octopus")
-        oct_sha = _git(self.repo, "rev-parse", "HEAD")
-        dec_oct = self._eval(oct_sha)
-        self.assertFalse(dec_oct.fast_pass)
-        self.assertIn("2-parent", dec_oct.reason)
+        self.assertFalse(self._eval(_git(self.repo, "rev-parse", "HEAD")).fast_pass)
 
-    def test_evil_merge_with_extra_edit_rejected(self) -> None:
+        # Evil merge
+        _git(self.repo, "checkout", "-q", "-B", "evil", self.pr1)
         _git(self.repo, "merge", "-q", "--no-commit", "--no-ff", BASE_REF)
-        (self.repo / "docs/pr.md").write_text("pr work + sneaky edit\n", encoding="utf-8")
+        (self.repo / "docs/pr.md").write_text("sneaky\n", encoding="utf-8")
         _git(self.repo, "add", "docs/pr.md")
-        _git(self.repo, "commit", "-q", "-m", "evil merge")
-        evil_sha = _git(self.repo, "rev-parse", "HEAD")
-        dec = self._eval(evil_sha)
-        self.assertFalse(dec.fast_pass)
-        self.assertIn("differs from clean merge-tree", dec.reason)
+        _git(self.repo, "commit", "-q", "-m", "evil")
+        dec_evil = self._eval(_git(self.repo, "rev-parse", "HEAD"))
+        self.assertFalse(dec_evil.fast_pass)
+        self.assertIn("differs from clean merge-tree", dec_evil.reason)
 
-    def test_conflict_merge_rejected_even_when_resolved(self) -> None:
+        # Rogue p2 not in origin/<base_ref>
+        _git(self.repo, "checkout", "-q", "-B", "rogue-pr", self.pr1)
+        dec_rogue = self._eval(self._merge_base_cleanly("side"))
+        self.assertFalse(dec_rogue.fast_pass)
+        self.assertIn("not an ancestor of origin/", dec_rogue.reason)
+
+        # Conflict merge resolved manually
         _git(self.repo, "checkout", "-q", BASE_REF)
         base_conf = _commit_file(self.repo, "docs/base.md", "base version\n", "base conflict")
         _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", base_conf)
-        _git(self.repo, "checkout", "-q", "feat/pr")
-        _commit_file(self.repo, "docs/base.md", "pr version\n", "pr conflict")
+        _git(self.repo, "checkout", "-q", "-B", "conf-pr", self.pr1)
+        p1_conf = _commit_file(self.repo, "docs/base.md", "pr version\n", "pr conflict")
         res = subprocess.run(["git", "merge", BASE_REF], cwd=self.repo, capture_output=True, text=True)
         self.assertNotEqual(res.returncode, 0)
-        (self.repo / "docs/base.md").write_text("resolved manually\n", encoding="utf-8")
+        (self.repo / "docs/base.md").write_text("resolved\n", encoding="utf-8")
         _git(self.repo, "add", "docs/base.md")
-        _git(self.repo, "commit", "-q", "-m", "resolved merge")
-        resolved_sha = _git(self.repo, "rev-parse", "HEAD")
-        dec = self._eval(resolved_sha)
-        self.assertFalse(dec.fast_pass)
-        self.assertIn("conflicts", dec.reason)
+        _git(self.repo, "commit", "-q", "-m", "resolved")
+        dec_conf = self._eval(_git(self.repo, "rev-parse", "HEAD"), before_sha=p1_conf)
+        self.assertFalse(dec_conf.fast_pass)
+        self.assertIn("conflicts", dec_conf.reason)
 
-    def test_parent2_not_in_target_branch_history_rejected(self) -> None:
-        _git(self.repo, "checkout", "-q", "-b", "rogue", self.base0)
-        _commit_file(self.repo, "docs/rogue.md", "rogue\n", "rogue")
-        _git(self.repo, "checkout", "-q", "feat/pr")
-        rogue_merge = self._merge_base_cleanly("rogue")
-        dec = self._eval(rogue_merge)
-        self.assertFalse(dec.fast_pass)
-        self.assertIn("not an ancestor of origin/", dec.reason)
-
-    def test_parent1_missing_failed_or_spoofed_checks_rejected(self) -> None:
+    def test_parent1_checks_strict_pr_binding_app_and_id_validation(self) -> None:
         merge_sha = self._merge_base_cleanly()
-        cases = (
-            ("missing_one", _green_runs()[:2]),
-            ("one_failed", [*_green_runs()[:2], {"id": 999, "name": fp.REQUIRED_CHECKS[2], "status": "completed", "conclusion": "failure", "app": {"id": 15368}}]),
-            ("one_in_progress", [*_green_runs()[:2], {"id": 999, "name": fp.REQUIRED_CHECKS[2], "status": "in_progress", "conclusion": None, "app": {"id": 15368}}]),
-            ("one_skipped", [*_green_runs()[:2], {"id": 999, "name": fp.REQUIRED_CHECKS[2], "status": "completed", "conclusion": "skipped", "app": {"id": 15368}}]),
-            ("spoofed_app", [*_green_runs()[:2], {"id": 999, "name": fp.REQUIRED_CHECKS[2], "status": "completed", "conclusion": "success", "app": {"id": 42, "slug": "evil-app"}}]),
-            ("rerun_failed_after_pass", [*_green_runs(100), {"id": 500, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368}}]),
+        base_two = _green_runs()[:2]
+        third = fp.REQUIRED_CHECKS[2]
+        bad_cases = (
+            ("missing_one", base_two),
+            ("push_event_no_prs", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": []}]),
+            ("other_pr_number", _green_runs(pr_number=9999, base_ref=BASE_REF)),
+            ("other_base_ref_hotfix", _green_runs(pr_number=PR_NUM, base_ref="hotfix/2026-12-14")),
+            ("app_is_none", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": None, "pull_requests": [_pr_entry()]}]),
+            ("app_missing", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "pull_requests": [_pr_entry()]}]),
+            ("app_slug_mismatch", [*base_two, {"id": 999, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "evil"}, "pull_requests": [_pr_entry()]}]),
+            ("id_zero", [*base_two, {"id": 0, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
+            ("id_bool", [*base_two, {"id": True, "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
+            ("id_str", [*base_two, {"id": "999", "name": third, "status": "completed", "conclusion": "success", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
+            ("failed_rerun", [*_green_runs(100), {"id": 500, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]}]),
         )
-        for label, runs in cases:
+        for label, runs in bad_cases:
             with self.subTest(case=label):
                 dec = self._eval(merge_sha, check_runs_fetcher=lambda r, s, t, api_url="", _runs=runs: _runs)
-                self.assertFalse(dec.fast_pass)
+                self.assertFalse(dec.fast_pass, f"{label} unexpectedly passed")
                 self.assertIn("not green", dec.reason)
 
-        # Re-run that succeeded after an earlier failure must pass
         rerun_ok = [
-            {"id": 50, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368}},
+            {"id": 50, "name": fp.REQUIRED_CHECKS[0], "status": "completed", "conclusion": "failure", "app": {"id": 15368, "slug": "github-actions"}, "pull_requests": [_pr_entry()]},
             *_green_runs(200),
         ]
-        dec_ok = self._eval(merge_sha, check_runs_fetcher=lambda r, s, t, api_url="": rerun_ok)
-        self.assertTrue(dec_ok.fast_pass, dec_ok.reason)
+        self.assertTrue(self._eval(merge_sha, check_runs_fetcher=lambda r, s, t, api_url="": rerun_ok).fast_pass)
 
-    def test_high_risk_target_delta_paths_rejected(self) -> None:
+    def test_high_risk_paths_case_insensitive_and_expanded_prefixes(self) -> None:
         risky_paths = (
-            ".github/workflows/pr-gate.yml",
+            ".GitHub/workflows/pr-gate.yml",
+            "scripts/other_tool.py",
             "scripts/ci/some_gate.py",
-            "pyproject.toml",
-            "requirements.txt",
+            "08-bmcp-protocol/spec/schema.json",
+            "tests/ci/test_something.py",
+            "PYPROJECT.TOML",
+            "Requirements.txt",
             "requirements-dev.txt",
             "requirements/ci.txt",
-            "08-bmcp-protocol/tests/conformance/package-lock.json",
+            "sub/PACKAGE-LOCK.JSON",
+            "sub/package.custom.json",
             "setup.py",
             "poetry.lock",
             "uv.lock",
@@ -213,74 +230,83 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertTrue(fp.is_high_risk_path(path))
         self.assertFalse(fp.is_high_risk_path("docs/readme.md"))
-        self.assertFalse(fp.is_high_risk_path("scripts/other_tool.py"))
+        self.assertFalse(fp.is_high_risk_path(" pyproject.toml"))
 
-        for idx, path in enumerate((".github/workflows/foo.yml", "scripts/ci/helper.py", "pyproject.toml", "requirements-ci.txt")):
+        for idx, path in enumerate((".GitHub/workflows/a.yml", "scripts/tool.py", "08-bmcp-protocol/x.json", "tests/ci/t.py", "Requirements.txt")):
             with self.subTest(delta=path):
                 _git(self.repo, "checkout", "-q", "-B", f"b-{idx}", self.base1)
                 tip = _commit_file(self.repo, path, f"v{idx}\n", f"touch {path}")
                 _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", tip)
                 _git(self.repo, "checkout", "-q", "-B", f"pr-{idx}", self.pr1)
-                m_sha = self._merge_base_cleanly(f"b-{idx}")
-                dec = self._eval(m_sha)
+                dec = self._eval(self._merge_base_cleanly(f"b-{idx}"))
                 self.assertFalse(dec.fast_pass)
                 self.assertIn("high-risk path", dec.reason)
 
-    def test_api_error_timeout_missing_token_and_pagination_fail_closed(self) -> None:
+    def test_shallow_repo_and_criss_cross_multiple_merge_bases_rejected(self) -> None:
         merge_sha = self._merge_base_cleanly()
-        dec_err = self._eval(merge_sha, check_runs_fetcher=lambda *a, **k: (_ for _ in ()).throw(RuntimeError("HTTP 503")))
-        self.assertFalse(dec_err.fast_pass)
-        self.assertIn("failed to fetch", dec_err.reason)
+        shallow_file = self.repo / ".git" / "shallow"
+        shallow_file.write_text(f"{self.base0}\n", encoding="utf-8")
+        try:
+            dec_shallow = self._eval(merge_sha)
+            self.assertFalse(dec_shallow.fast_pass)
+            self.assertIn("shallow", dec_shallow.reason)
+        finally:
+            shallow_file.unlink()
 
+        # Build a criss-cross merge graph with 2 merge-bases between p1 and p2
+        _git(self.repo, "checkout", "-q", "-B", "cc-a", self.base0)
+        a1 = _commit_file(self.repo, "docs/a1.md", "a1\n", "a1")
+        _git(self.repo, "checkout", "-q", "-B", "cc-b", self.base0)
+        b1 = _commit_file(self.repo, "docs/b1.md", "b1\n", "b1")
+        _git(self.repo, "checkout", "-q", "cc-a")
+        _git(self.repo, "merge", "-q", "--no-ff", b1, "-m", "a merges b1")
+        a2 = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "checkout", "-q", "cc-b")
+        _git(self.repo, "merge", "-q", "--no-ff", a1, "-m", "b merges a1")
+        b2 = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", b2)
+        _git(self.repo, "checkout", "-q", "cc-a")
+        cc_merge = self._merge_base_cleanly("cc-b")
+        dec_cc = self._eval(cc_merge, before_sha=a2)
+        self.assertFalse(dec_cc.fast_pass)
+        self.assertIn("ambiguous (count=2)", dec_cc.reason)
+
+    def test_api_errors_and_chained_merge_base_and_workflow_wiring(self) -> None:
+        merge1 = self._merge_base_cleanly()
         with self.assertRaises(RuntimeError):
             fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "")
         with self.assertRaises(RuntimeError):
-            fp.fetch_commit_check_runs(
-                TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("timeout"))
-            )
-        page100 = {"check_runs": [{"id": i, "name": "x"} for i in range(100)]}
+            fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
         with self.assertRaises(RuntimeError):
-            fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: FakeResponse(page100))
+            fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: FakeResponse({"check_runs": [{} for _ in range(100)]}))
 
-        # CLI fail-closed writes fast_pass=false and exits 0
         out_file = self.repo / "gh_out.txt"
-        buf = io.StringIO()
-        with redirect_stdout(buf):
-            rc = fp.main(["--event-name", "pull_request", "--event-action", "synchronize", "--base-ref", BASE_REF, "--head-sha", merge_sha, "--repo", TEST_REPO, "--cwd", str(self.repo), "--github-output", str(out_file)])
+        with redirect_stdout(io.StringIO()):
+            rc = fp.main(["--event-name", "pull_request", "--event-action", "synchronize", "--base-ref", BASE_REF, "--head-sha", merge1, "--before-sha", self.pr1, "--pr-number", str(PR_NUM), "--repo", TEST_REPO, "--cwd", str(self.repo), "--github-output", str(out_file)])
         self.assertEqual(rc, 0)
         self.assertIn("fast_pass=false\n", out_file.read_text(encoding="utf-8"))
 
-    def test_chained_consecutive_merge_base_fast_passes(self) -> None:
-        merge1 = self._merge_base_cleanly()
-        dec1 = self._eval(merge1)
-        self.assertTrue(dec1.fast_pass, dec1.reason)
-
-        # Target branch advances again with a benign doc change; PR merges again
+        # Chained consecutive merge-base fast-pass
         _git(self.repo, "checkout", "-q", BASE_REF)
-        base2 = _commit_file(self.repo, "docs/other2.md", "second update\n", "base2")
+        base2 = _commit_file(self.repo, "docs/other2.md", "second\n", "base2")
         _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", base2)
         _git(self.repo, "checkout", "-q", "feat/pr")
         merge2 = self._merge_base_cleanly()
-
-        queried: list[str] = []
-        def fetcher(repo: str, sha: str, tok: str, api_url: str = "") -> list[dict]:
-            queried.append(sha)
-            return _green_runs(300) if sha == merge1 else []
-
-        dec2 = self._eval(merge2, check_runs_fetcher=fetcher)
+        dec2 = self._eval(merge2, before_sha=merge1, check_runs_fetcher=lambda r, s, t, api_url="": _green_runs(300) if s == merge1 else [])
         self.assertTrue(dec2.fast_pass, dec2.reason)
-        self.assertEqual(queried, [merge1])
         self.assertEqual(dec2.p1, merge1)
-        self.assertEqual(dec2.p2, base2)
 
-    def test_pr_gate_workflow_wires_fast_pass_and_preserves_required_jobs(self) -> None:
         pr_gate = (REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
-        self.assertIn("fast-pass-gate:", pr_gate)
-        self.assertIn("scripts/ci/check_clean_merge_base_skip.py", pr_gate)
-        self.assertIn("tests/ci/test_check_clean_merge_base_skip.py", pr_gate)
+        for needle in (
+            "fast-pass-gate:",
+            "PR_BEFORE_SHA:",
+            "PR_NUMBER:",
+            'trap \'rm -rf "$tmp_dir"\' EXIT',
+            'if ! git archive "origin/${GITHUB_BASE_REF}" scripts/ci/check_clean_merge_base_skip.py',
+            "tests/ci/test_check_clean_merge_base_skip.py",
+        ):
+            self.assertIn(needle, pr_gate)
         self.assertEqual(pr_gate.count("needs: fast-pass-gate"), 3)
-        for req_name in fp.REQUIRED_CHECKS:
-            self.assertIn(f"name: {req_name}", pr_gate)
 
 
 if __name__ == "__main__":

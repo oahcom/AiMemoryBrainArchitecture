@@ -52,6 +52,8 @@ jobs:
           GITHUB_EVENT_ACTION: ${{ github.event.action || '' }}
           GITHUB_BASE_REF: ${{ github.base_ref || '' }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_BEFORE_SHA: ${{ github.event.before || '' }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
         run: |
           set -euo pipefail
           if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] || [ "${GITHUB_EVENT_ACTION}" != "synchronize" ] || [ "${GITHUB_BASE_REF}" = "main" ] || [ -z "${GITHUB_BASE_REF}" ]; then
@@ -68,7 +70,11 @@ jobs:
             exit 0
           fi
           tmp_dir="$(mktemp -d)"
-          git archive "origin/${GITHUB_BASE_REF}" scripts/ci/check_clean_merge_base_skip.py | tar -x -C "$tmp_dir"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          if ! git archive "origin/${GITHUB_BASE_REF}" scripts/ci/check_clean_merge_base_skip.py | tar -x -C "$tmp_dir"; then
+            printf 'fast_pass=false\nreason=fail-closed: failed to extract trusted detector from origin/%s\n' "${GITHUB_BASE_REF}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           python3 "${tmp_dir}/scripts/ci/check_clean_merge_base_skip.py" --github-output "$GITHUB_OUTPUT" || {
             printf 'fast_pass=false\nreason=fail-closed: detector exited non-zero\n' >> "$GITHUB_OUTPUT"
           }
