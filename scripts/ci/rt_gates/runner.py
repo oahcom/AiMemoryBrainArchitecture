@@ -33,6 +33,21 @@ from .constants import (
 )
 from .registry import _is_nonempty_string
 
+try:
+    from rt_verdict_v2 import (
+        EXIT_PASS as VERDICT_EXIT_PASS,
+        EXIT_UNVERIFIED as VERDICT_EXIT_UNVERIFIED,
+        check_ledger_freshness,
+        compute_three_axis_verdict,
+    )
+except ImportError:  # pragma: no cover
+    from scripts.ci.rt_verdict_v2 import (
+        EXIT_PASS as VERDICT_EXIT_PASS,
+        EXIT_UNVERIFIED as VERDICT_EXIT_UNVERIFIED,
+        check_ledger_freshness,
+        compute_three_axis_verdict,
+    )
+
 
 def _call_report_subprocess_failure(
     relative: str,
@@ -622,11 +637,38 @@ def run_python_target(
     )
 
 
+def _evaluate_three_axis_verdict(
+    verdict_results: list[dict[str, Any]],
+    repo_root: Path,
+) -> tuple[int, dict[str, Any]]:
+    """Compute fail-closed Layer-12 three-axis RT verdict v2 for executed targets."""
+    verdict_counts = {
+        "PASS": sum(1 for item in verdict_results if item["state"] == "PASS"),
+        "FAIL": sum(1 for item in verdict_results if item["state"] == "FAIL"),
+        "UNVERIFIED": sum(1 for item in verdict_results if item["state"] == "UNVERIFIED"),
+        "unexpected_unverified": 0,
+    }
+    freshness, head_sha, ledger_sha, freshness_reason = check_ledger_freshness(
+        repo_root,
+        allow_ancestor_when_rt_unchanged=True,
+    )
+    return compute_three_axis_verdict(
+        verdict_results,
+        verdict_counts,
+        head_sha=head_sha,
+        ledger_sha=ledger_sha,
+        freshness=freshness,
+        freshness_reason=freshness_reason,
+        strict_unverified=True,
+        allow_stale_ledger=False,
+    )
+
+
 def run_discovered_tests(
     discovered: list[tuple[str, str]],
     repo_root: Path,
 ) -> tuple[Any, ...]:
-    """Execute every discovered target and aggregate execution attempts."""
+    """Execute every discovered target, enforce Layer-12 rt_verdict_v2, and aggregate attempts."""
     grouped: dict[str, list[str]] = {}
 
     for relative, case_name in discovered:
@@ -638,6 +680,7 @@ def run_discovered_tests(
     commands: list[str] = []
     duration_ms = 0
     all_attempts: list[dict[str, Any]] = []
+    verdict_results: list[dict[str, Any]] = []
 
     for relative, cases in grouped.items():
         target = repo_root / relative
@@ -655,13 +698,17 @@ def run_discovered_tests(
                 repo_root,
             )
         else:
+            detail = f"no runner is defined for {relative}"
+            verdict_results.append({"id": relative, "state": "UNVERIFIED", "reason": detail})
+            _, verdict_payload = _evaluate_three_axis_verdict(verdict_results, repo_root)
             return (
                 STATE_NOT_RUNNABLE,
-                f"no runner is defined for {relative}",
+                detail,
                 " && ".join(commands) or None,
                 None,
                 duration_ms,
                 all_attempts,
+                verdict_payload,
             )
 
         state, detail, command, exit_code, spent, *extra = record
@@ -681,7 +728,15 @@ def run_discovered_tests(
                 }
             )
 
+        verdict_state = (
+            "PASS"
+            if state == STATE_PASSED
+            else ("FAIL" if state == STATE_FAILED else "UNVERIFIED")
+        )
+        verdict_results.append({"id": relative, "state": verdict_state, "reason": detail})
+
         if state != STATE_PASSED:
+            _, verdict_payload = _evaluate_three_axis_verdict(verdict_results, repo_root)
             return (
                 state,
                 detail,
@@ -689,15 +744,47 @@ def run_discovered_tests(
                 exit_code,
                 duration_ms,
                 all_attempts,
+                verdict_payload,
             )
+
+    verdict_exit_code, verdict_payload = _evaluate_three_axis_verdict(
+        verdict_results,
+        repo_root,
+    )
+    if verdict_exit_code != VERDICT_EXIT_PASS:
+        blocked_state = (
+            STATE_NOT_RUNNABLE
+            if verdict_exit_code == VERDICT_EXIT_UNVERIFIED
+            else STATE_FAILED
+        )
+        freshness = verdict_payload.get("evidence_freshness", "STALE")
+        reason = verdict_payload.get("freshness_reason") or "empty or unverified verdict results"
+        return (
+            blocked_state,
+            (
+                f"rt_verdict_v2 blocked release "
+                f"(gate_action={verdict_payload.get('gate_action')}, "
+                f"evidence_freshness={freshness}): {reason}"
+            ),
+            " && ".join(commands) or None,
+            verdict_exit_code,
+            duration_ms,
+            all_attempts,
+            verdict_payload,
+        )
 
     return (
         STATE_PASSED,
-        f"executed {len(discovered)} discovered case(s)",
+        (
+            f"executed {len(discovered)} discovered case(s); "
+            f"rt_verdict_v2={verdict_payload.get('gate_action')} "
+            f"({verdict_payload.get('evidence_freshness')})"
+        ),
         " && ".join(commands) or None,
         0,
         duration_ms,
         all_attempts,
+        verdict_payload,
     )
 
 

@@ -44,7 +44,7 @@ scope:
     - 14-ai-development/work-items/AID-2027-1025/session-evidence.md
   out_of_scope:
     - Modifying crates/**, benchmarks/**, or 14-ai-development/work-items/INDEX.md.
-    - Modifying protected .github/workflows/*.yml files outside the minimal --allow-unverified / --allow-unchanged-rt-ancestor flag update in .github/workflows/arch-gates.yml (lines 94-97).
+    - Modifying protected .github/workflows/*.yml files.
     - Rust runtime trace replay, DST simulation harness, and formal-model workflow wiring (remain tracked in Issue #3328).
   acceptance_criteria:
     - 'rt_verdict_v2.schema.json defines claim_status, evidence_freshness, and gate_action; rt_verdict_v2.py (compute_three_axis_verdict & CLI main) returns EXIT_UNVERIFIED (2) on UNVERIFIED > 0 or stale/UNKNOWN ledger SHA.'

@@ -4,10 +4,31 @@ from __future__ import annotations
 
 import re
 
+def _fallback_extract_passed_rust_cases(stdout: str) -> set[str]:
+    """Fallback libtest stdout parser when libtest_stdout_parser is retired."""
+    passed: set[str] = set()
+    in_run = False
+    for line in (stdout or "").splitlines():
+        if re.match(r"^running\s+\d+\s+tests?\s*$", line):
+            in_run = True
+            continue
+        if in_run:
+            if line.startswith("test result:"):
+                in_run = False
+                continue
+            m = re.match(r"^test\s+(\S+)\s+\.\.\.\s+ok\s*$", line)
+            if m:
+                passed.add(m.group(1).split("::")[-1])
+    return passed
+
+
 try:
     from libtest_stdout_parser import extract_passed_rust_cases
 except ImportError:  # pragma: no cover
-    from scripts.ci.libtest_stdout_parser import extract_passed_rust_cases
+    try:
+        from scripts.ci.libtest_stdout_parser import extract_passed_rust_cases
+    except ImportError:
+        extract_passed_rust_cases = _fallback_extract_passed_rust_cases
 
 try:
     from rt_gates_provenance import (

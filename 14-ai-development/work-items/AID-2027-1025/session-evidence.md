@@ -71,18 +71,17 @@ The follow-up P1-1 + P1-2 surgical remediation prompt is archived verbatim in `1
 ## AI-visible output
 
 - Added `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_verdict_v2.py`, and `scripts/ci/rt_gates_provenance.py`, and updated `scripts/ci/hygiene_schema_rules.py`.
-- Updated `scripts/ci/check_rt_contract.py` (`execute_registry` returns `EXIT_UNVERIFIED (2)` on `UNVERIFIED > 0` or stale/unresolvable ledger SHA) and `scripts/ci/check_rt_gates.py` (disallows `UNKNOWN` commit SHA fail-closed).
-- Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `e03322e509abc908742f22022474ea9daf6103c5` (`release/2026-12-12` + PR `#3976` RT changes).
-- Updated `.github/workflows/arch-gates.yml` (lines 94-97) to pass `--allow-unverified --allow-unchanged-rt-ancestor` (replacing unconditional `--allow-stale-ledger`), keeping `rt-gates` fail-closed (`exit 2`) whenever any RT-scoped path changes (`scripts/ci/check_rt_`, `scripts/ci/rt_`, `crates/`, `08-bmcp-protocol/`).
+- Updated `scripts/ci/rt_gates/` (`constants.py` disallows `UNKNOWN` commit SHA fail-closed via `rt_gates_provenance.py`; `runner.py` wires `rt_verdict_v2.check_ledger_freshness` and `compute_three_axis_verdict` directly into `run_discovered_tests`, returning fail-closed `EXIT_UNVERIFIED (2)` on empty results or stale/unresolvable ledger SHA).
+- Refreshed `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` to `1b2d487a4b85a60dee3c31ad0adace704b9ecb79` (`release/2026-12-13` + PR `#3976` RT changes).
 - Refactored `scripts/check_required_contexts_merge_group.py` to `yaml.safe_load` AST (rejecting missing `merge_group`, `paths:`/`paths-ignore:` bypasses, constant-false `if:`, and duplicate job keys/names) with unit tests.
 - Extended `scripts/check_declared_check_contexts.py` to support both `main` and `release/*` branches with unit tests.
 - Fixed `scripts/check_governance_operation_traceability.py` (`require_group_closure: bool = True` default and dead `len(values) != 5` branch removed) with unit tests.
-- Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across 13 mutants over 6 core meta-gate modules) and wired reachable unit tests under `tests/merge_group/`.
-- Strictly preserved zero changes to `crates/**`, `14-ai-development/work-items/INDEX.md`, and all other workflow files outside `.github/workflows/arch-gates.yml` lines 94-97.
+- Implemented `scripts/run_gate_mutation_suite.py` (100% kill rate across 10 mutants `M04`–`M13` over 6 core meta-gate modules after `#4131` De-Rust retired `M01`–`M03`) and wired reachable unit tests under `tests/merge_group/`.
+- Strictly preserved zero changes to `crates/**`, `benchmarks/**`, `14-ai-development/work-items/INDEX.md`, and all `.github/workflows/*.yml` files.
 
 ## Verification boundary
 
-This Work Item covers the pure-architecture CI scripts, schemas, tests, bilingual RT evidence ledger mirrors, the minimal `.github/workflows/arch-gates.yml` flag update (lines 94-97), and the 4 `AID-2027-1025` Work Item files (`manifest.yaml`, immutable `prompt-v1.md`, `prompt-v2.md`, `session-evidence.md`). It does not modify `crates/**`, `benchmarks/**`, or any other workflow YAML files.
+This Work Item covers the 25 changed files listed in `manifest.yaml` (pure-architecture CI scripts under `scripts/` and `scripts/ci/rt_gates/`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, unit tests under `scripts/` and `tests/`, bilingual RT evidence ledger mirrors `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, and the 4 `AID-2027-1025` Work Item files `manifest.yaml`, immutable `prompt-v1.md`, `prompt-v2.md`, `session-evidence.md`). It does not modify `crates/**`, `benchmarks/**`, `14-ai-development/work-items/INDEX.md`, or any `.github/workflows/*.yml` files.
 
 ## Acceptance and authority
 

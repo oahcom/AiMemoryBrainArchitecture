@@ -211,5 +211,53 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(freshness, verdict_v2.FRESHNESS_FRESH)
 
 
+    def test_runner_wires_rt_verdict_v2_fresh_stale_and_empty(self) -> None:
+        from scripts.ci.rt_gates import constants as rt_constants
+        from scripts.ci.rt_gates import runner as rt_runner
+
+        head_sha = "c" * 40
+        self._write_ledger(head_sha)
+        target_rel = "scripts/ci/tests/test_dummy_rt.py"
+        fake_pass = (
+            rt_constants.STATE_PASSED,
+            "ok",
+            "pytest -q",
+            0,
+            5,
+            [{"attempt": 1, "exit_code": 0, "classification": "passed", "retry_scheduled": False}],
+        )
+
+        # 1. Passing target + FRESH ledger -> STATE_PASSED + rt_verdict_v2 PASS payload
+        with (
+            mock.patch.object(rt_runner, "run_python_target", return_value=fake_pass),
+            mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha),
+        ):
+            res_pass = rt_runner.run_discovered_tests([(target_rel, "test_case")], self.root)
+        self.assertEqual(res_pass[0], rt_constants.STATE_PASSED)
+        self.assertEqual(res_pass[3], 0)
+        self.assertEqual(res_pass[6]["gate_action"], verdict_v2.ACTION_PASS)
+        self.assertEqual(res_pass[6]["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
+
+        # 2. Passing target + STALE ledger -> fail-closed STATE_NOT_RUNNABLE + exit 2
+        self._write_ledger("d" * 40)
+        with (
+            mock.patch.object(rt_runner, "run_python_target", return_value=fake_pass),
+            mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha),
+        ):
+            res_stale = rt_runner.run_discovered_tests([(target_rel, "test_case")], self.root)
+        self.assertEqual(res_stale[0], rt_constants.STATE_NOT_RUNNABLE)
+        self.assertEqual(res_stale[3], verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(res_stale[6]["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertEqual(res_stale[6]["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+
+        # 3. Empty discovered list -> fail-closed STATE_NOT_RUNNABLE + exit 2
+        self._write_ledger(head_sha)
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            res_empty = rt_runner.run_discovered_tests([], self.root)
+        self.assertEqual(res_empty[0], rt_constants.STATE_NOT_RUNNABLE)
+        self.assertEqual(res_empty[3], verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(res_empty[6]["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+
+
 if __name__ == "__main__":
     unittest.main()
