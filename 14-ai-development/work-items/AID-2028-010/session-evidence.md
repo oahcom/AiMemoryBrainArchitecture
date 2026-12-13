@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-13"
-      last_verification_note: "Records Issue #4100 NFC/NFD byte-span coordinate basis clarification and AID-2028-010 registration; not Owner ratification."
+      last_verification_note: "Records Issue #4132 NFC/NFD byte-span coordinate basis clarification and AID-2028-010 registration; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -31,31 +31,31 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4100 and AID-2028-010."
+    canonical_scope: "Informative worker-session provenance for Issue #4132 and AID-2028-010."
     canonical_scope_id: "ai-development/aid-2028-010-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
-      - "issue-4100"
+      - "issue-4132"
       - "aid-2028-010"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2028-010 (Issue #4100)
+# Session Evidence — AID-2028-010 (Issue #4132)
 
 ## Work item
 
 - **Work Item ID:** `AID-2028-010`
-- **Issue:** `#4100` (`spec(memory-compiler): clarify NFC/NFD coordinate basis for span_start_byte/span_end_byte in canonical_candidate_digest`)
+- **Issue:** `#4132` (`spec(memory-compiler): clarify NFC/NFD coordinate basis for span_start_byte/span_end_byte in canonical_candidate_digest`)
 - **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
-- **Source Branch:** `docs/issue-4100-canonical-span-basis`
+- **Source Branch:** `docs/issue-4132-canonical-span-basis`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2028-010`
 - **Date:** `2026-12-13`
 
 ## Session role / use case
 
-AI-assisted normative documentation clarification and bilingual mirror synchronization for Issue `#4100` (`AID-2028-010`) targeting `release/2026-12-13`.
+AI-assisted normative documentation clarification and bilingual mirror synchronization for Issue `#4132` (`AID-2028-010`) targeting `release/2026-12-13`.
 
 ## Session identity
 

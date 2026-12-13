@@ -1,5 +1,5 @@
 work_item_id: AID-2028-010
-title: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest (Issue #4100)"
+title: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest (Issue #4132)"
 class: DOC
 risk: UNASSESSED
 risk_rationale: >-
@@ -16,7 +16,7 @@ sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
 attribution: >-
-  Issue #4100 normative specification clarification in 04-memory-compiler
+  Issue #4132 normative specification clarification in 04-memory-compiler
   and synchronized bilingual mirrors targeting release/2026-12-13.
 
 date: "2026-12-13"
@@ -80,7 +80,7 @@ implementation:
   summary: >-
     Documentation-only clarification of NFC/NFD byte-span coordinate basis in
     04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md
-    and its docs/en/ and docs/zh-CN/ mirrors for Issue #4100.
+    and its docs/en/ and docs/zh-CN/ mirrors for Issue #4132.
   files_changed:
     - "04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     - "docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
@@ -93,9 +93,9 @@ implementation:
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
 
 session_evidence:
-  - role: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest and sync bilingual mirrors for Issue #4100."
+  - role: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest and sync bilingual mirrors for Issue #4132."
     issue_refs:
-      - "#4100"
+      - "#4132"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
     executed_prompt_sha256: "0b76b1597e78893697595fc657333cfd87f3a6b74b2badbc864db9374a9b408e"
