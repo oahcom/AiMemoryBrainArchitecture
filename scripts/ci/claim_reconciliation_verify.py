@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import subprocess
+import unicodedata
 from datetime import datetime
 from typing import Any, Callable
 
@@ -46,13 +47,33 @@ _DENY_WORD_RE = re.compile(
 )
 
 
+_UNICODE_DASH_EXTRA = frozenset({"\u2212", "\u2015", "\u2043", "\u00ad"})
+_UNICODE_APOSTROPHES = frozenset({"\u2018", "\u2019", "\u02bc", "\u2032", "\uff07"})
+
+
+def _normalize_approval_text(text: str) -> str:
+    """Normalize Unicode compatibility forms, dashes, apostrophes, and format chars fail-closed."""
+    nfkc = unicodedata.normalize("NFKC", text)
+    out: list[str] = []
+    for ch in nfkc:
+        cat = unicodedata.category(ch)
+        if cat == "Pd" or cat == "Cf" or ch in _UNICODE_DASH_EXTRA:
+            out.append("-")
+        elif ch in _UNICODE_APOSTROPHES:
+            out.append("'")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
 def has_unambiguous_approval(text: str) -> bool:
     """Return True only when text contains an affirmative approval without any negation/denial."""
     if not isinstance(text, str) or not text.strip():
         return False
-    if _DENY_WORD_RE.search(text):
+    normalized = _normalize_approval_text(text)
+    if _DENY_WORD_RE.search(normalized):
         return False
-    return bool(_APPROVE_WORD_RE.search(text))
+    return bool(_APPROVE_WORD_RE.search(normalized))
 
 
 def _is_positive_int(value: Any) -> bool:

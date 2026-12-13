@@ -790,5 +790,52 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                 self.assertFalse(ok_m, f"unexpected commit pass for {neg_body}: {reason_m}")
 
 
+    def test_unicode_dashes_apostrophes_and_invisible_negations_are_rejected_fail_closed(self) -> None:
+        """P1 F-01 regression: Unicode dashes, curly apostrophes, and zero-width chars must not bypass negation checks."""
+        import claim_reconciliation_verify as v
+
+        comment_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-500502"
+        commit_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/" + ("d" * 40)
+
+        for neg_body in (
+            "NOT\u2013APPROVED E:AID-2026-500",
+            "NOT\u2014APPROVED E:AID-2026-500",
+            "NOT\u2011APPROVED E:AID-2026-500",
+            "DO\u2010NOT\u2010APPROVE E:AID-2026-500",
+            "UN\u2212APPROVED E:AID-2026-500",
+            "NON\uff0dAPPROVED E:AID-2026-500",
+            "DIS\u00adAPPROVED E:AID-2026-500",
+            "NOT\u200bAPPROVED E:AID-2026-500",
+            "DON\u2019T APPROVE E:AID-2026-500",
+            "CAN\u2019T APPROVE E:AID-2026-500",
+            "APPROVE E:AID-2026-500 (REQUEST\u2013CHANGES)",
+        ):
+            with self.subTest(neg_body=neg_body):
+                self.assertFalse(v.has_unambiguous_approval(neg_body))
+                ok_c, reason_c = v.verify_owner_decision_evidence(
+                    comment_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    comment_fetcher=lambda _repo, _cid, b=neg_body: {
+                        "body": b,
+                        "author_association": "OWNER",
+                        "user": {"login": "oahcom"},
+                    },
+                )
+                self.assertFalse(ok_c, f"unexpected comment pass for {neg_body!r}: {reason_c}")
+                ok_m, reason_m = v.verify_owner_decision_evidence(
+                    commit_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    commit_fetcher=lambda _repo, _sha, b=neg_body: {
+                        "commit": {"message": b},
+                        "author": {"login": "oahcom"},
+                    },
+                    permission_fetcher=lambda _repo, _login: "admin",
+                    commit_branch_checker=lambda _repo, _sha, _branches: (True, "ok"),
+                )
+                self.assertFalse(ok_m, f"unexpected commit pass for {neg_body!r}: {reason_m}")
+
+
 if __name__ == "__main__":
     unittest.main()
