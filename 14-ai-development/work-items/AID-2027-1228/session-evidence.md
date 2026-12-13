@@ -51,14 +51,14 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1228`
 - **Issue:** `#4057` (`fix(ci): resolve release/* PR body issue refs via canonical parser`)
 - **Pull Request:** `#4058`
-- **Base Branch / SHA:** `release/2026-12-12` (`a36c675db317fcd6d68529ceed2d7e8904271d22`)
+- **Base Branch / SHA:** `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`)
 - **Source Branch:** `fix/bind-claim-release-branch-issue-link`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1228` (`bc3d12959e1d74ef18196ed6daf957117d582723`, principal `oahcom0831-design`)
 - **Date:** `2026-12-12`
 
 ## Session role / use case
 
-AI-assisted implementation, unit test verification, and Work Item provenance registration for Issue `#4057` / PR `#4058` (`AID-2027-1228`) targeting `release/2026-12-12`.
+AI-assisted implementation, unit test verification, and Work Item provenance registration for Issue `#4057` / PR `#4058` (`AID-2027-1228`) targeting `release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`).
 
 ## Session identity
 

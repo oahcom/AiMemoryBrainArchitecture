@@ -57,6 +57,7 @@ documentation:
 
 implementation:
   status: IN_PROGRESS
+  implementation_commit_sha: "f3dd50fe3f002c01587a3e206bf209fc64d35cfe"
   summary: >-
     Updated scripts/ci/bind_claim_to_pull_request.py to reuse scripts/ci/pr_issue_lifecycle.py:parse_issue_references for non-default release/* PR bodies with strict fail-closed checks, expanded scripts/ci/test_bind_claim_to_pull_request.py, and registered AID-2027-1228 provenance records.
   files_changed:
@@ -88,8 +89,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-1228/prompt-v1.md"
 prompt_sha256: "b393b9d7f1de7ae8b620a871891ecc8881f98d33cd23b364698d979811d0d039"
 prompt_bytes: 2249
 prompt_file_blob_sha: "11c3d886072b6c069d3810adcc9e7e18801e8218"
-prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_file_commit_sha: "c678eb4810654b4f5512a233169f487a694f3ea6"
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 
