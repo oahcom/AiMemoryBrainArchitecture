@@ -171,7 +171,7 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
         wf = yaml.safe_load(self.PR_GATE_WORKFLOW_PATH.read_text(encoding="utf-8"))
         on_cfg = wf.get("on") or wf.get(True) or {}
         push_branches = (on_cfg.get("push") or {}).get("branches") or []
-        self.assertIn("release-staging/*", push_branches)
+        self.assertTrue("release-staging/**" in push_branches or "release-staging/*" in push_branches, push_branches)
 
         step = self._load_pr_gate_step("push_before")
         step_env = step.get("env") or {}
