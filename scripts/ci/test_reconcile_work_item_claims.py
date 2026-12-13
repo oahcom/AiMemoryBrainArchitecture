@@ -746,5 +746,49 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
 
 
 
+    def test_hyphenated_and_underscored_negations_are_rejected_fail_closed(self) -> None:
+        """P1: hyphenated/underscored negations like NOT-APPROVED / DO-NOT-APPROVE must never pass as approvals."""
+        import claim_reconciliation_verify as v
+
+        comment_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/1759#issuecomment-500501"
+        commit_url = "https://github.com/oahcom/AiMemoryBrainArchitecture/commit/" + ("c" * 40)
+
+        for neg_body in (
+            "NOT-APPROVED E:AID-2026-500",
+            "DO-NOT-APPROVE E:AID-2026-500",
+            "DO_NOT_APPROVE E:AID-2026-500",
+            "UN-APPROVED E:AID-2026-500",
+            "NON-APPROVED E:AID-2026-500",
+            "DIS-APPROVED E:AID-2026-500",
+            "CANNOT-APPROVE E:AID-2026-500",
+            "APPROVE E:AID-2026-500 (REQUEST-CHANGES)",
+        ):
+            with self.subTest(neg_body=neg_body):
+                self.assertFalse(v.has_unambiguous_approval(neg_body))
+                ok_c, reason_c = v.verify_owner_decision_evidence(
+                    comment_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    comment_fetcher=lambda _repo, _cid, b=neg_body: {
+                        "body": b,
+                        "author_association": "OWNER",
+                        "user": {"login": "oahcom"},
+                    },
+                )
+                self.assertFalse(ok_c, f"unexpected comment pass for {neg_body}: {reason_c}")
+                ok_m, reason_m = v.verify_owner_decision_evidence(
+                    commit_url,
+                    step_key="E:AID-2026-500",
+                    work_item_id="AID-2026-500",
+                    commit_fetcher=lambda _repo, _sha, b=neg_body: {
+                        "commit": {"message": b},
+                        "author": {"login": "oahcom"},
+                    },
+                    permission_fetcher=lambda _repo, _login: "admin",
+                    commit_branch_checker=lambda _repo, _sha, _branches: (True, "ok"),
+                )
+                self.assertFalse(ok_m, f"unexpected commit pass for {neg_body}: {reason_m}")
+
+
 if __name__ == "__main__":
     unittest.main()

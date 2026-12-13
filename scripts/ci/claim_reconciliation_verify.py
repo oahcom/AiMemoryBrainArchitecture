@@ -29,19 +29,19 @@ DEFAULT_EXPECTED_REPO = "oahcom/AiMemoryBrainArchitecture"
 DEFAULT_PROTECTED_BRANCHES = frozenset({"main"})
 TRUSTED_OWNER_ASSOCIATIONS = frozenset({"OWNER"})
 TRUSTED_COMMIT_PERMISSIONS = frozenset({"admin", "owner"})
-_APPROVE_WORD_RE = re.compile(r"\bAPPROVE(?:D)?\b", re.IGNORECASE)
+_APPROVE_WORD_RE = re.compile(r"(?<![A-Za-z0-9_-])APPROVE(?:D)?(?![A-Za-z0-9_-])", re.IGNORECASE)
 _DENY_WORD_RE = re.compile(
-    r"(?:\b(?:"
-    r"DO\s+NOT\s+APPROVE(?:D)?|DON'T\s+APPROVE(?:D)?|"
-    r"CANNOT\s+APPROVE(?:D)?|CAN'T\s+APPROVE(?:D)?|"
-    r"WILL\s+NOT\s+APPROVE(?:D)?|WON'T\s+APPROVE(?:D)?|"
-    r"MUST\s+NOT\s+APPROVE(?:D)?|SHALL\s+NOT\s+APPROVE(?:D)?|"
-    r"SHOULD\s+NOT\s+APPROVE(?:D)?|NEVER\s+APPROVE(?:D)?|"
-    r"NOT\s+APPROVE(?:D)?|NO\s+APPROVAL|WITHOUT\s+APPROVAL|"
-    r"WITHHOLD(?:ING)?\s+APPROVAL|DISAPPROVE(?:D)?|UNAPPROVED|"
-    r"REQUEST_CHANGES|CHANGES_REQUESTED|REJECT|REJECTED|"
-    r"DENY|DENIED|BLOCK|BLOCKED|NOT_APPROVED|VETO(?:ED)?"
-    r")\b|不通过|不同意|不批准|未批准|拒绝|驳回|否决)",
+    r"(?:(?<![A-Za-z0-9_-])(?:"
+    r"DO[\s_-]+NOT[\s_-]+APPROVE(?:D)?|DON'T[\s_-]+APPROVE(?:D)?|"
+    r"CANNOT[\s_-]+APPROVE(?:D)?|CAN'T[\s_-]+APPROVE(?:D)?|"
+    r"WILL[\s_-]+NOT[\s_-]+APPROVE(?:D)?|WON'T[\s_-]+APPROVE(?:D)?|"
+    r"MUST[\s_-]+NOT[\s_-]+APPROVE(?:D)?|SHALL[\s_-]+NOT[\s_-]+APPROVE(?:D)?|"
+    r"SHOULD[\s_-]+NOT[\s_-]+APPROVE(?:D)?|NEVER[\s_-]+APPROVE(?:D)?|"
+    r"NOT[\s_-]+APPROVE(?:D)?|NO[\s_-]+APPROVAL|WITHOUT[\s_-]+APPROVAL|"
+    r"WITHHOLD(?:ING)?[\s_-]+APPROVAL|(?:DIS|UN|NON)[\s_-]*APPROVE(?:D)?|"
+    r"REQUEST[\s_-]+CHANGES|CHANGES[\s_-]+REQUESTED|REJECT|REJECTED|"
+    r"DENY|DENIED|BLOCK|BLOCKED|VETO(?:ED)?"
+    r")(?![A-Za-z0-9_-])|不通过|不同意|不批准|未批准|拒绝|驳回|否决)",
     re.IGNORECASE,
 )
 
