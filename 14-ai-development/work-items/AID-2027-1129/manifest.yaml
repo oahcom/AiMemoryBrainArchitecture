@@ -52,13 +52,13 @@ documentation:
     blob_sha: "fe629ec90ebaf665030513974ffd6d4e85bfb895"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
-    blob_sha: "93a0b14426bda6dd0b9e3f54fe5b62f15a9018f4"
+    blob_sha: "6b9f8f155793adbd6f3f95726bbea4372e92833a"
   - path: docs/en/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "80f699c466bddd4b40323dd468e2e57c5a3552f4"
+    blob_sha: "fc9658636f49b33fdb6d93abb549fcad2dd567f9"
   - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "8c1db34feae5282ca400b734d04b34c9838beaa8"
+    blob_sha: "04130d234bfe71e4db6952fa88efe680f14bb417"
   - path: 02-domain-model/core-entities.md
     relationship: design
     blob_sha: "ab0ee495a6ee31e4f92d438a6efca0d71f6cf485"

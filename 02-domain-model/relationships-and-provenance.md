@@ -65,7 +65,7 @@ Required semantics:
 - qualifiers: structured role, modality, environment, and source metadata.
 - valid_time: optional interval during which relation holds.
 - epistemic_status: how the relation is known.
-- evidence_refs: support/refute/qualify references.
+- evidence_refs: legacy compatibility bare `EvidenceRef` list; non-authoritative for assessment semantics — consumers MUST NOT infer support, refutation, qualification, or strength from bare `evidence_refs` alone; authoritative structured association and assessment semantics MUST be expressed via pinned `(evidence_link_ref, assessment_ref)` pairs per `02-domain-model/relation-evidence-association-and-assessment-contract.md`.
 - scope_refs: applicability and visibility.
 - lifecycle_state: proposed, active, superseded, retracted.
 

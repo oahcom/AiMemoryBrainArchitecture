@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 93a0b14426bda6dd0b9e3f54fe5b62f15a9018f4
+- 源版本： 6b9f8f155793adbd6f3f95726bbea4372e92833a
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -70,7 +70,7 @@ Relation 是类型化领域引用之间的类型化边。它不是文本共同�
 - qualifiers：结构化角色、模态、环境和来源元数据。
 - valid_time：关系成立的可选时间区间。
 - epistemic_status：关系的认知状态。
-- evidence_refs：支持/反驳/限定引用。
+- evidence_refs：历史兼容的裸 `EvidenceRef` 引用列表；在评估语义下为非权威字段——消费方 MUST NOT 仅凭裸 `evidence_refs` 推断支持、反驳、限定或强度；权威结构化关联与评估语义必须经由按 `02-domain-model/relation-evidence-association-and-assessment-contract.md` 精确锁定的 `(evidence_link_ref, assessment_ref)` 对表达。
 - scope_refs：适用范围和可见范围。
 - lifecycle_state：proposed、active、superseded、retracted。
 
