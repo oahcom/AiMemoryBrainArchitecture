@@ -26,6 +26,7 @@
     "commit_sha": {
       "type": ["string", "null"],
       "pattern": "^[0-9a-f]{40}$",
+      "not": { "const": "0000000000000000000000000000000000000000" },
       "description": "Exact 40-character lowercase Git HEAD commit SHA, or null if unresolvable (fail-closed; UNKNOWN and all-zero SHAs are forbidden)."
     },
     "ledger_baseline_sha": {

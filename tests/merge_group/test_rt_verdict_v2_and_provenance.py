@@ -446,5 +446,33 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(verdict["exit_code"], verdict_v2.EXIT_UNVERIFIED)
         self.assertEqual(verdict["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
 
+    def test_negative_counts_and_unexpected_unverified_fail_closed(self) -> None:
+        results = [{"id": "RT-01", "state": "PASS", "reason": "ok"}]
+        for label, bad_counts in [
+            ("negative_unexpected_unverified", {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": -1}),
+            ("negative_pass", {"PASS": -1, "FAIL": 0, "UNVERIFIED": 0}),
+            ("negative_fail", {"PASS": 1, "FAIL": -1, "UNVERIFIED": 0}),
+            ("negative_unverified", {"PASS": 1, "FAIL": 0, "UNVERIFIED": -1}),
+        ]:
+            with self.subTest(label=label):
+                rc, payload = verdict_v2.compute_three_axis_verdict(
+                    results,
+                    bad_counts,
+                    head_sha="a" * 40,
+                    ledger_sha="a" * 40,
+                    freshness=verdict_v2.FRESHNESS_FRESH,
+                    strict_unverified=True,
+                    allow_stale_ledger=False,
+                )
+                self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+                self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+                self.assertEqual(payload["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+
+    def test_validate_commit_sha_rejects_all_zero_sha(self) -> None:
+        with self.assertRaises(prov.CommitShaResolutionError):
+            prov.validate_commit_sha("0" * 40)
+
 if __name__ == "__main__":
     unittest.main()

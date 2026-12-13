@@ -195,7 +195,7 @@ def check_ledger_freshness(
 def _safe_nonbool_int(value: Any) -> int | None:
     if isinstance(value, bool):
         return None
-    if isinstance(value, int):
+    if isinstance(value, int) and value >= 0:
         return value
     return None
 

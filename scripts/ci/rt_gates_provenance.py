@@ -33,6 +33,10 @@ def validate_commit_sha(sha: object) -> str:
         raise CommitShaResolutionError(
             f"invalid commit SHA {cleaned!r}; expected 40 lowercase hex characters"
         )
+    if cleaned == "0" * 40:
+        raise CommitShaResolutionError(
+            "all-zero commit SHA is forbidden; fail-closed provenance requires a concrete Git HEAD SHA"
+        )
     return cleaned
 
 
