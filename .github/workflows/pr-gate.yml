@@ -733,6 +733,17 @@ jobs:
           python3 scripts/ci/test_check_pr_base_release_guard.py
           python3 scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
 
+      - name: Required context execution tests (hard gate)
+        id: required_context_execution_tests
+        if: always() && !cancelled()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/test_check_required_context_drift.py
+          python3 scripts/ci/test_check_required_context_execution.py
+          python3 scripts/ci/test_check_required_context_execution_cli_and_client.py
+
       - name: Required context drift
         id: required_context_drift
         if: always() && !cancelled() && github.event_name == 'pull_request'
@@ -743,8 +754,6 @@ jobs:
         run: |
           set -uo pipefail
           python3 scripts/ci/test_check_required_context_drift.py || exit $?
-          python3 scripts/ci/test_check_required_context_execution.py || exit $?
-          python3 scripts/ci/test_check_required_context_execution_cli_and_client.py || exit $?
           output_file="$(mktemp)"
           set +e
           python3 scripts/ci/check_required_context_drift.py --diff-base origin/main 2>&1 | tee "$output_file"
@@ -987,7 +996,8 @@ jobs:
           hard_failed=()
           for pair in \
             "checkout_head=${{ steps.checkout_head.outcome }}" \
-            "test_reachability=${{ steps.test_reachability.outcome }}"; do
+            "test_reachability=${{ steps.test_reachability.outcome }}" \
+            "required_context_execution_tests=${{ steps.required_context_execution_tests.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
