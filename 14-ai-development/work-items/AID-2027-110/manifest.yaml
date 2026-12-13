@@ -10,8 +10,8 @@ risk_rationale: >-
 status: IMPLEMENTED
 id_status: PROVISIONAL
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: "Owner I (Security Governance)"
-acceptance_authority: "Owner I (Security Governance); pending independent Owner adjudication and canonical sync tracked under #4103 / #3229"
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
 attribution: "AI-assisted architecture authoring under explicit user authorization"
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
@@ -50,7 +50,7 @@ scope:
     - "All Markdown files are strictly below 1,000 lines."
     - "Line anchors match current origin/release/2026-12-10 post-PR #3237."
     - "All runtime and Rust implementation tests are marked NOT RUN / rust-impl-out-of-scope."
-    - "Zero modifications to existing canonical documents; canonical synchronization tracked under Issue #4103 (follow-up to #3229; historical PR #3054 closed unmerged)."
+    - "Zero file overlap with PR #3054 and PR #3257."
 
 evidence:
   record: "14-ai-development/work-items/AID-2027-110/session-evidence.md"
