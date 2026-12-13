@@ -974,5 +974,35 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             a_records, _ = rec.read_authority_a(repo)
             self.assertEqual(a_records["AID-2026-962"]["effective_pull_request_number"], 7780)
 
+
+    def test_tree_manifest_id_mismatch_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            repo = Path(td)
+            subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@e.com"], check=True)
+            subprocess.run(["git", "-C", str(repo), "config", "user.name", "T"], check=True)
+            m = repo / "14-ai-development/work-items/AID-2027-9991/manifest.yaml"
+            m.parent.mkdir(parents=True, exist_ok=True)
+            m.write_text("work_item_id: AID-2027-9992\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "bad"], check=True, capture_output=True)
+            with self.assertRaises(rec.AuthorityIncompleteError):
+                rec.read_tree_work_items(repo, tree_ref="HEAD")
+
+    def test_repeated_resume_preserves_completed_steps(self) -> None:
+        report = {
+            "measurement_boundary": {"tree_commit": "a" * 40},
+            "slices": {
+                "A_ref_only": [{"work_item_id": "AID-2027-1001", "disposition": "APPROVED_BATCH"}],
+                "B_tree_only": [], "C_null_pr": [], "D_multi_aid_prs": [],
+                "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+            "multi_aid_prs": [],
+        }
+        p1 = rec.build_resumable_plan(report, prior_checkpoint={"steps": [{"step_key": "A:AID-2027-1001", "state": "COMPLETED"}, "bad"]})
+        self.assertEqual(p1["steps"][0]["state"], "COMPLETED_SKIPPED_ON_RESUME")
+        p2 = rec.build_resumable_plan(report, prior_checkpoint=p1)
+        self.assertEqual(p2["steps"][0]["state"], "COMPLETED_SKIPPED_ON_RESUME")
+
 if __name__ == "__main__":
     unittest.main()

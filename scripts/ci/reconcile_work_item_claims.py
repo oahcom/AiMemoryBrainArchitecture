@@ -491,8 +491,30 @@ def read_tree_work_items(
             continue
         rel = path[len(prefix):]
         parts = rel.split("/")
-        if len(parts) == 2 and AID_RE.match(parts[0]):
-            aids.add(parts[0])
+        if len(parts) != 2 or not AID_RE.match(parts[0]):
+            continue
+        dir_aid = parts[0]
+        show = _git(repo_root, "show", f"{tree_commit}:{path}")
+        if show.returncode != 0:
+            raise AuthorityIncompleteError(
+                f"TREE_MANIFEST_UNREADABLE: {path}: {show.stderr.strip()}"
+            )
+        try:
+            doc = yaml.safe_load(show.stdout)
+        except Exception as exc:
+            raise AuthorityIncompleteError(
+                f"TREE_MANIFEST_CORRUPT: {path}: {exc}"
+            ) from exc
+        if not isinstance(doc, dict):
+            raise AuthorityIncompleteError(
+                f"TREE_MANIFEST_CORRUPT: {path}: expected mapping"
+            )
+        declared_aid = str(doc.get("work_item_id") or "").strip()
+        if not declared_aid or declared_aid != dir_aid:
+            raise AuthorityIncompleteError(
+                f"TREE_MANIFEST_ID_MISMATCH: {path}: dir={dir_aid} declared={declared_aid!r}"
+            )
+        aids.add(declared_aid)
     return aids, tree_commit
 
 
@@ -712,7 +734,11 @@ def build_resumable_plan(
     completed_keys: set[str] = set()
     if prior_checkpoint:
         for step in prior_checkpoint.get("steps") or []:
-            if step.get("state") == "COMPLETED" and step.get("step_key"):
+            if (
+                isinstance(step, dict)
+                and step.get("state") in ("COMPLETED", "COMPLETED_SKIPPED_ON_RESUME")
+                and step.get("step_key")
+            ):
                 completed_keys.add(str(step["step_key"]))
 
     steps: list[dict[str, Any]] = []
