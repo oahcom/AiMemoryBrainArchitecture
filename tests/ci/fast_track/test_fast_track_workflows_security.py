@@ -214,13 +214,24 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         self.assertIn("ack_run_id", inputs)
         self.assertNotIn("verdict_path", inputs)
 
+        # P1 workflow trust-chain: bind job to protected environment and protected trusted dispatch ref.
+        self.assertIn("environment: fast-track-automerge", raw)
+        self.assertIn(
+            "if: github.ref_protected == true && (github.ref == 'refs/heads/main' || github.ref == format('refs/heads/{0}', inputs.base_branch))",
+            raw,
+        )
+
         steps = _parse_workflow_steps(raw)
-        # P2-1: first step validates INPUT_REPO format and equality to github.repository via env.
+        # P2-1: first step validates protected dispatch ref, INPUT_REPO format and equality to github.repository via env.
         first_step = steps[0]
         first_env = first_step.get("env") or {}
+        self.assertEqual(first_env.get("GITHUB_REF"), "${{ github.ref }}")
+        self.assertEqual(first_env.get("GITHUB_REF_PROTECTED"), "${{ github.ref_protected }}")
         self.assertEqual(first_env.get("INPUT_REPO"), "${{ inputs.repo }}")
         self.assertEqual(first_env.get("CURRENT_REPO"), "${{ github.repository }}")
         first_run = str(first_step.get("run") or "")
+        self.assertIn('"$GITHUB_REF_PROTECTED" != "true"', first_run)
+        self.assertIn('"$GITHUB_REF" != "refs/heads/main"', first_run)
         self.assertIn("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$", first_run)
         self.assertIn('"$INPUT_REPO" != "$CURRENT_REPO"', first_run)
         # P1-2: calendar date, CST (UTC+8) upper bound, and remote active branch existence check.

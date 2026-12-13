@@ -38,17 +38,29 @@ permissions:
 jobs:
   serial-automerge:
     runs-on: ubuntu-latest
+    environment: fast-track-automerge
+    if: github.ref_protected == true && (github.ref == 'refs/heads/main' || github.ref == format('refs/heads/{0}', inputs.base_branch))
     steps:
       - name: Validate protected repo, base_branch and ack_run_id inputs
         id: validate_inputs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_PROTECTED: ${{ github.ref_protected }}
           INPUT_REPO: ${{ inputs.repo }}
           CURRENT_REPO: ${{ github.repository }}
           INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
           INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
         run: |
           set -euo pipefail
+          if [[ "$GITHUB_REF_PROTECTED" != "true" ]]; then
+            echo "Untrusted workflow dispatch ref: github.ref_protected must be true (got '$GITHUB_REF_PROTECTED')" >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" != "refs/heads/main" && "$GITHUB_REF" != "refs/heads/$INPUT_BASE_BRANCH" ]]; then
+            echo "Untrusted workflow dispatch ref: github.ref='$GITHUB_REF' must be refs/heads/main or refs/heads/$INPUT_BASE_BRANCH" >&2
+            exit 1
+          fi
           if [[ ! "$INPUT_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
             echo "Invalid repo: must match ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" >&2
             exit 1
