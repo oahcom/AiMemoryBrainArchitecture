@@ -7,8 +7,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: "Owner I (14-ai-development)"
-acceptance_authority: "Architecture Governance (Owner I)"
+accountable_owner: "Owner A (14-ai-development)"
+acceptance_authority: "Architecture Governance (Owner A)"
 attribution: >-
   Implementation and AID-2027-1229 session evidence registration for Issue #4070 / PR #4061 targeting release/2026-12-13.
 
