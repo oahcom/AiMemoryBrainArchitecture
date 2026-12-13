@@ -451,8 +451,8 @@ class EvaluationTests(AuditTestCase):
             self.assertEqual(result["verdict"], "INCOMPLETE")
 
     def test_in_progress_run_is_incomplete(self):
-        name = self.contexts[3]
-        self.runs[3] = make_run(
+        name = self.contexts[1]
+        self.runs[1] = make_run(
             name, status="IN_PROGRESS", conclusion=None
         )
 
@@ -493,7 +493,7 @@ class EvaluationTests(AuditTestCase):
         self.assertIn(self.contexts[1], result["failed"])
 
     def test_missing_context_young_head_is_not_yet_scheduled(self):
-        missing = self.contexts[5]
+        missing = self.contexts[-1]
         self.set_runs(
             run for run in self.runs if run["name"] != missing
         )
