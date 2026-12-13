@@ -1,9 +1,8 @@
 name: Pure Architecture Guard
 
 on:
-  pull_request:
-    branches: ["main", "release/*"]
-    types: [opened, synchronize, reopened]
+  # Automated PR execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 7).
+  workflow_dispatch:
 
 concurrency:
   group: pure-arch-${{ github.event.pull_request.number || github.ref }}
