@@ -1,4 +1,4 @@
-work_item_id: AID-2028-005
+work_item_id: AID-2028-006
 title: "Resolve 3 remaining fast-track workflow P1 defects from #3944 (#4116)"
 class: CODE
 risk: R2
@@ -19,7 +19,7 @@ repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-13
 base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
 pull_request: null
-prompt_file: "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
 prompt_sha256: "2b775f93defee690258bf60091d124dfe9016a32f69f482cc2c31db41e90f3c5"
 prompt_bytes: 900
 prompt_file_blob_sha: "3c29adcd2906f53620ce1934086f01455809d48d"
@@ -37,9 +37,9 @@ scope:
     - ".github/workflows/fast-track-automerge.yml"
     - ".github/workflows/fast-track-train-verify.yml"
     - "tests/ci/fast_track/test_fast_track_workflows.py"
-    - "14-ai-development/work-items/AID-2028-005/manifest.yaml"
-    - "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2028-005/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-006/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-006/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, benchmarks/**, or Rust workspace files."
     - "Merging PRs or touching external session pools."
@@ -50,9 +50,9 @@ scope:
     - "All fast_track unit tests and repository hygiene/work-item/session-evidence checks pass with 0 failures."
 
 evidence:
-  record: "14-ai-development/work-items/AID-2028-005/session-evidence.md"
-  prompt: "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2028-005/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2028-006/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2028-006/session-evidence.md"
   implementation: ".github/workflows/fast-track-train-verify.yml"
 
 documentation:
@@ -62,11 +62,11 @@ documentation:
     relationship: implementation
   - path: "tests/ci/fast_track/test_fast_track_workflows.py"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2028-005/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2028-006/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
     relationship: reference
-  - path: "14-ai-development/work-items/AID-2028-005/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2028-006/session-evidence.md"
     relationship: evidence
 
 session_evidence:
@@ -74,12 +74,12 @@ session_evidence:
     issue_refs:
       - "#4116"
     implementing_ai_session: NOT_AVAILABLE
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
     executed_prompt_sha256: "2b775f93defee690258bf60091d124dfe9016a32f69f482cc2c31db41e90f3c5"
     executed_prompt_bytes: 900
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2028-005/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2028-006/session-evidence.md"
 
 implementation:
   status: IMPLEMENTED
@@ -91,9 +91,9 @@ implementation:
     - ".github/workflows/fast-track-automerge.yml"
     - ".github/workflows/fast-track-train-verify.yml"
     - "tests/ci/fast_track/test_fast_track_workflows.py"
-    - "14-ai-development/work-items/AID-2028-005/manifest.yaml"
-    - "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2028-005/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-006/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-006/session-evidence.md"
   tests:
     - "python3 -m unittest discover -s tests/ci/fast_track -p 'test_*.py' -v (90/90 passed)"
     - "python3 scripts/ci/check_repository_hygiene.py"
@@ -107,8 +107,8 @@ review:
   implementation_identity: NOT_AVAILABLE
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2028-005/session-evidence.md"
-    - "14-ai-development/work-items/AID-2028-005/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-006/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-006/prompt-v1.md"
   blocker_reason: "Independent cold-start reviews and Owner approvals remain pending."
   exception_ref: null
   reviewed_base_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
