@@ -41,12 +41,16 @@ except ModuleNotFoundError as exc:  # pragma: no cover - package import path
         _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
         _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
         _BLOCKQUOTE_LINE_RE = re.compile(r"^\s*>")
+        _BLOCKQUOTE_BREAK_RE = re.compile(
+            r"^\s*(?:#{1,6}(?:\s|$)|(?:`{3,}|~{3,})|(?:\*[ \t]*){3,}$"
+            r"|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:[-*+]|\d+[.)])\s+)"
+        )
         _NONPARA_RE = re.compile(
             r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
         )
 
         def _without_code(body: str) -> str:
-            kept, fence, para, indented = [], None, False, False
+            kept, fence, para, indented, in_blockquote = [], None, False, False, False
             for line in body.splitlines():
                 if fence:
                     m = _FENCE_CLOSE_RE.fullmatch(line)
@@ -54,8 +58,13 @@ except ModuleNotFoundError as exc:  # pragma: no cover - package import path
                         para, fence = False, None
                     continue
                 if _BLOCKQUOTE_LINE_RE.match(line):
-                    para, indented = False, False
+                    in_blockquote, para, indented = True, False, False
                     continue
+                if in_blockquote:
+                    if not line.strip() or _BLOCKQUOTE_BREAK_RE.match(line):
+                        in_blockquote = False
+                    else:
+                        continue
                 if opened := _FENCE_RE.match(line):
                     fence = (opened.group(1)[0], len(opened.group(1)))
                     continue
