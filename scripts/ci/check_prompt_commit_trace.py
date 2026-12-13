@@ -17,6 +17,11 @@ from pathlib import Path
 
 import yaml
 
+try:
+    from scripts.ci._prompt_commit_trace_cache import load_and_validate_audit_cache
+except ImportError:
+    from _prompt_commit_trace_cache import load_and_validate_audit_cache
+
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -879,26 +884,19 @@ def main(argv: list[str] | None = None) -> int:
         if not base:
             raise RuntimeError(f"cannot resolve comparison base: {args.base}")
         if args.from_audit_cache:
-            if not args.from_audit_cache.is_file():
-                raise RuntimeError("required --from-audit-cache file is missing")
-            cached = json.loads(args.from_audit_cache.read_text(encoding="utf-8"))
-            if not isinstance(cached, dict) or cached.get("schema_version") != 1:
-                raise RuntimeError("invalid audit-cache schema_version")
-            cached_commit = resolve_commit(root, cached.get("commit"))
-            cached_base = resolve_commit(root, cached.get("base"))
-            if cached_commit != commit or cached_base != base:
-                raise RuntimeError("--from-audit-cache commit/base does not match")
-            summary = cached.get("summary")
-            if (
-                not isinstance(summary, dict)
-                or not isinstance(summary.get("manifest_count"), int)
-                or not isinstance(summary.get("primary_status"), dict)
-                or not isinstance(summary.get("matrix"), dict)
-                or not isinstance(summary.get("findings"), dict)
-                or not isinstance(summary.get("manifests"), list)
-            ):
-                raise RuntimeError("invalid audit-cache summary payload")
-            result = summary
+            result = load_and_validate_audit_cache(
+                args.from_audit_cache,
+                root,
+                commit,
+                base,
+                resolve_commit_fn=resolve_commit,
+                manifest_paths_fn=manifest_paths,
+                summarize_fn=summarize,
+                primary_values=PRIMARY,
+                prompt_dimensions=PROMPT_DIMENSIONS,
+                commit_dimensions=COMMIT_DIMENSIONS,
+                finding_values=FINDINGS,
+            )
         else:
             result = summarize(audit(root, commit, base))
             if args.emit_audit_cache:
