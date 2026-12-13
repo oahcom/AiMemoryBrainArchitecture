@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
   pull-requests: read
@@ -24,10 +28,15 @@ jobs:
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
+          persist-credentials: false
 
       - name: Fetch fast-track receipt refs
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          git fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*" || true
+          set -euo pipefail
+          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=${auth_header}" fetch origin "+refs/fast-track/receipts/*:refs/fast-track/receipts/*" || true
 
       - name: Set up Python
         uses: actions/setup-python@v5

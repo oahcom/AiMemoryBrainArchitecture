@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
+import datetime
 import fnmatch
 import hashlib
 import json
@@ -88,7 +89,10 @@ SCHEMA_FIELD_KEYS = {
 }
 
 
-class UniqueKeyLoader(yaml.SafeLoader):
+_BASE_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class UniqueKeyLoader(_BASE_SAFE_LOADER):
     """Safe YAML loader that rejects duplicate mapping keys."""
 
 
@@ -132,6 +136,100 @@ class GitCommandError(RuntimeError):
             f"git command failed with exit {returncode}: "
             f"{' '.join(command)}: {stderr.strip()}"
         )
+
+
+# Closed set of pre-De-Rust (GATE-GOV-RT-01, 2026-12-13) Rust workspace and
+# Rust-only CI gate paths that historical manifests (< 2026-12-13) legitimately
+# cited prior to pure-architecture de-rusting. Active manifests (>= 2026-12-13)
+# and any path outside this closed set still fail closed.
+_DERUST_CUTOFF_DATE = "2026-12-13"
+_DERUST_CUTOFF_COMMIT = "858b0ca823d97bb715ff71c214cf31b658b41359"
+_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_HEX_SHA_RE = re.compile(r"[0-9a-fA-F]{40}")
+_HISTORICAL_TREE_CACHE: dict[tuple[str, str], frozenset[str] | None] = {}
+_HISTORICAL_BLOB_CACHE: dict[tuple[str, str, str], bool] = {}
+_RETIRED_DERUST_PREFIXES = (
+    "crates/",
+    "benchmarks/",
+    "scripts/ci/api-snapshot/",
+)
+_RETIRED_DERUST_PATHS = frozenset({
+    ".github/workflows/arch-gates.yml",
+    ".github/workflows/bench.yml",
+    ".github/workflows/rust-phase1.yml",
+    "scripts/ci/check_fence_issuer.py",
+    "scripts/ci/check_rt_contract.py",
+    "scripts/ci/check_rt_gates.py",
+    "scripts/ci/check_single_uow.py",
+    "scripts/ci/libtest_stdout_parser.py",
+    "scripts/ci/public_api_snapshot.py",
+    "scripts/ci/rt_contract.json",
+    "scripts/ci/rt_gates.json",
+    "scripts/ci/test_check_fence_issuer.py",
+    "scripts/ci/test_check_rt_contract.py",
+    "scripts/ci/test_check_rt_gates.py",
+    "scripts/ci/test_libtest_stdout_parser.py",
+    "scripts/ci/test_rt_19_crate_layering.py",
+    "scripts/ci/test_rt_20_crate_graph.py",
+    "scripts/ci/test_rt_stdout_isolation_security.py",
+})
+
+
+def _git_historical_tree_paths(root: Path, commit: str) -> frozenset[str] | None:
+    key = (str(root.resolve()), commit)
+    if key not in _HISTORICAL_TREE_CACHE:
+        try:
+            _HISTORICAL_TREE_CACHE[key] = frozenset(git_tree_paths(root, commit))
+        except (GitCommandError, GitOutputDecodeError, OSError):
+            _HISTORICAL_TREE_CACHE[key] = None
+    return _HISTORICAL_TREE_CACHE[key]
+
+
+def _git_path_existed_at_commit(root: Path, commit: str, ref: str) -> bool:
+    key = (str(root.resolve()), commit, ref)
+    if key not in _HISTORICAL_BLOB_CACHE:
+        try:
+            result = subprocess.run(
+                ["git", "cat-file", "-e", f"{commit}:{ref}"],
+                cwd=root,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            _HISTORICAL_BLOB_CACHE[key] = result.returncode == 0
+        except OSError:
+            _HISTORICAL_BLOB_CACHE[key] = False
+    return _HISTORICAL_BLOB_CACHE[key]
+
+
+def _is_retired_derust_doc_path(
+    ref: str,
+    data: dict,
+    tree_paths: set[str],
+    root: Path | None = None,
+) -> bool:
+    if "Cargo.toml" in tree_paths:
+        return False
+    raw_date = data.get("date")
+    if isinstance(raw_date, datetime.date) and not isinstance(raw_date, datetime.datetime):
+        manifest_date = raw_date.isoformat()
+    elif isinstance(raw_date, str):
+        manifest_date = raw_date
+    else:
+        return False
+    if not _ISO_DATE_RE.fullmatch(manifest_date) or manifest_date >= _DERUST_CUTOFF_DATE:
+        return False
+    if not (ref.startswith(_RETIRED_DERUST_PREFIXES) or ref in _RETIRED_DERUST_PATHS):
+        return False
+    if root is None:
+        return False
+    cutoff_paths = _git_historical_tree_paths(root, _DERUST_CUTOFF_COMMIT)
+    if cutoff_paths is not None and ref in cutoff_paths:
+        return True
+    base_sha = data.get("base_commit_sha")
+    if isinstance(base_sha, str) and _HEX_SHA_RE.fullmatch(base_sha):
+        return _git_path_existed_at_commit(root, base_sha, ref)
+    return False
 
 
 class GitOutputDecodeError(RuntimeError):
@@ -313,6 +411,7 @@ def validate_text_findings(
     content: str,
     label: str = "<manifest>",
     tree_paths: set[str] | None = None,
+    root: Path | None = None,
 ) -> list[Finding]:
     def add(message: str, category: str = OTHER_SCHEMA) -> None:
         findings.append(Finding(message, category))
@@ -384,7 +483,11 @@ def validate_text_findings(
                             f"[{i}].path must be repository-relative "
                             f"without '..': {ref}"
                         )
-                    elif tree_paths is not None and ref not in tree_paths:
+                    elif (
+                        tree_paths is not None
+                        and ref not in tree_paths
+                        and not _is_retired_derust_doc_path(ref, data, tree_paths, root=root)
+                    ):
                         add(
                             f"documentation[{i}].path not in git tree: {ref}"
                         )
@@ -442,26 +545,31 @@ def validate_text(
     content: str,
     label: str = "<manifest>",
     tree_paths: set[str] | None = None,
+    root: Path | None = None,
 ) -> list[str]:
     return [
         finding.message
-        for finding in validate_text_findings(content, label, tree_paths)
+        for finding in validate_text_findings(content, label, tree_paths, root=root)
     ]
 
 
 def validate_findings(
-    path: Path, tree_paths: set[str] | None = None,
+    path: Path, tree_paths: set[str] | None = None, root: Path | None = None,
 ) -> list[Finding]:
     try:
         return validate_text_findings(
-            path.read_text(encoding="utf-8"), path.as_posix(), tree_paths,
+            path.read_text(encoding="utf-8"), path.as_posix(), tree_paths, root=root,
         )
     except (OSError, UnicodeError) as exc:
         return [Finding(f"read error: {exc}")]
 
 
-def validate(path: Path, tree_paths: set[str] | None = None) -> list[str]:
-    return [finding.message for finding in validate_findings(path, tree_paths)]
+def validate(
+    path: Path, tree_paths: set[str] | None = None, root: Path | None = None,
+) -> list[str]:
+    return [
+        finding.message for finding in validate_findings(path, tree_paths, root=root)
+    ]
 
 
 def is_ac4(error: Finding | str) -> bool:
@@ -640,6 +748,7 @@ def validate_against_schema(
     manifest_path: str,
     schema: dict,
     tree_paths: set[str],
+    root: Path | None = None,
 ) -> list[dict[str, str]]:
     findings: list[dict[str, str]] = []
 
@@ -722,6 +831,7 @@ def validate_against_schema(
                         elif (
                             docs_rule["path_must_exist_in_git_tree"]
                             and ref not in tree_paths
+                            and not _is_retired_derust_doc_path(ref, data, tree_paths, root=root)
                         ):
                             add(
                                 "documentation.path.exists_in_git_tree", "AC4",
@@ -841,7 +951,7 @@ def collect_findings(
             raise LegacyConfigurationError(
                 f"cannot parse manifest {rel} in tree {tree}: {exc}"
             ) from exc
-        for finding in validate_against_schema(data, rel, schema, tree_paths):
+        for finding in validate_against_schema(data, rel, schema, tree_paths, root=root):
             identity = finding_identity(finding)
             if identity in collected:
                 raise LegacyConfigurationError(
@@ -944,7 +1054,7 @@ def run_all_manifests(args: argparse.Namespace) -> int:
                 "error": str(exc),
             })
             continue
-        findings = validate_against_schema(data, rel, schema, tree_paths)
+        findings = validate_against_schema(data, rel, schema, tree_paths, root=args.root)
         results.append({
             "path": rel, "status": "VIOLATION" if findings else "PASS",
             "findings": findings,
@@ -1472,11 +1582,11 @@ def read_manifest_findings(
 ) -> list[Finding]:
     """Validate one manifest from the selected source, never mixing sources."""
     if workspace:
-        return validate_findings(root / rel, tree_paths)
+        return validate_findings(root / rel, tree_paths, root=root)
     try:
         if contents is None:
             contents = git_tree_contents(root, tree, [rel])
-        return validate_text_findings(contents[rel], rel, tree_paths)
+        return validate_text_findings(contents[rel], rel, tree_paths, root=root)
     except GitOutputDecodeError as exc:
         return [Finding(
             "git output decode failed: "
