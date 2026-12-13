@@ -52,19 +52,19 @@ documentation:
     blob_sha: "f0657d6ffb27ff16afe5b466e74f250ae321c2ab"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
-    blob_sha: "d6827e6087136092389214e23fa855f2ae8271a3"
+    blob_sha: "5b5aa26505ed253d5010a09c777b945b763231b5"
   - path: docs/en/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "b80cf76fd5532276e7870ba8af796138467b5567"
+    blob_sha: "04a469b6afdf88d5ce7282389b13ac9c9db689ee"
   - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "007f33cb699b9a5c373ac238e59f31c62bc080af"
+    blob_sha: "4a7c7f461fdc6e58ae554cd9c2fc4b339c3690d1"
   - path: 02-domain-model/core-entities.md
     relationship: design
     blob_sha: "0335cddbf4c3301c9558a5495ac680aa76d2e4bb"
   - path: docs/en/02-domain-model/core-entities.md
     relationship: reference
-    blob_sha: "de15479eeca736a64414336e4762deab788a6820"
+    blob_sha: "f3d6f09de9b7be679e28292565e490623d2e56f3"
   - path: docs/zh-CN/02-domain-model/core-entities.md
     relationship: reference
     blob_sha: "c549fd2e2ff6b2f7e8fb3eb2c6826fbb0c2c2f94"
