@@ -66,7 +66,7 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
 
 ## AI-visible output
 
-- Aligned `fix/release-promotion-work-item-claim-ancestry` to `origin/release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`) and preserved all 15 delivered path(s) (including R1 P1 strict `pr_base_ref == head_branch` check & test, plus modular `<850`-line split of `test_work_item_uniqueness.py`):
+- Aligned `fix/release-promotion-work-item-claim-ancestry` to `origin/release/2026-12-13` (`858b0ca823d97bb715ff71c214cf31b658b41359`) and preserved all 16 delivered path(s) (including R1 P1 strict `pr_base_ref == head_branch` check & test, plus modular `<850`-line split of `test_work_item_uniqueness.py`):
   - `.github/workflows/document-management.yml`
   - `.github/workflows/pr-gate.yml`
   - `.github/workflows/work-item-id-claim.yml`
@@ -82,12 +82,13 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
   - `scripts/ci/work_item_uniqueness_test_support.py`
   - `scripts/ci/work_item_claim_ancestry.py`
   - `scripts/ci/work_item_uniqueness_ledger.py`
+  - `scripts/ci/run_pr_gate_segments_456.sh`
 - Claimed `AID-2027-950` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-950` + `origin/work-item-claims` projection bound to PR `#3933`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 15 PR path(s) and the 3 `AID-2027-950` Work Item files (18 files total; `14-ai-development/work-items/AID-2027-950/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 16 PR path(s) and the 3 `AID-2027-950` Work Item files (19 files total; `14-ai-development/work-items/AID-2027-950/manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

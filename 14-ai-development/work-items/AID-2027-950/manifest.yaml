@@ -32,6 +32,7 @@ scope:
     - scripts/ci/work_item_uniqueness_ledger_mixins.py
     - scripts/ci/work_item_uniqueness_test_support.py
     - scripts/ci/work_item_claim_ancestry.py
+    - scripts/ci/run_pr_gate_segments_456.sh
     - 14-ai-development/work-items/AID-2027-950/manifest.yaml
     - 14-ai-development/work-items/AID-2027-950/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-950/session-evidence.md
@@ -92,6 +93,9 @@ documentation:
   - path: scripts/ci/work_item_claim_ancestry.py
     relationship: design
     blob_sha: ba58c93499f89fbf9ac08ea4faa64c6f30970103
+  - path: scripts/ci/run_pr_gate_segments_456.sh
+    relationship: design
+    blob_sha: f1c4ffa431eede32cfcb6c9029367d32b4111274
   - path: 14-ai-development/work-items/AID-2027-950/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
@@ -99,7 +103,7 @@ documentation:
     blob_sha: 27bb7c9c900bab115b9a4c73fcb8e9b206526ae1
   - path: 14-ai-development/work-items/AID-2027-950/session-evidence.md
     relationship: evidence
-    blob_sha: 05320ba7ad5fda5f76804b17e1d5f9d67ad01023
+    blob_sha: f657579335425bf3864adb224d99c4c4ed808353
 implementation:
   status: IMPLEMENTED
   summary: 'fix(ci): verify merged release-branch claim ancestry on release/* -> main promotions plus 1-to-1 AID-2027-950 Work Item bundle.'
@@ -119,6 +123,7 @@ implementation:
     - scripts/ci/work_item_uniqueness_ledger_mixins.py
     - scripts/ci/work_item_uniqueness_test_support.py
     - scripts/ci/work_item_claim_ancestry.py
+    - scripts/ci/run_pr_gate_segments_456.sh
   tests:
     - python3 scripts/ci/check_repository_hygiene.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD
     - python3 scripts/ci/check_work_item_claims.py --base 3fe59d5f1497615d27bf487f44c187a13d528e49 --head HEAD --pull-request 3933
