@@ -697,13 +697,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-            validator=scripts/ci/pr_issue_lifecycle.py
+            echo "::error::Trusted base validator missing at $validator; refusing to fall back to untrusted PR head code" >&2
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
+
+      - name: Unit tests for PR-Issue lifecycle
+        id: pr_issue_lifecycle_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
@@ -830,6 +837,20 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for pair in \
+              "Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}" \
+              "Unit tests for PR-Issue lifecycle=${{ steps.pr_issue_lifecycle_tests.outcome }}"; do
+              label="${pair%%=*}"
+              val="${pair#*=}"
+              case "$val" in
+                success) status="PASS" ;;
+                *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
+              esac
+              echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
 
           {
             echo ""
