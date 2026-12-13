@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: d78379873660e972679a52f948000cfc9256793a."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: 53eec73bc25898c3254a37690d18d10bf701a3bb."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -59,7 +59,7 @@ document_metadata:
 - **Tracking Issue:** `#3120`
 - **Status:** Normative Phase 1 contract (`decision_status: Draft`, `canonical_status: Non-Canonical` pending formal Owner ratification per `GOV-DOC-001`).
 - Source: [04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
-- Source revision: d78379873660e972679a52f948000cfc9256793a
+- Source revision: 53eec73bc25898c3254a37690d18d10bf701a3bb
 - **Normative Counterpart:** [中文规范](../../zh-CN/04-memory-compiler/event-store-contract.md)
 
 ## 1. Scope, Custody Boundary, and Original Design Intent
@@ -128,13 +128,13 @@ If the process crashes, restarts, or loses the client transport after `DURABLY_A
 
 1. **Monotonic Gap-Free Allocation:** Each committed append receives a strictly increasing, gap-free `commit_watermark` allocated at the successful atomic-commit linearization point.
 2. **Zero Visibility on Uncommitted/Aborted Appends:** Any rolled-back, attestation-rejected (`ATTESTATION_REJECTED`), conflicted (`IDEMPOTENCY_CONFLICT`), expired (`IDEMPOTENCY_WINDOW_EXPIRED`), tombstoned (`FORGOTTEN_TOMBSTONE`), or failed (`APPEND_FAILED`) submission **MUST NOT** advance `commit_watermark` and **MUST NOT** become visible to `05-memory-runtime` readers.
-3. **Read-Your-Writes Handoff:** `AcceptedReceipt.commit_watermark` serves as the durable lower bound for downstream `05-memory-runtime` visibility checks; readers **MUST** observe only events with `event.commit_watermark <= published_commit_watermark`.
+3. **Read-Your-Writes Handoff & Four-Axis `IndexWatermark` Mapping:** `AcceptedReceipt.commit_watermark` serves as the durable lower bound for downstream `05-memory-runtime` visibility checks. Scalar `published_commit_watermark` maps strictly to the `applied_through` axis of the four-axis `IndexWatermark = (applied_through, applied_fence_cursor, permission_epoch, applied_lifecycle_cursor)` in `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md`, while the other three axes (`applied_fence_cursor`, `permission_epoch`, `applied_lifecycle_cursor`) are advanced independently by their respective authoritative control planes (Owner D `ForgetFenceGeneration` / canonical lifecycle state and Owner I `PermissionEpoch`). Readers **MUST** observe only events with `event.commit_watermark <= published_commit_watermark` (i.e., `<= IndexWatermark.applied_through`), and advancing `published_commit_watermark` **MUST NOT** be treated as Forget proof or substitute for the other three axes.
 
 ### 5.1 Cross-Module Handoff & Invariant Binding
 
 - **Storage Serialization (`#3118`):** Atomic `DEDUP_CHECKED -> DURABLY_APPENDED` linearization, gap-free `commit_watermark` allocation, and `ALREADY_COMMITTED` crash-reentry detection align with the single `BEGIN IMMEDIATE` transaction contract in `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` (currently `Draft` / `Informative` pending Owner D/E ratification; companion `Under-Review` specification `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`).
 - **Receipt & Idempotency Namespace (`#3119`):** `AcceptedReceipt` fields and `CANDIDATE_ENCODING_V1` cross-domain identity alignment follow [accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md).
-- **Runtime Visibility (`05-memory-runtime`):** Downstream read-your-writes visibility and fence-aware cache convergence consume `published_commit_watermark` per [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) (invariants `I-05`, `I-14`).
+- **Runtime Visibility (`05-memory-runtime`):** Downstream read-your-writes visibility and fence-aware cache convergence consume scalar `published_commit_watermark` strictly as the `IndexWatermark.applied_through` axis per [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) (invariants `I-05`, `I-14`), while `applied_fence_cursor`, `permission_epoch`, and `applied_lifecycle_cursor` remain independently governed by Owner D and Owner I.
 
 ## 6. Deduplication Retention Lower-Bound Specification
 

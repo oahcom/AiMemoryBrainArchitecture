@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: d78379873660e972679a52f948000cfc9256793a."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: 53eec73bc25898c3254a37690d18d10bf701a3bb."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -59,7 +59,7 @@ document_metadata:
 - **追踪单据：** `#3120`
 - **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
 - 源规范：[04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
-- 源版本：d78379873660e972679a52f948000cfc9256793a
+- 源版本：53eec73bc25898c3254a37690d18d10bf701a3bb
 - **英文规范对应稿：** [English Specification](../../en/04-memory-compiler/event-store-contract.md)
 
 ## 1. 范围、Custody 边界与原设计意图
@@ -128,13 +128,13 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 1. **单调无空洞分配**：每次已提交追加均在成功的原子提交线性化点分配严格递增、无空洞的 `commit_watermark`。
 2. **未提交/中止写入零可见**：任何回滚、证明拒绝（`ATTESTATION_REJECTED`）、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**不得**推进 `commit_watermark`，且**不得**对 `05-memory-runtime` 读路径可见。
-3. **Read-Your-Writes 移交边界**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界；读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark` 的事件。
+3. **Read-Your-Writes 移交边界与四轴 `IndexWatermark` 映射**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界。标量 `published_commit_watermark` 严格映射至 `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md` 中四轴 `IndexWatermark = (applied_through, applied_fence_cursor, permission_epoch, applied_lifecycle_cursor)` 的 `applied_through` 轴，其余三轴（`applied_fence_cursor`、`permission_epoch`、`applied_lifecycle_cursor`）由各自权威控制面游标独立推进（Owner D `ForgetFenceGeneration`/规范生命周期状态与 Owner I `PermissionEpoch`）。读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark`（即 `<= IndexWatermark.applied_through`）的事件，且推进 `published_commit_watermark` **不得**被视为 Forget 证明或替代其余三轴校验。
 
 ### 5.1 跨模块移交与不变量绑定
 
 - **存储序列化（`#3118`）**：`DEDUP_CHECKED -> DURABLY_APPENDED` 原子线性化、无空洞 `commit_watermark` 分配与 `ALREADY_COMMITTED` 崩溃重入检测对齐 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` 的单 `BEGIN IMMEDIATE` 事务契约（当前为待 Owner D/E 批复的 `Draft` / `Informative` 草案；配套 `Under-Review` 规范为 `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`）。
 - **回执与幂等命名空间（`#3119`）**：`AcceptedReceipt` 字段与 `CANDIDATE_ENCODING_V1` 跨域身份对齐遵循 [accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md)。
-- **运行时可见性（`05-memory-runtime`）**：下游 Read-Your-Writes 可见性与 Fence-Aware 缓存收敛依据 [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) 消费 `published_commit_watermark`（绑定不变量 `I-05`、`I-14`）。
+- **运行时可见性（`05-memory-runtime`）**：下游 Read-Your-Writes 可见性与 Fence-Aware 缓存收敛依据 [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) 将标量 `published_commit_watermark` 严格消费为 `IndexWatermark.applied_through` 轴（绑定不变量 `I-05`、`I-14`），`applied_fence_cursor`、`permission_epoch` 与 `applied_lifecycle_cursor` 则仍由 Owner D 与 Owner I 独立治理。
 
 ## 6. 去重保留下界（`dedup_retention_lower_bound`）规范
 

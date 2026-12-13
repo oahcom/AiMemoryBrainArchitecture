@@ -55,13 +55,13 @@ evidence:
 documentation:
   - path: "04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "d78379873660e972679a52f948000cfc9256793a"
+    blob_sha: "53eec73bc25898c3254a37690d18d10bf701a3bb"
   - path: "docs/en/04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "b1b2f0bf311012d221bfb6fac4c826f36db5ecb3"
+    blob_sha: "ff6636d710af6db346b768441603fda145e49e95"
   - path: "docs/zh-CN/04-memory-compiler/event-store-contract.md"
     relationship: normative
-    blob_sha: "1433256c04552e1bd8372ed57529a04dc0ed72dc"
+    blob_sha: "369dde65806138c9c477d096e61f466d93cf168e"
   - path: "14-ai-development/work-items/AID-2027-1245/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1245/prompt-v1.md"
@@ -69,7 +69,7 @@ documentation:
     blob_sha: "657b8701c441be26907cab6f3eb453e3e985709f"
   - path: "14-ai-development/work-items/AID-2027-1245/session-evidence.md"
     relationship: evidence
-    blob_sha: "be7386708adc38d5a3aaeddd1bddf93548d310f1"
+    blob_sha: "72c5a84f4f611e2d73e89895206314c3ef9834af"
 
 implementation:
   status: NOT_APPLICABLE
