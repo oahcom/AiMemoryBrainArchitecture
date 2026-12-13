@@ -4,28 +4,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    # The validator reads the PR body live, so an `edited` event must schedule a
-    # run or a green verdict outlives the text it judged. The default set
-    # (opened, synchronize, reopened) omits `edited`; list all four explicitly
-    # so the behaviour is stated rather than inherited.
-    types: [opened, synchronize, reopened, edited]
-  # Whether these jobs are in the required set is recorded in
-  # scripts/ci/config/main-required-contexts.json, not asserted here. They are
-  # wired to `merge_group` anyway: the queue only reports checks produced by
-  # `merge_group`, and a context that only listened to `pull_request` would
-  # block every merge the day it is required. There is no `edited` activity in
-  # a merge group: its checks are requested once.
-  merge_group:
-    types: [checks_requested]
-  # A push to main has no pull_request object and no PR body to bind. The
-  # validate job declares that explicitly instead of borrowing PR context it
-  # does not have; the two self-test jobs still run, because the trusted tree
-  # and the head tree must be self-tested after every merge.
-  push:
-    branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
   pull-requests: read
