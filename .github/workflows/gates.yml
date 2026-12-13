@@ -224,6 +224,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       # A wrapped gate that crashes with an empty baseline used to be reported
       # as PASS. This runs the wrapper's own tests, including that shape.
       - name: Self-check the ratchet wrapper
@@ -246,6 +248,9 @@ jobs:
             if [ "$BASELINE_REF" = "$ZERO_SHA" ]; then
               FALLBACK_REASON="all-zero push before SHA"
             elif [[ "$BASELINE_REF" =~ ^[0-9a-f]{40}$ ]]; then
+              if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+                git fetch --no-tags --unshallow origin 2>/dev/null || true
+              fi
               if ! git cat-file -e "${BASELINE_REF}^{commit}" 2>/dev/null; then
                 git fetch --no-tags origin "$BASELINE_REF" 2>/dev/null || true
               fi
