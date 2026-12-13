@@ -21,6 +21,7 @@ EXPECTED_MAPPINGS = {
     ("WATERMARK_UNAVAILABLE", "AUTHORIZATION_INDETERMINATE", "RESTORE_FENCED", "-32036"),
     ("STALE_FENCE_ABORT", "AUTHORIZATION_INDETERMINATE", "SNAPSHOT_INCONSISTENT", "-32033"),
     ("WATERMARK_UNAVAILABLE", "AUTHORIZATION_INDETERMINATE", "COORDINATOR_UNAVAILABLE", "-32036"),
+    ("STALE_FENCE_ABORT", "AUTHORIZATION_INDETERMINATE", "STALE_FENCING_TOKEN", "-32033"),
 }
 
 EXPECTED_TRANSITIONS = {f"T-RP-0{i}" for i in range(1, 7)}
@@ -97,6 +98,32 @@ class BmcpReadPathRestoreFenceContractTests(unittest.TestCase):
                     self.assertIn("-32033", cells[4], f"{path}: STALE_FENCE_ABORT row must use -32033: {cells}")
                     self.assertNotIn("-32035", cells[4], f"{path}: STALE_FENCE_ABORT row must not collide with -32035: {cells}")
 
+
+    def test_stale_fencing_token_consistent_across_5_1_5_2_and_nrp05(self) -> None:
+        for path in CONTRACT_PATHS:
+            rows = _parse_table_rows(path.read_text(encoding="utf-8"))
+            s51_matches = [
+                c for c in rows
+                if len(c) == 8 and "fencing_token" in c[0] and "STALE_FENCE_ABORT" in c[0]
+            ]
+            s52_matches = [
+                c for c in rows
+                if len(c) == 5 and "fencing_token" in c[0]
+            ]
+            nrp05_matches = [c for c in rows if len(c) == 6 and c[0] == "N-RP-05"]
+            self.assertEqual(len(s51_matches), 1, f"{path}: expected 1 §5.1 stale fencing_token row")
+            self.assertEqual(s51_matches[0][1], "-32033", f"{path}: §5.1 stale fencing_token must map to -32033")
+            self.assertEqual(len(s52_matches), 1, f"{path}: expected 1 §5.2 stale fencing_token row")
+            self.assertEqual(
+                (s52_matches[0][1], s52_matches[0][3], s52_matches[0][4]),
+                ("STALE_FENCE_ABORT", "STALE_FENCING_TOKEN", "-32033"),
+                f"{path}: §5.2 stale fencing_token must align with §5.1 (-32033 / STALE_FENCE_ABORT)",
+            )
+            self.assertEqual(len(nrp05_matches), 1, f"{path}: expected N-RP-05 row")
+            self.assertIn("STALE_FENCE_ABORT", nrp05_matches[0][4])
+            self.assertIn("-32033", nrp05_matches[0][4])
+            self.assertNotIn("WATERMARK_UNAVAILABLE", nrp05_matches[0][4])
+            self.assertEqual(nrp05_matches[0][5], "STALE_FENCING_TOKEN")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -51,13 +51,13 @@ documentation:
     blob_sha: "55bc70079eb86a7e993a960f3ac6ba312378931f"
   - path: "14-ai-development/work-items/AID-2027-1241/session-evidence.md"
     relationship: evidence
-    blob_sha: "a450bbe65a8deea45136cd9a169768537042dcd1"
+    blob_sha: "8766da5105d5f53b02e3ded1d0f878d5e6af6149"
   - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
-    blob_sha: "d59a1078964c51b287b21b92970b537edbe8893a"
+    blob_sha: "c300333699e74c3f34161e8e61b8d71ba034c810"
   - path: "scripts/ci/test_bmcp_read_path_restore_fence_contract.py"
     relationship: code
-    blob_sha: "e453bf6791aa45434f62724eb9b2b16b1645ee72"
+    blob_sha: "26716a6b6e25274a6ce2d88a1cd6a52bf2fbb6ef"
 
 implementation:
   status: IMPLEMENTED

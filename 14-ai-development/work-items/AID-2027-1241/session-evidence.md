@@ -62,7 +62,7 @@ AI-assisted pure-architecture specification completion, machine-checkable matrix
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1241/prompt-v1.md` (SHA-256 `8c288de313b2d8a508f785c2b62d74fd72d4c25b437fbf36d2eef901867b9d45`, 2072 bytes, Git blob `a412db0b70e6a330a8c7ea76a5171e7fdbbfe283`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1241/prompt-v1.md` (SHA-256 `a43978d8802ff0ddaa8580c844dff858a4aaaee27dff1815dbc404128c19b378`, 2069 bytes, Git blob `55bc70079eb86a7e993a960f3ac6ba312378931f`).
 
 ## AI-visible output
 
@@ -70,3 +70,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1241/prompt-v1.md` (
 2. Added `scripts/ci/test_bmcp_read_path_restore_fence_contract.py` to verify 1-to-1 error code mappings, state transitions, negative matrix coverage, and `< 1,000`-line compliance across all mirrors.
 3. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1241/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 4. Remediated R1 P1-01/P2-01: aligned `STALE_FENCE_ABORT` / `SNAPSHOT_INCONSISTENT` / `N-RP-08` across root/en/zh-CN mirrors and `scripts/ci/test_bmcp_read_path_restore_fence_contract.py` (blob `e453bf6791aa45434f62724eb9b2b16b1645ee72`) to authoritative Crosswalk `-32033` (`BMCP_AUTHORITY_OR_SCOPE_DENIED`, `DO_NOT_RETRY`) instead of `-32035` (`BMCP_TRANSIENT_BACKPRESSURE`), refreshed EN/zh-CN `Source revision` to `d59a1078964c51b287b21b92970b537edbe8893a`, and populated `accountable_owner`/`acceptance_authority` per `path_owner_resolver.py`.
+5. Remediated stale `fencing_token` P1-01/P1-02: aligned §5.1, §5.2, and `N-RP-05` across root/en/zh-CN mirrors to `STALE_FENCE_ABORT` / `STALE_FENCING_TOKEN` / `-32033` (root blob `c300333699e74c3f34161e8e61b8d71ba034c810`), added §5.1/§5.2/`N-RP-05` parity assertion in `scripts/ci/test_bmcp_read_path_restore_fence_contract.py` (blob `26716a6b6e25274a6ce2d88a1cd6a52bf2fbb6ef`), and synchronized `prompt-v1.md` SHA-256/bytes/blob in `session-evidence.md`.

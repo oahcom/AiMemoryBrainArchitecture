@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: d59a1078964c51b287b21b92970b537edbe8893a
+- Source revision: c300333699e74c3f34161e8e61b8d71ba034c810
 
 # Production Read-Path Authority and Restore-Fence Gating Contract
 
@@ -115,7 +115,8 @@ Every internal blocking condition on the H -> I -> D -> Storage protected read p
 | Revocation authority unavailable or in `09-security-governance/scope-and-revocation-policy.md` `uncertain` state | `GRANT_REVOCATION_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `REVOCATION_AUTHORITY_UNCERTAIN` | `-32036` |
 | System in `RESTORE_FENCED` recovery-isolation state (state tag, not a top-level wire code) | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `RESTORE_FENCED` | `-32036` |
 | Snapshot consistency mismatch (`SnapshotId` bound-tuple verification failure) | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `SNAPSHOT_INCONSISTENT` | `-32033` |
-| Cross-process serialization coordinator unavailable, lock timeout, or stale `fencing_token` rejected | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` | `-32036` |
+| Cross-process serialization coordinator unavailable or lock timeout | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` | `-32036` |
+| Stale `fencing_token` rejected at disclosure-commit (`fencing_token < persisted_max`) | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `STALE_FENCING_TOKEN` | `-32033` |
 
 ## 6. Frozen implementation debt and acceptance
 
@@ -144,7 +145,7 @@ This contract changes no executable implementation and does not prescribe physic
 | `N-RP-02` | Concurrent `FenceGeneration` advance | `FenceGeneration` advances after snapshot read and before first-byte commit | `abort-before-first-byte` with zero bytes emitted + audit | `STALE_FENCE_ABORT` / `-32033` | `FENCE_GENERATION_ADVANCED` |
 | `N-RP-03` | Concurrent `PermissionEpoch` revocation | Revocation linearizes before first-byte commit | `abort-before-first-byte` with zero bytes emitted + audit | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
 | `N-RP-04` | Dual-process race: emission commit linearizes before revocation | Chunk `k` commits before revocation; chunk `k+1` enters serialization domain after revocation | Chunk `k` completes; chunk `k+1` triggers `terminate-stream` + audit | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
-| `N-RP-05` | Coordinator restart + paused old process resumes | Stale process attempts stream chunk emission with old `fencing_token` (`< persisted_max`) | Atomic pre-emission rejection; zero bytes emitted + audit | `WATERMARK_UNAVAILABLE` / `-32036` | `COORDINATOR_UNAVAILABLE` |
+| `N-RP-05` | Coordinator restart + paused old process resumes | Stale process attempts stream chunk emission with old `fencing_token` (`< persisted_max`) | Atomic pre-emission rejection; zero bytes emitted + audit | `STALE_FENCE_ABORT` / `-32033` | `STALE_FENCING_TOKEN` |
 | `N-RP-06` | Cross-process serialization coordinator unavailable or lock timeout | Lock acquisition fails or `uncertain` state (Rank 0 / 5s bound) | Fail-closed zero-byte abort; no local cache fallback | `WATERMARK_UNAVAILABLE` / `-32036` | `COORDINATOR_UNAVAILABLE` |
 | `N-RP-07` | Concurrent restore transition | Storage projection enters `RESTORE_FENCED` or `UNKNOWN` before emission | Fail-closed zero-byte abort (`RESTORE_FENCED`) | `WATERMARK_UNAVAILABLE` / `-32036` | `RESTORE_FENCED` |
 | `N-RP-08` | Snapshot or lock-order violation | `SnapshotId` 4-tuple mismatch or split `D1.a`/`D1.b` / reverse lock acquisition | Discard private staging; zero-byte abort | `STALE_FENCE_ABORT` / `-32033` | `SNAPSHOT_INCONSISTENT` |
