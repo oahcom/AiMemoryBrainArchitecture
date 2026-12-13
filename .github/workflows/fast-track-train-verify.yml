@@ -157,10 +157,59 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
           HEAD_REF: ${{ github.head_ref }}
 
+      - name: Run Owner ACK validator for release train PR
+        id: owner_ack
+        if: ${{ !cancelled() && steps.base_check.outputs.verifier_on_base == 'true' && github.event.pull_request.number != '' }}
+        env:
+          PYTHONPATH: .
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 -m scripts.ci.fast_track.owner_ack_validator \
+            --repo "${GITHUB_REPOSITORY}" \
+            --pr-number "${PR_NUMBER}" \
+            --output-json "fast_track_ack_verdict.v1.json" \
+            --output-markdown "fast_track_ack_status.md"
+
+      - name: Verify Owner ACK verdict artifact
+        if: ${{ !cancelled() && steps.base_check.outputs.verifier_on_base == 'true' && github.event.pull_request.number != '' }}
+        env:
+          PYTHONPATH: .
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          from scripts.ci.fast_track.owner_ack_validator import VERDICT_SCHEMA_VERSION
+
+          with open("fast_track_ack_verdict.v1.json", "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+          if verdict.get("schema_version") != VERDICT_SCHEMA_VERSION:
+              raise SystemExit(f"Invalid verdict schema_version: {verdict.get('schema_version')!r}")
+          if int(verdict.get("pr_number") or 0) != int(os.environ["PR_NUMBER"]):
+              raise SystemExit(f"Verdict pr_number mismatch: {verdict.get('pr_number')!r}")
+          status = verdict.get("fast_track_status")
+          if status not in ("ELIGIBLE", "FALLBACK_TO_TRAIN_STRICT_REVIEW"):
+              raise SystemExit(f"Invalid fast_track_status: {status!r}")
+          EOF
+
       - name: Upload release train audit manifest
-        if: always()
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fast-track-train-manifest
           path: fast-track-train-manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Upload Owner ACK verdict artifact
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: fast-track-owner-ack-verdict
+          path: |
+            fast_track_ack_verdict.v1.json
+            fast_track_ack_status.md
+          if-no-files-found: ignore
           retention-days: 30

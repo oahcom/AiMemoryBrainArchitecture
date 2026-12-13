@@ -359,8 +359,9 @@ class TestFastTrackWorkflowsSecurity(unittest.TestCase):
         upload_steps = [
             s for s in steps if str(s.get("uses") or "").startswith("actions/upload-artifact@")
         ]
-        self.assertEqual(len(upload_steps), 1)
-        self.assertEqual(upload_steps[0].get("if"), "always()")
+        self.assertEqual(len(upload_steps), 2)
+        for upload_step in upload_steps:
+            self.assertIn("!cancelled()", str(upload_step.get("if") or ""))
 
 
 
