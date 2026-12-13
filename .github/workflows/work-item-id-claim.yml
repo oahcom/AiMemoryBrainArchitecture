@@ -43,15 +43,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, ready_for_review]
-  merge_group:
-    # checks_requested only: a destroyed group needs no verdict, and reporting
-    # one there would be a check nobody asked for.
-    types: [checks_requested]
+  # Automated PR/merge_group execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 8).
   workflow_dispatch:
 permissions:
   contents: read
