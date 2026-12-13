@@ -65,7 +65,7 @@ Pure-architecture specification convergence for P0 Issue `#3101` (`09-security-g
 
 ## Actual AI input
 
-Captured verbatim in `14-ai-development/work-items/AID-2027-1240/prompt-v1.md` (SHA-256 `4994fe0454de032dbc18f9b7134bf06f68567e567307d2b5d01a548e8ee15060`, 3003 bytes, Git blob `5fcfb63de35b3fe9f016edd6a713e7c2f17c6f3f`).
+Captured verbatim in `14-ai-development/work-items/AID-2027-1240/prompt-v1.md` (SHA-256 `7f84a96e58c9dbbfb18588b32cfbef1e48bbd1e6b2deb14dd8175dac6600a20f`, 3000 bytes, Git blob `ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506`).
 
 ## AI-visible output
 

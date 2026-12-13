@@ -102,7 +102,7 @@ documentation:
     blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
   - path: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
     relationship: evidence
-    blob_sha: "b878bfaef2612813fec0aef3175022d9d30e44b5"
+    blob_sha: "ffb31cbc6fb85376bd377ccafc811f3d886eb856"
 
 implementation:
   status: NOT_APPLICABLE
