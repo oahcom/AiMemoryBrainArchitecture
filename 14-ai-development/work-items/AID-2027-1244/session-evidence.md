@@ -70,7 +70,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1244/prompt-v1.md` (
 ## AI-visible output
 
 1. Ratified §17.3 Structural Compatibility Truth Table (`SP-STR-01`..`SP-STR-05`), `SP-NEG-02`, and `SP-NEG-04` (`SCOPE_INVALID`) across root and bilingual mirrors with calibrated `Source revision` pointers:
-   - `02-domain-model/scope-and-permission-model.md` (blob `55208492ac99875db4b5e3fef0ec065d00c74312`)
-   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `f04cce64a1d4b7f363a44dc26b0f12fa28920887`, `Source revision` calibrated to `55208492ac99875db4b5e3fef0ec065d00c74312`)
-   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `0c0d91904e1940a0ebe5d01f7ca100f24f4356ac`, `源版本` calibrated to `55208492ac99875db4b5e3fef0ec065d00c74312`)
+   - `02-domain-model/scope-and-permission-model.md` (blob `193d9812d424a55c45789509b6802b211da09493`)
+   - `docs/en/02-domain-model/scope-and-permission-model.md` (blob `2d4270a5929923ffdae713ad5e8bdf496c1251e3`, `Source revision` calibrated to `193d9812d424a55c45789509b6802b211da09493`)
+   - `docs/zh-CN/02-domain-model/scope-and-permission-model.md` (blob `17a7aea056ad0e1de4119a9de596ba9ac8c6401c`, `源版本` calibrated to `193d9812d424a55c45789509b6802b211da09493`)
 2. Registered Work Item bundle `14-ai-development/work-items/AID-2027-1244/manifest.yaml`, `14-ai-development/work-items/AID-2027-1244/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1244/session-evidence.md`, bound to PR `#4082` via `refs/heads/aid-claims/AID-2027-1244` (`07a4d664c2f936033aa425a17889f4ff93646995`) and tracking Issue `#4086`.
