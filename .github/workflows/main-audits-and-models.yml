@@ -41,6 +41,7 @@ jobs:
           # in the claim-authority-drift check (contents: read only).
 
       - name: Set up Python
+        id: setup_python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -285,6 +286,7 @@ jobs:
         if: always() && !cancelled()
         shell: bash
         env:
+          OUTCOME_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUTCOME_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
           OUTCOME_H_APPLIED_NPM_CI: ${{ steps.h_applied_npm_ci.outcome }}
           OUTCOME_AID_2026_001_MANIFEST: ${{ steps.aid_2026_001_manifest.outcome }}
@@ -305,14 +307,24 @@ jobs:
         run: |
           set -euo pipefail
           failed=()
+          require_success() {
+            local label="$1"
+            local val="$2"
+            case "$val" in
+              success) ;;
+              *) failed+=("$label ($val)") ;;
+            esac
+          }
           check_outcome() {
             local label="$1"
             local val="$2"
-            if [ "$val" = "failure" ]; then
-              failed+=("$label")
-            fi
+            case "$val" in
+              success|skipped) ;;
+              *) failed+=("$label ($val)") ;;
+            esac
           }
-          check_outcome "python_deps" "$OUTCOME_PYTHON_DEPS"
+          require_success "setup_python" "$OUTCOME_SETUP_PYTHON"
+          require_success "python_deps" "$OUTCOME_PYTHON_DEPS"
           check_outcome "h_applied_npm_ci" "$OUTCOME_H_APPLIED_NPM_CI"
           check_outcome "aid_2026_001_manifest" "$OUTCOME_AID_2026_001_MANIFEST"
           check_outcome "aid_2026_001_ref_model" "$OUTCOME_AID_2026_001_REF_MODEL"

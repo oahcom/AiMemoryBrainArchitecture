@@ -2,7 +2,7 @@ schema_version: "2"
 work_item_id: AID-2027-1250
 title: "Unified PR #4073 — CI Workflow Compression Wave 2-A & AMBA Pure-Architecture De-Rust (GATE-GOV-RT-01)"
 class: GOV
-risk: UNASSESSED
+risk: R2
 risk_rationale: >-
   Combines CI Workflow Compression Wave 2-A (dual-emit aggregated workflow
   ci-docs-protocol-hygiene.yml, ci_segment_lib.sh, fail-closed dynamic
@@ -14,8 +14,8 @@ risk_rationale: >-
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
 attribution: >-
   Unified CI Compression Wave 2-A and AMBA Pure-Architecture De-Rust
   (GATE-GOV-RT-01) execution for PR #4073, tracked by Issue #4114 (continuing

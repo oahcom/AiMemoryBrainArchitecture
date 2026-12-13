@@ -153,6 +153,7 @@ jobs:
           ref: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
       - uses: actions/setup-python@v5
+        id: setup_python
         with:
           python-version: "3.13"
       - name: Install the repository's pinned Python test and parser dependencies
@@ -630,6 +631,7 @@ jobs:
         if: always() && !cancelled()
         shell: bash
         env:
+          OUTCOME_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUTCOME_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
           OUTCOME_MODULE_DOC_MAP_SELFTEST: ${{ steps.module_doc_map_selftest.outcome }}
           OUTCOME_MODULE_DOC_MAP_VALIDATE: ${{ steps.module_doc_map_validate.outcome }}
@@ -666,14 +668,24 @@ jobs:
         run: |
           set -euo pipefail
           failed=()
+          require_success() {
+            local label="$1"
+            local val="$2"
+            case "$val" in
+              success) ;;
+              *) failed+=("$label ($val)") ;;
+            esac
+          }
           check_outcome() {
             local label="$1"
             local val="$2"
-            if [ "$val" = "failure" ]; then
-              failed+=("$label")
-            fi
+            case "$val" in
+              success|skipped) ;;
+              *) failed+=("$label ($val)") ;;
+            esac
           }
-          check_outcome "python_deps" "$OUTCOME_PYTHON_DEPS"
+          require_success "setup_python" "$OUTCOME_SETUP_PYTHON"
+          require_success "python_deps" "$OUTCOME_PYTHON_DEPS"
           check_outcome "module_doc_map_selftest" "$OUTCOME_MODULE_DOC_MAP_SELFTEST"
           check_outcome "module_doc_map_validate" "$OUTCOME_MODULE_DOC_MAP_VALIDATE"
           check_outcome "schema_nonempty_audit" "$OUTCOME_SCHEMA_NONEMPTY_AUDIT"
