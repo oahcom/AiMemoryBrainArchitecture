@@ -69,7 +69,7 @@ AI-assisted Track Fix-B remediation and 1-to-1 Work Item `AID-2027-1146` registr
 - Base branch: `release/2026-12-13`
 - Base commit: `858b0ca823d97bb715ff71c214cf31b658b41359`
 - Changed files (`22/22`, matching `manifest.yaml` and `git diff origin/release/2026-12-13...HEAD`):
-  - `.github/workflows/pr-gate.yml` (blob SHA: `7e9f3a5d78300f3b449ad84b6629ef86321224a1`)
+  - `.github/workflows/pr-gate.yml` (blob SHA: `2484a91995afb9e295c124fed1970739d4545913`)
   - `.github/workflows/pr-issue-lifecycle.yml`
   - `.github/workflows/test-reachability.yml`
   - `00-governance/pure-arch-release-train-and-review-evidence-contract.md`
