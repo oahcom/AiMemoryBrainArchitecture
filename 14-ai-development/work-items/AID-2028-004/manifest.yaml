@@ -1,0 +1,128 @@
+work_item_id: AID-2028-004
+title: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest (Issue #4100)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Clarifies that canonical span_start_byte/span_end_byte fields in
+  canonical_candidate_digest and @order: canonical-set sort keys use 0-based
+  half-open UTF-8 byte offsets over post-normalization NFC text while raw
+  pre-normalization offsets (raw_span_start_byte/raw_span_end_byte) remain
+  strictly provenance-only, expands GATE-CM-SER-02 with span-bearing
+  CandidateEnvelope vectors, and syncs docs/en/ and docs/zh-CN/ mirrors.
+  Documentation-only change; does not touch crates/**, schemas, or CI scripts.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Issue #4100 normative specification clarification in 04-memory-compiler
+  and synchronized bilingual mirrors targeting release/2026-12-13.
+
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-13
+base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
+
+scope:
+  objective: >-
+    Unambiguously define the post-normalization NFC UTF-8 byte-span coordinate
+    basis for span_start_byte/span_end_byte in canonical_candidate_digest and
+    @order: canonical-set, separate pre-normalization raw byte offsets into
+    provenance-only fields, expand GATE-CM-SER-02 for span-bearing
+    CandidateEnvelope inputs, and keep docs/en/ and docs/zh-CN/ mirrors synced.
+  in_scope:
+    - "04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    - "docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    - "docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    - "14-ai-development/work-items/AID-2028-004/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-004/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-004/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or .github/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "Canonical span_start_byte/span_end_byte coordinate basis is explicitly defined as 0-based half-open UTF-8 byte offsets over post-normalization NFC text."
+    - "Pre-normalization raw byte offsets are isolated to raw_span_start_byte/raw_span_end_byte and excluded from canonical_candidate_digest and @order: canonical-set."
+    - "GATE-CM-SER-02 includes span-bearing CandidateEnvelope NFC/NFD parity and DIGEST_OR_SPAN_MISMATCH fail-closed assertions."
+    - "docs/en/ and docs/zh-CN/ mirrors match the canonical doc semantically and reference its exact Git blob SHA."
+    - "Governance checks (document management, source revision pointers, bilingual docs, repository hygiene, work-item manifest schema) pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2028-004/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2028-004/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2028-004/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    relationship: normative
+    blob_sha: "43da3e0c3050a39fca38fc3e6a1bc8bef6d7b012"
+  - path: "docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    relationship: normative
+    blob_sha: "e4a868955a23064ac04324377274dbaf216b6122"
+  - path: "docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    relationship: normative
+    blob_sha: "e369fbf39617d0d939a94b6d4db7df90a9872069"
+  - path: "14-ai-development/work-items/AID-2028-004/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2028-004/prompt-v1.md"
+    relationship: reference
+    blob_sha: "147da997ed92497ba9e29c6791c83050bce995e3"
+  - path: "14-ai-development/work-items/AID-2028-004/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only clarification of NFC/NFD byte-span coordinate basis in
+    04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md
+    and its docs/en/ and docs/zh-CN/ mirrors for Issue #4100.
+  files_changed:
+    - "04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    - "docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+    - "docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
+  tests:
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+
+session_evidence:
+  - role: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest and sync bilingual mirrors for Issue #4100."
+    issue_refs:
+      - "#4100"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-004/prompt-v1.md"
+    executed_prompt_sha256: "0b76b1597e78893697595fc657333cfd87f3a6b74b2badbc864db9374a9b408e"
+    executed_prompt_bytes: 1175
+    prompt_file_blob_sha: "147da997ed92497ba9e29c6791c83050bce995e3"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2028-004/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2028-004/prompt-v1.md"
+prompt_sha256: "0b76b1597e78893697595fc657333cfd87f3a6b74b2badbc864db9374a9b408e"
+prompt_bytes: 1175
+prompt_file_blob_sha: "147da997ed92497ba9e29c6791c83050bce995e3"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2028-004/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-004/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
