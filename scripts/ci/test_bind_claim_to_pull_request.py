@@ -642,6 +642,7 @@ class IdentityCheckTests(unittest.TestCase):
             "\t> Resolves #123",
             "> Quoted text\nCloses #123",
             "> Quoted text\n  Fixes #123",
+            "> Quoted\n1234567890. Still quoted\nCloses #123",
         ):
             with self.subTest(body=body):
                 self.assertEqual(tool.parse_issue_references(body), ())
@@ -657,18 +658,23 @@ class IdentityCheckTests(unittest.TestCase):
                 )
 
     def test_release_branch_accepts_issue_ref_after_blockquote_blank_line(self):
-        body = "> Quoted text\n\nCloses #123"
-        self.assertEqual(tool.parse_issue_references(body), (123,))
-        self.api = FakeApi(claim_record(issue_number=123))
-        self.api.base_branch = "release/2026-12-12"
-        self.api.default_branch = "main"
-        self.api.linked_issues = []
-        self.api.pr_body = body
+        for body in (
+            "> Quoted text\n\nCloses #123",
+            "> Quoted\n>\nCloses #123",
+            "> Quoted\n> >\nCloses #123",
+        ):
+            with self.subTest(body=body):
+                self.assertEqual(tool.parse_issue_references(body), (123,))
+                self.api = FakeApi(claim_record(issue_number=123))
+                self.api.base_branch = "release/2026-12-12"
+                self.api.default_branch = "main"
+                self.api.linked_issues = []
+                self.api.pr_body = body
 
-        result = self.bind(issue_number=123)
-        self.assertEqual(result["result"], "PR_BOUND")
-        self.assertEqual(result["event"]["issue_number"], 123)
-        self.assertIn(result["event_ref"], self.api.refs)
+                result = self.bind(issue_number=123)
+                self.assertEqual(result["result"], "PR_BOUND")
+                self.assertEqual(result["event"]["issue_number"], 123)
+                self.assertIn(result["event_ref"], self.api.refs)
 
     def test_release_branch_rejects_cross_repo_issue_refs(self):
         for body in (

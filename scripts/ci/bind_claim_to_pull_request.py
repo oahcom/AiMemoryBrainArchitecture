@@ -41,9 +41,10 @@ except ModuleNotFoundError as exc:  # pragma: no cover - package import path
         _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
         _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
         _BLOCKQUOTE_LINE_RE = re.compile(r"^\s*>")
+        _BLOCKQUOTE_PREFIX_RE = re.compile(r"^(?:\s*>[ \t]?)+")
         _BLOCKQUOTE_BREAK_RE = re.compile(
-            r"^\s*(?:#{1,6}(?:\s|$)|(?:`{3,}|~{3,})|(?:\*[ \t]*){3,}$"
-            r"|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:[-*+]|\d+[.)])\s+)"
+            r"^[ ]{0,3}(?:#{1,6}(?:\s|$)|(?:`{3,}|~{3,})|(?:\*[ \t]*){3,}$"
+            r"|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$|(?:[-*+]|1[.)])\s+)"
         )
         _NONPARA_RE = re.compile(
             r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
@@ -58,7 +59,9 @@ except ModuleNotFoundError as exc:  # pragma: no cover - package import path
                         para, fence = False, None
                     continue
                 if _BLOCKQUOTE_LINE_RE.match(line):
-                    in_blockquote, para, indented = True, False, False
+                    remainder = _BLOCKQUOTE_PREFIX_RE.sub("", line)
+                    in_blockquote = bool(remainder.strip())
+                    para, indented = False, False
                     continue
                 if in_blockquote:
                     if not line.strip() or _BLOCKQUOTE_BREAK_RE.match(line):
