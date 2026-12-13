@@ -63,7 +63,7 @@ documentation:
     blob_sha: 0d5a87009f410439fc6d7c01baba962353b1f14e
   - path: 08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative
-    blob_sha: 2cd7bc91a2becab347b5103856e0c357ab521f2a
+    blob_sha: e4aaa9aa913092bb9a483252c0387ca2a7d0ed35
   - path: 09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
     relationship: normative
     blob_sha: 00ca2f5ece9974d8e0d21a63d11eb2b456a46742
@@ -90,7 +90,7 @@ documentation:
     blob_sha: 56012b9a4589b15b21ef6b254d5188053b8cc63d
   - path: docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative
-    blob_sha: 38707ebf819d1c21aeacf06a81d836a3f2efdd43
+    blob_sha: 213bb7f4f2fcf285130e6f9e15ee59acbdce6cd8
   - path: docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
     relationship: normative
     blob_sha: c55cd0d3ee4f80e1d7c5a5f094e9e12a373af88a
@@ -117,7 +117,7 @@ documentation:
     blob_sha: 6b335ac41d60415e7152d1911c6af111d8efb22c
   - path: docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
     relationship: normative
-    blob_sha: 38e73c92a8342107f9e87e9d168e0f113c6c0fc1
+    blob_sha: 4926aaf5d02e79153f00764e768451b83d2623ae
   - path: docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md
     relationship: normative
     blob_sha: ba69b22c7d23181bafe739332b1dcd081f89c288
