@@ -52,22 +52,22 @@ documentation:
     blob_sha: "f0657d6ffb27ff16afe5b466e74f250ae321c2ab"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
-    blob_sha: "44cab89aebb4abd7fc9a3d4dbedb5e6b1c8bbc52"
+    blob_sha: "d6827e6087136092389214e23fa855f2ae8271a3"
   - path: docs/en/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "333e2346e66a754ac0b8ca0d96fd2d5d934f270b"
+    blob_sha: "b80cf76fd5532276e7870ba8af796138467b5567"
   - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "969021e70def32250f15f1f11d969f502de369df"
+    blob_sha: "007f33cb699b9a5c373ac238e59f31c62bc080af"
   - path: 02-domain-model/core-entities.md
     relationship: design
-    blob_sha: "881caacbec50df0f6f4714d59d2e459e825d8771"
+    blob_sha: "0335cddbf4c3301c9558a5495ac680aa76d2e4bb"
   - path: docs/en/02-domain-model/core-entities.md
     relationship: reference
-    blob_sha: "2722838358089f45b22641099de92afedb363c99"
+    blob_sha: "de15479eeca736a64414336e4762deab788a6820"
   - path: docs/zh-CN/02-domain-model/core-entities.md
     relationship: reference
-    blob_sha: "5fa0ae498e25d2f7a98e0f35e91d7481284c3e34"
+    blob_sha: "c549fd2e2ff6b2f7e8fb3eb2c6826fbb0c2c2f94"
   - path: 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
