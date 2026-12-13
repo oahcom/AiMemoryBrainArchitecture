@@ -15,12 +15,16 @@
       "path_prefixes": [
         "01-system-architecture/",
         "13-engineering-decisions/",
-        "14-ai-development/",
         "crates/brain-cli/",
         "docs/zh-CN/12-testing-and-acceptance/",
         "docs/en/12-testing-and-acceptance/",
         "scripts/",
-        ".github/"
+        ".github/",
+        "docs/en/01-system-architecture/",
+        "docs/zh-CN/01-system-architecture/",
+        "docs/en/13-engineering-decisions/",
+        "docs/zh-CN/13-engineering-decisions/",
+        "12-testing-and-acceptance/"
       ]
     },
     "B": {
@@ -119,7 +123,13 @@
         "docs/en/00-governance/",
         "docs/zh-CN/00-governance/",
         "docs/en/09-security-governance/",
-        "docs/zh-CN/09-security-governance/"
+        "docs/zh-CN/09-security-governance/",
+        "tests/",
+        ".governance/",
+        "trusted-roots/",
+        "14-ai-development/",
+        "docs/en/14-ai-development/",
+        "docs/zh-CN/14-ai-development/"
       ],
       "bilateral_path_keywords": [
         "forget",
