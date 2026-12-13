@@ -1,4 +1,4 @@
-work_item_id: AID-2028-010
+work_item_id: AID-2028-012
 title: "Clarify NFC/NFD byte-span coordinate basis for canonical_candidate_digest (Issue #4132)"
 class: DOC
 risk: UNASSESSED
@@ -36,9 +36,9 @@ scope:
     - "04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     - "docs/en/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     - "docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
-    - "14-ai-development/work-items/AID-2028-010/manifest.yaml"
-    - "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
-    - "14-ai-development/work-items/AID-2028-010/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-012/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-012/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-012/session-evidence.md"
   out_of_scope:
     - "Modifying crates/**, scripts/**, or .github/**."
     - "Modifying 14-ai-development/work-items/INDEX.md."
@@ -50,11 +50,11 @@ scope:
     - "Governance checks (document management, source revision pointers, bilingual docs, repository hygiene, work-item manifest schema) pass."
 
 evidence:
-  record: "14-ai-development/work-items/AID-2028-010/session-evidence.md"
+  record: "14-ai-development/work-items/AID-2028-012/session-evidence.md"
   prompt:
-    - "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-012/prompt-v1.md"
   session:
-    - "14-ai-development/work-items/AID-2028-010/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-012/session-evidence.md"
   implementation: NOT_APPLICABLE
 
 documentation:
@@ -67,12 +67,12 @@ documentation:
   - path: "docs/zh-CN/04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md"
     relationship: normative
     blob_sha: "e369fbf39617d0d939a94b6d4db7df90a9872069"
-  - path: "14-ai-development/work-items/AID-2028-010/manifest.yaml"
+  - path: "14-ai-development/work-items/AID-2028-012/manifest.yaml"
     relationship: evidence
-  - path: "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
+  - path: "14-ai-development/work-items/AID-2028-012/prompt-v1.md"
     relationship: reference
     blob_sha: "147da997ed92497ba9e29c6791c83050bce995e3"
-  - path: "14-ai-development/work-items/AID-2028-010/session-evidence.md"
+  - path: "14-ai-development/work-items/AID-2028-012/session-evidence.md"
     relationship: evidence
 
 implementation:
@@ -97,15 +97,15 @@ session_evidence:
     issue_refs:
       - "#4132"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
-    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-012/prompt-v1.md"
     executed_prompt_sha256: "0b76b1597e78893697595fc657333cfd87f3a6b74b2badbc864db9374a9b408e"
     executed_prompt_bytes: 1175
     prompt_file_blob_sha: "147da997ed92497ba9e29c6791c83050bce995e3"
     executed_prompt_provenance: VERIFIED
     session_reference_status: NOT_RECORDED
-    session_evidence_ref: "14-ai-development/work-items/AID-2028-010/session-evidence.md"
+    session_evidence_ref: "14-ai-development/work-items/AID-2028-012/session-evidence.md"
 
-prompt_file: "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
+prompt_file: "14-ai-development/work-items/AID-2028-012/prompt-v1.md"
 prompt_sha256: "0b76b1597e78893697595fc657333cfd87f3a6b74b2badbc864db9374a9b408e"
 prompt_bytes: 1175
 prompt_file_blob_sha: "147da997ed92497ba9e29c6791c83050bce995e3"
@@ -120,8 +120,8 @@ review:
   implementation_identity: NOT_EXPOSED_BY_PLATFORM
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
-    - "14-ai-development/work-items/AID-2028-010/session-evidence.md"
-    - "14-ai-development/work-items/AID-2028-010/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-012/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-012/prompt-v1.md"
   blocker_reason: "Independent reviews and Owner acceptance are pending."
   exception_ref: null
   reviewed_base_sha: null
