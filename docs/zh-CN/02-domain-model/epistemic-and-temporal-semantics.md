@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（双语源版本权威源；在 Owner 审批前 GOV-DOC-002 canonical_status 保持 Non-Canonical）
-- 源版本： edf3f129fc6cc7a8e33f054d877a6df14701674c
+- 源版本： 099ba08daf26589dfd65dc67db5f213d5867b897
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
@@ -138,7 +138,7 @@ stateDiagram-v2
 - **按派生关系严格区分：** `Evidence` 是被提交的外部输入（外部证明或捕获材料）；`Fact` / `FactRevision` 是 Brain 经由授权 `Resolution` 派生出的独立受治理结论（Brain 内部 Attestation）。外部 attestation 是**关于某事的证据**，而 `Fact` 是**针对某事的结论**。同一外部制品同时承担两种角色时，MUST 保持两条独立记录（`Evidence` 与 `Fact`/`FactRevision`）。
 - **严禁将 `Fact` / `FactRevision` 作为 `Evidence` 引用（硬拒绝）：** 任何 `Claim`、`Relation` 或其他 `FactRevision` 均 MUST NOT 将 `Fact` 或 `FactRevision` 作为 `Evidence` 引用（无论是作为 `Evidence.source_ref` 还是通过 `EvidenceLink`）。任何此类尝试均 MUST 以 fail-closed 硬拒绝（而非仅作不建议），因为 `Fact` 派生自 `Evidence`，引用 `Fact` 作为 `Evidence` 会形成自证循环（`fact_revision_citing_fact_as_evidence_rejected`）。若某外部证明制品已被捕获为 `Evidence` 并支撑某 `Fact`，下游引用 MUST 通过 `EvidenceLink` 指向该 `EvidenceRef`，绝不指向该 `Fact` 或 `FactRevision`。
 - **单一 `EvidenceRef` 去重：** 在同一已声明的 `normalization_profile_version` 下，同一外部证明制品被捕获为 `Evidence` 时，MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 经 `CanonicalSourceIdentity` 规范化得出）去重并解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）。跨不同 `normalization_profile_version` 时严禁隐式合并，仅当源注册表存在显式、不可变且可审计的 profile 映射声明跨版本等价时，方可归并至同一规范 `EvidenceRef`。基于该外部证明构建 `Fact` 时，`FactRevision` 通过 `EvidenceLinkRef` 引用同一个 `EvidenceRef`，Brain 与下游消费者均不得重复捕获为冗余 `EvidenceRef`。
-- **按主体授权与来源级 Forget/撤回边界：** 按请求主体/Scope 的访问授权（Owner I 权威，`09-security-governance/scope-and-revocation-policy.md`）在读取/查询时独立裁决；单一主体的 `DENY` 或按主体权限收回 MUST NOT 修改全局 `Evidence.availability_state`，亦不得使其他已授权主体的 `Fact` 失效。与之相对，来源级 `Forget`、外部 attestation 撤回或依据 Owner I 撤回契约执行的显式全局撤回，会更新该唯一共享记录的 `Evidence.availability_state`，并按 `02-domain-model/core-entities.md` §8 与 `02-domain-model/relationships-and-provenance.md` §12.3.1 的 `EvidenceLink` 支撑资格丧失规则传播至所有引用该记录的 `Fact`，不混淆 `Evidence` 与 `Fact` 身份，也不允许历史血缘授权披露已遗忘内容。
+- **跨 Owner 授权与来源级 Forget/撤回接口（`PROPOSED / PENDING D/I RATIFICATION`）：** 与 `02-domain-model/core-entities.md`（「跨 Owner 权威边界（Owner B / Owner D / Owner I）」）一致，Owner B 在本节的 `DECIDED` 范围严格限于领域层的 `Evidence` 与 `Fact` 分离、无环引用及单 `EvidenceRef` 去重。拟议的跨 Owner 执行与决策接口——即主体级访问授权（Owner I 权威，`09-security-governance/scope-and-revocation-policy.md`）在读取/查询时按请求主体与范围判定而不修改全局 `Evidence.availability_state` 或使其他已授权主体的 `Fact` 失效，而来源级 `Forget`（Owner D 执行权威，`03-memory-brain/**`）、外部 attestation 撤回或 Owner I 撤销契约下显式受治理的全局撤销则更新单一共享 `Evidence.availability_state` 并按 `EvidenceLink` 支撑资格丧失规则（`02-domain-model/core-entities.md` §8 与 `02-domain-model/relationships-and-provenance.md` §12.3.1）传播至引用 `Fact` 且不混淆 `Evidence`/`Fact` 身份或以历史谱系授权披露已遗忘内容——仍归类为 **`PROPOSED / PENDING D/I RATIFICATION`**，在显式记录 D/I 双边批准前不单方面确立、冻结或取代 Owner D 或 Owner I 规范契约。
 
 ## 5. 时间模型
 

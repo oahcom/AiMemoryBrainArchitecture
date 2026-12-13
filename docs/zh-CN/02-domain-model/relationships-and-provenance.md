@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 5c9f2d32a14283e1a315ae4217d4cc436c3a6dc8
+- 源版本： 64ae61b14da5911393026036e43ea324d7c29067
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -177,7 +177,7 @@ FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceL
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
 
-**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（在同一已声明的 `normalization_profile_version` 下去重，跨版本仅当源注册表存在显式、不可变且可审计的 profile 映射时方可归并）去重的外部证明 `EvidenceRef` 视作共享源叶节点。按请求主体的访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）在读取时按调用方执行，MUST NOT 修改全局 `Evidence.availability_state` 或使其他已授权主体的 `Fact` 失效；仅来源级 `Forget`、外部 attestation 撤回或显式受治理的全局撤回会更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播。
+**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（在同一已声明的 `normalization_profile_version` 下去重，跨版本仅当源注册表存在显式、不可变且可审计的 profile 映射时方可归并）去重的外部证明 `EvidenceRef` 视作共享源叶节点。**跨 Owner 权威边界（`PROPOSED / PENDING D/I RATIFICATION`）：** 与 `02-domain-model/core-entities.md`（「跨 Owner 权威边界（Owner B / Owner D / Owner I）」）及 §13 一致，Owner B 仅规定上述领域层无环引用与共享源叶节点不变量；拟议的跨 Owner 执行与决策行为——即按调用方在读取时执行主体级访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）而不修改全局 `Evidence.availability_state`，以及在来源级 `Forget`（Owner D）、外部 attestation 撤回或显式受治理全局撤回（Owner I）时更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播——仍归类为 **`PROPOSED / PENDING D/I RATIFICATION`**，在显式记录 D/I 双边批准前不单方面约束或取代 Owner D 或 Owner I。
 
 Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
