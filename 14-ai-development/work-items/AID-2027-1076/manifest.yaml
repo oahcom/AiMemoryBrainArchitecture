@@ -126,13 +126,13 @@ documentation:
     blob_sha: fc7a3511c5ef8f02960507e336797edbbe8674fd
   - path: docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
     relationship: normative
-    blob_sha: 2c68d9a63d7a59634c5d932da2b206dfcc0745a4
+    blob_sha: d824d338bf9782dc0618e01245ebc48f305d08a8
   - path: docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
     relationship: normative
     blob_sha: dcdd9c01cd507d27fd977ca9b391da1ca75fc7f7
   - path: docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
-    blob_sha: 49f99f7097de777788896bed4eccb1168513d343
+    blob_sha: b581c881234d0b0c673fabb50eafc83effb7664c
   - path: docs/zh-CN/05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md
     relationship: normative
     blob_sha: 43e75cbe45d2d69e5344a27d5815451ea42d28f6
