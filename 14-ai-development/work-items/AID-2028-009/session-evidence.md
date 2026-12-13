@@ -49,7 +49,7 @@ document_metadata:
 ## Work item
 
 - **Work Item ID:** `AID-2028-009`
-- **Issue:** `#4129` (`docs(security): fix stale PR #3054 ref and align #3353 ADR tracking (#3229)`)
+- **Issue:** `#4129` (`docs(security): align PR #3353 ADR Section 2/3/6 follow-ups and ScopeBinding inheritance`)
 - **Target Base:** `release/2026-12-13` (`2085b842ce5c5a16fee9b86b16242c9ce156afb8`)
 - **Source Branch:** `fix/adr-3353-cleanup-v2`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2028-009` (`6ce53f0ae84ba2e986344d2927548f4f2120e739`, principal `oahcom0831-design`)
