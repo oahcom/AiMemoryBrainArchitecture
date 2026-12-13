@@ -1,20 +1,20 @@
 work_item_id: AID-2027-1008
 title: 'refactor(ci): consolidate PR governance workflows and bound bulk-close concurrency'
 class: TOOLING
-risk: UNASSESSED
+risk: MEDIUM
 risk_rationale: 'Registers 1-to-1 Work Item AID-2027-1008 for PR #3941 (workflow consolidation & concurrency fixes); zero
-  edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+  edits to crates/** or INDEX.md.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Track 46 1-to-1 Work Item registration for PR #3941 targeting release/2026-12-12.'
+attribution: 'Track 46 1-to-1 Work Item registration for PR #3941 targeting release/2026-12-13.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3941
-base_branch: release/2026-12-12
-base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+base_branch: release/2026-12-13
+base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
 scope:
   objective: 'Deliver PR #3941 (consolidate PR governance workflows and bound bulk-close concurrency) with 1-to-1 Work Item
     AID-2027-1008 traceability.'
