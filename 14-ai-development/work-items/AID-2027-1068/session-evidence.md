@@ -61,7 +61,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v1.md` (
 Scope expansion for the 3 `telemetry-model.md` cross-link mirror updates captured verbatim in `14-ai-development/work-items/AID-2027-1068/prompt-v2.md` (SHA-256 `adb78b562f44a19c304c0485917ff3955c25c153469a21e001177e853fc17507`, 696 bytes, blob `7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52`).
 
 ## AI-visible output
-- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `932604496517e3a6144893ebf66cfaeed87e4d7d` with 1:1:1 RFC 2119 verb parity.
+- Created 3 bilingual contract files (`07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`, `docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md`) pinned to root blob `7c186ba5f81209e437c9d33d4c8cac2251651b7d` with 1:1:1 RFC 2119 verb parity.
 - Updated Stage-2 back-links in the 3 `telemetry-model.md` mirrors (`07-agent-integration/telemetry-model.md`, `docs/en/07-agent-integration/telemetry-model.md`, `docs/zh-CN/07-agent-integration/telemetry-model.md`).
 - Claimed `AID-2027-1068` atomically and created `manifest.yaml`, `prompt-v1.md`, `prompt-v2.md`, and `session-evidence.md`.
 
@@ -79,3 +79,4 @@ Informative provenance record only. Does not constitute Owner approval or merge 
 - Disposition: IMPLEMENTED for Stage 1 pure-architecture contract (`AID-2027-1068`).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
+- Post-review R1-001 remediation: removed conflicting `EVENT_TIME_MISSING` fail-closed rejection on `Task State` (§5.1) and `Outcome` (`environment`/`tool`, §5.7) across all 3 mirrors, preserving `event_time = null` alongside authoritative `recorded_at` and unknown-time reason/provenance per `02-domain-model/phase-1-domain-model-freeze.md` §2.3 and `07-agent-integration/telemetry-model.md` §4/§5.1; refreshed final blob SHAs (`root=7c186ba5f81209e437c9d33d4c8cac2251651b7d`, `en=fed915dbcb6101f1fc9fbfcadd15b1ae6d36b871`, `zh-CN=eda36c99c13e68c627c561965be03006ddd3f482`).

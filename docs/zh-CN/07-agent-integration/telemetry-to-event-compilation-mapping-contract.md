@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-11"
-      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob b869ac443a89f8702be5ba1786ce696423dbbb2d）；待 Owner 审批。"
+      last_verification_note: "07-agent-integration/telemetry-to-event-compilation-mapping-contract.md 的简体中文镜像（blob 7c186ba5f81209e437c9d33d4c8cac2251651b7d）；待 Owner 审批。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -50,7 +50,7 @@ document_metadata:
 # C 遥测到 B 事件与 E 编译语义映射契约
 
 - 源规范：[07-agent-integration/telemetry-to-event-compilation-mapping-contract.md](../../../07-agent-integration/telemetry-to-event-compilation-mapping-contract.md)
-- 源版本：b869ac443a89f8702be5ba1786ce696423dbbb2d
+- 源版本：7c186ba5f81209e437c9d33d4c8cac2251651b7d
 - **Issue**：#1185（Stage 1 纯架构跨域语义闭环；不授权 Stage 2 实现或数据库 Schema DDL）
 - **Owner**：C（遥测信封）、B（Event/Claim 认识论权威）、E（确定性编译与 `Inferred` 语义）、H（传输 Schema）、I（信任与授权）
 
@@ -66,13 +66,13 @@ document_metadata:
 
 - **来源分类（`telemetry-model.md` §4 与 §5.6 → B §2.3 `source_type`）**：`agent` / `agent_report` → `agent_telemetry`；`environment` → `environment_evidence`；`user` → `user_input`；`tool` → `tool_evidence`；`external` → `external_evidence`。
 - **身份与载荷字段**：`event_id` = 由 `(producer_id, telemetry_id)` 确定性生成的命名空间绑定；`event_kind` = 规范 `signal_type`（§5.1–§5.10）；`source_id` = 经 I 认证的 `producer_id`（附 `agent_id`/`agent_instance_id` 溯源）；`payload_ref` = 指向保留类型化 `payload` 的不可变内容寻址引用。
-- **时间、作用域与治理字段**：`event_time` = **MUST**（必须）严格按 §3 各信号类型的有序优先级列表解析（按优先级选取首个存在且有效的生产方时间戳；仅当前序字段缺失/未提供时确定性回退至下一候选项；若必选时间戳信号的全部候选项均缺失则以 `EVENT_TIME_MISSING` Fail-Closed 拒绝，依据 `07-agent-integration/telemetry-model.md` §4 与 `02-domain-model/phase-1-domain-model-freeze.md` §2.3 在 §3 显式允许 `null` 时将 `event_time` 置为 `null`）；`recorded_at` = 必填不可变权威 Brain 接纳时间戳（忽略生产方提供值）；`scope_refs` = 经 I 验真的 `scope`；`classification` = §3 分类；`schema_version` = 校验通过的信封 `schema_version`；`retention_class` = D/I 策略保留级别；`idempotency_key` = 可重试写入时取信封 `idempotency_key`，否则取 §3 确定性元组。
+- **时间、作用域与治理字段**：`event_time` = **MUST**（必须）严格按 §3 各信号类型的有序优先级列表解析（按优先级选取首个存在且有效的生产方时间戳；仅当前序字段缺失/未提供时确定性回退至下一候选项；当 §3 允许 `null` 的信号（含 `Task State` §5.1 与 `Outcome` §5.7 `environment`/`tool`，依据 `07-agent-integration/telemetry-model.md` §4/§5.1 与 `02-domain-model/phase-1-domain-model-freeze.md` §2.3）全部候选时间戳均缺失时，必须显式保留 `event_time = null` 并搭配权威 `recorded_at` 及未知时间原因/出处（而非 Fail-Closed 拒绝））；`recorded_at` = 必填不可变权威 Brain 接纳时间戳（忽略生产方提供值）；`scope_refs` = 经 I 验真的 `scope`；`classification` = §3 分类；`schema_version` = 校验通过的信封 `schema_version`；`retention_class` = D/I 策略保留级别；`idempotency_key` = 可重试写入时取信封 `idempotency_key`，否则取 §3 确定性元组。
 
 ## 3. 确定性信号到事件映射表（`schema_version: 1.0`，§5.1–§5.10）
 
 | C 遥测信号（§5） | B Event 分类 / 处置 | 规范 `source_type` | `event_time` / `recorded_at` | 确定性幂等元组 | 最高候选 Claim 状态 |
 |---|---|---|---|---|---|
-| `Task State`（§5.1） | `reported` | `agent_telemetry` | `changed_at` → 缺失回退 `occurred_at`（若 `changed_at` 缺失则回退；两者均缺失则以 `EVENT_TIME_MISSING` Fail-Closed 拒绝） / `recorded_at` | `(scope, producer_id, task_id, idempotency_key \| telemetry_id)` | `Reported` |
+| `Task State`（§5.1） | `reported` | `agent_telemetry` | `changed_at` → 缺失回退 `occurred_at`（若 `changed_at` 缺失）→ 缺失回退 `null`（若两者均缺失，保留未知时间原因/出处） / `recorded_at` | `(scope, producer_id, task_id, idempotency_key \| telemetry_id)` | `Reported` |
 | `Intent`（§5.2） | `planned` | `agent_telemetry` | `occurred_at` → 缺失回退 `null`（若 `occurred_at` 缺失） / `recorded_at` | `(scope, producer_id, intent_id, status, idempotency_key \| telemetry_id)` | `Reported`（前瞻） |
 | `Plan Summary`（§5.3） | `planned` | `agent_telemetry` | `updated_at` → 缺失回退 `created_at` → 缺失回退 `occurred_at` → 缺失回退 `null`（若全部缺失） / `recorded_at` | `(scope, producer_id, plan_id, plan_revision)` | `Reported`（前瞻） |
 | `Active Entities`（§5.4） | 非持久化工作集提示（瞬态） | `agent_telemetry` | `occurred_at` → 缺失回退 `null`（若 `occurred_at` 缺失） / `recorded_at` | `(scope, producer_id, telemetry_id)` | 无（不生成持久化 Claim） |
@@ -81,7 +81,7 @@ document_metadata:
 | `Observation`（§5.6，`agent_report`/`user`/`external`） | `reported` | `agent_telemetry` / `user_input` / `external_evidence` | `observed_at` / `recorded_at` | `(scope, producer_id, observation_id)` | `Reported` |
 | `Observation`（§5.6，`environment`/`tool`） | `observed` | `environment_evidence` / `tool_evidence` | `observed_at` / `recorded_at` | `(scope, producer_id, observation_id)` | `Observed` |
 | `Outcome`（§5.7，`agent`/`agent_report`/`user`/`external`） | `reported` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` / `recorded_at` | `(scope, producer_id, outcome_id)` | `Reported` |
-| `Outcome`（§5.7，`environment`/`tool`） | `outcome`（§4.3 通过；否则 `observed`） | `environment_evidence` / `tool_evidence` | `occurred_at` → 缺失回退 `observed_at`（若 `occurred_at` 缺失则回退；两者均缺失则以 `EVENT_TIME_MISSING` Fail-Closed 拒绝） / `recorded_at` | `(scope, producer_id, outcome_id)` | `Verified`（§4.3 通过；否则 `Observed`） |
+| `Outcome`（§5.7，`environment`/`tool`） | `outcome`（§4.3 通过；否则 `observed`） | `environment_evidence` / `tool_evidence` | `occurred_at` → 缺失回退 `observed_at`（若 `occurred_at` 缺失）→ 缺失回退 `null`（若两者均缺失，保留未知时间原因/出处） / `recorded_at` | `(scope, producer_id, outcome_id)` | `Verified`（§4.3 通过；否则 `Observed`） |
 | `Uncertainty`（§5.8） | `reported`（认识论注解） | `agent_telemetry` | `occurred_at` → 缺失回退 `null`（若 `occurred_at` 缺失） / `recorded_at` | `(scope, producer_id, telemetry_id)` | `Reported`（修饰器；经 E 可生成 `Inferred`） |
 | `Risk Signal`（§5.9，`agent`/`agent_report`/`user`/`external`） | `administrative` | `agent_telemetry` / `user_input` / `external_evidence` | `occurred_at` → 缺失回退 `null`（若 `occurred_at` 缺失） / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Reported` |
 | `Risk Signal`（§5.9，`environment`/`tool`） | `administrative` | `environment_evidence` / `tool_evidence` | `occurred_at` → 缺失回退 `null`（若 `occurred_at` 缺失） / `recorded_at` | `(scope, producer_id, risk_id, mitigation_state)` | `Observed` |

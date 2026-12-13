@@ -41,13 +41,13 @@ evidence:
 documentation:
   - path: 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "b869ac443a89f8702be5ba1786ce696423dbbb2d"
+    blob_sha: "7c186ba5f81209e437c9d33d4c8cac2251651b7d"
   - path: docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "4ca4454d40035471bbae5c5315fee557ae5ac9ff"
+    blob_sha: "fed915dbcb6101f1fc9fbfcadd15b1ae6d36b871"
   - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "e3e693c4d54bf03e4a8ef45d7f181018eae56d95"
+    blob_sha: "eda36c99c13e68c627c561965be03006ddd3f482"
   - path: 07-agent-integration/telemetry-model.md
     relationship: reference
     blob_sha: "99579a732dc2d05549752bdae8f44d5d65886bfc"
@@ -67,7 +67,7 @@ documentation:
     blob_sha: "7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52"
   - path: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
     relationship: evidence
-    blob_sha: "a330d77dbef9310588ddcdf54b6907cd6456b512"
+    blob_sha: "09db53a259017e3a31c0d1a4314e76f316547062"
 implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime implementation."
