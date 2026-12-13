@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1293
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 3144
+  pull_request_number: null
+  source_branch: docs/issue-3144-inference-boundary-state-machine
+  created_at: "2026-12-13T21:34:18Z"
+  expires_at: "2026-12-27T21:34:18Z"
+  nonce: "3d16d45e924b705cdfa6353293f6e684"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1293/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1293
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
