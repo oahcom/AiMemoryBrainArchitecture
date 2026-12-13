@@ -7,7 +7,7 @@ on:
   merge_group:
     types: [checks_requested]
   push:
-    branches: [main, 'release/**']
+    branches: [main, 'release/**', 'release-staging/**']
   workflow_dispatch:
 
 concurrency:
@@ -87,23 +87,19 @@ jobs:
           set -uo pipefail
           source scripts/ci/ci_segment_lib.sh
           init_segment "GOV-DOC-001"
-          if ! { [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_EVENT_ACTION" = "edited" ]; }; then
-            run_check "test_check_bilingual_docs" python3 scripts/test_check_bilingual_docs.py
-            run_check "test_outside_root" bash -euo pipefail -c 'cd scripts && python3 -m unittest test_check_bilingual_docs_outside_root'
-            run_check "test_mirror_exception" python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
-            run_check "test_bilingual_v65_helpers" python3 -m unittest scripts.test_bilingual_v65_helpers
-            run_check "test_gate_normative_roots" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
-            run_check "test_owner_namespace_refs" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_owner_namespace_references.py'
-            run_check "test_ac3_fail_closed_fixtures" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_ac3_fail_closed_fixtures.py'
-            run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_references.py --check --require-group-closure
-            run_check "test_gov_op_traceability" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_governance_operation_traceability.py'
-            run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
-            run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
-            run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
-            run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
-          else
-            echo "::notice::pull_request:edited fast-path — running PR-body-dependent GOV-DOC-001 checks only."
-          fi
+          run_check "test_check_bilingual_docs" python3 scripts/test_check_bilingual_docs.py
+          run_check "test_outside_root" bash -euo pipefail -c 'cd scripts && python3 -m unittest test_check_bilingual_docs_outside_root'
+          run_check "test_mirror_exception" python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
+          run_check "test_bilingual_v65_helpers" python3 -m unittest scripts.test_bilingual_v65_helpers
+          run_check "test_gate_normative_roots" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+          run_check "test_owner_namespace_refs" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_owner_namespace_references.py'
+          run_check "test_ac3_fail_closed_fixtures" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_ac3_fail_closed_fixtures.py'
+          run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_references.py --check --require-group-closure
+          run_check "test_gov_op_traceability" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_governance_operation_traceability.py'
+          run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
+          run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
+          run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
+          run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
             run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
           fi
@@ -174,7 +170,7 @@ jobs:
             set -e
             [ "$base_status" -gt 1 ] && echo "::warning::Base manifest blob-pin measurement incomplete (ref=$BASE_SHA, exit=$base_status)"
             if [ "$negative_status" -gt 1 ] || [ "$candidate_status" -gt 1 ]; then exit 2; fi
-            if [ "$negative_status" -ne 0 ]; then exit 1; fi
+            if [ "$negative_status" -ne 0 ] || [ "$candidate_status" -ne 0 ]; then exit 1; fi
           '
           run_check "ratchet_manifest_blob_pins" bash -euo pipefail -c '
             test -n "$BASELINE_REF" || exit 2
@@ -480,7 +476,7 @@ jobs:
           elif [ -n "$DIFF_BASE" ] && git cat-file -e "${DIFF_BASE}^{commit}" 2>/dev/null; then
             while IFS= read -r changed_path; do
               case "$changed_path" in
-                04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|                docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|                docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|                scripts/ci/check_cm18_03_contract.py|                scripts/ci/test_check_cm18_03_contract.py|                .github/workflows/cm18-03-contract.yml)
+                04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|scripts/ci/check_cm18_03_contract.py|scripts/ci/test_check_cm18_03_contract.py|.github/workflows/cm18-03-contract.yml|.github/workflows/pr-gate.yml)
                   should_run=1
                   break
                   ;;
@@ -513,7 +509,7 @@ jobs:
           elif [ -n "$DIFF_BASE" ] && git cat-file -e "${DIFF_BASE}^{commit}" 2>/dev/null; then
             while IFS= read -r changed_path; do
               case "$changed_path" in
-                14-ai-development/governance/protection-change-records/*|                scripts/governance/check_protection_change_records.py|                tests/test_check_protection_change_records.py|                .github/workflows/protection-change-records.yml)
+                14-ai-development/governance/protection-change-records/*|scripts/governance/check_protection_change_records.py|tests/test_check_protection_change_records.py|.github/workflows/protection-change-records.yml|.github/workflows/pr-gate.yml)
                   should_run=1
                   break
                   ;;
@@ -641,7 +637,7 @@ jobs:
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
       - name: Check version release policy and self-tests
-        if: always()
+        if: always() && !cancelled()
         shell: bash
         run: |
           set -euo pipefail
@@ -649,7 +645,7 @@ jobs:
           python3 08-bmcp-protocol/tests/test_version_release_policy.py
 
       - name: Run the full conformance suite
-        if: always()
+        if: always() && !cancelled()
         shell: bash
         run: |
           set -euo pipefail
@@ -739,7 +735,7 @@ jobs:
         if: always() && !cancelled() && github.event_name == 'pull_request'
         continue-on-error: true
         env:
-          GITHUB_TOKEN: ${{ secrets.REPO_ADMIN_TOKEN || secrets.PROTECTION_FINGERPRINT_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
         run: |
           set -uo pipefail
