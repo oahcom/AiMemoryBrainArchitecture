@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 6b9f8f155793adbd6f3f95726bbea4372e92833a
+- 源版本： 44cab89aebb4abd7fc9a3d4dbedb5e6b1c8bbc52
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -124,7 +124,7 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 - 收集者身份和可选完整性 Digest；
 - Scope 引用和可用状态。
 
-`EvidenceLink.role` 是唯一权威的角色归属字段，用于定义 Evidence 相对于其精确目标修订的角色。角色词汇包括 `supporting`（支持）、`contradicting`（反驳）、`contextual`（上下文）和 `context_only`（仅供上下文参考）；其他角色值由 EvidenceLink 角色词汇统一治理。Evidence 本身 MUST NOT 拥有 evidential role 字段。
+`EvidenceLink.role` 是唯一权威的角色归属字段，用于定义 Evidence 相对于其精确目标修订的角色。角色词汇包括 `supporting`（支持）、`contradicting`（反驳）、`qualifying`（限定）、`contextual`（上下文）和 `context_only`（仅供上下文参考）；其他角色值由 EvidenceLink 角色词汇统一治理（其中 `qualifying` 显式限定 Claim/Relation 修订而不隐含或触发 `supporting` 推断）。Evidence 本身 MUST NOT 拥有 evidential role 字段。
 
 历史 `Evidence.evidential_role` 值仅可作为迁移线索，不得视为权威角色。如果历史值无法唯一映射到具体的 EvidenceLink 及其精确目标修订，迁移后的角色 MUST 标记为 `UNKNOWN`；不得推断为支持。
 
@@ -132,7 +132,7 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
 
-**DECIDED（Owner 决策 D-2 / Issue `#1169`）：** 面向 Relation 的 Evidence 关联与评估复用同一套统一参数化 `EvidenceLink` 契约，而非引入并行的 Relation 专用关联类型，并精确锚定不可变的 `RelationRevisionRef` 目标（当前为前向引用、待 `#1159` 在 `02-domain-model/core-entities.md` §7 正式冻结的 `(relation_id, revision_id)` 不可变元组契约；在 `#1159` 冻结前，消费者 MUST NOT 假定 `core-entities.md` §7 已定义 `RelationRevisionRef`）与 `(evidence_link_ref, assessment_ref)` 评估修订；完整规范条款与确定性验证向量见 `02-domain-model/relation-evidence-association-and-assessment-contract.md`。
+**DECIDED（Owner 决策 D-2 / Issue `#1169`）：** 面向 Relation 的 Evidence 关联与评估复用同一套统一参数化 `EvidenceLink` 契约，而非引入并行的 Relation 专用关联类型，并精确锚定不可变的 `RelationRevisionRef` 目标（当前为前向引用、待 `#1159` 在 `02-domain-model/core-entities.md` §7 正式冻结的 `(relation_id, revision_id)` 不可变元组契约；在 `#1159` 冻结前，消费者 MUST NOT 假定 `core-entities.md` §7 已定义 `RelationRevisionRef`）与 `(evidence_link_ref, assessment_ref)` 评估修订，支持独立于 `supporting` 的显式 `role = qualifying` 并保持 `#1160` 来源溯源域边界（允许 `evidence_kind=attestation` 作为 `EvidenceRef`；严禁（MUST NOT）将规范 `Fact` 记录绑定为 `EvidenceRef`）；完整规范条款与确定性验证向量见 `02-domain-model/relation-evidence-association-and-assessment-contract.md`。
 
 ## 5. Provenance 模型
 

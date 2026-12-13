@@ -119,7 +119,7 @@ Evidence is source material or observation used to support, refute, or qualify a
 - collector identity and optional integrity digest;
 - scope references and availability state.
 
-`EvidenceLink.role` is the sole authoritative owner of an Evidence item's role relative to its exact target revision. Its role vocabulary includes `supporting`, `contradicting`, `contextual`, and `context_only`, with any additional values governed by the EvidenceLink role vocabulary. Evidence itself MUST NOT own an evidential role.
+`EvidenceLink.role` is the sole authoritative owner of an Evidence item's role relative to its exact target revision. Its role vocabulary includes `supporting`, `contradicting`, `qualifying`, `contextual`, and `context_only`, with any additional values governed by the EvidenceLink role vocabulary (`qualifying` explicitly qualifies a Claim/Relation revision without implying or triggering `supporting` inference). Evidence itself MUST NOT own an evidential role.
 
 Historical `Evidence.evidential_role` values are migration hints only. They MUST NOT be treated as authoritative roles. If a historical value cannot be mapped uniquely to a specific EvidenceLink and its exact target revision, the migrated role MUST be `UNKNOWN`; support MUST NOT be inferred.
 
@@ -127,7 +127,7 @@ One Evidence can be associated with multiple Claims through distinct EvidenceLin
 
 **DECIDED:** Evidence is not a truth score. A locator to mutable external URL is not guaranteed durable evidence. If source retention is prohibited or source unavailable, preserve permitted metadata and mark availability accurately.
 
-**DECIDED (Owner Decision D-2 / Issue `#1169`):** Per-Relation Evidence association and assessment reuse the same unified parameterized `EvidenceLink` contract rather than introducing a parallel Relation-only association type, pinning exact immutable `RelationRevisionRef` targets (currently a forward-referenced immutable `(relation_id, revision_id)` tuple contract pending formal freeze by `#1159` in `02-domain-model/core-entities.md` §7; consumers MUST NOT assume `core-entities.md` §7 already defines `RelationRevisionRef` prior to `#1159` freeze) and `(evidence_link_ref, assessment_ref)` assessment revisions; see `02-domain-model/relation-evidence-association-and-assessment-contract.md` for full normative rules and deterministic verification vectors.
+**DECIDED (Owner Decision D-2 / Issue `#1169`):** Per-Relation Evidence association and assessment reuse the same unified parameterized `EvidenceLink` contract rather than introducing a parallel Relation-only association type, pinning exact immutable `RelationRevisionRef` targets (currently a forward-referenced immutable `(relation_id, revision_id)` tuple contract pending formal freeze by `#1159` in `02-domain-model/core-entities.md` §7; consumers MUST NOT assume `core-entities.md` §7 already defines `RelationRevisionRef` prior to `#1159` freeze) and `(evidence_link_ref, assessment_ref)` assessment revisions, supporting explicit `role = qualifying` independent of `supporting` and preserving the `#1160` provenance-domain boundary (`evidence_kind=attestation` permitted as `EvidenceRef`; canonical `Fact` records MUST NOT be bound as `EvidenceRef`); see `02-domain-model/relation-evidence-association-and-assessment-contract.md` for full normative rules and deterministic verification vectors.
 
 ## 5. Provenance model
 

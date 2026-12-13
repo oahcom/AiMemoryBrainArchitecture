@@ -43,22 +43,22 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: design
-    blob_sha: "bba69183cee1a8757a10f50736c81d0485da78b6"
+    blob_sha: "a95f35741f1978f28b659c587ddd8d4910097049"
   - path: docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
-    blob_sha: "718fbbb9995663b89f2714364574f335e3d96cdc"
+    blob_sha: "7f167b07adfdbfba694b7ddef13898b21747e202"
   - path: docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
-    blob_sha: "e0c961bf74f29d984fec0c533c89609dddad0091"
+    blob_sha: "f0657d6ffb27ff16afe5b466e74f250ae321c2ab"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
-    blob_sha: "6b9f8f155793adbd6f3f95726bbea4372e92833a"
+    blob_sha: "44cab89aebb4abd7fc9a3d4dbedb5e6b1c8bbc52"
   - path: docs/en/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "fc9658636f49b33fdb6d93abb549fcad2dd567f9"
+    blob_sha: "333e2346e66a754ac0b8ca0d96fd2d5d934f270b"
   - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
-    blob_sha: "04130d234bfe71e4db6952fa88efe680f14bb417"
+    blob_sha: "969021e70def32250f15f1f11d969f502de369df"
   - path: 02-domain-model/core-entities.md
     relationship: design
     blob_sha: "881caacbec50df0f6f4714d59d2e459e825d8771"
