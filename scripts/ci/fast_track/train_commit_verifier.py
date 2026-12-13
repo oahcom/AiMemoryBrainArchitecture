@@ -20,6 +20,7 @@ from scripts.ci.fast_track.common import (
     extract_approved_ack_owners,
     normalize_owner_identifier as _normalize_owner,
     parse_iso_utc,
+    validate_release_branch_date,
 )
 
 DEFAULT_CONTROLLED_AUTOMERGE_ACTOR_ID = os.environ.get(
@@ -552,20 +553,33 @@ class TrainCommitVerifier:
                 receipt_ref=receipt_ref,
             )
 
-        if (
-            not RELEASE_BRANCH_PATTERN.match(target_branch)
-            or not RELEASE_BRANCH_PATTERN.match(receipt.base_branch)
-            or receipt.base_branch != target_branch
-        ):
+        now_utc = self.now_provider()
+        if now_utc.tzinfo is None:
+            now_utc = now_utc.replace(tzinfo=timezone.utc)
+        else:
+            now_utc = now_utc.astimezone(timezone.utc)
+
+        branch_err: str | None = None
+        if receipt.base_branch != target_branch:
+            branch_err = (
+                f"Receipt base_branch={receipt.base_branch!r} does not match "
+                f"train target_branch={target_branch!r}."
+            )
+        else:
+            for branch_value in (target_branch, receipt.base_branch):
+                try:
+                    validate_release_branch_date(branch_value, now=now_utc)
+                except ValueError as exc:
+                    branch_err = str(exc)
+                    break
+
+        if branch_err is not None:
             return CommitVerificationResult(
                 commit_sha=commit_sha,
                 pr_number=pr.pr_number,
                 verified=False,
                 reason_code=REASON_L07_BRANCH_MISMATCH,
-                detail=(
-                    f"Receipt base_branch={receipt.base_branch!r} does not match "
-                    f"train target_branch={target_branch!r}."
-                ),
+                detail=branch_err,
                 head_sha=pr.head_sha,
                 target_branch=target_branch,
                 receipt_ref=receipt_ref,
@@ -584,12 +598,6 @@ class TrainCommitVerifier:
                 target_branch=target_branch,
                 receipt_ref=receipt_ref,
             )
-
-        now_utc = self.now_provider()
-        if now_utc.tzinfo is None:
-            now_utc = now_utc.replace(tzinfo=timezone.utc)
-        else:
-            now_utc = now_utc.astimezone(timezone.utc)
 
         if now_utc >= expires_at:
             return CommitVerificationResult(

@@ -740,5 +740,52 @@ class SubprocessGitClientReceiptRefTest(unittest.TestCase):
         self.assertFalse(res.verified)
         self.assertEqual(res.reason_code, REASON_L06_INVALID_RECEIPT)
 
+
+    def test_pr4022_verify_commit_enforces_active_cst_release_branch_window(self) -> None:
+        """P1-01 regression: reject stale release branches outside active CST rollover window."""
+        eval_now = datetime(2026, 12, 13, 5, 11, 0, tzinfo=timezone.utc)
+        expires_at = "2026-12-13T05:12:00Z"
+
+        cases = [
+            ("release/2026-12-11", False, REASON_L07_BRANCH_MISMATCH),
+            ("release/2026-12-12", True, REASON_VERIFIED),
+            ("release/2026-12-13", True, REASON_VERIFIED),
+        ]
+        for idx, (branch, expected_verified, expected_reason) in enumerate(cases, start=1):
+            commit_sha = f"{idx:040x}"
+            head_sha = f"{(idx + 100):040x}"
+            pr_number = 910 + idx
+            receipt_json = _make_signed_receipt_json(
+                pr_number=pr_number,
+                head_sha=head_sha,
+                base_branch=branch,
+                merge_commit_sha=commit_sha,
+                expected_patch_id=f"patch-id-{pr_number}",
+                expires_at=expires_at,
+            )
+            client = FakeTrainGitClient()
+            client.prs_by_commit[commit_sha] = [
+                PullRequestInfo(
+                    pr_number=pr_number,
+                    head_sha=head_sha,
+                    base_branch=branch,
+                    merge_commit_sha=commit_sha,
+                    merged_by_id=TEST_ACTOR_ID,
+                )
+            ]
+            client.receipts[build_receipt_ref(pr_number, head_sha)] = receipt_json
+            client.patch_ids[commit_sha] = f"patch-id-{pr_number}"
+
+            verifier = TrainCommitVerifier(
+                git_client=client,
+                hmac_secret=TEST_SECRET,
+                controlled_automerge_actor_id=TEST_ACTOR_ID,
+                expected_repo=TEST_REPO,
+                now_provider=lambda: eval_now,
+            )
+            res = verifier.verify_commit(commit_sha, target_branch=branch)
+            self.assertEqual(res.verified, expected_verified, f"branch={branch} detail={res.detail}")
+            self.assertEqual(res.reason_code, expected_reason, f"branch={branch} detail={res.detail}")
+
 if __name__ == "__main__":
     unittest.main()
