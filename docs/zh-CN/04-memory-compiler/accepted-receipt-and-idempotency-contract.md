@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 4133329bd92993ec9cfb5ee8941e8c4a4bf42061 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
+      last_verification_note: "语言镜像，已与根目录 Canonical 规范源 Blob 038c4d5a56e760cf69f1c992525f3858268afc02 同步，对齐 Normative Layer-08 §3.5 六字段 HIdempotencyIdentity（Owner 裁决 #3324）、Layer-09 GRACE 验签矩阵、HMAC-SHA256 Forget 后墓碑查找令牌与 N-01..N-09 负向向量（release/2026-12-12）。Owner 批准与运行时一致性验证仍为 NOT RUN。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,7 +51,7 @@ document_metadata:
 - 版本：1.0
 - Canonical 根规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
-- PR 目标基线源 Blob：`4133329bd92993ec9cfb5ee8941e8c4a4bf42061`
+- PR 目标基线源 Blob：`038c4d5a56e760cf69f1c992525f3858268afc02`
 
 以上固定值表示当前 PR 目标基线中的 Canonical 根源版本，
 不表示该内容最初形成时的历史提交。
@@ -107,13 +107,13 @@ Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionR
 | `idempotency_key` | 调用方 — 在已注册 `key_profile` 下校验的精确 `caller_key` 字节 | `22..128` 字节 `[A-Za-z0-9._-]` / 无填充 Base64URL 且具 `>=128` bits CSPRNG 熵；重试期间逐字节保持不变（严禁裁剪、大小写折叠、填充、截断或重编码）。 |
 | `schema_major` | E / H — 请求/回执契约的正整数主版本号 | 不同主版本为不同标识；禁止隐式跨主版本重放。 |
 
-- **Event Store 投影（`h2e-op:v2:`，候选/待批准）：** H 到 E 交接采用信息性草案配套文档 `idempotency-namespace-and-receipt-verification-closure-contract.md` §2（`Draft Proposed Contract / Pending Ratification`，`normative_status: Informative`）与 `idempotency-digest-and-retention-reconciliation-contract.md` §3（`Draft / Candidate`）提出的**候选 `h2e-op:v2:` 投影配置（草案/待 Owner E 与 B/H/I 正式批准，尚未冻结）**：先执行确定性单射 Layer-08（`#3324`）-> Layer-04 投影（`namespace` + `schema_major` -> 已注册 `canonical_protocol_domain`、已认证且注册表绑定的 `canonical_tool_ref` 与已批准 `canonical_key_profile`；`operation_type` -> 已注册 `canonical_operation_family`；`tenant_id` + 已校验 `ScopeContext` 与 `owner_id` 绑定于已认证主体元组），再派生 `event_store_operation_family = "h2e-op:v2:v" + DECIMAL(schema_major) + ":" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family)) + ":" + BASE64URL_NOPAD(UTF8(canonical_key_profile))`（其中 `DECIMAL(schema_major)` 为无前导零的规范十进制正整数编码，如 `v1`、`v2`）作为候选 `CANDIDATE_ENCODING_V1` Phase-1 六元素 JCS 主体元组的第六输入（见 `phase-1-event-store-contract.md` §1，待 B/H/I 正式批准），完整保留两段式主键 `(producer_actor_ref[32 bytes], idempotency_key)`。该映射对 `schema_major` 构成无损、确定性单射编码：不同 `schema_major` 及不同 `(namespace, schema_major)` 严禁碰撞至同一 `producer_actor_ref` 或投影元组；未映射或失配的 `#3324` 字段须在阶段 3 Fail-Closed（`SCOPE_INVALID`）。历史 `h2e-op:v2` 之前记录保持只读隔离，禁止跨查或静默回退。
+- **Event Store 投影（`h2e-op:v2:`，候选/待批准）：** H 到 E 交接采用信息性草案配套文档 `idempotency-namespace-and-receipt-verification-closure-contract.md` §2（`Draft Proposed Contract / Pending Ratification`，`normative_status: Informative`）与 `idempotency-digest-and-retention-reconciliation-contract.md` §3（`Draft / Candidate`）提出的**候选 `h2e-op:v2:` 投影配置（草案/待 Owner E 与 B/H/I 正式批准，尚未冻结）**：先执行确定性单射 Layer-08（`#3324`）-> Layer-04 投影（`namespace` + `schema_major` -> 已注册 `canonical_protocol_domain`、已认证且注册表绑定的 `canonical_tool_ref` 与已批准 `canonical_key_profile`；`operation_type` -> 已注册 `canonical_operation_family`；`tenant_id` + 已校验 `ScopeContext` 与 `owner_id` 绑定于已认证主体元组），再派生 `event_store_operation_family = "h2e-op:v2:v" + DECIMAL(schema_major) + ":" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family)) + ":" + BASE64URL_NOPAD(UTF8(canonical_key_profile))`（其中 `DECIMAL(schema_major)` 为无前导零的规范十进制正整数编码，如 `v1`、`v2`）作为候选 `CANDIDATE_ENCODING_V1` Phase-1 六元素 JCS 主体元组的第六输入（见 `phase-1-event-store-contract.md` §1，待 B/H/I 正式批准），完整保留两段式主键 `(producer_actor_ref[32 bytes], idempotency_key)`。该映射对 `schema_major` 构成无损、确定性单射编码，并**权威取代**信息性草案配套文档（`idempotency-digest-and-retention-reconciliation-contract.md` §3 L84 与 `idempotency-namespace-and-receipt-verification-closure-contract.md` §2 L68，后续同步纳入 `OPEN-REC-02` 追踪）中未含 `v{schema_major}` 的旧无版本前缀草案公式：不同 `schema_major` 及不同 `(namespace, schema_major)` 严禁碰撞至同一 `producer_actor_ref` 或投影元组；未映射或失配的 `#3324` 字段须在阶段 3 Fail-Closed（`SCOPE_INVALID`）。历史 `h2e-op:v2` 之前记录保持只读隔离，禁止跨查或静默回退。
 
 ### 3.2 严格四阶段串行前置账本校验顺序（零未认证投毒）
 
 入口必须严格按顺序串行执行阶段 1–4；阶段 1–3 任一失败必须 Fail-Closed 拒绝，产生**零账本状态写入**，且严禁打开幂等账本执行变更：
 
-1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220` / `#3769`）验签：** 解析 Layer-09 注册的 `crypto_profile_id` 并强制校验 `(key_id, key_version)` / `kid` 绑定与规范字节序列化。未知/不可用 Profile -> `CRYPTO_PROFILE_UNAVAILABLE`；无效/已撤销/退役/过期/未生效签名或缺失/不匹配 `kid` -> `SIGNATURE_INVALID`。
+1. **阶段 1 — 认证与 Layer-09（`#2915` / `#3220` / `#3769`）验签：** 解析 Layer-09 注册的 `crypto_profile_id` 并强制校验 `(key_id, key_version)` / `kid` 绑定与规范字节序列化。未知/不可用 Profile -> `CRYPTO_PROFILE_UNAVAILABLE`；`EXPIRED` / `NOT_YET_VALID` 密钥（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`）-> `DENY_VERIFIER_UNKNOWN`（与 §3.4 及 Layer-09 `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` L90 严格一致）；无效/已撤销/退役签名或缺失/不匹配 `kid` -> `SIGNATURE_INVALID`。
 2. **阶段 2 — Key 编码与熵预检：** 校验 §3.3 精确 `caller_key` 长度、字符集与受信任 `key_profile`。失败 -> `IDEMPOTENCY_KEY_INVALID`。
 3. **阶段 3 — 租户与 `ScopeContext` 命名空间绑定：** 从已认证上下文构造完整 Layer-08 §3.5 六字段 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3117`）并校验注册表绑定的 `tool_ref` 与 `schema_major`。失败 -> `SCOPE_INVALID` / `SCOPE_DENIED`。
 4. **阶段 4 — 权威幂等账本读写：** 在线性化点重新校验当前 Scope Authorization（`PermissionEpoch`）与权威 `ForgetFence`，再访问或写入账本。
@@ -134,7 +134,7 @@ Layer-04 仅消费 Layer-09 `crypto_profile_id` 与 `TrustedKey` 生命周期状
 | `GRACE`（位于 Layer-09 `rotation_grace_window` 与 `[not_before, not_after]` 内的仅验签重叠期） | **仅允许验签**（用于轮换在途实时凭据）；**严禁新签发**（新签发必须仅使用最新 `ACTIVE` 密钥） | 允许仅验签 | 越界或用于新签发时返回 `SIGNATURE_INVALID` |
 | `RETIRED`（超出宽限边界，锚定于 `retired_at_checkpoint_seq`） | **拒绝**（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`） | 仅允许验证退役前记录（`[not_before, retired_at)` 且 `sequence_number <= retired_at_ledger_sequence` 并经退役前 Witness 检查点证明） | `SIGNATURE_INVALID`（实时入口或切换后/倒签审计） |
 | `REVOKED`（不可逆终态；优先级严格高于 `not_after` 与 `GRACE`） | **拒绝**（`ERR_SEC20_02_KEY_REVOKED`） | **拒绝**（`ERR_SEC20_02_KEY_REVOKED`） | `SIGNATURE_INVALID` |
-| `EXPIRED` / `NOT_YET_VALID`（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `SIGNATURE_INVALID` |
+| `EXPIRED` / `NOT_YET_VALID`（超出 `[not_before, not_after]` 与有界 `clock_skew_tolerance`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `DENY_VERIFIER_UNKNOWN` |
 | 未知 / 未注册 / 不可用 `crypto_profile_id` 或撤销元数据不可达 | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | **拒绝**（`DENY_VERIFIER_UNKNOWN`） | `CRYPTO_PROFILE_UNAVAILABLE` |
 | 缺失或不匹配 `kid` / 无效或禁用算法（`alg: none`、SHA-1、`HS*`） | **拒绝** | **拒绝** | `SIGNATURE_INVALID` |
 
@@ -165,7 +165,7 @@ Receipt Replay 读取原记录，不重新运行 Compilation、不延长 Retenti
 | 向量 ID | 错误码（`SCREAMING_SNAKE_CASE`） | 触发 / 违规条件 | 预期阶段与零写入断言 |
 |---|---|---|---|
 | `N-01` | `CRYPTO_PROFILE_UNAVAILABLE` | 未知、未注册或不可用的 Layer-09 `crypto_profile_id` 解析器或撤销源不可达 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
-| `N-02` | `SIGNATURE_INVALID` | 伪造/篡改签名、缺失或不匹配 `kid`、禁用算法、`LIVE_CREDENTIAL` 使用 `REVOKED`/`RETIRED`/`EXPIRED`/`NOT_YET_VALID` 密钥或 `GRACE` 密钥用于新签发 | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
+| `N-02` | `SIGNATURE_INVALID`（`EXPIRED`/`NOT_YET_VALID` 为 `DENY_VERIFIER_UNKNOWN`） | 伪造/篡改签名、缺失或不匹配 `kid`、禁用算法、`LIVE_CREDENTIAL` 使用 `REVOKED`/`RETIRED` 密钥或 `GRACE` 密钥用于新签发（`EXPIRED`/`NOT_YET_VALID` 按 §3.2/§3.4 与 Layer-09 L90 返回 `DENY_VERIFIER_UNKNOWN`） | 阶段 1 拒绝；未打开账本；写入数 = `0`。 |
 | `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` 字节（含历史 `16..21` 字节）、`>128` 字节、含非 `[A-Za-z0-9._-]` 字节、原始 UUIDv4/UUIDv7 或不受信任 `key_profile` | 阶段 2 拒绝；未打开账本；写入数 = `0`。 |
 | `N-04` | `IDEMPOTENCY_CONFLICT`（与 Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT` 构成 1:1 别名映射，见 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175） | 活跃窗口内相同六字段 `HIdempotencyIdentity` 但 `aimba:idempotency-request-digest:v1` 摘要不同 | 阶段 4 只读拒绝（HTTP 422 / 等效 BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`）；原记录不变；写入数 = `0`。 |
 | `N-05` | `IDEMPOTENCY_WINDOW_EXPIRED` | 重放达到/超过 `admitted_at + replay_horizon`、低于 `(commit_watermark_floor, origin_timestamp_utc_floor)` 或命中裁剪键墓碑 | 阶段 4 只读拒绝；不重新追加；写入数 = `0`。 |
@@ -299,7 +299,7 @@ E 原样保存 D 签发的 CanonicalCommitCursor：每个 Canonical Memory Autho
 ### 6. OPEN Receipt 决策
 
 - OPEN-REC-01：AcceptedReceipt + Payload Ref + Idempotency Row + CompileIntent/Outbox 的 Storage Transaction/WAL 持久性、Replication 和崩溃恢复配置。
-- OPEN-REC-02（**Phase 1 纯架构契约部分闭环，#3324；`h2e-op:v2:` 投影待批准**）：规范语义摘要 Profile `aimba:idempotency-request-digest:v1`（RFC 8785 JCS + SHA-256）与六字段 `HIdempotencyIdentity` 已在 §3.1 与 §3.5 冻结，而 `h2e-op:v2:` Event Store 投影仍为候选/待 Owner E 与 B/H/I 正式批准配置，尚未冻结。
+- OPEN-REC-02（**Phase 1 纯架构契约部分闭环，#3324；`h2e-op:v2:` 投影待批准**）：规范语义摘要 Profile `aimba:idempotency-request-digest:v1`（RFC 8785 JCS + SHA-256）与六字段 `HIdempotencyIdentity` 已在 §3.1 与 §3.5 冻结，而 `h2e-op:v2:` Event Store 投影（权威采用 §3.1 含 `schema_major` 的单射公式 `"h2e-op:v2:v" + DECIMAL(schema_major) + ":" + ...`，取代信息性草案配套文档中的旧无版本前缀草案公式，待后续同步配套文档）仍为候选/待 Owner E 与 B/H/I 正式批准配置，尚未冻结。
 - OPEN-REC-03（**Phase 1 纯架构契约已闭环，#3324 / #3120**）：H/E 双坐标保留窗口（`IDEMPOTENCY_WINDOW_EXPIRED`）与非披露 Forget 后墓碑优先级（`FORGOTTEN_TOMBSTONE`）已在 §3.5 冻结（部署数值保留期限仍由 I 策略配置）。
 - OPEN-REC-04：D 对 Producer Registration、Dependency Registration、Publication 和 Terminal Completion 的准确 Lookup Operation/Error Code。
 - OPEN-REC-05：Recompile Registration 形式（子 Work Item 还是新登记 Work Item）由 D 决定。
