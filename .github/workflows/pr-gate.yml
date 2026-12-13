@@ -42,7 +42,6 @@ jobs:
         shell: bash
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-          GITHUB_BASE_REF: ${{ github.base_ref }}
           EVENT_BEFORE: ${{ github.event.before || '' }}
           EVENT_FORCED: ${{ github.event.forced }}
           REF_NAME: ${{ github.ref_name }}
@@ -805,6 +804,7 @@ jobs:
         shell: bash
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_BASE_REF: ${{ github.base_ref }}
         run: |
           set -euo pipefail
           {
