@@ -497,6 +497,126 @@
       "merge_timestamp": "2026-12-01T14:41:13Z",
       "debt_status": "active",
       "evidence_reference": "operator token audit 2026-12-02; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+      "check_name": "BMCP conformance suite (hard gate)",
+      "failure_timestamp": "2026-12-11T05:37:05Z",
+      "merge_timestamp": "2026-12-11T05:43:32Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+      "check_name": "GOV-DOC-001 structural checks",
+      "failure_timestamp": "2026-12-11T05:37:05Z",
+      "merge_timestamp": "2026-12-11T05:43:32Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+      "check_name": "Test reachability",
+      "failure_timestamp": "2026-12-11T05:37:04Z",
+      "merge_timestamp": "2026-12-11T05:43:32Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+      "check_name": "crate-layering",
+      "failure_timestamp": "2026-12-11T05:37:05Z",
+      "merge_timestamp": "2026-12-11T05:43:32Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+      "check_name": "rt-gates",
+      "failure_timestamp": "2026-12-11T05:37:05Z",
+      "merge_timestamp": "2026-12-11T05:43:32Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "c2d4dbdb91a3364d2ea1a06531176c08bf860715",
+      "check_name": "rust-workspace-test",
+      "failure_timestamp": "2026-12-11T05:37:05Z",
+      "merge_timestamp": "2026-12-11T05:43:32Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "0d5ff5206b7dd7d7a15e03408cce79a3cf6656d7",
+      "check_name": "GOV-DOC-001 structural checks",
+      "failure_timestamp": "2026-12-11T05:36:06Z",
+      "merge_timestamp": "2026-12-11T05:43:43Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "0d5ff5206b7dd7d7a15e03408cce79a3cf6656d7",
+      "check_name": "Test reachability",
+      "failure_timestamp": "2026-12-11T05:36:06Z",
+      "merge_timestamp": "2026-12-11T05:43:43Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "ff11f2d15b10ad99aafe4eae9364679fe6a8c3f5",
+      "check_name": "BMCP conformance suite (hard gate)",
+      "failure_timestamp": "2026-12-11T05:37:05Z",
+      "merge_timestamp": "2026-12-11T05:43:49Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+      "check_name": "BMCP conformance suite (hard gate)",
+      "failure_timestamp": "2026-12-11T05:11:23Z",
+      "merge_timestamp": "2026-12-11T05:43:54Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+      "check_name": "GOV-DOC-001 structural checks",
+      "failure_timestamp": "2026-12-11T05:11:21Z",
+      "merge_timestamp": "2026-12-11T05:43:54Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+      "check_name": "Test reachability",
+      "failure_timestamp": "2026-12-11T05:11:14Z",
+      "merge_timestamp": "2026-12-11T05:43:54Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+      "check_name": "crate-layering",
+      "failure_timestamp": "2026-12-11T05:11:06Z",
+      "merge_timestamp": "2026-12-11T05:43:54Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+      "check_name": "rt-gates",
+      "failure_timestamp": "2026-12-11T05:11:06Z",
+      "merge_timestamp": "2026-12-11T05:43:54Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
+    },
+    {
+      "merge_sha": "6c3920fec2f262f94f244b522cb6fb25adc3738a",
+      "check_name": "rust-workspace-test",
+      "failure_timestamp": "2026-12-11T05:11:16Z",
+      "merge_timestamp": "2026-12-11T05:43:54Z",
+      "debt_status": "active",
+      "evidence_reference": "historical cancelled runs 2026-12-11; gh run 49090236660; scripts/ci/check_red_required_merges.py --since 2026-11-29T10:57:57Z --limit 200"
     }
   ]
 }
