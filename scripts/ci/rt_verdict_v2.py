@@ -3,10 +3,12 @@
 
 from __future__ import annotations
 
+import argparse
 import datetime
 import json
 import re
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -369,3 +371,86 @@ def write_verdict_v2(path: Path, payload: dict[str, Any]) -> None:
         json.dumps(payload, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI entrypoint for standalone Layer-12 three-axis RT verdict v2 evaluation."""
+    parser = argparse.ArgumentParser(
+        description="Compute Layer-12 three-axis RT verdict v2 and check RT ledger freshness (fail-closed)."
+    )
+    parser.add_argument(
+        "--repo-root",
+        type=Path,
+        default=Path(__file__).resolve().parents[2],
+        help="Repository root directory.",
+    )
+    parser.add_argument(
+        "--ledger",
+        default=DEFAULT_LEDGER_RELPATH,
+        help="Relative path to RT evidence ledger.",
+    )
+    parser.add_argument(
+        "--results-json",
+        type=Path,
+        default=None,
+        help="Optional JSON file containing {'results': [...], 'counts': {...}}.",
+    )
+    parser.add_argument(
+        "--verdict-out",
+        type=Path,
+        default=None,
+        help="Optional output path for rt_verdict_v2 JSON.",
+    )
+    parser.add_argument(
+        "--allow-unchanged-rt-ancestor",
+        action="store_true",
+        help="Treat ancestor ledger SHA as FRESH when no RT-scoped paths changed.",
+    )
+    parser.add_argument(
+        "--allow-stale-ledger",
+        action="store_true",
+        help="Record STALE in verdict payload without blocking process exit code.",
+    )
+    parser.add_argument(
+        "--no-strict-unverified",
+        action="store_true",
+        help="Do not fail-closed with exit code 2 on expected UNVERIFIED counts.",
+    )
+    args = parser.parse_args(argv)
+
+    results: list[dict[str, Any]] = []
+    counts: dict[str, int] = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+    if args.results_json is not None:
+        raw = json.loads(args.results_json.read_text(encoding="utf-8"))
+        results = list(raw.get("results", []))
+        counts.update({k: int(v) for k, v in dict(raw.get("counts", {})).items()})
+
+    freshness, head_sha, ledger_sha, reason = check_ledger_freshness(
+        args.repo_root,
+        ledger_relpath=args.ledger,
+        allow_ancestor_when_rt_unchanged=args.allow_unchanged_rt_ancestor,
+    )
+    process_exit_code, payload = compute_three_axis_verdict(
+        results,
+        counts,
+        head_sha=head_sha,
+        ledger_sha=ledger_sha,
+        freshness=freshness,
+        freshness_reason=reason,
+        strict_unverified=not args.no_strict_unverified,
+        allow_stale_ledger=args.allow_stale_ledger,
+    )
+    if args.verdict_out is not None:
+        write_verdict_v2(args.verdict_out, payload)
+    print(
+        f"claim_status={payload['claim_status']} "
+        f"evidence_freshness={payload['evidence_freshness']} "
+        f"gate_action={payload['gate_action']} "
+        f"exit_code={payload['exit_code']} "
+        f"process_exit_code={process_exit_code}"
+    )
+    return process_exit_code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

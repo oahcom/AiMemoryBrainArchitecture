@@ -24,9 +24,9 @@ document_metadata:
 
 ## 1. 权威映射、判定模型与保鲜规则
 
-本台账提供 V3 冻结契约（`13-engineering-decisions/architecture-freeze-v3-contract.md` §4，涵盖 `OD-01`–`OD-04`、`BR-01`–`BR-05b`、`NT-02`–`NT-10`）中 `RT-01`–`RT-20` 与机读注册表（`scripts/ci/rt_gates.json`、`scripts/ci/rt_contract.json`，由 `scripts/ci/check_rt_gates.py` 与 `scripts/ci/check_rt_contract.py` 在 `.github/workflows/arch-gates.yml` 执行）之间的单一权威映射。
+本台账提供 V3 冻结契约（`13-engineering-decisions/architecture-freeze-v3-contract.md` §4，涵盖 `OD-01`–`OD-04`、`BR-01`–`BR-05b`、`NT-02`–`NT-10`）中 `RT-01`–`RT-20` 与机读注册表（`scripts/ci/rt_gates.json`、`scripts/ci/rt_contract.json`，由 `scripts/ci/rt_gates/` 与 `scripts/ci/rt_verdict_v2.py` 校验）之间的单一权威映射。
 
-- **锚定基线 SHA**：`1b2d487a4b85a60dee3c31ad0adace704b9ecb79`（`2026-12-13`，`release/2026-12-13`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`（含 `process_exit_code` 与 `ci_policy` 单一事实来源对账）、`check_rt_contract.py` 退出码 `2` 与账本保鲜 fail-closed、`check_rt_gates.py` 禁用 `UNKNOWN` SHA，`rt_gates.json` 静态审计 `path_missing=0`、`registered_pending=0`）。
+- **锚定基线 SHA**：`1b2d487a4b85a60dee3c31ad0adace704b9ecb79`（`2026-12-13`，`release/2026-12-13`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`（含 `process_exit_code` 与 `ci_policy` 单一事实来源对账）、`scripts/ci/rt_verdict_v2.py` 退出码 `2` 与账本保鲜 fail-closed、`scripts/ci/rt_gates_provenance.py` 禁用 `UNKNOWN` SHA，`rt_gates.json` 静态审计 `path_missing=0`、`registered_pending=0`）。
 - **关联跟踪单**：父单 `#2620`、Umbrella `#1865`–`#1873` 与 NT-10 基准单 `#1874`。
 - **三档诚实覆盖判定（Fail-Closed）**：
   - `PROVEN`：基线 SHA 上可定位的测试与源码完整覆盖该 RT 全部 V3 冻结不变量，无同义反复、无假绿标记、无跳测、无生产路径绕过。
@@ -77,6 +77,6 @@ document_metadata:
 
 ## 4. 升级与关闭条件
 
-1. **双注册表分工**：`check_rt_gates.py --run` 验证全部注册路径与 `case_names` 存在且执行（零静默跳测）；`check_rt_contract.py` 在真实证明补齐前将 19 项未完成门禁维持在 `coverage_complete: false`（`UNVERIFIED`，退出码 `2`）。
+1. **双注册表分工**：`scripts/ci/rt_gates/` 验证全部注册路径与 `case_names` 存在且执行（零静默跳测）；`scripts/ci/rt_verdict_v2.py` 在真实证明补齐前将 19 项未完成门禁维持在 `coverage_complete: false`（`UNVERIFIED`，退出码 `2`）。
 2. **Rust 侧解冻闭合**：任一非 `PROVEN` 门禁升格前，必须在 `crates/**` 闭合对应 Rust 债务（重写 `RT-08` 接入真实 Stage 转换、接入 `RT-01` `AdmissionLedgerPort`、补齐 `RT-10` 混合污点差分等价、`RT-14` 跨进程崩溃擦除审计、`RT-18` `OutputTaintPolicy`/`EffectParity`、`RT-20` NT-10 基准及 `bmcp-server` `VerifiedReadAuthority` 读取）并在同 PR 重验通过，方可置为 `coverage_complete: true` 与 `PROVEN`。
 3. **双语对称**：`13-engineering-decisions/rt-evidence-ledger.md` 与 `13-engineering-decisions/rt-evidence-ledger.en.md` 必须在基线 SHA、判定计数、RT-01–RT-20 行项与 Umbrella 映射上保持严格镜像一致。
