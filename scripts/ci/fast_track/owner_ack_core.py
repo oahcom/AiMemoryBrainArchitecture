@@ -72,8 +72,8 @@ def parse_iso_timestamp(value: str) -> datetime:
     if normalized.endswith("Z"):
         normalized = normalized[:-1] + "+00:00"
     dt = datetime.fromisoformat(normalized)
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
+    if dt.tzinfo is None or dt.utcoffset() is None:
+        raise ValueError("Timestamp must include an explicit timezone offset.")
     return dt.astimezone(timezone.utc)
 
 
