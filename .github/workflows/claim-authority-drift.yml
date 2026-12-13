@@ -16,8 +16,7 @@ name: Claim authority drift
 # checker's bounded grace period while their B projection is being written.
 
 on:
-  push:
-    branches: [main]
+  # Automated push: main execution is consolidated into main-audits-and-models.yml.
   workflow_dispatch:
 permissions:
   contents: read
