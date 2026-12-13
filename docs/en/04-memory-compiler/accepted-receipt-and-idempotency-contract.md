@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Architecture Governance"
+  steward: "Owner E"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror synchronized with canonical root blob 8c1cd2a93377aa16afa6cf393825ebcb69b6d97a aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-10 fail-closed vectors on release/2026-12-13. Owner ratification and runtime conformance remain NOT RUN."
+      last_verification_note: "Language mirror synchronized with canonical root blob a3c5bf90e79365be3b099c88af275e5eb1bd77af aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-10 fail-closed vectors on release/2026-12-13. Owner ratification and runtime conformance remain NOT RUN."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -52,7 +52,7 @@ document_metadata:
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
 - PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `858b0ca823d97bb715ff71c214cf31b658b41359`)
-- Source revision: 3a07a4e37634988a256d5882145979ef2ea42739
+- Source revision: a3c5bf90e79365be3b099c88af275e5eb1bd77af
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head

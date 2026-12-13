@@ -38,13 +38,13 @@ evidence:
 documentation:
   - path: 04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: design
-    blob_sha: 3a07a4e37634988a256d5882145979ef2ea42739
+    blob_sha: a3c5bf90e79365be3b099c88af275e5eb1bd77af
   - path: docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-    blob_sha: f0bf9476a42d95b6dcf3c616bed5976b6ad031d5
+    blob_sha: e0628b1eca9411c2ab33c4d7d37d20a120d4c00e
   - path: docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md
     relationship: reference
-    blob_sha: d51a3dfd2f533fa6a6f2fdd3283ea9b5012c1f53
+    blob_sha: cb17405c5b2c052e663d351966ac64db272104b1
   - path: 14-ai-development/work-items/AID-2027-1223/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1223/prompt-v1.md
@@ -52,7 +52,7 @@ documentation:
     blob_sha: 68702366249b194c52f19928a25d2d162e219daf
   - path: 14-ai-development/work-items/AID-2027-1223/session-evidence.md
     relationship: evidence
-    blob_sha: 4634255d02bd3cdfe441f3488c2574ed97190b93
+    blob_sha: 6816a57b6b64d565081f5cd0d0c711edb60b9a26
 implementation:
   status: IMPLEMENTED
   summary: 'Converged 04-memory-compiler/accepted-receipt-and-idempotency-contract.md and EN/ZH mirrors for Issue #3119 (current PR base 858b0ca823d97bb715ff71c214cf31b658b41359; initial registration baseline ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea) plus 1-to-1 AID-2027-1223 Work Item bundle.'
