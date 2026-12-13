@@ -115,6 +115,7 @@ def _extract_block(text: str, begin: str, end: str) -> str | None:
 
 def apply_render(root: Path, index: dict) -> None:
     reg = index["decision_register"]
+    planned: list[tuple[Path, str, str]] = []
     for lang, field_key, rel in (
         ("zh", "decision_register.zh_path", reg.get("zh_path")),
         ("en", "decision_register.en_path", reg.get("en_path")),
@@ -138,7 +139,20 @@ def apply_render(root: Path, index: dict) -> None:
                 else "## 7.2 V3 Architecture Freeze Owner Decisions (OD-01..OD-04, generated)\n\n"
             )
             updated = text[:idx] + sec_title + rendered + "\n\n" + text[idx:]
-        path.write_text(updated, encoding="utf-8", newline="\n")
+        planned.append((path, text, updated))
+
+    written: list[tuple[Path, str]] = []
+    try:
+        for path, orig_text, updated in planned:
+            path.write_text(updated, encoding="utf-8", newline="\n")
+            written.append((path, orig_text))
+    except Exception:
+        for w_path, w_orig in reversed(written):
+            try:
+                w_path.write_text(w_orig, encoding="utf-8", newline="\n")
+            except Exception:
+                pass
+        raise
 
 
 ANY_CRATE_COUNT_PAT = re.compile(

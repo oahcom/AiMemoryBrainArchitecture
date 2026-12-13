@@ -185,3 +185,85 @@ def validate_group_pairing_mode_v4(
             f"DM-12 {rel}: bilingual_counterpart.pairing_mode {mine!r} "
             f"disagrees with {target_rel} ({theirs!r})"
         )
+
+
+def resolve_counterpart_targets_v4(
+    root: Path,
+    docs: dict[str, dict],
+    meta: dict,
+    rel: str,
+    lang_prefix: dict[str, str],
+    mirror_prefixes: tuple[str, ...],
+    rel_path_fn,
+    errors: list[str],
+) -> list[str]:
+    """Resolve all declared mirror targets, failing closed on bad shape."""
+    node = meta.get("bilingual_counterpart")
+    if not isinstance(node, dict):
+        return []
+    pairing_mode = node.get("pairing_mode")
+
+    targets: list[str] = []
+    seen: set[str] = set()
+
+    def add_target(field: str, value, expected_prefix: str | None) -> None:
+        if value is None:
+            return
+        target_rel = rel_path_fn(value, f"{rel}: bilingual_counterpart.{field}", errors)
+        if target_rel is None:
+            return
+        if target_rel == rel:
+            errors.append(f"DM-12 {rel}: bilingual_counterpart.{field} points to itself")
+            return
+        if target_rel in seen:
+            errors.append(
+                f"DM-12 {rel}: counterpart {target_rel} is declared more than once"
+            )
+            return
+        seen.add(target_rel)
+
+        validate_target_prefix_v4(
+            rel, field, target_rel, expected_prefix, mirror_prefixes, pairing_mode, errors
+        )
+
+        target_path = root / target_rel
+        if target_path.is_symlink() or not target_path.is_file():
+            errors.append(
+                f"DM-12 {rel}: counterpart {target_rel} is not a regular repository file"
+            )
+            return
+
+        parent = target_path.parent
+        unsafe_parent = False
+        while parent != root and root in parent.parents:
+            if parent.is_symlink():
+                unsafe_parent = True
+                break
+            parent = parent.parent
+        if unsafe_parent:
+            errors.append(
+                f"DM-12 {rel}: counterpart {target_rel} is reached through a symlinked parent"
+            )
+            return
+
+        other = docs.get(target_rel)
+        if other is None:
+            errors.append(
+                f"DM-12 {rel}: counterpart {target_rel} exists but carries "
+                "no document_metadata, so parity cannot be verified"
+            )
+            return
+
+        targets.append(target_rel)
+
+    for lang, expected_prefix in lang_prefix.items():
+        add_target(lang, node.get(lang), expected_prefix)
+
+    mirrors = node.get("mirrors", [])
+    if not isinstance(mirrors, list):
+        errors.append(f"DM-12 {rel}: bilingual_counterpart.mirrors must be a list")
+    else:
+        for index, value in enumerate(mirrors):
+            add_target(f"mirrors[{index}]", value, None)
+
+    return targets

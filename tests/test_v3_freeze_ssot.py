@@ -354,5 +354,24 @@ class V3FreezeSsotTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             ssot.apply_render(root, ssot.load_index(root))
 
+    def test_second_target_symlink_preserves_first_target_bytes(self) -> None:
+        root = self._copy_fixture()
+        zh_target = root / "13-engineering-decisions/decision-register.md"
+        zh_mutated = zh_target.read_text(encoding="utf-8").replace(
+            "单一 SQLite 物理文件", "待覆写的旧中文标题", 1
+        )
+        zh_target.write_text(zh_mutated, encoding="utf-8", newline="\n")
+        zh_before = zh_target.read_bytes()
+
+        en_copy = root / "13-engineering-decisions/real-register.en.md"
+        en_target = root / "13-engineering-decisions/decision-register.en.md"
+        en_copy.write_text(en_target.read_text(encoding="utf-8"), encoding="utf-8")
+        en_target.unlink()
+        en_target.symlink_to(en_copy)
+
+        with self.assertRaises(SystemExit):
+            ssot.apply_render(root, ssot.load_index(root))
+        self.assertEqual(zh_target.read_bytes(), zh_before)
+
 if __name__ == "__main__":
     unittest.main()
