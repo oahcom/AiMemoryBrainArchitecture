@@ -2,12 +2,12 @@ name: PR Gate (3-Job Consolidated)
 
 on:
   pull_request:
-    branches: [main, 'release/**']
+    branches: [main, 'release/**', 'hotfix/**']
     types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
   merge_group:
     types: [checks_requested]
   push:
-    branches: [main, 'release/**', 'release-staging/**']
+    branches: [main, 'release/**', 'release-staging/**', 'hotfix/**']
   workflow_dispatch:
 
 concurrency:
@@ -43,6 +43,9 @@ jobs:
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before || '' }}
+          EVENT_FORCED: ${{ github.event.forced }}
+          REF_NAME: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
         run: |
           source scripts/ci/ci_segment_lib.sh
           resolve_push_before_sha
@@ -724,6 +727,44 @@ jobs:
             ${{ runner.temp }}/fast_track_ack_status.md
           if-no-files-found: ignore
 
+      - name: Release PR Owner Gate unit tests
+        id: release_pr_owner_gate_tests
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.checkout_base.outcome }}" = "success" ] && [ -f "_trusted_base/scripts/ci/test_check_release_pr_owner_gate.py" ]; then
+            python3 _trusted_base/scripts/ci/test_check_release_pr_owner_gate.py
+          fi
+          python3 scripts/ci/test_markdown_strip.py
+          python3 scripts/ci/test_check_release_pr_owner_gate.py
+
+      - name: Release PR Owner Gate
+        id: release_pr_owner_gate
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            echo "::error::Release PR Owner Gate failed closed: trusted base checkout did not succeed." >&2
+            exit 1
+          fi
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+            echo "::notice::Base lacks owner gate files; staging trusted copies from origin/main."
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/markdown_strip.py; do
+              if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
+                echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable on trusted base or origin/main." >&2
+                exit 1
+              fi
+            done
+          fi
+          python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
+
       - name: Aggregate Test reachability verdict (hard-gate vs advisory)
         if: always() && !cancelled()
         shell: bash
@@ -743,6 +784,8 @@ jobs:
           hard_pairs=(
             "checkout_head=${{ steps.checkout_head.outcome }}"
             "test_reachability=${{ steps.test_reachability.outcome }}"
+            "release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}"
+            "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
           )
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
@@ -752,6 +795,13 @@ jobs:
             val="${pair#*=}"
             case "$val" in
               success) status="PASS" ;;
+              skipped)
+                if [ "$label" = "release_pr_owner_gate" ]; then
+                  status="SKIPPED"
+                else
+                  status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
+                fi
+                ;;
               *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
             esac
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"

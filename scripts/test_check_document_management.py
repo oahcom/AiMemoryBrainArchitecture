@@ -91,6 +91,7 @@ from tests.doc_mgmt_selfcheck.suite_historical_archive import (  # noqa: E402
     run_historical_archive_p7,
     run_historical_archive_p8,
     run_historical_archive_p9,
+    run_dm14_metadata_only_repair,
     run_kind_contract,
 )
 from tests.doc_mgmt_selfcheck.suite_paths_bilingual import (  # noqa: E402
@@ -160,6 +161,7 @@ def main() -> int:
         run_historical_archive_p7,
         run_historical_archive_p8,
         run_historical_archive_p9,
+        run_dm14_metadata_only_repair,
         run_kind_contract,
         run_restored_guards,
         run_golden_corpus,
