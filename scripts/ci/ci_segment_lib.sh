@@ -27,9 +27,41 @@ resolve_push_before_sha() {
   set -euo pipefail
   local before_sha="${EVENT_BEFORE:-}"
   local zero_sha="0000000000000000000000000000000000000000"
-  if { [ "${GITHUB_EVENT_NAME:-}" = "push" ] && [ "$before_sha" = "$zero_sha" ]; } || [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
+  local target_head="${HEAD_SHA:-HEAD}"
+  if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
+    if [ "$before_sha" = "$zero_sha" ]; then
+      git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+      before_sha="$(git merge-base "$target_head" origin/main)" || {
+        echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
+        exit 2
+      }
+      test -n "$before_sha" || {
+        echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
+        exit 2
+      }
+    elif [[ "${REF_NAME:-}" == release-staging/* ]] && { [ "${EVENT_FORCED:-}" = "true" ] || ! git cat-file -e "${before_sha}^{commit}" 2>/dev/null; }; then
+      git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+      before_sha="$(git merge-base "$target_head" origin/main)" || {
+        echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for force-pushed release-staging branch" >&2
+        exit 2
+      }
+      test -n "$before_sha" || {
+        echo "::error::INCOMPLETE: empty merge-base against origin/main for force-pushed release-staging branch" >&2
+        exit 2
+      }
+    else
+      [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
+        echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
+        exit 2
+      }
+      git cat-file -e "${before_sha}^{commit}" 2>/dev/null || {
+        echo "::error::INCOMPLETE: push before commit is unavailable (${before_sha})" >&2
+        exit 2
+      }
+    fi
+  elif [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ]; then
     git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-    before_sha="$(git merge-base HEAD origin/main)" || {
+    before_sha="$(git merge-base "$target_head" origin/main)" || {
       echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main" >&2
       exit 2
     }
