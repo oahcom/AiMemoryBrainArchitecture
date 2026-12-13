@@ -46,6 +46,9 @@ document_metadata:
 
 # Phase 1 Stateless Authorization Ruling and ADR
 
+- Source: [Normative source specification](../../../09-security-governance/phase1-stateless-authorization-ruling-and-adr.md)
+- Source revision: bcfe1c5715c053e2ad2d07c46890a460217f89c1
+
 > **Decision record status:** Candidate / pending Owner confirmation. This is an informative, non-canonical proposal under the C22 review boundary. It does not supersede a canonical contract, grant authority, or assert implementation.
 
 ## 1. Scope, status, and decision authority

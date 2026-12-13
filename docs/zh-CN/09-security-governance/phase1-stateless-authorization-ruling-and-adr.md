@@ -46,6 +46,9 @@ document_metadata:
 
 # Phase 1 无状态授权裁决与 ADR
 
+- 源规范：[规范性原文](../../../09-security-governance/phase1-stateless-authorization-ruling-and-adr.md)
+- 源版本：bcfe1c5715c053e2ad2d07c46890a460217f89c1
+
 > **裁决记录状态：** 候选 / 待 Owner 确认。本文件处于 C22 审查边界内，仅为信息性、非规范提案；不取代规范契约，不授予权限，也不声称已实现。
 
 ## 1. 范围、状态与裁决权威

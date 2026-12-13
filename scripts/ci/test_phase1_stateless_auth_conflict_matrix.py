@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import unittest
 from pathlib import Path
@@ -239,11 +240,47 @@ def validate_adr_text(text: str, label: str = "<adr>") -> list[str]:
     return errors
 
 
+def git_blob_sha(path: Path) -> str:
+    """Compute Git blob SHA-1 for path without spawning subprocesses."""
+    data = path.read_bytes()
+    return hashlib.sha1(f"blob {len(data)}\0".encode("utf-8") + data).hexdigest()
+
+
+def validate_mirror_source_revision(root_path: Path, mirror_text: str, label: str) -> list[str]:
+    """Verify bilingual mirror declares a Source revision / 源版本 matching root blob SHA."""
+    expected_sha = git_blob_sha(root_path)
+    m = re.search(
+        r"^\s*-\s*(?:Source revision|源版本)[:：]\s*([0-9a-f]{40})\s*$",
+        mirror_text,
+        flags=re.MULTILINE,
+    )
+    if not m:
+        return [f"{label}: missing 40-char Source revision / 源版本 pointer"]
+    if m.group(1) != expected_sha:
+        return [f"{label}: Source revision {m.group(1)} != root blob {expected_sha}"]
+    return []
+
+
 def validate_policy_text(text: str, label: str = "<policy>") -> list[str]:
-    """Validate scope-and-revocation-policy.md §4.2, §12, §14, and §15 Phase 1 invariants."""
+    """Validate scope-and-revocation-policy.md header status and §4.2, §12, §14, §15 invariants."""
     errors: list[str] = []
     if len(text.splitlines()) >= 1000:
         errors.append(f"{label}: exceeds 1000 lines")
+
+    header = extract_section(text, r"^#\s+.*$", r"^##\s+1\.\s+")
+    if not header:
+        errors.append(f"{label}: missing top-level header before section 1")
+    else:
+        if "TO_VALIDATE" in header:
+            errors.append(f"{label}: top-level status contains stale TO_VALIDATE marker")
+        if not re.search(
+            r"(?:External recipient proof and end-to-end enforcement evidence remain \*\*OPEN\*\*|"
+            r"外部接收方证明与端到端强制执行证据仍为\s*\*\*OPEN\*\*)",
+            header,
+        ):
+            errors.append(f"{label}: top-level status missing aligned OPEN evidence-gap wording")
+        if re.search(r"(?:已注册密钥/算法版本校验|外部身份联邦)", header):
+            errors.append(f"{label}: top-level header contains out-of-sync extra status bullets")
 
     sec42 = extract_section(text, r"^###\s+4\.2\s+.*$", r"^###?\s+")
     if not sec42:
@@ -353,6 +390,15 @@ class Phase1StatelessAuthConflictMatrixTests(unittest.TestCase):
             errors = validate_policy_text(path.read_text(encoding="utf-8"), str(path))
             self.assertEqual(errors, [], f"Policy validation errors: {errors}")
 
+    def test_bilingual_mirror_source_revision_pointers_match_roots(self) -> None:
+        for family in (ADR_PATHS, POLICY_PATHS, AUTH_CONTRACT_PATHS):
+            root_path = family[0]
+            for mirror_path in family[1:]:
+                errors = validate_mirror_source_revision(
+                    root_path, mirror_path.read_text(encoding="utf-8"), str(mirror_path)
+                )
+                self.assertEqual(errors, [], f"Mirror source revision errors: {errors}")
+
     def test_auth_contract_section_scoped_phase1_prohibitions_all_mirrors(self) -> None:
         for path in AUTH_CONTRACT_PATHS:
             errors = validate_auth_contract_text(path.read_text(encoding="utf-8"), str(path))
@@ -374,23 +420,50 @@ class Phase1StatelessAuthConflictMatrixTests(unittest.TestCase):
                 "mutated-adr-cache-prohibition",
             )
         )
-        # N1-N9 structural & semantic corruption
-        self.assertTrue(validate_adr_text(adr_text.replace("| N9 |", "| N_REMOVED |"), "mutated-n9-missing"))
-        self.assertTrue(
-            validate_adr_text(
-                adr_text.replace("`VALIDATED -> REJECTED`", "`UNBOUND -> REJECTED`"),
-                "mutated-n9-transition",
+        # Full N1-N9 per-row destructive mutation coverage (missing row, corrupted transition, corrupted result)
+        for case_id in NEGATIVE_MATRIX_SPEC:
+            self.assertTrue(
+                validate_adr_text(adr_text.replace(f"| {case_id} |", f"| {case_id}_REMOVED |", 1), f"mutated-{case_id}-missing"),
+                f"Expected missing {case_id} row to be rejected",
             )
-        )
-        self.assertTrue(
-            validate_adr_text(
-                adr_text.replace("`POLICY_UNAVAILABLE`; offline lease forbidden", "`ALLOW`; offline lease allowed"),
-                "mutated-n5-result",
+            row_re = re.compile(rf"^(\|\s*{case_id}\s*\|[^|\n]+\|[^|\n]+\|)([^|\n]+)(\|)([^|\n]+)(\|)$", re.MULTILINE)
+            m = row_re.search(adr_text)
+            self.assertIsNotNone(m, f"Expected row {case_id} in ADR")
+            bad_trans = row_re.sub(r"\1 `UNBOUND -> VALIDATED` \3\4\5", adr_text, count=1)
+            self.assertTrue(
+                validate_adr_text(bad_trans, f"mutated-{case_id}-transition"),
+                f"Expected corrupted transition in {case_id} to be rejected",
             )
-        )
+            bad_res = row_re.sub(r"\1\2\3 `ALLOW` \5", adr_text, count=1)
+            self.assertTrue(
+                validate_adr_text(bad_res, f"mutated-{case_id}-result"),
+                f"Expected corrupted fail-closed result in {case_id} to be rejected",
+            )
 
-        # Policy: removing Phase 1 prohibition wording while keeping CANDIDATE (Phase 2) tags MUST fail
+        # Policy: top-level status drift & removing Phase 1 prohibition wording MUST fail
         policy_text = POLICY_PATHS[0].read_text(encoding="utf-8")
+        self.assertTrue(
+            validate_policy_text(
+                policy_text.replace("remain **OPEN**", "remain **TO_VALIDATE**"),
+                "mutated-policy-stale-to-validate",
+            )
+        )
+        zh_policy_text = POLICY_PATHS[2].read_text(encoding="utf-8")
+        self.assertTrue(
+            validate_policy_text(
+                zh_policy_text.replace("- Related：", "- 已注册密钥/算法版本校验\n- Related：", 1),
+                "mutated-policy-zh-extra-bullet",
+            )
+        )
+        # Mirror Source revision pointer drift MUST fail
+        en_adr_text = ADR_PATHS[1].read_text(encoding="utf-8")
+        self.assertTrue(
+            validate_mirror_source_revision(
+                ADR_PATHS[0],
+                re.sub(r"[0-9a-f]{40}", "0" * 40, en_adr_text, count=1),
+                "mutated-en-adr-sha",
+            )
+        )
         self.assertTrue(validate_policy_text(policy_text.replace("CANDIDATE (Phase 2)", "REMOVED"), "mutated-policy-all"))
         self.assertTrue(
             validate_policy_text(
