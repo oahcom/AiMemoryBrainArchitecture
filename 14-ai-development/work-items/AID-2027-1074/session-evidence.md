@@ -69,12 +69,12 @@ The exact Track 97 task prompt is archived verbatim in `14-ai-development/work-i
 
 - Added `scripts/ci/audit_stale_work_item_claims.py` defining and auditing the logical-retirement lifecycle of immutable `refs/heads/aid-claims/AID-*` references against the base tree.
 - Added `scripts/ci/test_audit_stale_work_item_claims.py` (7 regression tests covering retired merged claims, manifest-only updates, `PR_BOUND` transfers, contested/unverified stale claims, active-claim collisions, duplicate-ID detection, CLI flags, and 15 malformed-record subtests for schema/identity/target/provenance fail-closed checks).
-- Registered both scripts in `.github/workflows/repository-hygiene.yml` for `check_test_reachability.py` compliance.
+- Updated `scripts/ci/work_item_claim_events.py` helper support and registered both scripts in `.github/workflows/repository-hygiene.yml` for `check_test_reachability.py` compliance.
 - Audited live `AID-2026-400` (`RETIRED_HISTORICAL`, PR `#1689` MERGED), `AID-2026-437` (`RETIRED_HISTORICAL`, PR `#1739` MERGED), and `AID-2026-438` (`STALE_CONTESTED`, PR `#1767` CLOSED) against `c72d25639571977d978ce85e9683b10e2ee5b4bd` (822 total claim refs, 517 in base tree).
 - Claimed `AID-2027-1074` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1074` + `origin/work-item-claims` projection).
 
 ## Verification boundary
 
-Covers the 6 files declared in `14-ai-development/work-items/AID-2027-1074/manifest.yaml`. Does not modify `crates/**`, `main`, `14-ai-development/work-items/INDEX.md`, `scripts/ci/check_work_item_claims.py`, or branch protection.
+Covers all 7 files declared in `14-ai-development/work-items/AID-2027-1074/manifest.yaml` (including `scripts/ci/work_item_claim_events.py`). Does not modify `crates/**`, `main`, `14-ai-development/work-items/INDEX.md`, `scripts/ci/check_work_item_claims.py`, or branch protection.
 - Pull Request: #4004 (https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4004)
 - body_sha256: `a3ca8f426fdfb89d04f9dc7918978099e39c3aa5a99b41618b1838de1a4540ab`

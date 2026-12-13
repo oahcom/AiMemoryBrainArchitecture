@@ -18,6 +18,7 @@ scope:
   in_scope:
     - scripts/ci/audit_stale_work_item_claims.py
     - scripts/ci/test_audit_stale_work_item_claims.py
+    - scripts/ci/work_item_claim_events.py
     - .github/workflows/repository-hygiene.yml
     - 14-ai-development/work-items/AID-2027-1074/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1074/prompt-v1.md
@@ -40,6 +41,8 @@ documentation:
     relationship: code
   - path: scripts/ci/test_audit_stale_work_item_claims.py
     relationship: code
+  - path: scripts/ci/work_item_claim_events.py
+    relationship: code
   - path: 14-ai-development/ci-gates-and-ratchets.en.md
     relationship: reference
   - path: 14-ai-development/ci-gates-and-ratchets.zh-CN.md
@@ -56,6 +59,7 @@ implementation:
   files_changed:
     - scripts/ci/audit_stale_work_item_claims.py
     - scripts/ci/test_audit_stale_work_item_claims.py
+    - scripts/ci/work_item_claim_events.py
     - .github/workflows/repository-hygiene.yml
   tests:
     - python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
