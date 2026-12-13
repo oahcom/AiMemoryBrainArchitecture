@@ -1,13 +1,7 @@
 name: CI Docs, Protocol & Hygiene
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main, "release/*", "release-staging/*"]
   workflow_dispatch:
 
 concurrency:
@@ -240,7 +234,7 @@ jobs:
             printf "%s\n" "$base_output"
             base_new_only=0
             if [ "$base_status" -eq 1 ] && printf "%s\n" "$base_output" | grep -q "^BASELINE_NEW " && ! printf "%s\n" "$base_output" | grep -q "^BASELINE_STALE "; then base_new_only=1; fi
-            python3 scripts/ci/test_check_manifest_base_pointers.py; negative_status=$?
+            python3 scripts/ci/test_check_manifest_base_pointers.py && python3 scripts/ci/test_check_manifest_base_pointers_release_promotion.py; negative_status=$?
             python3 scripts/ci/check_manifest_base_pointers.py --commit "$GITHUB_SHA" --baseline scripts/ci/baselines/manifest-base-pointers.txt; candidate_status=$?
             set -e
             if [ "$base_status" -gt 1 ] || [ "$negative_status" -gt 1 ] || [ "$candidate_status" -gt 1 ]; then exit 2; fi
@@ -377,7 +371,7 @@ jobs:
             ${{ runner.temp }}/pr-snapshot.json
             ${{ runner.temp }}/main-summary.json
             ${{ runner.temp }}/pr-summary.json
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 7
 
       - name: Segment 6 - GOV-DOC-002
@@ -519,6 +513,7 @@ jobs:
             "Test reachability=${{ steps.seg_test_reachability.outcome }}" \
             "Repository hygiene=${{ steps.seg_repository_hygiene.outcome }}" \
             "Work Item manifest schema=${{ steps.seg_work_item_manifest_schema.outcome }}" \
+            "Upload immutable prompt-commit-trace snapshot artifacts=${{ steps.upload_pct_snapshots.outcome }}" \
             "GOV-DOC-002=${{ steps.seg_gov_doc_002.outcome }}" \
             "pure-arch-guard=${{ steps.seg_pure_arch_guard.outcome }}" \
             "work-item-id-claim=${{ steps.seg_work_item_id_claim.outcome }}"
