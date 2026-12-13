@@ -373,5 +373,44 @@ class V3FreezeSsotTests(unittest.TestCase):
             ssot.apply_render(root, ssot.load_index(root))
         self.assertEqual(zh_target.read_bytes(), zh_before)
 
+    def test_baseline_prompt_zh_ci_count_drift_fails(self) -> None:
+        root = self._copy_fixture()
+        p = root / ".ai/BASELINE_PROMPT.md"
+        text = p.read_text(encoding="utf-8")
+        mutated = text.replace("`ready-for-release` 须 3 必选 CI", "`ready-for-release` 须 6 必选 CI", 1)
+        self.assertNotEqual(text, mutated)
+        p.write_text(mutated, encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any(
+                "SSOT_DRIFT:" in e
+                and ".ai/BASELINE_PROMPT.md" in e
+                and "conflicting required CI count claims" in e
+                and "6" in e
+                for e in errs
+            ),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+    def test_baseline_prompt_en_conflicting_ci_count_fails(self) -> None:
+        root = self._copy_fixture()
+        p = root / ".ai/BASELINE_PROMPT.md"
+        text = p.read_text(encoding="utf-8")
+        p.write_text(text + "\nNote: legacy gate required 6 CI checks.\n", encoding="utf-8")
+        errs = ssot.check_ssot(root)
+        self.assertTrue(
+            any(
+                "SSOT_DRIFT:" in e
+                and ".ai/BASELINE_PROMPT.md" in e
+                and "conflicting required CI count claims" in e
+                and "6" in e
+                for e in errs
+            ),
+            errs,
+        )
+        self.assertEqual(ssot.main(["--root", str(root)]), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

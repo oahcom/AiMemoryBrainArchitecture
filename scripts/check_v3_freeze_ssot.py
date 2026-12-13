@@ -169,6 +169,21 @@ def _find_conflicting_crate_counts(text: str, expected_count: str) -> list[str]:
     })
 
 
+ANY_REQUIRED_CI_COUNT_PAT = re.compile(
+    r"(?:Required\s+CI\s*\((\d+)\)|(?<![A-Za-z0-9_-])(\d+)\s*(?:项必选|必选)\s*CI|(?<![A-Za-z0-9_-])(\d+)\s+CI\b)",
+    re.IGNORECASE,
+)
+
+
+def _find_conflicting_ci_counts(text: str, expected_count: str) -> list[str]:
+    found: set[str] = set()
+    for m in ANY_REQUIRED_CI_COUNT_PAT.finditer(text):
+        num = next(g for g in m.groups() if g is not None)
+        if num != expected_count:
+            found.add(num)
+    return sorted(found)
+
+
 def check_ssot(root: Path) -> list[str]:
     errors: list[str] = []
     index = load_index(root)
@@ -327,6 +342,16 @@ def check_ssot(root: Path) -> list[str]:
         if f"Required CI ({req_ci})" not in bp_text:
             errors.append(
                 f"SSOT_DRIFT: {bp['path']} missing 'Required CI ({req_ci})'"
+            )
+        if f"{req_ci} 项必选 CI" not in bp_text or f"{req_ci} 必选 CI" not in bp_text:
+            errors.append(
+                f"SSOT_DRIFT: {bp['path']} missing Chinese required CI count '{req_ci} 项必选 CI' or '{req_ci} 必选 CI'"
+            )
+        bp_ci_conflicts = _find_conflicting_ci_counts(bp_text, req_ci)
+        if bp_ci_conflicts:
+            errors.append(
+                f"SSOT_DRIFT: {bp['path']} contains conflicting required CI count claims {bp_ci_conflicts} "
+                f"(expected required_ci_count={req_ci})"
             )
         if f"{bp_crates} Rust crates" not in bp_text or "zero architecture authority" not in bp_text:
             errors.append(

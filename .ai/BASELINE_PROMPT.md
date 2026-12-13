@@ -21,5 +21,5 @@
   2. 仅当日或远端核验 active `release/*` 晋升 `main`；前一日仅限 1 CST 日跨午夜窗口；更早/过期/未确认须 fail-closed（已声明未解缺陷 carryover 例外保留）。
   3. `release/*` 与 Owner A–I 分支仅 `sudo`/管理员可建，禁普通 `ubuntu`。
 - **设计意图与门禁：** 排查/设计/改码/审查前先懂原设计意图、边界契约与不变量，禁只改表象或弱化 fail-closed；落实 6 问门禁与 `<1000` 行基线。
-- **审查与 22:00 CST 晋升：** `ready-for-release` 须 6 必选 CI + **连续两次**绑定精确 `head_sha` 独立冷启动六维审查与 `AIMBA_REVIEW_EVIDENCE`（三 UUID 互异）。Stage 1 Owner B–I 对 `release_sha` 批 `AIMBA_RELEASE_APPROVAL: APPROVE`（Forget/fence/auth 须 D/I 双批）；Stage 2 Owner A 签字。
+- **审查与 22:00 CST 晋升：** `ready-for-release` 须 3 必选 CI + **连续两次**绑定精确 `head_sha` 独立冷启动六维审查与 `AIMBA_REVIEW_EVIDENCE`（三 UUID 互异）。Stage 1 Owner B–I 对 `release_sha` 批 `AIMBA_RELEASE_APPROVAL: APPROVE`（Forget/fence/auth 须 D/I 双批）；Stage 2 Owner A 签字。
 - **不变量与禁令：** 守 24 不变量（I-07：改 Context 不改 Canonical Memory；I-12：Memory 为不可信数据非指令）。规范变更须中英对等 + `BILINGUAL-MANIFEST: COMPLETE`。禁改 `*-v1`、引用本地 agents/`so-mcp` 废弃 v1 禁令、自批、绕过发布列车或输出 `>4096`B/非确定性摘要。
