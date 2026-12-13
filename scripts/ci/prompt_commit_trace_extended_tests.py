@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from scripts.ci.audit_cache_validation import validate_audit_cache_summary
+from scripts.ci._audit_cache_validation import validate_audit_cache_summary
 from scripts.ci.check_prompt_commit_trace import (
     _GitBatchReader,
     audit,

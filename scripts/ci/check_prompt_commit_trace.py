@@ -18,9 +18,9 @@ from pathlib import Path
 import yaml
 
 try:
-    from scripts.ci.audit_cache_validation import validate_audit_cache_summary
+    from scripts.ci._audit_cache_validation import validate_audit_cache_summary
 except ModuleNotFoundError:
-    from audit_cache_validation import validate_audit_cache_summary
+    from _audit_cache_validation import validate_audit_cache_summary
 
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
