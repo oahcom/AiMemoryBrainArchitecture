@@ -308,6 +308,12 @@ def load_policy(policy_path: Path | None) -> dict[str, Any]:
             raise AuthorityIncompleteError(f"POLICY_PARSE_ERROR: {policy_path}: {exc}") from exc
     if not isinstance(data, dict) or data.get("schema_version") != 1:
         raise AuthorityIncompleteError(f"POLICY_SCHEMA_INVALID: {policy_path}")
+    abp = data.get("approved_batch_prs")
+    if abp is not None and not isinstance(abp, dict):
+        raise AuthorityIncompleteError(f"POLICY_SCHEMA_INVALID: {policy_path}: approved_batch_prs must be a mapping")
+    oaq = data.get("owner_adjudication_queue")
+    if oaq is not None and (not isinstance(oaq, list) or not all(isinstance(x, dict) for x in oaq)):
+        raise AuthorityIncompleteError(f"POLICY_SCHEMA_INVALID: {policy_path}: owner_adjudication_queue must be a list of mappings")
     return data
 
 
@@ -731,30 +737,41 @@ def build_resumable_plan(
     Never fabricates historical evidence: every step requiring human adjudication is
     emitted as BLOCKED_OWNER_DECISION until an explicit signed Owner decision is supplied.
     """
-    completed_keys: set[str] = set()
-    if prior_checkpoint:
+    completed_evidence: dict[str, str | None] = {}
+    if prior_checkpoint is not None:
+        if not isinstance(prior_checkpoint, dict) or prior_checkpoint.get("source_boundary") != report["measurement_boundary"]:
+            raise AuthorityIncompleteError("RESUME_BOUNDARY_MISMATCH: prior_checkpoint source_boundary does not match current measurement_boundary")
         for step in prior_checkpoint.get("steps") or []:
             if (
                 isinstance(step, dict)
                 and step.get("state") in ("COMPLETED", "COMPLETED_SKIPPED_ON_RESUME")
                 and step.get("step_key")
             ):
-                completed_keys.add(str(step["step_key"]))
+                raw_ref = step.get("owner_decision_ref")
+                ref = raw_ref.strip() if isinstance(raw_ref, str) and raw_ref.strip() else None
+                completed_evidence[str(step["step_key"])] = ref
 
     steps: list[dict[str, Any]] = []
 
     def add_step(step_key: str, slice_name: str, subject: str, action: str, disposition: str) -> None:
-        state = "COMPLETED_SKIPPED_ON_RESUME" if step_key in completed_keys else (
-            "READY" if disposition == "APPROVED_BATCH" else "BLOCKED_OWNER_DECISION"
+        is_approved = disposition == "APPROVED_BATCH"
+        has_completed = step_key in completed_evidence
+        owner_ref = completed_evidence.get(step_key)
+        can_skip = has_completed and (is_approved or owner_ref is not None)
+        state = "COMPLETED_SKIPPED_ON_RESUME" if can_skip else (
+            "READY" if is_approved else "BLOCKED_OWNER_DECISION"
         )
-        steps.append({
+        entry: dict[str, Any] = {
             "step_key": step_key,
             "slice": slice_name,
             "subject": subject,
             "action": action,
             "disposition": disposition,
             "state": state,
-        })
+        }
+        if can_skip and owner_ref is not None:
+            entry["owner_decision_ref"] = owner_ref
+        steps.append(entry)
 
     for item in report["slices"]["A_ref_only"]:
         aid = item["work_item_id"]
@@ -776,7 +793,7 @@ def build_resumable_plan(
         aid = item["work_item_id"]
         add_step(f"F:{aid}", "SLICE_F_ABANDONED_NO_HISTORY", aid, "APPEND_VERIFIED_ABANDONED_HISTORY", item["disposition"])
 
-    plan_digest = _sha256_text(json.dumps(steps, sort_keys=True))
+    plan_digest = _sha256_text(json.dumps({"source_boundary": report["measurement_boundary"], "steps": steps}, sort_keys=True))
     return {
         "schema_version": 1,
         "issue_ref": "#1759",
@@ -817,6 +834,11 @@ def verify_post_migration(report: dict[str, Any], plan: dict[str, Any]) -> list[
             continue
         state = step.get("state")
         if state in completed_states:
+            if step.get("disposition") != "APPROVED_BATCH":
+                raw_ref = step.get("owner_decision_ref")
+                if not isinstance(raw_ref, str) or not raw_ref.strip():
+                    errors.append(f"MISSING_OWNER_DECISION_REF: {step['step_key']}")
+                    continue
             expected_cleared.add(step["step_key"])
         else:
             incomplete_steps.append(f"{step['step_key']}:{state}")
@@ -904,7 +926,11 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as exc:
                 print(f"INCOMPLETE: RESUME_PLAN_UNREADABLE: {exc}", file=sys.stderr)
                 return 2
-        plan = build_resumable_plan(report, prior_checkpoint=prior)
+        try:
+            plan = build_resumable_plan(report, prior_checkpoint=prior)
+        except AuthorityIncompleteError as exc:
+            print(f"INCOMPLETE: {exc}", file=sys.stderr)
+            return 2
         Path(args.emit_plan).write_text(json.dumps(plan, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
     if args.verify_post_migration:

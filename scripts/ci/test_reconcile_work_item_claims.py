@@ -227,6 +227,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             # Verify resumable checkpoint skips completed steps
             plan1 = json.loads(plan1_path.read_text(encoding="utf-8"))
             plan1["steps"][0]["state"] = "COMPLETED"
+            plan1["steps"][0]["owner_decision_ref"] = "OWNER-DECISION-TEST-001"
             completed_key = plan1["steps"][0]["step_key"]
             plan1_path.write_text(json.dumps(plan1), encoding="utf-8")
 
@@ -271,7 +272,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             _create_orphan_ref(repo, rec.DEFAULT_B_REF, {rec.DEFAULT_B_PATH: clean_b}, "clean-b")
             plan_path = tmp / "completed-plan.json"
             plan_path.write_text(
-                json.dumps({"schema_version": 1, "steps": [{"step_key": "E:AID-2026-500", "state": "COMPLETED"}]}),
+                json.dumps({"schema_version": 1, "steps": [{"step_key": "E:AID-2026-500", "state": "COMPLETED", "owner_decision_ref": "OWNER-DECISION-500"}]}),
                 encoding="utf-8",
             )
             rc = rec.main([
@@ -999,10 +1000,49 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
             },
             "multi_aid_prs": [],
         }
-        p1 = rec.build_resumable_plan(report, prior_checkpoint={"steps": [{"step_key": "A:AID-2027-1001", "state": "COMPLETED"}, "bad"]})
+        p1 = rec.build_resumable_plan(report, prior_checkpoint={"source_boundary": {"tree_commit": "a" * 40}, "steps": [{"step_key": "A:AID-2027-1001", "state": "COMPLETED"}, "bad"]})
         self.assertEqual(p1["steps"][0]["state"], "COMPLETED_SKIPPED_ON_RESUME")
         p2 = rec.build_resumable_plan(report, prior_checkpoint=p1)
         self.assertEqual(p2["steps"][0]["state"], "COMPLETED_SKIPPED_ON_RESUME")
+
+
+    def test_resume_rejects_mismatched_boundary_and_unsigned_owner_step(self) -> None:
+        boundary = {"tree_commit": "b" * 40}
+        report = {
+            "measurement_boundary": boundary,
+            "totals": {"b_status_counts": {}},
+            "cardinality_violations": [],
+            "slices": {
+                "A_ref_only": [{"work_item_id": "AID-2027-1002", "disposition": "OWNER_DECISION_REQUIRED"}],
+                "B_tree_only": [], "C_null_pr": [], "D_multi_aid_prs": [],
+                "E_stale_claimed": [], "F_abandoned_no_history": [],
+            },
+        }
+        with self.assertRaises(rec.AuthorityIncompleteError):
+            rec.build_resumable_plan(report, prior_checkpoint={"source_boundary": {"tree_commit": "c" * 40}, "steps": []})
+        # Spoofed COMPLETED without owner_decision_ref MUST stay BLOCKED_OWNER_DECISION
+        plan = rec.build_resumable_plan(
+            report,
+            prior_checkpoint={"source_boundary": boundary, "steps": [{"step_key": "A:AID-2027-1002", "state": "COMPLETED"}]},
+        )
+        self.assertEqual(plan["steps"][0]["state"], "BLOCKED_OWNER_DECISION")
+        # verify_post_migration MUST reject COMPLETED non-APPROVED_BATCH step lacking owner_decision_ref
+        errs = rec.verify_post_migration(
+            report,
+            {"schema_version": 1, "steps": [{"step_key": "A:AID-2027-1002", "disposition": "OWNER_DECISION_REQUIRED", "state": "COMPLETED"}]},
+        )
+        self.assertTrue(any("MISSING_OWNER_DECISION_REF" in e for e in errs), errs)
+
+    def test_load_policy_rejects_malformed_nested_types(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p1 = Path(td) / "bad_abp.yaml"
+            p1.write_text(yaml.safe_dump({"schema_version": 1, "approved_batch_prs": ["not-a-dict"]}), encoding="utf-8")
+            with self.assertRaises(rec.AuthorityIncompleteError):
+                rec.load_policy(p1)
+            p2 = Path(td) / "bad_oaq.yaml"
+            p2.write_text(yaml.safe_dump({"schema_version": 1, "owner_adjudication_queue": ["not-a-dict"]}), encoding="utf-8")
+            with self.assertRaises(rec.AuthorityIncompleteError):
+                rec.load_policy(p2)
 
 if __name__ == "__main__":
     unittest.main()
