@@ -66,7 +66,7 @@ document_metadata:
 
 - **来源分类（`telemetry-model.md` §4 与 §5.6 → B §2.3 `source_type`）**：`agent` / `agent_report` → `agent_telemetry`；`environment` → `environment_evidence`；`user` → `user_input`；`tool` → `tool_evidence`；`external` → `external_evidence`。
 - **身份与载荷字段**：`event_id` = 由 `(producer_id, telemetry_id)` 确定性生成的命名空间绑定；`event_kind` = 规范 `signal_type`（§5.1–§5.10）；`source_id` = 经 I 认证的 `producer_id`（附 `agent_id`/`agent_instance_id` 溯源）；`payload_ref` = 指向保留类型化 `payload` 的不可变内容寻址引用。
-- **时间、作用域与治理字段**：`event_time` = **MUST**（必须）严格按 §3 各信号类型的有序优先级列表解析（按优先级选取首个存在且有效的生产方时间戳；仅当前序字段缺失/未提供时确定性回退至下一候选项；若必选时间戳信号的全部候选项均缺失则 **MUST**（必须）以 `EVENT_TIME_MISSING` Fail-Closed 拒绝，仅在 §3 显式允许 `null` 时置为 `null`）；`recorded_at` = 权威不可变 Brain 接纳时间戳（忽略生产方提供值）；`scope_refs` = 经 I 验真的 `scope`；`classification` = §3 分类；`schema_version` = 校验通过的信封 `schema_version`；`retention_class` = D/I 策略保留级别；`idempotency_key` = 可重试写入时取信封 `idempotency_key`，否则取 §3 确定性元组。
+- **时间、作用域与治理字段**：`event_time` = **MUST**（必须）严格按 §3 各信号类型的有序优先级列表解析（按优先级选取首个存在且有效的生产方时间戳；仅当前序字段缺失/未提供时确定性回退至下一候选项；若必选时间戳信号的全部候选项均缺失则以 `EVENT_TIME_MISSING` Fail-Closed 拒绝，仅在 §3 显式允许 `null` 时置为 `null`）；`recorded_at` = 权威不可变 Brain 接纳时间戳（忽略生产方提供值）；`scope_refs` = 经 I 验真的 `scope`；`classification` = §3 分类；`schema_version` = 校验通过的信封 `schema_version`；`retention_class` = D/I 策略保留级别；`idempotency_key` = 可重试写入时取信封 `idempotency_key`，否则取 §3 确定性元组。
 
 ## 3. 确定性信号到事件映射表（`schema_version: 1.0`，§5.1–§5.10）
 
