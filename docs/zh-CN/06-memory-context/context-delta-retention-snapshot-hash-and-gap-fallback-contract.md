@@ -22,7 +22,7 @@ document_metadata:
 # 上下文增量留存、快照哈希与断层回退契约（CM18-05）
 
 - 源规范：[`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- 源版本： c6bfa3c80953cba5b7f8e1a9126964c59c71e2a1
+- 源版本： 03cddfa2c3a707f962e088644d262a8e16e6bdd7
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3660`（`CM18-05`、`DF-03`、`MG-OPEN-04`，Owner G）。
 - **Stage 1 范围**：定义上下文增量留存窗口、断层触发全量快照回退、规范快照哈希毕业标准（`aimba-ctx-snap-sha256-jcs-v1`）以及持久化应用审计台账的独立规范契约。
@@ -37,11 +37,12 @@ document_metadata:
    - `min_retained_delta_count: 64 [TO_VALIDATE]`、`max_retained_delta_count: 1024 [TO_VALIDATE]`。
    - `min_retention_horizon_seconds: 900 [TO_VALIDATE]`、`max_retention_horizon_seconds: 86400 [TO_VALIDATE]`。
    - `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]`、`max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]`。
+   - **Phase 1 规范性生效阈值优先级（`#4109` C-05）**：Phase 1 规范性生效回退阈值以 `06-memory-context/context-versioning.md` §7（§7.1：`C_span > 50`、`C_bytes >= 0.70`）为准。本契约（及 §8 Schema）中的 `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]` 与 `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` 仅为待校准保守上界，不得放宽主合同 `06-memory-context/context-versioning.md` §7 的生效阈值。
    - `max_fallback_retry_budget: 3 [TO_VALIDATE]`、`bookmark_emit_interval_seconds: 60 [TO_VALIDATE]`。
 2. **严格连续性与 Fail-Closed 断层处理**：
    - `strict_contiguous_version_check: true`；`silent_applied_advance_on_gap: false`（严禁）。
    - 非连续版本必须以 `ERR_CTX_VER_GAP_DETECTED` 失败；已超出留存窗口并被压缩的请求范围必须以 `ERR_CTX_VER_GAP_COMPACTED` 失败。两种情况均不得推进 `Applied`。
-   - 当增量链长度或累计增量/快照字节比超过阈值时，追赶必须切换为全量快照。重试次数不得超过 `max_fallback_retry_budget`；耗尽时以 `ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED` 失败。
+   - 当超过主合同 `06-memory-context/context-versioning.md` §7 的 Phase 1 生效阈值（`C_span > 50` 或 `C_bytes >= 0.70`），或超过待校准保守上界 `max_delta_chain_len_for_catchup` / `max_cumulative_delta_to_snapshot_bytes_ratio` 时，追赶必须切换为全量快照。重试次数不得超过 `max_fallback_retry_budget`；耗尽时以 `ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED` 失败。
    - 回退快照必须依据权威当前 `active_forget_fence_epoch` 重新投影。`forget_fence_epoch` 是具备作用域的类型化游标元组（`fence_scope_key`、`generation`、`target_set_digest`），不是全局计数器。作用域/目标集不匹配，或同一作用域内代数较低，必须以 `ERR_CTX_VER_FENCE_STALE` 拒绝；严禁复用围栏更新前的缓存快照。只有 `fence_scope_key` 与目标集摘要完全相同时才允许比较代数。
    - 只有在所选增量链或回退快照通过哈希/围栏校验，且审计台账记录已持久化 fsync 后，才允许推进 `Applied`。
 
