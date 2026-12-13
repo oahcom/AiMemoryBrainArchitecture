@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation 生命周期迁移与当前/历史可见性规范契约
-Source revision: `7357f63d7dd7de9804a8ac228cc999012cc10b4d`
+Source revision: `aad33138630a2e23af4e3b281a5c05ea427c0d8e`
 **适用范围与状态：** Issue `#1163`（`SPEC-DEFINED`，记录 2026-11-25 Owner 裁决；不授权运行时代码改动，亦不声称 `IMPL-VERIFIED`）。将 Owner B 生命周期枚举（`02-domain-model/core-entities.md` §7、`relationships-and-provenance.md` §3）、`#1159` D-1 不可变修订身份（`RelationRef`、`RelationRevision` / `RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision` 与显式 `current_head_revision_ref`）、`#1173` 受治恢复与 Owner D 分支提案（`entity-and-relationship-manager.md` §7）收敛为**统一的基于不可变修订的状态机**：每个不可变 `RelationRevision` 载荷严禁原地修改，生命周期迁移统一记录于独立的仅追加 `RelationRevisionDisposition` 载体中。
 
 ## 1. 跨 Owner 权责边界
@@ -63,6 +63,11 @@ Source revision: `7357f63d7dd7de9804a8ac228cc999012cc10b4d`
   | `Active` | `active` | 派生 `Relation.lifecycle_state`（`read_current` 唯一状态） |
   | `Superseded` | `superseded` | 派生 `Relation.lifecycle_state` |
   | `Retracted` | `retracted` | 派生 `Relation.lifecycle_state` |
+- **Relation 级确定性聚合投影规则（完全闭合于 `core-entities.md` §7 四值枚举）：** 针对同一 `relation_id` 下的全部已提交修订（含多候选并发及全部候选均被拒绝的情形），`Relation.lifecycle_state` **必须（MUST）**按以下严格优先级序确定性计算：
+  1. 若存在 `Active` 修订 → `Relation.lifecycle_state = active`（`current_head_revision_ref` 指向唯一 `Active` 修订）；
+  2. 否则若存在尚未裁决的 `Proposed` 修订（含多候选并发）→ `Relation.lifecycle_state = proposed`（`current_head_revision_ref = null`）；
+  3. 否则若存在 `Superseded` 修订（含端点 Merge/Split 跨 Relation 后继替代）→ `Relation.lifecycle_state = superseded`（`current_head_revision_ref = null`）；
+  4. 否则（历史存在 `Retracted` 修订，或全部候选修订均已进入 `Rejected` 且从未存在 `Active`/`Superseded` 修订）→ `Relation.lifecycle_state = retracted`（`current_head_revision_ref = null`；通过修订级 `RelationRevisionDisposition` 保留完整 `Rejected` 审计明细，不扩展四值基线枚举）。
 - **允许的迁移（穷尽清单，依 `#1163` Owner 裁决）：** (1) `(none) -> Proposed`（初始候选修订创建）；(2) `Proposed -> Active`；(3) `Proposed -> Rejected`；(4) `Active -> Superseded`；(5) `Active -> Retracted`。
 - **禁止的迁移（必须 FAIL-CLOSED）：** 直接 `(none) -> Active` 旁路（返回 `INVALID_LIFECYCLE_TRANSITION`；每个修订**必须（MUST）**先进入 `Proposed` 并经满足全部第 3 节守卫的 `Proposed -> Active` 激活）；任何终态迁出（`Superseded -> *`、`Retracted -> *`、`Rejected -> *`）；直接恢复（`Retracted -> Active`，**必须（MUST）**按第 4 节及 `#1173` 执行）；逆向/跳级迁移（`Active -> Proposed`、`Active -> Rejected`、`Proposed -> Superseded`、`Proposed -> Retracted`）。
 

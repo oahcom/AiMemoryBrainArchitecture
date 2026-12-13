@@ -69,6 +69,11 @@ Per `#1159` D-1, every Relation splits stable identity (`RelationRef` / `relatio
   | `Active` | `active` | Derived `Relation.lifecycle_state` (sole `read_current` state) |
   | `Superseded` | `superseded` | Derived `Relation.lifecycle_state` |
   | `Retracted` | `retracted` | Derived `Relation.lifecycle_state` |
+- **Relation-Level Deterministic Aggregate Projection Rule (Closed over `core-entities.md` §7 4-Value Enum):** Across all committed revisions of a `relation_id` (including multiple concurrent `Proposed` candidates and all-`Rejected` candidate histories), `Relation.lifecycle_state` MUST be computed deterministically in strict precedence order:
+  1. If an `Active` revision exists -> `Relation.lifecycle_state = active` (`current_head_revision_ref` points to the sole `Active` revision);
+  2. Else if any undecided `Proposed` revision exists (including multiple concurrent `Proposed` candidates) -> `Relation.lifecycle_state = proposed` (`current_head_revision_ref = null`);
+  3. Else if any `Superseded` revision exists (including Merge/Split cross-Relation successor replacement) -> `Relation.lifecycle_state = superseded` (`current_head_revision_ref = null`);
+  4. Else (a historical `Retracted` revision exists, or all candidate revisions have entered `Rejected` with no prior `Active` or `Superseded` revision) -> `Relation.lifecycle_state = retracted` (`current_head_revision_ref = null`; revision-level `RelationRevisionDisposition` preserves full `Rejected` audit detail without expanding the 4-value baseline enum).
 - **Allowed transitions (exhaustive, per `#1163` Owner Decision):** (1) `(none) -> Proposed` (initial candidate revision creation); (2) `Proposed -> Active`; (3) `Proposed -> Rejected`; (4) `Active -> Superseded`; (5) `Active -> Retracted`.
 - **Forbidden transitions (MUST fail closed):** Direct `(none) -> Active` bypass (`INVALID_LIFECYCLE_TRANSITION`; every revision MUST enter `Proposed` and pass `Proposed -> Active` with all Section 3 guards); any terminal-state exit (`Superseded -> *`, `Retracted -> *`, `Rejected -> *`); direct reinstatement (`Retracted -> Active`, which MUST follow Section 4 per `#1173`); and reverse/skip transitions (`Active -> Proposed`, `Active -> Rejected`, `Proposed -> Superseded`, `Proposed -> Retracted`).
 

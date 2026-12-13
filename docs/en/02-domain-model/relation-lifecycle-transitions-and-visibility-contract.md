@@ -36,7 +36,7 @@ document_metadata:
 ---
 
 # Relation Lifecycle Transitions and Current-Versus-Historical Visibility Contract
-Source revision: `7357f63d7dd7de9804a8ac228cc999012cc10b4d`
+Source revision: `aad33138630a2e23af4e3b281a5c05ea427c0d8e`
 **Scope & Status:** Issue `#1163` (`SPEC-DEFINED`, Owner Decision 2026-11-25; no runtime code change or `IMPL-VERIFIED` claim). Reconciles Owner B's lifecycle enum (`02-domain-model/core-entities.md` §7, `relationships-and-provenance.md` §3), `#1159` D-1 immutable revision identity (`RelationRef`, `RelationRevision` / `RelationRevisionRef`, `parent_revision_ref`, monotonic `revision`, and explicit `current_head_revision_ref`), `#1173` governed reinstatement, and Owner D's branch-pinned proposal (`entity-and-relationship-manager.md` §7) into **one unified revision-based state machine** where every immutable `RelationRevision` payload is never mutated in place and lifecycle transitions are recorded in a separate append-only `RelationRevisionDisposition` carrier.
 
 ## 1. Cross-Owner Authority Boundaries
@@ -63,6 +63,11 @@ Per `#1159` D-1, every Relation splits stable identity (`RelationRef` / `relatio
   | `Active` | `active` | Derived `Relation.lifecycle_state` (sole `read_current` state) |
   | `Superseded` | `superseded` | Derived `Relation.lifecycle_state` |
   | `Retracted` | `retracted` | Derived `Relation.lifecycle_state` |
+- **Relation-Level Deterministic Aggregate Projection Rule (Closed over `core-entities.md` §7 4-Value Enum):** Across all committed revisions of a `relation_id` (including multiple concurrent `Proposed` candidates and all-`Rejected` candidate histories), `Relation.lifecycle_state` MUST be computed deterministically in strict precedence order:
+  1. If an `Active` revision exists -> `Relation.lifecycle_state = active` (`current_head_revision_ref` points to the sole `Active` revision);
+  2. Else if any undecided `Proposed` revision exists (including multiple concurrent `Proposed` candidates) -> `Relation.lifecycle_state = proposed` (`current_head_revision_ref = null`);
+  3. Else if any `Superseded` revision exists (including Merge/Split cross-Relation successor replacement) -> `Relation.lifecycle_state = superseded` (`current_head_revision_ref = null`);
+  4. Else (a historical `Retracted` revision exists, or all candidate revisions have entered `Rejected` with no prior `Active` or `Superseded` revision) -> `Relation.lifecycle_state = retracted` (`current_head_revision_ref = null`; revision-level `RelationRevisionDisposition` preserves full `Rejected` audit detail without expanding the 4-value baseline enum).
 - **Allowed transitions (exhaustive, per `#1163` Owner Decision):** (1) `(none) -> Proposed` (initial candidate revision creation); (2) `Proposed -> Active`; (3) `Proposed -> Rejected`; (4) `Active -> Superseded`; (5) `Active -> Retracted`.
 - **Forbidden transitions (MUST fail closed):** Direct `(none) -> Active` bypass (`INVALID_LIFECYCLE_TRANSITION`; every revision MUST enter `Proposed` and pass `Proposed -> Active` with all Section 3 guards); any terminal-state exit (`Superseded -> *`, `Retracted -> *`, `Rejected -> *`); direct reinstatement (`Retracted -> Active`, which MUST follow Section 4 per `#1173`); and reverse/skip transitions (`Active -> Proposed`, `Active -> Rejected`, `Proposed -> Superseded`, `Proposed -> Retracted`).
 
