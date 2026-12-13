@@ -15,6 +15,7 @@ import release_approval as ra  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHA = "a" * 40
+WORKER_SID = "99999999-9999-4999-8999-999999999990"
 
 
 
@@ -237,7 +238,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("A", SHA, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3", "APPROVE", (), "Verified integration contract alignment."),
         ]
         rejected = ra.verify_all_owner_approvals(
-            module_owners, chief, missing_d_approvals, expected_sha=SHA
+            module_owners, chief, missing_d_approvals, expected_sha=SHA, forbidden_sessions=(WORKER_SID,)
         )
         self.assertFalse(rejected.approved)
         self.assertEqual(rejected.missing_owners, ("D",))
@@ -247,7 +248,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("D", SHA, "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa4", "APPROVE", (), "Verified storage forget-fence single-issuer semantics."),
         ]
         accepted = ra.verify_all_owner_approvals(
-            module_owners, chief, complete_approvals, expected_sha=SHA
+            module_owners, chief, complete_approvals, expected_sha=SHA, forbidden_sessions=(WORKER_SID,)
         )
         self.assertTrue(accepted.approved)
         self.assertEqual(accepted.missing_owners, ())
@@ -268,7 +269,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("I", SHA, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2", "APPROVE", (), "Verified security auth policy boundary."),
             ra.OwnerApproval("A", SHA, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb3", "APPROVE", (), "Verified integration contract alignment."),
         ]
-        rejected = ra.verify_all_owner_approvals(module_owners, chief, missing_d, expected_sha=SHA)
+        rejected = ra.verify_all_owner_approvals(module_owners, chief, missing_d, expected_sha=SHA, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(rejected.approved)
         self.assertEqual(rejected.missing_owners, ("D",))
 
@@ -279,6 +280,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
                 ra.OwnerApproval("D", SHA, "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb4", "APPROVE", (), "Verified storage auth boundary semantics."),
             ],
             expected_sha=SHA,
+            forbidden_sessions=(WORKER_SID,),
         )
         self.assertTrue(accepted.approved)
         self.assertEqual(accepted.missing_owners, ())
@@ -352,7 +354,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("D", SHA, "forged-session-not-uuid", "APPROVE", (), "Verified storage invariants."),
             ra.OwnerApproval("A", SHA, valid_sid_a, "APPROVE", (), "Verified integration invariants."),
         ]
-        res_forged = ra.verify_all_owner_approvals(["D"], "A", forged_approvals, expected_sha=SHA)
+        res_forged = ra.verify_all_owner_approvals(["D"], "A", forged_approvals, expected_sha=SHA, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(res_forged.approved)
         self.assertIn("not a valid UUID", res_forged.reason)
 
@@ -373,7 +375,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("D", SHA, valid_sid_d, "APPROVE", (), "Verified storage invariants."),
             ra.OwnerApproval("A", SHA, valid_sid_d.upper(), "APPROVE", (), "Verified integration invariants."),
         ]
-        res_cross = ra.verify_all_owner_approvals(["D"], "A", cross_owner_reuse, expected_sha=SHA)
+        res_cross = ra.verify_all_owner_approvals(["D"], "A", cross_owner_reuse, expected_sha=SHA, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(res_cross.approved)
         self.assertIn("reused approval session", res_cross.reason)
         self.assertEqual(res_cross.rejected_owners, ("A",))
@@ -399,18 +401,18 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
         ]
 
         # Chief-only with empty module_owners must fail closed
-        chief_only = ra.verify_all_owner_approvals([], "A", [all_approvals[0]], expected_sha=SHA)
+        chief_only = ra.verify_all_owner_approvals([], "A", [all_approvals[0]], expected_sha=SHA, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(chief_only.approved)
 
         # Missing Owner I must fail closed
         without_i = [a for a in all_approvals if a.owner != "I"]
-        missing_i = ra.verify_all_owner_approvals(module_owners, chief, without_i, expected_sha=SHA)
+        missing_i = ra.verify_all_owner_approvals(module_owners, chief, without_i, expected_sha=SHA, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(missing_i.approved)
         self.assertEqual(missing_i.missing_owners, ("I",))
 
         # All required owners (A + B..I) pass
         ok = ra.verify_all_owner_approvals(
-            module_owners, chief, all_approvals, expected_sha=SHA
+            module_owners, chief, all_approvals, expected_sha=SHA, forbidden_sessions=(WORKER_SID,)
         )
         self.assertTrue(ok.approved)
 
@@ -450,7 +452,7 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("D", sha, d_latest, "APPROVE", (), "Verified D latest."),
             ra.OwnerApproval("A", sha, shared.upper(), "APPROVE", (), "Verified A."),
         ]
-        decision = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=sha)
+        decision = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=sha, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(decision.approved)
         self.assertIn("reused approval session", decision.reason)
 
@@ -465,9 +467,40 @@ class ReleaseApprovalSchemaContractTests(unittest.TestCase):
             ra.OwnerApproval("I", sha, shared, "APPROVE", (), "Verified I."),
             ra.OwnerApproval("A", sha, a_sid, "APPROVE", (), "Verified A."),
         ]
-        decision = ra.verify_all_owner_approvals(["D", "I"], "A", approvals, expected_sha=sha)
+        decision = ra.verify_all_owner_approvals(["D", "I"], "A", approvals, expected_sha=sha, forbidden_sessions=(WORKER_SID,))
         self.assertFalse(decision.approved)
         self.assertIn("reused approval session", decision.reason)
+
+
+    def test_verify_all_owner_approvals_fails_closed_when_forbidden_sessions_omitted_or_empty(self) -> None:
+        approvals = [
+            ra.OwnerApproval("D", SHA, "66666666-6666-4666-8666-666666666661", "APPROVE", (), "Verified storage invariants."),
+            ra.OwnerApproval("A", SHA, "66666666-6666-4666-8666-666666666662", "APPROVE", (), "Verified integration invariants."),
+        ]
+        # 1. Omitting forbidden_sessions must fail closed
+        omitted = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=SHA)
+        self.assertFalse(omitted.approved)
+        self.assertIn("Missing required forbidden_sessions", omitted.reason)
+
+        # 2. Passing empty or whitespace-only forbidden_sessions without explicit opt-in must fail closed
+        empty_res = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=())
+        self.assertFalse(empty_res.approved)
+        self.assertIn("Empty forbidden_sessions", empty_res.reason)
+
+        blank_res = ra.verify_all_owner_approvals(["D"], "A", approvals, expected_sha=SHA, forbidden_sessions=("  ", ""))
+        self.assertFalse(blank_res.approved)
+        self.assertIn("Empty forbidden_sessions", blank_res.reason)
+
+        # 3. Explicit opt-in allow_empty_forbidden_sessions=True passes only when all other gates hold
+        explicit_empty = ra.verify_all_owner_approvals(
+            ["D"],
+            "A",
+            approvals,
+            expected_sha=SHA,
+            forbidden_sessions=(),
+            allow_empty_forbidden_sessions=True,
+        )
+        self.assertTrue(explicit_empty.approved)
 
 
 if __name__ == "__main__":

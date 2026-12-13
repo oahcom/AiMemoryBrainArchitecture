@@ -196,7 +196,23 @@ class ReleaseApprovalDispatchAndSessionTests(unittest.TestCase):
         self.assertIn("Do NOT anchor on green CI checks", prompt)
         self.assertIn("exact repository file paths, symbols", prompt)
         self.assertIn("ANY real defect or material unverified risk", prompt)
-        self.assertIn("session_id: NOT_AVAILABLE", prompt)
+        self.assertIn("session_id: NOT_AVAILABLE\n", prompt)
+        self.assertNotIn("session_id: NOT_AVAILABLE (", prompt)
+        block_start = prompt.index("AIMBA_RELEASE_APPROVAL:\n")
+        sample_reply = (
+            prompt[block_start:]
+            .replace("verdict: APPROVE or REJECT", "verdict: APPROVE")
+            .replace("rejected_prs: <comma-separated PR numbers if REJECT, else none>", "rejected_prs: none")
+            .replace("summary: <concise one-line rationale>", "summary: Verified crates/memory-storage-sqlite/src/lib.rs invariants.")
+        )
+        parsed_sample, sample_reason = ra.parse_owner_approval(
+            sample_reply,
+            expected_owner="D",
+            expected_sha=SHA,
+            expected_session_id="11111111-1111-4111-8111-111111111199",
+        )
+        self.assertIsNotNone(parsed_sample, sample_reason)
+        self.assertEqual(parsed_sample.session_id, "11111111-1111-4111-8111-111111111199")
         self.assertIn("Never fabricate a session UUID", prompt)
         self.assertIn("trusted dispatcher binds your verified `session_id` automatically", prompt)
 
@@ -409,7 +425,7 @@ class ReleaseApprovalDispatchAndSessionTests(unittest.TestCase):
 
         # Missing Chief Owner A must block
         no_a = ra.verify_all_owner_approvals(
-            ["B", "D"], "A", approvals[:2], expected_sha=SHA
+            ["B", "D"], "A", approvals[:2], expected_sha=SHA, forbidden_sessions=[sid_worker]
         )
         self.assertFalse(no_a.approved)
         self.assertEqual(no_a.missing_owners, ("A",))
@@ -420,7 +436,7 @@ class ReleaseApprovalDispatchAndSessionTests(unittest.TestCase):
             ra.OwnerApproval("D", SHA, sid_same, "APPROVE", (), "ok"),
             ra.OwnerApproval("A", SHA, sid_a, "APPROVE", (), "ok"),
         ]
-        dup_res = ra.verify_all_owner_approvals(["B", "D"], "A", dup, expected_sha=SHA)
+        dup_res = ra.verify_all_owner_approvals(["B", "D"], "A", dup, expected_sha=SHA, forbidden_sessions=[sid_worker])
         self.assertFalse(dup_res.approved)
 
         # Any owner REJECT blocks and returns offending PRs
@@ -429,7 +445,7 @@ class ReleaseApprovalDispatchAndSessionTests(unittest.TestCase):
             ra.OwnerApproval("D", SHA, sid_d, "REJECT", (2715,), "conflict"),
             ra.OwnerApproval("A", SHA, sid_a, "APPROVE", (), "ok"),
         ]
-        rej_res = ra.verify_all_owner_approvals(["B", "D"], "A", rej, expected_sha=SHA)
+        rej_res = ra.verify_all_owner_approvals(["B", "D"], "A", rej, expected_sha=SHA, forbidden_sessions=[sid_worker])
         self.assertFalse(rej_res.approved)
         self.assertEqual(rej_res.rejected_owners, ("D",))
         self.assertEqual(rej_res.rejected_prs, (2715,))

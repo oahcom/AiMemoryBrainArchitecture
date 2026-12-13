@@ -468,7 +468,7 @@ def build_owner_review_prompt(
         f"AIMBA_RELEASE_APPROVAL:\n"
         f"owner: {owner_id}\n"
         f"release_sha: {release_sha}\n"
-        f"session_id: NOT_AVAILABLE (if your own so-mcp UUID is not directly visible in-context; otherwise use the visible UUID)\n"
+        f"session_id: NOT_AVAILABLE\n"
         f"verdict: APPROVE or REJECT\n"
         f"rejected_prs: <comma-separated PR numbers if REJECT, else none>\n"
         f"summary: <concise one-line rationale>\n"
@@ -687,7 +687,8 @@ def verify_all_owner_approvals(
     approvals: Sequence[OwnerApproval],
     *,
     expected_sha: str,
-    forbidden_sessions: Sequence[str] = (),
+    forbidden_sessions: Sequence[str] | None = None,
+    allow_empty_forbidden_sessions: bool = False,
 ) -> ApprovalGateDecision:
     """Verify every required B-I owner + Chief Owner A approved with distinct sessions (Fail-Closed on conflicts)."""
     normalized_modules = [o.strip().upper() for o in required_module_owners if o and o.strip()]
@@ -721,7 +722,17 @@ def verify_all_owner_approvals(
     rejected_owners: list[str] = []
     rejected_prs: set[int] = set()
     used_sessions: set[str] = set()
+    if forbidden_sessions is None:
+        return ApprovalGateDecision(
+            approved=False,
+            reason="Missing required forbidden_sessions (PR worker sessions) for session isolation check (Fail-Closed)",
+        )
     forbidden = {s.strip().lower() for s in forbidden_sessions if s and s.strip()}
+    if not forbidden and not allow_empty_forbidden_sessions:
+        return ApprovalGateDecision(
+            approved=False,
+            reason="Empty forbidden_sessions without explicit allow_empty_forbidden_sessions=True (Fail-Closed)",
+        )
 
     for owner in required_all:
         if owner in conflict_owners:
