@@ -1,13 +1,13 @@
 work_item_id: AID-2027-1129
 title: 'docs(domain-model): define per-Relation EvidenceLink association contract (#1169)'
 class: DOC
-risk: UNASSESSED
-risk_rationale: 'Records Owner Decision D-2 for Issue #1169 across 6 new files and 6 synchronized cross-reference updates under 02-domain-model (plus EN/ZH-CN mirrors) and 14-ai-development/work-items/AID-2027-1129; zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+risk: MEDIUM
+risk_rationale: 'Records Owner Decision D-2 for Issue #1169 across 6 new files and 6 synchronized cross-reference updates under 02-domain-model (plus EN/ZH-CN mirrors) and 14-ai-development/work-items/AID-2027-1129; zero edits to crates/** or INDEX.md. MEDIUM risk normative domain-model contract addition and cross-reference alignment across EN/zh-CN mirrors; zero code changes.'
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
-accountable_owner: NOT_ASSIGNED
-acceptance_authority: NOT_ASSIGNED
+accountable_owner: "Owner B (02-domain-model)"
+acceptance_authority: "Architecture Governance (Owner B)"
 attribution: 'Stage 1 pure-architecture contract for Issue #1169 targeting release/2026-12-12.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
@@ -43,28 +43,39 @@ evidence:
 documentation:
   - path: 02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: design
+    blob_sha: "7eaa698db64b4a609066beada8a377a9afb454a9"
   - path: docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
+    blob_sha: "061052a99cdb3458efddaa3cd78df7e2be283a84"
   - path: docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
     relationship: reference
+    blob_sha: "fe629ec90ebaf665030513974ffd6d4e85bfb895"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
+    blob_sha: "93a0b14426bda6dd0b9e3f54fe5b62f15a9018f4"
   - path: docs/en/02-domain-model/relationships-and-provenance.md
     relationship: reference
+    blob_sha: "80f699c466bddd4b40323dd468e2e57c5a3552f4"
   - path: docs/zh-CN/02-domain-model/relationships-and-provenance.md
     relationship: reference
+    blob_sha: "8c1db34feae5282ca400b734d04b34c9838beaa8"
   - path: 02-domain-model/core-entities.md
     relationship: design
+    blob_sha: "ab0ee495a6ee31e4f92d438a6efca0d71f6cf485"
   - path: docs/en/02-domain-model/core-entities.md
     relationship: reference
+    blob_sha: "6df116713f752eb24238b59e332fe71be099611c"
   - path: docs/zh-CN/02-domain-model/core-entities.md
     relationship: reference
+    blob_sha: "0518ed481e17cb64f94f8c4d7e80c8a663a31a8b"
   - path: 14-ai-development/work-items/AID-2027-1129/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1129/prompt-v1.md
     relationship: reference
+    blob_sha: "4c0d46c245dad02f4dd24b54e6bdcf78d713d953"
   - path: 14-ai-development/work-items/AID-2027-1129/session-evidence.md
     relationship: evidence
+    blob_sha: "f778308d720af770496e0a6a0e1d5b36f8505ebc"
 implementation:
   status: IMPLEMENTED
   summary: 'docs(domain-model): define per-Relation EvidenceLink association contract (#1169) plus 1-to-1 AID-2027-1129 Work Item bundle.'
