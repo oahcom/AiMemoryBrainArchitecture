@@ -66,6 +66,8 @@ def is_safe_docs_only_path(path: str) -> bool:
     norm = _norm_path(path)
     if not norm or norm != norm.strip() or ".." in norm.split("/"):
         return False
+    if norm.rsplit("/", 1)[-1].lower() == "index.md":
+        return False
     if norm.startswith(WORK_ITEM_PREFIX):
         rel = norm[len(WORK_ITEM_PREFIX):]
         parts = rel.split("/")

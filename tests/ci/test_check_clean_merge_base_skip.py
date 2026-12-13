@@ -620,5 +620,19 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             self.assertIn("scripts/ci/secret.py", dec.reason)
 
 
+    def test_index_md_is_globally_blocked_across_all_prefixes_and_cases(self) -> None:
+        for path in (
+            "01-system-architecture/INDEX.md",
+            "00-governance/INDEX.md",
+            "docs/en/INDEX.md",
+            "docs/zh-CN/07-agent-integration/index.md",
+            "14-ai-development/work-items/INDEX.md",
+            "14-ai-development/work-items/AID-2027-1293/INDEX.md",
+            "14-ai-development/work-items/AID-2027-1293/Index.MD",
+        ):
+            self.assertFalse(fp.is_safe_docs_only_path(path), msg=f"must block {path}")
+            self.assertTrue(fp.is_high_risk_path(path), msg=f"must treat {path} as high-risk")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
