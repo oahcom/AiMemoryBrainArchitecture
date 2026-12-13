@@ -54,7 +54,7 @@ documentation:
     blob_sha: "8766da5105d5f53b02e3ded1d0f878d5e6af6149"
   - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
     relationship: normative
-    blob_sha: "c300333699e74c3f34161e8e61b8d71ba034c810"
+    blob_sha: "fbaabf3274302d0a95d60c76d7397789141f80c9"
   - path: "scripts/ci/test_bmcp_read_path_restore_fence_contract.py"
     relationship: code
     blob_sha: "26716a6b6e25274a6ce2d88a1cd6a52bf2fbb6ef"
