@@ -62,13 +62,13 @@ evidence:
 documentation:
   - path: "09-security-governance/README.md"
     relationship: reference
-    blob_sha: "bba08c537bbf3ea70912fd637980dfb4909e399e"
+    blob_sha: "1b898ea7208fc6a97451241fc393ad118caabbe0"
   - path: "docs/en/09-security-governance/README.md"
     relationship: reference
-    blob_sha: "2e329b56763c8d7e99d5574d9c27c1b272c2dfc5"
+    blob_sha: "d60216ce334fb49c203bce926a9a816cebbae8f4"
   - path: "docs/zh-CN/09-security-governance/README.md"
     relationship: reference
-    blob_sha: "276ee5a5a3bfd0b80a8b8bd2f397f0876b0aee7e"
+    blob_sha: "738de02b7211d6c91702ceda43397f1665fdda10"
   - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
     blob_sha: "eca35f38ede12768c1b17307788d90158b8f43b7"
@@ -83,10 +83,10 @@ documentation:
     blob_sha: "1c4518f210b81087da03c3191bb446bb2335d1aa"
   - path: "docs/en/05-memory-runtime/retrieval-engine.md"
     relationship: design
-    blob_sha: "76aaf68e9b83e5651933b123b52963c236af8b69"
+    blob_sha: "70f7b97b6ef8ad7dbbf42243bf80c16a92e2271b"
   - path: "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
     relationship: design
-    blob_sha: "0a6d39e322aee13321786712771872a5bd6f02d3"
+    blob_sha: "19949e8806514e8310a715718a561e96768fd805"
   - path: "14-ai-development/work-items/AID-2027-1225/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
