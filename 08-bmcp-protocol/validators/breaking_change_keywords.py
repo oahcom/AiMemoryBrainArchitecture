@@ -341,6 +341,12 @@ def check_draft2020_12_breaking_keywords(
             default_when_absent=True,
         )
     )
+    new_additional = new_schema.get("additionalProperties", _ABSENT)
+    new_unevaluated = new_schema.get("unevaluatedProperties", _ABSENT)
+    pattern_removed_is_breaking = (
+        (new_additional is not _ABSENT and new_additional is not True)
+        or (new_unevaluated is not _ABSENT and new_unevaluated is not True)
+    )
     breaks.extend(
         _check_schema_map(
             old_schema.get("patternProperties", _ABSENT),
@@ -348,7 +354,7 @@ def check_draft2020_12_breaking_keywords(
             path,
             "patternProperties",
             check_fn,
-            removed_is_breaking=False,
+            removed_is_breaking=pattern_removed_is_breaking,
         )
     )
     breaks.extend(

@@ -742,5 +742,46 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
         )
 
 
+    def test_23_pattern_properties_removal_with_restrictive_additional_or_unevaluated(self) -> None:
+        """Removing a patternProperties key is breaking when additionalProperties or unevaluatedProperties restricts unmatched keys."""
+        import canonical_validator as _cv
+
+        # Negative (breaking): additionalProperties: False rejects keys previously matched by ^x-
+        b_ap_false = _cv.check_breaking_changes(
+            {"type": "object", "patternProperties": {"^x-": {"type": "string"}}, "additionalProperties": False},
+            {"type": "object", "patternProperties": {}, "additionalProperties": False},
+        )
+        self.assertTrue(b_ap_false, "missed patternProperties removal under additionalProperties: False")
+
+        # Negative (breaking): restrictive additionalProperties subschema
+        b_ap_schema = _cv.check_breaking_changes(
+            {"type": "object", "patternProperties": {"^x-": {"type": "string"}}, "additionalProperties": {"type": "integer"}},
+            {"type": "object", "additionalProperties": {"type": "integer"}},
+        )
+        self.assertTrue(b_ap_schema, "missed patternProperties removal under restrictive additionalProperties schema")
+
+        # Negative (breaking): unevaluatedProperties: False
+        b_up_false = _cv.check_breaking_changes(
+            {"type": "object", "patternProperties": {"^x-": {"type": "string"}}, "unevaluatedProperties": False},
+            {"type": "object", "unevaluatedProperties": False},
+        )
+        self.assertTrue(b_up_false, "missed patternProperties removal under unevaluatedProperties: False")
+
+        # Positive (non-breaking): additionalProperties absent or True permits unmatched keys
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "object", "patternProperties": {"^x-": {"type": "string"}}},
+                {"type": "object"},
+            ),
+            [],
+        )
+        self.assertEqual(
+            _cv.check_breaking_changes(
+                {"type": "object", "patternProperties": {"^x-": {"type": "string"}}, "additionalProperties": True},
+                {"type": "object", "additionalProperties": True},
+            ),
+            [],
+        )
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
