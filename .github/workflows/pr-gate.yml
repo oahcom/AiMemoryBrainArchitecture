@@ -959,7 +959,6 @@ jobs:
       - name: Test PR-Issue lifecycle
         id: test_pr_issue_lifecycle
         if: always() && !cancelled() && github.event_name == 'pull_request'
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -1048,6 +1047,7 @@ jobs:
             "test_reachability=${{ steps.test_reachability.outcome }}"
           )
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            hard_pairs+=("Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
           fi
           for pair in "${hard_pairs[@]}"; do
@@ -1079,7 +1079,6 @@ jobs:
             "Session Evidence validate=${{ steps.se_validate.outcome }}" \
             "Session Evidence bind=${{ steps.se_bind.outcome }}" \
             "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
-            "Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}" \
             "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"

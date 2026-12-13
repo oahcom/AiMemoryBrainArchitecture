@@ -125,6 +125,8 @@ class LifecycleTestSuite(unittest.TestCase):
         test_step = next(s for s in tr_steps if s.get("id") == "test_pr_issue_lifecycle")
         self.assertIn("test_pr_issue_lifecycle.py", str(test_step.get("run", "")))
         self.assertNotIn("GITHUB_TOKEN", test_step.get("env") or {})
+        self.assertIsNot(test_step.get("continue-on-error"), True)
+        self.assertIn('hard_pairs+=("Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}")', pr_gate)
         link_step = next(s for s in tr_steps if s.get("id") == "pr_issue_linkage")
         self.assertNotIn("test_pr_issue_lifecycle.py", str(link_step.get("run", "")))
         self.assertIn("GITHUB_TOKEN", link_step.get("env") or {})
