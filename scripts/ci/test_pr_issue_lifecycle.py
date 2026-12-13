@@ -110,10 +110,16 @@ class LifecycleTestSuite(unittest.TestCase):
         wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
         wf = (wf_dir / "pr-issue-lifecycle.yml").read_text()
         pr_gate = (wf_dir / "pr-gate.yml").read_text()
-        for needle in ("permissions: {contents: read}", "validator=.trusted-base/scripts/ci/pr_issue_lifecycle.py", "first-merge bootstrap"):
+        for needle in (
+            "permissions: {contents: read}",
+            "pull_request_target:",
+            "github.event.pull_request.head.repo.full_name == github.repository",
+            "github.event.pull_request.base.sha",
+        ):
             self.assertIn(needle, wf)
-        self.assertNotIn("pull_request_target:", wf)
+        self.assertNotIn("if: github.event_name == 'pull_request'", wf)
         self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", pr_gate)
+        self.assertIn("first-merge bootstrap", pr_gate)
         self.assertRegex(wf, r"(?m)^\s+stage:.*required:\s*true\b")
         doc = yaml.safe_load(wf)
         conc = doc.get("concurrency")
