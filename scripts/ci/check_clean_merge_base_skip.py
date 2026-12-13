@@ -26,8 +26,23 @@ REQUIRED_CHECKS: tuple[str, ...] = (
     "GOV-DOC-001 structural checks",
     "Test reachability",
 )
-HIGH_RISK_PREFIXES: tuple[str, ...] = (".github/", "scripts/", "08-bmcp-protocol/", "tests/ci/")
-HIGH_RISK_FILENAMES: frozenset[str] = frozenset({"pyproject.toml", "setup.py", "setup.cfg", "poetry.lock", "uv.lock"})
+SAFE_DOC_PREFIXES: tuple[str, ...] = (
+    "docs/",
+    "00-",
+    "01-",
+    "02-",
+    "03-",
+    "04-",
+    "05-",
+    "06-",
+    "07-",
+    "09-",
+    "10-",
+    "11-",
+    "12-",
+    "13-",
+)
+WORK_ITEM_PREFIX = "14-ai-development/work-items/"
 
 
 @dataclass(frozen=True)
@@ -46,21 +61,27 @@ def _norm_path(path: str) -> str:
     return norm
 
 
-def is_high_risk_path(path: str) -> bool:
-    """Return True if path touches CI workflows, scripts, BMCP, CI tests, or dependency manifests."""
+def is_safe_docs_only_path(path: str) -> bool:
+    """Strict allowlist: only pure architecture/docs markdown or per-work-item metadata may fast-pass."""
     norm = _norm_path(path)
-    if not norm:
+    if not norm or norm != norm.strip() or ".." in norm.split("/"):
         return False
-    if any(norm.startswith(prefix) for prefix in HIGH_RISK_PREFIXES):
-        return True
-    parts = norm.split("/")
-    name = parts[-1]
-    return (
-        name in HIGH_RISK_FILENAMES
-        or name.startswith("requirements")
-        or (name.startswith("package") and name.endswith(".json"))
-        or "requirements" in parts[:-1]
-    )
+    if norm.startswith(WORK_ITEM_PREFIX):
+        rel = norm[len(WORK_ITEM_PREFIX):]
+        parts = rel.split("/")
+        if len(parts) == 2 and parts[0].startswith("aid-") and (parts[1].endswith(".md") or parts[1] == "manifest.yaml"):
+            return True
+        return False
+    if any(norm.startswith(prefix) for prefix in SAFE_DOC_PREFIXES):
+        return norm.endswith(".md")
+    return False
+
+
+def is_high_risk_path(path: str) -> bool:
+    """Fail-closed path gate: any path outside the strict pure-docs allowlist is high-risk."""
+    if not path:
+        return False
+    return not is_safe_docs_only_path(path)
 
 
 def _run_git(args: list[str], cwd: str) -> subprocess.CompletedProcess[str]:

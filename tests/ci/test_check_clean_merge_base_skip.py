@@ -260,10 +260,30 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         for path in risky_paths:
             with self.subTest(path=path):
                 self.assertTrue(fp.is_high_risk_path(path))
-        self.assertFalse(fp.is_high_risk_path("docs/readme.md"))
-        self.assertFalse(fp.is_high_risk_path(" pyproject.toml"))
+        for extra_risky in (
+            "Cargo.toml",
+            "Cargo.lock",
+            ".cargo/config.toml",
+            "rust-toolchain.toml",
+            "crates/memory-runtime/src/lib.rs",
+            "tests/unit/test_other.py",
+            "08-bmcp-protocol/README.md",
+            "14-ai-development/work-items/INDEX.md",
+            "unknown_top_level.txt",
+            " pyproject.toml",
+        ):
+            with self.subTest(extra_risky=extra_risky):
+                self.assertTrue(fp.is_high_risk_path(extra_risky))
+        for safe_doc in (
+            "docs/readme.md",
+            "07-agent-integration/inference-boundary-model.md",
+            "14-ai-development/work-items/AID-2027-1293/manifest.yaml",
+            "14-ai-development/work-items/AID-2027-1293/session-evidence.md",
+        ):
+            with self.subTest(safe_doc=safe_doc):
+                self.assertFalse(fp.is_high_risk_path(safe_doc))
 
-        for idx, path in enumerate((".GitHub/workflows/a.yml", "scripts/tool.py", "08-bmcp-protocol/x.json", "tests/ci/t.py", "Requirements.txt")):
+        for idx, path in enumerate((".GitHub/workflows/a.yml", "scripts/tool.py", "08-bmcp-protocol/x.json", "tests/ci/t.py", "Requirements.txt", "Cargo.toml", "crates/memory-runtime/src/lib.rs", "tests/other/test_x.py", "unknown_root.txt")):
             with self.subTest(delta=path):
                 _git(self.repo, "checkout", "-q", "-B", f"b-{idx}", self.base1)
                 tip = _commit_file(self.repo, path, f"v{idx}\n", f"touch {path}")
