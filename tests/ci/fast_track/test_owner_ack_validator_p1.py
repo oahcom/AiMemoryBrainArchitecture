@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta, timezone
 import json
 import os
+import subprocess
 import tempfile
 import unittest
 import urllib.error
@@ -19,7 +20,9 @@ from scripts.ci.fast_track.owner_ack_validator import (
     SessionIdentityRatchetContext,
     _load_context_from_github,
     _load_ratchet_context_from_github,
+    _local_git_diff_text,
     _parse_session_ratchet_yaml,
+    _reconstruct_diff_from_files,
     compute_semantic_patch_hash,
     detect_semantic_diff_drift,
     main as cli_main,
@@ -373,6 +376,85 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             now=EVAL_NOW,
         )
         self.assertTrue(within_skew["eligible"], msg=within_skew["failures"])
+
+
+class TestDiffFallbackHelpers(unittest.TestCase):
+    def test_local_git_diff_rejects_invalid_shas(self) -> None:
+        self.assertIsNone(_local_git_diff_text(None, HEAD_SHA))
+        self.assertIsNone(_local_git_diff_text("not-a-sha", HEAD_SHA))
+        self.assertIsNone(_local_git_diff_text(ALT_SHA, "short"))
+
+    def test_local_git_diff_fetches_missing_base_and_head_shas(self) -> None:
+        calls: list[list[str]] = []
+
+        def fake_run(cmd, **kwargs):  # noqa: ANN001, ANN003
+            calls.append(list(cmd))
+            if cmd[:3] == ["git", "cat-file", "-e"]:
+                raise subprocess.CalledProcessError(1, cmd)
+            if cmd[:2] == ["git", "fetch"]:
+                return subprocess.CompletedProcess(cmd, 0)
+            if cmd[:2] == ["git", "diff"]:
+                return subprocess.CompletedProcess(
+                    cmd, 0, stdout=b"diff --git a/f.py b/f.py\n+ok\n", stderr=b""
+                )
+            raise AssertionError(f"unexpected subprocess command: {cmd}")
+
+        with mock.patch("scripts.ci.fast_track.owner_ack_validator.subprocess.run", side_effect=fake_run):
+            diff = _local_git_diff_text(ALT_SHA, HEAD_SHA)
+
+        self.assertEqual(diff, "diff --git a/f.py b/f.py\n+ok\n")
+        self.assertIn(["git", "fetch", "--no-tags", "--depth=1", "origin", ALT_SHA], calls)
+        self.assertIn(["git", "fetch", "--no-tags", "--depth=1", "origin", HEAD_SHA], calls)
+
+    def test_local_git_diff_skips_fetch_when_commits_present(self) -> None:
+        calls: list[list[str]] = []
+
+        def fake_run(cmd, **kwargs):  # noqa: ANN001, ANN003
+            calls.append(list(cmd))
+            if cmd[:3] == ["git", "cat-file", "-e"]:
+                return subprocess.CompletedProcess(cmd, 0)
+            if cmd[:2] == ["git", "diff"]:
+                return subprocess.CompletedProcess(cmd, 0, stdout=b"diff-ok", stderr=b"")
+            raise AssertionError(f"unexpected subprocess command: {cmd}")
+
+        with mock.patch("scripts.ci.fast_track.owner_ack_validator.subprocess.run", side_effect=fake_run):
+            diff = _local_git_diff_text(ALT_SHA, HEAD_SHA)
+
+        self.assertEqual(diff, "diff-ok")
+        self.assertFalse(any(cmd[:2] == ["git", "fetch"] for cmd in calls))
+
+    def test_local_git_diff_returns_none_on_diff_error(self) -> None:
+        def fake_run(cmd, **kwargs):  # noqa: ANN001, ANN003
+            if cmd[:3] == ["git", "cat-file", "-e"]:
+                return subprocess.CompletedProcess(cmd, 0)
+            raise subprocess.CalledProcessError(128, cmd)
+
+        with mock.patch("scripts.ci.fast_track.owner_ack_validator.subprocess.run", side_effect=fake_run):
+            self.assertIsNone(_local_git_diff_text(ALT_SHA, HEAD_SHA))
+
+    def test_reconstruct_diff_from_files_handles_modified_renamed_and_empty(self) -> None:
+        files = [
+            {"filename": "a.py", "patch": "@@ -1 +1 @@\n-old\n+new", "changes": 2},
+            {
+                "filename": "new.py",
+                "previous_filename": "old.py",
+                "patch": "@@ -1 +1 @@\n-a\n+b",
+                "changes": 2,
+            },
+            {"filename": "empty.txt", "patch": None, "changes": 0},
+        ]
+        diff = _reconstruct_diff_from_files(files)
+        assert diff is not None
+        self.assertIn("diff --git a/a.py b/a.py", diff)
+        self.assertIn("diff --git a/old.py b/new.py", diff)
+        self.assertNotIn("empty.txt", diff)
+
+    def test_reconstruct_diff_from_files_fails_closed_when_patch_missing(self) -> None:
+        files = [
+            {"filename": "large.bin", "patch": None, "changes": 50},
+        ]
+        self.assertIsNone(_reconstruct_diff_from_files(files))
+        self.assertIsNone(_reconstruct_diff_from_files([]))
 
 
 if __name__ == "__main__":

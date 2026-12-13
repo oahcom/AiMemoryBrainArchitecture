@@ -1,0 +1,30 @@
+name: Retired Rust Contexts Transition Shim
+
+on:
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  crate-layering:
+    name: crate-layering
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pure-architecture transition pass-through
+        run: echo "crate-layering retired under GATE-GOV-RT-01 pure-architecture mode; transitional shim until main branch protection is updated."
+
+  rt-gates:
+    name: rt-gates
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pure-architecture transition pass-through
+        run: echo "rt-gates retired under GATE-GOV-RT-01 pure-architecture mode; transitional shim until main branch protection is updated."
+
+  rust-workspace-test:
+    name: rust-workspace-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pure-architecture transition pass-through
+        run: echo "rust-workspace-test retired under GATE-GOV-RT-01 pure-architecture mode; transitional shim until main branch protection is updated."

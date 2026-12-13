@@ -672,25 +672,26 @@ def _local_git_diff_text(base_sha: str | None, head_sha: str) -> str | None:
     """Compute unified diff from local git when GitHub .diff API returns 406/413."""
     if not base_sha or not _SHA40_RE.match(base_sha) or not _SHA40_RE.match(head_sha):
         return None
-    try:
-        subprocess.run(
-            ["git", "cat-file", "-e", f"{head_sha}^{{commit}}"],
-            check=True,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            timeout=10,
-        )
-    except Exception:
+    for sha in (base_sha, head_sha):
         try:
             subprocess.run(
-                ["git", "fetch", "--no-tags", "--depth=1", "origin", head_sha],
-                check=False,
+                ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
+                check=True,
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
-                timeout=30,
+                timeout=10,
             )
         except Exception:
-            return None
+            try:
+                subprocess.run(
+                    ["git", "fetch", "--no-tags", "--depth=1", "origin", sha],
+                    check=False,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=30,
+                )
+            except Exception:
+                return None
     try:
         res = subprocess.run(
             ["git", "diff", "--no-ext-diff", "--no-color", base_sha, head_sha],
