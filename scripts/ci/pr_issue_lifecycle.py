@@ -580,7 +580,12 @@ def _run_remediation_clearance_in_process(
     predecessors = tuple(
         e for e in idx.entries if e.pr != pr_num and (set(e.issues) & set(issue_numbers))
     )
-    raw_comments: Sequence[str | Mapping[str, object]] = tuple(pr.get("comments") or ())  # type: ignore[arg-type]
+    raw_comments_field = pr.get("comments")
+    raw_comments: Sequence[str | Mapping[str, object]] = (
+        tuple(raw_comments_field)  # type: ignore[arg-type]
+        if isinstance(raw_comments_field, (list, tuple))
+        else ()
+    )
     if not raw_comments and comments_fetcher is not None:
         try:
             raw_comments = tuple(comments_fetcher(pr_num))

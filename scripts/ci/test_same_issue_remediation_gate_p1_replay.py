@@ -709,5 +709,145 @@ class TestIsolatedReplayMergeCommits(unittest.TestCase):
                 rnd.validate_reviewer_reply_approval("r1", bad_reply, expected_head_sha=head)
 
 
+    def test_p1_clearance_handles_integer_comments_count_and_comment_lists(self) -> None:
+        """P1-01: GitHub PR REST/webhook integer `comments` count must not raise TypeError; uses comments_fetcher."""
+        with tempfile.TemporaryDirectory() as td:
+            repo = _init_repo(Path(td))
+            base0 = _commit_file(repo, "a.py", "v0\n", "base")
+            pred_sha = _commit_file(repo, "a.py", "v1\n", "feat: pred (#4015)")
+            rem_sha = _commit_file(repo, "a.py", "v2\n", "fix: rem (#4015)")
+
+            net = rnd.compute_net_diff(
+                repo, predecessor_commits=[pred_sha], pr_base_sha=pred_sha, pr_head_sha=rem_sha
+            )
+            ev_comment = _make_evidence_comment(
+                head_sha=rem_sha, remediation_base_sha=net.remediation_base_sha, net_diff_sha256=net.net_diff_sha256
+            )
+            idx_path = Path(td) / "unverified-index.json"
+            idx_path.write_text(json.dumps({
+                "schema_version": 1,
+                "release_branch": "release/2026-12-14",
+                "watermark_sha": pred_sha,
+                "entries": [{
+                    "pr": 3901, "commit_sha": pred_sha, "parent_sha": base0,
+                    "issues": [4015], "files": ["a.py"],
+                }],
+            }), encoding="utf-8")
+
+            auth_rec = {"body": ev_comment, "author_association": "OWNER", "user": {"login": "oahcom"}}
+
+            for comments_val, expect_fetch in ((0, True), (1, True), ([auth_rec], False)):
+                fetched: list[int] = []
+                def _fetcher(n: int) -> list[dict[str, object]]:
+                    fetched.append(n)
+                    return [auth_rec]
+
+                payload = {
+                    "pull_request": {
+                        "number": 3940,
+                        "body": "Closes #4015\nRemediates: #3901",
+                        "comments": comments_val,
+                        "base": {"ref": "release/2026-12-14", "sha": pred_sha},
+                        "head": {"sha": rem_sha},
+                    }
+                }
+                with mock.patch.object(
+                    rnd, "build_sqlite_session_verifier",
+                    return_value=lambda _ev, _h: (True, "ok"),
+                ):
+                    res = lc._run_remediation_clearance_in_process(
+                        payload,
+                        (4015,),
+                        index_path=str(idx_path),
+                        repo_root=str(repo),
+                        comments_fetcher=_fetcher,
+                        session_provenance_db=str(Path(td) / "fake.sqlite3"),
+                        require_session_provenance=True,
+                    )
+                self.assertEqual(res["cleared_prs"], [3901], f"comments={comments_val} failed: {res}")
+                self.assertEqual(bool(fetched), expect_fetch, f"comments={comments_val} fetch mismatch")
+
+    def test_p1_anti_laundering_uses_final_effective_net_diff_paths(self) -> None:
+        """P1-02: Touch-and-revert commits cannot satisfy full-file remediation clearance; real final edits do."""
+        def _run_case(edits: list[list[tuple[str, str]]]) -> tuple[tuple[int, ...], dict[int, str]]:
+            with tempfile.TemporaryDirectory() as td:
+                repo = _init_repo(Path(td))
+                _commit_file(repo, "a.py", "a0\n", "init a")
+                base0 = _commit_file(repo, "b.py", "b0\n", "init b")
+                (repo / "a.py").write_text("a1\n", encoding="utf-8")
+                (repo / "b.py").write_text("b1\n", encoding="utf-8")
+                _git(repo, "add", "a.py", "b.py")
+                _git(repo, "commit", "-m", "feat: pred (#4015)")
+                pred_sha = _git(repo, "rev-parse", "HEAD").strip()
+
+                for idx_c, pairs in enumerate(edits):
+                    for fname, content in pairs:
+                        (repo / fname).write_text(content, encoding="utf-8")
+                        _git(repo, "add", fname)
+                    _git(repo, "commit", "-m", f"rem commit {idx_c + 1}")
+                rem_sha = _git(repo, "rev-parse", "HEAD").strip()
+
+                net = rnd.compute_net_diff(
+                    repo, predecessor_commits=[pred_sha], pr_base_sha=pred_sha, pr_head_sha=rem_sha
+                )
+                ev_comment = _make_evidence_comment(
+                    head_sha=rem_sha, remediation_base_sha=net.remediation_base_sha, net_diff_sha256=net.net_diff_sha256
+                )
+                entry = uidx.UnverifiedEntry(
+                    pr=3901, commit_sha=pred_sha, parent_sha=base0,
+                    issues=(4015,), files=("a.py", "b.py"),
+                )
+                dec = gate.evaluate_remediation_clearance(
+                    candidate_pr={
+                        "number": 3940,
+                        "body": "Closes #4015\nRemediates: #3901",
+                        "head_sha": rem_sha,
+                        "comments": ({"body": ev_comment, "author_association": "OWNER"},),
+                    },
+                    unverified_predecessors=(entry,),
+                    sqlite_verifier=lambda _p, _h: (True, "ok"),
+                    issue_parser=lc.parse_issue_references,
+                    repo_root=repo,
+                    pr_base_sha=pred_sha,
+                    pr_head_sha=rem_sha,
+                    session_verifier=lambda _ev, _h: (True, "ok"),
+                    require_session_verifier=True,
+                )
+                return dec.cleared_prs, dec.uncleared_reasons
+
+        # 1. Modify a.py & b.py then revert both + edit unrelated c.py -> NOT cleared
+        cleared, reasons = _run_case([
+            [("a.py", "a2\n"), ("b.py", "b2\n")],
+            [("a.py", "a1\n"), ("b.py", "b1\n")],
+            [("c.py", "c1\n")],
+        ])
+        self.assertEqual(cleared, ())
+        self.assertIn("a.py", reasons[3901])
+        self.assertIn("b.py", reasons[3901])
+
+        # 2. Keep a.py fix, revert b.py -> NOT cleared (b.py uncovered)
+        cleared, reasons = _run_case([
+            [("a.py", "a2\n"), ("b.py", "b2\n")],
+            [("b.py", "b1\n")],
+        ])
+        self.assertEqual(cleared, ())
+        self.assertIn("b.py", reasons[3901])
+        self.assertNotIn("a.py", reasons[3901])
+
+        # 3. Multi-commit repeated edits on a.py + real edit on b.py -> cleared
+        cleared, reasons = _run_case([
+            [("a.py", "a2\n")],
+            [("a.py", "a3\n"), ("b.py", "b2\n")],
+        ])
+        self.assertEqual(cleared, (3901,))
+        self.assertEqual(reasons, {})
+
+        # 4. Single-commit full effective fix -> cleared
+        cleared, reasons = _run_case([
+            [("a.py", "a_fixed\n"), ("b.py", "b_fixed\n")],
+        ])
+        self.assertEqual(cleared, (3901,))
+        self.assertEqual(reasons, {})
+
 if __name__ == "__main__":
     unittest.main()

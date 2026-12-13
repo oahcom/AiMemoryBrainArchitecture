@@ -111,6 +111,19 @@ def _commit_files(repo_root: str | Path, commit_sha: str) -> tuple[str, ...]:
     return tuple(dict.fromkeys(line.strip() for line in proc.stdout.splitlines() if line.strip()))
 
 
+def _range_diff_files(repo_root: str | Path, base_sha: str, head_sha: str) -> tuple[str, ...]:
+    proc = _run_git(
+        repo_root,
+        ["diff", "--name-only", "--no-renames", "-z", base_sha, head_sha],
+        binary=True,
+    )
+    if proc.returncode != 0:
+        stderr_txt = proc.stderr.decode("utf-8", "replace").strip()
+        raise NetDiffError(f"git diff --name-only failed for {base_sha}..{head_sha}: {stderr_txt}")
+    raw = bytes(proc.stdout)
+    return tuple(dict.fromkeys(p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p))
+
+
 def _range_commits(repo_root: str | Path, base_sha: str, head_sha: str) -> tuple[str, ...]:
     proc = _run_git(repo_root, ["rev-list", "--reverse", "--first-parent", f"{base_sha}..{head_sha}"])
     if proc.returncode != 0:
@@ -278,9 +291,13 @@ def compute_net_diff(
     pred_path_set: set[str] = set()
     for c in sorted_preds:
         pred_path_set.update(_commit_files(repo_root, c))
-    rem_path_set: set[str] = set()
+    rem_authored_paths: set[str] = set()
     for c in pr_commits:
-        rem_path_set.update(_commit_files(repo_root, c))
+        rem_authored_paths.update(_commit_files(repo_root, c))
+    # Anti-laundering: only count PR-authored files that retain a non-empty final net diff
+    # between pr_base_sha and pr_head_sha (touch-and-revert commits cannot satisfy coverage).
+    rem_net_paths = set(_range_diff_files(repo_root, base_b, head_b))
+    rem_path_set: set[str] = rem_authored_paths & rem_net_paths
     path_set: set[str] = pred_path_set | rem_path_set
     predecessor_paths = tuple(sorted(pred_path_set))
     remediation_pr_paths = tuple(sorted(rem_path_set))
