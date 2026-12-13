@@ -4,15 +4,10 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || (github.event_name == 'workflow_dispatch' && github.run_id) || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, edited, ready_for_review]
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main, "release/*", "release-staging/*"]
   workflow_dispatch:
+
 permissions:
   contents: read
   # The PR-body gate below reads each queue member's body through
@@ -23,6 +18,8 @@ permissions:
 jobs:
   repository-hygiene:
     name: Repository hygiene (hard gate)
+    # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 4).
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
@@ -37,20 +34,45 @@ jobs:
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before || '' }}
+          EVENT_FORCED: ${{ github.event.forced }}
+          REF_NAME: ${{ github.ref_name }}
+          HEAD_SHA: ${{ github.sha }}
         shell: bash
         run: |
           set -euo pipefail
           BEFORE_SHA="$EVENT_BEFORE"
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
-            git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            BEFORE_SHA="$(git merge-base HEAD origin/main)" || {
-              echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
-              exit 2
-            }
-            test -n "$BEFORE_SHA" || {
-              echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
-              exit 2
-            }
+          TARGET_HEAD="${HEAD_SHA:-HEAD}"
+          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
+            if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
+              git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+              BEFORE_SHA="$(git merge-base "$TARGET_HEAD" origin/main)" || {
+                echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
+                exit 2
+              }
+              test -n "$BEFORE_SHA" || {
+                echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
+                exit 2
+              }
+            elif [[ "${REF_NAME:-}" == release-staging/* ]] && { [ "${EVENT_FORCED:-}" = "true" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; }; then
+              git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+              BEFORE_SHA="$(git merge-base "$TARGET_HEAD" origin/main)" || {
+                echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for force-pushed release-staging branch" >&2
+                exit 2
+              }
+              test -n "$BEFORE_SHA" || {
+                echo "::error::INCOMPLETE: empty merge-base against origin/main for force-pushed release-staging branch" >&2
+                exit 2
+              }
+            else
+              [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
+                echo "::error::INCOMPLETE: push.before unavailable (${BEFORE_SHA:-empty})" >&2
+                exit 2
+              }
+              git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || {
+                echo "::error::INCOMPLETE: push before commit is unavailable (${BEFORE_SHA})" >&2
+                exit 2
+              }
+            fi
           fi
           echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
 
@@ -58,6 +80,7 @@ jobs:
         run: |
           python3 scripts/test_check_repository_hygiene.py
           python3 scripts/ci/test_hygiene_schema_rules.py
+          python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
 
       # One invocation, not two. This job used to run the script here with no
       # --base/--head and again below with them. The first run silently skipped
@@ -162,7 +185,14 @@ jobs:
           (cd scripts/ci && python3 -m unittest test_check_manifest_parse)
           python3 scripts/ci/check_manifest_parse.py
 
+      - name: Note skipped tree-only manifest pin scans on PR metadata edit
+        if: github.event_name == 'pull_request' && github.event.action == 'edited'
+        shell: bash
+        run: |
+          echo "PR body/title edit only (head commit unchanged): PR body path claims were re-verified; skipping unchanged-tree manifest blob-pin and base-pointer baseline/ratchet scans." >> "$GITHUB_STEP_SUMMARY"
+
       - name: Measure manifest blob-pin baseline and negative sample
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
@@ -218,6 +248,7 @@ jobs:
           fi
 
       - name: Ratchet manifest blob pins
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
@@ -238,6 +269,7 @@ jobs:
             --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope blob -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
 
       - name: Ratchet unresolved manifest blob-pin diagnostics
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
@@ -255,6 +287,7 @@ jobs:
             --command "python3 scripts/ci/filter_manifest_blob_pin_diagnostics.py --scope unresolved -- python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD"
 
       - name: Self-check manifest blob pin verification
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 scripts/ci/test_check_manifest_blob_pins.py
           python3 scripts/ci/test_failure_set_diff.py
@@ -262,6 +295,7 @@ jobs:
           python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
 
       - name: Self-check repository hygiene ratchet wiring
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 -m unittest scripts.ci.test_repository_hygiene_ratchet
 
@@ -270,6 +304,7 @@ jobs:
       # A ratchet that is only exercised through the gate is a ratchet nobody
       # has shown to reject anything, so the A-T cases run as their own step.
       - name: Self-check the review contract baseline
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 -m unittest discover \
             -s scripts/ci/tests \
@@ -279,6 +314,7 @@ jobs:
             -p "test_migrate_review_contract.py"
 
       - name: Self-check manifest blob-pin base resolution and negative assertion
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           set -euo pipefail
           python3 -m unittest \
@@ -286,6 +322,7 @@ jobs:
             scripts/ci/test_assert_manifest_blob_pin_negative.py
 
       - name: Measure manifest base-pointer baseline and negative sample
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           GITHUB_EVENT_BEFORE: ${{ steps.push-before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
@@ -358,6 +395,7 @@ jobs:
           fi
 
       - name: Ratchet manifest base pointers
+        if: github.event_name != 'pull_request' || github.event.action != 'edited'
         env:
           BASELINE_REF: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || steps.push-before.outputs.before_sha }}
         shell: bash
@@ -377,19 +415,6 @@ jobs:
             --baseline scripts/ci/baselines/manifest-base-pointers.txt \
             --format schema \
             --command "python3 scripts/ci/check_manifest_base_pointers.py --commit \"$CANDIDATE_SHA\" | sed -n '/^INVALID /p; /^POLICY /p; /^INCOMPLETE /p'"
-
-      - name: Self-check manifest blob pin verification
-        run: |
-          python3 scripts/ci/test_check_manifest_blob_pins.py
-          python3 scripts/ci/test_failure_set_diff.py
-          python3 tests/test_manifest_pin_ledger.py
-
-      - name: Self-check manifest blob-pin base resolution and negative assertion
-        run: |
-          set -euo pipefail
-          python3 -m unittest \
-            scripts/ci/test_resolve_manifest_blob_pin_base.py \
-            scripts/ci/test_assert_manifest_blob_pin_negative.py
 
       - name: Self-check the line-ending gate
         run: python3 scripts/test_check_line_endings.py
@@ -435,8 +460,11 @@ jobs:
             08-bmcp-protocol/tests/test_protocol_index_consistency.py \
             scripts/ci/test_bind_session_evidence_input.py \
             scripts/ci/test_bind_gov_doc_001_input.py \
+            scripts/ci/test_bind_gov_doc_001_input_cli.py \
             scripts/ci/test_red_required_merges_debt.py \
             scripts/ci/test_roadmap_crate_topology.py \
+            scripts/ci/test_claim_issue.py \
+            scripts/ci/test_release_approval.py \
             13-engineering-decisions/technology-research/TECH-REALITY-001-A/owner-remediation/reference-model/test_i_authorization_security.py \
             reviews/architecture-breakthrough/memory-ir-compiler/prototype/test_shadow_corpus.py \
             reviews/req06-evaluation-pilot/test_evaluate.py \

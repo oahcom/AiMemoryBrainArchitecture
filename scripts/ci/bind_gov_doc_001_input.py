@@ -33,6 +33,12 @@ MARKER = "AI-GATE-INPUT-SHA256:"
 DIGEST_RE = re.compile(r"^[0-9a-f]{64}$")
 CHECK_RUN_NAME = "GOV-DOC-001 structural checks"
 
+
+def resolve_check_run_name() -> str:
+    """Return the active Check Run name, honoring CHECK_RUN_NAME env override."""
+    override = os.environ.get("CHECK_RUN_NAME", "").strip()
+    return override or CHECK_RUN_NAME
+
 # The summary PATCH above is read-after-write lagging: an immediate GET can
 # still return the pre-PATCH summary. Poll instead of failing on the first read.
 VERIFY_ATTEMPTS = 6
@@ -796,7 +802,7 @@ def capture() -> int:
             "body_sha256": body_digest(body),
             "head_sha": head_sha,
             "pr_number": int(pr_number_text),
-            "check_run_name": CHECK_RUN_NAME,
+            "check_run_name": resolve_check_run_name(),
         }
 
     elif event_name == "merge_group":
@@ -820,7 +826,7 @@ def capture() -> int:
             "event_name": "merge_group",
             "queue_sha256": queue_digest,
             "head_sha": head_sha,
-            "check_run_name": CHECK_RUN_NAME,
+            "check_run_name": resolve_check_run_name(),
         }
 
     else:
@@ -867,7 +873,8 @@ def finalize(api: GitHubAPI) -> int:
     if event_name == "pull_request":
         if not isinstance(pr_number, int) or isinstance(pr_number, bool) or pr_number < 1:
             raise BindingError("input snapshot has an invalid PR number")
-    if check_name != CHECK_RUN_NAME or not run_id.isdigit() or not run_attempt.isdigit():
+    expected_check_name = resolve_check_run_name()
+    if check_name != expected_check_name or not run_id.isdigit() or not run_attempt.isdigit():
         raise BindingError("current workflow run identity is unavailable or invalid")
 
     if os.environ.get("GITHUB_EVENT_NAME") != event_name:
