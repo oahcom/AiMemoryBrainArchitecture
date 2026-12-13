@@ -7,14 +7,14 @@ status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: 'Owner A (14-ai-development)'
-acceptance_authority: 'aimba-release-train (release/2026-12-12)'
-attribution: 'Minimal root-cause remediation AID-2027-1202 for #1737 targeting release/2026-12-12.'
+acceptance_authority: 'aimba-release-train (release/2026-12-13)'
+attribution: 'Minimal root-cause remediation AID-2027-1202 for #1737 targeting release/2026-12-13.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-12
-base_commit_sha: "a7dc812d0652d9a92a816c543fd199899481d746"
+base_branch: release/2026-12-13
+base_commit_sha: 4652786f5da32ca2d78e88fb3964d666e3dd2535
 scope:
-  objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 (without mutating immutable historical AID-2026-426/manifest.yaml under WORK_ITEM_MANIFEST_NOT_OWNED or frozen AID-2026-426/session-evidence.md under DM-14) to separately record configured merge_group workflow triggers (10 repo-wide at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 in the historical release/2026-12-12 workflow-inventory snapshot at 5dc2358506d339af4348ec078835591c019f7818 (historical inventory only; not the current PR base)), two point-in-time Actions API snapshots (2026-12-12T00:18:23Z and 2026-12-12T10:11:37.509Z), returning total_count: 0 in currently retained/API-visible records; older or expired executions are NOT_INDEPENDENTLY_VERIFIABLE, and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
+  objective: 'Record the authoritative post-merge addendum for AID-2026-426 in AID-2027-1202 (without mutating immutable historical AID-2026-426/manifest.yaml under WORK_ITEM_MANIFEST_NOT_OWNED or frozen AID-2026-426/session-evidence.md under DM-14) to separately record configured merge_group workflow triggers (10 repo-wide at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 in the historical release/2026-12-13 workflow-inventory snapshot at 5dc2358506d339af4348ec078835591c019f7818 (historical inventory only; not the current PR base)), two point-in-time Actions API snapshots (2026-12-12T00:18:23Z and 2026-12-12T10:11:37.509Z), returning total_count: 0 in currently retained/API-visible records; older or expired executions are NOT_INDEPENDENTLY_VERIFIABLE, and NOT_APPLICABLE_ENVIRONMENT as an execution/environment limitation.'
   in_scope:
     - 14-ai-development/work-items/AID-2027-1202/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1202/prompt-v1.md
@@ -22,7 +22,7 @@ scope:
   out_of_scope:
     - Modifying crates/**, workflow YAML triggers, runtime scripts, or immutable historical 14-ai-development/work-items/AID-2026-426/manifest.yaml (WORK_ITEM_MANIFEST_NOT_OWNED) or frozen 14-ai-development/work-items/AID-2026-426/session-evidence.md (DM-14 historical-archive freeze).
   acceptance_criteria:
-    - 'AID-2027-1202 addendum distinguishes configured merge_group workflow wiring (10 repo-wide workflows at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 in the historical release/2026-12-12 workflow-inventory snapshot at 5dc2358506d339af4348ec078835591c019f7818 (historical inventory only; not the current PR base)) from observed workflow executions.'
+    - 'AID-2027-1202 addendum distinguishes configured merge_group workflow wiring (10 repo-wide workflows at 786e2af1d1c6e55f0250ccbf835e429aa578243f: session-evidence.yml, bilingual-docs.yml, branch-freshness.yml, document-management.yml, gates.yml, markdown-link-integrity.yml, repository-hygiene.yml, runner-admission-policy.yml, rust-phase1.yml, session-identity-ratchet.yml, of which 4 were #1341-scoped; 14 in the historical release/2026-12-13 workflow-inventory snapshot at 5dc2358506d339af4348ec078835591c019f7818 (historical inventory only; not the current PR base)) from observed workflow executions.'
     - 'The zero-run statement identifies two point-in-time snapshots: 2026-12-12T00:18:23Z (event=merge_group&per_page=1) and 2026-12-12T10:11:37.509Z (event=merge_group&per_page=100); the reproducible current query is GET /repos/oahcom/AiMemoryBrainArchitecture/actions/runs?event=merge_group&per_page=100. Both returned total_count: 0 within current Actions retention/API visibility; older or expired executions are NOT_INDEPENDENTLY_VERIFIABLE.'
     - 'NOT_APPLICABLE_ENVIRONMENT is an execution/environment limitation only, not proof that workflow wiring is absent; merge-queue / real merge-group candidate availability is NOT_INDEPENDENTLY_VERIFIABLE because branch-protection API access returned HTTP 403 and readable rulesets do not expose queue configuration.'
     - 'AID-2027-1202 manifest.yaml and AID-2027-1202/session-evidence.md agree without violating WORK_ITEM_MANIFEST_NOT_OWNED or DM-14 historical-archive freeze.'
