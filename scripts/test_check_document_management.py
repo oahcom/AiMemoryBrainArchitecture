@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 428 executed and skipped test cases.
-EXPECTED_AGGREGATE = 428
+# Aggregate contract: 435 executed and skipped test cases.
+EXPECTED_AGGREGATE = 435
 
 
 def doc(body: str) -> str:
@@ -3343,6 +3343,140 @@ def run_historical_archive_p8() -> None:
             ok,
             f"  errors: {errors}",
         )
+
+
+def run_dm14_metadata_only_repair() -> None:
+    """DM14-MR: _is_metadata_only_repair enforces strict whitelist & authoritative immutability."""
+    print("DM-14 metadata-only repair whitelist")
+    import check_document_management as gate
+
+    rel = f"{WORK_ITEMS_REL}/AID-2026-001/archive-record.md"
+    base_body = "\n# Frozen Archive Record\n\nOriginal frozen body line.\n"
+
+    def _render_doc(
+        *,
+        title: str = "Frozen Archive Record",
+        document_id: str = "AID-2026-001-REC",
+        decision_status: str = "Under-Review",
+        approver: str = "null",
+        decision_date: str = "null",
+        canonical_status: str = "Non-Canonical",
+        steward: str = "Architecture Governance",
+        archival_key: str = "archived_reason",
+        body: str = base_body,
+    ) -> str:
+        return (
+            "---\n"
+            f"title: {title}\n"
+            f"document_id: {document_id}\n"
+            "document_metadata:\n"
+            "  domain: ai-development\n"
+            "  role: work-record\n"
+            "  lifecycle:\n"
+            "    approval:\n"
+            f"      decision_status: {decision_status}\n"
+            f"      approver: {approver}\n"
+            f"      decision_date: {decision_date}\n"
+            "    evidence_verification:\n"
+            "      verification_status: Unverified\n"
+            "      last_verified_date: null\n"
+            "      last_verification_note: null\n"
+            "    usage_status: Active\n"
+            "    modification_status: Unchanged\n"
+            "    archival:\n"
+            "      archived_date: \"2026-12-01\"\n"
+            f"      {archival_key}: \"historical snapshot\"\n"
+            "  authority:\n"
+            f"    canonical_status: {canonical_status}\n"
+            "    canonical_scope: null\n"
+            "    canonical_conflict_status: None\n"
+            "    normative_status: Informative\n"
+            f"  steward: {steward}\n"
+            "---\n"
+            f"{body}"
+        )
+
+    def _eval_case(head_content: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _historical_archive_repo(tmp, ["AID-2026-001"])
+            target = root / rel
+            target.write_text(_render_doc(), encoding="utf-8")
+            base = _seed_archive_git(root)
+            target.write_text(head_content, encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "metadata repair candidate")
+            return gate.historical_archive_change_errors(root, base)
+
+    # 1. Valid archival key rename repair passes.
+    valid_errors = _eval_case(_render_doc(archival_key="archival_reason"))
+    record(
+        "DM14-MR1 valid archival metadata repair passes",
+        valid_errors == [],
+        f"  dm14 errors: {valid_errors}",
+    )
+
+    # 2. Tampering canonical_status alongside repair is rejected.
+    cs_errors = _eval_case(
+        _render_doc(archival_key="archival_reason", canonical_status="Candidate")
+    )
+    record(
+        "DM14-MR2 tampering canonical_status alongside repair is rejected",
+        any("DM-14 historical-archive content is frozen" in e for e in cs_errors),
+        f"  dm14 errors: {cs_errors}",
+    )
+
+    # 3. Tampering decision_status alongside repair is rejected.
+    ds_errors = _eval_case(
+        _render_doc(archival_key="archival_reason", decision_status="Draft")
+    )
+    record(
+        "DM14-MR3 tampering decision_status alongside repair is rejected",
+        any("DM-14 historical-archive content is frozen" in e for e in ds_errors),
+        f"  dm14 errors: {ds_errors}",
+    )
+
+    # 4. Tampering approver alongside repair is rejected.
+    ap_errors = _eval_case(
+        _render_doc(archival_key="archival_reason", approver="\"Fake Approver\"")
+    )
+    record(
+        "DM14-MR4 tampering approver alongside repair is rejected",
+        any("DM-14 historical-archive content is frozen" in e for e in ap_errors),
+        f"  dm14 errors: {ap_errors}",
+    )
+
+    # 5. Tampering decision_date alongside repair is rejected.
+    dd_errors = _eval_case(
+        _render_doc(archival_key="archival_reason", decision_date="\"2026-12-13\"")
+    )
+    record(
+        "DM14-MR5 tampering decision_date alongside repair is rejected",
+        any("DM-14 historical-archive content is frozen" in e for e in dd_errors),
+        f"  dm14 errors: {dd_errors}",
+    )
+
+    # 6. Tampering non-document_metadata frontmatter (title/document_id) is rejected.
+    fm_errors = _eval_case(
+        _render_doc(archival_key="archival_reason", document_id="AID-2026-001-TAMPERED")
+    )
+    record(
+        "DM14-MR6 tampering top-level frontmatter document_id alongside repair is rejected",
+        any("DM-14 historical-archive content is frozen" in e for e in fm_errors),
+        f"  dm14 errors: {fm_errors}",
+    )
+
+    # 7. Modifying body bytes alongside repair is rejected.
+    body_errors = _eval_case(
+        _render_doc(
+            archival_key="archival_reason",
+            body="\n# Frozen Archive Record\n\nTampered body line.\n",
+        )
+    )
+    record(
+        "DM14-MR7 modifying body bytes alongside repair is rejected",
+        any("DM-14 historical-archive content is frozen" in e for e in body_errors),
+        f"  dm14 errors: {body_errors}",
+    )
 
 def run_historical_archive_p9() -> None:
     """DM14-P9: the index is still the membership side of the relation."""
@@ -6736,6 +6870,7 @@ def main() -> int:
         run_symlink_unavailable_self_check,
         run_evidence_exemptions,
         run_schema_agreement,
+        run_dm14_metadata_only_repair,
     )
     for runner in runners:
         try:
