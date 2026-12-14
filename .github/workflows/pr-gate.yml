@@ -804,6 +804,13 @@ jobs:
           run_check "unit_tests" python3 -m unittest discover -s scripts/ci -p 'test_check_session_identity.py' -v
           run_check "ratchet" python3 scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt
           finish_segment
+      - name: Test PR-Issue lifecycle
+        id: test_pr_issue_lifecycle
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
@@ -814,13 +821,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-            validator=scripts/ci/pr_issue_lifecycle.py
+            echo "::error::Trusted base validator missing at $validator; refusing to fall back to untrusted PR head code" >&2
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
+
+      - name: Unit tests for PR-Issue lifecycle
+        id: pr_issue_lifecycle_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
+
+      - name: Fast-Track workflow regression unit tests
+        id: fast_track_workflow_tests
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests.ci.fast_track.test_fast_track_workflows -v
 
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
@@ -931,6 +953,7 @@ jobs:
             "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
           )
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            hard_pairs+=("Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
           fi
           for pair in "${hard_pairs[@]}"; do
@@ -951,6 +974,20 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for pair in \
+              "Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}" \
+              "Unit tests for PR-Issue lifecycle=${{ steps.pr_issue_lifecycle_tests.outcome }}"; do
+              label="${pair%%=*}"
+              val="${pair#*=}"
+              case "$val" in
+                success) status="PASS" ;;
+                *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
+              esac
+              echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
 
           {
             echo ""
