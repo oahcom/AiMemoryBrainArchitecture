@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 import tempfile
@@ -266,6 +267,45 @@ class ReleaseDiffFingerprintTests(unittest.TestCase):
             # First call to monotonic() sets deadline=10.0, second sees remaining <= 0
             with mock.patch.object(fp_mod.time, "monotonic", side_effect=[0.0, 20.0]):
                 self.assertIsNone(fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1, timeout=10.0))
+            with mock.patch.object(fp_mod.time, "monotonic", return_value=50.0):
+                self.assertFalse(fp_mod.is_git_ancestor(repo, base_1, feat_1, deadline=40.0))
+
+    def test_git_env_and_config_pollution_isolation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            repo = tmp_path / "repo"
+            repo.mkdir()
+            _init_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base initial")
+            _git(repo, "checkout", "-b", "feat/env-isolation")
+            feat_1 = _commit_file(repo, "feature.py", "x = 1\n", "change")
+            fp_clean = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            self.assertIsNotNone(fp_clean)
+
+            # Repo-local core.fsmonitor set to failing command must be bypassed
+            _git(repo, "config", "core.fsmonitor", "/bin/false")
+
+            # Global/system config file with failing diff.external & core.fsmonitor
+            evil_cfg = tmp_path / "evil.gitconfig"
+            evil_cfg.write_text("[diff]\n\texternal = /bin/false\n[core]\n\tfsmonitor = /bin/false\n", encoding="utf-8")
+
+            polluted_env = {
+                "GIT_DIR": str(tmp_path / "nonexistent.git"),
+                "GIT_COMMON_DIR": str(tmp_path / "nonexistent-common.git"),
+                "GIT_WORK_TREE": str(tmp_path / "nonexistent-wt"),
+                "GIT_OBJECT_DIRECTORY": str(tmp_path / "nonexistent-obj"),
+                "GIT_ALTERNATE_OBJECT_DIRECTORIES": str(tmp_path / "nonexistent-alt"),
+                "GIT_INDEX_FILE": str(tmp_path / "nonexistent-idx"),
+                "GIT_CONFIG_GLOBAL": str(evil_cfg),
+                "GIT_CONFIG_SYSTEM": str(evil_cfg),
+                "GIT_CONFIG_PARAMETERS": "'diff.external=/bin/false'",
+                "GIT_CONFIG_COUNT": "1",
+                "GIT_EXTERNAL_DIFF": "/bin/false",
+            }
+            with mock.patch.dict(os.environ, polluted_env, clear=False):
+                fp_isolated = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+                self.assertEqual(fp_isolated, fp_clean)
+                self.assertTrue(fp_mod.is_git_ancestor(repo, base_1, feat_1))
 
 
 if __name__ == "__main__":

@@ -346,6 +346,9 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
 
     def test_ready_for_release_validates_optional_providers_and_replies(self) -> None:
         bad_extras = (
+            {"review_provider": None},
+            {"reviewer_1_provider": None},
+            {"reviewer_1_reply": None},
             {"review_provider": "unknown-llm"},
             {"reviewer_1_provider": ""},
             {"reviewer_2_provider": 123},
@@ -353,6 +356,8 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
             {"reviewer_1_reply": "Looks fine without verdict line"},
             {"reviewer_2_reply": "FINAL_VERDICT: REQUEST_CHANGES"},
             {"reviewer_2_reply": "VERDICT: APPROVE\nFINAL_VERDICT: REJECT"},
+            {"reviewer_2_reply": "VERDICT: APPROVE\nVERDICT: HOLD"},
+            {"reviewer_2_reply": "VERDICT: UNKNOWN"},
         )
         for extra in bad_extras:
             with self.subTest(extra=extra):
@@ -376,6 +381,19 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         )
         self.assertEqual(rc_ok, 0)
         self.assertIn("PASSED:", out_ok)
+
+    def test_env_trusted_logins_override_ignored_against_github_env_injection(self) -> None:
+        comments = [make_evidence_comment(head_sha=SHA_1, author="attacker")]
+        rc, _, err = self.run_main(
+            make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+            comments=comments,
+            extra_env={
+                "AIMBA_BOARDING_TRUSTED_LOGINS": "attacker",
+                "AIMBA_OWNER_GATE_TRUSTED_LOGINS": "attacker",
+            },
+        )
+        self.assertEqual(rc, 1)
+        self.assertIn("untrusted AIMBA_REVIEW_EVIDENCE author", err)
 
     def test_fetch_pr_comments_enforces_total_deadline_budget(self) -> None:
         class _Resp:
@@ -403,6 +421,64 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
                 preflight.fetch_pr_comments(REPO, 4300, "tok", opener=_slow_opener, max_total_seconds=60.0)
         self.assertIn("total budget", str(ctx.exception))
         self.assertEqual(calls, 1)
+
+    def test_fetch_pr_comments_enforces_deadline_after_last_page(self) -> None:
+        class _Resp:
+            def __init__(self, data: list[dict]) -> None:
+                self._raw = json.dumps(data).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self) -> bytes:
+                return self._raw
+
+        def _slow_last_page(_req, timeout=20):
+            return _Resp([{"id": 1}])
+
+        with mock.patch.object(preflight.time, "monotonic", side_effect=[0.0, 0.1, 61.0]):
+            with self.assertRaises(preflight.PreflightError) as ctx:
+                preflight.fetch_pr_comments(REPO, 4300, "tok", opener=_slow_last_page, max_total_seconds=60.0)
+        self.assertIn("total budget", str(ctx.exception))
+
+    def test_evaluate_preflight_shares_git_deadline_across_ancestry_and_fingerprints(self) -> None:
+        seen_deadlines: list[float | None] = []
+
+        def _fake_ancestor(_repo, _anc, _desc, *, deadline=None):
+            seen_deadlines.append(deadline)
+            return True
+
+        def _fake_fp(_repo, _base, _head, *, deadline=None):
+            seen_deadlines.append(deadline)
+            return "a" * 32
+
+        parsed_event = {
+            "number": 4300,
+            "base_ref": "release/2026-12-14",
+            "base_sha": None,
+            "head_ref": "feat/demo",
+            "head_sha": SHA_2,
+            "repo": REPO,
+            "is_same_repo": True,
+            "draft": False,
+            "labels": ["ready-for-release"],
+        }
+        with (
+            mock.patch.object(preflight.time, "monotonic", return_value=100.0),
+            mock.patch.object(preflight, "is_git_ancestor", side_effect=_fake_ancestor),
+            mock.patch.object(preflight, "compute_pr_diff_fingerprint", side_effect=_fake_fp),
+        ):
+            rc, out = preflight.evaluate_preflight(
+                parsed_event,
+                comments_loader=lambda: [make_evidence_comment(head_sha=SHA_1)],
+                git_timeout_seconds=12.5,
+            )
+        self.assertEqual(rc, 0)
+        self.assertIn("diff-fingerprint inheritance", out)
+        self.assertEqual(seen_deadlines, [112.5, 112.5, 112.5])
 
     def test_pr_gate_workflow_wires_preflight_and_blocking_base_guard(self) -> None:
         pr_gate = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml").read_text(

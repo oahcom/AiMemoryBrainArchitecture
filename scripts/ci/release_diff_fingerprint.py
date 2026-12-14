@@ -27,10 +27,11 @@ _GIT_SAFE_FLAGS = ("--no-replace-objects", "-c", "core.fsmonitor=false", "-c", "
 
 def _git_env() -> dict[str, str]:
     """Return sanitized environment isolating git from mutable global/replace metadata."""
-    env = os.environ.copy()
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env["GIT_NO_REPLACE_OBJECTS"] = "1"
     env["GIT_CONFIG_GLOBAL"] = "/dev/null"
     env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env["GIT_TERMINAL_PROMPT"] = "0"
     return env
 
 
@@ -80,6 +81,7 @@ def compute_pr_diff_fingerprint(
     head_sha: str,
     *,
     timeout: float = 15.0,
+    deadline: float | None = None,
 ) -> str | None:
     """Compute stable SHA-256 fingerprint of `git diff --raw --no-renames --no-abbrev --ignore-submodules=none --no-ext-diff -z <mb>..<head>`.
 
@@ -98,21 +100,21 @@ def compute_pr_diff_fingerprint(
     if not _GIT_SHA_RE.fullmatch(norm_head):
         return None
 
-    deadline = time.monotonic() + max(0.0, float(timeout))
-    rem = _remaining_timeout(deadline)
+    eff_deadline = deadline if deadline is not None else (time.monotonic() + max(0.0, float(timeout)))
+    rem = _remaining_timeout(eff_deadline)
     if rem is None:
         return None
     resolved_base = _resolve_commit_sha(root_path, base_ref, timeout=rem)
     if not resolved_base:
         return None
-    rem = _remaining_timeout(deadline)
+    rem = _remaining_timeout(eff_deadline)
     if rem is None:
         return None
     resolved_head = _resolve_commit_sha(root_path, norm_head, timeout=rem)
     if not resolved_head:
         return None
 
-    rem = _remaining_timeout(deadline)
+    rem = _remaining_timeout(eff_deadline)
     if rem is None:
         return None
     try:
@@ -136,7 +138,7 @@ def compute_pr_diff_fingerprint(
     if not _GIT_SHA_RE.fullmatch(merge_base):
         return None
 
-    rem = _remaining_timeout(deadline)
+    rem = _remaining_timeout(eff_deadline)
     if rem is None:
         return None
     try:
@@ -215,6 +217,7 @@ def is_git_ancestor(
     descendant_sha: str,
     *,
     timeout: float = 15.0,
+    deadline: float | None = None,
 ) -> bool:
     """Return True iff `ancestor_sha` is a Git ancestor of `descendant_sha` in `repo_root`."""
     if repo_root is None:
@@ -226,13 +229,14 @@ def is_git_ancestor(
     norm_desc = str(descendant_sha or "").strip().lower()
     if not (_GIT_SHA_RE.fullmatch(norm_anc) and _GIT_SHA_RE.fullmatch(norm_desc)):
         return False
-    if timeout <= 0.0:
+    eff_timeout = (deadline - time.monotonic()) if deadline is not None else float(timeout)
+    if eff_timeout <= 0.0:
         return False
     try:
         proc = subprocess.run(
             ["git", *_GIT_SAFE_FLAGS, "-C", str(root_path), "merge-base", "--is-ancestor", norm_anc, norm_desc],
             capture_output=True,
-            timeout=timeout,
+            timeout=eff_timeout,
             env=_git_env(),
             check=False,
         )

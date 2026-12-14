@@ -33,10 +33,9 @@ DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
 MAX_COMMENT_PAGES = 50
 MAX_COMMENT_FETCH_SECONDS = 60.0
+GIT_TOTAL_TIMEOUT_SECONDS = 15.0
 GIT_REPO_ROOT_ENV = "AIMBA_GIT_REPO_ROOT"
 BASE_REF_ENV = "AIMBA_BASE_REF"
-TRUSTED_LOGINS_ENV = "AIMBA_BOARDING_TRUSTED_LOGINS"
-OWNER_TRUSTED_LOGINS_ENV = "AIMBA_OWNER_GATE_TRUSTED_LOGINS"
 DEFAULT_TRUSTED_LOGINS = frozenset({
     "oahcom",
     "oahcom0831-design",
@@ -189,6 +188,8 @@ def fetch_pr_comments(
             raise PreflightError(f"Failed to fetch PR comments (page {page}): {exc}") from exc
         if not isinstance(data, list):
             raise PreflightError(f"Unexpected GitHub API comments response on page {page}")
+        if time.monotonic() > deadline:
+            raise PreflightError(f"PR comment pagination exceeded {max_total_seconds:.0f}s total budget")
         all_comments.extend(data)
         if len(data) < 100:
             return all_comments
@@ -233,7 +234,7 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
         return None, "worker_session, reviewer_1, and reviewer_2 must be pairwise distinct"
 
     for provider_field in ("review_provider", "reviewer_1_provider", "reviewer_2_provider"):
-        if provider_field in payload and payload[provider_field] is not None:
+        if provider_field in payload:
             pval = payload[provider_field]
             if not isinstance(pval, str) or pval.strip().lower() not in ALLOWED_REVIEW_PROVIDERS:
                 return None, (
@@ -241,13 +242,13 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
                 )
 
     for reply_field in ("reviewer_1_reply", "reviewer_2_reply"):
-        if reply_field in payload and payload[reply_field] is not None:
+        if reply_field in payload:
             rval = payload[reply_field]
             if not isinstance(rval, str) or not rval.strip():
                 return None, f"{reply_field} must be a non-empty string when provided"
             verdicts = [m.group(1).upper() for m in _VERDICT_LINE_RE.finditer(rval)]
-            if "APPROVE" not in verdicts or any(v in {"REJECT", "REQUEST_CHANGES"} for v in verdicts):
-                return None, f"{reply_field} must contain an explicit APPROVE verdict without REJECT/REQUEST_CHANGES"
+            if not verdicts or any(v != "APPROVE" for v in verdicts):
+                return None, f"{reply_field} must contain only explicit APPROVE verdict(s)"
 
     return (
         ReviewEvidence(
@@ -259,16 +260,6 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
         ),
         None,
     )
-
-
-def resolve_trusted_logins() -> frozenset[str]:
-    """Resolve trusted GitHub logins allowed to post AIMBA_REVIEW_EVIDENCE comments."""
-    raw = (os.environ.get(TRUSTED_LOGINS_ENV) or os.environ.get(OWNER_TRUSTED_LOGINS_ENV) or "").strip()
-    if raw:
-        parsed = frozenset(item.strip().lower() for item in raw.split(",") if item.strip())
-        if parsed:
-            return parsed
-    return DEFAULT_TRUSTED_LOGINS
 
 
 def extract_review_evidence(
@@ -327,6 +318,7 @@ def evaluate_preflight(
     repo_root: Path | str | None = None,
     base_ref: str | None = None,
     trusted_logins: frozenset[str] | None = None,
+    git_timeout_seconds: float = GIT_TOTAL_TIMEOUT_SECONDS,
 ) -> tuple[int, str]:
     """Evaluate release-train boarding preflight rules."""
     skipped = check_skip(event)
@@ -370,9 +362,10 @@ def evaluate_preflight(
     if valid:
         latest = valid[-1]
         eff_base_ref = (base_ref or "").strip() or event.get("base_sha") or f"origin/{event['base_ref']}"
-        if is_git_ancestor(repo_root, latest.head_sha, pr_head):
-            ev_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, latest.head_sha)
-            cur_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, pr_head)
+        git_deadline = time.monotonic() + max(0.0, float(git_timeout_seconds))
+        if is_git_ancestor(repo_root, latest.head_sha, pr_head, deadline=git_deadline):
+            ev_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, latest.head_sha, deadline=git_deadline)
+            cur_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, pr_head, deadline=git_deadline)
             if pr_diff_fingerprint_matches(ev_fp, cur_fp):
                 assert cur_fp is not None
                 return 0, (
@@ -442,7 +435,7 @@ def main(argv: list[str] | None = None) -> int:
             ),
             repo_root=repo_root,
             base_ref=base_ref,
-            trusted_logins=resolve_trusted_logins(),
+            trusted_logins=DEFAULT_TRUSTED_LOGINS,
         )
     except PreflightError as exc:
         msg = f"Release Boarding Preflight failed closed: {exc}"
