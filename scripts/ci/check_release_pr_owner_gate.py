@@ -311,9 +311,15 @@ def evaluate_receipts(
     latest = receipts[-1]
     run_count = max((r.run for r in receipts), default=0)
     if latest.status == "auto_bypassed":
-        return 0, (
-            f"PASSED: PR #{pr_num} Owner gate satisfied by trusted receipt "
-            f"(run={latest.run}/{MAX_OWNER_RUNS}, status={latest.status}, head={latest.head[:12]})."
+        if latest.head == pr_head:
+            return 0, (
+                f"PASSED: PR #{pr_num} Owner gate satisfied by trusted receipt "
+                f"(run={latest.run}/{MAX_OWNER_RUNS}, status={latest.status}, head={latest.head[:12]})."
+            )
+        return 1, (
+            f"BLOCKED: PR #{pr_num} latest trusted Owner receipt "
+            f"(run={latest.run}/{MAX_OWNER_RUNS}, status={latest.status}) is for stale HEAD {latest.head[:12]}, "
+            f"not current HEAD {pr_head[:12]}. Obtain a fresh Owner review receipt for {pr_head[:12]}."
         )
     if latest.status == "passed":
         if latest.head == pr_head:
@@ -361,13 +367,12 @@ def evaluate_receipts(
     if pr_head == latest.head:
         return 1, (
             f"BLOCKED: PR #{pr_num} Owner review returned changes_requested at run {run_count}/{MAX_OWNER_RUNS} "
-            f"on current HEAD {pr_head[:12]}. Push a new fix commit before merge."
+            f"on current HEAD {pr_head[:12]}. Push a new fix commit and obtain a fresh Owner review receipt before merge."
         )
-    return 0, (
-        f"AUTO-PASSED: PR #{pr_num} exceeded the {MAX_OWNER_RUNS}-run Owner review cap "
-        f"(run={run_count}/{MAX_OWNER_RUNS}, last reviewed {latest.head[:12]}, current HEAD {pr_head[:12]}). "
-        "Auto-bypassing release/* PR Owner gate; final release/* -> main promotion still runs full "
-        "Owner + Chief Owner A review."
+    return 1, (
+        f"BLOCKED: PR #{pr_num} Owner review returned changes_requested at run {run_count}/{MAX_OWNER_RUNS} "
+        f"on previous HEAD {latest.head[:12]}. Pushing new HEAD {pr_head[:12]} does not auto-pass; "
+        f"obtain a fresh trusted Owner review receipt bound to {pr_head[:12]}."
     )
 
 
