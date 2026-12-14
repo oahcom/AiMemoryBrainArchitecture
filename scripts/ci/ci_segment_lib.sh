@@ -49,7 +49,7 @@ _resolve_origin_main_merge_base() {
   printf '%s\n' "$merge_base"
 }
 
-resolve_push_before_sha() {
+resolve_push_before_value() {
   set -euo pipefail
   local before_sha="${EVENT_BEFORE:-}"
   local zero_sha="0000000000000000000000000000000000000000"
@@ -112,6 +112,14 @@ resolve_push_before_sha() {
     fi
   fi
 
+  printf '%s\n' "$before_sha"
+}
+
+resolve_push_before_sha() {
+  set -euo pipefail
+  local target_head="${HEAD_SHA:-HEAD}"
+  local before_sha
+  before_sha="$(resolve_push_before_value)"
   echo "before_sha=${before_sha}" >> "$GITHUB_OUTPUT"
   if [ "${GITHUB_EVENT_NAME:-}" = "workflow_dispatch" ] && [ -n "${GITHUB_ENV:-}" ]; then
     echo "BASE_SHA=${before_sha}" >> "$GITHUB_ENV"

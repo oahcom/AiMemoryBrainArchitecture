@@ -499,12 +499,18 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
         git(repo, "add", "branch.txt")
         git(repo, "commit", "-m", "branch head")
         head_sha = git(repo, "rev-parse", "HEAD")
+        lib_dest = repo / "scripts" / "ci" / "ci_segment_lib.sh"
+        lib_dest.parent.mkdir(parents=True, exist_ok=True)
+        lib_dest.write_text(
+            (REPO_ROOT / "scripts" / "ci" / "ci_segment_lib.sh").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
         return tmp, repo, main_sha, head_sha
 
     def test_rejects_non_all_zero_non_40_hex_push_before(self) -> None:
         script = self._extract_bilingual_push_before_script()
-        self.assertIn('[[ "$BASELINE_REF" =~ ^[0-9a-f]{40}$ ]]', script)
-        self.assertIn("INCOMPLETE: push.before unavailable", script)
+        self.assertIn("source scripts/ci/ci_segment_lib.sh", script)
+        self.assertIn("resolve_push_before_value", script)
         tmp, repo, _, _ = self._make_repo_with_origin_main()
         try:
             for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
@@ -596,6 +602,13 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
             self.assertIn("INCOMPLETE:", proc.stderr)
         finally:
             tmp.cleanup()
+
+    def test_pct_resolve_base_sources_ci_segment_lib(self) -> None:
+        start = self.workflow.index("      - name: Resolve authoritative comparison base\n")
+        end = self.workflow.index("      - name: Run prompt-to-commit trace regression tests\n", start)
+        section = self.workflow[start:end]
+        self.assertIn("source scripts/ci/ci_segment_lib.sh", section)
+        self.assertIn("resolve_push_before_value", section)
 
 
 def main() -> None:
