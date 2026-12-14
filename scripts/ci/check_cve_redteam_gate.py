@@ -174,7 +174,9 @@ REQUIRED_G3_DOCS = (
     "09-security-governance/threat-model-and-adversarial-test-plan.md",
     "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md",
     "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md",
-    "09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md",
+    "02-domain-model/sqlite-adapter-cve-hardening-addendum.md",
+    "docs/en/02-domain-model/sqlite-adapter-cve-hardening-addendum.md",
+    "docs/zh-CN/02-domain-model/sqlite-adapter-cve-hardening-addendum.md",
 )
 
 

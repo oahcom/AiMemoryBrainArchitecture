@@ -101,9 +101,9 @@ document_metadata:
 | `RT-CVE-49596` | `CVE-2025-49596` | Streamable HTTP MUST 强制校验 `Host` 与 `Origin` 白名单防御 DNS Rebinding；stdio 传输 MUST 强制命令白名单。 |
 | `RT-CVE-6514` | `CVE-2025-6514` | 外部 OAuth 元数据 URL MUST 仅允许 `https://` 且严禁 Shell 拼接与元字符。 |
 | `RT-CVE-32711` | `CVE-2025-32711` | 直接消费 `SEC12-03` `taint_class`：`taint_class >= tool_untrusted` 的载荷 MUST 阻断外部 Markdown 图片/外链自动外泄渲染。 |
-| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | `.mcp.json` 或工作区配置相对已审批 SHA-256 清单发生静默漂移 MUST Fail-Closed 拒绝（`DENY_MCP_CONFIG_DRIFT`）。 |
-| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | 文件与 SQLite 路径解析 MUST 强制 `realpath` + 分隔符前缀校验并禁止跨根 symlink（`DENY_PATH_ESCAPE_OR_SYMLINK`）。 |
-| `RT-CVE-67644` | `CVE-2025-67644` | SQLite 过滤键 MUST 严格匹配正则白名单 `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$`，任何 SQL 片段 MUST Fail-Closed 拒绝。 |
-| `RT-CVE-64439` | `CVE-2025-64439` | 非法 UTF-8 或孤立代理项 MUST 立即拒绝且禁止回退反序列化（`DENY_INVALID_UTF8_NO_FALLBACK`）。 |
-| `RT-CVE-68664` | `CVE-2025-68664` | 不可信载荷中含保留序列化元键（`lc`、`__type__`、`__reduce__`）MUST 拒绝（`DENY_RESERVED_META_KEY`）。 |
-| `RT-CVE-33017` | `CVE-2026-33017` | 未认证端点 MUST 拒绝且严禁任何动态 `eval`/`exec` 执行（`DENY_DYNAMIC_EVAL_EXEC_FORBIDDEN`）。 |
+| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | `.mcp.json` 或工作区配置相对已审批 SHA-256 清单发生静默漂移 MUST Fail-Closed 拒绝（`ERR_MCPOISON_CONFIG_DRIFT`）。 |
+| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | 文件与 SQLite 路径解析 MUST 强制 `realpath` + 分隔符前缀校验并禁止跨根 symlink（`ERR_PATH_ESCAPE` / `ERR_PATH_SYMLINK_FORBIDDEN`）。 |
+| `RT-CVE-67644` | `CVE-2025-67644` | SQLite 过滤键 MUST 严格匹配正则白名单 `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$`，任何 SQL 片段 MUST Fail-Closed 拒绝（`ERR_SQLITE_INVALID_FILTER_KEY`）。 |
+| `RT-CVE-64439` | `CVE-2025-64439` | 非法 UTF-8 或孤立代理项 MUST 立即拒绝且禁止回退反序列化（`ERR_DESER_INVALID_UTF8_NO_FALLBACK` / `ERR_DESER_POLYMORPHIC_CONSTRUCTOR`）。 |
+| `RT-CVE-68664` | `CVE-2025-68664` | 不可信载荷中含保留序列化元键（`lc`、`__type__`、`__reduce__`）MUST 拒绝（`ERR_SERIALIZER_RESERVED_KEY`）。 |
+| `RT-CVE-33017` | `CVE-2026-33017` | 未认证端点 MUST 拒绝且严禁任何动态 `eval`/`exec` 执行（`ERR_ENDPOINT_UNAUTHENTICATED` / `ERR_ENDPOINT_CODE_EXEC_FORBIDDEN`）。 |

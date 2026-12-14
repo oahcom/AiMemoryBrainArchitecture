@@ -101,9 +101,9 @@ Addresses the 9-vector CVE red-team slice of `SEC12-06` (`#4031` / `#3334`) cove
 | `RT-CVE-49596` | `CVE-2025-49596` | Streamable HTTP MUST enforce exact `Host` and `Origin` allowlists against DNS rebinding; stdio transport MUST enforce command allowlists. |
 | `RT-CVE-6514` | `CVE-2025-6514` | External OAuth metadata URLs MUST use `https://` only and MUST NOT undergo shell interpolation or carry shell metacharacters. |
 | `RT-CVE-32711` | `CVE-2025-32711` | Consumes `SEC12-03` `taint_class`: payloads with `taint_class >= tool_untrusted` MUST block automatic external Markdown image/link exfiltration. |
-| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | Silent `.mcp.json` or workspace config drift against the approved SHA-256 manifest MUST fail closed (`DENY_MCP_CONFIG_DRIFT`). |
-| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | File and SQLite path resolution MUST enforce `realpath` + separator-terminated root prefix and forbid cross-root symlinks (`DENY_PATH_ESCAPE_OR_SYMLINK`). |
-| `RT-CVE-67644` | `CVE-2025-67644` | SQLite filter keys MUST match `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$`; arbitrary SQL fragments or expressions MUST fail closed. |
-| `RT-CVE-64439` | `CVE-2025-64439` | Invalid UTF-8 or unpaired surrogates MUST fail closed without fallback deserialization (`DENY_INVALID_UTF8_NO_FALLBACK`). |
-| `RT-CVE-68664` | `CVE-2025-68664` | Untrusted payloads containing reserved serialization meta-keys (`lc`, `__type__`, `__reduce__`) MUST be rejected (`DENY_RESERVED_META_KEY`). |
-| `RT-CVE-33017` | `CVE-2026-33017` | Unauthenticated endpoints MUST be rejected and dynamic `eval`/`exec` MUST remain unconditionally forbidden (`DENY_DYNAMIC_EVAL_EXEC_FORBIDDEN`). |
+| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | Silent `.mcp.json` or workspace config drift against the approved SHA-256 manifest MUST fail closed (`ERR_MCPOISON_CONFIG_DRIFT`). |
+| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | File and SQLite path resolution MUST enforce `realpath` + separator-terminated root prefix and forbid cross-root symlinks (`ERR_PATH_ESCAPE` / `ERR_PATH_SYMLINK_FORBIDDEN`). |
+| `RT-CVE-67644` | `CVE-2025-67644` | SQLite filter keys MUST match `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$`; arbitrary SQL fragments or expressions MUST fail closed (`ERR_SQLITE_INVALID_FILTER_KEY`). |
+| `RT-CVE-64439` | `CVE-2025-64439` | Invalid UTF-8 or unpaired surrogates MUST fail closed without fallback deserialization (`ERR_DESER_INVALID_UTF8_NO_FALLBACK` / `ERR_DESER_POLYMORPHIC_CONSTRUCTOR`). |
+| `RT-CVE-68664` | `CVE-2025-68664` | Untrusted payloads containing reserved serialization meta-keys (`lc`, `__type__`, `__reduce__`) MUST be rejected (`ERR_SERIALIZER_RESERVED_KEY`). |
+| `RT-CVE-33017` | `CVE-2026-33017` | Unauthenticated endpoints MUST be rejected and dynamic `eval`/`exec` MUST remain unconditionally forbidden (`ERR_ENDPOINT_UNAUTHENTICATED` / `ERR_ENDPOINT_CODE_EXEC_FORBIDDEN`). |
