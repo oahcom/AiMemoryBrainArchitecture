@@ -44,6 +44,9 @@ document_metadata:
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Normative
+  bilingual_counterpart:
+    pairing_mode: side-by-side
+    source: "00-governance/registry-migration/inventory.rules.md"
 ---
 
 # 工作项注册表迁移清单规则

@@ -6,14 +6,13 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-import yaml
-
 from scripts.ci.fast_track.train_commit_verifier import (
     CommitVerificationResult,
     REASON_L06_NO_RECEIPT,
     REASON_VERIFIED,
 )
 from scripts.ci.fast_track.train_exempt_gate import main as train_exempt_gate_main
+from tests.ci.fast_track.test_fast_track_workflows_security import _parse_workflow_steps
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 AUTOMERGE_WF = REPO_ROOT / ".github" / "workflows" / "fast-track-automerge.yml"
@@ -23,8 +22,15 @@ UNSAFE_EXPR_RE = re.compile(r"\$\{\{\s*(inputs|vars|github)\.")
 
 class TestFastTrackWorkflows(unittest.TestCase):
     def _load_steps(self, workflow_path: Path, job_id: str) -> list[dict]:
-        data = yaml.safe_load(workflow_path.read_text(encoding="utf-8"))
-        return data["jobs"][job_id]["steps"]
+        raw = workflow_path.read_text(encoding="utf-8")
+        marker = f"  {job_id}:"
+        idx = raw.find(marker)
+        self.assertGreaterEqual(idx, 0, f"Job {job_id!r} not found in {workflow_path.name}")
+        section = raw[idx + len(marker) :]
+        next_job = re.search(r"\n  [A-Za-z0-9_-]+:\n", section)
+        if next_job:
+            section = section[: next_job.start()]
+        return _parse_workflow_steps(section)
 
     def test_automerge_workflow_isolates_inputs_in_env(self) -> None:
         steps = self._load_steps(AUTOMERGE_WF, "serial-automerge")
@@ -42,22 +48,31 @@ class TestFastTrackWorkflows(unittest.TestCase):
         env = exec_step["env"]
         self.assertEqual(env["INPUT_REPO"], "${{ inputs.repo }}")
         self.assertEqual(env["INPUT_PR_NUMBER"], "${{ inputs.pr_number }}")
-        self.assertEqual(env["INPUT_VERDICT_PATH"], "${{ inputs.verdict_path }}")
+        self.assertEqual(
+            env["VERDICT_FILE"],
+            "${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json",
+        )
         self.assertEqual(env["INPUT_WORKER_SESSION_ID"], "${{ inputs.worker_session_id }}")
         self.assertIn("vars.FAST_TRACK_AUTOMERGE_ACTOR_ID", env["FAST_TRACK_AUTOMERGE_ACTOR_ID"])
         self.assertIn('--repo "${INPUT_REPO}"', exec_step["run"])
         self.assertIn('--pr-number "${INPUT_PR_NUMBER}"', exec_step["run"])
-        self.assertIn('--verdict-path "${INPUT_VERDICT_PATH}"', exec_step["run"])
+        self.assertIn('--verdict-path "${VERDICT_FILE}"', exec_step["run"])
         self.assertIn('--worker-session-id "${INPUT_WORKER_SESSION_ID}"', exec_step["run"])
         self.assertIn('--automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}"', exec_step["run"])
 
     def test_automerge_workflow_concurrency_is_not_caller_controlled(self) -> None:
-        data = yaml.safe_load(AUTOMERGE_WF.read_text(encoding="utf-8"))
-        concurrency = data.get("concurrency")
-        self.assertIsInstance(concurrency, dict)
-        self.assertIs(concurrency.get("cancel-in-progress"), False)
-        group = concurrency.get("group")
-        self.assertIsInstance(group, str)
+        raw = AUTOMERGE_WF.read_text(encoding="utf-8")
+        match = re.search(
+            r"^concurrency:\s*\n((?:[ \t]+.*\n|#.*\n|\n)*)",
+            raw,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(match, "Missing top-level concurrency block")
+        block = match.group(1)
+        self.assertRegex(block, r"(?m)^\s+cancel-in-progress:\s*false\b", "cancel-in-progress must be false")
+        group_match = re.search(r"^\s+group:\s*(.+?)\s*$", block, re.MULTILINE)
+        self.assertIsNotNone(group_match, "Missing concurrency.group")
+        group = group_match.group(1).strip().strip("'\"")
         self.assertEqual(group, "fast-track-automerge")
         self.assertNotIn("${{", group)
         self.assertNotIn("inputs.", group)

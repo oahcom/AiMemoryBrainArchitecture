@@ -19,7 +19,7 @@ scope:
   in_scope:
     - .github/PULL_REQUEST_TEMPLATE.md
     - .github/workflows/bilingual-docs.yml
-    - .github/workflows/pr-gate.yml
+    - scripts/ci/run_gov_doc_001_step.sh
     - 14-ai-development/PR-GOVERNANCE-001.md
     - docs/en/04-memory-compiler/compiler-stage-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
@@ -65,7 +65,7 @@ implementation:
   files_changed:
     - .github/PULL_REQUEST_TEMPLATE.md
     - .github/workflows/bilingual-docs.yml
-    - .github/workflows/pr-gate.yml
+    - scripts/ci/run_gov_doc_001_step.sh
     - 14-ai-development/PR-GOVERNANCE-001.md
     - docs/en/04-memory-compiler/compiler-stage-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-stage-contract.md
