@@ -232,11 +232,86 @@ def fallback_fence_error(snapshot_fence_epoch, authoritative_fence_epoch):
     return None
 
 
-def fallback_error(chain_length, byte_ratio, retries, policy):
+GOVERNING_PHASE1_MAX_DELTA_SPAN = 50
+GOVERNING_PHASE1_MIN_BYTE_RATIO = 0.70
+GOVERNING_PHASE1_MAX_REPLAY_LATENCY_MS = 50
+GOVERNING_PHASE1_MAX_RETAINED_DELTA_COUNT = 100
+
+
+def effective_retained_delta_cap(policy):
+    return min(
+        GOVERNING_PHASE1_MAX_RETAINED_DELTA_COUNT,
+        policy["max_retained_delta_count"],
+    )
+
+
+def _is_valid_nonneg_int(val):
+    return isinstance(val, int) and not isinstance(val, bool) and val >= 0
+
+
+def _is_valid_nonneg_number(val):
+    return (
+        isinstance(val, (int, float))
+        and not isinstance(val, bool)
+        and math.isfinite(val)
+        and val >= 0
+    )
+
+
+def fallback_error(
+    chain_length,
+    byte_ratio,
+    retries,
+    policy,
+    *,
+    replay_latency_ms=None,
+    fence_valid=None,
+    integrity_valid=None,
+    schema_valid=None,
+    full_snapshot_serialized_bytes=None,
+    cumulative_delta_bytes=None,
+):
+    if not _is_valid_nonneg_int(retries):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     if retries >= policy["max_fallback_retry_budget"]:
         return "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED"
-    if (chain_length > policy["max_delta_chain_len_for_catchup"]
-            or byte_ratio > policy["max_cumulative_delta_to_snapshot_bytes_ratio"]):
+    if fence_valid is not True:
+        return "ERR_CTX_VER_FENCE_STALE"
+    if integrity_valid is not True or schema_valid is not True:
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    if not _is_valid_nonneg_int(chain_length):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    # §7.1: non-finite, negative, boolean, or zero snapshot/delta byte counts MUST fail closed to C_bytes = true.
+    if cumulative_delta_bytes is not None:
+        if not _is_valid_nonneg_number(cumulative_delta_bytes):
+            return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+        if full_snapshot_serialized_bytes is None:
+            return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    if full_snapshot_serialized_bytes is not None:
+        if (
+            not _is_valid_nonneg_number(full_snapshot_serialized_bytes)
+            or full_snapshot_serialized_bytes <= 0
+        ):
+            return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+        if cumulative_delta_bytes is not None:
+            byte_ratio = cumulative_delta_bytes / full_snapshot_serialized_bytes
+    if not _is_valid_nonneg_number(byte_ratio):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    if not _is_valid_nonneg_number(replay_latency_ms):
+        return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
+    effective_max_span = min(
+        GOVERNING_PHASE1_MAX_DELTA_SPAN,
+        policy["max_delta_chain_len_for_catchup"],
+    )
+    effective_byte_ratio = min(
+        GOVERNING_PHASE1_MIN_BYTE_RATIO,
+        policy["max_cumulative_delta_to_snapshot_bytes_ratio"],
+    )
+    if (
+        chain_length > effective_max_span
+        or byte_ratio >= effective_byte_ratio
+        or replay_latency_ms > GOVERNING_PHASE1_MAX_REPLAY_LATENCY_MS
+    ):
         return "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED"
     return None
 
@@ -508,13 +583,136 @@ class CM18_05SemanticTests(unittest.TestCase):
 
     def test_retry_budget_is_bounded(self):
         policy = contract_document()["retention_policy"]
-        self.assertEqual(fallback_error(129, 0.2, 0, policy),
+        ok = dict(
+            replay_latency_ms=0,
+            fence_valid=True,
+            integrity_valid=True,
+            schema_valid=True,
+        )
+        self.assertEqual(fallback_error(129, 0.2, 0, policy, **ok),
                          "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
-        self.assertEqual(fallback_error(10, 0.8, 0, policy),
+        self.assertEqual(fallback_error(10, 0.8, 0, policy, **ok),
                          "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
-        self.assertEqual(fallback_error(10, 0.2, 3, policy),
+        self.assertEqual(fallback_error(10, 0.2, 3, policy, **ok),
                          "ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED")
-        self.assertIsNone(fallback_error(10, 0.2, 1, policy))
+        self.assertIsNone(fallback_error(10, 0.2, 1, policy, **ok))
+
+    def test_governing_phase1_six_predicate_fallback_thresholds(self):
+        policy = contract_document()["retention_policy"]
+        ok = dict(
+            replay_latency_ms=0,
+            fence_valid=True,
+            integrity_valid=True,
+            schema_valid=True,
+        )
+        # Subordinate uncalibrated bounds remain 1024 / 128 / 0.75 in policy, never relaxing §7.1.
+        self.assertEqual(policy["max_retained_delta_count"], 1024)
+        self.assertEqual(effective_retained_delta_cap(policy), 100)
+        self.assertEqual(policy["max_delta_chain_len_for_catchup"], 128)
+        self.assertEqual(policy["max_cumulative_delta_to_snapshot_bytes_ratio"], 0.75)
+        # Omitted fence/integrity/schema/replay inputs MUST fail closed (no implicit success defaults).
+        self.assertEqual(
+            fallback_error(10, 0.2, 0, policy, replay_latency_ms=0, integrity_valid=True, schema_valid=True),
+            "ERR_CTX_VER_FENCE_STALE",
+        )
+        self.assertEqual(
+            fallback_error(10, 0.2, 0, policy, replay_latency_ms=0, fence_valid=True, schema_valid=True),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(10, 0.2, 0, policy, replay_latency_ms=0, fence_valid=True, integrity_valid=True),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(10, 0.2, 0, policy, fence_valid=True, integrity_valid=True, schema_valid=True),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        # C_span (> 50)
+        self.assertIsNone(fallback_error(50, 0.2, 0, policy, **ok))
+        self.assertEqual(fallback_error(51, 0.2, 0, policy, **ok),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # C_bytes (>= 0.70)
+        self.assertIsNone(fallback_error(10, 0.699, 0, policy, **ok))
+        self.assertEqual(fallback_error(10, 0.70, 0, policy, **ok),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        self.assertEqual(fallback_error(10, 0.75, 0, policy, **ok),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # C_replay (> 50ms)
+        self.assertIsNone(fallback_error(10, 0.2, 0, policy, **{**ok, "replay_latency_ms": 50}))
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, **{**ok, "replay_latency_ms": 51}),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # C_fence | C_integrity | C_schema fail-closed
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, **{**ok, "fence_valid": False}),
+                         "ERR_CTX_VER_FENCE_STALE")
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, **{**ok, "integrity_valid": False}),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        self.assertEqual(fallback_error(10, 0.2, 0, policy, **{**ok, "schema_valid": False}),
+                         "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED")
+        # §7.1 zero-sized snapshot fail-closed (full_snapshot_serialized_bytes == 0 -> C_bytes = true)
+        self.assertEqual(
+            fallback_error(10, 0.0, 0, policy, full_snapshot_serialized_bytes=0, **ok),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=0, cumulative_delta_bytes=0, **ok,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        self.assertIsNone(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=100, cumulative_delta_bytes=69, **ok,
+            )
+        )
+        self.assertEqual(
+            fallback_error(
+                10, 0.0, 0, policy,
+                full_snapshot_serialized_bytes=100, cumulative_delta_bytes=70, **ok,
+            ),
+            "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+        )
+        # Non-finite or negative byte counts must fail closed before division
+        for snap_b, delta_b in (
+            (float("inf"), 70),
+            (float("nan"), 70),
+            (100, float("nan")),
+            (100, -1),
+        ):
+            self.assertEqual(
+                fallback_error(
+                    10, 0.0, 0, policy,
+                    full_snapshot_serialized_bytes=snap_b, cumulative_delta_bytes=delta_b, **ok,
+                ),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        # Independent validation of invalid chain_length, retries, byte_ratio, replay_latency_ms, and orphan delta bytes.
+        for bad_chain in (True, False, -1, 1.5, float("nan"), float("-inf"), float("inf")):
+            self.assertEqual(
+                fallback_error(bad_chain, 0.2, 0, policy, **ok),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        for bad_retries in (True, False, -1, 1.5, float("nan")):
+            self.assertEqual(
+                fallback_error(10, 0.2, bad_retries, policy, **ok),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        for bad_ratio in (True, False, -0.01, float("nan"), float("-inf"), float("inf"), "0.1"):
+            self.assertEqual(
+                fallback_error(10, bad_ratio, 0, policy, **ok),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        for bad_latency in (True, False, -1, float("nan"), float("-inf"), float("inf"), "10"):
+            self.assertEqual(
+                fallback_error(10, 0.2, 0, policy, **{**ok, "replay_latency_ms": bad_latency}),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
+        for orphan_delta in (-1, True, float("nan"), float("inf"), 10):
+            self.assertEqual(
+                fallback_error(10, 0.2, 0, policy, cumulative_delta_bytes=orphan_delta, **ok),
+                "ERR_CTX_VER_FALLBACK_THRESHOLD_EXCEEDED",
+            )
 
     def _trusted_verifier(self, ack):
         return ack.get("signature") == "verified-by-test-trust-root"
