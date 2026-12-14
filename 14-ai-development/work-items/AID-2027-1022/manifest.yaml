@@ -80,8 +80,10 @@ documentation:
     relationship: design
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
     relationship: design
+    blob_sha: "e85209b45c65a56844ff34a25c47b52fbda051cf"
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     relationship: design
+    blob_sha: "6be48e50248dda84f37b53eb3a5be92c8c4a2783"
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     relationship: design
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
@@ -96,6 +98,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
+    blob_sha: "ed47919339768f16c66c89938c0124df8c66eb96"
   - path: "scripts/bilingual_docs/__init__.py"
     relationship: design
   - path: "scripts/bilingual_docs/_facade.py"
