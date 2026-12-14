@@ -717,5 +717,45 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             self.assertTrue(fp.is_high_risk_path(path), msg=f"must treat {path} as high-risk")
 
 
+    def test_all_downstream_steps_are_fast_pass_safe_or_gated(self) -> None:
+        import yaml
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        jobs = wf["jobs"]
+        safe_ungated_prefixes = (
+            "Checkout PR base",
+            "Release PR Owner Gate",
+            "Aggregate ",
+            "Set up Python",
+            "Install ",
+            "Setup Python",
+            "Clean merge-base fast-pass",
+            "Fast-pass audit log",
+            "Checkout trusted base",
+        )
+        for job_name in ("gov-doc-001", "bmcp-conformance", "test-reachability"):
+            job = jobs[job_name]
+            self.assertEqual(job.get("if"), "${{ !cancelled() }}", msg=f"{job_name} job.if")
+            for step in job.get("steps", []):
+                cond = str(step.get("if") or "")
+                name = str(step.get("name") or step.get("id") or "")
+                if "needs.fast-pass-gate.outputs.fast_pass != 'true'" in cond:
+                    continue
+                if any(name.startswith(p) for p in safe_ungated_prefixes):
+                    continue
+                if "steps.checkout_head.outcome" in cond:
+                    continue
+                self.fail(f"{job_name} step {name!r} is neither fast-pass gated nor allowlisted: if={cond!r}")
+
+        agg_steps = [s for s in jobs["test-reachability"]["steps"] if str(s.get("name", "")).startswith("Aggregate ")]
+        self.assertEqual(len(agg_steps), 1)
+        agg_run = agg_steps[0]["run"]
+        self.assertEqual(agg_run.count('if [ "$FAST_PASS" = "true" ]; then'), 2)
+        owner_gate_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_pr_owner_gate"]
+        self.assertEqual(len(owner_gate_steps), 1)
+        self.assertIn("_owner_gate_repo", owner_gate_steps[0]["run"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

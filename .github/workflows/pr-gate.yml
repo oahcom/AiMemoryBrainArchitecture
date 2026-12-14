@@ -802,7 +802,7 @@ jobs:
           finish_segment
       - name: Test PR-Issue lifecycle
         id: test_pr_issue_lifecycle
-        if: always() && !cancelled() && github.event_name == 'pull_request'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -826,7 +826,7 @@ jobs:
 
       - name: Unit tests for PR-Issue lifecycle
         id: pr_issue_lifecycle_tests
-        if: always() && !cancelled() && github.event_name == 'pull_request'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -834,7 +834,7 @@ jobs:
 
       - name: Fast-Track workflow regression unit tests
         id: fast_track_workflow_tests
-        if: always() && !cancelled()
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -897,7 +897,7 @@ jobs:
                 github.event.changes.body != null ||
                 github.event.changes.base != null)) ||
             github.event.label.name == 'allow-stale-release-carryover' ||
-            github.event.label.name == 'allow-main-base')
+            github.event.label.name == 'allow-main-base') && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}
         env:
           GH_EVENT_PATH: ${{ github.event_path }}
@@ -920,7 +920,7 @@ jobs:
 
       - name: Release Boarding Preflight unit tests
         id: release_boarding_preflight_tests
-        if: always() && !cancelled()
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -965,6 +965,17 @@ jobs:
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
             git show "origin/main:scripts/ci/release_diff_fingerprint.py" > "_trusted_base/scripts/ci/release_diff_fingerprint.py" || { echo "::error::Release PR Owner Gate failed closed: scripts/ci/release_diff_fingerprint.py unavailable." >&2; exit 1; }
+          fi
+          if [ ! -d ".git" ]; then
+            rm -rf _owner_gate_repo
+            git init -q _owner_gate_repo
+            git -C _owner_gate_repo remote add origin "${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY}.git"
+            AUTH_HDR="$(git config --get http.https://github.com/.extraheader || true)"
+            if [ -n "$AUTH_HDR" ]; then
+              git -C _owner_gate_repo config --local http.https://github.com/.extraheader "$AUTH_HDR"
+            fi
+            git -C _owner_gate_repo fetch --no-tags --filter=blob:none origin "${{ github.event.pull_request.base.ref }}" "refs/pull/${{ github.event.pull_request.number }}/head"
+            export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_owner_gate_repo"
           fi
           python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 
@@ -1029,6 +1040,13 @@ jobs:
               val="${pair#*=}"
               case "$val" in
                 success) status="PASS" ;;
+                skipped)
+                  if [ "$FAST_PASS" = "true" ]; then
+                    status="SKIPPED (fast-pass)"
+                  else
+                    status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
+                  fi
+                  ;;
                 *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
               esac
               echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
