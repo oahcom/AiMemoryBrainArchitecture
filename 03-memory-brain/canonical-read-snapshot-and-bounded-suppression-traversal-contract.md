@@ -54,23 +54,23 @@ document_metadata:
 
 ## 1. `CanonicalReadSnapshotHandleV1` (`I-13`, `I-20`, `I-22`)
 
-- **Normative Fields**: `(snapshot_id, tenant_id, workspace_id, snapshot_commit_cursor, forget_fence_gen, permission_epoch, max_snapshot_lease_ms: 5000/30000 [TO_VALIDATE], handle_mac)`.
+- **Normative Fields (aligned with `commit-cursor-semantics.md` §3.1/§10.1)**: `(snapshot_id, tenant_id, workspace_id, snapshot_commit_cursor, forget_fence_gen, permission_epoch, default_read_snapshot_lease_ms: 5000 [TO_VALIDATE], max_read_snapshot_ttl_ms: 30000, handle_mac)` — default lease `5000 ms [TO_VALIDATE]`, authoritative hard ceiling `max_read_snapshot_ttl = 30s` (`30000 ms`, never exceeded).
 - **No-Renewal & Logical-Cursor Default**: Enforces **No-Renewal Policy** (expired handles MUST be re-acquired) and defaults to `LOGICAL_CURSOR_ONLY` mode so read sessions NEVER pin underlying physical storage journal or MVCC transactions.
 
 ## 2. `SnapshotFenceRevalidationAndExpiryContractV1` (`I-13`, `I-20`)
 
 - **Per-Hop Forward Revalidation**: Bounded by `max_read_hops: 8 [TO_VALIDATE]`.
-- **Safety Strictly Overrides Snapshot Stability**:
-  - `observed_forget_fence_gen > handle.forget_fence_gen` MUST abort with `ERR_SNAP_FENCE_ADVANCE_ABORT` (`I-20`).
-  - Advancing `permission_epoch` MUST abort with `ERR_SNAP_PERM_EPOCH_REVOKED` (`I-13`).
-  - Lease expiry or GC'd history MUST return `ERR_SNAP_EXPIRED_REACQUIRE` and MUST NOT silently degrade to `READ COMMITTED`.
+- **Safety Strictly Overrides Snapshot Stability (1:1 Mapping to `commit-cursor-semantics.md` §3.1)**:
+  - `observed_forget_fence_gen > handle.forget_fence_gen` MUST abort with sub-code `ERR_SNAP_FENCE_ADVANCE_ABORT` (canonical domain class `SNAPSHOT_EXPIRED`, `I-20`).
+  - Advancing `permission_epoch` MUST abort with sub-code `ERR_SNAP_PERM_EPOCH_REVOKED` (canonical domain class `EPOCH_FENCED`, `I-13`).
+  - Lease expiry, exceeding `max_read_snapshot_ttl = 30s`, or GC'd history MUST return sub-code `ERR_SNAP_EXPIRED_REACQUIRE` (canonical domain class `SNAPSHOT_EXPIRED`) and MUST NOT silently degrade to `READ COMMITTED`.
 
 ## 3. `BoundedSuppressionGraphTraversalCursorV1` & 10 Error Codes (`I-16`, `I-20`, `I-22`)
 
-- **Two-Phase Bounded Traversal**:
-  - **Phase 0**: `O(1)` atomic installation of `ActiveSuppressionFence` (immediate visibility block).
-  - **Phase 1**: Persisted batched BFS with `[TO_VALIDATE]` hard caps: `max_nodes_per_batch: 500`, `max_edges_per_batch: 2000`, `max_traversal_depth: 16`, `max_in_memory_frontier_nodes: 4096`, `max_total_nodes_per_job: 100000`, `inter_batch_yield_ms: 20`.
-  - **Idempotent & Fail-Closed Fence**: State transitions obey `I-16`; `ActiveSuppressionFence` MUST NOT be disarmed until `COMPLETED` (remains armed on `FAILED_NEEDS_INTERVENTION`).
+- **Unified Two-Phase Bounded Traversal State Machine (aligned 1:1 with `archived-restore-evidence-expiry-and-suppression-traversal-contract.md` §2)**:
+  - **Phase 0 (`FENCE_ARMED`)**: `O(1)` atomic installation of `ActiveSuppressionFence` (immediate visibility block).
+  - **Phase 1 (`DRAINING_CHUNKED_FENCED`)**: Deterministic cycle-safe lexicographic BFS with global `visited` set, `cycle_edges_detected` counter, persisted `checkpoint_frontier_cursor`, and `[TO_VALIDATE]` hard caps: `max_traversal_depth: 16`, `max_visited_nodes` (alias `max_total_nodes_per_job`): `100000`, `max_traversal_wall_clock_ms`, `max_nodes_per_batch: 500`, `max_edges_per_batch: 2000`, `max_in_memory_frontier_nodes: 4096`, `inter_batch_yield_ms: 20`.
+  - **Idempotent & Fail-Closed Overflow Escalation**: Exceeding any depth, node, or wall-clock cap MUST NOT silently truncate; it atomically transitions to `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` (retaining `ActiveSuppressionFence` armed) for Tier 1 chunked drain (`DRAINING_CHUNKED_FENCED` via `checkpoint_frontier_cursor`) and on retry exhaustion / unrecoverable error escalates to Tier 2 `SCOPE_QUARANTINE_FENCED` (alias `FAILED_NEEDS_INTERVENTION`, P0 alert). State transitions obey `I-16`; `ActiveSuppressionFence` MUST NOT be disarmed until `COMPLETED` (remains armed in `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` and `SCOPE_QUARANTINE_FENCED` / `FAILED_NEEDS_INTERVENTION`).
 - **10 Explicit Error Codes**: `ERR_SNAP_EXPIRED_REACQUIRE`, `ERR_SNAP_FENCE_ADVANCE_ABORT`, `ERR_SNAP_PERM_EPOCH_REVOKED`, `ERR_SNAP_INVALID_OR_TAMPERED`, `ERR_SNAP_HOP_BUDGET_EXCEEDED`, `ERR_SUPP_TRAV_BATCH_TIMEOUT`, `ERR_SUPP_TRAV_BACKPRESSURE_PAUSED`, `ERR_SUPP_TRAV_DEPTH_LIMIT_EXCEEDED`, `ERR_SUPP_TRAV_NODE_CAP_EXCEEDED`, `ERR_SUPP_TRAV_LEASE_CONFLICT`.
 
 ## 4. Falsifiable Acceptance Gates (`GATE-SR23-05-01`..`06`)
@@ -79,5 +79,5 @@ document_metadata:
 - `GATE-SR23-05-02`: Mid-read `forget_fence_gen` or `permission_epoch` advance aborts immediately with `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED` (zero stale leakage).
 - `GATE-SR23-05-03`: Post-expiry read returns `ERR_SNAP_EXPIRED_REACQUIRE` with zero silent `READ COMMITTED` fallback.
 - `GATE-SR23-05-04`: Deep/wide graph suppression enforces batch/frontier/depth caps and supports idempotent restart (`I-16`).
-- `GATE-SR23-05-05`: Failure transitioning to `FAILED_NEEDS_INTERVENTION` keeps `ActiveSuppressionFence` armed (`I-20`).
+- `GATE-SR23-05-05`: Overflow/failure transitioning to `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` or `SCOPE_QUARANTINE_FENCED` (`FAILED_NEEDS_INTERVENTION`) keeps `ActiveSuppressionFence` armed (`I-20`).
 - `GATE-SR23-05-06`: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) passes.
