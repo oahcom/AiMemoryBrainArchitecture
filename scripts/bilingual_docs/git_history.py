@@ -198,7 +198,14 @@ def changed_paths() -> set[str]:
 
 
 def _is_verified_empty_push_range() -> bool:
-    """Return True only for a forward push event whose BASE_SHA is a strict ancestor of HEAD_SHA."""
+    """Return True only for a verified empty-diff merge push range.
+
+    Requires GITHUB_EVENT_NAME == "push", distinct valid BASE_SHA and HEAD_SHA
+    commits, BASE_SHA as an ancestor of HEAD_SHA (rejecting force-push
+    rollbacks and non-fast-forward ranges), an empty two-dot diff
+    BASE_SHA..HEAD_SHA, and a merge HEAD_SHA (>= 2 parents, rejecting non-merge
+    `git commit --allow-empty` commits).
+    """
     if os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push":
         return False
     base = os.environ.get("BASE_SHA", "").strip()
@@ -220,11 +227,8 @@ def _is_verified_empty_push_range() -> bool:
             errors="replace",
             stderr=subprocess.DEVNULL,
         ).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return False
-    if not (base_commit and head_commit and base_commit != head_commit):
-        return False
-    try:
+        if not base_commit or not head_commit or base_commit == head_commit:
+            return False
         ancestry = subprocess.run(
             ["git", "merge-base", "--is-ancestor", base_commit, head_commit],
             cwd=get_attr("ROOT"),
@@ -232,9 +236,35 @@ def _is_verified_empty_push_range() -> bool:
             stderr=subprocess.DEVNULL,
             check=False,
         )
-    except OSError:
+        if ancestry.returncode != 0:
+            return False
+        two_dot_diff = subprocess.check_output(
+            [
+                "git",
+                "diff",
+                "--name-status",
+                "--no-renames",
+                base_commit,
+                head_commit,
+            ],
+            cwd=get_attr("ROOT"),
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        )
+        if two_dot_diff.strip():
+            return False
+        parents_line = subprocess.check_output(
+            ["git", "rev-list", "--parents", "-n", "1", head_commit],
+            cwd=get_attr("ROOT"),
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
         return False
-    return ancestry.returncode == 0
+    tokens = parents_line.split()
+    return len(tokens) >= 3 and tokens[0] == head_commit
 
 
 
