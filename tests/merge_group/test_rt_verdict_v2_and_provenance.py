@@ -781,6 +781,16 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         bad_claim["gates"][0]["claim_status"] = "UNVERIFIED"
         self.assertTrue(list(validator.iter_errors(bad_claim)))
 
+        for bad_gate_state, bad_gate_claim in (
+            ("FAIL", "FALSIFIED"),
+            ("PASS", "FALSIFIED"),
+            ("FAIL", "VERIFIED"),
+        ):
+            forged = json.loads(json.dumps(valid_payload))
+            forged["gates"][0]["state"] = bad_gate_state
+            forged["gates"][0]["claim_status"] = bad_gate_claim
+            self.assertTrue(list(validator.iter_errors(forged)))
+
         bad_unexp = json.loads(json.dumps(valid_payload))
         bad_unexp["summary"]["unexpected_unverified"] = 1
         self.assertTrue(list(validator.iter_errors(bad_unexp)))
