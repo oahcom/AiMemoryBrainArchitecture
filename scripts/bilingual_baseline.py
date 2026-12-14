@@ -25,19 +25,9 @@ from bilingual_config import (  # noqa: E402
     PARTIAL_SIDE_BY_SIDE_PAIRS,
     ROOT,
     SELF_REGISTERED_AT_CREATION,
+    _g,
     side_by_side_partner,
 )
-
-_FACADE = None
-
-
-def _set_facade(mod) -> None:
-    global _FACADE
-    _FACADE = mod
-
-
-def _g(name: str, default):
-    return getattr(_FACADE, name, default) if _FACADE is not None else default
 
 GIT_TEXT_ENCODING = "utf-8"
 

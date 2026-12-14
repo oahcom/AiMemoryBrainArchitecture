@@ -2,22 +2,21 @@
 """Normative roots, exclusions, and baseline path configuration."""
 from __future__ import annotations
 
+from contextvars import ContextVar
 import re
 import subprocess
 import sys
 from pathlib import Path
 
 
-_FACADE = None
-
-
-def _set_facade(mod) -> None:
-    global _FACADE
-    _FACADE = mod
+_ACTIVE_FACADE: ContextVar[object | None] = ContextVar(
+    "bilingual_active_facade", default=None
+)
 
 
 def _g(name: str, default):
-    return getattr(_FACADE, name, default) if _FACADE is not None else default
+    facade = _ACTIVE_FACADE.get()
+    return getattr(facade, name, default) if facade is not None else default
 
 NORMATIVE_ROOTS = {
     "00-governance", "01-system-architecture", "02-domain-model", "03-memory-brain",

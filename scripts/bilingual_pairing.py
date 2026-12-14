@@ -12,21 +12,11 @@ from bilingual_config import (
     NORMATIVE_ROOTS,
     PAIR_EXEMPT_PREFIXES,
     ROOT,
+    _g,
     outside_root_markdown_paths,
     side_by_side_partner,
 )
 from bilingual_baseline import GIT_TEXT_ENCODING, decode_git_output
-
-_FACADE = None
-
-
-def _set_facade(mod) -> None:
-    global _FACADE
-    _FACADE = mod
-
-
-def _g(name: str, default):
-    return getattr(_FACADE, name, default) if _FACADE is not None else default
 
 def changed_status() -> dict[str, str]:
     """Return changed paths and their A/M/D status without rename collapsing."""

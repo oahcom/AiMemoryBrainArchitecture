@@ -6,19 +6,17 @@ claim semantic translation parity; that remains a reviewer responsibility.
 """
 from __future__ import annotations
 
+import functools
 import os
 import subprocess
 import sys
+import types
 from pathlib import Path
 
 _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-import bilingual_baseline as _bilingual_baseline  # noqa: E402
-import bilingual_config as _bilingual_config  # noqa: E402
-import bilingual_pairing as _bilingual_pairing  # noqa: E402
-import bilingual_policy_checks as _bilingual_policy_checks  # noqa: E402
 from bilingual_baseline import (  # noqa: E402, F401
     BASELINE_COPIES,
     BASELINE_COPY_ENTRY_SHAPES,
@@ -64,6 +62,7 @@ from bilingual_config import (  # noqa: E402, F401
     PARTIAL_SIDE_BY_SIDE_PAIRS,
     ROOT,
     SELF_REGISTERED_AT_CREATION,
+    _ACTIVE_FACADE,
     _has_registered_outside_root_exclusion,
     _is_existing_normative_mirror,
     _missing_roots,
@@ -126,10 +125,34 @@ SELF_REGISTERED_AT_CREATION = dict(SELF_REGISTERED_AT_CREATION)
 EMBEDDED_BILINGUAL_SOURCES = dict(EMBEDDED_BILINGUAL_SOURCES)
 
 _FACADE_VIEW = _ModuleGlobalsFacade(globals())
-_bilingual_config._set_facade(_FACADE_VIEW)
-_bilingual_baseline._set_facade(_FACADE_VIEW)
-_bilingual_pairing._set_facade(_FACADE_VIEW)
-_bilingual_policy_checks._set_facade(_FACADE_VIEW)
+_SUBMODULE_NAMES = frozenset(
+    {
+        "bilingual_baseline",
+        "bilingual_config",
+        "bilingual_pairing",
+        "bilingual_policy_checks",
+    }
+)
+
+
+def _bind_facade(fn, facade: _ModuleGlobalsFacade):
+    @functools.wraps(fn)
+    def _wrapped(*args, **kwargs):
+        token = _ACTIVE_FACADE.set(facade)
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _ACTIVE_FACADE.reset(token)
+
+    return _wrapped
+
+
+for _export_name, _export_obj in list(globals().items()):
+    if (
+        isinstance(_export_obj, types.FunctionType)
+        and _export_obj.__module__ in _SUBMODULE_NAMES
+    ):
+        globals()[_export_name] = _bind_facade(_export_obj, _FACADE_VIEW)
 
 
 def _is_verified_empty_push_range() -> bool:
@@ -161,6 +184,14 @@ def _is_verified_empty_push_range() -> bool:
 
 
 def main() -> int:
+    token = _ACTIVE_FACADE.set(_FACADE_VIEW)
+    try:
+        return _main_impl()
+    finally:
+        _ACTIVE_FACADE.reset(token)
+
+
+def _main_impl() -> int:
     if len(sys.argv) == 2 and sys.argv[1] == "--write-baseline":
         try:
             return write_baseline()

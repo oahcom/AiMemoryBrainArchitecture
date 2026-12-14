@@ -15,6 +15,7 @@ from bilingual_config import (
     PAIR_EXEMPT_PREFIXES,
     PARTIAL_SIDE_BY_SIDE_PAIRS,
     ROOT,
+    _g,
     counterpart_14,
     mirror_partner,
     outside_root_markdown_paths,
@@ -26,17 +27,6 @@ from bilingual_pairing import (
     valid_link_only_repair,
     valid_side_by_side_catch_up,
 )
-
-_FACADE = None
-
-
-def _set_facade(mod) -> None:
-    global _FACADE
-    _FACADE = mod
-
-
-def _g(name: str, default):
-    return getattr(_FACADE, name, default) if _FACADE is not None else default
 
 def check_policy_inheritance(body: str, changed: set[str]) -> list[str]:
     """Validate declaration syntax and consistency, not remote authority."""
