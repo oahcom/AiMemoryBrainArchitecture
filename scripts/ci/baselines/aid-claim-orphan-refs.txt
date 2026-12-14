@@ -66,3 +66,13 @@ AID-2027-1054 6981b9e68e08f44008cd4b823d2a2f4e0d14cde4
 # orphan: AID-2027-1066 claim ref points to commit without records/ or attestations/;
 # ruleset 28372909 makes the ref immutable, so pin only this exact observed tip SHA.
 AID-2027-1066 c72d25639571977d978ce85e9683b10e2ee5b4bd
+
+# malformed-record: AID-2027-201 claim ref carries a malformed records/AID-2027-201.yaml
+# missing required field `target`; ruleset 28372909 makes the ref immutable, so pin only
+# this exact observed tip SHA.
+AID-2027-201 bcdc260a9e1281533e4cf3f8ca861bf27d926cb5
+
+# malformed-record: AID-2027-902 claim ref carries a malformed records/AID-2027-902.yaml
+# missing required field `target`; ruleset 28372909 makes the ref immutable, so pin only
+# this exact observed tip SHA.
+AID-2027-902 f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda

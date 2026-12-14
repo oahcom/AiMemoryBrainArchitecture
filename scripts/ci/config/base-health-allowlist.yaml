@@ -16,9 +16,8 @@
 #     expires_on;
 #   - expires_on is at most 30 days out, so an exemption cannot outlive a
 #     sprint and cannot silently become permanent;
-#   - the six required contexts -- "rust-workspace-test", "BMCP
-#     conformance suite (hard gate)", "GOV-DOC-001 structural checks",
-#     "Test reachability", "crate-layering", "rt-gates" -- are never listed:
+#   - the three required contexts -- "BMCP conformance suite (hard gate)",
+#     "GOV-DOC-001 structural checks", "Test reachability" -- are never listed:
 #     exempting one of those would delete the gate itself;
 #   - entry count never exceeds the number of non-green contexts on main.
 #
@@ -27,8 +26,6 @@
 #   on that commit is simply absent, and an entry matching no unhealthy run is
 #   a STALE violation. Path-filtered workflows therefore cannot be registered
 #   without flapping red on unrelated pushes:
-#     - arch-gates.yml (push paths: crates/**, Cargo.toml, Cargo.lock,
-#       scripts/ci/**) -> "rt-gates", "crate-layering", "public-api-snapshot"
 #     - document-management.yml (push paths: 14-ai-development/**,
 #       00-governance/**, NN-*/**, docs/**, scripts/check_document_management.py)
 #       -> "GOV-DOC-002 metadata checks"
@@ -37,8 +34,8 @@
 #   because a debt was repaid, but because those contexts were absent on those
 #   commits. Registering them again would reproduce the false accusation, and a
 #   register that accuses the wrong people is worse than a red gate.
-#   Those four contexts stay UNREGISTERED: when they run red, the gate names
-#   them (UNHEALTHY_BASE) and they are real, unaccepted debt; when they do not
+#   That context stays UNREGISTERED: when it runs red, the gate names
+#   it (UNHEALTHY_BASE) and it is real, unaccepted debt; when it does not
 #   run, the gate stays silent. The durable fix is in the checker (treat
 #   "context absent from this observation" as not-stale), not in this file.
 #
@@ -47,10 +44,7 @@
 # context would exempt the gate itself; it is also green on every main commit
 # observed after #2436 (0aac829172), so the entry was stale by its own rule.
 #
-# 2026-12-10 (#2693 / #2180): the "Repository hygiene (hard gate)" entry
-# (expires_on: 2026-12-17) is deleted after four consecutive green runs on main
-# (b8a19a0b0, 6d867a561, 7f2da211c, baad6ae85); retaining it would be a
-# STALE_BASE_HEALTH_EXEMPTION violation under this register's own rule.
-#
 # Register owner: M20-BASE-HEALTH, tracking issue #2180.
+# 2026-12-13: "Repository hygiene (hard gate)" entry deleted after #4136
+# restored green on main (keeping it triggered STALE_BASE_HEALTH_EXEMPTION).
 entries: []

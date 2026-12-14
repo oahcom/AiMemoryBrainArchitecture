@@ -24,9 +24,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Self-test detector
         run: |
@@ -35,6 +36,7 @@ jobs:
           python3 -m unittest -v test_check_red_required_merges.py
           python3 -m unittest -v test_failure_set_diff.py
           python3 -m unittest -v test_bind_gov_doc_001_input.py
+          python3 -m unittest -v test_bind_gov_doc_001_input_cli.py
 
       - name: Audit required-check state at merge time
         env:
@@ -64,7 +66,7 @@ jobs:
             echo
             echo 'Finding record key: `pull_request.merge_commit_sha`.'
             echo
-            if grep -q '^RED_REQUIRED_MERGE ' red-required-merges.txt; then
+            if [ "$audit_status" -eq 1 ]; then
               echo '### Findings'
               echo
               echo '```text'
