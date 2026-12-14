@@ -1,0 +1,120 @@
+work_item_id: AID-2027-1028
+title: "gov(AID-2027-087): clean successor evidence remediation on release/2026-12-13 for ejected PR #3850 (#4111)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Clean successor evidence remediation bundle on release/2026-12-13 for ejected
+  PR #3850 (AID-2027-087) tracked by Issue #4111 / PR #4113 under independent
+  work item AID-2027-1028. Leaves merged AID-2027-087/** and INDEX.md untouched,
+  with zero changes to crates/** or branch protection.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "B"
+acceptance_authority: "Owner B (Memory Domain Model; domain acceptance pending; no acceptance asserted)"
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4113
+base_branch: release/2026-12-13
+base_commit_sha: "78febcaf24700c3fd0e26daef2bafa8063cf7b93"
+prompt_id: "AID-2027-1028-PROMPT"
+prompt_version: "v1"
+prompt_file: "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
+prompt_sha256: "75c7ff74184d09a56d0d4f06ec89a0c01c09a0a0331bc1447cefbfa4b968b7dd"
+prompt_bytes: 2556
+prompt_file_blob_sha: "d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECORDED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Register clean successor evidence remediation on release/2026-12-13 for
+    ejected PR #3850 (AID-2027-087) under Issue #4111 / PR #4113 using
+    independent work item AID-2027-1028.
+  in_scope:
+    - "14-ai-development/work-items/AID-2027-1028/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt"
+  out_of_scope:
+    - "14-ai-development/work-items/AID-2027-087/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "scripts/ci/**"
+    - "crates/**"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-1028 is claimed in A authority (refs/heads/aid-claims/AID-2027-1028) and projected in B ledger (work-item-claims) bound to PR #4113."
+    - "check_work_item_uniqueness.py, check_work_item_claims.py, check_work_item_manifest_schema.py, check_repository_hygiene.py, and session_evidence.validate pass with 0 failures."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/en/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "docs/zh-CN/02-domain-model/epistemic-and-temporal-semantics.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1028/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
+    relationship: reference
+    blob_sha: "d0b6b14e1b73889bb0d1c02cbcbbd3c58156d026"
+  - path: "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+    relationship: evidence
+    blob_sha: "fd741492b943a78bf8c2fe507369b85211718349"
+  - path: "14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt"
+    relationship: evidence
+    blob_sha: "bd373b60607c605e0ea6f53b78bd62f039523a61"
+
+session_evidence:
+  - role: "historical_convergence_session (2026-12-09 AID-2027-087 / PR #3214, referenced by 2026-12-13 evidence_remediation)"
+    issue_refs:
+      - "#4111"
+    implementing_ai_session: "6b196b36-c854-83ee-b16b-04d869d3a85b"
+    so_mcp_job_id: "cgj_7ef15384-a0e8-4292-b8c7-75225279cb8d"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt"
+    executed_prompt_sha256: "cc6f3f3da4e8b5f63a17754a8d1ac47d7c08c76ee47b67ee88d870e017e9b5b0"
+    prompt_file_blob_sha: "bd373b60607c605e0ea6f53b78bd62f039523a61"
+    executed_prompt_bytes: 1278
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Clean successor evidence remediation bundle on release/2026-12-13 for
+    ejected PR #3850 (AID-2027-087 / Issue #4111 / PR #4113) registered under
+    independent work item AID-2027-1028.
+  files_changed:
+    - "14-ai-development/work-items/AID-2027-1028/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1028/executed-prompt-6b196b36.source.txt"
+  tests:
+    - "PASS: check_work_item_uniqueness.py"
+    - "PASS: check_work_item_claims.py"
+    - "PASS: check_work_item_manifest_schema.py"
+    - "PASS: check_repository_hygiene.py"
+    - "PASS: scripts.governance.session_evidence.validate"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1028/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1028/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner B acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
