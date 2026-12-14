@@ -68,9 +68,10 @@ The task prompt snapshot is archived verbatim in `14-ai-development/work-items/A
 ## AI-visible output
 
 - Rebased `fix/issue-477-bilingual-manifest-and-contract-truth` onto `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`).
-- Preserved all 10 implementation/documentation changes:
+- Preserved all 15 implementation/documentation changes:
   - `.github/PULL_REQUEST_TEMPLATE.md`
   - `.github/workflows/bilingual-docs.yml`
+  - `scripts/ci/run_gov_doc_001_step.sh`
   - `14-ai-development/PR-GOVERNANCE-001.md`
   - `docs/en/04-memory-compiler/compiler-stage-contract.md` (with GOV-DOC-002 frontmatter added)
   - `docs/zh-CN/04-memory-compiler/compiler-stage-contract.md` (with GOV-DOC-002 frontmatter added)
@@ -88,7 +89,7 @@ The task prompt snapshot is archived verbatim in `14-ai-development/work-items/A
 
 ## Verification boundary
 
-This Work Item covers the 14 PR paths (including the 4 modularized bilingual helper modules `scripts/bilingual_baseline.py`, `scripts/bilingual_config.py`, `scripts/bilingual_pairing.py`, `scripts/bilingual_policy_checks.py`) and the 3 `AID-2027-1067` Work Item files (17 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 15 PR paths (including `scripts/ci/run_gov_doc_001_step.sh` and the 4 modularized bilingual helper modules `scripts/bilingual_baseline.py`, `scripts/bilingual_config.py`, `scripts/bilingual_pairing.py`, `scripts/bilingual_policy_checks.py`) and the 3 `AID-2027-1067` Work Item files (18 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -98,6 +99,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - Effective timestamp: 2026-12-11T18:48:30Z
 - Related issue(s): `#477`
-- Disposition: IMPLEMENTED for PR `#3972` (Issue `#477`) and `AID-2027-1067` registration.
+- Disposition: `IN_PROGRESS` (initial registration for unmerged PR `#3972`, Issue `#477`, matching `manifest.yaml` `status: IN_PROGRESS`, `implementation.status: IN_PROGRESS`, and `prompt_commit_trace_initial_registration: true` per `scripts/ci/check_prompt_commit_trace.py`; post-merge traceability closure awaits merge into `release/2026-12-14`).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
