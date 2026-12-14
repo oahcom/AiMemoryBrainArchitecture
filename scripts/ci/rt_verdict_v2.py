@@ -228,7 +228,9 @@ def compute_three_axis_verdict(
 
     normalized_ledger_sha: str | None = None
     invalid_ledger_sha = False
-    if ledger_sha is not None:
+    if ledger_sha is None:
+        invalid_ledger_sha = True
+    else:
         try:
             normalized_ledger_sha = validate_commit_sha(ledger_sha)
         except CommitShaResolutionError:
@@ -240,7 +242,7 @@ def compute_three_axis_verdict(
     if invalid_head_sha and not effective_freshness_reason:
         effective_freshness_reason = "HEAD commit SHA unresolvable or invalid (fail-closed)"
     elif invalid_ledger_sha and not effective_freshness_reason:
-        effective_freshness_reason = "ledger baseline SHA invalid (fail-closed)"
+        effective_freshness_reason = "ledger baseline SHA missing or invalid (fail-closed)"
 
     malformed_input = not isinstance(results, list) or not isinstance(counts, dict)
     gates_payload: list[dict[str, Any]] = []

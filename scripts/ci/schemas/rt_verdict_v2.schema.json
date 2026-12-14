@@ -24,15 +24,25 @@
       "const": 2
     },
     "commit_sha": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^[0-9a-f]{40}$",
-      "not": { "const": "0000000000000000000000000000000000000000" },
+      "not": {
+        "const": "0000000000000000000000000000000000000000"
+      },
       "description": "Exact 40-character lowercase Git HEAD commit SHA, or null if unresolvable (fail-closed; UNKNOWN and all-zero SHAs are forbidden)."
     },
     "ledger_baseline_sha": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "pattern": "^[0-9a-f]{40}$",
-      "not": { "const": "0000000000000000000000000000000000000000" },
+      "not": {
+        "const": "0000000000000000000000000000000000000000"
+      },
       "description": "Anchored baseline commit SHA read from 13-engineering-decisions/rt-evidence-ledger.md, or null if absent/unreadable (UNKNOWN and all-zero SHAs are forbidden)."
     },
     "generated_at": {
@@ -41,36 +51,65 @@
     },
     "claim_status": {
       "type": "string",
-      "enum": ["VERIFIED", "UNVERIFIED", "FALSIFIED"],
+      "enum": [
+        "VERIFIED",
+        "UNVERIFIED",
+        "FALSIFIED"
+      ],
       "description": "Axis 1: Assertion evidence truth value across RT-01..RT-20."
     },
     "evidence_freshness": {
       "type": "string",
-      "enum": ["FRESH", "STALE"],
+      "enum": [
+        "FRESH",
+        "STALE"
+      ],
       "description": "Axis 2: Whether ledger_baseline_sha matches commit_sha (FRESH) or lags/is unreadable (STALE)."
     },
     "gate_action": {
       "type": "string",
-      "enum": ["PASS", "BLOCK_RELEASE", "FAIL"],
+      "enum": [
+        "PASS",
+        "BLOCK_RELEASE",
+        "FAIL"
+      ],
       "description": "Axis 3: Authoritative CI gate action derived fail-closed from claim_status and evidence_freshness."
     },
     "exit_code": {
       "type": "integer",
-      "enum": [0, 1, 2, 3],
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ],
       "description": "Strict release-grade exit code derived fail-closed from claim_status and evidence_freshness."
     },
     "process_exit_code": {
       "type": "integer",
-      "enum": [0, 1, 2, 3],
+      "enum": [
+        0,
+        1,
+        2,
+        3
+      ],
       "description": "Actual CLI process exit code after applying explicit ci_policy flags."
     },
     "ci_policy": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["strict_unverified", "allow_stale_ledger", "effective_ci_action"],
+      "required": [
+        "strict_unverified",
+        "allow_stale_ledger",
+        "effective_ci_action"
+      ],
       "properties": {
-        "strict_unverified": { "type": "boolean" },
-        "allow_stale_ledger": { "type": "boolean" },
+        "strict_unverified": {
+          "type": "boolean"
+        },
+        "allow_stale_ledger": {
+          "type": "boolean"
+        },
         "effective_ci_action": {
           "type": "string",
           "enum": [
@@ -90,12 +129,28 @@
     "summary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["pass", "fail", "unverified"],
+      "required": [
+        "pass",
+        "fail",
+        "unverified"
+      ],
       "properties": {
-        "pass": { "type": "integer", "minimum": 0 },
-        "fail": { "type": "integer", "minimum": 0 },
-        "unverified": { "type": "integer", "minimum": 0 },
-        "unexpected_unverified": { "type": "integer", "minimum": 0 }
+        "pass": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fail": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unverified": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unexpected_unverified": {
+          "type": "integer",
+          "minimum": 0
+        }
       }
     },
     "dst_provenance": {
@@ -113,13 +168,30 @@
         "commit_sha": {
           "type": "string",
           "pattern": "^[0-9a-f]{40}$",
-          "not": { "const": "0000000000000000000000000000000000000000" }
+          "not": {
+            "const": "0000000000000000000000000000000000000000"
+          }
         },
-        "dst_seed_u64": { "type": "integer", "minimum": 0 },
-        "fault_profile_id": { "type": "string", "minLength": 1 },
-        "invariant_suite_version": { "type": "string", "minLength": 1 },
-        "trace_digest_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-        "replay_cmd": { "type": "string", "minLength": 1 }
+        "dst_seed_u64": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fault_profile_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "invariant_suite_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "trace_digest_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "replay_cmd": {
+          "type": "string",
+          "minLength": 1
+        }
       }
     },
     "gates": {
@@ -127,68 +199,156 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["id", "state", "claim_status", "reason"],
+        "required": [
+          "id",
+          "state",
+          "claim_status",
+          "reason"
+        ],
         "properties": {
-          "id": { "type": "string", "pattern": "^RT-(0[1-9]|1[0-9]|20)$" },
-          "state": { "type": "string", "enum": ["PASS", "FAIL", "UNVERIFIED"] },
-          "claim_status": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED", "FALSIFIED"] },
-          "reason": { "type": "string", "minLength": 1 }
+          "id": {
+            "type": "string",
+            "pattern": "^RT-(0[1-9]|1[0-9]|20)$"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "PASS",
+              "FAIL",
+              "UNVERIFIED"
+            ]
+          },
+          "claim_status": {
+            "type": "string",
+            "enum": [
+              "VERIFIED",
+              "UNVERIFIED",
+              "FALSIFIED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
         }
       }
     }
   },
   "allOf": [
     {
-      "if": { "properties": { "claim_status": { "const": "FALSIFIED" } } },
+      "if": {
+        "properties": {
+          "claim_status": {
+            "const": "FALSIFIED"
+          }
+        }
+      },
       "then": {
         "properties": {
-          "gate_action": { "const": "FAIL" },
-          "exit_code": { "const": 1 }
+          "gate_action": {
+            "const": "FAIL"
+          },
+          "exit_code": {
+            "const": 1
+          }
         }
       }
     },
     {
       "if": {
         "anyOf": [
-          { "properties": { "claim_status": { "const": "UNVERIFIED" } } },
-          { "properties": { "evidence_freshness": { "const": "STALE" } } }
+          {
+            "properties": {
+              "claim_status": {
+                "const": "UNVERIFIED"
+              }
+            }
+          },
+          {
+            "properties": {
+              "evidence_freshness": {
+                "const": "STALE"
+              }
+            }
+          }
         ]
       },
       "then": {
         "properties": {
-          "gate_action": { "enum": ["BLOCK_RELEASE", "FAIL"] },
-          "exit_code": { "enum": [1, 2] }
-        }
-      }
-    },
-    {
-      "if": { "properties": { "gate_action": { "const": "PASS" } } },
-      "then": {
-        "properties": {
-          "claim_status": { "const": "VERIFIED" },
-          "evidence_freshness": { "const": "FRESH" },
-          "exit_code": { "const": 0 }
+          "gate_action": {
+            "enum": [
+              "BLOCK_RELEASE",
+              "FAIL"
+            ]
+          },
+          "exit_code": {
+            "enum": [
+              1,
+              2
+            ]
+          }
         }
       }
     },
     {
       "if": {
         "properties": {
-          "gate_action": { "const": "FAIL" }
+          "gate_action": {
+            "const": "PASS"
+          }
         }
       },
       "then": {
         "properties": {
-          "exit_code": { "const": 1 },
-          "process_exit_code": { "const": 1 }
+          "claim_status": {
+            "const": "VERIFIED"
+          },
+          "evidence_freshness": {
+            "const": "FRESH"
+          },
+          "exit_code": {
+            "const": 0
+          },
+          "commit_sha": {
+            "type": "string"
+          },
+          "ledger_baseline_sha": {
+            "type": "string"
+          },
+          "process_exit_code": {
+            "const": 0
+          }
         }
       }
     },
     {
       "if": {
         "properties": {
-          "gate_action": { "const": "BLOCK_RELEASE" },
-          "process_exit_code": { "const": 0 }
+          "gate_action": {
+            "const": "FAIL"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "exit_code": {
+            "const": 1
+          },
+          "process_exit_code": {
+            "const": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "gate_action": {
+            "const": "BLOCK_RELEASE"
+          },
+          "process_exit_code": {
+            "const": 0
+          }
         }
       },
       "then": {
@@ -196,9 +356,50 @@
           "ci_policy": {
             "properties": {
               "effective_ci_action": {
-                "enum": ["ALLOW_EXPECTED_UNVERIFIED", "ALLOW_STALE_LEDGER"]
+                "enum": [
+                  "ALLOW_EXPECTED_UNVERIFIED",
+                  "ALLOW_STALE_LEDGER"
+                ]
               }
             }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "evidence_freshness": {
+            "const": "FRESH"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "commit_sha": {
+            "type": "string"
+          },
+          "ledger_baseline_sha": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "process_exit_code": {
+            "const": 0
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "commit_sha": {
+            "type": "string"
+          },
+          "ledger_baseline_sha": {
+            "type": "string"
           }
         }
       }

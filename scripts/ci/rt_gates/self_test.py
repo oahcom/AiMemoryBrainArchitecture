@@ -463,4 +463,3 @@ def run_state_self_test() -> list[str]:
         )
 
     return failures
-

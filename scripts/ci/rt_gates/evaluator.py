@@ -423,4 +423,3 @@ def print_summary(
                 "a gate counts as PASSED only after a recorded run exited 0, "
                 "and a registration never counts as one."
             )
-

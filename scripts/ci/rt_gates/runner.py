@@ -789,4 +789,3 @@ def run_discovered_tests(
 
 
 Runner = Callable[[list[tuple[str, str]], Path], "tuple[Any, ...]"]
-

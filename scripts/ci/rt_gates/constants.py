@@ -187,4 +187,3 @@ LIBTEST_FAILED_CASE_PATTERN = re.compile(
 )
 
 LIBTEST_FAILED_RESULT_PATTERN = re.compile(r"(?m)^test result:\s+FAILED\.")
-

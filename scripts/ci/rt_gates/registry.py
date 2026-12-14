@@ -637,4 +637,3 @@ def registrations(data: Any) -> dict[str, dict[str, Any]]:
             found[item["path"]] = item
 
     return found
-

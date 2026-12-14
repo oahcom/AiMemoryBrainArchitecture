@@ -552,5 +552,48 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 mutator(candidate)
                 self.assertTrue(list(validator.iter_errors(candidate)))
 
+    def test_missing_ledger_sha_with_fresh_flag_fails_closed(self) -> None:
+        results = [{"id": "RT-01", "state": "PASS", "reason": "ok"}]
+        counts = {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        rc, payload = verdict_v2.compute_three_axis_verdict(
+            results,
+            counts,
+            head_sha="a" * 40,
+            ledger_sha=None,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+        )
+        self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+        self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertIsNone(payload["ledger_baseline_sha"])
+
+    def test_schema_forbids_null_provenance_sha_with_pass_fresh_or_zero_exit(self) -> None:
+        from jsonschema import Draft202012Validator
+
+        schema = json.loads(
+            (REPO / "scripts/ci/schemas/rt_verdict_v2.schema.json").read_text(encoding="utf-8")
+        )
+        validator = Draft202012Validator(schema)
+        results = [{"id": "RT-01", "state": "PASS", "reason": "ok"}]
+        counts = {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        _, valid_payload = verdict_v2.compute_three_axis_verdict(
+            results,
+            counts,
+            head_sha="a" * 40,
+            ledger_sha="b" * 40,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+        )
+        self.assertEqual(list(validator.iter_errors(valid_payload)), [])
+        for field in ("commit_sha", "ledger_baseline_sha"):
+            with self.subTest(field=field):
+                bad = dict(valid_payload)
+                bad[field] = None
+                self.assertTrue(
+                    list(validator.iter_errors(bad)),
+                    f"Schema must reject null {field} on PASS/FRESH/process_exit_code=0 payload",
+                )
+
 if __name__ == "__main__":
     unittest.main()
