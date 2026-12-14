@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 5b5aa26505ed253d5010a09c777b945b763231b5
+- 源版本： 426603dca353a5267fdfceb84ffd912b455eb814
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -130,6 +130,8 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 
 一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
 
+**DECIDED（Owner 裁决 D-2，`#1160`）：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品，携带 `issuer` 与 `artifact_digest`，与 Brain 派生的 `Fact`/`FactRevision` 严格区分。在同一已声明的 `normalization_profile_version` 下，同一外部证明制品被捕获为 `Evidence` 时 MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 依 `02-domain-model/core-entities.md` §8 经 `CanonicalSourceIdentity` 规范化得出，其中 Owner I `PrincipalRef` 身份解析与具体准入期源注册表映射属于跨 Owner 接口；跨不同 `normalization_profile_version` 时严禁隐式合并，仅当在该已登记源注册表/规范化 profile 接口下存在显式、不可变且可审计的跨版本映射声明时方可跨版本去重）解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`），基于其构建的 `Fact` 通过 `EvidenceLinkRef` 指向该共享 `EvidenceRef` 而不重复捕获。
+
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
 
 **DECIDED（Owner 决策 D-2 / Issue `#1169`）：** 面向 Relation 的 Evidence 关联与评估复用同一套统一参数化 `EvidenceLink` 契约，而非引入并行的 Relation 专用关联类型，并精确锚定不可变的 `RelationRevisionRef` 目标（当前为前向引用、待 `#1159` 在 `02-domain-model/core-entities.md` §7 正式冻结的 `(relation_id, revision_id)` 不可变元组契约；在 `#1159` 冻结前，消费者 MUST NOT 假定 `core-entities.md` §7 已定义 `RelationRevisionRef`）与 `(evidence_link_ref, assessment_ref)` 评估修订，支持独立于 `supporting` 的显式 `role = qualifying` 并保持 `#1160` 来源溯源域边界（允许 `evidence_kind=attestation` 作为 `EvidenceRef`；严禁（MUST NOT）将规范 `Fact` 记录绑定为 `EvidenceRef`）；完整规范条款与确定性验证向量见 `02-domain-model/relation-evidence-association-and-assessment-contract.md`。
@@ -176,6 +178,8 @@ ClaimRevision 是下游治理对象所引用的精确不可变断言状态。
 FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceLinkRef 和 ProvenanceRef；EvidenceRef 只能通过 EvidenceLink 到达，FactRevision 不拥有直接 EvidenceRef 字段。任何直接 EvidenceRef 字段均仅为 migration-only 非权威遗留数据。V3 规定的关系基数为 `FactRevision -> ClaimRevision 1:N`。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。在创建、转换和替代 Revision 时，Provenance、Trust 和 Taint MUST 保留，不得丢失或弱化。
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
+
+**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（在同一已声明的 `normalization_profile_version` 下去重，跨版本仅当在 `02-domain-model/core-entities.md` §8 已登记源注册表/规范化 profile 接口下存在显式、不可变且可审计的跨版本映射声明时方可归并）去重的外部证明 `EvidenceRef` 视作共享源叶节点。**跨 Owner 权威边界（`PROPOSED / PENDING D/I RATIFICATION`）：** 与 `02-domain-model/core-entities.md`（「跨 Owner 权威边界（Owner B / Owner D / Owner I）」）及 §13 一致，Owner B 仅规定上述领域层无环引用与共享源叶节点不变量；拟议的跨 Owner 执行与决策行为——即按调用方在读取时执行主体级访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）而不修改全局 `Evidence.availability_state`，以及在来源级 `Forget`（Owner D）、外部 attestation 撤回或显式受治理全局撤回（Owner I）时更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播——仍归类为 **`PROPOSED / PENDING D/I RATIFICATION`**，在显式记录 D/I 双边批准前不单方面约束或取代 Owner D 或 Owner I。
 
 Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 

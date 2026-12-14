@@ -3,10 +3,12 @@ set -uo pipefail
 source scripts/ci/ci_segment_lib.sh
 init_segment "GOV-DOC-001"
 run_check "test_check_bilingual_docs" python3 scripts/test_check_bilingual_docs.py
+run_check "test_check_bilingual_docs_manifest" python3 scripts/test_check_bilingual_docs_manifest.py
 run_check "test_outside_root" bash -euo pipefail -c 'cd scripts && python3 -m unittest test_check_bilingual_docs_outside_root'
 run_check "test_mirror_exception" python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
 run_check "test_bilingual_v65_helpers" python3 -m unittest scripts.test_bilingual_v65_helpers
 run_check "test_gate_normative_roots" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+run_check "test_gate_normative_roots_catchup" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots_catchup
 run_check "test_owner_namespace_refs" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_owner_namespace_references.py'
 run_check "test_ac3_fail_closed_fixtures" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_ac3_fail_closed_fixtures.py'
 run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_references.py --check --require-group-closure
