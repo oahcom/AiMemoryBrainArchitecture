@@ -100,9 +100,25 @@ class SameIssueRemediationGateTests(unittest.TestCase):
     # Spec 1: Zero new workflow / zero new CI job & in-process execution
     # ------------------------------------------------------------------
     def test_spec1_zero_new_ci_jobs_and_in_process_cli_gate(self) -> None:
-        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-issue-lifecycle.yml"
+        wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
+        wf_path = wf_dir / "pr-issue-lifecycle.yml"
         doc = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
-        self.assertEqual(set(doc["jobs"].keys()), {"validate-pr-issue-link", "sync-issue-lifecycle"})
+        self.assertEqual(set(doc["jobs"].keys()), {"sync-issue-lifecycle"})
+        pr_gate = yaml.safe_load((wf_dir / "pr-gate.yml").read_text(encoding="utf-8"))
+        self.assertEqual(
+            set(pr_gate["jobs"].keys()),
+            {"fast-pass-gate", "gov-doc-001", "bmcp-conformance", "test-reachability"},
+        )
+        tr_steps = pr_gate["jobs"]["test-reachability"]["steps"]
+        val_step = next((s for s in tr_steps if s.get("id") == "pr_issue_linkage"), None)
+        self.assertIsNotNone(val_step, "Validate PR-Issue linkage step must be consolidated in test-reachability")
+        assert val_step is not None
+        self.assertIn("_trusted_base/scripts/ci/pr_issue_lifecycle.py", val_step["run"])
+        self.assertIn("--validate-only", val_step["run"])
+        self.assertIn("--require-unverified-index", val_step["run"])
+        self.assertIn("--require-remediation-evidence --require-session-provenance", val_step["run"])
+        agg_step = next(s for s in tr_steps if str(s.get("name", "")).startswith("Aggregate Test reachability"))
+        self.assertIn("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}", agg_step["run"])
 
         with tempfile.TemporaryDirectory() as td:
             repo = _init_repo(Path(td))

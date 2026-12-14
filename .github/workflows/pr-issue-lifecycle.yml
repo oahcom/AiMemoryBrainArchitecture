@@ -13,17 +13,6 @@ on:
       reason: {description: 'Auditable transition reason', required: false, type: string}
 permissions: {contents: read}
 jobs:
-  validate-pr-issue-link:
-    name: Validate PR-Issue linkage
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {contents: read, issues: read}
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with: {fetch-depth: 1, persist-credentials: false}
-      - name: Run lifecycle unit tests
-        run: python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
   sync-issue-lifecycle:
     name: Synchronize Issue lifecycle
     if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/')))

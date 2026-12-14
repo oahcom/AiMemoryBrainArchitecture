@@ -599,13 +599,6 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/ci/run_session_identity_ratchet_step.sh
-      - name: Test PR-Issue lifecycle
-        id: test_pr_issue_lifecycle
-        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
@@ -696,14 +689,6 @@ jobs:
             echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"
           fi
           "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
-
-      - name: Unit tests for PR-Issue lifecycle
-        id: pr_issue_lifecycle_tests
-        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
       - name: Fast-Track workflow regression unit tests
         id: fast_track_workflow_tests
@@ -897,7 +882,7 @@ jobs:
             "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
           )
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            hard_pairs+=("Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}")
+            hard_pairs+=("PR-Issue linkage unit tests=${{ steps.pr_issue_linkage_unit_tests.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
             if [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
               hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
@@ -921,27 +906,6 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
           done
-
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            for pair in \
-              "Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}" \
-              "Unit tests for PR-Issue lifecycle=${{ steps.pr_issue_lifecycle_tests.outcome }}"; do
-              label="${pair%%=*}"
-              val="${pair#*=}"
-              case "$val" in
-                success) status="PASS" ;;
-                skipped)
-                  if [ "$FAST_PASS" = "true" ]; then
-                    status="SKIPPED (fast-pass)"
-                  else
-                    status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
-                  fi
-                  ;;
-                *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
-              esac
-              echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
-            done
-          fi
 
           {
             echo ""
@@ -976,10 +940,6 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
-
-          if [ "$FAST_PASS" != "true" ] && [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
-            hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
-          fi
 
           if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
             hard_failed+=("Trusted-base checkout required for PR-Issue linkage and Same-Issue Remediation Gate (${{ steps.checkout_base.outcome || 'unknown' }})")
