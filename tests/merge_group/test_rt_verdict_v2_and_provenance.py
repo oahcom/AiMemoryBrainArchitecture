@@ -60,15 +60,47 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             prov.resolve_commit_sha_strict(self.root)
 
     def test_check_ledger_freshness_stale_when_sha_lags(self) -> None:
-        head_sha = "a" * 40
-        stale_sha = "b" * 40
+        def _git(*args: str) -> str:
+            proc = subprocess.run(
+                ["git", *args],
+                cwd=self.root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            return proc.stdout.strip()
+
+        _git("init", "-q")
+        _git("config", "user.email", "test@example.com")
+        _git("config", "user.name", "Test")
+        (self.root / "README.md").write_text("baseline\n", encoding="utf-8")
+        _git("add", "README.md")
+        _git("commit", "-q", "-m", "baseline")
+        stale_sha = _git("rev-parse", "HEAD")
+
+        # Docs-only descendant commit so bypassing allow_ancestor_when_rt_unchanged
+        # would fail open and return FRESH unless default strictness is enforced.
         self._write_ledger(stale_sha)
-        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
-            freshness, h, l, reason = verdict_v2.check_ledger_freshness(self.root)
+        (self.root / "docs-note.md").write_text("docs-only update\n", encoding="utf-8")
+        _git("add", "docs-note.md", verdict_v2.DEFAULT_LEDGER_RELPATH)
+        _git("commit", "-q", "-m", "docs-only descendant")
+        head_sha = _git("rev-parse", "HEAD")
+
+        freshness, h, l, reason = verdict_v2.check_ledger_freshness(self.root)
         self.assertEqual(freshness, verdict_v2.FRESHNESS_STALE)
         self.assertEqual(h, head_sha)
         self.assertEqual(l, stale_sha)
         self.assertIn("lags behind HEAD", reason)
+        rc, payload = verdict_v2.compute_three_axis_verdict(
+            [{"id": "RT-01", "state": "PASS", "reason": "ok"}],
+            {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0},
+            head_sha=h,
+            ledger_sha=l,
+            freshness=freshness,
+            freshness_reason=reason,
+        )
+        self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
 
     def test_check_ledger_freshness_stale_when_head_unresolvable(self) -> None:
         self._write_ledger("a" * 40)
