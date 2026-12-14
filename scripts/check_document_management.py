@@ -389,7 +389,7 @@ def main() -> int:
     )
     errors.extend(historical_scope_errors)
     prompt_snapshot_set, prompt_snapshot_errors = prompt_snapshot_members(
-        root, targets
+        root, targets, base_ref=args.require_changed
     )
     errors.extend(prompt_snapshot_errors)
 

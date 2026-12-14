@@ -6,6 +6,7 @@ from __future__ import annotations
 import contextlib
 import io
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -557,6 +558,51 @@ class PromptSnapshotExemptionTest(unittest.TestCase):
                 f"DM-14 categorized_scopes 'prompt-snapshot' missing authoritative pinned path in baseline: {_PROMPT_V1_EN}",
                 out,
             )
+
+
+    def test_complete_prompt_directory_and_scope_deletion_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _repo(tmp)
+            base_sha = _build_prompt_snapshot_repo(root)
+            shutil.rmtree(root / "14-ai-development/prompts")
+            reg_path = root / "00-governance/document-scope-registry.yaml"
+            reg_text = reg_path.read_text(encoding="utf-8")
+            marker = "  prompt-snapshot:"
+            self.assertIn(marker, reg_text)
+            reg_path.write_text(
+                reg_text.split(marker, 1)[0]
+                + "  other-scope:\n    baseline: []\n    include:\n      - \"00-governance/none/**\"\n    exclude: []\n    reason: 'Other.'\n    reason_zh: '其他。'\n",
+                encoding="utf-8",
+            )
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "delete all prompts dir and prompt-snapshot scope")
+
+            code, out = _run_gate(root, "--require-changed", base_sha)
+            self.assertEqual(code, 1, out)
+            self.assertIn("DM-14 categorized_scopes 'prompt-snapshot' is missing", out)
+            self.assertIn(f"DM-01 prompt-snapshot missing pinned file: {_PROMPT_V1_EN}", out)
+
+    def test_internal_symlink_substitution_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _repo(tmp)
+            base_sha = _build_prompt_snapshot_repo(root)
+            copy_target = root / "00-governance/copied-prompt.md"
+            _write(copy_target, _authoritative_prompt_text(_PROMPT_V1_EN))
+            target_path = root / _PROMPT_V1_EN
+            target_path.unlink()
+            os.symlink(os.path.relpath(copy_target, target_path.parent), target_path)
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "replace pinned prompt with internal symlink")
+
+            members, errors = gate.prompt_snapshot_members(root, base_ref=base_sha)
+            self.assertNotIn(_PROMPT_V1_EN, members)
+            self.assertTrue(
+                any(f"DM-01 prompt-snapshot symlink rejected: {_PROMPT_V1_EN}" in err for err in errors),
+                errors,
+            )
+            code, out = _run_gate(root, "--require-changed", base_sha)
+            self.assertEqual(code, 1, out)
+            self.assertIn(f"DM-01 prompt-snapshot symlink rejected: {_PROMPT_V1_EN}", out)
 
 
 if __name__ == "__main__":

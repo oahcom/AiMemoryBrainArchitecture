@@ -635,29 +635,35 @@ def _git_blob_sha(path: Path) -> str:
     return hashlib.sha1(header + raw).hexdigest()
 
 
+_PROD_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _base_has_pinned_snapshots(
+    root: Path, pins: dict[str, str], base_ref: str | None,
+) -> bool:
+    if not base_ref or not pins:
+        return False
+    out = get_attr("git")(root, "ls-tree", "-r", "--name-only", base_ref, "--", *sorted(pins))
+    return bool(out and out.strip())
+
+
 def _check_present_pinned_blobs(
-    root: Path,
-    pins: dict[str, str],
-    *,
-    require_all: bool = False,
+    root: Path, pins: dict[str, str], *, require_all: bool = False,
 ) -> list[str]:
-    """Verify pinned prompt snapshots exist (when required) and match authoritative blob SHAs."""
+    """Verify pinned prompt snapshots exist (no symlinks) and match authoritative blob SHAs."""
     errors: list[str] = []
     for rel, expected_blob in sorted(pins.items()):
         path = root / rel
+        if path.is_symlink():
+            errors.append(f"DM-01 prompt-snapshot symlink rejected: {rel}")
+            continue
         if not path.is_file() or not inside_repo(root, rel):
             if require_all:
-                errors.append(
-                    f"DM-01 prompt-snapshot missing pinned file: {rel} "
-                    f"(expected blob {expected_blob})"
-                )
+                errors.append(f"DM-01 prompt-snapshot missing pinned file: {rel} (expected blob {expected_blob})")
             continue
         actual_blob = _git_blob_sha(path)
         if actual_blob != expected_blob:
-            errors.append(
-                f"DM-01 prompt-snapshot content tamper: {rel} "
-                f"(expected blob {expected_blob}, got {actual_blob})"
-            )
+            errors.append(f"DM-01 prompt-snapshot content tamper: {rel} (expected blob {expected_blob}, got {actual_blob})")
     return errors
 
 
@@ -666,28 +672,24 @@ def prompt_snapshot_members(
     targets: list[Path] | None = None,
     *,
     pinned_blobs: dict[str, str] | None = None,
+    base_ref: str | None = None,
 ) -> tuple[set[str], list[str]]:
-    """Return validated prompt-snapshot.baseline members and fail-closed errors.
-
-    Fail-closed: whenever any pinned prompt snapshot, `14-ai-development/prompts`,
-    or `prompt-snapshot` registry scope exists in the repository, every
-    authoritative pinned path must exist on disk, match its pinned Git blob SHA,
-    and remain listed in `prompt-snapshot.baseline`.
-    """
+    """Return validated prompt-snapshot.baseline members and fail-closed errors."""
     pins = PROMPT_SNAPSHOT_PINNED_BLOBS if pinned_blobs is None else pinned_blobs
-    present_pinned = [rel for rel in sorted(pins) if (root / rel).is_file()]
+    present_pinned = [rel for rel in sorted(pins) if (root / rel).is_file() or (root / rel).is_symlink()]
     has_prompts_dir = (root / "14-ai-development/prompts").is_dir()
     where = f"{CATEGORIZED_KEY} {PROMPT_SNAPSHOT_SCOPE!r}"
 
-    def _fail_missing_or_invalid(
-        detail: str, *, require_all: bool,
-    ) -> tuple[set[str], list[str]]:
+    def _fail_missing_or_invalid(detail: str, *, require_all: bool) -> tuple[set[str], list[str]]:
         pin_errs = _check_present_pinned_blobs(root, pins, require_all=require_all)
-        if require_all:
-            return set(), [f"DM-14 {where} {detail}", *pin_errs]
-        return set(), pin_errs
+        return (set(), [f"DM-14 {where} {detail}", *pin_errs]) if require_all else (set(), pin_errs)
 
-    base_require_all = bool(present_pinned or has_prompts_dir)
+    base_require_all = bool(
+        root.resolve() == _PROD_REPO_ROOT
+        or _base_has_pinned_snapshots(root, pins, base_ref)
+        or present_pinned
+        or has_prompts_dir
+    )
     try:
         loaded = registry(root)
     except SystemExit as exc:
@@ -746,7 +748,8 @@ def prompt_snapshot_members(
                 )
     tampered_rels = {
         rel for rel in present_pinned
-        if inside_repo(root, rel) and _git_blob_sha(root / rel) != pins[rel]
+        if (root / rel).is_symlink() or not (root / rel).is_file()
+        or (inside_repo(root, rel) and _git_blob_sha(root / rel) != pins[rel])
     }
     members: set[str] = set()
     for path in targets:
