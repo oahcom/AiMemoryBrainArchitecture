@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (Owner I, joint review with Owner D/G; Draft / Candidate proposal, not final SSOT until merged and Owner-approved)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

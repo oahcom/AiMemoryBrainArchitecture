@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner E"
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -52,7 +52,7 @@ document_metadata:
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
 - PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
-- Source revision: addaf4a355565e6b719131cd615ad6bd4bb51922
+- Source revision: 7ba25043aa378db4abb7696fa1e55a451885949f
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head

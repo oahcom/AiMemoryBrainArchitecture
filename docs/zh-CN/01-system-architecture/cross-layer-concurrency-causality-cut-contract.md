@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -52,7 +52,7 @@ document_metadata:
 
 - 文档 ID：SYS-CONCURRENCY-CUT-001
 - 源规范：[规范性原文](../../../01-system-architecture/cross-layer-concurrency-causality-cut-contract.md)
-- 源版本： 0b3e91fccd90c057c9950f3cb067f73bed194fdc
+- 源版本： a20059e87bd7529ff242f6140e191d46c1984c38
 - 对应英文：[Cross-Layer Multi-Tenant Concurrent Forget, Read, and Replay Causality-Cut Contract](../../en/01-system-architecture/cross-layer-concurrency-causality-cut-contract.md)
 - 关联 Issue：`#3114`（上级伞单：`#1865`；与 `#3094`、`#3096`、`#3098`、`#3099`、`#3100`、`#3101` 保持单层去重边界）
 - 验证基线提交：`origin/release/2026-12-10`（`f57ed70c859b0d061adc09b797e630a065c19847`）

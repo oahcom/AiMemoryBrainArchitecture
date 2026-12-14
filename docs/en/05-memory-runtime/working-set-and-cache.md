@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
 ---
 - Source: [05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- Source revision: dc4cad6e7bc36e860f40f225f4e7a78d85896471
+- Source revision: 918ee541caaf335caa58e88ab7ecd79ac0a72941
 # Runtime Working Set and Cache
 
 **Owner:** Session F — MR-03  

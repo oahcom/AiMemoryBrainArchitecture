@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H (BMCP Protocol)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

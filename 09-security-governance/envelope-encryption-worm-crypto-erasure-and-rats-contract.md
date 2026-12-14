@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
-  steward: "Owner I (Lead Security Governance), Owner D (D1/D4/D5 & Litestream Client Envelope Encryption), Owner F (L2/L3 Retrieval & TEE Node Integration)"
+  steward: "Architecture Governance"
 ---
 
 # Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract (`SEC12-05`)

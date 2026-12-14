@@ -53,7 +53,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- 源版本：dc4cad6e7bc36e860f40f225f4e7a78d85896471
+- 源版本：918ee541caaf335caa58e88ab7ecd79ac0a72941
 # Runtime Working Set 与 Cache
 
 - 文档 ID：F-WORKING-SET-001

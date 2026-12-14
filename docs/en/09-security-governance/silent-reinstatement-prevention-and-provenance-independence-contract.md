@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner I"
+  steward: "Architecture Governance"
   domain: security-governance
   role: design-specification
   lifecycle:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/silent-reinstatement-prevention-and-provenance-independence-contract.md)
-- Source revision: 4d42905f2f76eaa0ac9e616485e057b5bb006e57
+- Source revision: 46570dc9aabcc20f5e8d8690d9a9cf81b67bedf5
 
 # Silent Reinstatement Prevention & Provenance Independence Contract (SEC19-06)
 

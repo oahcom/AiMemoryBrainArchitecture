@@ -17,12 +17,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
 ---
 # 任务需求图、次模 CELF 预算优化器、Fail-Closed 压缩保真与 6 阶段溢出契约
 - 文档 ID：MC-REQ-OPT-001
 - 源规范：[规范性原文](../../../06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md)
-- 源版本：a60695ece88c967cade9075582a133ee02e07e0c
+- 源版本：363f1eaaa01369da4532e5fd76ec32858f74c90f
 - 对应英文：[Task Requirement Graph, Submodular CELF Budget Optimizer, Fail-Closed Compaction Fidelity, and Six-Stage Overflow Contract](../../en/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md) ; 状态：Draft / Candidate 规范性设计契约（跟踪 `#3393`，波次 `CM14-04`，收口 `MG-OPEN-01`） ; Owner：Owner G（Memory Context — 主责）、Owner I（`POLICY_SAFETY` 硬过滤）、Owner C（任务意图与遥测）、Owner F（候选召回集）、Owner H（线协议与渲染 Token 计量）
 ## 1. 适用范围、`MG-OPEN-01` 收口与跨 Owner 边界
 本规范在 `06-memory-context/` 下以独立零碰撞规范性契约形式收口 **`MG-OPEN-01`**（跟踪 **CM14-04 `#3393`**），对 `06-memory-context/context-budget-and-sufficiency.md` 的交叉引用后置于在途 PR `#3363`/`#3242`，不触碰任何 `crates/**` 或 CI 实现代码。 ; **不变量守恒**：本契约严格维持已冻结的 24 条系统不变量（`I-01` 至 `I-24`），严禁（MUST NOT）引入任何新的不变量编号。本契约落实 **`I-07`**（Memory Context 编辑绝不改写规范记忆）、**`I-08`**（上下文裁剪/溢出绝不触发规范遗忘）与 **`I-19`**（可校验的压缩保真与源指针可展开性）。 ; **跨 Owner 职责边界**： ; **Owner G（Memory Context）** 主责 `TaskRequirementGraph` 装配、确定性 CELF 预算优化器、`CompactionFidelityValidator` 与 `OverflowPlanner`。 ; **Owner I（Security Governance）** 主责 `POLICY_SAFETY` 硬过滤策略；被 Owner I 拒绝的条目严禁（MUST NOT）进入优化候选集。 ; **Owner C（Agent Integration）** 提供结构化任务意图与运行时遥测输入。 ; **Owner F（Memory Runtime）** 提供满足围栏约束的候选召回集。 ; **Owner H（BMCP Protocol）** 负责线协议序列化与渲染侧 Token 计量。

@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H"
+  steward: "Architecture Governance"
   bilingual_counterpart:
     en: "docs/en/08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md"

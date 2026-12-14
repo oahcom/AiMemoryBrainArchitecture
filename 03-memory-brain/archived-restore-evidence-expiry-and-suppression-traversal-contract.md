@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md"
-  steward: "Owner D (Primary: Memory Brain), Owner B (Domain Model), Owner E (Memory Compiler), Owner I (Security/Auth)"
+  steward: "Architecture Governance"
 ---
 
 # Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)

@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
     en: null
     zh-CN: "docs/zh-CN/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
-  steward: "Owner G (Primary: Storage / Consistency), Owner F (Memory Runtime), Owner D (Memory Brain / ForgetFence), Owner I (Security / Governance)"
+  steward: "Architecture Governance"
 ---
 
 # FTS5 Physical Erasure, Tokenization Version Lock, and Conformance Contract (`SR19-06`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md)
-- Source revision: a19a0995471763c650d3ac89806e6807579afb11
+- Source revision: b1afc3619fe8d398aa3559bd0ff699cf74f9cc2b
 - Chinese counterpart: [FTS5 物理擦除、分词版本锁与合规闭环契约](../../zh-CN/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3460` / `SR19-06`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce new top-level invariants beyond `I-24`).
 

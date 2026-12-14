@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: normative-standard
-  steward: "Owner I"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

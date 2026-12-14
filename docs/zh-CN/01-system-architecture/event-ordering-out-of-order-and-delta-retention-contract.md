@@ -44,10 +44,10 @@ document_metadata:
     source: "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     en: "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     zh-CN: null
-  steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
+  steward: "Architecture Governance"
 ---
 - 源规范：[`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源版本：5ad5ed93bf5678732cc2a9d63a16f960a3602edb
+- 源版本：706c2cc11eafda65095d753c316cc4461125b785
 
 # 按源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 

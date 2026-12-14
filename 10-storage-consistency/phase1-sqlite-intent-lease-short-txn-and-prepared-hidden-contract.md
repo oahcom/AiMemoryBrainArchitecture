@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
-  steward: "Owner G (Primary: Storage / Consistency), Owner D (Memory Brain), Owner E (Memory Compiler), Owner I (Security / Governance)"
+  steward: "Architecture Governance"
 ---
 
 # Phase-1 SQLite Intent Lease, Short-Transaction, and `PREPARED_HIDDEN` Visibility Contract (`SR20-05`)

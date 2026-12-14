@@ -44,13 +44,13 @@ document_metadata:
     source: "09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
     en: null
     zh-CN: "docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
-  steward: "Owner I (Lead Security Governance), Owner D (D1/D4/D5 & Litestream Client Envelope Encryption), Owner F (L2/L3 Retrieval & TEE Node Integration)"
+  steward: "Architecture Governance"
 ---
 
 # Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract (`SEC12-05`)
 
 - Source: [Normative Root Specification](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- Source revision: 00ca2f5ece9974d8e0d21a63d11eb2b456a46742
+- Source revision: c09ab58fdc0b77e84b7cd4e91398535987ace0e0
 - Chinese counterpart: [三层信封加密、WORM/Litestream 密码学擦除、L0–L3 密态检索与 TEE RATS 远程证明契约](../../zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
 
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Normative Contract for Issue `#3333` / `SEC12-05`)

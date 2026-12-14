@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: work-record
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review

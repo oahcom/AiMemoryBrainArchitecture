@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/00-governance/document-normative-binding-force-and-stage-authorization-contract.md"
     zh-CN: "docs/zh-CN/00-governance/document-normative-binding-force-and-stage-authorization-contract.md"
-  steward: "Owner A (Primary: Release Governance), Owner B-I"
+  steward: "Architecture Governance"
 ---
 
 # Document Normative Binding-Force Firewall (`DEC-19 -> DEC-20`), 5-Axis Authority-Inflation Prevention, and Engineering-Handoff Authorization Gate Contract (`PG7-06`)

@@ -17,7 +17,7 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
 ---
 # Edge Low-Power Runtime, Three-Tier Hardware Profiles, and Cache Stampede Prevention Contract
 **Document ID:** MR-EDGE-CACHE-001 ; **Status:** Draft / Candidate normative design specification (tracks `#3338`, wave `SR15-04`) ; **Owner:** Owner F (Memory Runtime — primary), Owner D (WAL checkpoint coordination), Owner C (Edge runtime integration) ; **Baseline:** `release/2026-12-10` (`f57ed70c85`)
