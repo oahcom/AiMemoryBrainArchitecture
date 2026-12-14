@@ -7,6 +7,7 @@ on:
       - "release/*"
     paths:
       - "scripts/ci/*issue_closure*"
+      - "scripts/ci/*github_retry*"
       - ".github/workflows/issue-closure-audit.yml"
   issues:
     types:
@@ -62,7 +63,9 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
 
       - name: Run issue closure unit tests
-        run: python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_*.py' -v
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_*.py' -v
+          python3 -m unittest scripts/ci/test_github_retry.py -v
 
   audit:
     name: Issue closure audit
@@ -87,7 +90,9 @@ jobs:
         run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
 
       - name: Self-test
-        run: python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_*.py' -v
+        run: |
+          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_*.py' -v
+          python3 -m unittest scripts/ci/test_github_retry.py -v
 
       - name: Run issue closure audit
         env:
