@@ -40,7 +40,12 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1", "[::1]"})
+LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "[::1]"})
+DEFAULT_ALLOWED_MCP_HOSTS = frozenset({
+    "localhost", "127.0.0.1", "[::1]",
+    "localhost:6274", "127.0.0.1:6274", "[::1]:6274",
+    "localhost:6277", "127.0.0.1:6277", "[::1]:6277",
+})
 SHELL_METACHARS_RE = re.compile(r"[;&|`$<>()\\\r\n\t\x00]")
 SQLITE_FILTER_KEY_RE = re.compile(r"^[a-zA-Z_][a-zA-Z0-9_]{0,63}$")
 
@@ -177,6 +182,12 @@ REQUIRED_G3_DOCS = (
     "02-domain-model/sqlite-adapter-cve-hardening-addendum.md",
     "docs/en/02-domain-model/sqlite-adapter-cve-hardening-addendum.md",
     "docs/zh-CN/02-domain-model/sqlite-adapter-cve-hardening-addendum.md",
+    "09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md",
+    "docs/en/09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md",
+    "docs/zh-CN/09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md",
+    "09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md",
+    "docs/en/09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md",
+    "docs/zh-CN/09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md",
 )
 
 
@@ -204,30 +215,38 @@ def validate_mcp_transport_request(
     stdio_cmd: str | None = None,
     allowed_origins: frozenset[str] = frozenset({"http://localhost:6274", "http://127.0.0.1:6274"}),
     allowed_stdio_bins: frozenset[str] = frozenset({"aimba-mcp-server", "/usr/local/bin/aimba-mcp-server"}),
+    allowed_hosts: frozenset[str] = DEFAULT_ALLOWED_MCP_HOSTS,
 ) -> GuardDecision:
     if not host or not isinstance(host, str):
         return GuardDecision(False, "ERR_MCP_MISSING_HOST", "Host header missing", "block")
     host_stripped = host.strip()
-    if not host_stripped or any(ch.isspace() for ch in host_stripped):
+    if (
+        not host_stripped
+        or host != host_stripped
+        or any(ch.isspace() or ch in "@/\\?#" for ch in host_stripped)
+        or host_stripped.endswith(".")
+    ):
         return GuardDecision(False, "ERR_MCP_INVALID_HOST", "Malformed Host header", "block")
     if host_stripped.startswith("["):
         end_bracket = host_stripped.find("]")
-        if end_bracket == -1:
+        if end_bracket == -1 or host_stripped.count("[") != 1 or host_stripped.count("]") != 1:
             return GuardDecision(False, "ERR_MCP_INVALID_HOST", "Malformed IPv6 Host header", "block")
         remainder = host_stripped[end_bracket + 1 :]
-        if remainder:
-            if not remainder.startswith(":") or not _is_valid_port(remainder[1:]):
-                return GuardDecision(
-                    False,
-                    "ERR_MCP_INVALID_HOST",
-                    f"Malformed IPv6 authority suffix in Host header: {host!r}",
-                    "block",
-                )
+        if remainder and (not remainder.startswith(":") or not _is_valid_port(remainder[1:])):
+            return GuardDecision(
+                False,
+                "ERR_MCP_INVALID_HOST",
+                f"Malformed IPv6 authority suffix in Host header: {host!r}",
+                "block",
+            )
         hostname = host_stripped[: end_bracket + 1].lower()
+        normalized_host = f"{hostname}{remainder.lower()}"
     else:
+        if host_stripped.count(":") > 1:
+            return GuardDecision(False, "ERR_MCP_INVALID_HOST", f"Malformed Host authority: {host!r}", "block")
         if ":" in host_stripped:
             host_part, port_str = host_stripped.split(":", 1)
-            if not _is_valid_port(port_str):
+            if not host_part or not _is_valid_port(port_str):
                 return GuardDecision(
                     False,
                     "ERR_MCP_INVALID_HOST",
@@ -235,14 +254,25 @@ def validate_mcp_transport_request(
                     "block",
                 )
             hostname = host_part.lower()
+            normalized_host = f"{hostname}:{port_str}"
         else:
             hostname = host_stripped.lower()
+            normalized_host = hostname
 
+    if hostname.endswith("."):
+        return GuardDecision(False, "ERR_MCP_INVALID_HOST", f"Trailing dot in Host header: {host!r}", "block")
     if hostname not in LOOPBACK_HOSTS:
         return GuardDecision(
             False,
             "ERR_MCP_DNS_REBINDING_HOST",
             f"Non-loopback Host rejected: {host!r}",
+            "block",
+        )
+    if normalized_host not in allowed_hosts:
+        return GuardDecision(
+            False,
+            "ERR_MCP_UNTRUSTED_HOST",
+            f"Host {host!r} not in exact allowlist",
             "block",
         )
 
@@ -868,11 +898,24 @@ def run_cve_self_tests() -> tuple[list[dict[str, Any]], list[str]]:
     return results, failures
 
 
+I12_CONTRACT_MARKERS = {
+    "09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md": ("I12-ENV-01", "G-I12-01"),
+    "09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md": ("I-12a", "GATE-SEC12-01"),
+}
+
+
 def check_g3_repo_contracts(root: Path) -> list[str]:
     errors: list[str] = []
     for rel in REQUIRED_G3_DOCS:
-        if not (root / rel).is_file():
+        p = root / rel
+        if not p.is_file():
             errors.append(f"G3 missing required security governance contract: {rel}")
+            continue
+        if rel in I12_CONTRACT_MARKERS:
+            content = p.read_text(encoding="utf-8")
+            for marker in I12_CONTRACT_MARKERS[rel]:
+                if marker not in content:
+                    errors.append(f"G3 I-12 contract {rel} missing mandatory marker: {marker}")
     return errors
 
 

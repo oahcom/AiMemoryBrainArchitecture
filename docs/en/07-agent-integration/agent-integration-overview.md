@@ -92,7 +92,7 @@ flowchart LR
   subgraph BrainSide["Memory Brain domain"]
     PG[BMCP integration gateway]
     T[Telemetry normalization]
-    O[Memory observer]
+    O[Memory Observer (Owner F)]
     R[Retrieval and activation]
     C[Memory Context Manager]
     S[Context synchronization]
@@ -107,7 +107,7 @@ flowchart LR
 
 **DECIDED — Brain owns**
 - Canonical memory semantics, identity, lifecycle, provenance, and governance.
-- Memory selection and activation policy.
+- Runtime observation (`Memory Observer`, named subcomponent of Owner F / Memory Runtime per D-9 / `#1181`; emits bounded signals only, never canonical writes or `ContextVersion` mutations, `observer_emits_no_canonical_write`), memory selection, and activation policy.
 - The authoritative version sequence of each managed Memory Context.
 - Scope and permission decisions for Brain resources.
 
@@ -144,6 +144,7 @@ Adapter does not own canonical memory, activation policy, or authoritative conte
 | Planning and action choice | — | Primary | — | — |
 | Telemetry source | Consumes | Primary | Maps | Supplies observations |
 | Telemetry semantics | Defines | Supplies | Maps | Supplies observations |
+| Runtime observation (Memory Observer, Owner F) | Primary (Owner F subcomponent; bounded signals only; routes durable memory-producing observations to E normal ingress) | — | Transports normalized telemetry | Supplies observations |
 | Retrieval and activation | Primary | May request | Transports | — |
 | Context version authority | Primary | — | Tracks applied version | — |
 | Inference context application | Defines target | Invokes inference | Executes | — |
