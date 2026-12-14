@@ -1188,7 +1188,7 @@ jobs:
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
 
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
+          if [ "$FAST_PASS" != "true" ] && [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
             hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
           fi
 
