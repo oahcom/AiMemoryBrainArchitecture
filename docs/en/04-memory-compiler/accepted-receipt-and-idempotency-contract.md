@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Architecture Governance"
+  steward: "Owner E"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror. This revision replaces the previous source-absence statement with a pointer to the canonical root normative source and records the base revision and base blob. The Status line also changes from 'Storage realization' to 'durable Storage realization'. Independent semantic review has not completed."
+      last_verification_note: "Language mirror synchronized with canonical root blob addaf4a355565e6b719131cd615ad6bd4bb51922 aligning Layer-04 B/E/H/I idempotency contract with Normative Layer-08 §3.5 6-field HIdempotencyIdentity (Owner ruling #3324), Layer-09 GRACE verification matrix, HMAC-SHA256 post-Forget tombstone lookup token, and N-01..N-10 fail-closed vectors on release/2026-12-13. Owner ratification and runtime conformance remain NOT RUN."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -49,19 +49,17 @@ document_metadata:
 
 - Document ID: E-RECEIPT-001
 - Version: 1.0
-- Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+- Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
-- PR base source Blob: `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
+- PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
+- Source revision: addaf4a355565e6b719131cd615ad6bd4bb51922
 
-These pins identify the canonical root source as it exists at the current
-PR base; they do not identify the historical commit where its content
-originated.
+`PR base source Blob` pins the canonical root source as it exists at the current
+PR base (`release/2026-12-13`); `Source revision` pins the current PR head
+canonical root source blob synchronized with this mirror (neither identifies the
+historical commit where the content originated).
 - Chinese counterpart: [Accepted Receipt、Compiler 完成与幂等契约](../../zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 - Status: CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN
-
-# Accepted Receipt, Compiler Completion and Idempotency Contract
-
-**Status:** CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN.
 **Owner:** Session E — Memory Compiler.
 **Integration:** INT-P1-03, INT-P1-04, INT-P1-06, INT-X-01, INT-X-06.
 **Authority:** E owns durable ingress receipt and compiler execution evidence. D owns Producer Admission ledger, canonical commit and CanonicalCommitCursor. F owns IndexWatermark. H owns wire/transport binding. I owns identity, authorization, PermissionEpoch, retention and global Forget policy.
@@ -96,28 +94,97 @@ Preferred transaction:
 
 If payload storage and metadata DB are separate, the immutable payload is durably staged and verified first; metadata transaction references it. A crash can leave an orphan staged blob but cannot expose an Accepted event pointing to missing/mutable bytes. WAL alternative must have a durable commit marker binding all acceptance records. Exact Storage product/replication/fsync requirements remain OPEN.
 
-## 3. Idempotency and authenticated namespace
+## 3. Idempotency and authenticated namespace (Layer-04 Normative Convergence — Owner ruling #3324)
 
-Candidate namespace:
+> **Governance & Issue Scope Reconciliation (`#3119` / Owner Ruling `#3324` / `#2877`):** Owner ruling `#3324` supersedes the pre-ruling `#3119` draft assumption by establishing Layer-08 §3.5 (`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md`) as the sole normative authority for the 6-field `HIdempotencyIdentity` wire tuple, while this Layer-04 document remains the sole normative SSOT for compiler-side accepted-receipt issuance, 4-stage serial pre-ledger validation order, replay orchestration, and Layer-09/E-layer retention reconciliation. The EN and ZH mirrors (`docs/en/` and `docs/zh-CN/`) of this Layer-04 document are synchronized in lockstep solely to satisfy the repository's mandatory bilingual CI gates (`Bilingual docs coverage` / `check_bilingual_docs.py`) without modifying Layer-08 or expanding `#3119` into `#2877`'s separate historical backfill.
 
-`(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`
+`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` (`Normative`, Owner ruling `#3324`, §3.1 & §3.5) is the sole authoritative owner of the 6-field `HIdempotencyIdentity`. Layer-04 does not define a competing tuple; this section normatively embeds the deterministic injective B/E/H/I cross-layer projection into Layer-08's 6-tuple, the candidate `h2e-op:v2:` Event Store projection (Draft / pending formal Owner E and B/H/I ratification), the 4-stage serial pre-ledger verification order, Layer-09 key-lifecycle consumption, semantic request digest coverage, retention-horizon reconciliation, and post-Forget tombstone semantics. Companion closure details live in the Informative Draft proposals `idempotency-namespace-and-receipt-verification-closure-contract.md` (`H-IDEMPOTENCY-SSOT-001`, Draft / Pending Ratification) and `idempotency-digest-and-retention-reconciliation-contract.md` (`H-IDEMPOTENCY-DIGEST-RETENTION-001`, Draft / Candidate).
 
-- Principal and ProducerIdentity derive from authenticated transport/security context, never payload self-assertion.
-- ScopeRef is B's typed domain reference; Scope does not grant permission. I decides the authorized scope binding and whether/how a canonicalized ScopeRef set participates in the namespace.
-- Security domain is an I-governed isolation boundary; it is not inferred from arbitrary payload text.
-- Event/operation family prevents collision between distinct semantics.
-- Caller key remains stable across reconnects/retries for one logical submission.
+### 3.1 Normative 6-Field `HIdempotencyIdentity` & B/E/H/I Namespace Projection
 
-The semantic request digest includes immutable payload bytes/digest, event family/schema, trusted producer binding, validated Scope/security-domain binding, source/environment identity and semantically relevant source time/content type. It excludes transport attempt, retry time and trace-only metadata. Algorithm and canonicalization profile are versioned; H's wire canonicalization remains CANDIDATE.
+Per `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` §3.5 (Owner ruling `#3324`), the sole normative lookup primary key is the 6-tuple `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`. The fixed BMCP `protocol_domain` discriminator and the `key_profile` validation profile are NOT additional tuple dimensions and MUST NOT reintroduce a competing tuple.
 
-| Existing key | Digest | Result |
+| Tuple field | Deterministic Layer-08 §3.5 / B/E/H/I source mapping | Normative isolation & binding rule |
 |---|---|---|
-| None | Valid | Create one Event, receipt and compile intent |
-| Existing | Same canonical semantic digest | Return original receipt/Event/intent/work identity and current status; no duplicate side effect |
-| Existing | Different digest | Idempotency conflict; preserve original |
-| Forget/retention tombstone | Any replay | Policy-safe suppress/reject; never reconstruct payload or work |
+| `tenant_id` | B / I — Authoritative tenant registry resolution of authenticated `tenant_ref` | Canonical immutable tenant ID; unresolved aliases fail closed (`SCOPE_INVALID`). |
+| `owner_id` | I / H — Injective owner registry mapping of `(tenant_id, authority_ref, principal_ref)` binding authenticated `issuer`, `Principal`, `ProducerIdentity`, and `security_domain` | Derived solely from authenticated security context in versioned length-delimited encoding; distinct principals or authorities MUST NOT collide; payload self-assertions are rejected. |
+| `namespace` | B / H / I — Injective namespace registry mapping of `(authority_ref, tool_ref, scope_ref)` binding registry-bound NFC UTF-8 `ToolRef` (1–256 bytes) and validated, deduplicated, deterministically ordered canonical `ScopeContext` (`#3117`) | Different tools or unproven scope aliases MUST NOT collide; Scope never grants permission by itself. |
+| `operation_type` | E / H — Registered stable `operation_family` / operation-kind identifier | Separates distinct semantic operations; unknown or unregistered values fail closed. |
+| `idempotency_key` | Caller — Exact `caller_key` bytes validated under registered `key_profile` | `22..128` bytes `[A-Za-z0-9._-]` / unpadded Base64URL with `>=128`-bit CSPRNG entropy; preserved byte-for-byte across retries (trimming, case-folding, padding, truncation, or re-encoding forbidden). |
+| `schema_major` | E / H — Positive integer major version of the request/receipt contract | Different major versions are distinct identities; implicit cross-major replay is forbidden. |
+
+- **Event Store Projection (`h2e-op:v2:`, Candidate / Pending Ratification):** H-to-E handoff preserves the Phase-1 Event Store two-part key `(producer_actor_ref[32 bytes], idempotency_key)` using the **candidate `h2e-op:v2:` profile (Draft / pending formal Owner E and B/H/I ratification, not yet a frozen encoding)** proposed in the Informative Draft companions `idempotency-namespace-and-receipt-verification-closure-contract.md` §2 (`Draft Proposed Contract / Pending Ratification`, `normative_status: Informative`) and `idempotency-digest-and-retention-reconciliation-contract.md` §3 (`Draft / Candidate`): first apply the deterministic injective Layer-08 (`#3324`) -> Layer-04 projection (`namespace` + `schema_major` -> registered `canonical_protocol_domain` and authenticated registry-bound `canonical_tool_ref`; `operation_type` -> registered `canonical_operation_family`; `tenant_id` + validated `ScopeContext` and `owner_id` bound in the authenticated actor tuple), then derive `event_store_operation_family = "h2e-op:v2:v" + DECIMAL(schema_major) + ":" + BASE64URL_NOPAD(UTF8(canonical_protocol_domain)) + ":" + BASE64URL_NOPAD(UTF8(canonical_tool_ref)) + ":" + BASE64URL_NOPAD(UTF8(canonical_operation_family))` (where `DECIMAL(schema_major)` is the canonical unpadded base-10 positive integer encoding of `schema_major` without leading zeros, e.g., `v1`, `v2`) as the sixth input to the candidate `CANDIDATE_ENCODING_V1` Phase-1 six-element JCS actor tuple (`phase-1-event-store-contract.md` §1, pending formal B/H/I ratification). `key_profile` is strictly a Stage 2 pre-ledger validation profile (per Layer-08 §3.5) and MUST NOT participate as an `HIdempotencyIdentity` tuple dimension or as an input to `event_store_operation_family` / Event Store `producer_actor_ref` projection. This provides a lossless, deterministic injective encoding of `schema_major` and **authoritatively supersedes** the older unversioned / `canonical_key_profile`-bearing draft formula in the Informative Draft companions (`idempotency-digest-and-retention-reconciliation-contract.md` §3 L84 and `idempotency-namespace-and-receipt-verification-closure-contract.md` §2 L68; companion sync tracked under `OPEN-REC-02`): `event_store_operation_family` deterministically and collision-free distinguishes `(schema_major, canonical_protocol_domain, canonical_tool_ref, canonical_operation_family)` (distinct `schema_major` values MUST NEVER collide), while collision-free distinction across distinct `(namespace, schema_major)` pairs—including namespaces differing only in `scope_ref`—is guaranteed at the complete projected six-element Phase-1 JCS actor tuple (hash input) where `validated_scope_binding` independently carries `scope_ref`; because `producer_actor_ref` is a fixed 32-byte SHA-256 projection (collision-resistant rather than mathematically injective, aligned with Layer-08 §3.2 and `idempotency-digest-and-retention-reconciliation-contract.md` §3), digest-index hits on `producer_actor_ref` MUST retain and verify the full canonical identity tuple so a digest collision can never merge or erroneously replay distinct `HIdempotencyIdentity` values; unmapped or mismatched `#3324` fields fail closed at Stage 3 (`SCOPE_INVALID`). Pre-`h2e-op:v2` records remain read-only isolated with zero cross-lookup or silent fallback.
+
+### 3.2 Strict 4-Stage Serial Pre-Ledger Execution Order (Zero Unauthenticated Poisoning)
+
+Ingress MUST execute Stages 1–4 serially in exact order. Failure at Stages 1–3 MUST fail closed with **zero ledger state writes** and MUST NOT open the idempotency ledger for mutation:
+
+1. **Stage 1 — Auth & Layer-09 (`#2915` / `#3220` / `#3769`) Signature Verify:** Resolve Layer-09 `TrustedKey` (`(key_id, key_version)`, `public_key_material`, and `algorithm_allowlist` `{Ed25519, ECDSA-P256-SHA256}` per `09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` §3.1/§3.3/§4) with mandatory `(key_id, key_version)` / `kid` binding and canonical byte serialization. Missing, unknown, mismatched, or untrusted `(key_id, key_version)` / `kid`, unresolvable `public_key_material`, malformed/unparseable signature encoding, `EXPIRED` / `NOT_YET_VALID` key (outside `[not_before, not_after]` + bounded `clock_skew_tolerance`), or unreachable/stale revocation metadata -> `UNKNOWN -> FAIL_CLOSED_DENY` (`DENY_VERIFIER_UNKNOWN`, aligned with §3.4 and Layer-09 L61/L69/L71/L90/L95); forbidden, unlisted, or mismatched algorithm outside `algorithm_allowlist` (`alg: none`, MD5, SHA-1, `RSA-PKCS1v15-SHA1`, `HS*`, etc.) -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (`DENY_INVALID_ALGORITHM`, Layer-09 L65/L70/L90/L96); `RETIRED` key on `LIVE_CREDENTIAL` or `GRACE` key used for new signing -> `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` (Layer-09 L72/L86/L99); `REVOKED` key -> `ERR_SEC20_02_KEY_REVOKED` (`DENY_KEY_REVOKED`, Layer-09 L73/L86/L97). `SIGNATURE_INVALID` is a **Layer-04 local normative verification error code** reserved strictly and exclusively for the single case where cryptographic signature verification using a Layer-09-resolved `(key_id, key_version)` + `public_key_material` + `algorithm_allowlist` key in an eligible live verification state (`ACTIVE` or `GRACE`, within `[not_before, not_after]`) returns a byte-level mismatch (tampered signature or payload); all other pre-verification failures MUST map strictly to the authoritative Layer-09 error codes above.
+2. **Stage 2 — Key Encoding & Entropy Pre-Check:** Validate §3.3 exact `caller_key` length, alphabet, and trusted `key_profile`. Failure -> `IDEMPOTENCY_KEY_INVALID`.
+3. **Stage 3 — Tenant & `ScopeContext` Namespace Binding:** Construct the complete Layer-08 §3.5 6-field `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` from authenticated context (`#3117`) and verify registry-bound `tool_ref` and `schema_major`. Failure -> `SCOPE_INVALID` / `SCOPE_DENIED`.
+4. **Stage 4 — Authoritative Idempotency Ledger Read/Write:** Re-verify current Scope Authorization (`PermissionEpoch`) and authoritative `ForgetFence` at the linearization point before consulting or mutating the ledger.
+
+### 3.3 Key Encoding & Entropy Hard Thresholds
+
+- **Length & Alphabet:** `22..128` bytes inclusive within the outer Layer-04 ASCII envelope `[A-Za-z0-9._-]` (mathematical minimum $\lceil 128 / \log_2(65) \rceil = 22$ bytes to carry $\ge 128$ bits of entropy), further restricted by the exact active `key_profile` grammar (e.g., Layer-08 §3.6 unpadded RFC 4648 Base64URL `[A-Za-z0-9_-]` excludes `.`, and each registered profile enforces its own closed regex). Whitespace, Unicode, control characters, and alternate encodings are forbidden.
+- **Entropy Floor:** Caller keys MUST be generated by a CSPRNG providing $\ge 128$ bits of entropy under a registered `key_profile`; raw RFC 9562 UUIDv4 (122 random bits) and UUIDv7 (`<=74` random bits) MUST be rejected.
+- **Legacy `16..21`-Byte Boundary:** New ingress requests carrying `16..21`-byte keys (or `<22` / `>128` bytes) MUST fail closed at Stage 2 with `IDEMPOTENCY_KEY_INVALID` and zero ledger writes (never silently truncated, padded, or normalized). Pre-existing persisted `16..21`-byte receipts remain read-only isolated for audit, expiry, and Forget tombstone enforcement.
+
+### 3.4 Receipt Verification & Layer-09 Key-Rotation Consumption Matrix
+
+Layer-04 consumes Layer-09 `TrustedKey` records (`(key_id, key_version)`, `public_key_material`, `algorithm_allowlist`) and lifecycle states (`09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md` §3.1–§3.3/§4, `#3769` / `#2915` / `#3220`) without defining or owning cryptographic algorithms or trust roots:
+
+| `TrustedKey` / Verifier State | `LIVE_CREDENTIAL` Verification (Stage 1 Ingress) | `HISTORICAL_AUDIT` / Archive Replay Verification | Deterministic Error Code (Zero Ledger Writes) |
+|---|---|---|---|
+| `ACTIVE` (resolved `(key_id, key_version)`, valid `public_key_material`, algorithm in `algorithm_allowlist`, within `[not_before, not_after]`) | Permitted (signing & verification) | Permitted | None |
+| `GRACE` (verify-only overlap within Layer-09 `rotation_grace_window` and `[not_before, not_after]`) | **Permitted verify-only** for in-flight live credentials; **new signing strictly forbidden** (must use newest `ACTIVE` key) | Permitted verify-only | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` if used for new signing (Layer-09 §3.1 L72) or once transitioned to `RETIRED`; `DENY_VERIFIER_UNKNOWN` if out of `[not_before, not_after]` time window (Layer-09 §3.1 L71 / §3.3 L90) |
+| `RETIRED` (past grace boundary, anchored at `retired_at_checkpoint_seq`) | **REJECTED** (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`) | Permitted verify-only strictly for pre-retirement records (`[not_before, retired_at)` and `sequence_number <= retired_at_ledger_sequence`) proven in pre-retirement Witness checkpoint | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` (live ingress) / `DENY_AUDIT_CONTINUITY_VIOLATION` (post-cutover/backdated audit) |
+| `REVOKED` (terminal irreversible; overrides `not_after` and `GRACE`) | **REJECTED** (`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`) | **REJECTED** (`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`) | `ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED` |
+| `EXPIRED` / `NOT_YET_VALID` (outside `[not_before, not_after]` + bounded `clock_skew_tolerance`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` |
+| Unresolvable / missing `public_key_material` or unavailable Layer-09 `TrustedKey` verifier record | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` (Layer-09 §3.1 L69 / §3.3 L90 / §4 L95) |
+| Unreachable or stale revocation metadata (CRL / OCSP / witness revocation feed) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` |
+| Forbidden or mismatched algorithm (`alg: none`, SHA-1, `HS*`, unlisted/mismatched) | **REJECTED** (`ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`) | **REJECTED** (`ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM`) | `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM` |
+| Missing, mismatched, or untrusted `kid` (key absent from trust anchor) | **REJECTED** (`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` |
+| Malformed or unparseable signature encoding | **REJECTED** (`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`) | **REJECTED** (`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN`) | `DENY_VERIFIER_UNKNOWN` |
+| Cryptographic signature verification byte-level mismatch (tampered signature or payload; strictly after Layer-09 `(key_id, key_version)`, `public_key_material`, `algorithm_allowlist`, and `ACTIVE`/`GRACE` validity-window resolution succeed) | **REJECTED** (`SIGNATURE_INVALID`) | **REJECTED** (`SIGNATURE_INVALID`) | `SIGNATURE_INVALID` (Layer-04 local normative error code; all pre-verification failures map strictly to Layer-09 error codes above) |
+
+### 3.5 Payload-Hash Covered Fields, Retention Horizon & Post-Forget Irreversible Tombstone Token
+
+- **Canonical Request Digest (`aimba:idempotency-request-digest:v1`):** RFC 8785 JCS UTF-8 canonicalization over the exact closed 13-key allowlist defined in `idempotency-digest-and-retention-reconciliation-contract.md` §1, with lowercase hex `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)`.
+  - **Covered JCS top-level keys (strict 13-key allowlist — 11 required + 2 optional):** `$.profile_id` (`"aimba:idempotency-request-digest:v1"`), `$.profile_version` (`1`), `$.protocol_domain`, `$.operation_kind`, `$.authority_ref` (closed 5-key object: `authenticated_issuer`, `principal`, `producer_identity`, `tool_ref`, `security_domain`), `$.tenant_or_scope_ref` (closed 2-key object: `tenant_id`, `canonical_scope_set`), `$.target_resource_ref`, `$.operation_method`, `$.schema_api_version`, `$.content_type`, `$.semantic_request_body` (closed `CanonicalJcsValueV1` root object including semantic source/environment identity and source time), plus optional `$.semantic_preconditions` (`expected_revision`, `conditional_version`, `compare_and_set_value`) and optional closed 5-key `$.policy_options` (`dedup_mode`, `conflict_policy`, `retention_class`, `durability_mode`, `require_receipt`).
+  - **Deterministic 1:1 Layer-08 §3.5 -> Digest JCS Projection:** The complete 6-field Layer-08 identity (`6-tuple`) serves exclusively as the authoritative ledger primary lookup key and exact-equality key; before JCS canonicalization, **only the 5 non-key semantic identity dimensions** (`tenant_id`, `owner_id`, `namespace`, `operation_type`, `schema_major`) MUST project injectively into the closed 13-key JCS allowlist (`tenant_id` + validated `ScopeContext` -> `$.tenant_or_scope_ref.{tenant_id, canonical_scope_set}`; authenticated `owner_id` components + registry-bound `tool_ref` from `namespace` -> `$.authority_ref.{authenticated_issuer, principal, producer_identity, tool_ref, security_domain}`; `namespace` + `schema_major` -> registered `$.protocol_domain` and canonical `$.schema_api_version`; `operation_type` -> registered `$.operation_kind`), whereas `idempotency_key` remains a standalone lookup key excluded from the request-digest JCS hash (and MUST NOT appear as a top-level JCS key). Raw Layer-08 tuple key names (`owner_id`, `namespace`, `operation_type`, `schema_major`, `idempotency_key`) MUST NOT be hashed directly as top-level JCS keys, ensuring a single logical request yields one identical digest across Layer-04 and companion validators; unknown or unmapped keys MUST reject Fail-Closed pre-ledger.
+  - **Excluded volatile/transport fields:** `attempt_id`, `retry_count`, `connection_id`, `session_id`, `trace_id`, `span_id`, `correlation_id`, `arrival_timestamp`, `network_address`, transport header ordering/framing, envelope signature bytes/`kid`, and non-semantic caller display labels.
+- **Dual-Coordinate Retention Reconciliation (`#3120`):** Replay is eligible strictly when BOTH (a) H authoritative ledger time satisfies `now_ledger < admitted_at + replay_horizon`, AND (b) E-assigned coordinates satisfy `commit_watermark >= commit_watermark_floor` AND `origin_timestamp_utc >= origin_timestamp_utc_floor`. Failing either check (or matching a durable pruned-key tombstone) fails closed read-only with `IDEMPOTENCY_WINDOW_EXPIRED` (never re-appended).
+- **Post-Forget Irreversible Keyed Tombstone Lookup Token & Precedence (`#3120`):** Committed `ForgetFence` transitions the identity atomically to an irreversible, non-reconstructive tombstone keyed solely by `(tombstone_hmac_key_id, key_version, tombstone_lookup_token)` where `tombstone_lookup_token = HMAC-SHA256(tombstone_hmac_key[tombstone_hmac_key_id, key_version], UTF8("aimba:idempotency-forget-tombstone:v1") || 0x00 || canonical_6tuple_bytes)` (using an I-governed non-exportable domain-separated versioned HMAC key) while erasing the canonical tuple plaintext, caller key, payload, and payload digest. After Scope Authorization, tombstone lookup takes highest precedence over active receipts, retention windows, and digest comparison, unconditionally returning `FORGOTTEN_TOMBSTONE` with zero disclosure and zero resurrection.
+  - **Boundary Between Active Replay-Cache Full-Tuple Verification and Post-Forget Erased Tombstones (Layer-08 §3.2/§3.5 Reconciliation):** For all **active replay-cache records**, Stage 4 MUST retain and verify exact 6-field `HIdempotencyIdentity` canonical tuple equality on every lookup or digest-index hit (per Layer-08 `h-idempotency-namespace-and-replay-boundary-contract.md` §3.2 / L127, L169) so distinct identities can never be merged or erroneously replayed. By contrast, **post-Forget erased tombstones** are governed by zero-disclosure physical erasure of the raw 6-field tuple (Layer-09/Layer-10 Forget contracts): their keyed `HMAC-SHA256` `tombstone_lookup_token` serves **exclusively for fail-closed denial / replay-and-re-admission blocking** (`FORGOTTEN_TOMBSTONE`) and **MUST NEVER return a cached receipt, Event, intent, or replay result**—eliminating any conflict with Layer-08 active-record full-tuple equality verification.
+  - **`tombstone_hmac_key` Key ID, Versioning & Rotation/Retirement Lifecycle:** Every tombstone key is bound to an immutable `(tombstone_hmac_key_id, key_version)` under Layer-09 lifecycle governance (`ACTIVE` / `GRACE` / `RETIRED` / `REVOKED`). New `ForgetFence` commits MUST mint tombstones exclusively with the newest `ACTIVE` `(tombstone_hmac_key_id, key_version)`. Upon rotation, superseded key versions transition to `GRACE` and then `RETIRED` (**lookup-only**; minting new tombstones with `GRACE`/`RETIRED` keys is strictly forbidden) and MUST remain available for read-only verification for the full tombstone retention horizon.
+  - **Cross-Rotation Lookup & Fail-Closed Zero-Write Contract:** Stage 4 tombstone lookup MUST deterministically probe `tombstone_lookup_token` across the complete set of `ACTIVE`, `GRACE`, and non-revoked `RETIRED` `(tombstone_hmac_key_id, key_version)` key versions covering existing tombstones so forgotten identities cannot be resurrected after key rotation. If the active `tombstone_hmac_key` or any required historical `GRACE`/`RETIRED` lookup key version is unavailable, unregistered, unreadable, or `REVOKED` (making tombstone non-existence unprovable), Stage 4 MUST **fail closed** (`DENY_VERIFIER_UNKNOWN` / non-disclosing reject) with **zero ledger writes**, **zero disclosure**, and **zero resurrection**—never falling through to admit a new idempotency entry.
+
+| Stage 4 Ledger Observation (Strict Precedence) | Digest / Horizon | Deterministic Result |
+|---|---|---|
+| Scope Authorization denied, revoked, or indeterminate | Any | `SCOPE_DENIED` (zero disclosure, zero writes) |
+| Authoritative Forget tombstone (`tombstone_lookup_token`) matches | Any | `FORGOTTEN_TOMBSTONE` (non-disclosing, zero resurrection, zero writes) |
+| Pruned-key tombstone or expired H/E retention horizon | Any | `IDEMPOTENCY_WINDOW_EXPIRED` (read-only, never re-append) |
+| Existing active key within H/E retention bounds | Same canonical semantic digest | Return original receipt/Event/intent/work identity and current authorized status; no duplicate side effect |
+| Existing active key within H/E retention bounds | Different canonical semantic digest | `IDEMPOTENCY_CONFLICT`; original record unchanged; zero writes |
+| No existing active/tombstone record and floors satisfied | Valid | Atomically reserve 6-field `HIdempotencyIdentity` + immutable digest and commit one Event, receipt, and compile intent |
 
 Receipt replay reads the original record; it does not rerun compilation, renew retention or bypass current authorization/Forget. A controlled recompile is a new DerivationRunId and must pass current I/D checks.
+
+### 3.6 Machine-Checkable Negative Fail-Closed Vectors (`N-01`..`N-10`, Execution Status: `NOT RUN`)
+
+| Vector ID | Error Code (`SCREAMING_SNAKE_CASE`) | Trigger / Violation Condition | Expected Stage & Zero-Write Assertion |
+|---|---|---|---|
+| `N-01` | `DENY_VERIFIER_UNKNOWN` | Missing/unknown `(key_id, key_version)` / `kid`, unresolvable `public_key_material`, or unavailable Layer-09 `TrustedKey` verifier record (Layer-09 §3.1 L69 / §3.3 L90 / §4 L95) | Stage 1 reject; ledger never opened; writes = `0`. |
+| `N-02` | `SIGNATURE_INVALID` (Layer-04 local) / `ERR_SEC20_02_ALGORITHM_FORBIDDEN` (`DENY_INVALID_ALGORITHM`) / `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED` (`DENY_KEY_REVOKED`) / `DENY_VERIFIER_UNKNOWN` | Layer-04 local `SIGNATURE_INVALID` strictly and exclusively for byte-level cryptographic signature verification mismatch on tampered signature/payload after Layer-09 `(key_id, key_version)`, `public_key_material`, `algorithm_allowlist`, and `ACTIVE`/`GRACE` validity-window resolution succeed; all other pre-verification failures map strictly to Layer-09 authoritative codes: missing/mismatched/untrusted `kid`, malformed/unparseable signature encoding, or `EXPIRED`/`NOT_YET_VALID` out-of-window key (`UNKNOWN -> FAIL_CLOSED_DENY` / `DENY_VERIFIER_UNKNOWN` per §3.2/§3.4 & Layer-09 L61/L71/L90/L95); forbidden/unlisted/mismatched algorithm outside `algorithm_allowlist` (`alg: none`, MD5, SHA-1, `RSA-PKCS1v15-SHA1`, `HS*` -> `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM` per Layer-09 L65/L70/L96); `RETIRED` key on `LIVE_CREDENTIAL` or `GRACE` key used for new signing (`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` per Layer-09 L72/L86/L99); `REVOKED` key (`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED` per Layer-09 L73/L86/L97) | Stage 1 reject; ledger never opened; writes = `0`. |
+| `N-03` | `IDEMPOTENCY_KEY_INVALID` | Key `<22` bytes (including legacy `16..21` bytes), `>128` bytes, non-`[A-Za-z0-9._-]` byte, raw UUIDv4/UUIDv7, or untrusted `key_profile` | Stage 2 reject; ledger never opened; writes = `0`. |
+| `N-04` | `IDEMPOTENCY_CONFLICT` (1:1 alias of Layer-08 §3.6 `IDEMPOTENCY_PAYLOAD_CONFLICT`, `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` L175) | Same 6-field `HIdempotencyIdentity` within active horizon with differing `aimba:idempotency-request-digest:v1` digest | Stage 4 read-only reject (HTTP 422 / equivalent BMCP `IDEMPOTENCY_PAYLOAD_CONFLICT`); original record unchanged; writes = `0`. |
+| `N-05` | `IDEMPOTENCY_WINDOW_EXPIRED` | Replay at/after `admitted_at + replay_horizon`, below `(commit_watermark_floor, origin_timestamp_utc_floor)`, or hitting pruned-key tombstone | Stage 4 read-only reject; no re-append; writes = `0`. |
+| `N-06` | `FORGOTTEN_TOMBSTONE` | Replay matching committed `tombstone_lookup_token` Forget tombstone or indeterminate Forget-state freshness | Stage 4 read-only non-disclosing reject; zero resurrection; writes = `0`. |
+| `N-07` | `DIGEST_PROFILE_UNSUPPORTED` | Missing, unregistered, or unsupported request-digest profile ID/version | Pre-ledger reject; ledger never opened; writes = `0`. |
+| `N-08` | `DIGEST_PROFILE_MISMATCH` | Cross-version digest comparison or unavailable recorded digest profile version | Stage 4 read-only reject/quarantine; never equate digests; writes = `0`. |
+| `N-09` | `SCOPE_INVALID` / `SCOPE_DENIED` | Unresolved tenant/owner/namespace registry mapping, unregistered `tool_ref`, invalid `schema_major`, or denied/revoked `ScopeContext` authorization | Stage 3 / Stage 4 reject; zero disclosure; writes = `0`. |
+| `N-10` | `DENY_VERIFIER_UNKNOWN` | Unreachable or stale revocation metadata source (CRL / OCSP / witness revocation feed), consistent with §3.4 and Layer-09 fail-closed verifier semantics | Stage 1 reject; ledger never opened; writes = `0`. |
 
 ## 4. Compiler completion evidence is separate from the work lifecycle
 
@@ -207,7 +274,7 @@ Accepted is a custody/receipt assertion only. It must never be described as comp
 ### 2. Receipt and idempotency identity
 
 - AcceptedReceiptId is immutable for one accepted logical submission.
-- CallerIdempotencyKey is scoped by authenticated issuer + Principal + ProducerIdentity + security domain + validated Scope binding + operation family. Exact canonical ScopeRef encoding remains B/I/H OPEN.
+- CallerIdempotencyKey is scoped by the Layer-08 §3.5 / §3.1 normative 6-field `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (Owner ruling `#3324`) with validated, deduplicated, deterministically ordered canonical `ScopeContext` (`#3117`) and `h2e-op:v2:` Event Store projection.
 - SemanticRequestDigest binds immutable payload bytes/digest, event/schema family, authenticated producer binding, validated scope/security domain and semantic source/environment identity. It excludes retry count, transport attempt, timestamp of retry and trace-only metadata.
 - CompileIntentId and ProducerWorkItemId are persisted and returned/recovered with the original receipt. A retry does not mint a new logical work ID.
 - AttemptId is new for each execution attempt; DerivationRunId is new for each distinct recompile/run lineage.
@@ -247,8 +314,8 @@ E persists the D-issued CanonicalCommitCursor unchanged as one global sequence p
 ### 6. OPEN receipt decisions
 
 - OPEN-REC-01: Storage transaction/WAL durability, replication and crash-recovery profile for AcceptedReceipt + payload ref + idempotency row + CompileIntent/outbox.
-- OPEN-REC-02: canonical semantic digest algorithm/canonicalization version and B/H typed identity/scope serialization.
-- OPEN-REC-03: idempotency/tombstone retention horizon and post-Forget disclosure-safe response policy (I-owned).
+- OPEN-REC-02 (**PARTIALLY CLOSED in Phase 1 pure-arch contract, #3324; `h2e-op:v2:` projection pending ratification**): canonical semantic digest profile `aimba:idempotency-request-digest:v1` (RFC 8785 JCS + SHA-256) and 6-field `HIdempotencyIdentity` are frozen in §3.1 and §3.5, whereas the `h2e-op:v2:` Event Store projection (authoritatively using the §3.1 `schema_major`-injective `"h2e-op:v2:v" + DECIMAL(schema_major) + ":" + ...` formula, superseding the older unversioned draft formula in the Informative Draft companions pending follow-up companion sync) remains a Candidate / Pending Ratification profile awaiting formal Owner E and B/H/I ratification (not yet frozen).
+- OPEN-REC-03 (**CLOSED in Phase 1 pure-arch contract, #3324 / #3120**): H/E dual-coordinate retention horizon (`IDEMPOTENCY_WINDOW_EXPIRED`) and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are frozen in §3.5 (numeric deployment durations remain I-policy-configured).
 - OPEN-REC-04: exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
 - OPEN-REC-05: recompile registration shape (child work item vs new registered item) remains D-owned.
 
@@ -303,7 +370,7 @@ The AcceptedReceipt's own durable commit profile remains separately OPEN under O
 
 ### Duplicate submission and replay
 
-- Candidate idempotency namespace remains pending B/H/I agreement: authenticated issuer + Principal + ProducerIdentity + security domain + validated Scope binding + operation family + caller key. Payload ActorRef/ProducerId/ScopeRef are claims, never authentication.
+- Normative B/E/H/I idempotency namespace (aligned with Layer-08 §3.5 Owner ruling `#3324` & §3.1): 6-field `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` enforced via the §3.2 4-stage serial pre-ledger gate (`22..128`-byte `[A-Za-z0-9._-]` CSPRNG key, Layer-09 `(key_id, key_version)` / `public_key_material` / `algorithm_allowlist` verification). Payload ActorRef/ProducerId/ScopeRef are claims, never authentication.
 - Same namespace/key + same semantic digest returns original AcceptedReceiptId, EventRef, CompileIntentId, ProducerWorkItemId and current authorized status; no second event, registration, compile or canonical side effect.
 - Same namespace/key + different digest returns IDEMPOTENCY_CONFLICT and leaves original immutable.
 - Unknown receipt commit is resolved using the same namespace/key/digest; do not mint a new key, return optimistic success or dispatch duplicate work.
@@ -312,7 +379,7 @@ The AcceptedReceipt's own durable commit profile remains separately OPEN under O
 - Recompile is not duplicate Accepted submission: new linked DerivationRunId, no new AcceptedReceipt, and OPEN-RECOMPILE-01 governs child WorkItem re-admission.
 - Lost D registration/dependency/publication/terminal ACKs use the original operation ID/digest. UNKNOWN keeps artifact private and work barrier-open.
 
-Canonical digest profile, typed identity serialization, retention horizon and post-Forget receipt disclosure remain OPEN with B/H/I/Storage. No wire schema or retention duration is frozen.
+Canonical digest profile (`aimba:idempotency-request-digest:v1`), 6-field typed identity serialization (`h2e-op:v2:`), H/E dual-coordinate retention horizon reconciliation (`IDEMPOTENCY_WINDOW_EXPIRED`), and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are converged in §3.1–§3.6 (`#3324`); numeric deployment retention durations remain I-policy-configured and downstream runtime conformance remains `NOT RUN`.
 
 
 ### Typed cursor and fence-generation namespace — explicit E contract
