@@ -18,13 +18,13 @@ permissions:
 jobs:
   repository-hygiene:
     name: Repository hygiene (hard gate)
-    # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 4).
+    # Automated PR/merge_group/push execution is consolidated into .github/workflows/pr-gate.yml (Segment 4).
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -39,42 +39,8 @@ jobs:
           HEAD_SHA: ${{ github.sha }}
         shell: bash
         run: |
-          set -euo pipefail
-          BEFORE_SHA="$EVENT_BEFORE"
-          TARGET_HEAD="${HEAD_SHA:-HEAD}"
-          if [ "$GITHUB_EVENT_NAME" = "push" ]; then
-            if [ "$BEFORE_SHA" = "0000000000000000000000000000000000000000" ]; then
-              git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-              BEFORE_SHA="$(git merge-base "$TARGET_HEAD" origin/main)" || {
-                echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for all-zero push before SHA" >&2
-                exit 2
-              }
-              test -n "$BEFORE_SHA" || {
-                echo "::error::INCOMPLETE: empty merge-base against origin/main for all-zero push before SHA" >&2
-                exit 2
-              }
-            elif [[ "${REF_NAME:-}" == release-staging/* ]] && { [ "${EVENT_FORCED:-}" = "true" ] || ! git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; }; then
-              git rev-parse --verify origin/main >/dev/null 2>&1 || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-              BEFORE_SHA="$(git merge-base "$TARGET_HEAD" origin/main)" || {
-                echo "::error::INCOMPLETE: failed to resolve authoritative merge-base against origin/main for force-pushed release-staging branch" >&2
-                exit 2
-              }
-              test -n "$BEFORE_SHA" || {
-                echo "::error::INCOMPLETE: empty merge-base against origin/main for force-pushed release-staging branch" >&2
-                exit 2
-              }
-            else
-              [[ "$BEFORE_SHA" =~ ^[0-9a-f]{40}$ ]] || {
-                echo "::error::INCOMPLETE: push.before unavailable (${BEFORE_SHA:-empty})" >&2
-                exit 2
-              }
-              git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null || {
-                echo "::error::INCOMPLETE: push before commit is unavailable (${BEFORE_SHA})" >&2
-                exit 2
-              }
-            fi
-          fi
-          echo "before_sha=${BEFORE_SHA}" >> "$GITHUB_OUTPUT"
+          source scripts/ci/ci_segment_lib.sh
+          resolve_push_before_sha
 
       - name: Self-check the gate
         run: |
@@ -627,7 +593,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check test reachability

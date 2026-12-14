@@ -12,9 +12,15 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
+try:
+    from markdown_strip import parse_iso_calendar_date
+except ModuleNotFoundError:
+    from scripts.ci.markdown_strip import parse_iso_calendar_date
+
 
 REF_PREFIX = "refs/heads/release/"
 DATE_RE = re.compile(r"^release/(\d{4}-\d{2}-\d{2})$")
+HOTFIX_RE = re.compile(r"^hotfix/(\d{4}-\d{2}-\d{2})(?:-[a-z0-9._-]+)?$")
 SHA_RE = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
 CST_TZ = timezone(timedelta(hours=8))
 CARRYOVER_LABEL = "allow-stale-release-carryover"
@@ -105,18 +111,7 @@ def parse_event(path: str) -> dict[str, Any]:
 def valid_release_branch(ref: str) -> date | None:
     """Return the date only for an exact, valid release/YYYY-MM-DD ref."""
     match = DATE_RE.fullmatch(ref)
-    if not match:
-        return None
-
-    try:
-        parsed = date.fromisoformat(match.group(1))
-    except ValueError:
-        return None
-
-    if parsed.isoformat() != match.group(1):
-        return None
-
-    return parsed
+    return parse_iso_calendar_date(match.group(1)) if match else None
 
 
 def parse_remote_refs(output: str) -> list[tuple[date, str]]:
@@ -283,6 +278,27 @@ def _release_promotion_result(event: dict[str, Any], active: str | None, today: 
     return 1, msg
 
 
+
+def valid_hotfix_branch(ref: str) -> date | None:
+    """Return the calendar date only for a valid hotfix/YYYY-MM-DD[-suffix] ref."""
+    match = HOTFIX_RE.fullmatch(ref)
+    return parse_iso_calendar_date(match.group(1)) if match else None
+
+
+def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
+    head = event["head_ref"]
+    if not head.startswith("hotfix/"):
+        return None
+    number = event["number"]
+    if valid_hotfix_branch(head) is None:
+        return 1, (f"PR #{number} uses invalid hotfix branch {head!r}.\n"
+                   "Reason: branches under hotfix/ must use a valid calendar date format hotfix/YYYY-MM-DD[-suffix].")
+    if not event["is_same_repo"]:
+        return 1, (f"PR #{number} attempts to promote fork hotfix branch {head} into main.\n"
+                   "Reason: only same-repository hotfix branches may be promoted into main.")
+    return 0, f"Allowed: same-repo hotfix promotion PR ({head} -> main)."
+
+
 def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
     number = event["number"]
     if "allow-main-base" in event["labels"]: return 0, "Allowed: explicit allow-main-base label."
@@ -312,6 +328,8 @@ def evaluate(event: dict[str, Any], active: str | None, today: date | None = Non
     if base != "main": return 0, f"Allowed: PR base is {base!r}, not main or a release branch."
     promotion = _release_promotion_result(event, active, today, active_problem)
     if promotion is not None: return promotion
+    hotfix = _hotfix_promotion_result(event)
+    if hotfix is not None: return hotfix
     return _main_base_result(event, active, active_problem)
 
 
