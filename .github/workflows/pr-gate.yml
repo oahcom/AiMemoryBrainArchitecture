@@ -496,6 +496,17 @@ jobs:
           python3 scripts/ci/test_check_branch_freshness.py
           python3 scripts/ci/check_branch_freshness.py
 
+      - name: Required context execution tests (hard gate)
+        id: required_context_execution_tests
+        if: always() && !cancelled()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/test_check_required_context_drift.py
+          python3 scripts/ci/test_check_required_context_execution.py
+          python3 scripts/ci/test_check_required_context_execution_cli_and_client.py
+
       - name: Required context drift
         id: required_context_drift
         if: always() && !cancelled() && github.event_name == 'pull_request'
@@ -856,6 +867,7 @@ jobs:
           hard_pairs=(
             "checkout_head=${{ steps.checkout_head.outcome }}"
             "test_reachability=${{ steps.test_reachability.outcome }}"
+            "required_context_execution_tests=${{ steps.required_context_execution_tests.outcome }}"
             "release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}"
             "release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}"
             "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
