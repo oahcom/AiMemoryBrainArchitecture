@@ -29,7 +29,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：Owners B/C/D/E/F/G/H/I、Architecture Governance、Testing/QA
 - 源规范：[Layer-12 逐条不变量双向覆盖矩阵（规范源）](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- 源版本：0527b768608f50c2d8aea342de8ca3da598fdc2d
+- 源版本：07f56fad94319b95276586013132a2cd944616b7
 - 对应英文：[Layer-12 Bidirectional Invariant Coverage Matrix](../../en/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - 状态：`Draft` / `TO_VALIDATE`（纯架构可追踪性契约；不宣称任何未闭环 `RT` 为 `PROVEN` 或任何测试为 `PASS`）
 
@@ -40,8 +40,8 @@ document_metadata:
 1. **实时裁决单一权威源**：`RT-01..RT-20` 的实时 `coverage_complete` 布尔值、基线 SHA 与可执行门禁命令继续以 `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_contract.json` 与 `scripts/ci/rt_gates.json` 为唯一权威源。本矩阵仅记录架构级双向追踪与可证伪闭环判据，不覆盖实时台账裁决。
 2. **三轴裁决对齐**：遵循 `13-engineering-decisions/layer-12-testing-and-acceptance-governance.md`，每条验收项 MUST 在三个正交维度下评估：
    - **Axis 1（设计就绪态）**：`TO_VALIDATE` | `DESIGN_FROZEN`。
-   - **Axis 2（单次执行态）**：`NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`。
-   - **Axis 3（V3 覆盖完整态）**：`UNVERIFIED` | `PARTIAL` | `PROVEN`（仅当 `DESIGN_FROZEN` + `PASS` + `coverage_complete == true` 时方可晋升 `PROVEN`）。
+   - **Axis 2（执行与证据完整性）**：`NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`。
+   - **Axis 3（证明深度）**：`UNVERIFIED` | `TESTED` | `DST_CHECKED` | `PROVEN`（既有台账中的 `PARTIAL` 过渡映射为 `TESTED`；仅当 `DESIGN_FROZEN` + 满足 `AV-01..AV-06` 的 `PASS` + `coverage_complete == true` 且具备形式化与 DST 双钥匙证据时方可晋升 `PROVEN`）。
 3. **未映射与同义反复 Fail-Closed 规则**：任何缺少显式 `TC-*` 或 `RT-*` 映射、或仅映射到同义反复测试（如 `RT-08`）的不变量，在下方可证伪纯架构判据获得可执行证据满足前，MUST 维持 `UNVERIFIED` / `NON_RT_DESIGN_ONLY`。
 
 ## 2. 正向矩阵：`I-01..I-24` → 层级（01–10 / 治理）→ `TC-01..TC-12` → `RT-01..RT-20` 与可证伪闭环判据

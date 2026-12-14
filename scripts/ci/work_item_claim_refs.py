@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 try:
@@ -10,7 +11,6 @@ try:
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
         CLAIM_REF_PREFIX,
-        DuplicateClaims,
         EVENT_ID_RE,
         EVENT_RECORD_TEMPLATE,
         EVENT_REF_PREFIX,
@@ -20,19 +20,18 @@ try:
         ORPHAN_BASELINE,
         QUARANTINED,
         SourceUnavailable,
-        blob_at,
-        git,
         load_yaml,
         run_git,
-        valid_work_item_id,
     )
 except ImportError:
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
     from work_item_uniqueness_core import (  # type: ignore[no-redef]
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
         CLAIM_REF_PREFIX,
-        DuplicateClaims,
         EVENT_ID_RE,
         EVENT_RECORD_TEMPLATE,
         EVENT_REF_PREFIX,
@@ -42,11 +41,8 @@ except ImportError:
         ORPHAN_BASELINE,
         QUARANTINED,
         SourceUnavailable,
-        blob_at,
-        git,
         load_yaml,
         run_git,
-        valid_work_item_id,
     )
 
 
