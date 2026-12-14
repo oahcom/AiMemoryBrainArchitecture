@@ -5,7 +5,7 @@ document_metadata:
   steward: "B-DOMAIN-MODEL"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -50,9 +50,9 @@ document_metadata:
 - Document ID: DOMAIN-BELIEF-REVISION-001
 - Version: 0.1
 - Source: [Normative source specification](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Source revision: 9b0cf2c02149ef37ca4ec15eb8002ec1e2eab03c
+- Source revision: 053db72fd19b94cef7e17b67f3d45b71ce60a60b
 - Chinese counterpart: [形式化信仰修正与证据撤回三段式零泄漏协议](../../zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- Status: Draft (Phase 2+ / Research Reserve; Issue #3148)
+- Status: Under-Review (Phase 2+ / Research Reserve; Issue #3148)
 - Owner: Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination
 
 ## 1. Purpose, Scope, and Phase Boundary

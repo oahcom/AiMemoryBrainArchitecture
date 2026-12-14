@@ -288,6 +288,119 @@ class GateTest(unittest.TestCase):
         code, error = self.run_gate({"fixture.yml": text}, protection=["Gate one"])
         self.assertEqual(code, 0, error)
 
+    def test_pull_request_paths_bypass_is_rejected(self):
+        wf = """\
+        name: Bypass
+        on:
+          pull_request:
+            paths:
+              - "docs/**"
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"bypass.yml": wf}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("paths", error)
+
+    def test_pull_request_paths_ignore_bypass_is_rejected(self):
+        wf = """\
+        name: BypassIgnore
+        on:
+          pull_request:
+            paths-ignore:
+              - "**.md"
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"bypass.yml": wf}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("paths-ignore", error)
+
+    def test_constant_false_if_is_rejected(self):
+        for expr in ("false", "${{ false }}", "${{ 1 == 2 }}", "${{ false && github.ref == 'main' }}"):
+            with self.subTest(expr=expr):
+                wf = f"""\
+                name: ConstFalse
+                on:
+                  pull_request:
+                  merge_group:
+                    types: [checks_requested]
+                jobs:
+                  gate:
+                    name: Gate one
+                    if: {expr}
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: "true"
+                """
+                code, error = self.run_gate({"const_false.yml": wf}, protection=["Gate one"])
+                self.assertEqual(code, 1, error)
+                self.assertIn("constant-false", error)
+
+    def test_duplicate_job_display_name_is_rejected(self):
+        wf = """\
+        name: DupName
+        on:
+          pull_request:
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          real_gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+          dummy_gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"dup.yml": wf}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("duplicate job display name", error)
+
+    def test_duplicate_job_key_is_rejected(self):
+        wf = """\
+        name: DupKey
+        on:
+          pull_request:
+          merge_group:
+            types: [checks_requested]
+        jobs:
+          gate:
+            name: Gate one
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+          gate:
+            name: Gate two
+            runs-on: ubuntu-latest
+            steps:
+              - run: "true"
+        """
+        code, error = self.run_gate({"dup_key.yml": wf}, protection=["Gate one"])
+        self.assertEqual(code, 1, error)
+        self.assertIn("duplicate job key", error)
+
+    def test_malformed_yaml_is_incomplete(self):
+        wf = "on: [pull_request\njobs:\n  gate:\n"
+        code, error = self.run_gate({"bad.yml": wf}, protection=["Gate one"])
+        self.assertEqual(code, 2, error)
+        self.assertIn("YAML parse failure", error)
+
 
 
 class TestStandardizedWorkflowConcurrency(unittest.TestCase):
@@ -475,6 +588,234 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
         self.assertEqual(len(mg_states), 2)
         for st in mg_states.values():
             self.assertEqual(st["cancelled"], [])
+
+    def test_is_constant_false_if_detects_spaced_negation_and_inequality(self) -> None:
+        from check_required_contexts_merge_group import is_constant_false_if
+        for expr in (
+            "${{ ! true }}",
+            "${{ !   true }}",
+            "${{ !(true) }}",
+            "${{ ! ( true ) }}",
+            "${{ 1 != 1 }}",
+            "${{ 'a' != 'a' }}",
+            '${{ "x" != "x" }}',
+            "${{ true != true }}",
+            "${{ 'a' == 'b' }}",
+        ):
+            self.assertTrue(is_constant_false_if(expr), f"expected constant-false: {expr}")
+        for expr in (
+            "${{ ! false }}",
+            "${{ 1 != 2 }}",
+            "${{ 'a' != 'b' }}",
+            "${{ github.event_name != 'schedule' }}",
+        ):
+            self.assertFalse(is_constant_false_if(expr), f"unexpected constant-false: {expr}")
+
+    def test_is_constant_false_if_boolean_constant_folding(self) -> None:
+        from check_required_contexts_merge_group import is_constant_false_if
+
+        for expr in (
+            "${{ true && false }}",
+            "${{ false && true }}",
+            "${{ (false) }}",
+            "${{ (true && false) }}",
+            "${{ ((true) && !(true)) }}",
+            "${{ !(true) }}",
+            "${{ !(!false) }}",
+            "${{ false || false }}",
+            "${{ (false || (true && false)) }}",
+            "${{ github.event_name == 'push' && false }}",
+            "${{ (true && github.event_name == 'push') && (1 == 2) }}",
+            "${{ !('a' == 'a') }}",
+            "${{ '' || 0 || null }}",
+            "true && false",
+            "(false)",
+        ):
+            self.assertTrue(is_constant_false_if(expr), f"expected constant-false: {expr}")
+
+        for expr in (
+            "${{ true && true }}",
+            "${{ false || true }}",
+            "${{ !(false) }}",
+            "${{ !(!true) }}",
+            "${{ (true) }}",
+            "${{ github.event_name == 'push' }}",
+            "${{ github.event_name == 'push' && true }}",
+            "${{ false || github.event_name == 'push' }}",
+            "${{ !contains(github.event.pull_request.labels.*.name, 'skip') }}",
+            "${{ success() && vars.ENABLE_GATE != '0' }}",
+            "${{ needs.setup.outputs.run == 'true' }}",
+            "",
+            "${{ }}",
+        ):
+            self.assertFalse(is_constant_false_if(expr), f"unexpected constant-false: {expr}")
+
+    def test_release_branch_protection_is_verified_and_fails_closed(self) -> None:
+        wf = WORKFLOW.format(events=MERGE_GROUP)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "14-ai-development").mkdir()
+            (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(DOC, encoding="utf-8")
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(wf), encoding="utf-8")
+
+            def fake_fetch(branch: str = "main", **_kw: object) -> list[str]:
+                if branch == "main":
+                    return ["Gate one"]
+                if branch == "release/2026-12-13":
+                    return ["Gate one", "Gate two"]
+                raise RuntimeError(f"unexpected branch {branch}")
+
+            with mock.patch.object(gate, "fetch_protected_contexts", side_effect=fake_fetch):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    code = gate.main(root, branches=["main", "release/2026-12-13"])
+                self.assertEqual(code, 0, err.getvalue())
+
+            def fake_fetch_fail(branch: str = "main", **_kw: object) -> list[str]:
+                if branch == "main":
+                    return ["Gate one"]
+                raise RuntimeError("release branch protection unreadable")
+
+            with mock.patch.object(gate, "fetch_protected_contexts", side_effect=fake_fetch_fail):
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    code = gate.main(root, branches=["main", "release/2026-12-13"])
+                self.assertEqual(code, 2, err.getvalue())
+                self.assertIn("release/2026-12-13", err.getvalue())
+
+
+    def test_fromjson_and_merge_group_event_context_if_fail_closed(self) -> None:
+        from check_required_contexts_merge_group import is_constant_false_if, is_merge_group_unsafe_if
+
+        for expr in (
+            "${{ fromJSON('false') }}",
+            "${{ fromJSON('0') }}",
+            "${{ fromJSON('null') }}",
+            "${{ !fromJSON('true') }}",
+        ):
+            self.assertTrue(is_constant_false_if(expr), f"expected constant-false: {expr}")
+            self.assertTrue(is_merge_group_unsafe_if(expr), f"expected merge_group-unsafe: {expr}")
+
+        self.assertFalse(is_constant_false_if("${{ fromJSON('true') }}"))
+        self.assertFalse(is_merge_group_unsafe_if("${{ fromJSON('true') }}"))
+        self.assertFalse(
+            is_merge_group_unsafe_if("${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}")
+        )
+        self.assertTrue(is_merge_group_unsafe_if("${{ github.event_name == 'pull_request' }}"))
+        self.assertTrue(is_merge_group_unsafe_if("${{ needs.setup.outputs.run == 'true' }}"))
+
+        for bad_if in (
+            "${{ github.event_name == 'pull_request' }}",
+            "${{ fromJSON('false') }}",
+            "${{ needs.setup.outputs.run == 'true' }}",
+        ):
+            wf = f"""
+                name: Fixture
+                on:
+                  pull_request:
+                  merge_group:
+                    types: [checks_requested]
+                jobs:
+                  gate:
+                    name: Gate one
+                    if: {bad_if}
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: echo ok
+            """
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                (root / "14-ai-development").mkdir()
+                (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(DOC, encoding="utf-8")
+                (root / ".github/workflows").mkdir(parents=True)
+                (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(wf), encoding="utf-8")
+                rc = gate.main(root=root, protection=["Gate one"])
+                self.assertEqual(rc, 1, f"expected fail-closed rc=1 for if: {bad_if}")
+
+        good_wf = """
+            name: Fixture
+            on:
+              pull_request:
+              merge_group:
+                types: [checks_requested]
+            jobs:
+              gate:
+                name: Gate one
+                if: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
+                runs-on: ubuntu-latest
+                steps:
+                  - run: echo ok
+        """
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "14-ai-development").mkdir()
+            (root / "14-ai-development/PR-GOVERNANCE-001.md").write_text(DOC, encoding="utf-8")
+            (root / ".github/workflows").mkdir(parents=True)
+            (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(good_wf), encoding="utf-8")
+            self.assertEqual(gate.main(root=root, protection=["Gate one"]), 0)
+
+    def test_release_branch_filters_enforced_for_merge_group_and_pr(self) -> None:
+        import check_required_contexts_merge_group as checker
+        wf_main_only = """
+name: PR Gate
+on:
+  pull_request:
+    branches: [main, 'release/**']
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+jobs:
+  gate:
+    name: GOV-DOC-001 structural checks
+    runs-on: ubuntu-latest
+    steps: []
+"""
+        ast_main_only = checker.parse_workflow_ast(wf_main_only)
+        self.assertEqual(checker.trigger_branch_bypasses(ast_main_only, "main"), [])
+        self.assertEqual(
+            checker.trigger_branch_bypasses(ast_main_only, "release/2026-12-14"),
+            ["merge_group"],
+        )
+
+        wf_release_ignored = """
+name: PR Gate
+on:
+  pull_request:
+    branches-ignore: ['release/**']
+  merge_group:
+    types: [checks_requested]
+jobs:
+  gate:
+    name: GOV-DOC-001 structural checks
+    runs-on: ubuntu-latest
+    steps: []
+"""
+        ast_ignored = checker.parse_workflow_ast(wf_release_ignored)
+        self.assertEqual(
+            checker.trigger_branch_bypasses(ast_ignored, "release/2026-12-14"),
+            ["pull_request"],
+        )
+        self.assertEqual(checker.trigger_branch_bypasses(ast_ignored, "main"), [])
+
+        wf_release_ok = """
+name: PR Gate
+on:
+  pull_request:
+    branches: [main, 'release/**']
+  merge_group:
+    types: [checks_requested]
+jobs:
+  gate:
+    name: GOV-DOC-001 structural checks
+    runs-on: ubuntu-latest
+    steps: []
+"""
+        ast_ok = checker.parse_workflow_ast(wf_release_ok)
+        self.assertEqual(
+            checker.trigger_branch_bypasses(ast_ok, "release/2026-12-14"),
+            [],
+        )
 
 if __name__ == "__main__":
     unittest.main()

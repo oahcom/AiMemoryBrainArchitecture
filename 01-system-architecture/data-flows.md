@@ -306,7 +306,7 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 | DF-03 | DECIDED | Deterministic six-condition Delta-to-Full-Snapshot fallback and three-dimensional Delta retention are defined in `06-memory-context/context-versioning.md` §7.1 (Issue #3200). |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
-| DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |
+| DF-06 | DECIDED | Orthogonal 4×3 (`action_risk_class` × `adapter_tier`) preflight matrix, Stage-0 zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 are frozen in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` and `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (`#3201` / `COG-20261209-05` / `GATE-AC-02`); `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`. |
 
 ## 13. Decision summary
 

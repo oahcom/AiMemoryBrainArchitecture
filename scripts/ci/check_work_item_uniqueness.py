@@ -70,11 +70,11 @@ from __future__ import annotations
 
 import argparse
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 try:
+    from scripts.ci import work_item_uniqueness_core as _core
     from scripts.ci.work_item_manifest_ownership import (
         collect_touched_manifest_targets,
         resolve_merge_base,
@@ -102,6 +102,8 @@ try:
         ROOT,
         SourceUnavailable,
         TIMEOUT,
+        _MANIFEST_IDENTITY_BY_OID,
+        _read_blobs_with_oids,
         blob_at,
         build_id_map,
         changed_manifest_paths,
@@ -131,6 +133,10 @@ try:
         validate_quarantine_attestation,
     )
 except ImportError:
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
+    import work_item_uniqueness_core as _core  # type: ignore[no-redef]
     from work_item_manifest_ownership import (  # type: ignore[no-redef]
         collect_touched_manifest_targets,
         resolve_merge_base,
@@ -158,6 +164,8 @@ except ImportError:
         ROOT,
         SourceUnavailable,
         TIMEOUT,
+        _MANIFEST_IDENTITY_BY_OID,
+        _read_blobs_with_oids,
         blob_at,
         build_id_map,
         changed_manifest_paths,
@@ -186,6 +194,14 @@ except ImportError:
         read_aid_claim_records,
         validate_quarantine_attestation,
     )
+
+_DYNAMIC_CORE_ATTRS = frozenset({"_YAML_MODULE", "_YAML_SAFE_LOADER"})
+
+
+def __getattr__(name: str):
+    if name in _DYNAMIC_CORE_ATTRS:
+        return getattr(_core, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def check(

@@ -2181,5 +2181,51 @@ class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
             )
 
 
+class TestFacadeExportsAndImportHygiene(unittest.TestCase):
+    def test_yaml_cache_facade_reflects_core_after_load_yaml(self):
+        parsed = checker.load_yaml(b"work_item_id: AID-2026-279\n")
+        self.assertEqual(parsed, {"work_item_id": "AID-2026-279"})
+        self.assertIsNotNone(checker._YAML_MODULE)
+        self.assertIsNotNone(checker._YAML_SAFE_LOADER)
+        self.assertIs(checker._YAML_MODULE, checker._core._YAML_MODULE)
+        self.assertIs(checker._YAML_SAFE_LOADER, checker._core._YAML_SAFE_LOADER)
+        with self.assertRaises(AttributeError):
+            _ = checker._NON_EXISTENT_FACADE_ATTR
+
+    def test_package_import_does_not_pollute_sys_path(self):
+        script_dir = str((REPO / "scripts" / "ci").resolve())
+        code = (
+            "import sys\n"
+            f"script_dir = {script_dir!r}\n"
+            "sys.path[:] = [p for p in sys.path if p != script_dir]\n"
+            "before = list(sys.path)\n"
+            "import scripts.ci.work_item_uniqueness_core as core\n"
+            "import scripts.ci.work_item_claim_refs as refs\n"
+            "import scripts.ci.check_work_item_uniqueness as facade\n"
+            "assert sys.path == before, f'sys.path mutated: {sys.path!r} != {before!r}'\n"
+            "assert script_dir not in sys.path, f'script_dir injected: {sys.path!r}'\n"
+            "assert facade.load_yaml(b'a: 1') == {'a': 1}\n"
+            "assert facade._YAML_MODULE is core._YAML_MODULE\n"
+            "assert facade._YAML_SAFE_LOADER is core._YAML_SAFE_LOADER\n"
+            "assert facade._YAML_MODULE is not None\n"
+            "assert facade._YAML_SAFE_LOADER is not None\n"
+        )
+        env = dict(os.environ)
+        env.pop("PYTHONPATH", None)
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            cwd=str(REPO),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(
+            result.returncode,
+            0,
+            f"subprocess failed:\nstdout={result.stdout}\nstderr={result.stderr}",
+        )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
