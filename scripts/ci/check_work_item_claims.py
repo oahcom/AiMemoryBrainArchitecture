@@ -404,7 +404,7 @@ def validate_record(
 ) -> list[str]:
     """Every reason this record cannot authorise the current change."""
     problems: list[str] = []
-    if record.get("schema_version") != 1:
+    if type(record.get("schema_version")) is not int or record.get("schema_version") != 1:
         problems.append(f"schema_version is {record.get('schema_version')!r}, expected 1")
     if record.get("work_item_id") != work_item_id:
         problems.append(

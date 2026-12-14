@@ -808,5 +808,99 @@ class ExistingManifestAndNullBoundBProjectionTests(unittest.TestCase):
             )
             self.assertEqual(rc, 1)
 
+
+
+class SchemaVersionFailClosedTests(unittest.TestCase):
+    """Ensure non-int / bool / out-of-range schema_version never bypasses v2 identity checks."""
+
+    def test_event_matches_claim_identity_rejects_bool_and_invalid_versions(self) -> None:
+        from scripts.ci.work_item_claim_liveness import event_matches_claim_identity
+
+        claim = {"issue_number": 1765, "source_branch": "work/aid-465"}
+        for bad_version in (True, False, 0, -1, 3, "1", "2", 1.0, None):
+            event = {
+                "schema_version": bad_version,
+                "issue_number": 9999,
+                "source_branch": "work/other",
+            }
+            self.assertFalse(
+                event_matches_claim_identity(event, claim),
+                f"schema_version={bad_version!r} must fail closed",
+            )
+        # v2 issue_number bool vs int 1 must not match
+        self.assertFalse(
+            event_matches_claim_identity(
+                {"schema_version": 2, "issue_number": True, "source_branch": "work/aid-465"},
+                {"issue_number": 1, "source_branch": "work/aid-465"},
+            )
+        )
+        # Valid v1 legacy and v2 matching remain allowed
+        self.assertTrue(event_matches_claim_identity({"schema_version": 1}, claim))
+        self.assertTrue(
+            event_matches_claim_identity(
+                {"schema_version": 2, "issue_number": 1765, "source_branch": "work/aid-465"},
+                claim,
+            )
+        )
+
+    def test_event_values_valid_and_validate_record_reject_bool_schema_version(self) -> None:
+        from scripts.ci import check_work_item_claims as claims_checker
+        from scripts.ci import work_item_claim_events as claim_events
+
+        base_event = {
+            "work_item_id": "AID-2026-465",
+            "event_type": "PR_BOUND",
+            "actor": "oahcom",
+            "created_at": "2026-12-12T00:00:00Z",
+            "reason": "bind",
+            "related_pr": 42,
+            "claim_ref_sha": "a" * 40,
+            "event_id": "ev1",
+        }
+        for bad_version in (True, False, 0, 1.0, "1", 3):
+            ev = dict(base_event, schema_version=bad_version)
+            self.assertFalse(claim_events._event_values_valid(ev, "ev1"))
+        self.assertTrue(claim_events._event_values_valid(dict(base_event, schema_version=1), "ev1"))
+
+        bad_record = {
+            "schema_version": True,
+            "work_item_id": "AID-2026-465",
+            "status": "CLAIMED",
+            "claim": {
+                "principal": "u",
+                "actor": "oahcom",
+                "created_at": "2026-12-12T00:00:00Z",
+                "expires_at": "2026-12-19T00:00:00Z",
+                "nonce": "n",
+            },
+        }
+        problems = claims_checker.validate_record(
+            bad_record, work_item_id="AID-2026-465", ref_sha="a" * 40, pull_request=42
+        )
+        self.assertTrue(any("schema_version" in msg for msg in problems))
+
+    def test_read_aid_claim_events_rejects_yaml_bool_schema_version(self) -> None:
+        from scripts.ci import work_item_uniqueness_claims as uniq_claims
+
+        yaml_body = (
+            "schema_version: true\n"
+            "work_item_id: AID-2026-465\n"
+            "event_type: PR_BOUND\n"
+            "actor: oahcom\n"
+            "created_at: 2026-12-12T00:00:00Z\n"
+            "reason: bind\n"
+            "related_pr: 42\n"
+            "claim_ref_sha: " + ("a" * 40) + "\n"
+        )
+        fake_res = unittest.mock.Mock(returncode=0, stdout=yaml_body.encode("utf-8"), stderr=b"")
+        with unittest.mock.patch.object(uniq_claims, "_active_run_git", return_value=lambda *a, **kw: fake_res):
+            parsed, problems = uniq_claims.read_aid_claim_events(
+                {"AID-2026-465": {"ev1": "b" * 40}},
+                {"AID-2026-465": "a" * 40},
+            )
+        self.assertEqual(parsed, {})
+        self.assertTrue(problems)
+
+
 if __name__ == "__main__":
     unittest.main()

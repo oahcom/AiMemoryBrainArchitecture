@@ -430,7 +430,7 @@ def read_aid_claim_events(
             if "event_id" in data and data["event_id"] != event_id:
                 valid = False
             version = data.get("schema_version", 1)
-            if version not in (1, 2):
+            if type(version) is not int or version not in (1, 2):
                 valid = False
             elif version == 2:
                 # A v2 PR_BOUND records the two identity fields the binding

@@ -42,10 +42,15 @@ def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
     comparison is scoped to the version that introduced the field. A v2 event
     missing either field is rejected by read_aid_claim_events.
     """
-    if event.get("schema_version", 1) < 2:
+    version = event.get("schema_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        return False
+    if version == 1:
         return True
     claim = claim if isinstance(claim, dict) else {}
-    if event.get("issue_number") != claim.get("issue_number"):
+    ev_issue = event.get("issue_number")
+    claim_issue = claim.get("issue_number")
+    if isinstance(ev_issue, bool) or type(ev_issue) is not type(claim_issue) or ev_issue != claim_issue:
         return False
     claim_branch = claim.get("source_branch")
     if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
