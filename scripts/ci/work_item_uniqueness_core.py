@@ -1,15 +1,18 @@
 """Core constants, git/YAML primitives, and registry loaders for work-item uniqueness."""
 from __future__ import annotations
 
-import argparse
 import re
 import subprocess
 import sys
 from pathlib import Path
+
 try:
-    from scripts.ci.work_item_manifest_ownership import collect_touched_manifest_targets, resolve_merge_base
+    from scripts.ci.work_item_manifest_ownership import resolve_merge_base
 except ImportError:
-    from work_item_manifest_ownership import collect_touched_manifest_targets, resolve_merge_base  # type: ignore[no-redef]
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
+    from work_item_manifest_ownership import resolve_merge_base  # type: ignore[no-redef]
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
@@ -454,7 +457,7 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
         ) from exc
     if not isinstance(data, dict):
         raise Incomplete(f"registry {registry} is not a mapping")
-    if data.get("schema_version") != 1:
+    if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
         raise Incomplete(f"registry {registry} does not declare schema_version: 1")
     claims = data.get("claims")
     if not isinstance(claims, list):
@@ -507,7 +510,7 @@ def load_authoritative_registry(
     if not isinstance(data, dict):
         raise Incomplete(f"registry {registry} on {ref} is not a mapping")
     schema_version = data.get("schema_version")
-    if schema_version not in (1, 2):
+    if type(schema_version) is not int or schema_version not in (1, 2):
         raise Incomplete(
             f"registry {registry} on {ref} declares unsupported "
             f"schema_version {schema_version!r}"

@@ -69,8 +69,12 @@ class RepositoryHygienePushBeforeTests(unittest.TestCase):
         gh_env = tmpdir / "github_env.txt"
         gh_output.write_text("", encoding="utf-8")
         gh_env.write_text("", encoding="utf-8")
-        env = dict(os.environ)
-        env.pop("GITHUB_SHA", None)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_"))
+            and k not in {"HEAD_SHA", "BASE_SHA", "BASE_REF", "BASELINE_REF", "EVENT_NAME", "EVENT_BEFORE", "PUSH_BEFORE", "CANDIDATE_SHA"}
+        }
         env["GITHUB_OUTPUT"] = str(gh_output)
         env["GITHUB_ENV"] = str(gh_env)
         env.update(env_overrides)
@@ -141,8 +145,12 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
         gh_env = tmpdir / "github_env.txt"
         gh_output.write_text("", encoding="utf-8")
         gh_env.write_text("", encoding="utf-8")
-        env = dict(os.environ)
-        env.pop("GITHUB_SHA", None)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_"))
+            and k not in {"HEAD_SHA", "BASE_SHA", "BASE_REF", "BASELINE_REF", "EVENT_NAME", "EVENT_BEFORE", "PUSH_BEFORE", "CANDIDATE_SHA"}
+        }
         env["GITHUB_OUTPUT"] = str(gh_output)
         env["GITHUB_ENV"] = str(gh_env)
         env.update(env_overrides)

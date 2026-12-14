@@ -25,6 +25,7 @@ import argparse
 import json
 import os
 import re
+from datetime import datetime
 import subprocess
 import sys
 import urllib.error
@@ -90,7 +91,7 @@ class Incomplete(RuntimeError):
 # Pull-request state is read from the GitHub REST API with the workflow token.
 # Tests inject these maps instead, so no test touches the network.
 _PR_STATES: dict[int, str] | None = None
-_BRANCH_PRS: dict[str, int] | None = None
+_BRANCH_PRS: dict[str, int | list[dict[str, object]]] | None = None
 API_ROOT = "https://api.github.com"
 
 
@@ -136,28 +137,52 @@ def pr_state(pull_request: int, repository: str | None) -> str:
     payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
     if not isinstance(payload, dict):
         raise Incomplete(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at"):
+    merged_at = payload.get("merged_at")
+    if merged_at is not None:
+        if (
+            not isinstance(merged_at, str)
+            or not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z",
+                merged_at,
+            )
+        ):
+            raise Incomplete(
+                f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
+            )
+        try:
+            datetime.fromisoformat(merged_at[:-1] + "+00:00")
+        except ValueError as exc:
+            raise Incomplete(
+                f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
+            ) from exc
         return "MERGED"
-    return "OPEN" if payload.get("state") == "open" else "CLOSED"
+    state = payload.get("state")
+    if state == "open":
+        return "OPEN"
+    if state == "closed":
+        return "CLOSED"
+    raise Incomplete(
+        f"pull request {pull_request} has unknown API state: {state!r}"
+    )
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
-    """The newest pull request whose head is ``branch``, or None."""
+    """Resolve to the sole open PR, or the newest PR when all are closed."""
     if _BRANCH_PRS is not None and branch in _BRANCH_PRS:
-        return _BRANCH_PRS[branch]
+        injected = _BRANCH_PRS[branch]
+        if isinstance(injected, int) and not isinstance(injected, bool) and injected > 0:
+            return injected
+        return _claim_events.select_source_branch_pr(
+            branch, injected, incomplete_cls=Incomplete
+        )
     if not repository or "/" not in repository:
         raise Incomplete(f"pull request for {branch!r} needs --repository")
     owner = repository.split("/")[0]
     query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "all", "per_page": 100})
     payload = _api(f"/repos/{repository}/pulls?{query}", _token())
-    if not isinstance(payload, list):
-        raise Incomplete(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
-    ]
-    return max(numbers) if numbers else None
+    return _claim_events.select_source_branch_pr(
+        branch, payload, incomplete_cls=Incomplete
+    )
 
 
 def claim_pull_request(
@@ -371,7 +396,7 @@ def validate_record(
 ) -> list[str]:
     """Every reason this record cannot authorise the current change."""
     problems: list[str] = []
-    if record.get("schema_version") != 1:
+    if type(record.get("schema_version")) is not int or record.get("schema_version") != 1:
         problems.append(f"schema_version is {record.get('schema_version')!r}, expected 1")
     if record.get("work_item_id") != work_item_id:
         problems.append(
@@ -660,7 +685,7 @@ def _check(
     repo: str | None = None,
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
-    branch_prs: dict[str, int] | None = None,
+    branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
     base_branch: str | None = None,
     head_branch: str | None = None,
     head_repository: str | None = None,

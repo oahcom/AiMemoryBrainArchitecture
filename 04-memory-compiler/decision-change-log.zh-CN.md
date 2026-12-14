@@ -6,11 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "1c11b0b19371d6e5e345257ad1d209a64df811637b547e00f79a1045a1b5338f"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -597,8 +595,8 @@ Conflict 也不等于成功 Replay。
 禁止跨越不同 memory 身份的跨分区内容级仲裁
 （不同 `tenant_id`、`policy_domain` 或 `scope_id`，包括字节完全相同的渲染内容）：
 不得推断任何全局跨分区内容去重规则。`crates/memory-compiler/src/pipeline.rs` 中的分区内去重
-受 `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`（Issue #3250）约束，
-严格限定于单一 `(tenant_id, policy_domain, scope_id)` 分区内且不具有传递性。
+受 `04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`（`MC-DEDUP-001`，统一收敛 Issue #3250 并替代 `compiler-deduplication-ssot-and-partition-isolation-contract.md`）约束，
+严格限定于单一可信 `CompilationPartitionKey` 分区内且不具有传递性。
 
 ### 5. #1183 —— 规范源恢复
 

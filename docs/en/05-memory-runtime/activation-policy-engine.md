@@ -51,7 +51,7 @@ document_metadata:
 # Memory Activation Policy Engine
 
 > - Source document: `05-memory-runtime/activation-policy-engine.md`
-> - Source revision: c5765d6e43b3a85791b2b0b73b84ddf9ba77ca6b
+> - Source revision: 0432cec36f9acf87eee87075b3a0d6cbbe77f740
 
 **Owner:** Session F — MR-02  
 **Status:** DECIDED boundary semantics; CANDIDATE policy model; TO_VALIDATE weights/thresholds.
@@ -153,3 +153,13 @@ D lifecycle/Claim/Conflict/Trust; E freshness/Provenance update feed; G Context 
 - **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
 - **Applies To**: `docs/en/05-memory-runtime/activation-policy-engine.md` (mirror of `05-memory-runtime/activation-policy-engine.md`)
 <!-- END:3121_NORMATIVE_POINTER -->
+
+<!-- BEGIN:3201_NORMATIVE_POINTER -->
+## Normative Reference: 4×3 Preflight, Stage-0 Gate, Attention-Cost Ledger & SufficiencyReport v2 (#3201 / COG-20261209-05)
+
+- **Authoritative Runtime Contracts**:
+  - [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md) — Orthogonal 4×3 `(action_risk_class × adapter_tier)` preflight decision matrix (`GATE-PF-01`), `enforcement_guarantee` (`FULL_BOUNDARY` | `CONTROLLED_HOOK_ONLY` | `ADVISORY_ONLY` | `NONE`), mandatory `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Tier-3` and bypassed `Tier-2` on `Policy-Sensitive` and `Irreversible-External`, Stage-0 zero-LLM 5-class transition gate, and 3 backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`; `GATE-PF-02`).
+  - [`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md) and [`01-system-architecture/ATTENTION-COST-001.en.md`](../../../01-system-architecture/ATTENTION-COST-001.en.md) §2.6 — Runtime attention-cost ledger (`attention_budget_units`, `ATTENTION_BUDGET_EXCEEDED`, `UNACCOUNTED_TRANSITION_REJECTED`; `GATE-AC-01`, `GATE-AC-02`) and read-only `SufficiencyReport` v2 (`GATE-MC-01`).
+- **Mandatory Invariants**: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`; zero default-allow on unknown risk/tier/capability; `SufficiencyReport` v2 is strictly read-only/advisory and MUST NOT mutate Claims or authorize external actions.
+- **Applies To**: `docs/en/05-memory-runtime/activation-policy-engine.md (mirror of 05-memory-runtime/activation-policy-engine.md)`
+<!-- END:3201_NORMATIVE_POINTER -->

@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -65,6 +65,7 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
+- [Phase 1 Stateless Authorization Ruling and ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ## Authority boundaries that remain controlling
 
@@ -129,3 +130,8 @@ Reproduced from `09-security-governance/security-and-identity-overview.md:226` (
 | External federation and key rotation Phase-2 decisions | Architecture Owner | Owner Ruling 2026-12-01 |
 
 This index records presence, deviation and ownership only. It claims no conformance, no Owner acceptance and no runtime test.
+## Threat Model, APR-v2 Supply-Chain Integrity & CVE Red-Team Gate (`#3334`)
+
+- **Threat Model & CVE Vectors**: [`threat-model-and-adversarial-test-plan.md`](./threat-model-and-adversarial-test-plan.md) §7 registers all 9 red-team regression vectors: `RT-CVE-49596`, `RT-CVE-6514`, `RT-CVE-32711`, `RT-CVE-54135`, `RT-CVE-53109`, `RT-CVE-67644`, `RT-CVE-64439`, `RT-CVE-68664`, `RT-CVE-33017`.
+- **SQLite Adapter CVE Hardening**: [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) specifies the filter-key regex allowlist, `realpath` + separator prefix, and anti-polymorphic deserialization rules.
+- **CVE Red-Team CI Gate**: `scripts/ci/check_cve_redteam_gate.py`, `.github/workflows/security-redteam-gate.yml`, and [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) (APR-v2 DSSE/Sigstore sidecar and validator are delivered separately in parent PR `#3960`).
