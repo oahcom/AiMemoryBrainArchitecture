@@ -94,7 +94,7 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 
 ## 7. 2025–2026 Real-World AI/MCP/SQLite CVE Red-Team Matrix (SEC12-06 / Issue #3334)
 
-Closes `SEC12-06` (`#3334`) across `APR-2026` v2 DSSE/Sigstore tamper-resistance (`scripts/ci/check_approval_dsse.py`, `trusted-roots/approval-signers.json`, `09-security-governance/approval-records/SCHEMA-v2.md`), MCP transport hardening (`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §2.2.3), SQLite/storage containment (`02-domain-model/phase-1-sqlite-adapter-contract.md`), and the 9-vector CI red-team gate (`.github/workflows/security-redteam-gate.yml`, `scripts/ci/check_cve_redteam_gate.py`).
+Addresses the 9-vector CVE red-team slice of `SEC12-06` (`#4031` / `#3334`) covering SQLite/storage containment (`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`, `02-domain-model/phase-1-sqlite-adapter-contract.md`) and the 9-vector CI red-team gate (`.github/workflows/security-redteam-gate.yml`, `scripts/ci/check_cve_redteam_gate.py`); the remaining `APR-2026` v2 DSSE/Sigstore validator and MCP transport hardening sub-items are delivered separately in parent PR `#3960`.
 
 | Vector ID | Reference CVE | Normative Control & Fail-Closed Assertion |
 |---|---|---|

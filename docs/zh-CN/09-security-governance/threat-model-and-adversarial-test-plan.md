@@ -94,7 +94,7 @@ document_metadata:
 
 ## 7. 2025–2026 实战 AI/MCP/SQLite CVE 红队回归矩阵（SEC12-06 / Issue #3334）
 
-闭合 `SEC12-06`（`#3334`）跨层防线：覆盖 `APR-2026` v2 DSSE/Sigstore 防篡改（`scripts/ci/check_approval_dsse.py`、`trusted-roots/approval-signers.json`、`09-security-governance/approval-records/SCHEMA-v2.md`）、MCP 传输硬化（`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §2.2.3）、SQLite/存储边界防逃逸（`02-domain-model/phase-1-sqlite-adapter-contract.md`）与 9 组实战 CVE CI 红队门禁（`.github/workflows/security-redteam-gate.yml`、`scripts/ci/check_cve_redteam_gate.py`）。
+覆盖 `SEC12-06`（`#4031` / `#3334`）的 9 组实战 CVE 红队切片：包含 SQLite/存储边界防逃逸（`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`、`02-domain-model/phase-1-sqlite-adapter-contract.md`）与 9 组实战 CVE CI 红队门禁（`.github/workflows/security-redteam-gate.yml`、`scripts/ci/check_cve_redteam_gate.py`）；其余 `APR-2026` v2 DSSE/Sigstore 校验器与 MCP 传输硬化子项由父 PR `#3960` 独立交付。
 
 | 向量 ID | 参考 CVE | 规范控制与 Fail-Closed 断言 |
 |---|---|---|
