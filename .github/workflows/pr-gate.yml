@@ -558,7 +558,7 @@ jobs:
 
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
-        if: always() && !cancelled() && github.event_name == 'pull_request'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -911,7 +911,7 @@ jobs:
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
 
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "$FAST_PASS" != "true" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
             hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
           fi
 
