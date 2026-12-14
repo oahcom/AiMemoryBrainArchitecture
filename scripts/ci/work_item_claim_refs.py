@@ -1,4 +1,4 @@
-"""Allocation-authority (A) claim refs, events, and ownership predicates."""
+"""Claim-ref, event-ref, orphan-baseline, and authorization helpers for work-item uniqueness."""
 from __future__ import annotations
 
 import re
@@ -10,7 +10,7 @@ if _SCRIPT_DIR not in sys.path:
     sys.path.insert(0, _SCRIPT_DIR)
 
 try:
-    from _work_item_uniqueness_git import (
+    from scripts.ci.work_item_uniqueness_core import (
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
@@ -27,8 +27,8 @@ try:
         load_yaml,
         run_git,
     )
-except ImportError:  # imported as scripts.ci._work_item_uniqueness_claims
-    from scripts.ci._work_item_uniqueness_git import (
+except ImportError:
+    from work_item_uniqueness_core import (  # type: ignore[no-redef]
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
@@ -589,3 +589,5 @@ def is_own_claim(
         and bool(pull_request_head_ref)
         and source_branch == pull_request_head_ref
     )
+
+
