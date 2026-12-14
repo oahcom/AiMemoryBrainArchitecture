@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance（候选纯架构增补契约；待 Owner 裁决；不声称运行时实现）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 
 - 源规范: [09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md](../../../09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md)
-- 源版本: e323313ebc68de535062b5b4299f5c18592f3a8f
+- 源版本: dcc5999b1620f9123f834c9e44795ebc4933b4ca
 
 # 封闭世界生产者注册表、SPIFFE 持有证明防幽灵写入与晚到派生隔离恢复契约（SEC14-06）
 

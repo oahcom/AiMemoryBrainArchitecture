@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md"
-  steward: "Owner G (Primary: Storage / Consistency), Owner D (Memory Brain / ForgetFence), Owner I (Security / Governance), Owner A (Runtime Admission)"
+  steward: "Architecture Governance"
 ---
 
 # Global Admission Barrier CAS, Linearizability, and Failover Contract (`SR20-06`)

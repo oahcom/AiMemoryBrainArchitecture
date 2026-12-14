@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
     zh-CN: "docs/zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner D, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract (`CM17-01`)

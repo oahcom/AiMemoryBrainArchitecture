@@ -44,13 +44,13 @@ document_metadata:
     source: "02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
     en: "docs/en/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
     zh-CN: null
-  steward: "Owner B（主责：领域模型）、Owner D、Owner E、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 模糊时间区间代数、三值 Allen 逻辑与编译期归一化契约（`CM17-01`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
-- 源文件版本：b6cb8e1528d9b28937fe5c650c33bb8186ee42c7
+- 源文件版本：4b9d12f27cf189edcd2d0cc6e35bec1c046c290a
 - 英文对应：[Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract](../../en/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3536` / `CM17-01` 的 Stage-1 Pure-Arch 规范契约；双时态 `AS_OF`/`BELIEF_DIFF` 委托 `CM15-06 #3422`；绑定 `I-01`、`I-02`、`I-12`、`I-14`、`I-16`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 

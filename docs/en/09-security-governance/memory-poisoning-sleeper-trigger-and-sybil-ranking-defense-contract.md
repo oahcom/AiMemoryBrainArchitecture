@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: 'Owner I (Primary: Security/Isolation), Owner F (Memory Runtime), Owner D (Memory Brain), Owner C (Agent Integration)'
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md)
-- Source revision: f76345cfb8e755e8f0785cfa11d182ab5ae16e23
+- Source revision: f8208868c1942b0d8d490f015c2920a6ad86bfb0
 
 # Memory Poisoning, Sleeper Trigger & Sybil Ranking Defense Contract (SEC15-03)
 

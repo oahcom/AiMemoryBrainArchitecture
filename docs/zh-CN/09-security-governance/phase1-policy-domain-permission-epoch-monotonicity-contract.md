@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责，Security/Auth/Isolation）；Owner D/F/G（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

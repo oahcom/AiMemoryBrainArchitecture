@@ -33,7 +33,7 @@ document_metadata:
     source: null
     en: "docs/en/01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner D, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 # Attention-Cost, Observability Audit, and SLO Envelope Contract (CM18-06)
 ## 1. Scope, Non-Overlap, and Invariants

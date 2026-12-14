@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: design-specification
-  steward: "Owner I (Security & Policy); Owner H (BMCP Protocol)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Multi-Hop Cross-Agent Delegation Attenuation Chain, PermissionEpoch Cascade Invalidation, and H36 C/F/G Joint Acceptance Contract
 - Source: [Normative source specification](../../../08-bmcp-protocol/multi-hop-delegation-and-permission-epoch-cascade-contract.md)
-- Source revision: 912eb06cd6fcf150112440daf5254358d7a2280c
+- Source revision: d8161c38b15305946237059ce06527fbd3a5c493
 - Owner: Owner I (Security & Policy); Owner H (BMCP Protocol); Co-review: Owner C / Owner F / Owner G / Owner B; Status: **CANDIDATE (Stage 1 Pure-Architecture Contract)** — Tracks Issue `#3368` (`PG2-05`); umbrella `#1873`; invariants `I-07`, `I-12`, `I-18`, `I-20`; unblocks `B-DEC-012` and `H36` C/F/G protocol admission.; Baseline anchors: `07-agent-integration/agent-integration-architecture-completion.md` (§4.2, §7, §9), `docs/en/08-bmcp-protocol/phase-3.6-identity-binding-consumer-conformance-status.md` (§3, §4, §7), `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` (§1), `13-engineering-decisions/decision-register.md` (`B-DEC-012`).
 ## 1. Scope and Pure-Architecture Boundary
 This contract defines the normative protocol and security specification for multi-hop cross-agent delegation attenuation (`MultiHopDelegationChain`), three-layer `PermissionEpoch` cascade invalidation, the C/F/G `H36-01..18` joint protocol admission matrix, and the five unblocking admission rules for `B-DEC-012`.

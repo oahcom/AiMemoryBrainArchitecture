@@ -33,11 +33,11 @@ document_metadata:
     source: "09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
     en: "docs/en/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
     zh-CN: null
-  steward: "Owner I（主责：安全与授权）、Owner D、Owner G、Owner F、Owner A"
+  steward: "Architecture Governance"
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md)
-- Source revision: 01529cf7a20d97ad4c7d284c4f2e876592cd7c24
+- Source revision: d7455a0ab6b6334f4ffe4ada281aa685cb2879da
 
 # 密码学擦除三级密钥分层、主体级 DEK 非派生与介质级举证契约（SEC15-01）
 

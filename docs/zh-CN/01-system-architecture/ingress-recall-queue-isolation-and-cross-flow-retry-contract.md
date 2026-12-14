@@ -45,13 +45,13 @@ document_metadata:
     source: "01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     en: "docs/en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：系统架构）、Owner D、Owner E、Owner F、Owner G、Owner H、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 写入/召回队列隔离（`DF-02`）与跨流有界重试/元数据信封契约（`SR22-05`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
-- 源文件版本：e99d291e3a43ba1f8b6b374877da93213ea3736b
+- 源文件版本：b7a8aad817f0051fa6756fae76fd409654dd5248
 - 英文对应：[Ingress/Recall Queue Isolation (DF-02) and Cross-Flow Bounded Retry / Metadata Envelope Contract](../../en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3528` / `SR22-05`、闭合 `DF-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁在 `I-24` 之外新增不变量）。
 

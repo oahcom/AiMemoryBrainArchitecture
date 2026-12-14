@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (Owner D logical Fence; Owner I Witness adjudication)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -50,7 +50,7 @@ document_metadata:
 # Forget / Restore 独立 Witness 实现差距映射与恢复验收矩阵
 
 - 源规范：[09-security-governance/forget-restore-independent-witness-acceptance-matrix.md](../../../09-security-governance/forget-restore-independent-witness-acceptance-matrix.md)
-- 源版本：d0667b25893f60bc9894e0b1b7fcb1ff2f5262b0
+- 源版本：05c9bde9e71ee519daf6d6ed139437a4facb9c98
 - English mirror：[EN](../../en/09-security-governance/forget-restore-independent-witness-acceptance-matrix.md)
 
 

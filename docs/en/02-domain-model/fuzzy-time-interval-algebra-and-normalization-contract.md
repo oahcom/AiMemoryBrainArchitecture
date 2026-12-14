@@ -44,14 +44,14 @@ document_metadata:
     source: "02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
     en: null
     zh-CN: "docs/zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner D, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Fuzzy Time Interval Algebra, 3-Valued Allen Logic, and Compile-Time Normalization Contract (`CM17-01`)
 
 - Source: [Canonical root contract](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - Source: [02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md](../../../02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
-- Source revision: b6cb8e1528d9b28937fe5c650c33bb8186ee42c7
+- Source revision: 4b9d12f27cf189edcd2d0cc6e35bec1c046c290a
 - Chinese counterpart: [模糊时间区间代数、三值 Allen 逻辑与编译期归一化契约](../../zh-CN/02-domain-model/fuzzy-time-interval-algebra-and-normalization-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3536` / `CM17-01`; delegates `AS_OF`/`BELIEF_DIFF` to `CM15-06 #3422`; binds to `I-01`, `I-02`, `I-12`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`; introduces no new invariants).
 

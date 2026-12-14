@@ -44,11 +44,11 @@ document_metadata:
     source: "00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md"
     en: null
     zh-CN: "docs/zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md"
-  steward: "Owner A (Primary: Release Governance), Owner B-I"
+  steward: "Architecture Governance"
 ---
 # Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract
 - Source: [Canonical root contract](../../../00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
-- Source revision: 94b0096d0bb0ca460d22020577d9c62f41f4a5de
+- Source revision: 56fac3feeefbb94ec0d3c443e38daf6303f99624
 - Chinese counterpart: [跨 Owner E2E 组合验收包、防 CI 空过证明与分阶段晋升状态机契约](../../zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch contract for Issue `#3633` / `PG6-05`; binds `I-05`, `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; strictly `I-01..I-24`).
 ## 0. Scope, non-goals, and delegated boundaries

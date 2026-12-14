@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md"
     en: null
     zh-CN: "docs/zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md"
-  steward: "Owner G (Primary: Storage / Consistency), Owner D (Memory Brain / ForgetFence), Owner I (Security / Governance), Owner A (Runtime Admission)"
+  steward: "Architecture Governance"
 ---
 
 # Global Admission Barrier CAS, Linearizability, and Failover Contract (`SR20-06`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
-- Source revision: c66df8cd756a0c61484fe274d294b8abce6170e9
+- Source revision: 7772709735c0f12525a9f94b97d516543af63f5b
 - Chinese counterpart: [全局准入屏障 CAS、线性一致性与故障切换契约](../../zh-CN/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3473` / `SR20-06`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce new top-level invariants beyond `I-24`; `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`).
 

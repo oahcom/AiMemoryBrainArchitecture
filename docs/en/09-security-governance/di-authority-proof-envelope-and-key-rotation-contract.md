@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security & Governance); Co-sign: Owner D (Memory Brain)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # D/I Authority Proof Envelope and Key Rotation Contract (#3220 A1)
 
 - Source: [Root D/I Authority Proof Envelope and Key Rotation Contract](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- Source revision: 871db76145584269cc81eb18d81eab2e4abdaf15
+- Source revision: a20d43d087fbba87d8d141823af030469becab32
 
 > **Contract Status:** Candidate pure-architecture specification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`); Owner D/I ratification pending. External runtime implementation and cross-language verification remain out of scope (`NOT RUN`).
 

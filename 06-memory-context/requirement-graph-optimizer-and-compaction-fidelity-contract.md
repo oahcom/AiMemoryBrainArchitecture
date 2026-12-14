@@ -17,7 +17,7 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
 ---
 # Task Requirement Graph, Submodular CELF Budget Optimizer, Fail-Closed Compaction Fidelity, and Six-Stage Overflow Contract
 **Document ID:** MC-REQ-OPT-001 ; **Status:** Draft / Candidate normative design specification (tracks `#3393`, wave `CM14-04`, closes `MG-OPEN-01`) ; **Owner:** Owner G (Memory Context — primary), Owner I (`POLICY_SAFETY` filter), Owner C (Task intent & telemetry), Owner F (Candidate recall), Owner H (Wire protocol & rendered token accounting) ; **Baseline:** `release/2026-12-10` (`f57ed70c85`)

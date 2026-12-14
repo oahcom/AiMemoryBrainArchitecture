@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md](../../../05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md)
-- Source revision: 66e443b2303c3abd4889bf75b8b5f69b76536c21
+- Source revision: 80fbae85a5538a35a8109373d3eac5f4d8fc9dec
 
 ## 1. 范围与规范性权威
 

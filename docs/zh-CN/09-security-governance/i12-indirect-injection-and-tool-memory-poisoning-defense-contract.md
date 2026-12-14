@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -49,7 +49,7 @@ document_metadata:
 # I-12 纵深加固：MCP Tool Poisoning/Rug-Pull 钉扎、Consolidation 污点上界继承铁律与多模态净室回执契约
 
 - 源规范：[规范性原文](../../../09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md)
-- 源版本: 7a7e999d4df9e62101e36431400bac32865e9eb5
+- 源版本: 51bade2b2ec848c75baf91ba9b5bf8fbcff30197
 
 > **范围与隔离声明**：本文为细化不变量 `I-12`（记忆为不可信数据而非可执行指令）及闭合 Issue `#3385`（SEC13-06）的独立零碰撞增补规范。本文与 `#3331`（SEC12-03）严格正交，零触碰 `#3243`/`#3181`/`#3245`/`#3239`，零 `crates/**` 与 CI 修改，不新增第 25 条不变量。
 

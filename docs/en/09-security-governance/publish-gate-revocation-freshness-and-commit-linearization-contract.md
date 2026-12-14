@@ -45,12 +45,12 @@ document_metadata:
     source: "09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md"
     en: null
     zh-CN: "docs/zh-CN/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md"
-  steward: "Owner I (Primary: Security/Auth), Owner D (Memory Brain), Owner G (Storage/Context)"
+  steward: "Architecture Governance"
 ---
 # Publish Gate Revocation Freshness and Commit Linearization Contract (`SEC17-01` / `CR-P1-01`)
 
 - Source: [Canonical root contract](../../../09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
-- Source revision: 907642beed8eac3b906b0975f5b03c91995ef8ce
+- Source revision: 14c7cd32e5ba7e46f1f313b9079baa3b34a1338c
 - Chinese counterpart: [发布门禁撤销新鲜度与提交线性化契约](../../zh-CN/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3496`; binds `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md`, omits `SEC16-01`/`SEC16-02`/`SR20-01`).
 ## 1. `AuthoritativeFreshnessProofEnvelope`

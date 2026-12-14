@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: Architecture Governance（候选安全契约；待 Owner I 联合审签）
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # 跨域遗忘互证与 InventorySeal 契约（7 域 DSSE 与 Fail-Closed 聚合屏障）
 - 源规范：[规范性原文](../../../09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md)
-- 源版本：69ca9e3ef13bd04567df4818394fdf192f5f21dd
+- 源版本：73191741fed9515f4fc40dda75bcef722fcd1264
 > **契约状态：** `Draft / Candidate`（待 Owner I 裁决并与 Owner D、E、F、G、H 联合审签）。本文件为独立零碰撞增补规范，不取代现有规范契约，不授予运行时权限，也不声称已达成实现一致性。
 ## 1. 范围、零碰撞定位与权威边界
 本规范作为 `09-security-governance/global-forget-target-inventory-and-completion-evidence.md`（当前正由在途 PR `#3054` 修改）的独立零碰撞增补文档，用于收口 Issue `#3383`（`SEC13-04`）追踪的跨域遗忘互证缺口： - **严格正交**：与 `#3330`（`SEC12-02`：KV-Cache / `compile_outbox` / Legal Hold 执行细节）及 `#3376`（`SR16-04`：D–E 准入边界）严格正交，仅在接口衔接点互引 `#3330`。 ; **零新增未批准不变量**：严禁新增 `I-01..I-24` 之外的新不变量；与既有 `I-03`（可重放与可审计性）及 `I-19`（故障安全闭环）对齐。 ; **严禁自证与代签**：治理域 **I** MUST NOT（严禁）代签、冒签或替代任何执行域（`D/E/F/G/H/Storage`）的执行回执；任何执行域亦 MUST（必须不得）单方面宣称全局遗忘完成。

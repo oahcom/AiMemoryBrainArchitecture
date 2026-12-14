@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   bilingual_counterpart:
@@ -46,7 +46,7 @@ document_metadata:
 # 登记册冲突裁决、证据验证生命周期与校准晋升门禁契约
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md](../../../00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md)
-- Source revision: f1d6e29c3e2d9a261b892260098b41729e55bf54
+- Source revision: d1c8331f62d2080f4e46974fd1b255a99488aaac
 - 契约编号：GOV-PG5-06（对应 Issue `#3480` / `PG5-06`）
 - 状态：**规范性——零碰撞第一阶段契约**
 - 责任人：A — Principal Integration / Architecture Governance

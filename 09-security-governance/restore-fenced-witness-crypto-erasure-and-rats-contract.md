@@ -43,7 +43,7 @@ document_metadata:
     source: null
     en: "docs/en/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
-  steward: "Owner I (anti-rollback Witness, KMS/RATS & Forget governance), Owner D (canonical Fence/Cursor), & Owner F (D3 encrypted vector retrieval); no tenth Owner outside Owners A–I"
+  steward: "Architecture Governance"
 ---
 # Restore-Fenced Witness Alignment, 4-Layer DEK Crypto-Erasure, and TEE RATS Contract
 

@@ -17,7 +17,7 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (informative companion; Owner B primary; no tenth Owner exists outside Owners A-I)
+  steward: "Architecture Governance"
 ---
 # Fact Retraction Propagation, Relation Vocabulary Registry, and Entity Redirect Chain Contract
 - Document ID: DOMAIN-RETRACTION-REGISTRY-001 ; Version: 1.0 ; Status: Draft (Pure-Arch contract for `#3389` / CM14-01; pending Owner review) ; Owners: Owner B (primary: Domain Model, Fact/Claim & Provenance Contracts); Owner D (entity merge/split, canonical memory & storage fence); Owner I (endorser authorization & typed reference authority) ; Linked Invariants: `I-04`, `I-05`, `I-13`, `I-14`, `I-23`, `I-24` (strictly preserves the 24 canonical invariants `I-01`–`I-24`; no new invariant is introduced) ; Companion Specifications: `02-domain-model/phase-2-domain-extension.md`, `02-domain-model/epistemic-and-temporal-semantics.md`

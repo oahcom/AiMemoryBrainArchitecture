@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
     en: null
     zh-CN: "docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
-  steward: "Owner G (Primary: Storage / Consistency), Owner D (Memory Brain), Owner E (Memory Compiler), Owner I (Security / Governance)"
+  steward: "Architecture Governance"
 ---
 
 # Phase-1 SQLite Intent Lease, Short-Transaction, and `PREPARED_HIDDEN` Visibility Contract (`SR20-05`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
-- Source revision: 1aec025aea8604f5e694a566d7725ecdf5e3109c
+- Source revision: b492434278c0b9a4003c72e148006f1e4d820b3a
 - Chinese counterpart: [Phase-1 SQLite 意图租约、短事务与 PREPARED_HIDDEN 可见性契约](../../zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3472` / `SR20-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `GOV-DOC-001`/`002`; does not introduce new top-level invariants beyond `I-24`).
 

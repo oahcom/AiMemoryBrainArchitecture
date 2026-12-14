@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
+  steward: "Architecture Governance"
   domain: "memory-brain"
   role: "design-specification"
   lifecycle:
@@ -50,7 +50,7 @@ document_metadata:
 
 - 状态：**Draft / Candidate**（Issue #3376 拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）。
 - 源规范：[规范性原文](../../../03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md)
-- 源版本：e7013eb7c85d1fd2290c2335ae26b73d1f4ef8fa
+- 源版本：bf2a8e25878e654b071d6d7040455656c80843cc
 - 范围：对 [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) 的零碰撞增补；零触碰 `#3050` 锁定文件、`INDEX.md` 或 `crates/**`，并严格遵守 24 条规范不变量（`I-01..I-24`）。
 
 ## 1. 权威边界与 RFC 2119 规范约定

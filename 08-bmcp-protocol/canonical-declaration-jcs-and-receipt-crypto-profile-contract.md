@@ -45,7 +45,7 @@ document_metadata:
     source: null
     en: "docs/en/08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md"
-  steward: "Owner H (Primary: BMCP Protocol), Owner A, Owner C, Owner D, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Canonical Declaration JCS/I-JSON Profile, 128-Bit Idempotency Entropy, and Ed25519 Domain-Separated Receipt Contract (`PG6-03`)

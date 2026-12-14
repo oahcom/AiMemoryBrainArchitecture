@@ -45,13 +45,13 @@ document_metadata:
     source: "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     en: null
     zh-CN: "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-  steward: "Owner F (Primary: Memory Runtime), Owner A, Owner C, Owner D, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract (`SR23-04` / `DF-06`)
 
 - Source: [Canonical root contract](../../../05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- Source revision: 172c79ed74a6697505950397c1acfb24e8871176
+- Source revision: 2d65e473e643f726014bbb5f965c51ef878661df
 - Chinese counterpart: [预检召回风险分级与异步预激活陈旧度围栏契约](../../zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3603` / `SR23-04`, closing `DF-06` in `01-system-architecture/data-flows.md`; binds `CanonicalCommitCursor` to `03-memory-brain/commit-cursor-semantics.md`; binds to `I-06`, `I-13`, `I-20`, `I-22`, `I-23`, `I-24`; no new invariant beyond `I-24`).
 
