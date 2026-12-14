@@ -661,7 +661,7 @@ jobs:
         id: python_deps
         if: always() && !cancelled() && steps.setup_python.outcome == 'success'
         continue-on-error: true
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5"
 
       - name: Self-check and resolve PR context
         id: pr_context
