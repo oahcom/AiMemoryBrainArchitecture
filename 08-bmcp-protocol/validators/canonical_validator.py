@@ -508,9 +508,12 @@ def check_breaking_changes(
     elif "$ref" not in old_schema and "$ref" in new_schema:
         breaks.append(f"{path}: added $ref constraint {new_schema['$ref']!r}")
 
-    if "const" in old_schema and old_schema["const"] != new_schema.get("const"):
-        breaks.append(f"{path}: const changed from {old_schema['const']!r} to {new_schema.get('const')!r}")
-    elif "const" not in old_schema and "const" in new_schema:
+    if "const" in old_schema:
+        if "const" not in new_schema:
+            breaks.append(f"{path}: removed const constraint {old_schema['const']!r}")
+        elif old_schema["const"] != new_schema["const"]:
+            breaks.append(f"{path}: const changed from {old_schema['const']!r} to {new_schema['const']!r}")
+    elif "const" in new_schema:
         breaks.append(f"{path}: added const constraint {new_schema['const']!r}")
 
     if isinstance(old_schema.get("enum"), list):

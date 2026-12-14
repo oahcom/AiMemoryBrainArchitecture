@@ -80,6 +80,11 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
         del removed_prop["properties"]["b"]
         self.assertTrue(check_breaking_changes(base, removed_prop))
 
+        null_const_old = {"type": ["null", "string"], "const": None}
+        self.assertEqual(check_breaking_changes(null_const_old, copy.deepcopy(null_const_old)), [])
+        self.assertTrue(check_breaking_changes(null_const_old, {}))
+        self.assertTrue(check_breaking_changes(null_const_old, {"type": ["null", "string"]}))
+
     def test_04_validate_raw_provider_outcome_rejects_malformed_json(self):
         res = validate_raw_provider_outcome(
             b'{"a":1,"a":2}',
