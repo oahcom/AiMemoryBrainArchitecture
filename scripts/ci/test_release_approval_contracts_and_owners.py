@@ -249,6 +249,72 @@ class ReleaseApprovalContractAndOwnersTestCase(unittest.TestCase):
             self.assertNotIn("Do not claim that a GitHub event or Ubuntu runner can invoke ChatGPT", content)
             self.assertNotIn("不得声称 GitHub 事件或 Ubuntu Runner 可以调用 ChatGPT", content)
 
+    def test_owner_j_and_k_v2_prompts_and_readme_stage1_approval_contract(self) -> None:
+        owners_dir = REPO_ROOT / "14-ai-development" / "prompts" / "owners"
+        for owner_id in ("J", "K"):
+            v2_path = owners_dir / owner_id / "owner-session-v2.md"
+            self.assertTrue(v2_path.is_file(), f"Missing {v2_path}")
+            content = v2_path.read_text(encoding="utf-8")
+            self.assertIn("chatgpt-session-contract-v2.en.md", content)
+            self.assertIn("chatgpt-session-contract-v2.zh-CN.md", content)
+            self.assertIn("AIMBA_RELEASE_APPROVAL", content)
+            self.assertNotIn("Never emit `AIMBA_RELEASE_APPROVAL`", content)
+            self.assertNotIn("严禁输出 `AIMBA_RELEASE_APPROVAL`", content)
+            self.assertNotIn("chatgpt-session-contract-v1.md", content)
+
+            self.assertIn("## English", content)
+            self.assertIn("## 中文", content)
+            en_section, zh_section = content.split("## 中文", 1)
+            self.assertIn("AIMBA_RELEASE_APPROVAL", en_section)
+            self.assertIn("AIMBA_RELEASE_APPROVAL", zh_section)
+            self.assertNotIn("Never emit `AIMBA_RELEASE_APPROVAL`", en_section)
+            self.assertNotIn("严禁输出 `AIMBA_RELEASE_APPROVAL`", zh_section)
+            self.assertIn("STAGED / READY", content)
+            self.assertIn("not production-runtime-selected", content)
+            self.assertIn("release-owners.json", content)
+            self.assertIn(f"owners.{owner_id}.prompt_path", content)
+            self.assertIn("已暂存", zh_section)
+            self.assertIn("生产运行时", zh_section)
+            self.assertIn("下游注册表切换", zh_section)
+
+        readme = (owners_dir / "README.md").read_text(encoding="utf-8")
+        self.assertIn("J/owner-session-v2.md", readme)
+        self.assertIn("K/owner-session-v2.md", readme)
+        self.assertNotIn("(no `AIMBA_RELEASE_APPROVAL`)", readme)
+        self.assertNotIn("不具备** `AIMBA_RELEASE_APPROVAL`", readme)
+        self.assertIn("staged and ready in this AIMBA repository", readme)
+        self.assertIn("oahcom/aimba-release-train/scripts/ci/config/release-owners.json", readme)
+        self.assertIn("owners.J.prompt_path", readme)
+        self.assertIn("owners.K.prompt_path", readme)
+        self.assertIn("currently published registry still points both entries to `owner-session-v1.md`", readme)
+        self.assertIn("已在本 AIMBA 仓库中**暂存并准备就绪**", readme)
+        self.assertIn("目前发布的注册表默认仍将这两个条目指向 `owner-session-v1.md`", readme)
+        self.assertIn("尚未被生产运行时选用", readme)
+
+        # While the downstream registry selects v1, J/K legacy prompts must
+        # not be mislabeled as audit-only or non-executable.
+        self.assertIn("currently selected production runtime prompts for Owners J and K", readme)
+        self.assertIn("only after both `prompt_path` values switch to `owner-session-v2.md`", readme)
+        self.assertIn("历史/仅供审计归档", readme)
+        self.assertIn("当前仍由生产运行时选用", readme)
+        self.assertIn("当前生产 Stage 1 发布列车运行时提示词", readme)
+
+        j_k_v1_lines = [
+            line for line in readme.splitlines()
+            if line.startswith("- **Owner J v1") or line.startswith("- **Owner K v1")
+        ]
+        self.assertEqual(len(j_k_v1_lines), 4, j_k_v1_lines)
+        for line in j_k_v1_lines:
+            self.assertNotIn("audit only", line)
+            self.assertNotIn("not a current Stage 1 release-train execution entry point", line)
+            self.assertNotIn("仅用于审计", line)
+            self.assertNotIn("不得作为当前 Stage 1 发布列车执行入口", line)
+            self.assertIn("prompt_path", line)
+            if "IMMUTABLE LEGACY" in line:
+                self.assertIn("CURRENTLY RUNTIME-SELECTED", line)
+            else:
+                self.assertIn("当前仍由生产运行时选用", line)
+
     def test_build_prompt_prepends_global_contract_v2_from_trusted_ref(self) -> None:
         import json, subprocess, tempfile
 
