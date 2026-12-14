@@ -50,7 +50,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/scope-and-revocation-policy.md)
-- Source revision: b3a027b756544f50e04b5fde9d7cbc10c9162753
+- Source revision: 6e6ccfe5ea50cda1d807c97e12940bc37f17fa5c
 - Status: **DECIDED (Phase 1):** Revocation semantics, monotonic `PermissionEpoch` advancement and propagation, boundary-specific reauthorization matrix, and prohibition of silent reinstatement. External recipient proof and end-to-end enforcement evidence remain **OPEN**; these evidence gaps do not change or downgrade the DECIDED Phase 1 semantics.
 - The stable typing and reference semantics of `ActorRef` and `ScopeRef` are governed exclusively by Owner B's domain reference contract.
 - Security principal identity and authorization assertions are within Owner I's security-contract responsibility.

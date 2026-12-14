@@ -42,7 +42,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- 源版本：f335576ad59f81bc21b04bfbcd0cd49de825a8ff
+- 源版本：f8bdd888986b9a69c05d7d34b0c1913e06caaf94
 - 文档角色：Informative 双语架构镜像。
 - Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
 
