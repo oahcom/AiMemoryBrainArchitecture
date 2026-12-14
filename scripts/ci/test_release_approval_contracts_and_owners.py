@@ -269,12 +269,27 @@ class ReleaseApprovalContractAndOwnersTestCase(unittest.TestCase):
             self.assertIn("AIMBA_RELEASE_APPROVAL", zh_section)
             self.assertNotIn("Never emit `AIMBA_RELEASE_APPROVAL`", en_section)
             self.assertNotIn("严禁输出 `AIMBA_RELEASE_APPROVAL`", zh_section)
+            self.assertIn("STAGED / READY", content)
+            self.assertIn("not production-runtime-selected", content)
+            self.assertIn("release-owners.json", content)
+            self.assertIn(f"owners.{owner_id}.prompt_path", content)
+            self.assertIn("已暂存", zh_section)
+            self.assertIn("生产运行时", zh_section)
+            self.assertIn("下游注册表切换", zh_section)
 
         readme = (owners_dir / "README.md").read_text(encoding="utf-8")
         self.assertIn("J/owner-session-v2.md", readme)
         self.assertIn("K/owner-session-v2.md", readme)
         self.assertNotIn("(no `AIMBA_RELEASE_APPROVAL`)", readme)
         self.assertNotIn("不具备** `AIMBA_RELEASE_APPROVAL`", readme)
+        self.assertIn("staged and ready in this AIMBA repository", readme)
+        self.assertIn("oahcom/aimba-release-train/scripts/ci/config/release-owners.json", readme)
+        self.assertIn("owners.J.prompt_path", readme)
+        self.assertIn("owners.K.prompt_path", readme)
+        self.assertIn("currently published registry still points both entries to `owner-session-v1.md`", readme)
+        self.assertIn("已在本 AIMBA 仓库中**暂存并准备就绪**", readme)
+        self.assertIn("目前发布的注册表默认仍将这两个条目指向 `owner-session-v1.md`", readme)
+        self.assertIn("尚未被生产运行时选用", readme)
 
     def test_build_prompt_prepends_global_contract_v2_from_trusted_ref(self) -> None:
         import json, subprocess, tempfile
