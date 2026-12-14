@@ -1,15 +1,18 @@
 """Core constants, git/YAML primitives, and registry loaders for work-item uniqueness."""
 from __future__ import annotations
 
-import argparse
 import re
 import subprocess
 import sys
 from pathlib import Path
+
 try:
-    from scripts.ci.work_item_manifest_ownership import collect_touched_manifest_targets, resolve_merge_base
+    from scripts.ci.work_item_manifest_ownership import resolve_merge_base
 except ImportError:
-    from work_item_manifest_ownership import collect_touched_manifest_targets, resolve_merge_base  # type: ignore[no-redef]
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
+    from work_item_manifest_ownership import resolve_merge_base  # type: ignore[no-redef]
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
