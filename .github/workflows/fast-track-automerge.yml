@@ -12,8 +12,8 @@ on:
         required: true
         type: string
       base_branch:
-        description: Target release/* branch (release/YYYY-MM-DD)
-        required: true
+        description: Optional target release/* branch label (advisory only; actual PR base is verified by the engine)
+        required: false
         type: string
       verdict_path:
         description: Path to fast_track_ack_verdict.v1 JSON file
@@ -25,7 +25,8 @@ on:
         type: string
 
 concurrency:
-  group: fast-track-automerge-${{ inputs.base_branch }}
+  # Static global lock: workflow_dispatch callers control both inputs.* and github.ref
+  group: fast-track-automerge
   cancel-in-progress: false
 
 permissions:
@@ -38,10 +39,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Set up Python 3.11
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -64,10 +65,15 @@ jobs:
           PYTHONPATH: .
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_VERDICT_PATH: ${{ inputs.verdict_path }}
+          INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
+          FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
-            --repo "${{ inputs.repo }}" \
-            --pr-number "${{ inputs.pr_number }}" \
-            --verdict-path "${{ inputs.verdict_path }}" \
-            --worker-session-id "${{ inputs.worker_session_id }}" \
-            --automerge-actor-id "${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}"
+            --repo "${INPUT_REPO}" \
+            --pr-number "${INPUT_PR_NUMBER}" \
+            --verdict-path "${INPUT_VERDICT_PATH}" \
+            --worker-session-id "${INPUT_WORKER_SESSION_ID}" \
+            --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}"
