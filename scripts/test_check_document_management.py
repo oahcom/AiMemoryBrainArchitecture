@@ -80,8 +80,8 @@ ALLOWED_SKIPS = {
         "symlink creation unavailable on this platform",
 }
 
-# Aggregate contract: 435 executed and skipped test cases.
-EXPECTED_AGGREGATE = 435
+# Aggregate contract: 434 executed and skipped test cases.
+EXPECTED_AGGREGATE = 434
 
 
 def doc(body: str) -> str:
@@ -6491,21 +6491,6 @@ def run_m02_optional_approval_identity_fields() -> None:
     )
 
 
-_C22_DOWNGRADED_SECURITY_DOCS: frozenset[str] = frozenset({
-    "global-forget-target-inventory-and-completion-evidence.md",
-    "forget-retention-backup-and-erasure-policy.md",
-    "principal-actor-and-authorization-contract.md",
-    "scope-and-revocation-policy.md",
-    "security-and-identity-overview.md",
-})
-
-
-def _security_readme_decision_status_allowed(name: str, decision_status: object) -> bool:
-    if decision_status == "Approved":
-        return True
-    return decision_status == "Under-Review" and name in _C22_DOWNGRADED_SECURITY_DOCS
-
-
 def run_security_readme_canonical_status() -> None:
     """The security-governance guide must describe the five files by their
     authoritative `canonical_status: Canonical` frontmatter, not Candidate.
@@ -6547,7 +6532,7 @@ def run_security_readme_canonical_status() -> None:
         approval = (metadata or {}).get("lifecycle", {}).get("approval", {})
         if (authority.get("canonical_status") != "Canonical"
                 or authority.get("normative_status") != "Normative"
-                or not _security_readme_decision_status_allowed(name, approval.get("decision_status"))
+                or approval.get("decision_status") != "Approved"
                 or approval.get("approved_version") is None):
             statuses_ok = False
             details.append(name)
@@ -6561,17 +6546,6 @@ def run_security_readme_canonical_status() -> None:
         "09-security-governance README matches five Canonical frontmatters",
         ok,
         f"  stale wording/status mismatch: {details}; declaration/disclaimer missing",
-    )
-    allowlist_ok = (
-        not _security_readme_decision_status_allowed("non-allowlisted-security-doc.md", "Under-Review")
-        and _security_readme_decision_status_allowed("non-allowlisted-security-doc.md", "Approved")
-        and _security_readme_decision_status_allowed("scope-and-revocation-policy.md", "Under-Review")
-        and not _security_readme_decision_status_allowed("scope-and-revocation-policy.md", "Draft")
-    )
-    record(
-        "09-security-governance Under-Review allowlist is scoped strictly to C22-downgraded docs",
-        allowlist_ok,
-        "  Under-Review allowlist must reject non-allowlisted docs and non-Approved/Under-Review statuses",
     )
 
 
