@@ -447,9 +447,32 @@ class TestCheckCveRedteamGate(unittest.TestCase):
         self.assertEqual(failures, [])
         self.assertEqual(gate.main(["--self-test"]), 0)
 
+    def test_exact_host_allowlist_and_grammar(self) -> None:
+        for bad_host, expected_code in (
+            ("localhost:9999", "ERR_MCP_UNTRUSTED_HOST"),
+            ("127.0.0.1:8080", "ERR_MCP_UNTRUSTED_HOST"),
+            ("[::1]:8080", "ERR_MCP_UNTRUSTED_HOST"),
+            ("user@localhost:6274", "ERR_MCP_INVALID_HOST"),
+            ("localhost.:6274", "ERR_MCP_INVALID_HOST"),
+            ("::1", "ERR_MCP_INVALID_HOST"),
+            ("127.0.0.1:6277:80", "ERR_MCP_INVALID_HOST"),
+            ("localhost:6274/path", "ERR_MCP_INVALID_HOST"),
+            (" localhost:6274", "ERR_MCP_INVALID_HOST"),
+        ):
+            res = gate.validate_mcp_transport_request("http://localhost:6274", bad_host)
+            self.assertFalse(res.allowed, f"Expected reject for Host={bad_host!r}")
+            self.assertEqual(res.code, expected_code, f"Host={bad_host!r} got {res.code}")
+
     def test_g3_repo_contracts_check(self) -> None:
         repo_root = Path(__file__).resolve().parents[2]
         self.assertEqual(gate.check_g3_repo_contracts(repo_root), [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_root = Path(tmp)
+            errs = gate.check_g3_repo_contracts(tmp_root)
+            self.assertEqual(len(errs), len(gate.REQUIRED_G3_DOCS))
+            self.assertTrue(any("i12-indirect-injection" in e for e in errs))
+            self.assertTrue(any("taint-lattice-and-i12-isolation" in e for e in errs))
 
 
 if __name__ == "__main__":

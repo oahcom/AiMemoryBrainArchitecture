@@ -94,7 +94,9 @@ COMMENT 不是 APPROVE。独立性是审查会话的属性，不是 GitHub 账�
 - English paths:
 - Parity evidence:
 - GOV-DOC-001 gate result:
-- Manifest: BILINGUAL-MANIFEST: COMPLETE | PENDING | BILINGUAL-EXCEPTION: APPROVED
+- Manifest: BILINGUAL-MANIFEST: COMPLETE | PENDING | BILINGUAL-EXCEPTION: APPROVED (structural completeness declaration only; semantic parity requires independent review — replace this line with a single standalone `BILINGUAL-MANIFEST: COMPLETE` or `- Manifest: BILINGUAL-MANIFEST: COMPLETE`)
+- Semantic parity reviewed by:
+- Pairs covered:
 - Exception Owner / source revision / missing path / due date / tracking Issue / approval evidence (if applicable):
 
 ## Merge decision / 合并决策
