@@ -609,6 +609,37 @@ class LifecycleTestSuite(unittest.TestCase):
             lc.LifecycleSyncEngine._is_superseded({"issue-sync:in-train"}, "released_to_main")
         )
 
+    def test_fast_track_train_verify_concurrency_cancel_in_progress(self) -> None:
+        import re
+
+        wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
+        ft_text = (wf_dir / "fast-track-train-verify.yml").read_text(encoding="utf-8")
+        self.assertNotIn("pull_request_target", ft_text)
+        ft_on_match = re.search(r"(?m)^on:\n((?:[ \t]+.*\n)+)", ft_text)
+        self.assertIsNotNone(ft_on_match)
+        self.assertRegex(ft_on_match.group(1), r"(?m)^\s+pull_request:\s*$")
+        ft_conc_match = re.search(r"(?m)^concurrency:\n((?:[ \t]+.*\n)+)", ft_text)
+        self.assertIsNotNone(ft_conc_match)
+        ft_conc_block = ft_conc_match.group(1)
+        self.assertRegex(ft_conc_block, r"(?m)^\s+cancel-in-progress:\s*true\s*$")
+        ft_group_match = re.search(r"(?m)^\s+group:\s*(.+)$", ft_conc_block)
+        self.assertIsNotNone(ft_group_match)
+        ft_group = ft_group_match.group(1)
+        self.assertIn("github.workflow", ft_group)
+        self.assertIn("github.event.pull_request.number", ft_group)
+
+        # Lock down current release/2026-12-14 contract for pr-issue-lifecycle.yml
+        # (historical commit 27cfd2cf2da0's cancel-in-progress: true change was already reverted).
+        lc_text = (wf_dir / "pr-issue-lifecycle.yml").read_text(encoding="utf-8")
+        self.assertNotIn("pull_request_target", lc_text)
+        lc_on_match = re.search(r"(?m)^on:\n((?:[ \t]+.*\n)+)", lc_text)
+        self.assertIsNotNone(lc_on_match)
+        self.assertRegex(lc_on_match.group(1), r"(?m)^\s+pull_request:")
+        lc_conc_match = re.search(r"(?m)^concurrency:\n((?:[ \t]+.*\n)+)", lc_text)
+        self.assertIsNotNone(lc_conc_match)
+        lc_conc_block = lc_conc_match.group(1)
+        self.assertRegex(lc_conc_block, r"(?m)^\s+cancel-in-progress:\s*false\s*$")
+
 
 if __name__ == "__main__":
     unittest.main()

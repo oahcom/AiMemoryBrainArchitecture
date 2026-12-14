@@ -37,6 +37,7 @@ from github_retry import (  # noqa: E402
     DEFAULT_BASE_DELAY,
     DEFAULT_MAX_DELAY,
     DEFAULT_MAX_RETRIES,
+    RateLimitExceededError,
     compute_backoff_delay,
     is_retryable_http_error,
     parse_retry_after,
@@ -79,7 +80,26 @@ MAX_ISSUE_LIST_PAGES = 20
 SEARCH_API_MAX_PAGES = 10
 DEFAULT_MAX_ISSUES = 100
 READ_ONLY_HTTP_METHODS = frozenset({"GET", "HEAD"})
-SEARCH_FALLBACK_STATUS_MARKERS = ("HTTP 403", "HTTP 429", "HTTP 404", "HTTP 422")
+SEARCH_FALLBACK_STATUS_MARKERS = (
+    "HTTP 403",
+    "HTTP 429",
+    "HTTP 404",
+    "HTTP 422",
+    "HTTP 500",
+    "HTTP 502",
+    "HTTP 503",
+    "HTTP 504",
+    "transport failure",
+    "timed out",
+)
+
+
+def _should_fallback_from_search(exc: Exception) -> bool:
+    message = str(exc)
+    if any(marker in message for marker in SEARCH_FALLBACK_STATUS_MARKERS):
+        return True
+    lowered = message.lower()
+    return bool(re.search(r"\bHTTP 5\d\d\b", message)) or "timeout" in lowered or "timed out" in lowered
 
 
 def _parse_link_header(value: str | None) -> dict[str, str]:
@@ -204,9 +224,14 @@ class GitHubClient:
                 reason_and_body = f"{getattr(exc, 'reason', '')} {resp_body}"
                 if is_retryable_http_error(status, reason_and_body, exc.headers):
                     if attempt + 1 < max_attempts:
-                        retry_after = parse_retry_after(
-                            exc.headers, max_delay=self.max_delay
-                        )
+                        try:
+                            retry_after = parse_retry_after(
+                                exc.headers,
+                                max_delay=self.max_delay,
+                                raise_on_exceed=True,
+                            )
+                        except RateLimitExceededError as rl_exc:
+                            raise RetryableAuditError(f"{message} ({rl_exc})") from exc
                         sleep_fn(
                             compute_backoff_delay(
                                 attempt,
@@ -438,18 +463,15 @@ class GitHubClient:
         url = search_url
         using_search = True
         found: list[dict[str, Any]] = []
+        seen_numbers: set[int] = set()
         page = 1
         while len(found) < max_issues and page <= MAX_ISSUE_LIST_PAGES:
             try:
                 payload, link_header = self._request(url)
             except (PermanentAuditError, RetryableAuditError) as exc:
-                if using_search and any(
-                    marker in str(exc)
-                    for marker in SEARCH_FALLBACK_STATUS_MARKERS
-                ):
+                if using_search and _should_fallback_from_search(exc):
                     using_search = False
                     url = fallback_url
-                    found = []
                     page = 1
                     continue
                 raise
@@ -458,6 +480,7 @@ class GitHubClient:
                     using_search = False
                     url = fallback_url
                     found = []
+                    seen_numbers = set()
                     page = 1
                     continue
                 items = payload["items"]
@@ -476,6 +499,11 @@ class GitHubClient:
                         "closed Issues response contains a non-object"
                     )
                 if "pull_request" not in issue and issue.get("state") == "closed":
+                    issue_num = issue.get("number")
+                    if isinstance(issue_num, int) and not isinstance(issue_num, bool):
+                        if issue_num in seen_numbers:
+                            continue
+                        seen_numbers.add(issue_num)
                     found.append(issue)
                     if len(found) >= max_issues:
                         break
@@ -496,7 +524,6 @@ class GitHubClient:
             ):
                 using_search = False
                 url = fallback_url
-                found = []
                 page = 1
                 continue
             if (
