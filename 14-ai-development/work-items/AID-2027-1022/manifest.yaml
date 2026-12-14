@@ -133,6 +133,7 @@ implementation:
   status: IMPLEMENTED
   summary: "Restored immutable v1 prompts, migrated updates to v2, modularized >1000-line doc-gate scripts, and registered 1-to-1 AID-2027-1022 Work Item bundle for PR #3955 (Closes #3951)."
   files_changed:
+    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"
     - "00-governance/document-scope-registry.yaml"
