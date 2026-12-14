@@ -726,7 +726,6 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         safe_ungated_prefixes = (
             "Checkout PR base",
             "Release Boarding Preflight",
-            "Release Boarding Preflight",
             "Release PR Owner Gate",
             "Aggregate ",
             "Set up Python",
@@ -757,6 +756,9 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         owner_gate_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_pr_owner_gate"]
         self.assertEqual(len(owner_gate_steps), 1)
         self.assertIn("_owner_gate_repo", owner_gate_steps[0]["run"])
+        preflight_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_boarding_preflight"]
+        self.assertEqual(len(preflight_steps), 1)
+        self.assertIn("_boarding_preflight_repo", preflight_steps[0]["run"])
 
 
 if __name__ == "__main__":
