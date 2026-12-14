@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Batch-154/Batch-163 (#332
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "93f2e958d1f13f0088a560e06afb413d2bee9d0a"
+base_commit_sha: "1ab62aa74969c1be7a051ba660330c980724bd89"
 pull_request: 3982
 scope:
   objective: "Implement Pure-Arch deliverables and Batch-163 P0/P1 root-cause fixes for reopened P0 issue #3323 with bound AID-2027-1080 Session Evidence."
