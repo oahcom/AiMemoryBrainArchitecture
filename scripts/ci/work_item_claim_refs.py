@@ -2,34 +2,10 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 try:
-    from work_item_uniqueness_core import (
-        AID_ID_RE,
-        ATTESTATION_TEMPLATE,
-        CLAIM_RECORD_TEMPLATE,
-        CLAIM_REF_PREFIX,
-        EVENT_ID_RE,
-        EVENT_RECORD_TEMPLATE,
-        EVENT_REF_PREFIX,
-        KNOWN_STATUSES,
-        LEGACY_LOWERCASE_CLAIMED_BASELINE,
-        ORPHAN_BASELINE,
-        QUARANTINED,
-        Incomplete,
-        SourceUnavailable,
-        _active_run_git,
-        git,
-        load_yaml,
-        valid_work_item_id,
-    )
-    from work_item_claim_liveness import (
-        event_binds_claim,
-        event_matches_claim_identity,
-        resolve_effective_bound_pr,
-    )
-except ModuleNotFoundError:
     from scripts.ci.work_item_uniqueness_core import (
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
@@ -45,11 +21,35 @@ except ModuleNotFoundError:
         Incomplete,
         SourceUnavailable,
         _active_run_git,
-        git,
         load_yaml,
-        valid_work_item_id,
     )
     from scripts.ci.work_item_claim_liveness import (
+        event_binds_claim,
+        event_matches_claim_identity,
+        resolve_effective_bound_pr,
+    )
+except ImportError:
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
+    from work_item_uniqueness_core import (  # type: ignore[no-redef]
+        AID_ID_RE,
+        ATTESTATION_TEMPLATE,
+        CLAIM_RECORD_TEMPLATE,
+        CLAIM_REF_PREFIX,
+        EVENT_ID_RE,
+        EVENT_RECORD_TEMPLATE,
+        EVENT_REF_PREFIX,
+        KNOWN_STATUSES,
+        LEGACY_LOWERCASE_CLAIMED_BASELINE,
+        ORPHAN_BASELINE,
+        QUARANTINED,
+        Incomplete,
+        SourceUnavailable,
+        _active_run_git,
+        load_yaml,
+    )
+    from work_item_claim_liveness import (  # type: ignore[no-redef]
         event_binds_claim,
         event_matches_claim_identity,
         resolve_effective_bound_pr,

@@ -50,7 +50,7 @@ document_metadata:
 # 三层信封加密、WORM/Litestream 密码学擦除、L0–L3 密态检索与 TEE RATS 远程证明契约（`SEC12-05`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- 源文件版本：c89b5230be43598329f451557e184710725060e0
+- 源文件版本：00ca2f5ece9974d8e0d21a63d11eb2b456a46742
 - 英文对应：[Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract](../../en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
 
 > **状态**：`Under-Review` / `Unverified`（面向 Issue `#3333` / `SEC12-05` 的纯架构规范契约）
@@ -60,7 +60,7 @@ document_metadata:
 本独立规范立即生效；为避免与并发 PR 碰撞，`13-engineering-decisions/adr/ADR-TEC-010.{md,en.md}`、`13-engineering-decisions/adr/ADR-TEC-002.{md,en.md}`（含恢复非空 `bilingual_counterpart`）、`09-security-governance/forget-retention-backup-and-erasure-policy.md`（§8/§10/§17）与 `10-storage-consistency/storage-physical-consistency-contract.md`（§6.3）的机械折回延后执行。
 
 ## 2. 统一防复活不等式与信任根（`AIMBA-TRUST-CHAIN`）
-1. **四元 TTL 不等式（对齐 `SEC12-01`）**：全部署必须（MUST）强制 `tombstone_retention_ttl > max_backup_retention_ttl + max_offline_witness_sync_lease_ms` 且 `max_backup_retention_ttl >= dek_rup_grace_ttl`；违背任一边界在准入时失败封闭拒绝。
+1. **四元 TTL 不等式（对齐 `SEC12-01`；`Pending Joint D/I Ratification`）**：依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 与 `09-security-governance/forget-anti-rollback-recovery-addendum.md` §3，拟议的 D/I 联合防复活保留期不等式（`tombstone_retention_ttl > max_backup_retention_ttl + max_offline_witness_sync_lease_ms` 且 `max_backup_retention_ttl >= dek_rup_grace_ttl`）仍处于 **Pending Joint D/I Ratification**（在 Owner D 与 Owner I 显式联合批准前不构成已批准规范要求）；获双方批准后，违背任一边界的配置在准入时 fail-closed 拒绝。
 2. **单一运行态签名根**：全部加密、密钥销毁与远程证明控制面制品必须（MUST）复用 `AIMBA-TRUST-CHAIN`（RFC 8785 JCS + `Ed25519` 或 `EcdsaP256Fixed` 64 字节原始 `(r || s)`），严禁 ASN.1 DER（`NON_CANONICAL_SIGNATURE_ENCODING`）。
 
 ## 3. 三层信封加密体系（NIST SP 800-57 Rev. 5 §5.2）
