@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: 53eec73bc25898c3254a37690d18d10bf701a3bb."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -58,6 +58,8 @@ document_metadata:
 - **上级伞单：** `#1868`（`04-memory-compiler`）
 - **追踪单据：** `#3120`
 - **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
+- 源规范：[04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
+- 源版本：53eec73bc25898c3254a37690d18d10bf701a3bb
 - **英文规范对应稿：** [English Specification](../../en/04-memory-compiler/event-store-contract.md)
 
 ## 1. 范围、Custody 边界与原设计意图
@@ -68,9 +70,9 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 持久化存储实现**必须**提供原子且持久的提交，并对写入争用实施有界处理；内存模式仅为隔离测试夹具，不构成持久化保证。启动初始化在事务中为历史已接收但缺失意图记录的 Event 补齐 Compile Intent Outbox 记录，且**不得**篡改原 Event Identity 或 `accepted_at`。
 
-## 2. Phase 1 Event Store 状态机（9 态/结果）
+## 2. Phase 1 Event Store 状态机（10 态/结果）
 
-入口生命周期包含正常路径上的 **4 个推进状态**与 **5 个终态/分支结果**。下表未显式允许的任何状态迁移均**不得**发生，且**必须** Fail-Closed 拒绝。
+入口生命周期包含正常路径上的 **4 个推进状态**与 **6 个终态/分支结果**。下表未显式允许的任何状态迁移均**不得**发生，且**必须** Fail-Closed 拒绝。
 
 ### 2.1 状态定义
 
@@ -82,20 +84,22 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 6. **`IDEMPOTENCY_CONFLICT`**：提交命中已有 `(producer_actor_ref, idempotency_key)` 但 `payload_digest` 不同；存储**必须**以错误码 `IDEMPOTENCY_CONFLICT` 拒绝，**不得**修改既有状态或签发 Receipt。
 7. **`APPEND_FAILED`**：写事务在配置的争用预算内无法获得写入准入（`STORAGE_BUSY_RETRYABLE`）或持久化提交失败；存储**必须**原子回滚、零 Receipt 签发，且**不得**推进 `commit_watermark`。
 8. **`IDEMPOTENCY_WINDOW_EXPIRED`**：对已有键的重放或去重查询，只要原始 `commit_watermark` 低于 `commit_watermark_floor`，或经证明的 `origin_timestamp_utc` 低于 `origin_timestamp_utc_floor`，即处于保留窗口之外；存储**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，且**不得**静默重新追加。
-9. **`FORGOTTEN_TOMBSTONE`**：提交或重放命中权威 Forget Fence / Tombstone 覆盖的键或事件；存储**必须**以 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝，**不得**复活事件，且**不得**泄露已遗忘的 Payload 元数据或内容。
+9. **`FORGOTTEN_TOMBSTONE`**：在 Scope 授权与证明校验均通过后，提交或重放命中权威 Forget Fence / Tombstone 覆盖的键或事件；存储**必须**以 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝，**不得**复活事件，且**不得**泄露已遗忘的 Payload 元数据或内容。
+10. **`ATTESTATION_REJECTED`**：在 Scope 授权（第 1 优先级）通过后，入口提交既无有效 `gateway-attested` 证明，也无有效 `producer-signed` 证明的 `origin_timestamp_utc`，或所提供的逻辑提交元组密码学证明校验失败；作为进入 `DEDUP_CHECKED` 之前的第 2 优先级检查（防止未认证或未签名调用方探测 Forget Tombstone 存在性），存储**必须** Fail-Closed 拒绝，按全局错误码注册表返回已注册错误码 `INVALID_REQUEST_SYNTAX`（缺失合规证明时间戳）或 `SIGNATURE_INVALID`（密码学证明校验失败），零数据库变更、不推进 `commit_watermark`、零 Receipt。
 
 ### 2.2 完整状态迁移矩阵（零未定义迁移）
 
 | 起始状态 | 触发条件 | 目标状态 / 结果 | 原子性与副作用规则 |
 | --- | --- | --- | --- |
 | `RECEIVED` | Scope 授权失败 | `SCOPE_VIOLATION`（在去重前拒绝） | 在开启去重事务前 Fail-Closed；不查询、不追加、不签发 Receipt |
-| `RECEIVED` | Scope 授权成功；进入可串行化写事务 | `DEDUP_CHECKED` | 授权是优先级检查的第一步；尚未修改状态 |
-| `DEDUP_CHECKED` | 权威 Forget Tombstone 覆盖该键或事件 | `FORGOTTEN_TOMBSTONE` | Scope 授权之后的最高优先级；不比较摘要、不复活事件、不泄露 Payload |
+| `RECEIVED` | Scope 授权通过后，提交既无有效 `gateway-attested` 也无有效 `producer-signed` 的 `origin_timestamp_utc`，或所提供的逻辑提交元组密码学证明校验失败 | `ATTESTATION_REJECTED`（缺失合规证明返回 `INVALID_REQUEST_SYNTAX`；密码学校验失败返回 `SIGNATURE_INVALID`） | 第 2 优先级检查（严格位于 Scope 授权之后、开启去重事务/`DEDUP_CHECKED` 之前，防止未认证/未签名调用方探测 Tombstone 存在性）；零数据库变更、不推进 `commit_watermark`、零 Receipt |
+| `RECEIVED` | Scope 授权与证明校验（有效 `gateway-attested` 或有效 `producer-signed` 的 `origin_timestamp_utc`）均通过；进入可串行化写事务 | `DEDUP_CHECKED` | Scope 授权为第 1 优先级，证明校验为第 2 优先级；尚未修改状态 |
+| `DEDUP_CHECKED` | 权威 Forget Tombstone 覆盖该键或事件 | `FORGOTTEN_TOMBSTONE` | 第 3 优先级——在全部通过 Scope 授权与证明校验后的写/去重路径中具备最高优先级（覆盖普通重复、保留检查与正常写入）；不比较摘要、不复活事件、不泄露 Payload |
 | `DEDUP_CHECKED` | 存在持久化已清理键墓碑，或适用的 watermark/时间戳坐标低于其对应的 `dedup_retention_lower_bound` 下界 | `IDEMPOTENCY_WINDOW_EXPIRED` | 在摘要比较或追加前拒绝；存储**不得**静默重新追加 |
-| `DEDUP_CHECKED` | **仅在检查 1–3 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 相同 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
-| `DEDUP_CHECKED` | **仅在检查 1–3 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 不同 | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
+| `DEDUP_CHECKED` | **仅在检查 1–4 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 相同 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
+| `DEDUP_CHECKED` | **仅在检查 1–4 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 不同 | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
 | `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；原子追加提交成功 | `DURABLY_APPENDED`（`ACCEPTED`） | 在单一原子事务中新建持久追加：Event + Receipt + Outbox + `commit_watermark` |
-| `RECEIVED` | 授权后，写入准入等待超过配置争用预算 | `APPEND_FAILED` | 发出 `STORAGE_BUSY_RETRYABLE`；零 Receipt |
+| `RECEIVED` | Scope 授权与证明校验通过后，写入准入等待超过配置争用预算 | `APPEND_FAILED` | 发出 `STORAGE_BUSY_RETRYABLE`；零 Receipt |
 | `DURABLY_APPENDED` | 序列化并发送确定性 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 携带不可变 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` |
 | `DURABLY_APPENDED` | 在调用方收到 Receipt 前发生进程崩溃或连接中断 | `DURABLY_APPENDED`（重试重入） | 调用方重试消费 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
 | `DUPLICATE_REPLAYED` | 向已授权调用方返回原 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 字段逐项等价；保留原 `accepted_at` 与 `commit_watermark` |
@@ -104,6 +108,7 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 | `APPEND_FAILED` | 失败终态 | （终态） | 调用方可使用相同 `(producer_actor_ref, idempotency_key)` 安全重试 |
 | `IDEMPOTENCY_WINDOW_EXPIRED` | 窗口过期 Fail-Closed 终态 | （终态） | 存储**不得**静默重新追加 |
 | `FORGOTTEN_TOMBSTONE` | 遗忘墓碑 Fail-Closed 终态 | （终态） | 永久抑制；存储**不得**复活事件 |
+| `ATTESTATION_REJECTED` | 证明失败 Fail-Closed 终态 | （终态） | 在 `DEDUP_CHECKED` 之前以已注册 `INVALID_REQUEST_SYNTAX`（缺失证明）或 `SIGNATURE_INVALID`（密码学校验失败）拒绝；零变更、零 Receipt |
 
 ## 3. 消除 TOCTOU 与原子持久化不变量
 
@@ -117,34 +122,41 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 1. 调用方携带相同的 `(producer_actor_ref, idempotency_key)` 与 `payload_digest` 发起重试。
 2. 在同一序列化写事务内，存储检测到已提交唯一键并消费 `ALREADY_COMMITTED` 存储结果。
-3. 在复核 Scope 授权、`payload_digest` 一致性且无 Forget Tombstone 后，状态转入 `DUPLICATE_REPLAYED`，并确定性重建**完全一致的原 `AcceptedReceipt`**（相同 `event_id`、`receipt_id`、`accepted_at`、`payload_digest` 与 `commit_watermark`），不新分配 `commit_watermark`，也不产生重复 Outbox 行。
+3. 在依次复核 Scope 授权、证明有效性、无 Forget Tombstone 及 `payload_digest` 一致性后，状态转入 `DUPLICATE_REPLAYED`，并确定性重建**完全一致的原 `AcceptedReceipt`**（相同 `event_id`、`receipt_id`、`accepted_at`、`payload_digest` 与 `commit_watermark`），不新分配 `commit_watermark`，也不产生重复 Outbox 行。
 
 ## 5. 向 `05-memory-runtime` 移交无空洞 `commit_watermark`
 
 1. **单调无空洞分配**：每次已提交追加均在成功的原子提交线性化点分配严格递增、无空洞的 `commit_watermark`。
-2. **未提交/中止写入零可见**：任何回滚、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**不得**推进 `commit_watermark`，且**不得**对 `05-memory-runtime` 读路径可见。
-3. **Read-Your-Writes 移交边界**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界；读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark` 的事件。
+2. **未提交/中止写入零可见**：任何回滚、证明拒绝（`ATTESTATION_REJECTED`）、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**不得**推进 `commit_watermark`，且**不得**对 `05-memory-runtime` 读路径可见。
+3. **Read-Your-Writes 移交边界与四轴 `IndexWatermark` 映射**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界。标量 `published_commit_watermark` 严格映射至 `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md` 中四轴 `IndexWatermark = (applied_through, applied_fence_cursor, permission_epoch, applied_lifecycle_cursor)` 的 `applied_through` 轴，其余三轴（`applied_fence_cursor`、`permission_epoch`、`applied_lifecycle_cursor`）由各自权威控制面游标独立推进（Owner D `ForgetFenceGeneration`/规范生命周期状态与 Owner I `PermissionEpoch`）。读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark`（即 `<= IndexWatermark.applied_through`）的事件，且推进 `published_commit_watermark` **不得**被视为 Forget 证明或替代其余三轴校验。
+
+### 5.1 跨模块移交与不变量绑定
+
+- **存储序列化（`#3118`）**：`DEDUP_CHECKED -> DURABLY_APPENDED` 原子线性化、无空洞 `commit_watermark` 分配与 `ALREADY_COMMITTED` 崩溃重入检测对齐 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` 的单 `BEGIN IMMEDIATE` 事务契约（当前为待 Owner D/E 批复的 `Draft` / `Informative` 草案；配套 `Under-Review` 规范为 `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`）。
+- **回执与幂等命名空间（`#3119`）**：`AcceptedReceipt` 字段与 `CANDIDATE_ENCODING_V1` 跨域身份对齐遵循 [accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md)。
+- **运行时可见性（`05-memory-runtime`）**：下游 Read-Your-Writes 可见性与 Fence-Aware 缓存收敛依据 [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) 将标量 `published_commit_watermark` 严格消费为 `IndexWatermark.applied_through` 轴（绑定不变量 `I-05`、`I-14`），`applied_fence_cursor`、`permission_epoch` 与 `applied_lifecycle_cursor` 则仍由 Owner D 与 Owner I 独立治理。
 
 ## 6. 去重保留下界（`dedup_retention_lower_bound`）规范
 
 Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_bound = (commit_watermark_floor, origin_timestamp_utc_floor)`。两个坐标彼此独立，只能分别与各自下界比较；不定义跨维度比较：
 
 - 仅当记录同时满足 `entry.commit_watermark >= commit_watermark_floor` 且 `entry.origin_timestamp_utc >= origin_timestamp_utc_floor` 时才处于保留窗口内；等于下界也属于窗口内。满足两个下界的记录**必须**保持可查询，用于精确去重与 `AcceptedReceipt` 重建；任一坐标低于其对应下界即在窗口之外。
-- **持久化已清理键墓碑与防重复签发证明**：当活跃去重账本条目低于任一保留下界而被清理时，存储**必须**在配置的最大重放窗口内保留紧凑的持久化已清理键墓碑 `(producer_actor_ref, caller_idempotency_key, pruned_watermark)`，且入口网关**必须**按 `09-security-governance/principal-actor-and-authorization-contract.md` 的验证规范对 `(producer_actor_ref, caller_idempotency_key)` 强制执行不可重复签发约束。入口网关**不得**为同一身份/幂等键再次签发证明；验证服务不可用或结果不确定时**必须**Default-Deny。判定优先级为：先检查 Scope 授权；权威 Forget Tombstone 具有最高优先级并覆盖所有重放与保留结果；其次检查已清理键墓碑，该墓碑优先于任何新时间戳或新 `event_id`；对仍在活跃账本中的键，先独立比较两个保留坐标，再比较摘要；对不存在的键，追加前检查经证明的时间戳与拟分配的下一个 watermark 是否分别达到各自下界；任一比较未达到下界时，均在追加前映射为 `IDEMPOTENCY_WINDOW_EXPIRED`。因此，(a) 携带 `origin_timestamp_utc < origin_timestamp_utc_floor` 的旧证明重放，以及 (b) 清理后使用相同幂等键、新时间戳与新 `event_id` 的重签提交，均**必须**命中已清理键墓碑并以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝。
+- **持久化已清理键墓碑与防重复签发证明**：当活跃去重账本条目低于任一保留下界而被清理时，存储**必须**在配置的最大重放窗口内保留紧凑的持久化已清理键墓碑 `(producer_actor_ref, caller_idempotency_key, pruned_watermark)`，且入口网关**必须**按 `09-security-governance/principal-actor-and-authorization-contract.md` 的验证规范对 `(producer_actor_ref, caller_idempotency_key)` 强制执行不可重复签发约束。入口网关**不得**为同一身份/幂等键再次签发证明；验证服务不可用或结果不确定时**必须**Default-Deny。判定优先级严格按以下顺序执行：(1) 首先检查 Scope 授权；(2) 其次在进入 `DEDUP_CHECKED` 前校验 `gateway-attested` 或 `producer-signed` `origin_timestamp_utc` 证明（失败则以 `ATTESTATION_REJECTED` 返回 `INVALID_REQUEST_SYNTAX` 或 `SIGNATURE_INVALID`，防止未认证或未签名调用方探测 Tombstone 存在性）；(3) 在全部通过 Scope 授权与证明校验并进入 `DEDUP_CHECKED` 后的写/去重路径中，权威 Forget Tombstone 具备最高优先级，覆盖所有普通重复、保留判定与正常写入结果；(4) 其次检查已清理键墓碑，该墓碑优先于任何新时间戳或新 `event_id`；对仍在活跃账本中的键，先独立比较两个保留坐标，再比较摘要；对不存在的键，追加前检查经证明的时间戳与拟分配的下一个 watermark 是否分别达到各自下界；任一比较未达到下界时，均在追加前映射为 `IDEMPOTENCY_WINDOW_EXPIRED`。因此，(a) 携带 `origin_timestamp_utc < origin_timestamp_utc_floor` 的旧证明重放，以及 (b) 清理后使用相同幂等键、新时间戳与新 `event_id` 的重签提交，均**必须**命中已清理键墓碑并以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝。
 - 保留清理**不得**在备份/重放窗口尚未关闭前删除执行 `FORGOTTEN_TOMBSTONE` 抑制所需的 Forget Tombstone 标记。
 
 ## 7. 负向 Fail-Closed 一致性测试向量
 
-所有 Phase 1 Event Store 实现**必须**通过以下 6 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
+所有 Phase 1 Event Store 实现**必须**通过以下 7 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
 
 | 向量编号 | 场景与输入 | 预期状态 / 错误码 | 强制不变量 |
 | --- | --- | --- | --- |
 | `ES-NEG-01` | 已有 `(producer_actor_ref, idempotency_key)` 携带不同 `payload_digest` 重新提交 | `IDEMPOTENCY_CONFLICT` | 零数据库变更；零新 Outbox 行；`commit_watermark` 不变；零 Receipt |
 | `ES-NEG-02` | 原始 watermark 或经证明的时间戳严格低于各自保留下界的重放提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | Fail-Closed 拒绝；存储**不得**静默重新追加 |
-| `ES-NEG-03` | 提交或重放命中权威 Forget Tombstone 覆盖的事件 | `FORGOTTEN_TOMBSTONE` | Fail-Closed 拒绝；零复活；零已遗忘 Payload 或元数据泄露 |
+| `ES-NEG-03` | 已通过 Scope 授权与证明校验的提交或重放命中权威 Forget Tombstone 覆盖的事件 | `FORGOTTEN_TOMBSTONE` | 在全部通过 Scope 授权与证明校验后的写/去重路径中具备最高优先级；Fail-Closed 拒绝；零复活；零已遗忘 Payload 或元数据泄露 |
 | `ES-NEG-04` | 并发写入准入等待超过配置争用预算（`STORAGE_BUSY_RETRYABLE`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | 原子回滚；零 Receipt；`commit_watermark` 不变；可使用同一键安全重试 |
 | `ES-REC-05` | 在 `DURABLY_APPENDED` 提交后、`RECEIPT_ISSUED` 返回前注入崩溃；调用方以同键同摘要重试 | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | 重建的 `AcceptedReceipt` 与原 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` 完全一致；零重复 Outbox 行 |
 | `ES-NEG-06` | 去重行清理后复用已清理 `(producer_actor_ref, caller_idempotency_key)` + 同 `payload_digest`，但携带新 `origin_timestamp_utc` 与新 `event_id` 提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | 持久化已清理键墓碑以 Fail-Closed 拒绝新证明重放；零重新追加；`commit_watermark` 不变 |
+| `ES-NEG-07` | 已通过 Scope 授权的入口提交既无有效 `gateway-attested` 也无有效 `producer-signed` 的 `origin_timestamp_utc`，或所提供的任一密码学元组证明校验失败——包括该键/事件同时命中 Forget Tombstone 的交叉场景（合法的 `gateway-attested` 与 `producer-signed` 提交均完整保留） | `ATTESTATION_REJECTED`（缺失合规证明返回 `INVALID_REQUEST_SYNTAX`；密码学校验失败返回 `SIGNATURE_INVALID`，对齐 `01-system-architecture/system-architecture-specification.md` 全局错误码 SSOT） | 第 2 优先级 Fail-Closed 拒绝，严格位于 Scope 授权之后、进入 `DEDUP_CHECKED` 之前（即使同时命中 Forget Tombstone 也确定性返回 `ATTESTATION_REJECTED`，防止探测 Tombstone 存在性）；零数据库变更；`commit_watermark` 不推进；零 Receipt |
 
 ## 8. 非目标与架构边界
 

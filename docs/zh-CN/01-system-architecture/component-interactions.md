@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：SYS-INTERACTIONS-001
 - 版本：1.0
 - 源规范: [规范性原文](../../../01-system-architecture/component-interactions.md)
-- 源版本: c07b6db6a8251ecbb0636e7eac278d2bd4896719
+- 源版本: 9dceba249feafa3a5a297fee9652e97fd723d7b5
 - 对应英文：[Component Interactions](../../en/01-system-architecture/component-interactions.md)
 - 状态：权威归属和主要协作为 DECIDED；编排模式和调用拓扑为 CANDIDATE；委托给 Session H 的协议细节为 OPEN
 
@@ -320,7 +320,7 @@ flowchart TB
 - **OPEN：** 规范协议消息和错误 Schema（Session H）。
 - **OPEN：** Principal 身份、认证、密钥轮换和审计脱敏细节（Session I）。
 - **CANDIDATE：** 使用 Durable Outbox 发布 Event 和 Canonical 变更；并与等价可恢复机制比较。
-- **TO_VALIDATE：** 各 Adapter 等级下，高影响 Recall 是否需要同步的 Agent 侧 Preflight。
+- **DECIDED（`#3201` / `COG-20261209-05` / `GATE-AC-02`）：** 高影响预检准入遵循冻结于 `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`、`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` 与 `07-agent-integration/adapter-capability-tiers.zh-CN.md` 的正交 4×3（`action_risk_class` × `adapter_tier`）矩阵、零 LLM Stage-0 五类转换门禁与三层退避（`one_shot_retirement`、`rejection_backoff`、`slow_path_band`）、`ATTENTION-COST-001` §2.6 运行时台账及只读 `SufficiencyReport` v2；`Irreversible-External` 与 `Policy-Sensitive` 动作在 `Tier-3` 或绕过的 `Tier-2` 上必须 fail-closed 返回 `FAIL_CLOSED_UNSUPPORTED`（`enforcement_guarantee = NONE`）。
 - **OPEN：** Observability 子系统故障期间，跨组件审计可用性的要求。
 
 ## 13. 决策摘要
