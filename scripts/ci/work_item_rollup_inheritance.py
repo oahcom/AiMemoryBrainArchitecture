@@ -420,6 +420,16 @@ def fetch_open_pr_work_items(
     return result
 
 
+def _b_row_is_projection(
+    b_row: dict, work_item_id: str, aid_claims_prefix: str
+) -> bool:
+    reservation = b_row.get("reservation")
+    return (
+        isinstance(reservation, dict)
+        and reservation.get("ref") == f"{aid_claims_prefix}{work_item_id}"
+    )
+
+
 def rollup_inheritance_authorises(
     *,
     work_item_id: str,
@@ -432,6 +442,7 @@ def rollup_inheritance_authorises(
     claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]],
     open_pr_work_items_fn: Callable[[], dict[int, set[str]]],
     b_row: dict | None = None,
+    aid_claims_prefix: str = "refs/heads/aid-claims/",
 ) -> tuple[bool, str]:
     """Fail-Closed check for whether a ``rollup/*`` PR may inherit a claimed AID.
 
@@ -456,17 +467,33 @@ def rollup_inheritance_authorises(
             f"authoritative A claim status is {record.get('status')!r}, not 'CLAIMED'",
         )
 
-    if b_row is not None and b_row.get("status") != "CLAIMED":
-        return (
-            False,
-            f"ledger row status is {b_row.get('status')!r}, not 'CLAIMED'",
-        )
+    if b_row is not None:
+        if not isinstance(b_row, dict):
+            return False, "ledger row is not a JSON object"
+        if b_row.get("status") != "CLAIMED":
+            return (
+                False,
+                f"ledger row status is {b_row.get('status')!r}, not 'CLAIMED'",
+            )
+        b_repo = b_row.get("repository")
+        if (
+            not isinstance(repository, str)
+            or not repository.strip()
+            or not isinstance(b_repo, str)
+            or b_repo != repository
+        ):
+            return (
+                False,
+                f"ledger row repository {b_repo!r} does not match {repository!r}",
+            )
 
     if effective_pull_request == -1:
         return False, "claim was explicitly released"
 
+    claim = record.get("claim")
+    claim_dict = claim if isinstance(claim, dict) else {}
+    a_claim_pr, why = claim_pr_fn(claim_dict, repository)
     source_pr: int | None = None
-    why = ""
     if (
         isinstance(effective_pull_request, int)
         and not isinstance(effective_pull_request, bool)
@@ -474,14 +501,44 @@ def rollup_inheritance_authorises(
     ):
         source_pr = effective_pull_request
     else:
-        claim = record.get("claim")
-        source_pr, why = claim_pr_fn(
-            claim if isinstance(claim, dict) else {}, repository
-        )
-        if source_pr is None and isinstance(b_row, dict):
+        source_pr = a_claim_pr
+        if (
+            source_pr is None
+            and isinstance(b_row, dict)
+            and _b_row_is_projection(b_row, work_item_id, aid_claims_prefix)
+        ):
             b_pr = b_row.get("pull_request")
             if isinstance(b_pr, int) and not isinstance(b_pr, bool) and b_pr > 0:
                 source_pr = b_pr
+
+    if isinstance(b_row, dict):
+        b_pr = b_row.get("pull_request")
+        is_proj = _b_row_is_projection(b_row, work_item_id, aid_claims_prefix)
+        if b_pr is None:
+            if not is_proj:
+                return (
+                    False,
+                    "historical ledger row has no pull_request owner; "
+                    "cannot verify identity with A claim",
+                )
+        elif not isinstance(b_pr, int) or isinstance(b_pr, bool) or b_pr <= 0:
+            return False, f"ledger row has invalid pull_request {b_pr!r}"
+        else:
+            allowed_owners = {pr for pr in (source_pr, a_claim_pr) if pr is not None}
+            if b_pr not in allowed_owners:
+                return (
+                    False,
+                    f"ledger row owner pull request #{b_pr} does not match "
+                    f"A claim source pull request {sorted(allowed_owners)}",
+                )
+            if b_pr != current_pull_request:
+                b_state = pr_state_fn(b_pr, repository)
+                if b_state != "CLOSED":
+                    return (
+                        False,
+                        f"ledger row owner pull request #{b_pr} is {b_state}; "
+                        "rollup inheritance requires a CLOSED (unmerged) owner",
+                    )
 
     if source_pr is None:
         return False, f"source pull request cannot be resolved ({why or 'unknown'})"
@@ -526,6 +583,7 @@ def disambiguate_rollup_pr_bound_events(
     claim_pr_fn: Callable[[dict, str | None], tuple[int | None, str]],
     open_pr_work_items_fn: Callable[[], dict[int, set[str]]],
     b_row: dict | None = None,
+    aid_claims_prefix: str = "refs/heads/aid-claims/",
 ) -> tuple[int | None, str]:
     """Fail-closed disambiguation for duplicate PR_BOUND events on one claim ref.
 
@@ -593,6 +651,7 @@ def disambiguate_rollup_pr_bound_events(
         claim_pr_fn=claim_pr_fn,
         open_pr_work_items_fn=open_pr_work_items_fn,
         b_row=b_row,
+        aid_claims_prefix=aid_claims_prefix,
     )
     if not ok:
         return None, reason
@@ -680,6 +739,7 @@ class RollupInheritanceContext:
         pr_states: dict[int, str] | None = None,
         branch_prs: dict[str, int] | None = None,
         open_pr_work_items: dict[int, set[str]] | None = None,
+        aid_claims_prefix: str = "refs/heads/aid-claims/",
     ) -> None:
         self.repository = repository
         self.pull_request = pull_request
@@ -690,6 +750,7 @@ class RollupInheritanceContext:
         self.pr_states = pr_states
         self.branch_prs = branch_prs
         self.open_pr_work_items_override = open_pr_work_items
+        self.aid_claims_prefix = aid_claims_prefix
         self.pr_state_cache: dict[object, str] = {}
         self.branch_pr_cache: dict[str, int | None] = {}
         self.open_pr_cache: dict[str, dict[int, set[str]]] = {}
@@ -822,6 +883,7 @@ class RollupInheritanceContext:
             claim_pr_fn=self.claim_pr,
             open_pr_work_items_fn=self.open_pr_work_items,
             b_row=b_row,
+            aid_claims_prefix=self.aid_claims_prefix,
         )
         return True, resolved == self.pull_request and resolved is not None, reason
 
@@ -862,6 +924,7 @@ class RollupInheritanceContext:
             claim_pr_fn=self.claim_pr,
             open_pr_work_items_fn=self.open_pr_work_items,
             b_row=b_row,
+            aid_claims_prefix=self.aid_claims_prefix,
         )
         if ok:
             self.inherited[work_item_id] = reason

@@ -899,3 +899,45 @@ class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
         )
         ok_resolved, _ = ctx_resolved.try_inherit("AID-2027-998", record, claim_sha)
         self.assertTrue(ok_resolved)
+
+
+    def test_historical_b_row_owner_and_repository_identity_fail_closed(self) -> None:
+        """Historical B row must match A claim owner PR (CLOSED) and repository."""
+        from work_item_rollup_inheritance import RollupInheritanceContext
+        claim_sha = "c" * 40
+        record = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "claim": {"pull_request_number": 300},
+        }
+        ctx = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=500,
+            pull_request_head_ref="rollup/2026-12-14-batch",
+            event_records={},
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=RuntimeError,
+            pr_states={300: "CLOSED", 400: "MERGED", 401: "CLOSED", 500: "OPEN"},
+            open_pr_work_items={500: {"AID-2027-998"}},
+        )
+        # Historical B row owned by another MERGED PR (#400) must fail closed.
+        b_merged_other = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "pull_request": 400,
+            "repository": "oahcom/AiMemoryBrainArchitecture",
+            "reservation": {"ref": "refs/heads/work-item-registry"},
+        }
+        self.assertFalse(ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_merged_other)[0])
+        # Historical B row owned by another CLOSED PR (#401) must fail closed.
+        b_closed_other = dict(b_merged_other, pull_request=401)
+        self.assertFalse(ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_closed_other)[0])
+        # Cross-repository historical B row must fail closed.
+        b_cross_repo = dict(b_merged_other, pull_request=300, repository="other/repo")
+        self.assertFalse(ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_cross_repo)[0])
+        # Non-projection historical B row with null owner must fail closed.
+        b_null_owner = dict(b_merged_other, pull_request=None)
+        self.assertFalse(ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_null_owner)[0])
+        # Matching CLOSED owner (#300) in same repo is authorised.
+        b_matching = dict(b_merged_other, pull_request=300)
+        self.assertTrue(ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_matching)[0])

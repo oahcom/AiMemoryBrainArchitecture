@@ -687,6 +687,7 @@ def check(
         pr_states=pr_states,
         branch_prs=branch_prs,
         open_pr_work_items=open_pr_work_items,
+        aid_claims_prefix=aid_claims_prefix,
     )
     try:
         for work_item_id in sorted(introduced):
