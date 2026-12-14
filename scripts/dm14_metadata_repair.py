@@ -1,19 +1,24 @@
 """Strict 4-invariant narrow whitelist for DM-14 front-matter metadata repair.
 
 Allows modifying an existing ``historical-archive`` file's YAML front-matter
-only to repair pre-existing ``DM-02``/``DM-12`` errors when: (1) both base and
-HEAD carry closed front-matter with byte-identical body and pre-metadata prefix;
+only to repair pre-existing ``DM-02``/``DM-12`` errors or unauthorized
+``steward`` values (``STEWARD_UNAUTHORIZED``) when: (1) both base and HEAD
+carry closed front-matter with byte-identical body and pre-metadata prefix;
 (2) only ``lifecycle.archival`` mistyped keys (preserving values and
-``archived_date``) and explicitly whitelisted ``bilingual_counterpart`` repairs
-mapped 1-to-1 to base errors change; (3) base has >= 1 ``DM-02``/``DM-12`` error
-(no other doc errors, evaluated strictly from ``merge_base``) and HEAD has 0
-errors (evaluated strictly from ``HEAD``); (4) invoked strictly for Git status
-``M`` without relaxing any other rule.
+``archived_date``), explicitly whitelisted ``bilingual_counterpart`` repairs
+mapped 1-to-1 to base errors, and/or converging a non-canonical ``steward``
+value to an allowed canonical steward change (with strict single-line,
+no-comment, same-indent front-matter diff verification when only ``steward``
+is repaired); (3) base has >= 1 eligible pre-existing error (no other doc
+errors, evaluated strictly from ``merge_base``) and HEAD has 0 errors
+(evaluated strictly from ``HEAD``); (4) invoked strictly for Git status ``M``
+without relaxing any other rule.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import tempfile
 from collections import deque
 from pathlib import Path
@@ -45,6 +50,96 @@ _BILINGUAL_REMOVAL_ERROR_TOKENS: tuple[str, ...] = (
     "source must be the authoritative file, not a mirror",
     "NO_AUTHORITATIVE_SOURCE is valid only for a document under docs/en/ or docs/zh-CN/",
 )
+
+_STEWARD_LINE_RE = re.compile(r"^(?P<indent>[ \t]*)steward:[ \t]*(?P<value>.+?)\Z")
+
+
+def _load_steward_policy() -> tuple[frozenset[str], Callable[[str], int]] | None:
+    """Load canonical steward allowlist and key counter from the owner-governance gate."""
+    try:
+        from ci.check_owner_governance_traceability import ALLOWED_STEWARDS, steward_count
+    except ImportError:
+        try:
+            from scripts.ci.check_owner_governance_traceability import (
+                ALLOWED_STEWARDS,
+                steward_count,
+            )
+        except ImportError:
+            return None
+    if not ALLOWED_STEWARDS:
+        return None
+    return frozenset(ALLOWED_STEWARDS), steward_count
+
+
+def _has_unauthorized_steward(
+    text: str,
+    meta: dict,
+    allowed_stewards: frozenset[str],
+    steward_count_fn: Callable[[str], int],
+) -> bool:
+    """Return True iff ``meta`` has a single non-canonical ``steward`` string."""
+    if "steward" not in meta or not isinstance(meta["steward"], str):
+        return False
+    if steward_count_fn(text) != 1:
+        return False
+    return meta["steward"].strip() not in allowed_stewards
+
+
+def _unquote_exact_steward_scalar(raw_value: str) -> str | None:
+    """Return exact scalar text for a canonical steward line without inline comments."""
+    stripped = raw_value.strip()
+    if not stripped or " #" in stripped:
+        return None
+    if len(stripped) >= 2 and stripped[0] == stripped[-1] and stripped[0] in ("'", '"'):
+        return stripped[1:-1]
+    return stripped
+
+
+def _steward_line_only_frontmatter_diff(
+    base_fm: str, head_fm: str, expected_head_steward: str
+) -> bool:
+    """Verify front-matter changed on exactly one ``steward:`` line with preserved formatting."""
+    base_lines = base_fm.split("\n")
+    head_lines = head_fm.split("\n")
+    if len(base_lines) != len(head_lines):
+        return False
+    diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
+    if len(diffs) != 1:
+        return False
+    base_line, head_line = diffs[0]
+    base_has_cr, head_has_cr = base_line.endswith("\r"), head_line.endswith("\r")
+    if base_has_cr != head_has_cr:
+        return False
+    if base_has_cr:
+        base_line, head_line = base_line[:-1], head_line[:-1]
+    base_match = _STEWARD_LINE_RE.fullmatch(base_line)
+    head_match = _STEWARD_LINE_RE.fullmatch(head_line)
+    if base_match is None or head_match is None:
+        return False
+    if base_match.group("indent") != head_match.group("indent"):
+        return False
+    head_scalar = _unquote_exact_steward_scalar(head_match.group("value"))
+    return head_scalar == expected_head_steward
+
+
+def _steward_is_repair_only(
+    base_text: str,
+    head_text: str,
+    base_meta: dict,
+    head_meta: dict,
+    *,
+    allowed_stewards: frozenset[str],
+    steward_count_fn: Callable[[str], int],
+) -> bool:
+    """Allow only converging a single unauthorized ``steward`` value to a canonical value."""
+    if not _has_unauthorized_steward(base_text, base_meta, allowed_stewards, steward_count_fn):
+        return False
+    if "steward" not in head_meta or not isinstance(head_meta["steward"], str):
+        return False
+    if steward_count_fn(head_text) != 1:
+        return False
+    head_steward = head_meta["steward"]
+    return head_steward == head_steward.strip() and head_steward in allowed_stewards
 
 
 def split_closed_frontmatter(text: str) -> tuple[str, str, str, str] | None:
@@ -449,13 +544,20 @@ def _metadata_diff_is_strictly_repair(
     *,
     base_dm02: list[str],
     base_dm12: list[str],
+    base_text: str,
+    head_text: str,
+    base_fm: str,
+    head_fm: str,
+    allowed_stewards: frozenset[str] | None,
+    steward_count_fn: Callable[[str], int] | None,
 ) -> bool:
-    """Verify only archival key-renames and/or whitelisted bilingual_counterpart repairs changed."""
+    """Verify only archival key-renames, whitelisted bilingual_counterpart, and/or steward repairs changed."""
+    _repairable_top_keys = ("lifecycle", "bilingual_counterpart", "steward")
     base_top = {
-        k: v for k, v in base_meta.items() if k not in ("lifecycle", "bilingual_counterpart")
+        k: v for k, v in base_meta.items() if k not in _repairable_top_keys
     }
     head_top = {
-        k: v for k, v in head_meta.items() if k not in ("lifecycle", "bilingual_counterpart")
+        k: v for k, v in head_meta.items() if k not in _repairable_top_keys
     }
     if base_top != head_top:
         return False
@@ -486,7 +588,29 @@ def _metadata_diff_is_strictly_repair(
         ):
             return False
 
-    return archival_changed or bc_changed
+    steward_changed = (
+        ("steward" in base_meta) != ("steward" in head_meta)
+        or base_meta.get("steward") != head_meta.get("steward")
+    )
+    if steward_changed:
+        if allowed_stewards is None or steward_count_fn is None:
+            return False
+        if not _steward_is_repair_only(
+            base_text,
+            head_text,
+            base_meta,
+            head_meta,
+            allowed_stewards=allowed_stewards,
+            steward_count_fn=steward_count_fn,
+        ):
+            return False
+        if not archival_changed and not bc_changed:
+            if not _steward_line_only_frontmatter_diff(
+                base_fm, head_fm, head_meta["steward"]
+            ):
+                return False
+
+    return archival_changed or bc_changed or steward_changed
 
 
 def is_frontmatter_metadata_repair(
@@ -555,9 +679,28 @@ def is_frontmatter_metadata_repair(
     head_dm12 = _evaluate_dm12_at_rev(root, "HEAD", head_docs, git_fn, check_scope_and_relations_fn)
     if head_dm12:
         return False
-    if not (base_dm02 or base_dm12):
+
+    steward_policy = _load_steward_policy()
+    allowed_stewards = steward_policy[0] if steward_policy is not None else None
+    steward_count_fn = steward_policy[1] if steward_policy is not None else None
+    base_steward_unauthorized = (
+        allowed_stewards is not None
+        and steward_count_fn is not None
+        and _has_unauthorized_steward(base_text, base_meta, allowed_stewards, steward_count_fn)
+    )
+    if not (base_dm02 or base_dm12 or base_steward_unauthorized):
         return False
 
     return _metadata_diff_is_strictly_repair(
-        rel, base_meta, head_meta, base_dm02=base_dm02, base_dm12=base_dm12
+        rel,
+        base_meta,
+        head_meta,
+        base_dm02=base_dm02,
+        base_dm12=base_dm12,
+        base_text=base_text,
+        head_text=head_text,
+        base_fm=base_fm,
+        head_fm=head_fm,
+        allowed_stewards=allowed_stewards,
+        steward_count_fn=steward_count_fn,
     )
