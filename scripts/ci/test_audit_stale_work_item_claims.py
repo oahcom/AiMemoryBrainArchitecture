@@ -560,23 +560,102 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         )
         self._write_terminal_event(aid, claim_sha, "EXPIRED", "evt-terminal", 9004)
 
+        with self.assertRaises(checker.Incomplete) as ctx:
+            auditor.audit_claims(
+                base_ref=self.base,
+                remote=self.fixture.path,
+                repository=self.REPO,
+                repo=self.fixture.path,
+                pr_states={},
+                branch_prs={
+                    "feat/ambiguous": [
+                        {"number": 9004, "state": "open"},
+                        {"number": 9005, "state": "open"},
+                        {"number": 9003, "state": "closed"},
+                    ]
+                },
+            )
+        self.assertIn("multiple open pull requests: 9004, 9005", str(ctx.exception))
+
+    def test_unregistered_terminal_event_incomplete_propagates_and_exits_2(self) -> None:
+        aid = "AID-2027-9305"
+        claim_sha = self.fixture.claim(
+            aid,
+            record_for(
+                aid,
+                claim={"pull_request_number": None, "source_branch": "feat/needs-repo"},
+            ),
+        )
+        self._write_terminal_event(aid, claim_sha, "ABANDONED", "evt-terminal", 9006)
+
+        with self.assertRaises(checker.Incomplete):
+            auditor.audit_claims(
+                base_ref=self.base,
+                remote=self.fixture.path,
+                repository=None,
+                repo=self.fixture.path,
+                pr_states=None,
+                branch_prs=None,
+            )
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = auditor.main([
+                "--base-ref", self.base,
+                "--remote", self.fixture.path,
+                "--repo", self.fixture.path,
+                "--aid", aid,
+                "--fail-on-stale",
+            ])
+        self.assertEqual(rc, 2)
+        self.assertIn("INCOMPLETE", buf.getvalue())
+
+    def test_offline_skips_github_lookup_for_unregistered_events_and_terminal_claims(self) -> None:
+        released_aid = "AID-2027-9306"
+        released_sha = self.fixture.claim(
+            released_aid,
+            record_for(released_aid, claim={"pull_request_number": 9010}),
+        )
+        self.fixture.write_event(
+            released_aid,
+            "evt-release",
+            {
+                "schema_version": 1,
+                "event_type": "CLAIM_RELEASED",
+                "event_id": "evt-release",
+                "work_item_id": released_aid,
+                "actor": "tester",
+                "created_at": "2026-12-13T00:01:00Z",
+                "reason": "released PR 9010",
+                "related_pr": 9010,
+                "claim_ref_sha": released_sha,
+            },
+        )
+
+        term_aid = "AID-2027-9307"
+        term_sha = self.fixture.claim(
+            term_aid,
+            record_for(
+                term_aid,
+                claim={"pull_request_number": None, "source_branch": "feat/offline-term"},
+            ),
+        )
+        self._write_terminal_event(term_aid, term_sha, "ABANDONED", "evt-terminal", 9011)
+
         report = auditor.audit_claims(
             base_ref=self.base,
             remote=self.fixture.path,
-            repository=self.REPO,
+            repository=None,
             repo=self.fixture.path,
-            pr_states={},
-            branch_prs={
-                "feat/ambiguous": [
-                    {"number": 9004, "state": "open"},
-                    {"number": 9005, "state": "open"},
-                    {"number": 9003, "state": "closed"},
-                ]
-            },
+            offline=True,
+            pr_states=None,
+            branch_prs=None,
         )
-        entry = report["records"][0]
-        self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
-        self.assertIn("multiple open pull requests: 9004, 9005", entry["diagnostic"])
+        entries = {row["work_item_id"]: row for row in report["records"]}
+        self.assertEqual(entries[released_aid]["lifecycle_state"], auditor.UNVERIFIED_UNREGISTERED)
+        self.assertIn("--offline", entries[released_aid]["diagnostic"])
+        self.assertEqual(entries[term_aid]["lifecycle_state"], auditor.UNVERIFIED_UNREGISTERED)
+        self.assertIn("--offline", entries[term_aid]["diagnostic"])
 
     def test_unregistered_bad_events_cannot_be_hidden_by_terminal_event_order(self) -> None:
         cases = (

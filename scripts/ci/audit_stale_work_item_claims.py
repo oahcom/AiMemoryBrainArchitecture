@@ -24,6 +24,9 @@ claim ref is retired logically rather than deleted:
                          permanent tombstone (``MERGED``/``ABANDONED``/``EXPIRED``).
   INVALID_UNREGISTERED   ID is not on the base tree and record is unreadable or
                          has an unknown status.
+  UNVERIFIED_UNREGISTERED
+                         ID is not on the base tree and offline mode skipped live
+                         GitHub PR state/attribution lookup.
 
 Exit codes:
   0  Audit completed (and no stale in-base violations when ``--fail-on-stale``
@@ -56,6 +59,7 @@ QUARANTINED = "QUARANTINED"
 ACTIVE_UNREGISTERED = "ACTIVE_UNREGISTERED"
 TERMINAL_UNREGISTERED = "TERMINAL_UNREGISTERED"
 INVALID_UNREGISTERED = "INVALID_UNREGISTERED"
+UNVERIFIED_UNREGISTERED = "UNVERIFIED_UNREGISTERED"
 
 STALE_STATES = frozenset({STALE_CONTESTED, STALE_UNVERIFIED, STALE_INVALID})
 VALID_RECORD_STATUSES = frozenset({"CLAIMED"}) | frozenset(_claims.TERMINAL_STATUSES)
@@ -289,12 +293,21 @@ def _classify_in_base(
     )
 
 
+class _OfflinePrLookupSkipped(Exception):
+    """Internal sentinel when --offline skips a GitHub PR lookup."""
+
+
+def _offline_pr_state(_number: int, _repository: str | None) -> str:
+    raise _OfflinePrLookupSkipped()
+
+
 def _classify_unregistered(
     *,
     work_item_id: str,
     ref_sha: str,
     event_refs: dict[str, dict[str, str]],
     repository: str | None,
+    offline: bool = False,
 ) -> ClaimLifecycleRecord:
     ref = f"{_claims.CLAIM_REF_PREFIX}{work_item_id}"
     record, reason = _claims.read_record(ref_sha, work_item_id)
@@ -335,14 +348,29 @@ def _classify_unregistered(
         try_git_fn=_claims.try_git,
         event_matches_claim_identity_fn=_claims.event_matches_claim_identity,
     )
-    effective, binding_problems = _events.resolve_binding(
-        record,
-        work_item_id=work_item_id,
-        claim_ref_sha=ref_sha,
-        events=bound_events,
-        repository=repository,
-        pr_state_fn=_claims.pr_state,
-    )
+    try:
+        effective, binding_problems = _events.resolve_binding(
+            record,
+            work_item_id=work_item_id,
+            claim_ref_sha=ref_sha,
+            events=bound_events,
+            repository=repository,
+            pr_state_fn=_offline_pr_state if offline else _claims.pr_state,
+        )
+    except _OfflinePrLookupSkipped:
+        return ClaimLifecycleRecord(
+            work_item_id=work_item_id,
+            ref=ref,
+            ref_sha=ref_sha,
+            in_base=False,
+            base_paths=[],
+            lifecycle_state=UNVERIFIED_UNREGISTERED,
+            record_status=status if isinstance(status, str) else None,
+            diagnostic=(
+                f"offline audit: {work_item_id} requires live GitHub PR state "
+                "verification (skipped in --offline mode)"
+            ),
+        )
     integrity_problems = []
     if event_problems:
         integrity_problems.append("corrupt claim event chain: " + "; ".join(event_problems))
@@ -380,13 +408,24 @@ def _classify_unregistered(
         if effective == -1:
             integrity_problems.append("terminal event conflicts with released claim")
         elif effective is None and not binding_problems:
-            claim = record.get("claim")
-            try:
-                effective, why = _claims.claim_pull_request(
-                    claim if isinstance(claim, dict) else {}, repository
+            if offline:
+                return ClaimLifecycleRecord(
+                    work_item_id=work_item_id,
+                    ref=ref,
+                    ref_sha=ref_sha,
+                    in_base=False,
+                    base_paths=[],
+                    lifecycle_state=UNVERIFIED_UNREGISTERED,
+                    record_status=status if isinstance(status, str) else None,
+                    diagnostic=(
+                        f"offline audit: {work_item_id} terminal {terminal_status} event "
+                        "requires live GitHub PR attribution (skipped in --offline mode)"
+                    ),
                 )
-            except _claims.Incomplete as exc:
-                why = str(exc)
+            claim = record.get("claim")
+            effective, why = _claims.claim_pull_request(
+                claim if isinstance(claim, dict) else {}, repository
+            )
             if effective is None:
                 integrity_problems.append(
                     f"terminal event cannot be attributed to a pull request: {why}"
@@ -528,6 +567,7 @@ def audit_claims(
                 ref_sha=ref_sha,
                 event_refs=event_refs,
                 repository=repository,
+                offline=offline,
             )
         records.append(entry)
         counts[entry.lifecycle_state] = counts.get(entry.lifecycle_state, 0) + 1
