@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 from typing import Callable
 
@@ -99,6 +100,19 @@ def fetch_event_refs(
         )
 
 
+def _valid_utc_timestamp(value: object) -> bool:
+    """Validate UTC RFC3339 syntax and reject impossible calendar/time values."""
+    if not isinstance(value, str) or re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z", value
+    ) is None:
+        return False
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return True
+
+
 def _event_values_valid(event: dict, event_id: str) -> bool:
     """The event schema's required values.
 
@@ -109,7 +123,7 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
     """
     related_pr = event.get("related_pr")
     version = event.get("schema_version", 1)
-    if version not in (1, 2):
+    if type(version) is not int or version not in (1, 2):
         return False
     if version == 2:
         issue = event.get("issue_number")
@@ -127,11 +141,7 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
         and event.get("event_type") in EVENT_TYPES
         and isinstance(event.get("actor"), str)
         and bool(event["actor"].strip())
-        and isinstance(event.get("created_at"), str)
-        and re.fullmatch(
-            r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", event["created_at"]
-        )
-        is not None
+        and _valid_utc_timestamp(event.get("created_at"))
         and isinstance(event.get("reason"), str)
         and bool(event["reason"].strip())
         and isinstance(related_pr, int)
@@ -148,6 +158,41 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
             )
         )
     )
+
+
+def select_source_branch_pr(
+    branch: str, payload: object, *, incomplete_cls: type[Exception]
+) -> int | None:
+    """Select the sole open PR for a source branch, else its newest closed PR."""
+    if not isinstance(payload, list):
+        raise incomplete_cls(f"pull request list for {branch!r} is not an array")
+    candidates: list[tuple[int, str]] = []
+    for item in payload:
+        if not isinstance(item, dict):
+            raise incomplete_cls(
+                f"pull request list for {branch!r} contains a non-object"
+            )
+        number = item.get("number")
+        state = item.get("state")
+        if (
+            isinstance(number, bool)
+            or not isinstance(number, int)
+            or number <= 0
+            or state not in {"open", "closed"}
+        ):
+            raise incomplete_cls(
+                f"pull request list for {branch!r} contains an invalid entry: {item!r}"
+            )
+        candidates.append((number, state))
+    open_numbers = [number for number, state in candidates if state == "open"]
+    if len(open_numbers) > 1:
+        raise incomplete_cls(
+            f"source_branch {branch!r} has multiple open pull requests: "
+            + ", ".join(str(number) for number in sorted(open_numbers))
+        )
+    if open_numbers:
+        return open_numbers[0]
+    return max((number for number, _ in candidates), default=None)
 
 
 def read_claim_events(
@@ -192,6 +237,12 @@ def read_claim_events(
             continue
         if not _event_values_valid(data, event_id):
             problems.append(f"{path} at {sha} violates the event contract")
+            continue
+        if data.get("work_item_id") != work_item_id:
+            problems.append(
+                f"{path} at {sha} has work_item_id {data.get('work_item_id')!r}, "
+                f"expected {work_item_id!r}"
+            )
             continue
         if data.get("claim_ref_sha") != claim_ref_sha:
             continue
