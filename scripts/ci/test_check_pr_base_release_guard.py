@@ -670,16 +670,69 @@ class GuardTests(unittest.TestCase):
         self.assertIn("head.repo.full_name", err)
 
     def test_workflow_checkout_credentials_and_label_triggers(self) -> None:
-        workflow = (
-            Path(__file__).resolve().parents[2]
-            / ".github" / "workflows" / "pr-base-release-guard.yml"
-        ).read_text(encoding="utf-8")
-        self.assertIn("uses: actions/checkout@v4", workflow)
-        self.assertIn('branches: [main, "release/**"]', workflow)
-        self.assertIn("      - labeled", workflow)
-        self.assertIn("      - unlabeled", workflow)
+        wf_dir = Path(__file__).resolve().parents[2] / ".github" / "workflows"
+        workflow = (wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
+        pr_gate = (wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
+        self.assertRegex(workflow, r"uses:\s+actions/checkout@[0-9a-f]{40}\b")
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
+        self.assertIn("branches: [main, 'release/**', 'hotfix/**']", pr_gate)
+        self.assertIn("labeled", pr_gate)
+        self.assertIn("unlabeled", pr_gate)
+        self.assertIn("check_pr_base_release_guard.py", pr_gate)
+
+    def test_same_repo_hotfix_to_main_is_allowed(self) -> None:
+        code, out, err = self.run_guard(
+            make_event(base="main", head="hotfix/2026-12-13"),
+            ref("release/2026-12-13"),
+            today=date(2026, 12, 13),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("hotfix promotion", out)
+        self.assertEqual(err, "")
+
+    def test_fork_hotfix_to_main_is_blocked(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(
+                base="main",
+                head="hotfix/2026-12-13",
+                head_repo="external-fork/AiMemoryBrainArchitecture",
+            ),
+            ref("release/2026-12-13"),
+            today=date(2026, 12, 13),
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("fork hotfix", err)
+
+    def test_any_branch_to_hotfix_base_is_allowed_without_git(self) -> None:
+        code, out, err = self.run_guard(
+            make_event(base="hotfix/2026-12-13", head="fix/urgent-patch"),
+            git_error=OSError("Git must not run"),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("not main or a release branch", out)
+        self.assertEqual(err, "")
+
+    def test_sync_main_to_active_release_is_allowed(self) -> None:
+        code, out, err = self.run_guard(
+            make_event(base="release/2026-12-13", head="sync/main-to-release-2026-12-13"),
+            ref("release/2026-12-13"),
+            today=date(2026, 12, 13),
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("active release branch release/2026-12-13", out)
+        self.assertEqual(err, "")
+
+    def test_invalid_calendar_date_hotfix_to_main_is_blocked(self) -> None:
+        for bad_head in ("hotfix/2026-02-30", "hotfix/2026-99-99", "hotfix/2026-02-30-urgent"):
+            with self.subTest(bad_head=bad_head):
+                code, _, err = self.run_guard(
+                    make_event(base="main", head=bad_head),
+                    ref("release/2026-12-13"),
+                    today=date(2026, 12, 13),
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("invalid hotfix branch", err)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

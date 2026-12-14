@@ -17,19 +17,61 @@ import urllib.error
 import urllib.request
 from datetime import datetime, timezone
 
+try:
+    from pr_issue_lifecycle import parse_issue_references
+except ModuleNotFoundError as exc:  # pragma: no cover - package import path
+    if exc.name != "pr_issue_lifecycle":
+        raise
+    try:
+        from scripts.ci.pr_issue_lifecycle import parse_issue_references
+    except ModuleNotFoundError as exc2:  # pragma: no cover - fallback until pr_issue_lifecycle lands on main
+        if exc2.name not in {
+            "scripts.ci.pr_issue_lifecycle",
+            "pr_issue_lifecycle",
+            "scripts",
+            "scripts.ci",
+        }:
+            raise
+        _ISSUE_REF_RE = re.compile(
+            r"(?i)\b(?P<kw>closes?|fixes?|resolves?|refs?)\s*:?[ \t]+"
+            r"(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)"
+        )
+        try:
+            from markdown_strip import strip_markdown_blocks
+        except ModuleNotFoundError:
+            from scripts.ci.markdown_strip import strip_markdown_blocks
+        _INLINE_CODE_RE = re.compile(r"(`+).*?\1", re.S)
+        _HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
+
+        def _without_code(body: str) -> str:
+            return _HTML_COMMENT_RE.sub("", _INLINE_CODE_RE.sub("", "\n".join(strip_markdown_blocks(body))))
+
+        def parse_issue_references(body: str) -> tuple[int, ...]:
+            if not isinstance(body, str):
+                raise TypeError("PR body must be text")
+            nums: dict[int, None] = {}
+            for match in _ISSUE_REF_RE.finditer(_without_code(body)):
+                for raw in re.findall(r"#([1-9][0-9]*)", match.group("refs")):
+                    nums[int(raw)] = None
+            return tuple(nums)
+
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
 CLAIM_PREFIX = "refs/heads/aid-claims/"
 EVENT_PREFIX = "refs/heads/aid-claim-events/"
+RELEASE_BRANCH_PREFIX = "release/"
 RECORD_PATH = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
 EVENT_PATH = "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
 
 BINDING_FACTS_WITH_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequest(number: $pr) {
       number
       headRefName
+      baseRefName
+      body
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
@@ -41,9 +83,12 @@ query BindingFacts($owner: String!, $name: String!, $pr: Int!, $issue: Int!) {
 BINDING_FACTS_WITHOUT_ISSUE_QUERY = """
 query BindingFacts($owner: String!, $name: String!, $pr: Int!) {
   repository(owner: $owner, name: $name) {
+    defaultBranchRef { name }
     pullRequest(number: $pr) {
       number
       headRefName
+      baseRefName
+      body
       isCrossRepository
       closingIssuesReferences(first: 100) { nodes { number } }
     }
@@ -128,6 +173,23 @@ def _claim_number_is_not_found(errors) -> bool:
             and error.get("path") == ["repository", "issue"]
             for error in errors
         )
+    )
+
+
+def _is_non_default_release_branch(
+    base_ref: object, default_branch: object
+) -> bool:
+    """Return True only for a non-default ``release/*`` target branch."""
+    if not isinstance(base_ref, str) or not isinstance(default_branch, str):
+        return False
+    if not base_ref or base_ref != base_ref.strip():
+        return False
+    if not default_branch.strip():
+        return False
+    return (
+        base_ref.startswith(RELEASE_BRANCH_PREFIX)
+        and len(base_ref) > len(RELEASE_BRANCH_PREFIX)
+        and base_ref != default_branch
     )
 
 
@@ -230,6 +292,23 @@ def pull_request_facts(api: GitHub, repository: str, pull_request: int,
         and isinstance(node.get("number"), int)
         and not isinstance(node.get("number"), bool)
     }
+    default_branch_node = repository_node.get("defaultBranchRef")
+    default_branch = (
+        default_branch_node.get("name")
+        if isinstance(default_branch_node, dict) else None
+    )
+    if (
+        resolved_kind == "issue"
+        and issue_number is not None
+        and issue_number not in linked
+        and _is_non_default_release_branch(
+            pull.get("baseRefName"), default_branch
+        )
+    ):
+        body = pull.get("body")
+        if isinstance(body, str) and body.strip():
+            if issue_number in parse_issue_references(body):
+                linked.add(issue_number)
     return head, linked, resolved_kind
 
 

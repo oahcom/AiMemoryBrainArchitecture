@@ -37,8 +37,8 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             ["reviews/new-review.md"],
         )
 
-    def test_registered_benchmark_readme_is_excluded_by_exact_path(self):
-        path = "benchmarks/brain-bench/README.md"
+    def test_registered_baseline_prompt_is_excluded_by_exact_path(self):
+        path = ".ai/BASELINE_PROMPT.md"
         changed = {path: "A"}
 
         self.assertEqual(
@@ -54,7 +54,7 @@ class OutsideRootMarkdownTests(unittest.TestCase):
         self.assertTrue(MODULE._has_registered_outside_root_exclusion(path))
 
     def test_registered_exclusion_requires_document_scope_registry_entry(self):
-        path = "benchmarks/brain-bench/README.md"
+        path = ".ai/BASELINE_PROMPT.md"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             governance = root / "00-governance"
@@ -63,7 +63,7 @@ class OutsideRootMarkdownTests(unittest.TestCase):
             registry.write_text(
                 "# fixture\n"
                 "excluded:\n"
-                "  benchmarks:\n"
+                "  \".ai\":\n"
                 "    kind: not-documentation\n",
                 encoding="utf-8",
             )
@@ -72,7 +72,7 @@ class OutsideRootMarkdownTests(unittest.TestCase):
 
             registry.write_text(
                 "governed:\n"
-                "  - benchmarks\n",
+                "  - \".ai\"\n",
                 encoding="utf-8",
             )
             with patch.object(MODULE, "ROOT", root):
