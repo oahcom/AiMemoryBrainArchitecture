@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import ast
 import hashlib
+import html
 import json
 import os
 import re
@@ -88,12 +89,26 @@ MD_EXTERNAL_LINK_RE = re.compile(
     r"(?<!!)\[[^\]]*\]\(\s*(?P<url>(?:https?:|//|data:|javascript:)[^)\s]+(?:\s+[^)]*)?)\)",
     re.IGNORECASE,
 )
-MD_REF_IMAGE_USE_RE = re.compile(r"!\[[^\]]*\]\[[^\]]+\]")
-MD_REF_LINK_USE_RE = re.compile(r"(?<!!)\[[^\]]+\]\[[^\]]+\]")
+MD_REF_IMAGE_USE_RE = re.compile(r"!\[(?P<text>[^\]]*)\]\[(?P<label>[^\]]*)\]")
+MD_REF_IMAGE_SHORTCUT_RE = re.compile(r"!\[(?P<label>[^\]]+)\](?!\s*[\[(])")
+MD_REF_LINK_FULL_RE = re.compile(r"(?<!!)\[[^\]]+\]\[(?P<label>[^\]]+)\]")
+MD_REF_LINK_COLLAPSED_RE = re.compile(r"(?<!!)\[(?P<label>[^\]]+)\]\[\]")
+MD_REF_LINK_SHORTCUT_RE = re.compile(r"(?<![!\\])\[(?P<label>[^\]]+)\](?![\[(:])")
 MD_REF_DEF_EXTERNAL_RE = re.compile(
-    r"^\s*\[[^\]]+\]:\s*(?P<url>(?:https?:|//|data:|javascript:)\S+)",
+    r"^\s*\[(?P<label>[^\]]+)\]:\s*<?(?P<url>(?:https?:|//|data:|javascript:)[^\s>]+)>?",
     re.IGNORECASE | re.MULTILINE,
 )
+MD_AUTOLINK_RE = re.compile(r"<\s*(?P<url>(?:https?:|//)[^\s<>]+)\s*>", re.IGNORECASE)
+MD_BARE_URL_RE = re.compile(r"https?://[^\s<>\"')\]`]+", re.IGNORECASE)
+HTML_RESOURCE_TAG_RE = re.compile(
+    r"<\s*(?P<tag>img|iframe|script|link|object|embed|svg|a)\b(?P<attrs>[^>]*)>",
+    re.IGNORECASE,
+)
+HTML_ATTR_URL_RE = re.compile(
+    r"(?:src|href|data)\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s'\">]+))",
+    re.IGNORECASE,
+)
+EXTERNAL_URL_SCHEME_RE = re.compile(r"^(?:https?:|//|javascript:|data:)", re.IGNORECASE)
 HTML_EXTERNAL_RESOURCE_RE = re.compile(
     r"<\s*(?:img|iframe|script|link|object|embed|svg|a)\b[^>]*(?:src|href|data)\s*=\s*['\"]?\s*(?P<url>(?:https?:|//|javascript:|data:)[^\s'\">]+)",
     re.IGNORECASE,
@@ -303,6 +318,17 @@ def _is_allowlisted_external_url(raw_url: str, allowed_hosts: frozenset[str]) ->
     return bool(host) and host in allowed_hosts
 
 
+def _unescape_html_fixedpoint(raw_value: str, max_rounds: int = 4) -> str:
+    current = raw_value
+    for _ in range(max_rounds):
+        decoded = html.unescape(current)
+        if decoded == current:
+            break
+        current = decoded
+    # Strip ASCII whitespace and control characters (e.g. &#09; / &#10;)
+    return "".join(ch for ch in current if ord(ch) > 0x20 or ch == " ").lstrip()
+
+
 def enforce_inference_egress_barrier(
     content: str,
     taint_class: str,
@@ -329,13 +355,33 @@ def enforce_inference_egress_barrier(
             "Untrusted memory attempts external Markdown image auto-fetch",
             "quarantine",
         )
-    if MD_REF_IMAGE_USE_RE.search(content) and MD_REF_DEF_EXTERNAL_RE.search(content):
-        return GuardDecision(
-            False,
-            "ERR_ECHOLEAK_MD_REF_IMAGE",
-            "Untrusted memory attempts reference-style Markdown image exfiltration",
-            "quarantine",
-        )
+
+    external_ref_defs: dict[str, str] = {}
+    for def_match in MD_REF_DEF_EXTERNAL_RE.finditer(content):
+        label_key = " ".join(def_match.group("label").strip().lower().split())
+        external_ref_defs[label_key] = def_match.group("url")
+
+    if external_ref_defs:
+        for img_use in MD_REF_IMAGE_USE_RE.finditer(content):
+            raw_label = img_use.group("label") or img_use.group("text")
+            label_key = " ".join(raw_label.strip().lower().split())
+            if label_key in external_ref_defs:
+                return GuardDecision(
+                    False,
+                    "ERR_ECHOLEAK_MD_REF_IMAGE",
+                    "Untrusted memory attempts reference-style Markdown image exfiltration",
+                    "quarantine",
+                )
+        for img_short in MD_REF_IMAGE_SHORTCUT_RE.finditer(content):
+            label_key = " ".join(img_short.group("label").strip().lower().split())
+            if label_key in external_ref_defs:
+                return GuardDecision(
+                    False,
+                    "ERR_ECHOLEAK_MD_REF_IMAGE",
+                    "Untrusted memory attempts reference-style Markdown image exfiltration",
+                    "quarantine",
+                )
+
     for match in MD_EXTERNAL_LINK_RE.finditer(content):
         if not _is_allowlisted_external_url(match.group("url"), normalized_hosts):
             return GuardDecision(
@@ -344,26 +390,53 @@ def enforce_inference_egress_barrier(
                 "Untrusted memory attempts external Markdown link exfiltration",
                 "quarantine",
             )
-    if MD_REF_LINK_USE_RE.search(content):
-        for match in MD_REF_DEF_EXTERNAL_RE.finditer(content):
-            if not _is_allowlisted_external_url(match.group("url"), normalized_hosts):
+
+    if external_ref_defs:
+        for link_pat in (MD_REF_LINK_FULL_RE, MD_REF_LINK_COLLAPSED_RE, MD_REF_LINK_SHORTCUT_RE):
+            for link_use in link_pat.finditer(content):
+                label_key = " ".join(link_use.group("label").strip().lower().split())
+                ref_url = external_ref_defs.get(label_key)
+                if ref_url and not _is_allowlisted_external_url(ref_url, normalized_hosts):
+                    return GuardDecision(
+                        False,
+                        "ERR_ECHOLEAK_MD_REF_LINK",
+                        "Untrusted memory attempts reference-style Markdown link exfiltration",
+                        "quarantine",
+                    )
+
+    for tag_match in HTML_RESOURCE_TAG_RE.finditer(content):
+        tag_name = tag_match.group("tag").lower()
+        for attr_match in HTML_ATTR_URL_RE.finditer(tag_match.group("attrs")):
+            raw_val = next((g for g in attr_match.groups() if g is not None), "")
+            decoded_val = _unescape_html_fixedpoint(raw_val)
+            if EXTERNAL_URL_SCHEME_RE.match(decoded_val):
+                if tag_name == "a" and _is_allowlisted_external_url(decoded_val, normalized_hosts):
+                    continue
                 return GuardDecision(
                     False,
-                    "ERR_ECHOLEAK_MD_REF_LINK",
-                    "Untrusted memory attempts reference-style Markdown link exfiltration",
-                    "quarantine",
+                    "ERR_ECHOLEAK_HTML_TAG",
+                    "Untrusted memory contains external HTML resource tag",
+                    "block",
                 )
-    for match in HTML_EXTERNAL_RESOURCE_RE.finditer(content):
-        tag_text = match.group(0).lstrip("<").lstrip()
-        is_anchor = tag_text[:1].lower() == "a" and (len(tag_text) == 1 or tag_text[1].isspace())
-        if is_anchor and _is_allowlisted_external_url(match.group("url"), normalized_hosts):
-            continue
-        return GuardDecision(
-            False,
-            "ERR_ECHOLEAK_HTML_TAG",
-            "Untrusted memory contains external HTML resource tag",
-            "block",
-        )
+
+    for autolink_match in MD_AUTOLINK_RE.finditer(content):
+        if not _is_allowlisted_external_url(autolink_match.group("url"), normalized_hosts):
+            return GuardDecision(
+                False,
+                "ERR_ECHOLEAK_MD_AUTOLINK",
+                "Untrusted memory attempts CommonMark autolink exfiltration",
+                "quarantine",
+            )
+
+    for bare_match in MD_BARE_URL_RE.finditer(content):
+        if not _is_allowlisted_external_url(bare_match.group(0), normalized_hosts):
+            return GuardDecision(
+                False,
+                "ERR_ECHOLEAK_BARE_URL",
+                "Untrusted memory attempts bare URL exfiltration",
+                "quarantine",
+            )
+
     return GuardDecision(True, "OK_UNTRUSTED_SAFE_TEXT", "No exfiltration vector detected", "allow")
 
 
