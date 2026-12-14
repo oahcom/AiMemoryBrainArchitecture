@@ -17,8 +17,8 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-13"
-      last_verification_note: "Records Issue #3880 09-security-governance zero-trust post-merge wiring, AID-2027-1225 registration, and P1-01/P2-01/P2-02 governance closeout remediation; not Owner ratification."
+      last_verified_date: "2026-12-14"
+      last_verification_note: "Records Issue #3880 09-security-governance zero-trust post-merge wiring, AID-2027-1225 registration, P1-01/P2-01/P2-02 closeout, and release/2026-12-14 (998f6e1c) snapshot + manifest blob_sha sync after Owner Gate Run 1/2; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -62,6 +62,11 @@ document_metadata:
   - 会话开始时间（UTC）：`2026-12-13T17:16:00Z`
   - 会话结束时间（UTC）：`2026-12-13T18:24:00Z`
   - 变更目的：针对 PR `#4065` 独立审查检出的 `P1-01`、`P2-01`、`P2-02`，先合入最新 `origin/release/2026-12-14`（`55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574`），同步修正 `manifest.yaml` 的 `base_commit_sha` 祖先指针、修正 `session-evidence.md` 的精确父提交 SHA 链（`a6169fc6... -> 6603bc11... -> 97e7c43c...`）与文件数统计（12 总改动文件 = 9 架构文档 Modified + 3 work-item 文件 Added），并按 §13 完成闭环验证。
+- **Owner-Gate Retry Sync Session（修复 Owner Gate Run 1/2 快照分歧与 `manifest.yaml` `blob_sha` 漂移）：**
+  - 会话标识：`gemini-c_3a79d87a5625aec4`
+  - 执行角色：`RELEASE_GOVERNANCE_REMEDIATION`
+  - 会话开始时间（UTC）：`2026-12-14T07:35:00Z`
+  - 变更目的：针对 Owner Gate Run 1/2（`owner_F: REJECT`，指出 `release/2026-12-14` 快照分歧）及 `76ec95dba...` 合入 `#4108` 后导致的 3 个 `threat-model-and-adversarial-test-plan.md` `blob_sha` 漂移，先无冲突合入最新 `origin/release/2026-12-14`（`998f6e1c2e48591af7e05af84745d0abbff3e073`，merge commit `6b8d6dc178a0834e8cb38180ef31273d236c0b1f`），使 `behind_by == 0`、`mergeable == true`，同步重钉 `manifest.yaml` `base_commit_sha`、3 项 `threat-model` `blob_sha` 与 `implementation.tests` 可执行命令，并更新本证据文件基线链。
 - **Prompt Version:**
   - 提示词文件：`14-ai-development/work-items/AID-2027-1225/prompt-v1.md`
   - 提示词版本：`v1`
@@ -97,14 +102,14 @@ document_metadata:
 |---|---|
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
 | Original authoring base | `release/2026-12-12` (`7d574b675dc2501646c9696025f00561675e64ea`) |
-| Current PR target base branch | `release/2026-12-14` (`55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574`) |
-| Current PR merge-base SHA | `55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574` (经 merge commit `97e7c43ccb05085baa24799119721e2666bed33c` 对齐最新 `origin/release/2026-12-14`) |
+| Current PR target base branch | `release/2026-12-14` (`998f6e1c2e48591af7e05af84745d0abbff3e073`) |
+| Current PR merge-base SHA | `998f6e1c2e48591af7e05af84745d0abbff3e073` (经 merge commit `6b8d6dc178a0834e8cb38180ef31273d236c0b1f` 对齐最新 `origin/release/2026-12-14`) |
 | Head branch | `docs/issue-3880-zero-trust-index-closure` |
 | Prior authoring Head SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` (CI Run `49129789982`, 3/3 `SUCCESS`) |
-| Prior remediation Head SHAs | `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` (CI Run `49139627492`, 3/3 `SUCCESS`) -> `a6169fc634f59d5a442a6287a3454150d68320ff` (parent of `6603bc11...`, CI 4/4 `SUCCESS`) -> `6603bc11a61561a001257d7c6f0eed29fb7b6aa4` |
-| Direct parent SHA of this commit | `97e7c43ccb05085baa24799119721e2666bed33c` (merge of `origin/release/2026-12-14` `55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574` into `6603bc11a61561a001257d7c6f0eed29fb7b6aa4`) |
+| Prior remediation Head SHAs | `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` -> `a6169fc634f59d5a442a6287a3454150d68320ff` -> `6603bc11a61561a001257d7c6f0eed29fb7b6aa4` -> `97e7c43ccb05085baa24799119721e2666bed33c` -> `a6c1d7e8844776c277844efbfb023e289c7d8ff2` (2/2 APPROVE, Owner Gate Run 1/2 snapshot divergence) -> `76ec95dba1b23860b5c2d6518e43fc3fd39a2a94` |
+| Direct parent SHA of this commit | `6b8d6dc178a0834e8cb38180ef31273d236c0b1f` (merge of `origin/release/2026-12-14` `998f6e1c2e48591af7e05af84745d0abbff3e073` into `76ec95dba1b23860b5c2d6518e43fc3fd39a2a94`) |
 | Current Head SHA binding | 因 Git 内容寻址哈希不可自包含，本提交精确 40 位 HEAD SHA、3/3 GitHub Actions Check Runs 及双审 Schema V2 评论于 GitHub PR `#4065` 元数据与 V2 证据评论中精确绑定 |
-| Worktree 状态 | 隔离 `/tmp/wt-pr-4065-fix`（提交前零未跟踪/未提交残留，推送后即清理） |
+| Worktree 状态 | 隔离 `/var/tmp/amba_fix_4065_*`（提交前零未跟踪/未提交残留，退出即清理） |
 | 实际改动文件数量 | `12`（PR 总 diff `origin/release/2026-12-14...HEAD`：`9` 个架构文档 Modified + `3` 个 `AID-2027-1225` 取证文件 Added；`manifest.yaml` `implementation.files_changed` 登记其中 `9` 个架构文档；`crates/**`: `0`，`14-ai-development/work-items/INDEX.md`: `0`） |
 
 ### 3.1 改动路径清单 (12 Files)
@@ -139,27 +144,27 @@ document_metadata:
 | Rust toolchain / compiler version | `NOT_APPLICABLE`（纯文档架构变更，零 Rust 改动） |
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
 | Verified remote CI runs | `36db910ee4d16244dec079a4b95b52d88eaeedf6` -> Run `49129789982` (3/3 `SUCCESS`); `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` -> Run `49139627492` (3/3 `SUCCESS`: `GOV-DOC-001 structural checks` #151161284603, `Test reachability` #151161284659, `BMCP conformance suite (hard gate)` #151161284333) |
-| Local pre-push verification UTC | `2026-12-13T18:24Z` (2026-12-14 02:24 CST) |
+| Local pre-push verification UTC | `2026-12-14T07:40Z` (2026-12-14 15:40 CST) |
 
 ### 4.2 逐项验证结果
 
 1. **Repository Hygiene Check**
-   - 命令：`python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-14 --head HEAD`
+   - 命令：`python3 scripts/ci/check_repository_hygiene.py --base 998f6e1c2e48591af7e05af84745d0abbff3e073 --head $(git rev-parse HEAD)`
    - 结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由 GitHub Actions `GOV-DOC-001 structural checks` 针对推送后精确 HEAD 复验。
 2. **Work Item Manifest Schema Check**
    - 命令：`python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json`
    - 结果：本地隔离 worktree 执行 `PASS`（exit `0`），并由 GitHub Actions `GOV-DOC-001 structural checks` 针对推送后精确 HEAD 复验。
 3. **Manifest Base Pointers Check**
    - 命令：`python3 scripts/ci/check_manifest_base_pointers.py --commit $(git rev-parse HEAD) --baseline scripts/ci/baselines/manifest-base-pointers.txt`
-   - 结果：本地隔离 worktree 执行 `PASS`（exit `0`），验证 `base_commit_sha: 55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574` 为精确 40 位祖先提交。
+   - 结果：本地隔离 worktree 执行 `PASS`（exit `0`），验证 `base_commit_sha: 998f6e1c2e48591af7e05af84745d0abbff3e073` 为精确 40 位祖先提交。
 4. **Session Evidence, Document Management & Bilingual Docs Checks**
-   - 命令：`python3 -m scripts.governance.session_evidence.validate`、`python3 scripts/check_document_management.py`、`BASE_SHA=55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574 HEAD_SHA=$(git rev-parse HEAD) python3 scripts/check_bilingual_docs.py`
+   - 命令：`python3 -m scripts.governance.session_evidence.validate`、`python3 scripts/check_document_management.py --require-changed 998f6e1c2e48591af7e05af84745d0abbff3e073`、`BASE_SHA=998f6e1c2e48591af7e05af84745d0abbff3e073 HEAD_SHA=$(git rev-parse HEAD) python3 scripts/check_bilingual_docs.py`
    - 结果：本地隔离 worktree 全部 `PASS`（exit `0`）。
 5. **Pure Architecture Boundary (`crates/**` & `INDEX.md`)**
-   - 命令：`git diff --name-only 55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574..HEAD -- crates/ 14-ai-development/work-items/INDEX.md`
+   - 命令：`git diff --name-only 998f6e1c2e48591af7e05af84745d0abbff3e073..HEAD -- crates/ 14-ai-development/work-items/INDEX.md`
    - 结果：`0` 文件变更（注：`scripts/ci/pure_arch_guard.py` 强制校验 CI 受信任检出 `HEAD == BASE_SHA`，已在 GitHub Actions `GOV-DOC-001 structural checks` Run `49139627492` 中 `PASS`，并将于本提交推送后再次由 CI 门禁复验）。
 6. **Diff Whitespace Check**
-   - 命令：`git diff --check 55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574..HEAD`
+   - 命令：`git diff --check 998f6e1c2e48591af7e05af84745d0abbff3e073..HEAD`
    - 结果：`PASS`（exit `0`）。
 7. **ADV-14 Runtime Negative Tests (`ZT-WRITE-NEG-01..05`, `ZT-RET-NEG-06..16`)**
    - 状态：`NOT RUN`（纯架构文档仓不含运行时实现，待下游实现仓落地后执行）。
@@ -179,23 +184,25 @@ document_metadata:
 
 | §13 要素 | 核实状态与摘要 |
 |---|---|
-| 1. 会话身份与原始提示词 | 原实施会话 `NOT_EXPOSED_BY_PLATFORM`（未伪造），修复会话 `gemini-c_d4b56db52ab76a3a`，提示词快照 `prompt-v1.md` |
+| 1. 会话身份与原始提示词 | 原实施会话 `NOT_EXPOSED_BY_PLATFORM`（未伪造），治理修复会话 `gemini-c_d4b56db52ab76a3a` 与 `gemini-c_3a79d87a5625aec4`，提示词快照 `prompt-v1.md` |
 | 2. Work Item / Issue / PR 链接 | `AID-2027-1225` / Issue `#3880` / PR `#4065` |
-| 3. 仓库、分支、基线与改动路径 | `oahcom/AiMemoryBrainArchitecture`，`docs/issue-3880-zero-trust-index-closure` -> `release/2026-12-14`，merge-base `55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574`，direct parent `97e7c43ccb05085baa24799119721e2666bed33c`（前序 `a6169fc634f5 -> 6603bc11a615 -> 97e7c43ccb05`），12 总改动文件（9 架构文档 + 3 work-item 文件） |
+| 3. 仓库、分支、基线与改动路径 | `oahcom/AiMemoryBrainArchitecture`，`docs/issue-3880-zero-trust-index-closure` -> `release/2026-12-14`，merge-base `998f6e1c2e48591af7e05af84745d0abbff3e073`，direct parent `6b8d6dc178a0834e8cb38180ef31273d236c0b1f`（前序 `a6c1d7e88447 -> 76ec95dba1b2 -> 6b8d6dc178a0`），12 总改动文件（9 架构文档 + 3 work-item 文件） |
 | 4. 实际工作与决策状态 | 全部 3 组三语索引接线与治理补齐均标注 `PROPOSED`，最终验收权威为 `Architecture Governance` |
 | 5. 验证证据与未运行项 | 本地 hygiene/manifest/diff 均 `PASS`（exit `0`），历史 CI Run `49129789982` / `49139627492` 均 3/3 `SUCCESS`；`ADV-14` 运行时测试明确标注 `NOT RUN` |
 | 6. 独立审查与集成状态 | 历史 Round 1–2 审查已如实留痕；本 HEAD 审查状态为 `PENDING`（与 `manifest.yaml` `review.status: PENDING` 一致），须于推送后由外部 3/3 CI + 2x 独立冷启动审查及 PR `#4065` Schema V2 评论完成绑定 |
-| 7. 依赖、阻塞、风险、后续 Owner 与关闭条件 | 与 PR `#4108` 在 `threat-model-and-adversarial-test-plan.md` 三语言存在 3 文件重叠；后续 Owner：`Architecture Governance`；关闭条件：本 HEAD 通过 3/3 CI + 2x 3-Gate `PASS` 后零冲突合入 `release/2026-12-14` |
+| 7. 依赖、阻塞、风险、后续 Owner 与关闭条件 | 前序 `#4108` 已合入 `release/2026-12-14` 且三语 `threat-model-and-adversarial-test-plan.md` 已无冲突对齐并重钉 `blob_sha`；后续 Owner：`Architecture Governance`（含 Owner Gate Run 2/2 重审）；关闭条件：本 HEAD 通过技术 CI + 2x 独立双审 + Owner Gate Run 2/2 `PASS` 后由发布列车合入 `release/2026-12-14` |
 | 8. Merge State 与合入后验证 | `UNMERGED`（PR `#4065` 当前 `OPEN`）；合入 `release/2026-12-14` 后由发布列车执行合入后验证 |
 
 ## Session role / use case
 
-This record covers two delegated sessions for Work Item `AID-2027-1225` (Issue `#3880`, PR `#4065`):
+This record covers three delegated sessions for Work Item `AID-2027-1225` (Issue `#3880`, PR `#4065`):
 
 - **Original Implementing Session (`DOCUMENTATION_AUTHOR`, session ID `NOT_EXPOSED_BY_PLATFORM`):** Authored the post-merge zero-trust index/cross-reference wiring across `09-security-governance/README.md`, `09-security-governance/threat-model-and-adversarial-test-plan.md`, `05-memory-runtime/retrieval-engine.md`, and their `docs/en/` and `docs/zh-CN/` mirrors, and initialized `14-ai-development/work-items/AID-2027-1225/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
 - **Governance Remediation Session (`RELEASE_GOVERNANCE_REMEDIATION`, session ID `gemini-c_d4b56db52ab76a3a`):** Merged `origin/release/2026-12-14` (`55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574`), aligned `manifest.yaml` `base_commit_sha` to that valid ancestor pointer, corrected the exact parent commit SHA chain (`657772b1... -> a6169fc6... -> 6603bc11... -> 97e7c43c...`) and 12-file accounting in `session-evidence.md`, and ran local governance/CI gates.
 
-Neither session performed an independent review, approval, or acceptance of `AID-2027-1225`; independent review and acceptance remain separate responsibilities of `Architecture Governance`.
+- **Owner-Gate Retry Sync Session (`RELEASE_GOVERNANCE_REMEDIATION`, session ID `gemini-c_3a79d87a5625aec4`):** Merged `origin/release/2026-12-14` (`998f6e1c2e48591af7e05af84745d0abbff3e073`) via `6b8d6dc178a0834e8cb38180ef31273d236c0b1f` (`behind_by == 0`, `mergeable == true`), repinned the 3 stale `threat-model-and-adversarial-test-plan.md` `blob_sha` declarations and `base_commit_sha` in `manifest.yaml`, updated `implementation.tests` to executable `release/2026-12-14` commands, and re-verified all local governance/bilingual checks.
+
+None of these sessions performed an independent review, approval, or acceptance of `AID-2027-1225`; independent review and acceptance remain separate responsibilities of `Architecture Governance`.
 
 ## Actual AI input
 
@@ -207,4 +214,4 @@ For the governance remediation session (`gemini-c_d4b56db52ab76a3a`), the operat
 
 NOT_AVAILABLE
 
-The original implementing platform did not expose a downloadable raw session transcript or platform session ID (`NOT_EXPOSED_BY_PLATFORM`), so verbatim original assistant transcript output could not be exported; all resulting repository file changes are captured directly in the PR `#4065` Git history (`36db910ee4d16244dec079a4b95b52d88eaeedf6`, `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c`, `a6169fc634f59d5a442a6287a3454150d68320ff`, `6603bc11a61561a001257d7c6f0eed29fb7b6aa4`, `97e7c43ccb05085baa24799119721e2666bed33c`, and this commit) across the 12 changed paths (9 modified architecture documents and 3 added `AID-2027-1225` work-item files).
+The original implementing platform did not expose a downloadable raw session transcript or platform session ID (`NOT_EXPOSED_BY_PLATFORM`), so verbatim original assistant transcript output could not be exported; all resulting repository file changes are captured directly in the PR `#4065` Git history (`36db910ee4d16244dec079a4b95b52d88eaeedf6`, `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c`, `a6169fc634f59d5a442a6287a3454150d68320ff`, `6603bc11a61561a001257d7c6f0eed29fb7b6aa4`, `97e7c43ccb05085baa24799119721e2666bed33c`, `a6c1d7e8844776c277844efbfb023e289c7d8ff2`, `76ec95dba1b23860b5c2d6518e43fc3fd39a2a94`, `6b8d6dc178a0834e8cb38180ef31273d236c0b1f`, and this commit) across the 12 changed paths (9 modified architecture documents and 3 added `AID-2027-1225` work-item files).
