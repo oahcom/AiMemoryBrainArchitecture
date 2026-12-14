@@ -291,6 +291,30 @@ class ReleaseApprovalContractAndOwnersTestCase(unittest.TestCase):
         self.assertIn("目前发布的注册表默认仍将这两个条目指向 `owner-session-v1.md`", readme)
         self.assertIn("尚未被生产运行时选用", readme)
 
+        # While the downstream registry selects v1, J/K legacy prompts must
+        # not be mislabeled as audit-only or non-executable.
+        self.assertIn("currently selected production runtime prompts for Owners J and K", readme)
+        self.assertIn("only after both `prompt_path` values switch to `owner-session-v2.md`", readme)
+        self.assertIn("历史/仅供审计归档", readme)
+        self.assertIn("当前仍由生产运行时选用", readme)
+        self.assertIn("当前生产 Stage 1 发布列车运行时提示词", readme)
+
+        j_k_v1_lines = [
+            line for line in readme.splitlines()
+            if line.startswith("- **Owner J v1") or line.startswith("- **Owner K v1")
+        ]
+        self.assertEqual(len(j_k_v1_lines), 4, j_k_v1_lines)
+        for line in j_k_v1_lines:
+            self.assertNotIn("audit only", line)
+            self.assertNotIn("not a current Stage 1 release-train execution entry point", line)
+            self.assertNotIn("仅用于审计", line)
+            self.assertNotIn("不得作为当前 Stage 1 发布列车执行入口", line)
+            self.assertIn("prompt_path", line)
+            if "IMMUTABLE LEGACY" in line:
+                self.assertIn("CURRENTLY RUNTIME-SELECTED", line)
+            else:
+                self.assertIn("当前仍由生产运行时选用", line)
+
     def test_build_prompt_prepends_global_contract_v2_from_trusted_ref(self) -> None:
         import json, subprocess, tempfile
 
