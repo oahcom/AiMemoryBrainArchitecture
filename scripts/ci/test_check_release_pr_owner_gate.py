@@ -242,18 +242,29 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("0/2", err)
 
-    def test_passed_receipt_allows_even_after_subsequent_push(self) -> None:
+    def test_passed_receipt_requires_exact_head_match(self) -> None:
         comments = [make_comment(f"LGTM\n{receipt_marker(1, SHA_1, 'passed')}", login="oahcom")]
+        rc_ok, out_ok, err_ok = self.run_main(make_event(head_sha=SHA_1), comments=comments)
+        self.assertEqual(rc_ok, 0)
+        self.assertIn("PASSED:", out_ok)
+        self.assertEqual(err_ok, "")
+
         rc, out, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
-        self.assertEqual(rc, 0)
-        self.assertIn("PASSED:", out)
-        self.assertEqual(err, "")
+        self.assertEqual(rc, 1)
+        self.assertEqual(out, "")
+        self.assertIn("stale HEAD", err)
+        self.assertIn(SHA_1[:12], err)
+        self.assertIn(SHA_2[:12], err)
 
     def test_auto_bypassed_receipt_allows(self) -> None:
         comments = [make_comment(receipt_marker(2, SHA_2, "auto_bypassed"), login="aimba-release-train")]
         rc, out, _ = self.run_main(make_event(head_sha=SHA_2), comments=comments)
         self.assertEqual(rc, 0)
         self.assertIn("status=auto_bypassed", out)
+
+        rc_stale, _, err_stale = self.run_main(make_event(head_sha=SHA_3), comments=comments)
+        self.assertEqual(rc_stale, 1)
+        self.assertIn("stale HEAD", err_stale)
 
     def test_run_1_changes_requested_blocks_with_retry_hint(self) -> None:
         comments = [make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom")]
@@ -271,16 +282,24 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("Push a new fix commit", err)
 
-    def test_run_2_changes_requested_new_head_auto_passes(self) -> None:
+    def test_run_2_changes_requested_new_head_still_blocks_until_fresh_receipt(self) -> None:
         comments = [
             make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom"),
             make_comment(receipt_marker(2, SHA_MIXED.lower(), "changes_requested"), login="oahcom"),
         ]
         rc, out, err = self.run_main(make_event(head_sha=SHA_3), comments=comments)
-        self.assertEqual(rc, 0)
-        self.assertIn("AUTO-PASSED:", out)
-        self.assertIn("Chief Owner A", out)
-        self.assertEqual(err, "")
+        self.assertEqual(rc, 1)
+        self.assertEqual(out, "")
+        self.assertIn("does not auto-pass", err)
+        self.assertIn(SHA_3[:12], err)
+
+        comments_with_fresh = comments + [
+            make_comment(receipt_marker(2, SHA_3, "passed"), login="oahcom"),
+        ]
+        rc_ok, out_ok, err_ok = self.run_main(make_event(head_sha=SHA_3), comments=comments_with_fresh)
+        self.assertEqual(rc_ok, 0)
+        self.assertIn("PASSED:", out_ok)
+        self.assertEqual(err_ok, "")
 
     def test_single_comment_multiple_receipts_uses_last(self) -> None:
         body = "\n".join([
