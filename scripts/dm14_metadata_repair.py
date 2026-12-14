@@ -21,7 +21,7 @@ import os
 import re
 import tempfile
 from collections import deque
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Callable
 
 _ARCHIVAL_KEY_RENAMES: tuple[tuple[str, str], ...] = (
@@ -93,6 +93,42 @@ def _unquote_exact_steward_scalar(raw_value: str) -> str | None:
     if len(stripped) >= 2 and stripped[0] == stripped[-1] and stripped[0] in ("'", '"'):
         return stripped[1:-1]
     return stripped
+
+
+_IMMUTABLE_PROMPT_NAME_RE = re.compile(r"^prompt-v\d+\.md$")
+
+
+def _is_immutable_prompt_snapshot(rel: str) -> bool:
+    """Return True for immutable executed prompt snapshots under work-items/."""
+    norm = rel.replace("\\", "/")
+    return norm.startswith("14-ai-development/work-items/") and bool(
+        _IMMUTABLE_PROMPT_NAME_RE.fullmatch(PurePosixPath(norm).name)
+    )
+
+
+def _steward_line_strictly_matches(
+    base_fm: str, head_fm: str, expected_head_steward: str
+) -> bool:
+    """Verify the single ``steward:`` line kept exact indent/EOL and has no inline comments."""
+    base_hits = [
+        (line, m)
+        for line in base_fm.split("\n")
+        if (m := _STEWARD_LINE_RE.fullmatch(line[:-1] if line.endswith("\r") else line)) is not None
+    ]
+    head_hits = [
+        (line, m)
+        for line in head_fm.split("\n")
+        if (m := _STEWARD_LINE_RE.fullmatch(line[:-1] if line.endswith("\r") else line)) is not None
+    ]
+    if len(base_hits) != 1 or len(head_hits) != 1:
+        return False
+    (base_line, base_match), (head_line, head_match) = base_hits[0], head_hits[0]
+    if base_line.endswith("\r") != head_line.endswith("\r"):
+        return False
+    if base_match.group("indent") != head_match.group("indent"):
+        return False
+    head_scalar = _unquote_exact_steward_scalar(head_match.group("value"))
+    return head_scalar == expected_head_steward
 
 
 def _steward_line_only_frontmatter_diff(
@@ -593,6 +629,8 @@ def _metadata_diff_is_strictly_repair(
         or base_meta.get("steward") != head_meta.get("steward")
     )
     if steward_changed:
+        if _is_immutable_prompt_snapshot(rel):
+            return False
         if allowed_stewards is None or steward_count_fn is None:
             return False
         if not _steward_is_repair_only(
@@ -604,7 +642,12 @@ def _metadata_diff_is_strictly_repair(
             steward_count_fn=steward_count_fn,
         ):
             return False
-        if not archival_changed and not bc_changed:
+        if archival_changed or bc_changed:
+            if not _steward_line_strictly_matches(
+                base_fm, head_fm, head_meta["steward"]
+            ):
+                return False
+        else:
             if not _steward_line_only_frontmatter_diff(
                 base_fm, head_fm, head_meta["steward"]
             ):

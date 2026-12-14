@@ -880,5 +880,59 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
             self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
 
+    def test_combined_archival_and_steward_repair_rejects_inline_comment_or_indent_drift(self) -> None:
+        """Combined DM-02 archival + steward repair must still reject inline comments/indent drift."""
+        base_doc = _make_doc(
+            body=BODY_EN,
+            archival_reason_key="archived_reason",
+            archival_reference_key="archived_reference",
+            steward_line="  steward: NOT_ASSIGNED\n",
+        )
+        for bad_steward in (
+            '  steward: "Architecture Governance" # injected\n',
+            '    steward: "Architecture Governance"\n',
+        ):
+            with self.subTest(bad_steward=bad_steward):
+                with tempfile.TemporaryDirectory() as td:
+                    head_doc = _make_doc(
+                        body=BODY_EN,
+                        archival_reason_key="archival_reason",
+                        archival_reference_key="archival_reference",
+                        steward_line=bad_steward,
+                    )
+                    root, base_sha = _init_repo(Path(td), {HIST_REL: base_doc}, {HIST_REL: head_doc})
+                    errors = gate.historical_archive_change_errors(root, base_sha)
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_combined_archival_and_clean_steward_repair_passes_dm14(self) -> None:
+        """Combined DM-02 archival + clean canonical steward repair passes DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_doc = _make_doc(
+                body=BODY_EN,
+                archival_reason_key="archived_reason",
+                archival_reference_key="archived_reference",
+                steward_line="  steward: NOT_ASSIGNED\n",
+            )
+            head_doc = _make_doc(
+                body=BODY_EN,
+                archival_reason_key="archival_reason",
+                archival_reference_key="archival_reference",
+                steward_line='  steward: "Architecture Governance"\n',
+            )
+            root, base_sha = _init_repo(Path(td), {HIST_REL: base_doc}, {HIST_REL: head_doc})
+            self.assertEqual(gate.historical_archive_change_errors(root, base_sha), [])
+
+    def test_immutable_prompt_snapshot_steward_repair_fails_dm14(self) -> None:
+        """Immutable work-item prompt-v*.md snapshots must never be exempted for steward repair."""
+        prompt_rel = "14-ai-development/work-items/AID-2027-1245/prompt-v1.md"
+        with tempfile.TemporaryDirectory() as td:
+            base = {prompt_rel: _make_doc(body=BODY_EN, steward_line="  steward: NOT_ASSIGNED\n")}
+            head = {prompt_rel: _make_doc(body=BODY_EN, steward_line='  steward: "Architecture Governance"\n')}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
 if __name__ == "__main__":
     unittest.main()
