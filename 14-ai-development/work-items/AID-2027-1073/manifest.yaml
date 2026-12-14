@@ -8,11 +8,11 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Wave 3 Slot 2 convergence for Issue #1160 (Owner Decision D-2) targeting release/2026-12-12.'
-date: '2026-12-12'
+attribution: 'Wave 3 Slot 2 convergence for Issue #1160 (Owner Decision D-2) targeting release/2026-12-14.'
+date: '2026-12-14'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-12
-base_commit_sha: c72d25639571977d978ce85e9683b10e2ee5b4bd
+base_branch: release/2026-12-14
+base_commit_sha: 998f6e1c2e48591af7e05af84745d0abbff3e073
 scope:
   objective: 'Record Owner Decision D-2 clarifying evidence_kind=attestation vs canonical Fact/FactRevision semantics, hard Fact-as-Evidence rejection, and single-EvidenceRef deduplication across 02-domain-model and EN/ZH-CN mirrors (#1160).'
   in_scope:
@@ -81,9 +81,9 @@ implementation:
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref c72d25639571977d978ce85e9683b10e2ee5b4bd
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 998f6e1c2e48591af7e05af84745d0abbff3e073
     - python3 scripts/ci/check_work_item_placeholders.py
-    - python3 scripts/ci/check_repository_hygiene.py --base c72d25639571977d978ce85e9683b10e2ee5b4bd --head HEAD
+    - python3 scripts/ci/check_repository_hygiene.py --base 998f6e1c2e48591af7e05af84745d0abbff3e073 --head HEAD
     - python3 scripts/check_bilingual_docs.py
     - python3 scripts/check_source_revision_pointers.py
     - python3 -m scripts.governance.session_evidence.validate
