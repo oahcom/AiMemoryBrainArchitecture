@@ -19,7 +19,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4076
 base_branch: release/2026-12-13
-base_commit_sha: 32d2f0ca9365a3abc4030162829d4c4bade65dab
+base_commit_sha: 32065907a625b448b989c163db7edbc05e34eee0
 
 scope:
   objective: >-
@@ -92,6 +92,9 @@ implementation:
     - "08-bmcp-protocol/protocol-index.zh-CN.md"
     - "docs/en/08-bmcp-protocol/protocol-index.md"
     - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
+    - 14-ai-development/work-items/AID-2027-1243/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1243/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1243/session-evidence.md
   tests:
     - "python3 08-bmcp-protocol/scripts/check_protocol_index.py"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
