@@ -50,8 +50,12 @@ def make_comment(body: str, *, assoc: str = "OWNER", login: str = "oahcom") -> d
     return {"body": body, "author_association": assoc, "user": {"login": login}}
 
 
-def receipt_marker(run: int, head: str, status: str) -> str:
-    return f"<!-- aimba-owner-gate: run={run}/2 head={head} status={status} -->"
+def receipt_marker(run: int, head: str, status: str, *, fp: str | None = None, fp_before_status: bool = False) -> str:
+    if fp is None:
+        return f"<!-- aimba-owner-gate: run={run}/2 head={head} status={status} -->"
+    if fp_before_status:
+        return f"<!-- aimba-owner-gate: run={run}/2 head={head} fp={fp} status={status} -->"
+    return f"<!-- aimba-owner-gate: run={run}/2 head={head} status={status} fp={fp} -->"
 
 
 def make_commit(author: str | None = "oahcom", committer: str | None = "web-flow") -> dict:
@@ -242,12 +246,76 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("0/2", err)
 
-    def test_passed_receipt_allows_even_after_subsequent_push(self) -> None:
+    def test_passed_receipt_matching_head_allows(self) -> None:
         comments = [make_comment(f"LGTM\n{receipt_marker(1, SHA_1, 'passed')}", login="oahcom")]
-        rc, out, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
+        rc, out, err = self.run_main(make_event(head_sha=SHA_1), comments=comments)
         self.assertEqual(rc, 0)
         self.assertIn("PASSED:", out)
         self.assertEqual(err, "")
+
+    def test_passed_receipt_stale_head_without_matching_fp_blocks(self) -> None:
+        comments = [make_comment(f"LGTM\n{receipt_marker(1, SHA_1, 'passed')}", login="oahcom")]
+        rc, out, err = self.run_main(make_event(head_sha=SHA_2), comments=comments)
+        self.assertEqual(rc, 1)
+        self.assertEqual(out, "")
+        self.assertIn("stale", err)
+        self.assertIn(SHA_1[:12], err)
+        self.assertIn(SHA_2[:12], err)
+
+    def test_passed_receipt_stale_head_with_matching_fp_allows(self) -> None:
+        fp_hex = "a1b2c3d4e5f60123456789abcdef0123"
+        for fp_before in (False, True):
+            with self.subTest(fp_before=fp_before):
+                comments = [
+                    make_comment(
+                        receipt_marker(1, SHA_1, "passed", fp=fp_hex.upper(), fp_before_status=fp_before),
+                        login="oahcom",
+                    )
+                ]
+                rc, out, err = self.run_main(
+                    make_event(head_sha=SHA_2),
+                    comments=comments,
+                    extra_env={gate.DIFF_FP_ENV: fp_hex.lower()},
+                )
+                self.assertEqual(rc, 0)
+                self.assertIn("matching diff fingerprint", out)
+                self.assertEqual(err, "")
+
+    def test_passed_receipt_stale_head_with_mismatched_fp_blocks(self) -> None:
+        comments = [make_comment(receipt_marker(1, SHA_1, "passed", fp="deadbeef1234"), login="oahcom")]
+        rc, _, err = self.run_main(
+            make_event(head_sha=SHA_2),
+            comments=comments,
+            extra_env={gate.DIFF_FP_ENV: "cafebabe5678"},
+        )
+        self.assertEqual(rc, 1)
+        self.assertIn("stale", err)
+        self.assertIn("deadbeef1234", err)
+
+    def test_evaluate_receipts_accepts_diff_fingerprint_argument_and_event_field(self) -> None:
+        receipt = gate.OwnerReceipt(1, SHA_1, "passed", fp="abcdef0123456789")
+        event = {
+            "number": 4200,
+            "base_ref": "release/2026-12-14",
+            "head_sha": SHA_2,
+        }
+        rc_arg, msg_arg = gate.evaluate_receipts(event, [receipt], diff_fingerprint="ABCDEF0123456789")
+        self.assertEqual(rc_arg, 0)
+        self.assertIn("matching diff fingerprint", msg_arg)
+
+        event_with_fp = {**event, "diff_fingerprint": "abcdef0123456789"}
+        rc_ev, msg_ev = gate.evaluate_receipts(event_with_fp, [receipt])
+        self.assertEqual(rc_ev, 0)
+        self.assertIn("matching diff fingerprint", msg_ev)
+
+        rc_no_fp, msg_no_fp = gate.evaluate_receipts(event, [receipt])
+        self.assertEqual(rc_no_fp, 1)
+        self.assertIn("stale", msg_no_fp)
+
+    def test_duplicate_fp_in_receipt_line_is_ignored(self) -> None:
+        bad_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} fp=aaaa1111 status=passed fp=aaaa1111 -->"
+        receipts = gate.extract_trusted_receipts([make_comment(bad_line, login="oahcom")])
+        self.assertEqual(receipts, [])
 
     def test_auto_bypassed_receipt_allows(self) -> None:
         comments = [make_comment(receipt_marker(2, SHA_2, "auto_bypassed"), login="aimba-release-train")]
