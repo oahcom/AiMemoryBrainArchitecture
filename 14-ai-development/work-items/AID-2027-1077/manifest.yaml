@@ -63,7 +63,7 @@ documentation:
     blob_sha: 053db72fd19b94cef7e17b67f3d45b71ce60a60b
   - path: docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: 47bdf7e7933747420b0ac08f70d4ec35eaf55eb5
+    blob_sha: bc0b27f79f882661737d163bcfaffb23ef2bb98b
   - path: docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: 5301dad95e334a2418b94f6a9ef9a1d295684971
@@ -78,7 +78,7 @@ documentation:
     blob_sha: 6ef6b027eee40d2894bcc1d3605c0f131dfbc816
   - path: docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md
     relationship: normative
-    blob_sha: 621d5ec995957033965a4ff2233cc3e5826fc4a9
+    blob_sha: e3f3055919893895902e3778d19c9c882db8bcb9
   - path: docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: febb4751244fdfc66f55b5160b862c29c5681d94
