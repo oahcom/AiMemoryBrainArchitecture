@@ -7,6 +7,8 @@ import http.client
 import json
 import os
 import tempfile
+import threading
+import time
 import unittest
 import urllib.error
 import urllib.parse
@@ -1670,3 +1672,157 @@ class ConcurrencyCacheAndRetryTests(unittest.TestCase):
             )
 
         self.assertEqual([p["number"] for p in pulls], [10, 11, 12])
+
+    def test_request_fails_fast_when_primary_rate_limit_reset_exceeds_max_delay(
+        self,
+    ):
+        api = detector.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture")
+        far_reset = str(int(time.time()) + 3600)
+        err_403 = urllib.error.HTTPError(
+            "https://api.github.com/example",
+            403,
+            "Forbidden",
+            {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": far_reset},
+            None,
+        )
+        with mock.patch.object(
+            detector.urllib.request, "urlopen", side_effect=[err_403]
+        ) as urlopen, mock.patch.object(detector.time, "sleep") as sleep:
+            with self.assertRaises(detector.Incomplete) as ctx:
+                api.request("https://api.github.com/example")
+
+        self.assertEqual(urlopen.call_count, 1)
+        sleep.assert_not_called()
+        self.assertIn("exceeds cap", str(ctx.exception))
+
+    def test_shared_rate_limit_gate_delays_other_workers_before_request(self):
+        api = detector.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture")
+        events: list[str] = []
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok": true}'
+
+        def fake_sleep(seconds: float) -> None:
+            events.append(f"sleep:{seconds > 0}")
+
+        def fake_urlopen(req, timeout=None):
+            events.append("urlopen")
+            return ok
+
+        api._record_rate_limit_backoff(5.0)
+        with mock.patch.object(
+            detector.time, "sleep", side_effect=fake_sleep
+        ), mock.patch.object(
+            detector.urllib.request, "urlopen", side_effect=fake_urlopen
+        ):
+            result = api.request("https://api.github.com/example")
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(events, ["sleep:True", "urlopen"])
+
+    def test_short_retry_after_does_not_bypass_longer_shared_rate_limit_gate(
+        self,
+    ):
+        api = detector.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture")
+        clock = [1000.0]
+        sleeps: list[float] = []
+        request_times: list[float] = []
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok": true}'
+
+        def fake_monotonic() -> float:
+            return clock[0]
+
+        def fake_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            clock[0] += seconds
+
+        def fake_urlopen(req, timeout=None):
+            request_times.append(clock[0])
+            if len(request_times) == 1:
+                # Another worker records a 45s global cooldown while this
+                # request is in flight, then this worker receives a shorter
+                # Retry-After: 5.
+                api._record_rate_limit_backoff(45.0)
+                raise urllib.error.HTTPError(
+                    "https://api.github.com/example",
+                    429,
+                    "Too Many Requests",
+                    {"Retry-After": "5"},
+                    None,
+                )
+            return ok
+
+        with mock.patch.object(
+            detector.time, "monotonic", side_effect=fake_monotonic
+        ), mock.patch.object(
+            detector.time, "sleep", side_effect=fake_sleep
+        ), mock.patch.object(
+            detector.urllib.request, "urlopen", side_effect=fake_urlopen
+        ):
+            result = api.request("https://api.github.com/example")
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(sleeps, [45.0])
+        self.assertEqual(request_times, [1000.0, 1045.0])
+
+    def test_main_concurrent_stage_cancels_pending_futures_on_incomplete(self):
+        pulls = [
+            dict(
+                pull(),
+                number=2000 + idx,
+                merge_commit_sha=f"{idx:040x}",
+                head={"sha": f"{idx + 100:040x}"},
+            )
+            for idx in range(6)
+        ]
+        started = threading.Event()
+        release_blocker = threading.Event()
+        called: list[str] = []
+        called_lock = threading.Lock()
+
+        def fake_required_contexts_at(_path: str, merge_sha: str):
+            with called_lock:
+                called.append(merge_sha)
+            if merge_sha == pulls[0]["merge_commit_sha"]:
+                started.set()
+                release_blocker.wait(timeout=2.0)
+                return (inventory(["required"]),)
+            if merge_sha == pulls[1]["merge_commit_sha"]:
+                started.wait(timeout=2.0)
+                raise detector.Incomplete("simulated rate limit failure")
+            return (inventory(["required"]),)
+
+        api_instance = mock.Mock()
+        api_instance.max_workers = 2
+        api_instance.filtered_out_of_window = 0
+        api_instance.merged_pull_requests.return_value = pulls
+        api_instance.required_contexts_at.side_effect = fake_required_contexts_at
+
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            delete=False,
+        ) as baseline_file:
+            baseline_path = baseline_file.name
+        self.addCleanup(
+            lambda: os.path.exists(baseline_path) and os.unlink(baseline_path)
+        )
+
+        stderr = __import__("io").StringIO()
+        try:
+            with mock.patch.object(
+                detector, "GitHubAPI", return_value=api_instance
+            ), mock.patch.dict(
+                os.environ, {"GITHUB_TOKEN": "token"}
+            ), mock.patch("sys.stderr", stderr):
+                exit_code = detector.main([
+                    "--baseline", baseline_path,
+                    "--since", "2026-11-01T00:00:00Z",
+                    "--until", "2026-12-01T00:00:00Z",
+                ])
+        finally:
+            release_blocker.set()
+
+        self.assertEqual(exit_code, 2)
+        self.assertIn("simulated rate limit failure", stderr.getvalue())
+        self.assertLess(len(called), len(pulls))

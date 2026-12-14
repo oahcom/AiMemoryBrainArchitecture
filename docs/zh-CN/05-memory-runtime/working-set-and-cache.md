@@ -166,7 +166,12 @@ Cache Miss：完整 Key 无 Entry，允许正常授权 Source Read。Stale Entry
 
 ## 13. 性能预算
 
-按 Per-session Bytes/Entries、Global Cache Bytes（遵守 `runtime-scheduling.md` 第 6 节硬件档位上限：`48 MiB` / `256 MiB` / `1 GiB`）、Entry Size、Query Cardinality 和在途 Single-Flight 回填限制内存。避免缓存大型 Evidence Payload。测量 Key Hashing 以及 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` Validation 的 CPU 成本；预算 RAM；Disk Cache 可选，但必须按照 I Policy 加密/分区；Runtime Cache 不使用 GPU Memory。各缓存家族 TTL 仍为 TO_VALIDATE。
+按 Per-session Bytes/Entries、Global Cache Bytes（遵守 `runtime-scheduling.md` 第 6 节硬件档位上限：`48 MiB` / `256 MiB` / `1 GiB`）、Entry Size、Query Cardinality 和在途 Single-Flight 回填限制内存。避免缓存大型 Evidence Payload。测量 Key Hashing 以及 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` Validation 的 CPU 成本；预算 RAM；Disk Cache 可选，但必须按照 I Policy 加密/分区；Runtime Cache 不使用 GPU Memory。各缓存家族 TTL 仍为 TO_VALIDATE，且须满足以下 Phase 1 有限正数边界。
+
+### Phase 1 缓存与 TTL 有限正数边界约束（Local-First 12–16 GB RAM/VRAM；Refs #3912）
+所有 Working Set 字节/条目配额、Single-Flight 在途回填上限与各缓存家族 TTL 在配置准入时均 MUST 校验为**严格有限正数（`> 0` 且受有限上限约束）**；`0`、负值、`NaN`/`Inf` 或无界/无限默认值 MUST 被 Fail-closed 拒绝（TTL 仅作优化边界，绝不替代 I `PermissionEpoch` 或 D `ForgetFence`）：
+- **按家族 TTL 边界**：`cache_ttl_s > 0` 且受 Phase 1 有限上限约束（按敏感度为 `1 s .. 3600 s`）。
+- **Working Set 与 Single-Flight 边界**：`working_set_max_bytes > 0` 与 `max_inflight_fills > 0`（严格受第 6 节硬件档位上限 `48 MiB / 256 MiB / 1 GiB` 约束）。
 
 ## 14. 可观测性
 
@@ -197,7 +202,7 @@ OPEN：I `PermissionEpoch` 作用域与传播 SLA；D/E Forget Tombstone Format/
 
 Working Set Admission 只能发生在 Request Authorization 和 Session Binding 之后。Retrieval 只能将通过 Scope-before-Candidate 和 Canonical/Forget Revalidation 的 Candidate 放入 Working Set。Scheduler（`ResourceBudgetCoordinator`）在插入前强制执行 Per-session/Global Entry/Byte Budget，Interactive Work 优先于 Background Warming，在 `S2_THROTTLED`/`S3_EMERGENCY` 下挂起后台 XFetch 刷新，并在 Session Close、Revocation 或 Forget 时取消 Fill。只有在完整 Authorization/Freshness Key 匹配时，才允许通过 Single-Flight 合并 Cache Fill；否则必须在隔离 Namespace 中执行请求。
 ## 20. Cache Fill Publication Gate（缓存回填发布门，正式规范契约）
-在任何缓存回填发布前（包括 Single-Flight 回填与 XFetch 提前刷新，即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；其 MUST NOT 发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。回填发布 MUST 采用绑定权威版本的条件/线性化发布边界：将已验证的 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 绑定到 Entry 对外可见的原子状态转换。若在校验与对外可见发布之间任一权威值推进（T1 校验 -> T2 推进 -> T3 发布），或无法建立原子条件，F MUST 拒绝发布、隔离或丢弃暂存 Entry 并 Fail-closed；禁止先独立校验、后无条件发布。
+在任何缓存回填发布前（包括 Single-Flight 回填与 XFetch 提前刷新，即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；其 MUST NOT 发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。回填发布 MUST 采用绑定权威版本的条件/线性化发布边界：将已验证的 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 绑定到 Entry 对外可见的原子状态转换。若在校验与对外可见发布之间任一权威值推进（T1 校验 -> T2 推进 -> T3 发布），或无法建立原子条件，F MUST **直接丢弃**暂存 Entry、拒绝发布并 Fail-closed；禁止先独立校验、后无条件发布。**禁止无界重试**：发生任何原子发布冲突时，F MUST NOT 执行无界重试（对陈旧暂存载荷的发布重试次数上限 `publication_retry_on_conflict = 0`）；后续读取必须受 `ResourceBudgetCoordinator` 预算约束重新发起独立授权的 Source Read。
 ## 21. 外部一手参考基准
 - Yang et al., *FIFO Queues are All You Need for Cache Eviction (SOSP '23, S3-FIFO)*（`https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf`）。
 - Einziger et al., *TinyLFU: A Highly Efficient Cache Admission Policy (arXiv:1512.00727)*（`https://arxiv.org/pdf/1512.00727`）。
