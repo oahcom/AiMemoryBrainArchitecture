@@ -25,6 +25,9 @@ document_metadata:
     canonical_status: Non-Canonical
     normative_status: Informative
     canonical_conflict_status: None
+  bilingual_counterpart:
+    en: "docs/en/08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
+    zh-CN: "docs/zh-CN/08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
 ---
 
 # Phase 3.8 H-RJ-HW-01 — Derivation, Validator Unification, Test Vectors and Closure Appendix
