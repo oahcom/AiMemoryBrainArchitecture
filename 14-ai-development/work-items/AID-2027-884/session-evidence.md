@@ -75,7 +75,6 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 - `scripts/ci/test_rollup_fetch_open_pr_work_items.py`
 - `scripts/ci/work_item_claim_events.py`
 - `scripts/ci/work_item_rollup_inheritance.py`
-- `scripts/ci/work_item_uniqueness_ledger.py`
 - Claimed `AID-2027-884` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-884` + `origin/work-item-claims` projection bound to PR `#3929`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
