@@ -52,7 +52,7 @@ document_metadata:
 - Version: 1.0.0-draft
 - Status: **Draft / Normative architecture target**
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md)
-- Source revision: 4e02f5b84468ab9cd322f42acba8bac529c743d8
+- Source revision: f4a66f53d542b47fa26ba0f364afdee85e76e6da
 - Scope: pure architecture specification closing the residual cross-layer gap of Issue `#3101` on top of merged PR `#3259` (`dee449a0c0`); zero edits to `crates/**`, hotspot security docs, or `INDEX.md`.
 
 ## 1. Baseline Verification Anchor (`PermissionEpoch` Bounded Resync)
@@ -62,7 +62,7 @@ document_metadata:
 
 ## 2. Normative `#1191` Option C Membership and Derived Projection Binding
 
-1. Within any `MemoryVersion` disclosure, `claim_revision_refs` MUST be the sole authoritative membership set.
+1. Within any `PARTIAL_SCOPE_PROJECTION` MemoryVersion disclosure, `claim_revision_refs` MUST be the sole authoritative membership set.
 2. Under `#1128` Option B partial-scope projection, `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset.
 3. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
 4. If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload and deterministically select the error code per `09-security-governance/scope-and-revocation-policy.md` §15.1: unconditionally returning anti-oracle `RESOURCE_NOT_FOUND` for callers without existence-probing authority or in resource-level anti-enumeration contexts, and returning `SCOPE_PROJECTION_DENIED` ONLY when the caller already operates within an authenticated, authorized context boundary AND policy explicitly enables explicit projection denial (with zero existence or sensitive-detail leakage in either branch). Protocol layers (including Layer-08 `MemoryReadPort`, per `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 and §5.1–§5.2) MUST deterministically map `RESOURCE_NOT_FOUND` to MCP tool result `NotFound` (`structured_reason: "RESOURCE_NOT_FOUND"`) and `SCOPE_PROJECTION_DENIED` to `Unauthorized` (`structured_reason: "SCOPE_PROJECTION_DENIED"`), and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `Unauthorized` or `SCOPE_PROJECTION_DENIED`.
