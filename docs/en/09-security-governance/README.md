@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -64,6 +64,7 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
+- [Phase 1 Stateless Authorization Ruling and ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ## Authority boundaries that remain controlling
 

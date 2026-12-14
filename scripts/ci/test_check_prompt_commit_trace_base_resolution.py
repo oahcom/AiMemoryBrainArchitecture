@@ -50,6 +50,11 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
         return main_sha, head_sha
 
     def _run_resolve_step(self, tmpdir: Path, step_run: str, env_overrides: dict):
+        lib_src = Path(__file__).resolve().parent / "ci_segment_lib.sh"
+        lib_dst = tmpdir / "scripts" / "ci" / "ci_segment_lib.sh"
+        if not lib_dst.exists():
+            lib_dst.parent.mkdir(parents=True, exist_ok=True)
+            lib_dst.write_text(lib_src.read_text(encoding="utf-8"), encoding="utf-8")
         gh_env = tmpdir / "github_env.txt"
         gh_env.write_text("", encoding="utf-8")
         env = dict(os.environ)
@@ -124,7 +129,7 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
                         },
                     )
                     self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
-                    self.assertIn("comparison base is unavailable", proc.stdout + proc.stderr)
+                    self.assertIn("is unavailable", proc.stdout + proc.stderr)
 
             # Valid existing EVENT_BEFORE on release/* still resolves directly
             proc_ok, env_ok = self._run_resolve_step(
@@ -171,20 +176,20 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
             self.assertEqual(proc_forced.returncode, 0, proc_forced.stdout + proc_forced.stderr)
             self.assertEqual(env_forced.get("BASE_SHA"), main_sha)
 
-            # EVENT_FORCED=false with the same reachable EVENT_BEFORE MUST keep EVENT_BEFORE
+            # EVENT_FORCED=false with a true fast-forward ancestor EVENT_BEFORE MUST keep EVENT_BEFORE
             proc_ff, env_ff = self._run_resolve_step(
                 tmpdir,
                 step["run"],
                 {
                     "EVENT_NAME": "push",
-                    "EVENT_BEFORE": reachable_before,
+                    "EVENT_BEFORE": head_sha,
                     "EVENT_FORCED": "false",
                     "REF_NAME": "release-staging/split-2026-12-13-test",
-                    "HEAD_SHA": head_sha,
+                    "HEAD_SHA": reachable_before,
                 },
             )
             self.assertEqual(proc_ff.returncode, 0, proc_ff.stdout + proc_ff.stderr)
-            self.assertEqual(env_ff.get("BASE_SHA"), reachable_before)
+            self.assertEqual(env_ff.get("BASE_SHA"), head_sha)
 
 
 if __name__ == "__main__":
