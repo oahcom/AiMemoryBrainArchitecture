@@ -745,24 +745,7 @@ jobs:
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && steps.checkout_base.outcome == 'success'
         continue-on-error: true
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -d _trusted_base/tests/session_evidence ]; then
-            (cd _trusted_base && python3 -m unittest discover -s tests/session_evidence -p "test_*.py")
-          else
-            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (base tree has no tests/session_evidence)"
-          fi
-          if [ -d tests/session_evidence ]; then
-            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
-          else
-            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (PR head tree has no tests/session_evidence)"
-          fi
-          if [ -d tests/merge_group ]; then
-            python3 -m unittest discover -s tests/merge_group -p "test_*.py" -v
-          else
-            echo "::error::PR head lacks tests/merge_group"
-            exit 1
-          fi
+        run: bash scripts/ci/run_session_evidence_selftest.sh
 
       - name: Session Evidence - validate against trusted base
         id: se_validate
@@ -802,66 +785,7 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
           VALIDATION_OUTCOME: ${{ steps.se_validate.outcome }}
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${PR_NUMBER:-}" ]; then
-            PR_NUMBER=$(printf '%s' "$GITHUB_REF" | sed -n 's#.*/pr-\([0-9]\+\)-.*#\1#p')
-          fi
-          if [ -z "${PR_NUMBER:-}" ]; then
-            echo "::error::Cannot resolve PR number for body binding"
-            exit 1
-          fi
-          digest=$(python3 - "$GITHUB_API_URL" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$GH_TOKEN" <<'PY'
-          import hashlib, json, sys, time, urllib.error, urllib.request
-          api_root, repository, pr_number, token = sys.argv[1:]
-          url = api_root.rstrip("/") + "/repos/" + repository + "/pulls/" + pr_number
-          headers = {
-              "Accept": "application/vnd.github+json",
-              "Authorization": f"Bearer {token}",
-              "X-GitHub-Api-Version": "2022-11-28",
-              "User-Agent": "session-evidence-body-digest",
-          }
-          payload = None
-          for attempt in range(3):
-              req = urllib.request.Request(url, headers=headers, method="GET")
-              try:
-                  with urllib.request.urlopen(req, timeout=20) as resp:
-                      payload = json.loads(resp.read().decode("utf-8"))
-                  break
-              except urllib.error.HTTPError as exc:
-                  if not (500 <= exc.code <= 599) or attempt == 2:
-                      raise SystemExit(1)
-              except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
-                  if attempt == 2:
-                      raise SystemExit(1)
-              time.sleep((1, 2)[attempt])
-          body = payload.get("body")
-          if body is None:
-              body = ""
-          elif not isinstance(body, str):
-              raise SystemExit(1)
-          print(hashlib.sha256(body.encode("utf-8")).hexdigest())
-          PY
-          )
-          if ! printf '%s' "$digest" | grep -Eq '^[0-9a-f]{64}$'; then
-            echo "::error::Invalid PR body SHA-256"
-            exit 1
-          fi
-          echo "AI-SESSION-EVIDENCE-BODY-SHA256: $digest" >> "$GITHUB_STEP_SUMMARY"
-          if ! grep -q '^AI-SESSION-EVIDENCE: ' "$GITHUB_STEP_SUMMARY" 2>/dev/null; then
-            if [ "$VALIDATION_OUTCOME" = "success" ]; then
-              echo "AI-SESSION-EVIDENCE: PRESENT" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "AI-SESSION-EVIDENCE: MISSING" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          fi
-          binder="_trusted_base/scripts/ci/bind_session_evidence_input.py"
-          if ! grep -q "active_check_run_name" "$binder" 2>/dev/null; then
-            echo "::notice::Trusted base binder lacks CHECK_RUN_NAME override (bootstrap); using PR head binder."
-            binder="scripts/ci/bind_session_evidence_input.py"
-          fi
-          PR_NUMBER="$PR_NUMBER" BODY_SHA256="$digest" python3 "$binder" capture
-          python3 "$binder" finalize
+        run: bash scripts/ci/bind_session_evidence_step.sh
 
       - name: Session identity ratchet
         id: session_identity_ratchet
@@ -910,31 +834,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f "_trusted_base/scripts/ci/fast_track/owner_ack_validator.py" ] && [ -f "_trusted_base/tests/ci/fast_track/test_owner_ack_validator.py" ]; then
-            (
-              cd _trusted_base
-              python3 -m unittest \
-                tests.ci.fast_track.test_path_owner_resolver \
-                tests.ci.fast_track.test_owner_ack_validator \
-                tests.ci.fast_track.test_owner_ack_validator_p1 \
-                -v
-              python3 -m scripts.ci.fast_track.owner_ack_validator \
-                --repo "${GITHUB_REPOSITORY}" \
-                --pr-number "${PR_NUMBER}" \
-                --output-json "${RUNNER_TEMP}/fast_track_ack_verdict.v1.json" \
-                --output-markdown "${RUNNER_TEMP}/fast_track_ack_status.md" \
-                --post-comment
-            )
-          else
-            python3 -m unittest \
-              tests.ci.fast_track.test_path_owner_resolver \
-              tests.ci.fast_track.test_owner_ack_validator \
-              tests.ci.fast_track.test_owner_ack_validator_p1 \
-              -v
-            echo "Bootstrap mode: owner_ack_validator.py not yet on base commit; live Owner ACK evaluation disabled per P1-7."
-          fi
+        run: bash scripts/ci/fast_track/run_owner_ack_step.sh
 
       - name: Upload Fast-Track Owner ACK verdict artifact
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.fast_track_owner_ack.outcome == 'success'
@@ -959,7 +859,6 @@ jobs:
                 github.event.changes.base != null)) ||
             github.event.label.name == 'allow-stale-release-carryover' ||
             github.event.label.name == 'allow-main-base')
-        continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}
         env:
           GH_EVENT_PATH: ${{ github.event_path }}
         shell: bash
@@ -996,6 +895,9 @@ jobs:
           GH_EVENT_PATH: ${{ github.event_path }}
           AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
           AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          GIT_NO_REPLACE_OBJECTS: "1"
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
         shell: bash
         run: |
           set -euo pipefail
@@ -1032,6 +934,9 @@ jobs:
           AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
           AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
           AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          GIT_NO_REPLACE_OBJECTS: "1"
+          GIT_CONFIG_GLOBAL: /dev/null
+          GIT_CONFIG_NOSYSTEM: "1"
         shell: bash
         run: |
           set -euo pipefail
@@ -1059,85 +964,28 @@ jobs:
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.base_ref }}
+          PR_ISSUE_LINKAGE_OUTCOME: ${{ steps.pr_issue_linkage.outcome }}
+          PR_BASE_GUARD_OUTCOME: ${{ steps.pr_base_release_guard.outcome }}
         run: |
           set -euo pipefail
-          {
-            echo "## Test reachability — Consolidated Summary"
-            echo ""
-            echo "### Required Hard Gate (blocking)"
-            echo "| Check | Outcome | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          hard_failed=()
-          hard_pairs=(
-            "checkout_head=${{ steps.checkout_head.outcome }}"
-            "test_reachability=${{ steps.test_reachability.outcome }}"
-            "required_context_execution_tests=${{ steps.required_context_execution_tests.outcome }}"
-            "release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}"
-            "release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}"
-            "release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}"
-            "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
-          )
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
-            if [[ "$PR_BASE_REF" == release/* ]]; then
-              hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
-            fi
-          fi
-          for pair in "${hard_pairs[@]}"; do
-            label="${pair%%=*}"
-            val="${pair#*=}"
-            case "$val" in
-              success) status="PASS" ;;
-              skipped)
-                if [ "$label" = "release_pr_owner_gate" ] || [ "$label" = "release_boarding_preflight" ]; then
-                  status="SKIPPED"
-                else
-                  status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
-                fi
-                ;;
-              *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
-            esac
-            echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-          {
-            echo ""
-            echo "### Advisory Checks (non-blocking, continue-on-error)"
-            echo "| Check | Outcome | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          advisory_pairs=(
-            "setup_python=${{ steps.setup_python.outcome }}"
-            "python_deps=${{ steps.python_deps.outcome }}"
-            "pr_context=${{ steps.pr_context.outcome }}"
-            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}"
-            "Required context drift=${{ steps.required_context_drift.outcome }}"
-            "checkout_base=${{ steps.checkout_base.outcome }}"
-            "Session Evidence self-test=${{ steps.se_selftest.outcome }}"
-            "Session Evidence validate=${{ steps.se_validate.outcome }}"
-            "Session Evidence bind=${{ steps.se_bind.outcome }}"
-            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}"
+          bash scripts/ci/aggregate_test_reachability.sh \
+            --hard \
+            "checkout_head=${{ steps.checkout_head.outcome }}" \
+            "test_reachability=${{ steps.test_reachability.outcome }}" \
+            "required_context_execution_tests=${{ steps.required_context_execution_tests.outcome }}" \
+            "release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}" \
+            "release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}" \
+            "release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}" \
+            "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}" \
+            --advisory \
+            "setup_python=${{ steps.setup_python.outcome }}" \
+            "python_deps=${{ steps.python_deps.outcome }}" \
+            "pr_context=${{ steps.pr_context.outcome }}" \
+            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}" \
+            "Required context drift=${{ steps.required_context_drift.outcome }}" \
+            "checkout_base=${{ steps.checkout_base.outcome }}" \
+            "Session Evidence self-test=${{ steps.se_selftest.outcome }}" \
+            "Session Evidence validate=${{ steps.se_validate.outcome }}" \
+            "Session Evidence bind=${{ steps.se_bind.outcome }}" \
+            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
             "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"
-          )
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || [[ "$PR_BASE_REF" != release/* ]]; then
-            advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
-          fi
-          for pair in "${advisory_pairs[@]}"; do
-            label="${pair%%=*}"
-            val="${pair#*=}"
-            case "$val" in
-              success) status="PASS" ;;
-              skipped) status="SKIPPED" ;;
-              *) status="WARN (non-blocking)"; echo "::warning::Advisory check '${label}' finished with outcome=${val:-unknown} (non-blocking)." ;;
-            esac
-            echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-          if [ "${#hard_failed[@]}" -gt 0 ]; then
-            echo "::error::Required hard gate Test reachability failed: ${hard_failed[*]}"
-            exit 1
-          fi
-          echo "Required hard gate Test reachability passed (advisory outcomes recorded in step summary)."

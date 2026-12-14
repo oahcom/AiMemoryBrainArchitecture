@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release_diff_fingerprint as fp_mod
@@ -239,6 +240,32 @@ class ReleaseDiffFingerprintTests(unittest.TestCase):
             _git(repo, "config", "diff.external", "/bin/true")
             fp_with_ext = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
             self.assertEqual(fp_with_ext, fp_clean)
+
+    def test_replace_refs_tampering_does_not_alter_fingerprint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base initial")
+            _git(repo, "checkout", "-b", "feat/replace-test")
+            feat_1 = _commit_file(repo, "feature.py", "x = 1\n", "real change")
+            fp_clean = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            self.assertIsNotNone(fp_clean)
+
+            # Forge a git replace ref pointing feat_1 -> base_1 (empty diff if replace were honored)
+            _git(repo, "replace", feat_1, base_1)
+            fp_with_replace = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            self.assertEqual(fp_with_replace, fp_clean)
+
+    def test_unified_deadline_budget_fails_closed_when_exhausted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base initial")
+            _git(repo, "checkout", "-b", "feat/deadline")
+            feat_1 = _commit_file(repo, "feature.py", "x = 1\n", "change")
+            # First call to monotonic() sets deadline=10.0, second sees remaining <= 0
+            with mock.patch.object(fp_mod.time, "monotonic", side_effect=[0.0, 20.0]):
+                self.assertIsNone(fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1, timeout=10.0))
 
 
 if __name__ == "__main__":

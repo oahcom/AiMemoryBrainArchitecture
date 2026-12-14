@@ -10,8 +10,10 @@ Byte-for-byte aligned with `oahcom/aimba-release-train`
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 import subprocess
+import time
 from pathlib import Path
 
 DIFF_FINGERPRINT_HEX_LEN = 32
@@ -20,6 +22,21 @@ FP_RE = re.compile(r"^[0-9a-fA-F]{16,64}$")
 _GIT_SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 _SAFE_REF_RE = re.compile(r"^(?!-)(?!.*\.\.)[^\s\x00-\x1f\x7f]+$")
 _FP_DOMAIN_PREFIX = b"aimba-pr-diff-fingerprint-v1\n"
+_GIT_SAFE_FLAGS = ("--no-replace-objects", "-c", "core.fsmonitor=false", "-c", "diff.external=")
+
+
+def _git_env() -> dict[str, str]:
+    """Return sanitized environment isolating git from mutable global/replace metadata."""
+    env = os.environ.copy()
+    env["GIT_NO_REPLACE_OBJECTS"] = "1"
+    env["GIT_CONFIG_GLOBAL"] = "/dev/null"
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    return env
+
+
+def _remaining_timeout(deadline: float) -> float | None:
+    rem = deadline - time.monotonic()
+    return rem if rem > 0.0 else None
 
 
 def normalize_diff_fingerprint(fp: str | None) -> str:
@@ -38,14 +55,15 @@ def pr_diff_fingerprint_matches(expected_fp: str | None, actual_fp: str | None) 
 def _resolve_commit_sha(root_path: Path, ref: str, *, timeout: float) -> str | None:
     """Resolve a safe git ref or SHA to a 40-char lowercase commit SHA, or None."""
     cleaned = str(ref or "").strip()
-    if not cleaned or not _SAFE_REF_RE.fullmatch(cleaned):
+    if timeout <= 0.0 or not cleaned or not _SAFE_REF_RE.fullmatch(cleaned):
         return None
     try:
         proc = subprocess.run(
-            ["git", "-C", str(root_path), "rev-parse", "--verify", "--quiet", f"{cleaned}^{{commit}}"],
+            ["git", *_GIT_SAFE_FLAGS, "-C", str(root_path), "rev-parse", "--verify", "--quiet", f"{cleaned}^{{commit}}"],
             capture_output=True,
             text=True,
             timeout=timeout,
+            env=_git_env(),
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
@@ -80,19 +98,30 @@ def compute_pr_diff_fingerprint(
     if not _GIT_SHA_RE.fullmatch(norm_head):
         return None
 
-    resolved_base = _resolve_commit_sha(root_path, base_ref, timeout=timeout)
+    deadline = time.monotonic() + max(0.0, float(timeout))
+    rem = _remaining_timeout(deadline)
+    if rem is None:
+        return None
+    resolved_base = _resolve_commit_sha(root_path, base_ref, timeout=rem)
     if not resolved_base:
         return None
-    resolved_head = _resolve_commit_sha(root_path, norm_head, timeout=timeout)
+    rem = _remaining_timeout(deadline)
+    if rem is None:
+        return None
+    resolved_head = _resolve_commit_sha(root_path, norm_head, timeout=rem)
     if not resolved_head:
         return None
 
+    rem = _remaining_timeout(deadline)
+    if rem is None:
+        return None
     try:
         mb = subprocess.run(
-            ["git", "-C", str(root_path), "merge-base", "--all", resolved_base, resolved_head],
+            ["git", *_GIT_SAFE_FLAGS, "-C", str(root_path), "merge-base", "--all", resolved_base, resolved_head],
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=rem,
+            env=_git_env(),
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
@@ -107,10 +136,14 @@ def compute_pr_diff_fingerprint(
     if not _GIT_SHA_RE.fullmatch(merge_base):
         return None
 
+    rem = _remaining_timeout(deadline)
+    if rem is None:
+        return None
     try:
         diff = subprocess.run(
             [
                 "git",
+                *_GIT_SAFE_FLAGS,
                 "-C",
                 str(root_path),
                 "diff",
@@ -123,7 +156,8 @@ def compute_pr_diff_fingerprint(
                 f"{merge_base}..{resolved_head}",
             ],
             capture_output=True,
-            timeout=timeout,
+            timeout=rem,
+            env=_git_env(),
             check=False,
         )
     except (OSError, subprocess.SubprocessError):
@@ -192,11 +226,14 @@ def is_git_ancestor(
     norm_desc = str(descendant_sha or "").strip().lower()
     if not (_GIT_SHA_RE.fullmatch(norm_anc) and _GIT_SHA_RE.fullmatch(norm_desc)):
         return False
+    if timeout <= 0.0:
+        return False
     try:
         proc = subprocess.run(
-            ["git", "-C", str(root_path), "merge-base", "--is-ancestor", norm_anc, norm_desc],
+            ["git", *_GIT_SAFE_FLAGS, "-C", str(root_path), "merge-base", "--is-ancestor", norm_anc, norm_desc],
             capture_output=True,
             timeout=timeout,
+            env=_git_env(),
             check=False,
         )
     except (OSError, subprocess.SubprocessError):

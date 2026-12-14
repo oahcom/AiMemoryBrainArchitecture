@@ -84,6 +84,7 @@ def make_evidence_comment(
     reviewer_1: str = "reviewer1-uuid-2222",
     reviewer_2: str = "reviewer2-uuid-3333",
     verdict: str = "APPROVE_2X",
+    author: str | None = "oahcom0831-design",
     extra: dict | None = None,
 ) -> dict:
     payload = {
@@ -95,7 +96,10 @@ def make_evidence_comment(
     }
     if extra:
         payload.update(extra)
-    return {"body": f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(payload, separators=(',', ':'))} -->"}
+    comment: dict = {"body": f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(payload, separators=(',', ':'))} -->"}
+    if author is not None:
+        comment["user"] = {"login": author}
+    return comment
 
 
 class ReleaseBoardingPreflightTests(unittest.TestCase):
@@ -316,6 +320,90 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
                 opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")),
             )
 
+    def test_ready_for_release_rejects_untrusted_or_missing_comment_author(self) -> None:
+        for bad_author in (None, "", "random-pr-author", "fork-contributor"):
+            with self.subTest(author=bad_author):
+                comments = [make_evidence_comment(head_sha=SHA_1, author=bad_author)]
+                rc, _, err = self.run_main(
+                    make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+                    comments=comments,
+                )
+                self.assertEqual(rc, 1)
+                self.assertIn("untrusted AIMBA_REVIEW_EVIDENCE author", err)
+
+        # Trusted author after an untrusted forged comment still succeeds
+        comments = [
+            make_evidence_comment(head_sha=SHA_2, author="attacker"),
+            make_evidence_comment(head_sha=SHA_1, author="aimba-release-train"),
+        ]
+        rc_ok, out_ok, err_ok = self.run_main(
+            make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+            comments=comments,
+        )
+        self.assertEqual(rc_ok, 0)
+        self.assertIn("PASSED:", out_ok)
+        self.assertEqual(err_ok, "")
+
+    def test_ready_for_release_validates_optional_providers_and_replies(self) -> None:
+        bad_extras = (
+            {"review_provider": "unknown-llm"},
+            {"reviewer_1_provider": ""},
+            {"reviewer_2_provider": 123},
+            {"reviewer_1_reply": ""},
+            {"reviewer_1_reply": "Looks fine without verdict line"},
+            {"reviewer_2_reply": "FINAL_VERDICT: REQUEST_CHANGES"},
+            {"reviewer_2_reply": "VERDICT: APPROVE\nFINAL_VERDICT: REJECT"},
+        )
+        for extra in bad_extras:
+            with self.subTest(extra=extra):
+                rc, _, err = self.run_main(
+                    make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+                    comments=[make_evidence_comment(head_sha=SHA_1, extra=extra)],
+                )
+                self.assertEqual(rc, 1)
+                self.assertIn("BLOCKED:", err)
+
+        good_extra = {
+            "review_provider": "chatgpt",
+            "reviewer_1_provider": "chatgpt",
+            "reviewer_2_provider": "gemini",
+            "reviewer_1_reply": "Checked.\nFINAL_VERDICT: APPROVE",
+            "reviewer_2_reply": "Verified.\nVERDICT: APPROVE",
+        }
+        rc_ok, out_ok, _ = self.run_main(
+            make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+            comments=[make_evidence_comment(head_sha=SHA_1, extra=good_extra)],
+        )
+        self.assertEqual(rc_ok, 0)
+        self.assertIn("PASSED:", out_ok)
+
+    def test_fetch_pr_comments_enforces_total_deadline_budget(self) -> None:
+        class _Resp:
+            def __init__(self, data: list[dict]) -> None:
+                self._raw = json.dumps(data).encode("utf-8")
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *_args):
+                return False
+
+            def read(self) -> bytes:
+                return self._raw
+
+        calls = 0
+
+        def _slow_opener(_req, timeout=20):
+            nonlocal calls
+            calls += 1
+            return _Resp([{"id": i} for i in range(100)])
+
+        with mock.patch.object(preflight.time, "monotonic", side_effect=[0.0, 0.1, 61.0]):
+            with self.assertRaises(preflight.PreflightError) as ctx:
+                preflight.fetch_pr_comments(REPO, 4300, "tok", opener=_slow_opener, max_total_seconds=60.0)
+        self.assertIn("total budget", str(ctx.exception))
+        self.assertEqual(calls, 1)
+
     def test_pr_gate_workflow_wires_preflight_and_blocking_base_guard(self) -> None:
         pr_gate = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml").read_text(
             encoding="utf-8"
@@ -333,17 +421,21 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         base_guard_idx = next(i for i, s in enumerate(steps) if s.get("id") == "pr_base_release_guard")
         self.assertGreater(base_guard_idx, checkout_base_idx)
         self.assertIn("startsWith(github.base_ref, 'release/')", base_guard_step["if"])
-        self.assertEqual(
-            base_guard_step["continue-on-error"],
-            "${{ !startsWith(github.base_ref, 'release/') }}",
-        )
+        self.assertNotIn("continue-on-error", base_guard_step)
         base_guard_run = base_guard_step["run"]
         self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', base_guard_run)
         self.assertIn("python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py", base_guard_run)
         self.assertNotIn("python3 scripts/ci/check_pr_base_release_guard.py", base_guard_run)
         agg_run = agg_step["run"]
         self.assertNotIn('[ "$label" = "PR Base Release Guard" ]', agg_run)
-        self.assertIn('advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")', agg_run)
+        self.assertEqual(
+            agg_step["env"]["PR_BASE_GUARD_OUTCOME"],
+            "${{ steps.pr_base_release_guard.outcome }}",
+        )
+        agg_script = (Path(__file__).resolve().parents[2] / "scripts" / "ci" / "aggregate_test_reachability.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('hard_pairs+=("PR Base Release Guard=${PR_BASE_GUARD_OUTCOME:-unknown}")', agg_script)
 
         # Stage 2 hard-gate contract: run Release Boarding Preflight strictly from _trusted_base
         # after checkout_base for non-draft release/* PRs, with no PR HEAD fallback or silent-skip.
@@ -364,9 +456,10 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertNotIn("python3 scripts/ci/check_release_boarding_preflight.py", pr_gate)
         self.assertNotIn("Bootstrap mode: scripts/ci/check_release_boarding_preflight.py", pr_gate)
 
-        self.assertIn("continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}", pr_gate)
+        self.assertNotIn("continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}", pr_gate)
         self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", agg_run)
         self.assertIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
+        self.assertLess(len(pr_gate.splitlines()), 1000)
 
 
 if __name__ == "__main__":

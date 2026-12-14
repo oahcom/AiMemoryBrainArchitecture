@@ -7,6 +7,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -31,8 +32,18 @@ except ModuleNotFoundError:
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
 MAX_COMMENT_PAGES = 50
+MAX_COMMENT_FETCH_SECONDS = 60.0
 GIT_REPO_ROOT_ENV = "AIMBA_GIT_REPO_ROOT"
 BASE_REF_ENV = "AIMBA_BASE_REF"
+TRUSTED_LOGINS_ENV = "AIMBA_BOARDING_TRUSTED_LOGINS"
+OWNER_TRUSTED_LOGINS_ENV = "AIMBA_OWNER_GATE_TRUSTED_LOGINS"
+DEFAULT_TRUSTED_LOGINS = frozenset({
+    "oahcom",
+    "oahcom0831-design",
+    "aimba-release-train",
+    "github-actions[bot]",
+})
+ALLOWED_REVIEW_PROVIDERS = frozenset({"chatgpt", "gemini", "codex", "claude"})
 
 BLOCKING_LABELS = frozenset({
     "release-ejected",
@@ -49,6 +60,7 @@ EVIDENCE_LINE_RE = re.compile(
     r"^[ \t]*<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(?P<payload>\{[^\r\n]*\})\s*-->[ \t]*$"
 )
 PLACEHOLDER_RE = re.compile(r"^(?:<[^>]+>|tbd|todo|n/a|none|null|placeholder)$", re.IGNORECASE)
+_VERDICT_LINE_RE = re.compile(r"^\s*(?:FINAL_VERDICT|VERDICT)\s*:\s*([A-Z_]+)\s*$", re.MULTILINE)
 
 
 class PreflightError(Exception):
@@ -155,6 +167,7 @@ def fetch_pr_comments(
     token: str,
     api_url: str = DEFAULT_API_URL,
     opener: Callable[..., Any] = urllib.request.urlopen,
+    max_total_seconds: float = MAX_COMMENT_FETCH_SECONDS,
 ) -> list[dict[str, Any]]:
     """Fetch all issue comments for a PR with pagination (fail-closed)."""
     if not token or not token.strip():
@@ -162,11 +175,15 @@ def fetch_pr_comments(
     headers = _github_headers(token)
     all_comments: list[dict[str, Any]] = []
     base = api_url.rstrip("/")
+    deadline = time.monotonic() + max(0.0, float(max_total_seconds))
     for page in range(1, MAX_COMMENT_PAGES + 1):
+        remaining = deadline - time.monotonic()
+        if remaining <= 0.0:
+            raise PreflightError(f"PR comment pagination exceeded {max_total_seconds:.0f}s total budget")
         url = f"{base}/repos/{repo}/issues/{pr_number}/comments?per_page=100&page={page}"
         req = urllib.request.Request(url, headers=headers, method="GET")
         try:
-            with opener(req, timeout=TIMEOUT_SECONDS) as resp:
+            with opener(req, timeout=min(TIMEOUT_SECONDS, remaining)) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
         except (urllib.error.URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
             raise PreflightError(f"Failed to fetch PR comments (page {page}): {exc}") from exc
@@ -215,6 +232,23 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
     if len(normalized) != 3:
         return None, "worker_session, reviewer_1, and reviewer_2 must be pairwise distinct"
 
+    for provider_field in ("review_provider", "reviewer_1_provider", "reviewer_2_provider"):
+        if provider_field in payload and payload[provider_field] is not None:
+            pval = payload[provider_field]
+            if not isinstance(pval, str) or pval.strip().lower() not in ALLOWED_REVIEW_PROVIDERS:
+                return None, (
+                    f"{provider_field} must be one of {sorted(ALLOWED_REVIEW_PROVIDERS)}, got {pval!r}"
+                )
+
+    for reply_field in ("reviewer_1_reply", "reviewer_2_reply"):
+        if reply_field in payload and payload[reply_field] is not None:
+            rval = payload[reply_field]
+            if not isinstance(rval, str) or not rval.strip():
+                return None, f"{reply_field} must be a non-empty string when provided"
+            verdicts = [m.group(1).upper() for m in _VERDICT_LINE_RE.finditer(rval)]
+            if "APPROVE" not in verdicts or any(v in {"REJECT", "REQUEST_CHANGES"} for v in verdicts):
+                return None, f"{reply_field} must contain an explicit APPROVE verdict without REJECT/REQUEST_CHANGES"
+
     return (
         ReviewEvidence(
             head_sha=head_sha.strip().lower(),
@@ -227,8 +261,27 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
     )
 
 
-def extract_review_evidence(comments: list[dict[str, Any]]) -> tuple[list[ReviewEvidence], list[str]]:
-    """Extract structurally valid AIMBA_REVIEW_EVIDENCE entries and parse/validation errors."""
+def resolve_trusted_logins() -> frozenset[str]:
+    """Resolve trusted GitHub logins allowed to post AIMBA_REVIEW_EVIDENCE comments."""
+    raw = (os.environ.get(TRUSTED_LOGINS_ENV) or os.environ.get(OWNER_TRUSTED_LOGINS_ENV) or "").strip()
+    if raw:
+        parsed = frozenset(item.strip().lower() for item in raw.split(",") if item.strip())
+        if parsed:
+            return parsed
+    return DEFAULT_TRUSTED_LOGINS
+
+
+def extract_review_evidence(
+    comments: list[dict[str, Any]],
+    *,
+    trusted_logins: frozenset[str] | None = None,
+) -> tuple[list[ReviewEvidence], list[str]]:
+    """Extract structurally valid AIMBA_REVIEW_EVIDENCE entries from trusted authors."""
+    allowed = (
+        DEFAULT_TRUSTED_LOGINS
+        if trusted_logins is None
+        else frozenset(x.strip().lower() for x in trusted_logins if x.strip())
+    )
     valid: list[ReviewEvidence] = []
     errors: list[str] = []
     for comment in comments:
@@ -237,9 +290,18 @@ def extract_review_evidence(comments: list[dict[str, Any]]) -> tuple[list[Review
         body = comment.get("body")
         if not isinstance(body, str) or not body:
             continue
+        user_obj = comment.get("user")
+        author = (
+            str(user_obj.get("login") or "").strip().lower()
+            if isinstance(user_obj, dict)
+            else ""
+        )
         for line in strip_markdown_blocks(body):
             match = EVIDENCE_LINE_RE.fullmatch(line)
             if not match:
+                continue
+            if not author or author not in allowed:
+                errors.append(f"untrusted AIMBA_REVIEW_EVIDENCE author {author or '<missing>'!r}")
                 continue
             evidence, err = validate_evidence_payload(match.group("payload"))
             if evidence is not None:
@@ -264,6 +326,7 @@ def evaluate_preflight(
     comments_loader: Callable[[], list[dict[str, Any]]] | None = None,
     repo_root: Path | str | None = None,
     base_ref: str | None = None,
+    trusted_logins: frozenset[str] | None = None,
 ) -> tuple[int, str]:
     """Evaluate release-train boarding preflight rules."""
     skipped = check_skip(event)
@@ -293,7 +356,7 @@ def evaluate_preflight(
     if comments_loader is None:
         raise PreflightError("comments_loader is required when ready-for-release label is present")
     comments = comments_loader()
-    valid, errors = extract_review_evidence(comments)
+    valid, errors = extract_review_evidence(comments, trusted_logins=trusted_logins)
 
     matching = [ev for ev in valid if ev.head_sha == pr_head]
     if matching:
@@ -379,6 +442,7 @@ def main(argv: list[str] | None = None) -> int:
             ),
             repo_root=repo_root,
             base_ref=base_ref,
+            trusted_logins=resolve_trusted_logins(),
         )
     except PreflightError as exc:
         msg = f"Release Boarding Preflight failed closed: {exc}"
