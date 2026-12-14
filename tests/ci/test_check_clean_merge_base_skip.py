@@ -431,7 +431,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             fp.fetch_pr_gate_check_suite_ids(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
 
         out_file = self.repo / "gh_out.txt"
-        with redirect_stdout(io.StringIO()):
+        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "", "GH_TOKEN": ""}), redirect_stdout(io.StringIO()):
             rc = fp.main(["--event-name", "pull_request", "--event-action", "synchronize", "--base-ref", BASE_REF, "--head-sha", merge1, "--before-sha", self.pr1, "--pr-number", str(PR_NUM), "--repo", TEST_REPO, "--cwd", str(self.repo), "--github-output", str(out_file)])
         self.assertEqual(rc, 0)
         self.assertIn("fast_pass=false\n", out_file.read_text(encoding="utf-8"))
@@ -445,6 +445,18 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         dec2 = self._eval(merge2, before_sha=merge1, check_runs_fetcher=lambda r, s, t, api_url="": _green_runs(300) if s == merge1 else [])
         self.assertTrue(dec2.fast_pass, dec2.reason)
         self.assertEqual(dec2.p1, merge1)
+
+        # Non-conflicting same-file edit across mb..p1 and mb..p2 must fail-closed
+        _git(self.repo, "checkout", "-q", BASE_REF)
+        shared_mb = _commit_file(self.repo, "docs/shared.md", "line1\nline2\nline3\nline4\nline5\n", "common shared")
+        base_overlap = _commit_file(self.repo, "docs/shared.md", "line1\nline2\nline3\nline4\nbase-edit\n", "base shared")
+        _git(self.repo, "update-ref", f"refs/remotes/origin/{BASE_REF}", base_overlap)
+        _git(self.repo, "checkout", "-q", "-B", "feat/overlap", shared_mb)
+        pr_overlap = _commit_file(self.repo, "docs/shared.md", "pr-edit\nline2\nline3\nline4\nline5\n", "pr shared")
+        overlap_merge = self._merge_base_cleanly()
+        dec_overlap = self._eval(overlap_merge, before_sha=pr_overlap, check_runs_fetcher=lambda r, s, t, api_url="": _green_runs(400) if s == pr_overlap else [])
+        self.assertFalse(dec_overlap.fast_pass)
+        self.assertIn("non-disjoint same-file edit", dec_overlap.reason)
 
         pr_gate = (REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
         fp_section = pr_gate.split("  gov-doc-001:", 1)[0]
@@ -544,6 +556,11 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             out_clean = self.repo / "gh_out_clean.txt"
             env_clean = {
                 "GITHUB_EVENT_NAME": "pull_request",
+                "GITHUB_EVENT_ACTION": "",
+                "GITHUB_BASE_REF": "",
+                "PR_HEAD_SHA": "",
+                "PR_BEFORE_SHA": "",
+                "PR_NUMBER": "",
                 "GITHUB_EVENT_PATH": str(event_file),
                 "GITHUB_REPOSITORY": repo_slug,
                 "GITHUB_API_URL": f"http://127.0.0.1:{port}",

@@ -382,6 +382,12 @@ def evaluate_clean_merge_base(
             False, f"target-branch delta touched high-risk path(s): {', '.join(risky[:5])}",
             p1=p1, p2=p2, tree_sha=head_tree,
         )
+    overlap = sorted({_norm_path(p) for p in pr_changed_paths} & {_norm_path(p) for p in changed_paths})
+    if overlap:
+        return FastPassDecision(
+            False, f"non-disjoint same-file edit across mb..p1 and mb..p2: {', '.join(overlap[:5])}",
+            p1=p1, p2=p2, tree_sha=head_tree,
+        )
 
     try:
         allowed_suites = suite_ids_fetcher(repo, p1, token, api_url=api_url)
