@@ -517,6 +517,81 @@ def trigger_path_bypasses(ast_doc: WorkflowAST) -> list[str]:
     return bypasses
 
 
+def _gha_branch_pattern_matches(branch: str, pattern: str) -> bool:
+    """Match a Git branch name against a GitHub Actions glob pattern."""
+    regex_parts: list[str] = ["^"]
+    i = 0
+    n = len(pattern)
+    while i < n:
+        ch = pattern[i]
+        if ch == "*":
+            if i + 1 < n and pattern[i + 1] == "*":
+                regex_parts.append(".*")
+                i += 2
+            else:
+                regex_parts.append("[^/]*")
+                i += 1
+        elif ch == "?":
+            regex_parts.append("[^/]")
+            i += 1
+        else:
+            regex_parts.append(re.escape(ch))
+            i += 1
+    regex_parts.append("$")
+    return re.match("".join(regex_parts), branch) is not None
+
+
+def _branch_allowed_by_filters(
+    branch: str,
+    branches: Any,
+    branches_ignore: Any,
+) -> bool:
+    """Return True iff `branch` is allowed by GitHub Actions branches/branches-ignore."""
+    def _eval_list(patterns: list[str], default_matched: bool) -> bool:
+        matched = default_matched
+        for raw in patterns:
+            pat = str(raw).strip()
+            if not pat:
+                continue
+            negated = pat.startswith("!")
+            core = pat[1:] if negated else pat
+            if _gha_branch_pattern_matches(branch, core):
+                matched = not negated
+        return matched
+
+    if isinstance(branches, str):
+        branches = [branches]
+    if isinstance(branches_ignore, str):
+        branches_ignore = [branches_ignore]
+    if isinstance(branches, list) and branches:
+        if not _eval_list([str(p) for p in branches], False):
+            return False
+    if isinstance(branches_ignore, list) and branches_ignore:
+        if _eval_list([str(p) for p in branches_ignore], False):
+            return False
+    return True
+
+
+def trigger_branch_bypasses(ast_doc: WorkflowAST, target_branch: str) -> list[str]:
+    """Return trigger names in `on:` whose branch filters exclude `target_branch`."""
+    on_block = _extract_on_block(ast_doc.data)
+    if not isinstance(on_block, dict):
+        return []
+    bypasses: list[str] = []
+    for event_name in ("pull_request", "pull_request_target", "merge_group"):
+        cfg = on_block.get(event_name)
+        if not isinstance(cfg, dict):
+            continue
+        if "branches" in cfg or "branches-ignore" in cfg:
+            if not _branch_allowed_by_filters(
+                target_branch,
+                cfg.get("branches"),
+                cfg.get("branches-ignore"),
+            ):
+                bypasses.append(event_name)
+    return bypasses
+
+
 def job_if_conditions(ast_doc: WorkflowAST) -> dict[str, Any]:
     """Map both job id and display name to the job's `if:` expression."""
     conditions: dict[str, Any] = {}
@@ -735,7 +810,11 @@ def main(
             )
 
         subscription = merge_group_subscription(text)
-        bypasses = trigger_path_bypasses(ast_doc)
+        active_branch = target_branches[0] if target_branches else BRANCH
+        bypasses = trigger_path_bypasses(ast_doc) + [
+            f"{ev}(branch-filter:{active_branch})"
+            for ev in trigger_branch_bypasses(ast_doc, active_branch)
+        ]
         if_map = job_if_conditions(ast_doc)
 
         for context, line in ast_doc.job_lines.items():

@@ -624,7 +624,23 @@
                 "minContains": 1,
                 "maxContains": 1
               }
-            ]
+            ],
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "state",
+                "claim_status"
+              ],
+              "properties": {
+                "state": {
+                  "const": "PASS"
+                },
+                "claim_status": {
+                  "const": "VERIFIED"
+                }
+              }
+            }
           },
           "summary": {
             "properties": {
@@ -636,8 +652,17 @@
               },
               "unverified": {
                 "const": 0
+              },
+              "unexpected_unverified": {
+                "const": 0
               }
-            }
+            },
+            "required": [
+              "pass",
+              "fail",
+              "unverified",
+              "unexpected_unverified"
+            ]
           }
         }
       }

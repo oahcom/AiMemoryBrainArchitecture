@@ -755,5 +755,67 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
             (root / ".github/workflows/fixture.yml").write_text(textwrap.dedent(good_wf), encoding="utf-8")
             self.assertEqual(gate.main(root=root, protection=["Gate one"]), 0)
 
+    def test_release_branch_filters_enforced_for_merge_group_and_pr(self) -> None:
+        import check_required_contexts_merge_group as checker
+        wf_main_only = """
+name: PR Gate
+on:
+  pull_request:
+    branches: [main, 'release/**']
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
+jobs:
+  gate:
+    name: GOV-DOC-001 structural checks
+    runs-on: ubuntu-latest
+    steps: []
+"""
+        ast_main_only = checker.parse_workflow_ast(wf_main_only)
+        self.assertEqual(checker.trigger_branch_bypasses(ast_main_only, "main"), [])
+        self.assertEqual(
+            checker.trigger_branch_bypasses(ast_main_only, "release/2026-12-14"),
+            ["merge_group"],
+        )
+
+        wf_release_ignored = """
+name: PR Gate
+on:
+  pull_request:
+    branches-ignore: ['release/**']
+  merge_group:
+    types: [checks_requested]
+jobs:
+  gate:
+    name: GOV-DOC-001 structural checks
+    runs-on: ubuntu-latest
+    steps: []
+"""
+        ast_ignored = checker.parse_workflow_ast(wf_release_ignored)
+        self.assertEqual(
+            checker.trigger_branch_bypasses(ast_ignored, "release/2026-12-14"),
+            ["pull_request"],
+        )
+        self.assertEqual(checker.trigger_branch_bypasses(ast_ignored, "main"), [])
+
+        wf_release_ok = """
+name: PR Gate
+on:
+  pull_request:
+    branches: [main, 'release/**']
+  merge_group:
+    types: [checks_requested]
+jobs:
+  gate:
+    name: GOV-DOC-001 structural checks
+    runs-on: ubuntu-latest
+    steps: []
+"""
+        ast_ok = checker.parse_workflow_ast(wf_release_ok)
+        self.assertEqual(
+            checker.trigger_branch_bypasses(ast_ok, "release/2026-12-14"),
+            [],
+        )
+
 if __name__ == "__main__":
     unittest.main()

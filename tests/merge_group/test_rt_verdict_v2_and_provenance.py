@@ -756,5 +756,38 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             "Schema must reject PASS payload with duplicate RT-01 and missing RT-20",
         )
 
+    def test_schema_enforces_pass_gate_state_claim_and_unexpected_unverified(self) -> None:
+        from jsonschema import Draft202012Validator
+
+        schema = json.loads(
+            (REPO / "scripts/ci/schemas/rt_verdict_v2.schema.json").read_text(encoding="utf-8")
+        )
+        validator = Draft202012Validator(schema)
+        results, counts = self._all_20_pass_gates()
+        _, valid_payload = verdict_v2.compute_three_axis_verdict(
+            results,
+            counts,
+            head_sha="a" * 40,
+            ledger_sha="a" * 40,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+        )
+        self.assertEqual(list(validator.iter_errors(valid_payload)), [])
+
+        bad_state = json.loads(json.dumps(valid_payload))
+        bad_state["gates"][0]["state"] = "UNVERIFIED"
+        self.assertTrue(list(validator.iter_errors(bad_state)))
+
+        bad_claim = json.loads(json.dumps(valid_payload))
+        bad_claim["gates"][0]["claim_status"] = "UNVERIFIED"
+        self.assertTrue(list(validator.iter_errors(bad_claim)))
+
+        bad_unexp = json.loads(json.dumps(valid_payload))
+        bad_unexp["summary"]["unexpected_unverified"] = 1
+        self.assertTrue(list(validator.iter_errors(bad_unexp)))
+
+        missing_unexp = json.loads(json.dumps(valid_payload))
+        del missing_unexp["summary"]["unexpected_unverified"]
+        self.assertTrue(list(validator.iter_errors(missing_unexp)))
+
 if __name__ == "__main__":
     unittest.main()
