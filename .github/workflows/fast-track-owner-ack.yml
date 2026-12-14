@@ -66,13 +66,11 @@ jobs:
           pr_number = pr["number"] if pr else ""
           base_ref = pr["base"]["ref"] if pr else ""
           base_sha = pr["base"]["sha"] if pr else ""
-          head_sha = pr["head"]["sha"] if pr else ""
           is_release = base_ref.startswith("release/")
 
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
               out.write(f"pr_number={pr_number}\n")
               out.write(f"base_sha={base_sha}\n")
-              out.write(f"head_sha={head_sha}\n")
               out.write(f"is_release={'true' if is_release else 'false'}\n")
           EOF
 
@@ -94,10 +92,6 @@ jobs:
           else
             echo "validator_on_base=false" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Install pinned PyYAML
-        if: steps.base_check.outputs.validator_on_base == 'true'
-        run: python3 -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
 
       - name: Run Fast-Track unit tests
         if: steps.base_check.outputs.validator_on_base == 'true'

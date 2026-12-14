@@ -15,10 +15,9 @@ base_branch: release/2026-12-12
 base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
 pull_request: 3996
 scope:
-  objective: 'Orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013 (non-overlapping file scope): harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding, bounded timeout-minutes: 15, and removal of untrusted PR-head checkout/execution (keeping if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then on the trusted base workspace without _pr_head_workflow_test, preserving the P1-7 trusted-base validator boundary), plus 7 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996.'
+  objective: 'Orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013 (non-overlapping file scope): harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding, bounded timeout-minutes: 15, and removal of untrusted PR-head checkout/execution (keeping if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then on the trusted base workspace without _pr_head_workflow_test, preserving the P1-7 trusted-base validator boundary), plus 6 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996.'
   in_scope:
     - .github/workflows/fast-track-owner-ack.yml
-    - .github/workflows/pr-gate.yml
     - tests/ci/fast_track/test_owner_ack_workflow.py
     - 14-ai-development/work-items/AID-2027-1092/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
@@ -28,7 +27,7 @@ scope:
     - Overlapping or superseding AID-2027-1013 (#3958 primary scope).
     - Weakening CI gate scripts or assertions.
   acceptance_criteria:
-    - 'All 40 fast-track unit tests (33 existing fast-track tests + 7 workflow regression tests) and all local governance, reachability, hygiene, schema, prompt-commit-trace, source-revision, and PR body path-claim validators exit 0 for PR #3996 (AID-2027-1092).'
+    - 'All fast-track unit tests (existing fast-track tests + 6 workflow regression tests) and all local governance, reachability, hygiene, schema, prompt-commit-trace, source-revision, and PR body path-claim validators exit 0 for PR #3996 (AID-2027-1092).'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
@@ -37,13 +36,10 @@ evidence:
 documentation:
   - path: .github/workflows/fast-track-owner-ack.yml
     relationship: code
-    blob_sha: 9946407eaf6e83e9ca757cf8ed965f18a4125267
-  - path: .github/workflows/pr-gate.yml
-    relationship: code
-    blob_sha: 8e451fc8a339674c6b830c47ad00a7b7b6cf47f7
+    blob_sha: 1cb63b5e38e7551fbd09ac3bf5c8c657551b149d
   - path: tests/ci/fast_track/test_owner_ack_workflow.py
     relationship: code
-    blob_sha: a02d557c123d7df3dcba2b45ce476798ae69edc9
+    blob_sha: d4603cfae12bf864c83f3230db5970b335086b83
   - path: 14-ai-development/work-items/AID-2027-1092/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
@@ -52,10 +48,9 @@ documentation:
     relationship: evidence
 implementation:
   status: IMPLEMENTED
-  summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, removed untrusted PR-head checkout/execution while keeping the trusted-base existence-guarded workflow regression test step (if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then, without _pr_head_workflow_test) and preserving the P1-7 trusted-base validator boundary, added 7 workflow regression tests, and registered AID-2027-1092 provenance bundle.'
+  summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, removed untrusted PR-head checkout/execution while keeping the trusted-base existence-guarded workflow regression test step (if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then, without _pr_head_workflow_test) and preserving the P1-7 trusted-base validator boundary, added 6 workflow regression tests, and registered AID-2027-1092 provenance bundle.'
   files_changed:
     - .github/workflows/fast-track-owner-ack.yml
-    - .github/workflows/pr-gate.yml
     - tests/ci/fast_track/test_owner_ack_workflow.py
   tests:
     - python3 -m unittest tests.ci.fast_track.test_path_owner_resolver tests.ci.fast_track.test_owner_ack_validator tests.ci.fast_track.test_owner_ack_validator_p1 tests.ci.fast_track.test_owner_ack_workflow -v

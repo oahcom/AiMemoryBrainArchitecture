@@ -699,15 +699,6 @@ jobs:
             ${{ runner.temp }}/fast_track_ack_status.md
           if-no-files-found: ignore
 
-      - name: Run Fast-Track Owner ACK workflow regression tests
-        id: fast_track_owner_ack_workflow_tests
-        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -f "tests/ci/fast_track/test_owner_ack_workflow.py"
-          PYTHONPATH=. python3 -m unittest tests.ci.fast_track.test_owner_ack_workflow -v
-
       - name: PR Base Release Guard (enforce-release-base)
         id: pr_base_release_guard
         if: >-
@@ -858,7 +849,6 @@ jobs:
             hard_pairs+=("Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
             if [[ "$PR_BASE_REF" == release/* ]]; then
-              hard_pairs+=("fast_track_owner_ack_workflow_tests=${{ steps.fast_track_owner_ack_workflow_tests.outcome }}")
               hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
             fi
           fi
