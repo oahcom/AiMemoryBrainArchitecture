@@ -23,7 +23,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable, Sequence, TypeVar
 
 _CI_DIR = str(Path(__file__).resolve().parent)
 if _CI_DIR not in sys.path:
@@ -36,6 +36,8 @@ from failure_set_diff import (  # noqa: E402
     make_failure_key,
 )
 from github_retry import (  # noqa: E402
+    DEFAULT_MAX_DELAY,
+    RateLimitExceededError,
     is_rate_limit_http_error,
     parse_retry_after,
 )
@@ -85,6 +87,36 @@ MAX_ATTEMPTS = 3
 DEFAULT_MAX_WORKERS = 4
 RETRY_BACKOFF_SECONDS = (1, 2)
 RATE_LIMIT_BACKOFF_SECONDS = (5, 15, 45)
+_T = TypeVar("_T")
+_R = TypeVar("_R")
+
+
+def _run_concurrent_ordered(
+    items: Sequence[_T],
+    worker: Callable[[_T], _R],
+    max_workers: int,
+) -> list[_R]:
+    if len(items) <= 1 or max_workers <= 1:
+        return [worker(item) for item in items]
+
+    results: list[_R | None] = [None] * len(items)
+    executor = concurrent.futures.ThreadPoolExecutor(max_workers=max_workers)
+    future_to_index = {
+        executor.submit(worker, item): idx
+        for idx, item in enumerate(items)
+    }
+    try:
+        for future in concurrent.futures.as_completed(future_to_index):
+            idx = future_to_index[future]
+            results[idx] = future.result()
+    except BaseException:
+        for future in future_to_index:
+            future.cancel()
+        executor.shutdown(wait=False, cancel_futures=True)
+        raise
+    else:
+        executor.shutdown(wait=True)
+    return results  # type: ignore[return-value]
 
 
 class GitHubAPI:
@@ -105,10 +137,29 @@ class GitHubAPI:
         self.max_workers = max(1, max_workers)
         self.filtered_out_of_window = 0
         self._cache_lock = threading.Lock()
+        self._rate_limit_lock = threading.Lock()
+        self._rate_limit_until = 0.0
         self._inventory_cache: dict[
             tuple[str, str, str],
             tuple[RequiredContextInventory, ...] | None,
         ] = {}
+
+    def _wait_for_rate_limit_gate(self, observed_gate: float) -> float:
+        with self._rate_limit_lock:
+            gate_until = self._rate_limit_until
+        if gate_until > observed_gate:
+            remaining = gate_until - time.monotonic()
+            if remaining > 0.0:
+                time.sleep(remaining)
+            return gate_until
+        return observed_gate
+
+    def _record_rate_limit_backoff(self, delay: float) -> float:
+        target = time.monotonic() + max(0.0, delay)
+        with self._rate_limit_lock:
+            if target > self._rate_limit_until:
+                self._rate_limit_until = target
+            return self._rate_limit_until
 
     @staticmethod
     def _is_retryable_transport_error(exc: BaseException) -> bool:
@@ -155,8 +206,10 @@ class GitHubAPI:
         rate_limit_retries = 0
         http_5xx_attempt = 0
         transport_attempt = 0
+        observed_gate = 0.0
 
         while True:
+            observed_gate = self._wait_for_rate_limit_gate(observed_gate)
             try:
                 with urllib.request.urlopen(
                     request,
@@ -175,12 +228,23 @@ class GitHubAPI:
                     exc.code, reason_and_body, exc.headers
                 ):
                     if rate_limit_retries < len(RATE_LIMIT_BACKOFF_SECONDS):
-                        retry_after = parse_retry_after(exc.headers)
+                        try:
+                            retry_after = parse_retry_after(
+                                exc.headers,
+                                max_delay=DEFAULT_MAX_DELAY,
+                                raise_on_exceed=True,
+                            )
+                        except RateLimitExceededError as rl_exc:
+                            raise Incomplete(
+                                "GitHub API rate limit wait exceeds cap "
+                                f"(HTTP {exc.code}): {rl_exc}"
+                            ) from exc
                         delay = (
                             retry_after
                             if retry_after is not None
                             else RATE_LIMIT_BACKOFF_SECONDS[rate_limit_retries]
                         )
+                        observed_gate = self._record_rate_limit_backoff(delay)
                         time.sleep(delay)
                         rate_limit_retries += 1
                         continue
@@ -359,13 +423,11 @@ class GitHubAPI:
                 )
             numbers.append(number)
 
-        if len(numbers) > 1 and self.max_workers > 1:
-            with concurrent.futures.ThreadPoolExecutor(
-                max_workers=self.max_workers
-            ) as executor:
-                details = list(executor.map(self._fetch_pull_detail, numbers))
-        else:
-            details = [self._fetch_pull_detail(number) for number in numbers]
+        details = _run_concurrent_ordered(
+            numbers,
+            self._fetch_pull_detail,
+            self.max_workers,
+        )
 
         pulls: list[dict[str, Any]] = []
         self.filtered_out_of_window = 0
@@ -651,28 +713,13 @@ def main(argv: list[str] | None = None) -> int:
             else 1
         )
 
-        if len(unique_merges) > 1 and max_workers > 1:
-            with concurrent.futures.ThreadPoolExecutor(
-                max_workers=max_workers
-            ) as executor:
-                unique_inventories = list(
-                    executor.map(
-                        lambda item: _fetch_inventory_for_merge(
-                            api,
-                            item[0],
-                            item[1],
-                            args.required_contexts,
-                        ),
-                        unique_merges,
-                    )
-                )
-        else:
-            unique_inventories = [
-                _fetch_inventory_for_merge(
-                    api, number, merge_sha, args.required_contexts
-                )
-                for number, merge_sha in unique_merges
-            ]
+        unique_inventories = _run_concurrent_ordered(
+            unique_merges,
+            lambda item: _fetch_inventory_for_merge(
+                api, item[0], item[1], args.required_contexts
+            ),
+            max_workers,
+        )
         inventories_by_merge = dict(
             zip(
                 (merge_sha for _, merge_sha in unique_merges),
@@ -680,31 +727,13 @@ def main(argv: list[str] | None = None) -> int:
             )
         )
 
-        if len(parsed_pulls) > 1 and max_workers > 1:
-            with concurrent.futures.ThreadPoolExecutor(
-                max_workers=max_workers
-            ) as executor:
-                check_runs_list = list(
-                    executor.map(
-                        lambda fields: _fetch_check_runs_for_pull(
-                            api,
-                            fields[0],
-                            fields[2],
-                            inventories_by_merge[fields[1]],
-                        ),
-                        parsed_pulls,
-                    )
-                )
-        else:
-            check_runs_list = [
-                _fetch_check_runs_for_pull(
-                    api,
-                    number,
-                    head_sha,
-                    inventories_by_merge[merge_sha],
-                )
-                for number, merge_sha, head_sha, _ in parsed_pulls
-            ]
+        check_runs_list = _run_concurrent_ordered(
+            parsed_pulls,
+            lambda fields: _fetch_check_runs_for_pull(
+                api, fields[0], fields[2], inventories_by_merge[fields[1]]
+            ),
+            max_workers,
+        )
 
         for pull_item, (number, merge_sha, _, merged_at), check_runs in zip(
             pulls, parsed_pulls, check_runs_list
