@@ -52,7 +52,7 @@ AID-2027-1022 — fix(governance): restore v1 immutable prompts to v2 and split 
 
 ## Session role / use case
 
-AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), delivering 28 PR paths (31 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), delivering 29 PR paths (32 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -66,7 +66,7 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 
 ## AI-visible output
 
-- Delivered 28 PR path(s) onto `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
+- Delivered 29 PR path(s) onto `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
   - `.github/workflows/pr-gate.yml` (blob `2de62ba3afeea2651c0422c0f5ea88bc40cc41aa`)
   - `.github/workflows/repository-hygiene.yml` (blob `52e11b64682a1a9dce1ef7321dc1b4510096e4aa`)
   - `00-governance/architecture-document-management-policy.md`
@@ -93,6 +93,7 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
   - `scripts/document_management/schema_check.py`
   - `scripts/document_management/scope_registry.py`
   - `scripts/document_management/yaml_parser.py`
+  - `scripts/test_check_bilingual_docs.py`
   - `scripts/test_doc_mgmt_archive_dm14.py`
   - `scripts/test_document_management_facade.py` (blob `e90fa62fec9164a63f6a906e5911abee72a55371`)
 - Claimed `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1022` + `origin/work-item-claims` projection bound to PR `#3955`).
@@ -100,7 +101,7 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 
 ## Verification boundary
 
-This Work Item covers the 28 PR path(s) and the 3 `AID-2027-1022` Work Item files (31 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 29 PR path(s) and the 3 `AID-2027-1022` Work Item files (32 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -127,3 +128,8 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Follow-up governance correction — consolidated 3-Job PR Gate
 
 On 2026-12-14, the bilingual OpenCode Agent Guardrails were corrected to match the authoritative Gemini L0 Orchestrator Contract v2 (EN/ZH-CN, §2, lines 79–81) and the consolidated 3-Job PR Gate established by PRs #4139/#4141. The previous guardrails incorrectly described six independent required checks and named `rust-workspace-test`, `rt-gates`, and `crate-layering` as separate admission blockers. The corrected required admission-blocking contexts are exactly `GOV-DOC-001 structural checks`, `BMCP conformance suite (hard gate)`, and `Test reachability`; only these three contexts block admission. Both language versions now use the same three-context rule. No `docs/en/` or `docs/zh-CN/` mirror exists for these canonical guardrail files, and no Source revision header/pointer targeting them was found. The immutable `prompt-v1.md` was not modified.
+
+### R2 Force-Push Rewind & Inventory Remediation Note (2026-12-14)
+
+- Hardened `scripts/bilingual_docs/git_history.py::_is_verified_empty_push_range()` to verify `git merge-base --is-ancestor base_commit head_commit` so force-push rewinds and diverged rewrites fail closed (`NOT_APPLICABLE`, exit 2) instead of bypassing incremental bilingual checks.
+- Added negative regression test `test_push_force_rewind_fails_closed_not_applicable` in `scripts/test_check_bilingual_docs.py` and registered `scripts/test_check_bilingual_docs.py` across `manifest.yaml` (`scope.in_scope`, `documentation`, `implementation.files_changed`) and `session-evidence.md` (29 PR paths + 3 Work Item files = 32 files total). The immutable `prompt-v1.md` was not modified.

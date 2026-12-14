@@ -54,6 +54,7 @@ scope:
     - "scripts/document_management/schema_check.py"
     - "scripts/document_management/scope_registry.py"
     - "scripts/document_management/yaml_parser.py"
+    - "scripts/test_check_bilingual_docs.py"
     - "scripts/test_doc_mgmt_archive_dm14.py"
     - "scripts/test_document_management_facade.py"
   out_of_scope:
@@ -98,7 +99,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
-    blob_sha: "ed47919339768f16c66c89938c0124df8c66eb96"
+    blob_sha: "14b8c2000ba52cb057b9c46fc0e1549c9dce3cab"
   - path: "scripts/bilingual_docs/__init__.py"
     relationship: design
   - path: "scripts/bilingual_docs/_facade.py"
@@ -131,6 +132,9 @@ documentation:
     relationship: design
   - path: "scripts/document_management/yaml_parser.py"
     relationship: design
+  - path: "scripts/test_check_bilingual_docs.py"
+    relationship: code
+    blob_sha: "cb0d2409eb013ef75374a1cf43527504b6141dda"
   - path: "scripts/test_doc_mgmt_archive_dm14.py"
     relationship: design
   - path: "scripts/test_document_management_facade.py"
@@ -169,6 +173,7 @@ implementation:
     - "scripts/document_management/schema_check.py"
     - "scripts/document_management/scope_registry.py"
     - "scripts/document_management/yaml_parser.py"
+    - "scripts/test_check_bilingual_docs.py"
     - "scripts/test_doc_mgmt_archive_dm14.py"
     - "scripts/test_document_management_facade.py"
   tests:
