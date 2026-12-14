@@ -83,10 +83,10 @@ CHECKPOINT_CLOSED_SCHEMA: dict[str, type] = {
 }
 
 MD_EXTERNAL_IMAGE_RE = re.compile(
-    r"!\[[^\]]*\]\(\s*(?:https?:|//|data:)[^)]+\)", re.IGNORECASE
+    r"!\[[^\]]*\]\(\s*(?P<url>[^)\s]+)(?:\s+[^)]*)?\)", re.IGNORECASE
 )
 MD_EXTERNAL_LINK_RE = re.compile(
-    r"(?<!!)\[[^\]]*\]\(\s*(?P<url>(?:https?:|//|data:|javascript:)[^)\s]+(?:\s+[^)]*)?)\)",
+    r"(?<!!)\[[^\]]*\]\(\s*(?P<url>[^)\s]+)(?:\s+[^)]*)?\)",
     re.IGNORECASE,
 )
 MD_REF_IMAGE_USE_RE = re.compile(r"!\[(?P<text>[^\]]*)\]\[(?P<label>[^\]]*)\]")
@@ -95,10 +95,10 @@ MD_REF_LINK_FULL_RE = re.compile(r"(?<!!)\[[^\]]+\]\[(?P<label>[^\]]+)\]")
 MD_REF_LINK_COLLAPSED_RE = re.compile(r"(?<!!)\[(?P<label>[^\]]+)\]\[\]")
 MD_REF_LINK_SHORTCUT_RE = re.compile(r"(?<![!\\])\[(?P<label>[^\]]+)\](?![\[(:])")
 MD_REF_DEF_EXTERNAL_RE = re.compile(
-    r"^\s*\[(?P<label>[^\]]+)\]:\s*<?(?P<url>(?:https?:|//|data:|javascript:)[^\s>]+)>?",
+    r"^\s*\[(?P<label>[^\]]+)\]:\s*<?(?P<url>[^\s>]+)>?",
     re.IGNORECASE | re.MULTILINE,
 )
-MD_AUTOLINK_RE = re.compile(r"<\s*(?P<url>(?:https?:|//)[^\s<>]+)\s*>", re.IGNORECASE)
+MD_AUTOLINK_RE = re.compile(r"<\s*(?P<url>[^\s<>]+)\s*>", re.IGNORECASE)
 MD_BARE_URL_RE = re.compile(r"https?://[^\s<>\"')\]`]+", re.IGNORECASE)
 HTML_RESOURCE_TAG_RE = re.compile(
     r"<\s*(?P<tag>img|iframe|script|link|object|embed|svg|a)\b(?P<attrs>[^>]*)>",
@@ -348,18 +348,21 @@ def enforce_inference_egress_barrier(
             "Untrusted memory contains forged system-instruction delimiter",
             "quarantine",
         )
-    if MD_EXTERNAL_IMAGE_RE.search(content):
-        return GuardDecision(
-            False,
-            "ERR_ECHOLEAK_MD_IMAGE",
-            "Untrusted memory attempts external Markdown image auto-fetch",
-            "quarantine",
-        )
+    for img_match in MD_EXTERNAL_IMAGE_RE.finditer(content):
+        if EXTERNAL_URL_SCHEME_RE.match(_unescape_html_fixedpoint(img_match.group("url"))):
+            return GuardDecision(
+                False,
+                "ERR_ECHOLEAK_MD_IMAGE",
+                "Untrusted memory attempts external Markdown image auto-fetch",
+                "quarantine",
+            )
 
     external_ref_defs: dict[str, str] = {}
     for def_match in MD_REF_DEF_EXTERNAL_RE.finditer(content):
-        label_key = " ".join(def_match.group("label").strip().lower().split())
-        external_ref_defs[label_key] = def_match.group("url")
+        decoded_def_url = _unescape_html_fixedpoint(def_match.group("url"))
+        if EXTERNAL_URL_SCHEME_RE.match(decoded_def_url):
+            label_key = " ".join(def_match.group("label").strip().lower().split())
+            external_ref_defs[label_key] = decoded_def_url
 
     if external_ref_defs:
         for img_use in MD_REF_IMAGE_USE_RE.finditer(content):
@@ -383,7 +386,10 @@ def enforce_inference_egress_barrier(
                 )
 
     for match in MD_EXTERNAL_LINK_RE.finditer(content):
-        if not _is_allowlisted_external_url(match.group("url"), normalized_hosts):
+        decoded_link_url = _unescape_html_fixedpoint(match.group("url"))
+        if EXTERNAL_URL_SCHEME_RE.match(decoded_link_url) and not _is_allowlisted_external_url(
+            decoded_link_url, normalized_hosts
+        ):
             return GuardDecision(
                 False,
                 "ERR_ECHOLEAK_MD_LINK",
@@ -420,7 +426,10 @@ def enforce_inference_egress_barrier(
                 )
 
     for autolink_match in MD_AUTOLINK_RE.finditer(content):
-        if not _is_allowlisted_external_url(autolink_match.group("url"), normalized_hosts):
+        decoded_auto_url = _unescape_html_fixedpoint(autolink_match.group("url"))
+        if EXTERNAL_URL_SCHEME_RE.match(decoded_auto_url) and not _is_allowlisted_external_url(
+            decoded_auto_url, normalized_hosts
+        ):
             return GuardDecision(
                 False,
                 "ERR_ECHOLEAK_MD_AUTOLINK",
@@ -428,7 +437,7 @@ def enforce_inference_egress_barrier(
                 "quarantine",
             )
 
-    for bare_match in MD_BARE_URL_RE.finditer(content):
+    for bare_match in MD_BARE_URL_RE.finditer(_unescape_html_fixedpoint(content)):
         if not _is_allowlisted_external_url(bare_match.group(0), normalized_hosts):
             return GuardDecision(
                 False,

