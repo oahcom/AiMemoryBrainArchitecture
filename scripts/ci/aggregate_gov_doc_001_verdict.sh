@@ -10,11 +10,11 @@ set -euo pipefail
 
 hard_failed=()
 for pair in \
-  "push_before=${OUTCOME_PUSH_BEFORE:-}" \
-  "setup_python=${OUTCOME_SETUP_PYTHON:-}" \
-  "python_deps=${OUTCOME_PYTHON_DEPS:-}" \
-  "pr_context=${OUTCOME_PR_CONTEXT:-}" \
-  "GOV-DOC-001=${OUTCOME_GOV_DOC_001:-}"; do
+  "push_before=${OUT_PUSH_BEFORE:-}" \
+  "setup_python=${OUT_SETUP_PYTHON:-}" \
+  "python_deps=${OUT_PYTHON_DEPS:-}" \
+  "pr_context=${OUT_PR_CONTEXT:-}" \
+  "GOV-DOC-001=${OUT_GOV_DOC_001:-}"; do
   label="${pair%%=*}"
   val="${pair#*=}"
   case "$val" in
@@ -33,16 +33,16 @@ done
 } >> "$GITHUB_STEP_SUMMARY"
 
 for pair in \
-  "Repository hygiene=${OUTCOME_REPO_HYGIENE:-}" \
-  "Work Item manifest schema=${OUTCOME_MANIFEST_SCHEMA:-}" \
-  "Upload prompt-commit-trace snapshots=${OUTCOME_PCT_SNAPSHOTS:-}" \
-  "GOV-DOC-002=${OUTCOME_GOV_DOC_002:-}" \
-  "pure-arch-guard=${OUTCOME_PURE_ARCH_GUARD:-}" \
-  "work-item-id-claim=${OUTCOME_WORK_ITEM_CLAIM:-}" \
-  "CM18-03 contract=${OUTCOME_CM18_03:-}" \
-  "Protection change records=${OUTCOME_PROTECTION_RECORDS:-}" \
-  "actionlint=${OUTCOME_ACTIONLINT:-}" \
-  "zizmor=${OUTCOME_ZIZMOR:-}"; do
+  "Repository hygiene=${OUT_REPO_HYGIENE:-}" \
+  "Work Item manifest schema=${OUT_MANIFEST_SCHEMA:-}" \
+  "Upload prompt-commit-trace snapshots=${OUT_UPLOAD_PCT:-}" \
+  "GOV-DOC-002=${OUT_GOV_DOC_002:-}" \
+  "pure-arch-guard=${OUT_PURE_ARCH:-}" \
+  "work-item-id-claim=${OUT_WORK_ITEM_CLAIM:-}" \
+  "CM18-03 contract=${OUT_CM18_03:-}" \
+  "Protection change records=${OUT_PROT_RECORDS:-}" \
+  "actionlint=${OUT_ACTIONLINT:-}" \
+  "zizmor=${OUT_ZIZMOR:-}"; do
   label="${pair%%=*}"
   val="${pair#*=}"
   case "$val" in

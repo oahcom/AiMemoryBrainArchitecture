@@ -15,7 +15,9 @@ document_metadata:
     normative_status: Informative
     canonical_conflict_status: None
   bilingual_counterpart:
-    source: null
+    pairing_mode: side-by-side
+    exempt_reason: null
+    source: "13-engineering-decisions/decision-register.md"
     en: null
     zh-CN: null
 ---
@@ -271,6 +273,17 @@ The register's `CANDIDATE` classification for these four entries is a normalized
 ADR-RUN-004 retains its existing Draft metadata and Candidate canonical status.
 
 No RUN decision is approved by this register.
+
+## 7.2 V3 Architecture Freeze Owner Decisions (OD-01..OD-04, generated)
+
+<!-- BEGIN V3-OD-SSOT-TABLE -->
+| ID | Status | Partition | Topic | Disposition |
+|---|---|---|---|---|
+| OD-01 | `Approved` | A–I / V3 Freeze | Single Physical SQLite File and Unified Write Transaction (source: `architecture-freeze-v3-contract.en.md` §2) | `INDEX_ONLY` |
+| OD-02 | `Approved` | A–I / V3 Freeze | Two-Stage Forget and Erasure Guarantees (source: `architecture-freeze-v3-contract.en.md` §2) | `INDEX_ONLY` |
+| OD-03 | `Approved` | A–I / V3 Freeze | Cache Policy and Calibration-Driven Runtime Parameters (source: `architecture-freeze-v3-contract.en.md` §2) | `INDEX_ONLY` |
+| OD-04 | `Approved` | A–I / V3 Freeze | Phase 1 Time Semantics and Read-Only BMCP (source: `architecture-freeze-v3-contract.en.md` §2) | `INDEX_ONLY` |
+<!-- END V3-OD-SSOT-TABLE -->
 
 ## 8. Reading and interpretation limits
 
