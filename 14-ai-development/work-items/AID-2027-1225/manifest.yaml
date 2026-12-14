@@ -80,13 +80,13 @@ documentation:
     blob_sha: "e108feabc56d9104e2a4727595be2588b92c2d0b"
   - path: "05-memory-runtime/retrieval-engine.md"
     relationship: design
-    blob_sha: "1c4518f210b81087da03c3191bb446bb2335d1aa"
+    blob_sha: "957650e7bd723bd84b52f571fb2a9f497d765b2e"
   - path: "docs/en/05-memory-runtime/retrieval-engine.md"
     relationship: design
-    blob_sha: "70f7b97b6ef8ad7dbbf42243bf80c16a92e2271b"
+    blob_sha: "530942b1fc12adea357846cb654c26e19ce98100"
   - path: "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
     relationship: design
-    blob_sha: "19949e8806514e8310a715718a561e96768fd805"
+    blob_sha: "07e098b8dff127f9e0697bbd532e8730d2199993"
   - path: "14-ai-development/work-items/AID-2027-1225/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
