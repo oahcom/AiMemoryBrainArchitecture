@@ -725,5 +725,36 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                     self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
                     self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
 
+    def test_schema_rejects_duplicate_id_with_distinct_reason_on_pass_payload(self) -> None:
+        from jsonschema import Draft202012Validator
+
+        schema = json.loads(
+            (REPO / "scripts/ci/schemas/rt_verdict_v2.schema.json").read_text(encoding="utf-8")
+        )
+        validator = Draft202012Validator(schema)
+        results, counts = self._all_20_pass_gates()
+        _, valid_payload = verdict_v2.compute_three_axis_verdict(
+            results,
+            counts,
+            head_sha="a" * 40,
+            ledger_sha="a" * 40,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+        )
+        self.assertEqual(list(validator.iter_errors(valid_payload)), [])
+
+        # Duplicate RT-01 with distinct reason replacing RT-20 keeps 20 unique objects
+        dup_id_payload = json.loads(json.dumps(valid_payload))
+        dup_id_payload["gates"][-1] = {
+            "id": "RT-01",
+            "state": "PASS",
+            "claim_status": "VERIFIED",
+            "reason": "duplicate-id-distinct-reason",
+        }
+        errors = list(validator.iter_errors(dup_id_payload))
+        self.assertTrue(
+            errors,
+            "Schema must reject PASS payload with duplicate RT-01 and missing RT-20",
+        )
+
 if __name__ == "__main__":
     unittest.main()
