@@ -21,7 +21,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4065
 base_branch: release/2026-12-14
-base_commit_sha: 67fb1129ad9855734edcb056848b415771d83031
+base_commit_sha: b9f5293faf38cf3f6a9c44f46fa3525f6e81702d
 
 scope:
   objective: >-
@@ -62,22 +62,22 @@ evidence:
 documentation:
   - path: "09-security-governance/README.md"
     relationship: reference
-    blob_sha: "1b898ea7208fc6a97451241fc393ad118caabbe0"
+    blob_sha: "eab17b87226f21c87e386980b815dceeb7834084"
   - path: "docs/en/09-security-governance/README.md"
     relationship: reference
-    blob_sha: "d60216ce334fb49c203bce926a9a816cebbae8f4"
+    blob_sha: "4a6be75a273a11bba3ea3edfb9f5c93f89c0094c"
   - path: "docs/zh-CN/09-security-governance/README.md"
     relationship: reference
-    blob_sha: "738de02b7211d6c91702ceda43397f1665fdda10"
+    blob_sha: "83346535cb4439bc36699c97786dd5ed9a7d9765"
   - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "492d93cbb90a2ac2de4d18bb8395f88e1b3eeabc"
+    blob_sha: "a483dc7199c77031f1017745da9444bb5a988942"
   - path: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "c2dd81b6bfe6fb6874a1700f5d675d9a0f504189"
+    blob_sha: "c349070e52fef4ad88c56763e140811263b88b80"
   - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "faf2e1868161dabd4ab12de99a60e67ee69ea80e"
+    blob_sha: "e108feabc56d9104e2a4727595be2588b92c2d0b"
   - path: "05-memory-runtime/retrieval-engine.md"
     relationship: design
     blob_sha: "1c4518f210b81087da03c3191bb446bb2335d1aa"
@@ -112,9 +112,9 @@ implementation:
     - "docs/en/05-memory-runtime/retrieval-engine.md"
     - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
   tests:
-    - "python3 scripts/ci/check_repository_hygiene.py --base 67fb1129ad9855734edcb056848b415771d83031 --head $(git rev-parse HEAD)"
+    - "python3 scripts/ci/check_repository_hygiene.py --base b9f5293faf38cf3f6a9c44f46fa3525f6e81702d --head $(git rev-parse HEAD)"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-    - "BASE_SHA=67fb1129ad9855734edcb056848b415771d83031 HEAD_SHA=$(git rev-parse HEAD) python3 scripts/ci/pure_arch_guard.py"
+    - "BASE_SHA=b9f5293faf38cf3f6a9c44f46fa3525f6e81702d HEAD_SHA=$(git rev-parse HEAD) python3 scripts/ci/pure_arch_guard.py"
 
 session_evidence:
   - role: "Pure-architecture post-merge wiring and AID-2027-1225 closure for Issue #3880."
