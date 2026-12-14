@@ -454,6 +454,21 @@ def _diff_changed_paths(
     return paths
 
 
+def _is_ancestor(ancestor_sha: str, descendant_sha: str) -> bool:
+    """Return True iff ancestor_sha is an ancestor of descendant_sha."""
+    completed = _git("merge-base", "--is-ancestor", ancestor_sha, descendant_sha)
+    return completed.returncode == 0
+
+
+def _is_merge_commit(commit_sha: str) -> bool:
+    """Return True iff commit_sha has at least two parent commits."""
+    completed = _git("rev-list", "--parents", "-n", "1", commit_sha)
+    if completed.returncode != 0:
+        return False
+    tokens = completed.stdout.decode("utf-8", "replace").split()
+    return len(tokens) >= 3 and tokens[0] == commit_sha
+
+
 def resolve_push_context(payload: dict[str, Any]) -> dict[str, Any]:
     """Derive a push event's changed set from its `before`/`after` commits.
 
@@ -464,8 +479,11 @@ def resolve_push_context(payload: dict[str, Any]) -> dict[str, Any]:
     The base commit is the payload's `before`. A branch creation sends an
     all-zero `before`, so it degrades to `after^` and then to `HEAD~1`; if no
     valid distinct-commit range can be read, this fails closed. A verified
-    distinct-commit range whose tree diff is legitimately empty (such as an
-    empty-diff merge commit) resolves cleanly with `changed_paths == []`.
+    distinct-commit range must satisfy `base` being an ancestor of `head`
+    (rejecting force-push rollbacks and non-fast-forward ranges). An empty
+    two-dot tree diff resolves with `changed_paths == []` only when `head` is
+    a verified merge commit (>= 2 parents); non-merge `--allow-empty` commits
+    fail closed.
     """
     after = _required_sha(payload.get("after"), "push.after")
 
@@ -497,9 +515,20 @@ def resolve_push_context(payload: dict[str, Any]) -> dict[str, Any]:
         head_sha = _commit_sha(head_revision)
         if base_sha is None or head_sha is None or base_sha == head_sha:
             continue
+        if not _is_ancestor(base_sha, head_sha):
+            raise PrContextError(
+                "push event base commit is not an ancestor of head commit "
+                f"({base_sha}..{head_sha}); refusing non-fast-forward or "
+                "force-push rollback range"
+            )
         paths = _diff_changed_paths(base_sha, head_sha)
         if paths is None:
             continue
+        if not paths and not _is_merge_commit(head_sha):
+            raise PrContextError(
+                "push event diff is empty and head commit is not a verified "
+                f"merge commit ({base_sha}..{head_sha})"
+            )
         return {
             "event": "push",
             "before": before or None,
