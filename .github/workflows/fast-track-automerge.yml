@@ -518,7 +518,7 @@ jobs:
           active_approved_on_head = set()
           for rev in reviews:
               state = str(rev.get("state") or "").upper()
-              if state == "PENDING":
+              if state not in {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}:
                   continue
               login = str(((rev.get("user") or {}).get("login") or "")).strip().lower()
               if not login:
@@ -595,14 +595,14 @@ jobs:
                       file=sys.stderr,
                   )
                   sys.exit(1)
-              if "review" in ack_channel:
+              if ack_channel in {"cross_account_approved_review", "shared_account_approved_review"}:
                   if not ack_login or ack_login not in active_approved_on_head or latest_review_by_user.get(ack_login) != "APPROVED":
                       print(
                           f"Withdrawn/stale review ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
                           file=sys.stderr,
                       )
                       sys.exit(1)
-              elif "comment" in ack_channel:
+              elif ack_channel == "shared_account_ratchet_comment":
                   import hashlib
                   import re as _re
                   expected_source_node_id = str(ack.get("source_node_id") or "").strip()
@@ -687,6 +687,12 @@ jobs:
                           file=sys.stderr,
                       )
                       sys.exit(1)
+              else:
+                  print(
+                      f"Unknown or unsupported ack_channel={ack_channel!r} fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
           EOF
 
       - name: Set up Python 3.11

@@ -349,6 +349,27 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 )
                 self.assertEqual(ok_res.returncode, 0, f"Expected pass, stderr={ok_res.stderr}")
 
+                # Unknown and empty ACK channels must never bypass channel-specific validation.
+                for invalid_ack_channel in ("unrecognized_review_channel", ""):
+                    verdict_obj["acks"][0]["ack_channel"] = invalid_ack_channel
+                    verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+                    r_unknown_channel = subprocess.run(
+                        [sys.executable, "-c", script],
+                        cwd=tmpdir,
+                        env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(
+                        r_unknown_channel.returncode,
+                        0,
+                        f"Expected fail-closed for ack_channel={invalid_ack_channel!r}, stdout={r_unknown_channel.stdout}",
+                    )
+                    self.assertIn("Unknown or unsupported ack_channel", r_unknown_channel.stderr)
+                verdict_obj["acks"][0]["ack_channel"] = "shared_account_approved_review"
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+
                 # Expired review ACK (>168h) rejected at automerge time
                 verdict_obj["acks"][0]["ack_timestamp"] = expired_ack_ts
                 verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
@@ -422,13 +443,14 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertIn("Stale ack_run_id replay rejected", r_ic_stale.stderr)
                 state["comments"] = []
 
-                # Reset runs; test CHANGES_REQUESTED veto blocks replay
+                # A later COMMENTED review is not a decision and must not erase the prior veto.
                 state["runs_pages"] = {
                     1: [{"id": 777888999, "created_at": "2026-12-13T10:00:00Z", "pull_requests": [{"number": 4022}]}],
                 }
                 state["reviews"] = [
                     {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
                     {"user": {"login": "owner-a"}, "state": "CHANGES_REQUESTED", "commit_id": head_sha},
+                    {"user": {"login": "owner-a"}, "state": "COMMENTED", "commit_id": head_sha},
                 ]
                 r_veto = subprocess.run(
                     [sys.executable, "-c", script],
