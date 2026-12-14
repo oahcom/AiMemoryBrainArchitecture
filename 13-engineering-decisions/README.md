@@ -121,3 +121,7 @@ M17 工程决策分区通过本 README 和决策登记表提供双语入口及�
 B 类、A 类和 C 类材料仍须按照各自源记录中的决定、建议、候选、开放和阻塞限定进行解释。TAB-001 仍为非规范性参考材料。Fact/Claim 身份相关 ADR 仍是受阻塞的候选记录，不代表已经决定、接受或冻结的模式。
 
 本分区的索引不会提升任何材料的规范性权威，也不会替代其源记录或所属分区的治理流程。
+
+## 11. 历史 REQ 清账与校准台账索引（`#2699`）
+
+- [`req-2699-historical-audit-and-calibration-ledger.md`](req-2699-historical-audit-and-calibration-ledger.md)（英文镜像：[`req-2699-historical-audit-and-calibration-ledger.en.md`](req-2699-historical-audit-and-calibration-ledger.en.md)）：记录历史 12 个顶层 `REQ`（`#262`–`#266`、`#345`–`#351`）的纯架构实证清账表及仓内 118 处 `[待实测校准]` 占位标注的 5 级治理台账（不修改任何禁改代码/基准路径，待 Owner 裁决与 `#2690`/`#2184` 实测放行）。

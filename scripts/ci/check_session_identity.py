@@ -30,7 +30,9 @@ Dependencies: Python standard library and PyYAML.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import io
+import os
 import re
 import shutil
 import subprocess
@@ -54,6 +56,34 @@ except ImportError:
 DEFAULT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_BASELINE = Path("scripts/ci/baselines/session-identity.txt")
 WORK_ITEMS = "14-ai-development/work-items"
+
+
+def _load_freeze_helper():
+    helper_path = Path(__file__).resolve().parent / "session_identity_freeze.py"
+    mod_name = f"_session_identity_freeze_{abs(hash(str(helper_path)))}"
+    if mod_name in sys.modules:
+        return sys.modules[mod_name]
+    spec = importlib.util.spec_from_file_location(mod_name, helper_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {helper_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _load_preflight_helper():
+    helper_path = Path(__file__).resolve().parent / "session_identity_preflight.py"
+    mod_name = f"_session_identity_preflight_{abs(hash(str(helper_path)))}"
+    if mod_name in sys.modules:
+        return sys.modules[mod_name]
+    spec = importlib.util.spec_from_file_location(mod_name, helper_path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load {helper_path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[mod_name] = module
+    spec.loader.exec_module(module)
+    return module
 
 UUID_RE = re.compile(
     r"^[0-9a-fA-F]{8}-"
@@ -357,11 +387,7 @@ def _write_baseline(path: Path, violations: list[Violation]) -> int:
 
 
 def _write_baseline_bytes(path: Path, identities: set[str]) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    body = BASELINE_HEADER
-    if identities:
-        body += "\n".join(sorted(identities)) + "\n"
-    path.write_text(body, encoding="utf-8", newline="\n")
+    _load_freeze_helper().write_baseline_bytes(path, identities, BASELINE_HEADER)
 
 
 def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
@@ -433,305 +459,6 @@ def _extract_work_items_archive(root: Path, ref: str) -> Path:
     return temporary
 
 
-def _session_identity_snapshot(root: Path) -> dict:
-    """
-    Return {(work_item_dir_name, entry_index): entry}.
-
-    Parsing failures are fatal to preflight: an incomplete base/head
-    comparison must never be interpreted as an empty change set.
-    """
-    result = {}
-
-    for manifest in _discover_manifests(root):
-        relative = manifest.relative_to(root).as_posix()
-        work_item = manifest.parent.name
-
-        try:
-            document = _read_yaml(manifest)
-        except (OSError, UnicodeError, yaml.YAMLError) as exc:
-            raise RuntimeError(
-                f"cannot parse {relative}: {type(exc).__name__}: {exc}"
-            ) from exc
-
-        if not isinstance(document, dict):
-            raise RuntimeError(
-                f"{relative}: manifest must be a YAML mapping"
-            )
-
-        if "session_evidence" not in document:
-            continue
-
-        entries = document["session_evidence"]
-        if not isinstance(entries, list):
-            raise RuntimeError(
-                f"{relative}: session_evidence must be a list"
-            )
-
-        for index, entry in enumerate(entries, start=1):
-            result[(work_item, index)] = entry
-
-    return result
-
-
-def _identity_pair(entry: Any) -> tuple:
-    """
-    Preserve raw YAML values. Changes to identity, status, or the
-    authoritative evidence reference must trigger preflight.
-    """
-    if not isinstance(entry, dict):
-        return (None, None, None)
-
-    return (
-        entry.get("implementing_ai_session"),
-        entry.get("session_reference_status"),
-        entry.get("session_evidence_ref"),
-    )
-
-
-def _session_evidence_git_path(
-    work_item: str,
-    entry: Any,
-) -> str | None:
-    """Return a validated repository-relative evidence path."""
-    if not isinstance(entry, dict):
-        return None
-
-    reference = entry.get("session_evidence_ref")
-    if not isinstance(reference, str) or not reference.strip():
-        return None
-
-    reference = reference.strip()
-    relative = PurePosixPath(reference)
-
-    if (
-        relative.is_absolute()
-        or ".." in relative.parts
-        or len(relative.parts) < 4
-        or relative.parts[:2] != (
-            "14-ai-development",
-            "work-items",
-        )
-        or relative.parts[2] != work_item
-        or "\\" in reference
-    ):
-        return None
-
-    return relative.as_posix()
-
-
-def _git_blob_identity(
-    root: Path,
-    commit: str,
-    path: str,
-) -> str | None:
-    """
-    Return the Git blob ID for commit:path.
-
-    None means that the exact path is absent from the tree.
-    Git inspection failures raise RuntimeError.
-    """
-    listing = _git_text(
-        root,
-        "ls-tree",
-        "-r",
-        "--full-tree",
-        "--format=%(path)",
-        commit,
-        "--",
-        f":(literal){path}",
-    )
-
-    if path not in listing.splitlines():
-        return None
-
-    object_type = _git_text(
-        root,
-        "cat-file",
-        "-t",
-        f"{commit}:{path}",
-    )
-
-    if object_type != "blob":
-        raise RuntimeError(
-            f"session evidence path is not a Git blob: "
-            f"{commit}:{path} type={object_type!r}"
-        )
-
-    return _git_text(
-        root,
-        "rev-parse",
-        "--verify",
-        f"{commit}:{path}",
-    )
-
-
-def _manifest_paths_in_tree(
-    root: Path,
-    commit: str,
-) -> set[str]:
-    """Return manifest paths present in a Git tree."""
-    output = _git_text(
-        root,
-        "ls-tree",
-        "-r",
-        "--name-only",
-        commit,
-        "--",
-        WORK_ITEMS,
-    )
-
-    return {
-        line
-        for line in output.splitlines()
-        if line.endswith("/manifest.yaml")
-        and line.startswith(WORK_ITEMS + "/")
-    }
-
-
-def _session_evidence_blob_changed(
-    root: Path,
-    base_commit: str,
-    head_commit: str,
-    work_item: str,
-    entry: Any,
-) -> bool:
-    """
-    Detect evidence-file creation, deletion, or Git blob replacement.
-
-    Invalid references are handled by the authoritative evidence
-    validator; they are not silently treated as unchanged files.
-    """
-    path = _session_evidence_git_path(work_item, entry)
-
-    if path is None:
-        return False
-
-    base_blob = _git_blob_identity(
-        root,
-        base_commit,
-        path,
-    )
-    head_blob = _git_blob_identity(
-        root,
-        head_commit,
-        path,
-    )
-
-    return base_blob != head_blob
-
-
-def _validate_session_identity_evidence(
-    root: Path,
-    work_item: str,
-    entry: Any,
-) -> list[Violation]:
-    """
-    Verify that a RECORDED session ID is explicitly attested by the
-    evidence file declared by this same session_evidence entry.
-
-    Authoritative source:
-      session_evidence[].session_evidence_ref
-
-    Required machine-readable line in that file:
-      implementing_ai_session: <exact session ID>
-
-    No other file, PR body, work item, or free-text occurrence is
-    accepted as proof of identity.
-    """
-    if not isinstance(entry, dict):
-        return []
-
-    status = entry.get("session_reference_status")
-    raw_session = entry.get("implementing_ai_session")
-
-    if (
-        not isinstance(status, str)
-        or status.strip().upper() != "RECORDED"
-    ):
-        return []
-
-    if not is_parseable_session(raw_session):
-        return []
-
-    session = raw_session.strip()
-    reference = entry.get("session_evidence_ref")
-    manifest_path = (
-        f"{WORK_ITEMS}/{work_item}/manifest.yaml"
-    )
-
-    if not isinstance(reference, str) or not reference.strip():
-        return [
-            Violation(
-                "SESSION_EVIDENCE_REF_MISSING",
-                manifest_path,
-                "1",
-                "RECORDED identity requires session_evidence_ref",
-            )
-        ]
-
-    reference = reference.strip()
-    relative = PurePosixPath(reference)
-
-    if (
-        relative.is_absolute()
-        or ".." in relative.parts
-        or len(relative.parts) < 4
-        or relative.parts[:2] != (
-            "14-ai-development",
-            "work-items",
-        )
-        or relative.parts[2] != work_item
-    ):
-        return [
-            Violation(
-                "SESSION_EVIDENCE_REF_INVALID",
-                manifest_path,
-                "1",
-                f"session evidence reference must remain inside "
-                f"its work-item directory: {reference!r}",
-            )
-        ]
-
-    evidence_path = root.joinpath(*relative.parts)
-
-    try:
-        resolved_root = root.resolve()
-        resolved_evidence = evidence_path.resolve(strict=True)
-        resolved_evidence.relative_to(resolved_root)
-
-        if not resolved_evidence.is_file():
-            raise OSError("evidence reference is not a regular file")
-
-        evidence_text = resolved_evidence.read_text(
-            encoding="utf-8"
-        )
-    except (OSError, UnicodeError, ValueError) as exc:
-        return [
-            Violation(
-                "SESSION_EVIDENCE_REF_INVALID",
-                manifest_path,
-                "1",
-                f"cannot read declared session evidence "
-                f"{reference!r}: {exc}",
-            )
-        ]
-
-    expected = f"implementing_ai_session: {session}"
-
-    if expected not in evidence_text.splitlines():
-        return [
-            Violation(
-                "SESSION_EVIDENCE_ID_MISSING",
-                manifest_path,
-                "1",
-                f"declared evidence {reference!r} does not contain "
-                f"the exact identity declaration {expected!r}",
-            )
-        ]
-
-    return []
-
-
 def preflight_session_identity(
     root: Path,
     base_ref: str,
@@ -744,219 +471,9 @@ def preflight_session_identity(
       1 = changed entries contain violations
       2 = base/head comparison cannot be established
     """
-    if not base_ref or not base_ref.strip():
-        raise RuntimeError("--preflight requires --base-ref")
+    return _load_preflight_helper().preflight_session_identity(root, base_ref)
 
-    shallow = _git_text(
-        root,
-        "rev-parse",
-        "--is-shallow-repository",
-    )
-    if shallow == "true":
-        raise RuntimeError(
-            "preflight requires complete Git history"
-        )
 
-    resolved_base = _git_text(
-        root,
-        "rev-parse",
-        "--verify",
-        f"{base_ref}^{{commit}}",
-    )
-
-    resolved_head = _git_text(
-        root,
-        "rev-parse",
-        "--verify",
-        "HEAD^{commit}",
-    )
-
-    _git_text(
-        root,
-        "merge-base",
-        resolved_head,
-        resolved_base,
-    )
-
-    base_root = _extract_work_items_archive(
-        root,
-        resolved_base,
-    )
-
-    try:
-        base_snapshot = _session_identity_snapshot(base_root)
-        base_manifest_paths = _manifest_paths_in_tree(
-            root,
-            resolved_base,
-        )
-    finally:
-        shutil.rmtree(base_root, ignore_errors=True)
-
-    head_snapshot = _session_identity_snapshot(root)
-
-    head_manifest_paths = {
-        path.relative_to(root).as_posix()
-        for path in _discover_manifests(root)
-    }
-
-    violations: list[Violation] = []
-    changed: dict[tuple[str, int], Any] = {}
-
-    # Process the union, not just the head keys. This makes removals visible.
-    all_keys = sorted(
-        set(base_snapshot) | set(head_snapshot),
-        key=lambda item: (item[0], item[1]),
-    )
-
-    for key in all_keys:
-        work_item, index = key
-        manifest_path = (
-            f"{WORK_ITEMS}/{work_item}/manifest.yaml"
-        )
-
-        base_entry = base_snapshot.get(key)
-        head_entry = head_snapshot.get(key)
-
-        if key not in head_snapshot:
-            violations.append(
-                Violation(
-                    "SESSION_EVIDENCE_ENTRY_REMOVED",
-                    manifest_path,
-                    str(index),
-                    f"session_evidence entry removed: "
-                    f"work_item={work_item} entry_index={index}",
-                )
-            )
-            continue
-
-        if key not in base_snapshot:
-            changed[key] = head_entry
-            continue
-
-        pair_changed = (
-            _identity_pair(base_entry)
-            != _identity_pair(head_entry)
-        )
-
-        evidence_changed = False
-
-        # Check the evidence Git object for every RECORDED head entry.
-        if (
-            isinstance(head_entry, dict)
-            and isinstance(
-                head_entry.get("session_reference_status"),
-                str,
-            )
-            and head_entry["session_reference_status"].strip().upper()
-                == "RECORDED"
-        ):
-            evidence_changed = _session_evidence_blob_changed(
-                root,
-                resolved_base,
-                resolved_head,
-                work_item,
-                head_entry,
-            )
-
-        if pair_changed or evidence_changed:
-            changed[key] = head_entry
-
-    # A deleted manifest with no session_evidence entries has no entry key
-    # in either snapshot. Detect it independently.
-    removed_manifest_paths = (
-        base_manifest_paths - head_manifest_paths
-    )
-
-    removed_work_items_with_entries = {
-        work_item
-        for (work_item, index) in base_snapshot
-        if (work_item, index) not in head_snapshot
-    }
-
-    for deleted_path in sorted(removed_manifest_paths):
-        work_item = PurePosixPath(deleted_path).parent.name
-
-        if work_item in removed_work_items_with_entries:
-            continue
-
-        violations.append(
-            Violation(
-                "SESSION_EVIDENCE_ENTRY_REMOVED",
-                deleted_path,
-                "manifest",
-                f"manifest removed from head tree: "
-                f"work_item={work_item}; "
-                "manifest deletion prevents session evidence verification",
-            )
-        )
-        changed[(
-            work_item,
-            0,
-        )] = None
-
-    # Validate every changed head entry.
-    for (work_item, index), entry in sorted(
-        changed.items(),
-        key=lambda item: (item[0][0], item[0][1]),
-    ):
-        if index == 0:
-            continue
-
-        manifest_path = (
-            f"{WORK_ITEMS}/{work_item}/manifest.yaml"
-        )
-
-        violations.extend(
-            _entry_violations(
-                manifest_path,
-                index,
-                entry,
-            )
-        )
-
-        if (
-            isinstance(entry, dict)
-            and isinstance(
-                entry.get("session_reference_status"),
-                str,
-            )
-            and entry["session_reference_status"].strip().upper()
-                == "RECORDED"
-            and is_parseable_session(
-                entry.get("implementing_ai_session")
-            )
-        ):
-            evidence_violations = (
-                _validate_session_identity_evidence(
-                    root,
-                    work_item,
-                    entry,
-                )
-            )
-
-            for violation in evidence_violations:
-                violations.append(
-                    Violation(
-                        violation.code,
-                        manifest_path,
-                        str(index),
-                        violation.detail,
-                    )
-                )
-
-    changed_count = len(changed)
-
-    # Removed entries are changes too, even though they have no head entry.
-    removed_entry_count = sum(
-        1
-        for key in base_snapshot
-        if key not in head_snapshot
-    )
-
-    # Manifest-only removals have already been represented in changed.
-    changed_count += removed_entry_count
-
-    return violations, changed_count
 
 
 def _print_preflight_result(
@@ -987,90 +504,42 @@ def _bootstrap_baseline(
     current_violations: list[Violation],
 ) -> int:
     """Create the baseline from a verified target-branch Git tree."""
-    if not base_ref:
-        print(
-            "ERROR: --bootstrap-baseline requires --base-ref REF",
-            file=sys.stderr,
-        )
-        return 2
+    return _load_freeze_helper().bootstrap_baseline(
+        root,
+        baseline_path,
+        base_ref,
+        current_violations,
+        git_fn=_git,
+        git_text_fn=_git_text,
+        baseline_repo_path_fn=_baseline_repo_path,
+        extract_archive_fn=_extract_work_items_archive,
+        scan_tree_fn=scan_tree,
+        identities_fn=_identities,
+        parse_baseline_fn=_parse_baseline,
+        write_baseline_bytes_fn=_write_baseline_bytes,
+    )
 
-    try:
-        shallow = _git_text(root, "rev-parse", "--is-shallow-repository")
-        if shallow == "true":
-            raise RuntimeError(
-                "shallow repository; fetch complete history before bootstrap"
-            )
 
-        resolved_ref = _git_text(root, "rev-parse", "--verify", f"{base_ref}^{{commit}}")
-        _git_text(root, "merge-base", "HEAD", resolved_ref)
-
-        baseline_repo_path = _baseline_repo_path(root, baseline_path)
-        exists_in_base = _git(
-            root,
-            "cat-file",
-            "-e",
-            f"{resolved_ref}:{baseline_repo_path}",
-        )
-        if exists_in_base.returncode == 0:
-            raise RuntimeError(
-                "bootstrap refused: target base tree already contains "
-                f"{baseline_repo_path}; baseline deletion cannot reset the ratchet"
-            )
-
-        # Distinguish a genuinely absent path from an invalid/unreadable tree.
-        _git_text(root, "cat-file", "-e", f"{resolved_ref}^{{tree}}")
-
-        base_root = _extract_work_items_archive(root, resolved_ref)
-        try:
-            base_violations, _ = scan_tree(base_root)
-        finally:
-            import shutil
-            shutil.rmtree(base_root, ignore_errors=True)
-
-        if any(v.code == "SESSION_YAML_INVALID" for v in base_violations):
-            raise RuntimeError(
-                "bootstrap refused: target base tree contains invalid manifest YAML"
-            )
-
-        base_identities = _identities(base_violations)
-
-        if any(v.code == "SESSION_YAML_INVALID" for v in current_violations):
-            raise RuntimeError(
-                "bootstrap refused: current tree contains SESSION_YAML_INVALID"
-            )
-
-        current_identities = _identities(current_violations)
-        introduced = current_identities - base_identities
-        if introduced:
-            print(
-                "ERROR: bootstrap refused; current tree contains violations "
-                "not present in the target base tree:",
-                file=sys.stderr,
-            )
-            for identity in sorted(introduced):
-                print(f"  {identity}", file=sys.stderr)
-            return 1
-
-        # A previous successful bootstrap in this working tree is accepted
-        # only when its bytes parse to exactly the same base-tree debt set.
-        if baseline_path.exists():
-            existing = _parse_baseline(baseline_path)
-            if existing != base_identities:
-                raise RuntimeError(
-                    "bootstrap refused: existing working-tree baseline "
-                    "does not exactly match the target base tree"
-                )
-
-        _write_baseline_bytes(baseline_path, base_identities)
-        print(
-            f"SESSION IDENTITY BASELINE: bootstrapped {len(base_identities)} "
-            f"entries from {resolved_ref} into {baseline_path.as_posix()}"
-        )
-        return 0
-
-    except (OSError, UnicodeError, ValueError, RuntimeError) as exc:
-        print(f"ERROR: bootstrap cannot verify Git base: {exc}", file=sys.stderr)
-        return 2
+def _freeze_baseline(
+    root: Path,
+    baseline_path: Path,
+    target_ref: str,
+    current_violations: list[Violation],
+) -> int:
+    """Update an existing baseline strictly from a verified target-ref Git tree."""
+    return _load_freeze_helper().freeze_baseline(
+        root,
+        baseline_path,
+        target_ref,
+        current_violations,
+        git_fn=_git,
+        git_text_fn=_git_text,
+        baseline_repo_path_fn=_baseline_repo_path,
+        extract_archive_fn=_extract_work_items_archive,
+        scan_tree_fn=scan_tree,
+        identities_fn=_identities,
+        write_baseline_bytes_fn=_write_baseline_bytes,
+    )
 
 
 def _print_check_result(
@@ -1176,6 +645,11 @@ def main(argv: list[str] | None = None) -> int:
         help="explicitly create the initial baseline from --base-ref",
     )
     parser.add_argument(
+        "--freeze-from",
+        metavar="REF",
+        help="update an existing baseline exclusively from target Git REF",
+    )
+    parser.add_argument(
         "--preflight",
         action="store_true",
         help="validate only newly added or identity-modified session entries",
@@ -1196,10 +670,11 @@ def main(argv: list[str] | None = None) -> int:
         bool(args.write_baseline),
         bool(args.bootstrap_baseline),
         bool(args.preflight),
+        args.freeze_from is not None,
     ]) > 1:
         parser.error(
-            "--write-baseline, --bootstrap-baseline and "
-            "--preflight are mutually exclusive"
+            "--write-baseline, --bootstrap-baseline, --preflight "
+            "and --freeze-from are mutually exclusive"
         )
 
     if args.preflight and not args.base_ref:
@@ -1259,6 +734,14 @@ def main(argv: list[str] | None = None) -> int:
             root,
             baseline_path,
             args.base_ref,
+            violations,
+        )
+
+    if args.freeze_from is not None:
+        return _freeze_baseline(
+            root,
+            baseline_path,
+            args.freeze_from,
             violations,
         )
 

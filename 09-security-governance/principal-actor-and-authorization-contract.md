@@ -212,7 +212,7 @@ PolicyDecision {
 }
 ```
 
-The response is bound to the exact action, resource, scope tuple, audience and epoch. It is not transferable to another resource, purpose, scope or recipient. Decision cache entries must use all bound dimensions and expire no later than the decision, credential, delegation or policy validity.
+The response is bound to the exact action, resource, scope tuple, audience and epoch. It is not transferable to another resource, purpose, scope or recipient. `CANDIDATE (Phase 2)` (prohibited in Phase 1 per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`, Issue `#3229`): Decision cache entries must use all bound dimensions and expire no later than the decision, credential, delegation or policy validity.
 
 ### 4.1 Decision evaluation order
 
@@ -236,7 +236,7 @@ The response is bound to the exact action, resource, scope tuple, audience and e
 - Delegation chain unavailable, expired, revoked or over-depth: deny.
 - Resource's owner or current lifecycle cannot be established: deny or return disclosure-safe unavailable.
 - Evidence/Provenance target authorization cannot be independently established: do not dereference.
-- A previous ALLOW is not a perpetual capability; leases must be short and revocable.
+- A previous ALLOW is not a perpetual capability; in Phase 1 cross-request decision reuse and leases are prohibited (`CANDIDATE (Phase 2)` per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`), and any Phase 2+ leases must be short and revocable.
 - Non-sensitive public metadata may use a separately declared availability policy; this does not weaken protected content checks.
 
 ## 5. Permission epochs and linearization

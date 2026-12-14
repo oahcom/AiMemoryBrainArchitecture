@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 try:
@@ -10,7 +11,6 @@ try:
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
         CLAIM_REF_PREFIX,
-        DuplicateClaims,
         EVENT_ID_RE,
         EVENT_RECORD_TEMPLATE,
         EVENT_REF_PREFIX,
@@ -20,19 +20,18 @@ try:
         ORPHAN_BASELINE,
         QUARANTINED,
         SourceUnavailable,
-        blob_at,
-        git,
         load_yaml,
         run_git,
-        valid_work_item_id,
     )
 except ImportError:
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
     from work_item_uniqueness_core import (  # type: ignore[no-redef]
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
         CLAIM_REF_PREFIX,
-        DuplicateClaims,
         EVENT_ID_RE,
         EVENT_RECORD_TEMPLATE,
         EVENT_REF_PREFIX,
@@ -42,11 +41,8 @@ except ImportError:
         ORPHAN_BASELINE,
         QUARANTINED,
         SourceUnavailable,
-        blob_at,
-        git,
         load_yaml,
         run_git,
-        valid_work_item_id,
     )
 
 
@@ -424,7 +420,7 @@ def read_aid_claim_events(
             if "event_id" in data and data["event_id"] != event_id:
                 valid = False
             version = data.get("schema_version", 1)
-            if version not in (1, 2):
+            if type(version) is not int or version not in (1, 2):
                 valid = False
             elif version == 2:
                 # A v2 PR_BOUND records the two identity fields the binding
@@ -481,7 +477,10 @@ def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
     comparison is scoped to the version that introduced the field. A v2 event
     missing either field is rejected by read_aid_claim_events.
     """
-    if event.get("schema_version", 1) < 2:
+    version = event.get("schema_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        return False
+    if version < 2:
         return True
     claim = claim if isinstance(claim, dict) else {}
     if event.get("issue_number") != claim.get("issue_number"):

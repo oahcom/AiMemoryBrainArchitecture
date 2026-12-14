@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import sys
 import unittest
+from unittest import mock
 
 from scripts.ci.fast_track.train_commit_verifier import (
     PullRequestInfo,
@@ -11,12 +14,14 @@ from scripts.ci.fast_track.train_commit_verifier import (
     REASON_L06_NO_RECEIPT,
     REASON_VERIFIED,
     TrainCommitVerifier,
+    TrainVerificationIncompleteError,
     build_receipt_ref,
 )
 from scripts.ci.fast_track.train_exempt_gate import (
     DECISION_SKIP,
     DECISION_STRICT,
     TrainExemptGate,
+    main as gate_main,
 )
 from tests.ci.fast_track.test_train_commit_verifier import (
     FIXED_NOW,
@@ -149,6 +154,40 @@ class TestTrainExemptGate(unittest.TestCase):
         self.assertEqual(len(unbound_decisions), 1)
         self.assertEqual(unbound_decisions[0].decision, DECISION_STRICT)
         self.assertEqual(unbound_decisions[0].reason_code, REASON_L04_DIRECT_PUSH)
+
+    def test_p0_12_cli_fails_closed_by_default_and_supports_report_only_and_direct_exec(self) -> None:
+        # Direct script execution must not fail with ModuleNotFoundError.
+        proc = subprocess.run(
+            [sys.executable, "scripts/ci/fast_track/train_exempt_gate.py", "--help"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+
+        # Default CLI invocation exits 1 when strict owner review is required.
+        self.git.commits = ["c_unbound"]
+        self.git.prs_by_commit["c_unbound"] = []
+        with mock.patch(
+            "scripts.ci.fast_track.train_exempt_gate.SubprocessGitClient",
+            return_value=self.git,
+        ):
+            rc_default = gate_main(["--head-ref", "release/2026-12-11"])
+            rc_report_only = gate_main(["--head-ref", "release/2026-12-11", "--report-only"])
+        self.assertEqual(rc_default, 1)
+        self.assertEqual(rc_report_only, 0)
+
+        # Infrastructure error exits 2 (INCOMPLETE).
+        with mock.patch(
+            "scripts.ci.fast_track.train_exempt_gate.SubprocessGitClient",
+            return_value=self.git,
+        ), mock.patch.object(
+            self.git,
+            "get_associated_prs",
+            side_effect=TrainVerificationIncompleteError("gh api down"),
+        ):
+            rc_incomplete = gate_main(["--head-ref", "release/2026-12-11"])
+        self.assertEqual(rc_incomplete, 2)
 
 
 if __name__ == "__main__":
