@@ -50,7 +50,7 @@
       "effective_from": "2026-12-13T09:30:00Z",
       "effective_until": null,
       "expected_app_id": 15368,
-      "source": "PR 3-Job Consolidation (2026-12-13): main and release/2026-12-13 branch protection updated to require only the three non-Rust contexts (BMCP conformance suite (hard gate), GOV-DOC-001 structural checks, Test reachability) produced by .github/workflows/pr-gate.yml, retiring the three transitional Rust shim contexts (crate-layering, rt-gates, rust-workspace-test).",
+      "source": "PR 3-Job Consolidation (2026-12-13, extended to release/2026-12-14): main, release/2026-12-13, and release/2026-12-14 required-context inventory carries only the three non-Rust contexts (BMCP conformance suite (hard gate), GOV-DOC-001 structural checks, Test reachability) produced by .github/workflows/pr-gate.yml, retiring the three transitional Rust shim contexts (crate-layering, rt-gates, rust-workspace-test).",
       "note": "This is an explicitly bounded observational inventory, not an authoritative GitHub branch-protection or ruleset declaration. Do not infer required contexts from Check Runs present on a PR head. This snapshot is strictly compared as a set against the platform-observed required contexts by scripts/ci/check_required_context_drift.py.",
       "contexts": [
         "BMCP conformance suite (hard gate)",
