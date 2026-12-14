@@ -50,17 +50,8 @@ concurrency:
 # GitHub-hosted jobs run in isolated ephemeral environments. Every job has an
 # explicit timeout; Rust compilation remains bounded with CARGO_BUILD_JOBS=2.
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/*"]
-  # Which contexts are required on `main` is recorded in
-  # scripts/ci/config/main-required-contexts.json, not in this file; do not
-  # infer the set from the job names below. The queue only reports checks
-  # produced by `merge_group`, so every job here must also run for it.
-  merge_group:
-    types: [checks_requested]
-  push:
-    branches: [main, "release/*", "release-staging/*"]
   workflow_dispatch:
 
 permissions:
@@ -73,7 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       # The GitHub-hosted runner is ephemeral. Install the pinned dependencies
       # into a job-local venv so the suite does not depend on image-global state.
@@ -94,7 +85,7 @@ jobs:
 
       # Pin the Node major version and install the lockfile-defined package set
       # in this clean job environment; do not depend on a warm node_modules tree.
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
       - name: Install conformance Node dependencies
@@ -147,14 +138,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # merge_group: github.sha is the queue candidate head; pull_request:
           # the PR head. Never the base. Full history is required by prompt-to-commit
           # trace, work-item registry prompt pins, and bilingual ratchet.
           ref: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         id: setup_python
         with:
           python-version: "3.13"
@@ -605,7 +596,7 @@ jobs:
         id: pct_upload_snapshots
         if: always() && !cancelled() && steps.pct_generate_snapshots.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: prompt-commit-trace-snapshots
           path: |

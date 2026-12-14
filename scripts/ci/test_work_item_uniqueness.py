@@ -27,6 +27,7 @@ import tempfile
 import unittest
 import unittest.mock
 import contextlib
+from concurrent.futures import ThreadPoolExecutor
 import io
 from pathlib import Path
 
@@ -1127,10 +1128,12 @@ class WorkItemUniquenessTests(unittest.TestCase):
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
         consolidated = (REPO / ".github" / "workflows" / "ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
+        pr_gate = (REPO / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
         self.assertTrue(
             "  merge_group:\n    types: [checks_requested]" in workflow
-            or "  merge_group:\n    types: [checks_requested]" in consolidated,
-            "merge_group checks_requested trigger must be active in document-management.yml or ci-docs-protocol-hygiene.yml",
+            or "  merge_group:\n    types: [checks_requested]" in consolidated
+            or "  merge_group:\n    types: [checks_requested]" in pr_gate,
+            "merge_group checks_requested trigger must be active in document-management.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
         self.assertIn(
             "MG_BASE: ${{ github.event.merge_group.base_sha }}",
@@ -1214,10 +1217,20 @@ class SharedIdHistoryRegression(unittest.TestCase):
 
         cls.rows = []
 
-        for head, base in FIRST_PARENT_WINDOW:
-            old = run_checker(LEGACY, REPO, base, head, echo=False)
-            new = run_checker(SCRIPT, REPO, base, head, echo=False)
-            cls.rows.append((head, base, old, new))
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            futures = [
+                (
+                    head,
+                    base,
+                    executor.submit(run_checker, LEGACY, REPO, base, head, echo=False),
+                    executor.submit(run_checker, SCRIPT, REPO, base, head, echo=False),
+                )
+                for head, base in FIRST_PARENT_WINDOW
+            ]
+            cls.rows = [
+                (head, base, old_future.result(), new_future.result())
+                for head, base, old_future, new_future in futures
+            ]
 
         print("\ncommit     base       verdict_old  verdict_new  triggering_ids")
         for head, base, old, new in cls.rows:
