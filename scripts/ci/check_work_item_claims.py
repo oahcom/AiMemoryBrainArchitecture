@@ -172,15 +172,11 @@ def pr_state(pull_request: int, repository: str | None) -> str:
         raise Incomplete(f"pull request {pull_request} response is not an object")
     state = payload.get("state")
     if state not in ("open", "closed"):
-        raise Incomplete(
-            f"pull request {pull_request} has unknown API state: {state!r}"
-        )
+        raise Incomplete(f"pull request {pull_request} has unknown API state: {state!r}")
     merged_at = payload.get("merged_at")
     if merged_at is not None:
         if state != "closed":
-            raise Incomplete(
-                f"pull request {pull_request} returned inconsistent merged_at={merged_at!r} for state={state!r}"
-            )
+            raise Incomplete(f"pull request {pull_request} returned inconsistent merged_at={merged_at!r} for state={state!r}")
         if (
             not isinstance(merged_at, str)
             or not re.fullmatch(

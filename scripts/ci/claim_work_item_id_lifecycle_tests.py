@@ -12,6 +12,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import yaml
@@ -325,7 +326,8 @@ class BindingTransferTests(unittest.TestCase):
         self.bind("20261130T203802Z-ffffffffffff", self.NEW)
 
         # No injected state and no token: the state cannot be read at all.
-        code, output = self.check(head, self.NEW, pr_states={})
+        with mock.patch.dict(os.environ, {"GH_TOKEN": "", "GITHUB_TOKEN": ""}):
+            code, output = self.check(head, self.NEW, pr_states={})
 
         self.assertEqual(code, 2, output)
         self.assertIn("INCOMPLETE", output)

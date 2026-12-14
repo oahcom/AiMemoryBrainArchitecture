@@ -614,14 +614,7 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         released_aid = "AID-2027-9306"
         released_sha = self.fixture.claim(
             released_aid,
-            record_for(
-                released_aid,
-                claim={
-                    "issue_number": None,
-                    "pull_request_number": 9010,
-                    "source_branch": "feat/offline-release",
-                },
-            ),
+            record_for(released_aid, claim={"issue_number": None, "pull_request_number": 9010, "source_branch": "feat/offline-release"}),
         )
         self.fixture.write_event(
             released_aid,
