@@ -17,8 +17,8 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Language mirror pinned to root blob 2c1502b2e03ef5cd2ded5bc4eac73772549a11ec; created for Issue #3250 under AID-2027-520."
-    usage_status: Active
+      last_verification_note: "Language mirror pinned to root blob fedd176ffb79949b7f3f03c5ee47537d9ed0d02f; created for Issue #3250 under AID-2027-520."
+    usage_status: Superseded
     modification_status: Modified
   authority:
     canonical_status: Non-Canonical
@@ -29,15 +29,17 @@ document_metadata:
       - "deduplication"
       - "partition-isolation"
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
 ---
 # Compiler Deduplication SSOT and Partition Isolation Contract
+
+> **SUPERSEDED (Layer-04 Deduplication SSOT Unification, 2026-12-12):** This Issue `#3250` candidate draft is **Superseded / Non-Canonical / Informative**. The sole Canonical SSOT for Layer-04 compile-time candidate deduplication is [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](compilation-deduplication-and-required-preservation-contract.md) (`MC-DEDUP-001`).
 - Source: [Normative source specification](../../../04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
-- Source revision: 2c1502b2e03ef5cd2ded5bc4eac73772549a11ec
+- Source revision: fedd176ffb79949b7f3f03c5ee47537d9ed0d02f
 - Chinese counterpart: [Compiler Deduplication SSOT and Partition Isolation Contract](../../zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md)
 - Status: Under-Review (Core-Arch P1 remediation for Issue #3250; preserves 24 architecture invariants I-01 through I-24).; Owner: Session E — Memory Compiler.
 ## 1. SSOT Conflict Resolution
