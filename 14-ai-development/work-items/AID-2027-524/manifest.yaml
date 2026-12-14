@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Issue #3728 pure-architec
 date: "2026-12-10"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-10
-base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
+base_commit_sha: "2550f69a1daca87f852f78c5e31beda130f089af"
 pull_request: 3848
 scope:
   objective: "Deliver Stage 1 zero-collision Pure-Arch contract and bilingual mirrors for Issue #3728 (Wave PG7-05)."

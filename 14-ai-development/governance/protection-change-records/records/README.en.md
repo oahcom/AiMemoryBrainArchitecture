@@ -16,9 +16,9 @@ document_metadata:
         - "Issue #1946 (AID-2026-552)"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-12-09"
-      last_verification_note: "Append-only branch-protection change records ledger verified against Issue #1946."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Companion validator/workflow/test deliverables (scripts/governance/check_protection_change_records.py, .github/workflows/protection-change-records.yml, tests/test_check_protection_change_records.py) are not yet landed in main."
     usage_status: Active
     modification_status: Unchanged
   authority:
@@ -33,7 +33,9 @@ document_metadata:
 
 # Branch Protection Change Records Ledger (PCR-2026-001 through PCR-2026-004)
 
-This file stores the append-only YAML frontmatter (`pcr_records`) for historical and future branch-protection changes on `oahcom/AiMemoryBrainArchitecture`, verified fail-closed with bilingual parity by `scripts/governance/check_protection_change_records.py`.
+This file stores the append-only ```` ```yaml pcr-ledger ```` fenced code block (`pcr_records`) for historical and future branch-protection changes on `oahcom/AiMemoryBrainArchitecture`; the planned `scripts/governance/check_protection_change_records.py` will perform fail-closed validation and bilingual parity checks once landed in `main`.
+
+> **Implementation Status Note**: The companion validator, workflow, and tests referenced here (`scripts/governance/check_protection_change_records.py`, `.github/workflows/protection-change-records.yml`, and `tests/test_check_protection_change_records.py`) are not yet landed in `main`.
 
 ```yaml pcr-ledger
 pcr_records:

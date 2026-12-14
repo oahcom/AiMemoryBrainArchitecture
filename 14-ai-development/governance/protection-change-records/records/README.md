@@ -16,9 +16,9 @@ document_metadata:
         - "Issue #1946 (AID-2026-552)"
       revocation: null
     evidence_verification:
-      verification_status: Verified
-      last_verified_date: "2026-12-09"
-      last_verification_note: "Append-only branch-protection change records ledger verified against Issue #1946."
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: "Companion validator/workflow/test deliverables (scripts/governance/check_protection_change_records.py, .github/workflows/protection-change-records.yml, tests/test_check_protection_change_records.py) are not yet landed in main."
     usage_status: Active
     modification_status: Unchanged
   authority:
@@ -33,7 +33,9 @@ document_metadata:
 
 # 分支保护变更只增记录台账（PCR-2026-001 至 PCR-2026-004）
 
-本文件以只增（append-only）YAML Frontmatter（`pcr_records`）记录 `oahcom/AiMemoryBrainArchitecture` 的历史与新增分支保护变更，并由 `scripts/governance/check_protection_change_records.py` 执行 fail-closed 机检与双语对等校验。
+本文件以只增（append-only）的 ```` ```yaml pcr-ledger ```` 围栏代码块（`pcr_records`）记录 `oahcom/AiMemoryBrainArchitecture` 的历史与新增分支保护变更；规划中的 `scripts/governance/check_protection_change_records.py` 将在合入 `main` 后执行 fail-closed 机检与双语对等校验。
+
+> **Implementation Status Note**：本台账引用的伴生校验脚本、工作流与测试（`scripts/governance/check_protection_change_records.py`、`.github/workflows/protection-change-records.yml` 与 `tests/test_check_protection_change_records.py`）尚未合入 `main`。
 
 ```yaml pcr-ledger
 pcr_records:
