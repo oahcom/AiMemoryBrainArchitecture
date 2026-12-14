@@ -688,21 +688,95 @@ jobs:
           set -euo pipefail
           python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
 
+      - name: Run PR-Issue linkage and remediation unit tests
+        id: pr_issue_linkage_unit_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
+
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
+          AIMBA_UNVERIFIED_INDEX_REF: ${{ vars.AIMBA_UNVERIFIED_INDEX_REF || 'refs/heads/ci/unverified-index' }}
+          AIMBA_REQUIRE_UNVERIFIED_INDEX: ${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}
+          AIMBA_SESSION_PROVENANCE_DB: ${{ vars.AIMBA_SESSION_PROVENANCE_DB || '' }}
         shell: bash
         run: |
           set -euo pipefail
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
+          run_validator=(python3)
+          remediation_enforced=false
+          extra_args=()
+
+          index_ref_state="error"
+          ls_rc=0
+          git ls-remote --exit-code --refs origin "${AIMBA_UNVERIFIED_INDEX_REF}" >/dev/null 2>&1 || ls_rc=$?
+          if [ "$ls_rc" -eq 0 ]; then
+            index_ref_state="present"
+          elif [ "$ls_rc" -eq 2 ]; then
+            index_ref_state="absent"
+          else
+            index_ref_state="error"
+          fi
+
           if [ ! -f "$validator" ]; then
-            echo "::error::Trusted base validator missing at $validator; refusing to fall back to untrusted PR head code" >&2
+            if [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" != "0" ] || [ "$index_ref_state" != "absent" ]; then
+              remediation_enforced=true
+              if [ -n "${GITHUB_OUTPUT:-}" ]; then
+                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+            echo "::error::Fail-Closed: trusted base validator $validator is absent; refusing to execute untrusted PR head code (AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX}, index_ref_state=${index_ref_state}, ls_rc=${ls_rc})." >&2
             exit 1
           fi
-          python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
+          if "${run_validator[@]}" "$validator" --help | grep -q -- '--require-unverified-index'; then
+            if [ "$index_ref_state" = "present" ]; then
+              remediation_enforced=true
+              if [ -n "${GITHUB_OUTPUT:-}" ]; then
+                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
+              fi
+              if ! git fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index"; then
+                echo "::error::Fail-Closed: remote unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} exists on origin but git fetch failed." >&2
+                exit 1
+              fi
+              extra_args+=(--unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+            elif [ "$index_ref_state" = "absent" ] && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
+              echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is confirmed absent on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
+            elif [ "$index_ref_state" = "absent" ]; then
+              remediation_enforced=true
+              echo "::error::Fail-Closed: unable to fetch required unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} (confirmed absent on origin; AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
+              extra_args+=(--unverified-index-ref "${AIMBA_UNVERIFIED_INDEX_REF}" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+            else
+              remediation_enforced=true
+              if [ -n "${GITHUB_OUTPUT:-}" ]; then
+                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
+              fi
+              echo "::error::Fail-Closed: unable to determine remote unverified index ref state for ${AIMBA_UNVERIFIED_INDEX_REF} (git ls-remote exit=${ls_rc}, AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
+              exit 1
+            fi
+            if [ -n "$AIMBA_SESSION_PROVENANCE_DB" ]; then
+              extra_args+=(--session-provenance-db "$AIMBA_SESSION_PROVENANCE_DB")
+            fi
+          elif [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ] && [ "$index_ref_state" = "absent" ]; then
+            echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): trusted base validator ${validator} does not yet support --require-unverified-index and remote index ref is confirmed absent; remediation gate skipped for this base commit."
+          else
+            remediation_enforced=true
+            if [ -n "${GITHUB_OUTPUT:-}" ]; then
+              echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
+            fi
+            echo "::error::Fail-Closed: trusted base validator ${validator} does not support --require-unverified-index while remediation gate is enforced or remote index state is non-absent (AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX}, index_ref_state=${index_ref_state}, ls_rc=${ls_rc})." >&2
+            exit 1
+          fi
+          if [ -n "${GITHUB_OUTPUT:-}" ]; then
+            echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"
+          fi
+          "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
 
       - name: Unit tests for PR-Issue lifecycle
         id: pr_issue_lifecycle_tests
@@ -969,6 +1043,22 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
+            hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            hard_failed+=("Trusted-base checkout required for PR-Issue linkage and Same-Issue Remediation Gate (${{ steps.checkout_base.outcome || 'unknown' }})")
+          fi
+
+          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}" != "0" ] && [ "${{ steps.pr_issue_linkage.outcome }}" != "success" ]; then
+            hard_failed+=("Same-Issue Remediation Gate required by AIMBA_REQUIRE_UNVERIFIED_INDEX (${{ steps.pr_issue_linkage.outcome || 'unknown' }})")
+          fi
+
+          if [ "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}" = "true" ] && [ "${{ steps.pr_issue_linkage.outcome }}" != "success" ]; then
+            hard_failed+=("Same-Issue Remediation Gate (${{ steps.pr_issue_linkage.outcome || 'unknown' }})")
+          fi
 
           if [ "${#hard_failed[@]}" -gt 0 ]; then
             echo "::error::Required hard gate Test reachability failed: ${hard_failed[*]}"
