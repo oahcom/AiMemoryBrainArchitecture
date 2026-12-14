@@ -30,6 +30,15 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
+    @staticmethod
+    def _all_20_pass_gates() -> tuple[list[dict[str, str]], dict[str, int]]:
+        results = [
+            {"id": f"RT-{idx:02d}", "state": "PASS", "reason": "proven"}
+            for idx in range(1, 21)
+        ]
+        counts = {"PASS": 20, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        return results, counts
+
     def _write_ledger(self, sha: str) -> None:
         ledger = self.root / verdict_v2.DEFAULT_LEDGER_RELPATH
         ledger.parent.mkdir(parents=True, exist_ok=True)
@@ -133,9 +142,12 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
         self.assertEqual(payload["exit_code"], 2)
 
+        unv_results, unv_counts = self._all_20_pass_gates()
+        unv_results[1] = {"id": "RT-02", "state": "UNVERIFIED", "reason": "pending"}
+        unv_counts = {"PASS": 19, "FAIL": 0, "UNVERIFIED": 1, "unexpected_unverified": 0}
         code_unv, payload_unv = verdict_v2.compute_three_axis_verdict(
-            [{"id": "RT-02", "state": "UNVERIFIED", "reason": "pending"}],
-            {"PASS": 0, "FAIL": 0, "UNVERIFIED": 1, "unexpected_unverified": 0},
+            unv_results,
+            unv_counts,
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
@@ -183,11 +195,9 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         head_sha = "d" * 40
         self._write_ledger(head_sha)
         results_json = self.root / "results.json"
+        all_results, all_counts = self._all_20_pass_gates()
         results_json.write_text(
-            json.dumps({
-                "results": [{"id": "RT-01", "state": "PASS", "reason": "proven"}],
-                "counts": {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0},
-            }),
+            json.dumps({"results": all_results, "counts": all_counts}),
             encoding="utf-8",
         )
         verdict_out = self.root / "out" / "verdict.json"
@@ -562,7 +572,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 "allow_stale_ledger": False,
                 "effective_ci_action": "PASS",
             },
-            "summary": {"pass": 1, "fail": 0, "unverified": 0, "unexpected_unverified": 0},
+            "summary": {"pass": 20, "fail": 0, "unverified": 0, "unexpected_unverified": 0},
             "dst_provenance": {
                 "commit_sha": "a" * 40,
                 "dst_seed_u64": 42,
@@ -571,7 +581,10 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                 "trace_digest_sha256": "b" * 64,
                 "replay_cmd": "cargo test",
             },
-            "gates": [{"id": "RT-01", "state": "PASS", "claim_status": "VERIFIED", "reason": "ok"}],
+            "gates": [
+                {"id": f"RT-{idx:02d}", "state": "PASS", "claim_status": "VERIFIED", "reason": "ok"}
+                for idx in range(1, 21)
+            ],
         }
         self.assertEqual(list(validator.iter_errors(base)), [])
         for field_name, mutator in [
@@ -608,8 +621,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             (REPO / "scripts/ci/schemas/rt_verdict_v2.schema.json").read_text(encoding="utf-8")
         )
         validator = Draft202012Validator(schema)
-        results = [{"id": "RT-01", "state": "PASS", "reason": "ok"}]
-        counts = {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        results, counts = self._all_20_pass_gates()
         _, valid_payload = verdict_v2.compute_three_axis_verdict(
             results,
             counts,
@@ -626,6 +638,92 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                     list(validator.iter_errors(bad)),
                     f"Schema must reject null {field} on PASS/FRESH/process_exit_code=0 payload",
                 )
+
+    def test_incomplete_rt_suite_fails_closed_and_schema_rejects_partial_pass(self) -> None:
+        from jsonschema import Draft202012Validator
+
+        schema = json.loads(
+            (REPO / "scripts/ci/schemas/rt_verdict_v2.schema.json").read_text(encoding="utf-8")
+        )
+        validator = Draft202012Validator(schema)
+        rc, payload = verdict_v2.compute_three_axis_verdict(
+            [{"id": "RT-01", "state": "PASS", "reason": "single gate passed"}],
+            {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0},
+            head_sha="a" * 40,
+            ledger_sha="a" * 40,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+        )
+        self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+        self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertEqual(payload["exit_code"], verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+
+        forged_pass = dict(payload)
+        forged_pass["claim_status"] = verdict_v2.CLAIM_VERIFIED
+        forged_pass["gate_action"] = verdict_v2.ACTION_PASS
+        forged_pass["exit_code"] = 0
+        forged_pass["process_exit_code"] = 0
+        self.assertTrue(list(validator.iter_errors(forged_pass)))
+
+    def test_duplicate_rt_gate_ids_fail_closed(self) -> None:
+        dup_results = [
+            {"id": "RT-01", "state": "PASS", "reason": "dup"},
+            {"id": "RT-01", "state": "PASS", "reason": "dup"},
+        ] + [
+            {"id": f"RT-{idx:02d}", "state": "PASS", "reason": "ok"}
+            for idx in range(2, 20)
+        ]
+        counts = {"PASS": 20, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+        rc, payload = verdict_v2.compute_three_axis_verdict(
+            dup_results,
+            counts,
+            head_sha="a" * 40,
+            ledger_sha="a" * 40,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+        )
+        self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+        self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
+
+    def test_meta_gate_script_changes_invalidate_ledger_freshness_in_runner(self) -> None:
+        from scripts.ci.rt_gates import runner as rt_runner
+
+        meta_gate_paths = (
+            "scripts/check_required_contexts_merge_group.py",
+            "scripts/check_declared_check_contexts.py",
+            "scripts/check_governance_operation_traceability.py",
+        )
+        for relpath in meta_gate_paths:
+            with self.subTest(relpath=relpath):
+                with tempfile.TemporaryDirectory() as raw_tmp:
+                    repo = Path(raw_tmp)
+                    subprocess.run(["git", "init", "-q"], cwd=str(repo), check=True)
+                    subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(repo), check=True)
+                    subprocess.run(["git", "config", "user.name", "Test"], cwd=str(repo), check=True)
+                    target = repo / relpath
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_text("# v1\n", encoding="utf-8")
+                    subprocess.run(["git", "add", relpath], cwd=str(repo), check=True)
+                    subprocess.run(["git", "commit", "-q", "-m", "base"], cwd=str(repo), check=True)
+                    base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=str(repo), text=True).strip()
+
+                    ledger = repo / verdict_v2.DEFAULT_LEDGER_RELPATH
+                    ledger.parent.mkdir(parents=True, exist_ok=True)
+                    ledger.write_text(f"- **锚定基线 SHA**：`{base_sha}`\n", encoding="utf-8")
+                    target.write_text("# v2\n", encoding="utf-8")
+                    subprocess.run(["git", "add", relpath, verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(repo), check=True)
+                    subprocess.run(["git", "commit", "-q", "-m", f"edit {relpath}"], cwd=str(repo), check=True)
+
+                    rc, payload = rt_runner._evaluate_three_axis_verdict(
+                        [{"id": "t1", "state": "PASS", "reason": "ok"}],
+                        repo,
+                    )
+                    self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+                    self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+                    self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+                    self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
 
 if __name__ == "__main__":
     unittest.main()

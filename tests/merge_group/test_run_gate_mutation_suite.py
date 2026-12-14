@@ -20,7 +20,7 @@ class GateMutationSuiteTests(unittest.TestCase):
     def test_default_mutation_suite_kills_100_percent(self) -> None:
         code, summary = suite.run_suite(repo_root=REPO)
         self.assertEqual(code, 0, summary)
-        self.assertEqual(summary["total_mutants"], 13, summary)
+        self.assertEqual(summary["total_mutants"], 14, summary)
         self.assertEqual(summary["survived"], 0, summary)
         self.assertEqual(summary["kill_rate_pct"], 100.0)
         required_gates = {

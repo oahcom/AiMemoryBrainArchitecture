@@ -124,6 +124,26 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
         pythonpath_relpaths=("scripts/ci", "tests/merge_group"),
     ),
     MutantSpec(
+        mutant_id="M14-rt-contract-incomplete-suite-bypass",
+        gate="check_rt_contract",
+        target_relpath="scripts/ci/rt_verdict_v2.py",
+        anchor="    incomplete_rt_suite = require_full_rt_suite and (seen_gate_ids != EXPECTED_RT_GATE_IDS)",
+        replacement="    incomplete_rt_suite = False",
+        support_files=(
+            "scripts/ci/rt_verdict_v2.py",
+            "scripts/ci/rt_gates_provenance.py",
+            "scripts/ci/schemas/rt_verdict_v2.schema.json",
+            "tests/merge_group/test_rt_verdict_v2_and_provenance.py",
+        ),
+        test_target=(
+            "test_rt_verdict_v2_and_provenance."
+            "RtVerdictV2AndProvenanceTests."
+            "test_incomplete_rt_suite_fails_closed_and_schema_rejects_partial_pass"
+        ),
+        cwd_relpath="tests/merge_group",
+        pythonpath_relpaths=("scripts/ci", "tests/merge_group"),
+    ),
+    MutantSpec(
         mutant_id="M04-merge-group-paths-bypass-disabled",
         gate="check_required_contexts_merge_group",
         target_relpath="scripts/check_required_contexts_merge_group.py",

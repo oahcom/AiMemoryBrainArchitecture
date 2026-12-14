@@ -661,6 +661,7 @@ def _evaluate_three_axis_verdict(
         freshness_reason=freshness_reason,
         strict_unverified=True,
         allow_stale_ledger=False,
+        require_full_rt_suite=False,
     )
 
 

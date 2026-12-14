@@ -27,11 +27,21 @@ except ImportError:  # pragma: no cover
 
 VERDICT_SCHEMA_VERSION = 2
 DEFAULT_LEDGER_RELPATH = "13-engineering-decisions/rt-evidence-ledger.md"
+EXPECTED_RT_GATE_IDS: frozenset[str] = frozenset(
+    f"RT-{idx:02d}" for idx in range(1, 21)
+)
+
 RT_SCOPE_PREFIXES: tuple[str, ...] = (
     "scripts/ci/check_rt_",
     "scripts/ci/rt_",
     "scripts/ci/test_rt_",
     "scripts/ci/test_check_rt_",
+    "scripts/check_required_contexts_merge_group.py",
+    "scripts/check_declared_check_contexts.py",
+    "scripts/check_governance_operation_traceability.py",
+    "scripts/test_check_required_contexts_merge_group.py",
+    "scripts/test_check_declared_check_contexts.py",
+    "tests/test_check_governance_operation_traceability.py",
     "scripts/run_gate_mutation_suite.py",
     "tests/merge_group/",
     "scripts/ci/schemas/rt_verdict_v2.schema.json",
@@ -210,6 +220,7 @@ def compute_three_axis_verdict(
     freshness_reason: str = "",
     strict_unverified: bool = True,
     allow_stale_ledger: bool = False,
+    require_full_rt_suite: bool = True,
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
     normalized_head_sha: str | None = None
@@ -249,6 +260,8 @@ def compute_three_axis_verdict(
     actual_pass = 0
     actual_fail = 0
     actual_unverified = 0
+    seen_gate_ids: set[str] = set()
+    duplicate_gate_ids = False
 
     if isinstance(results, list):
         for idx, item in enumerate(results):
@@ -296,6 +309,9 @@ def compute_three_axis_verdict(
                 actual_fail += 1
             else:
                 actual_unverified += 1
+            if gate_id in seen_gate_ids:
+                duplicate_gate_ids = True
+            seen_gate_ids.add(gate_id)
             reason_val = item.get("reason")
             gates_payload.append(
                 {
@@ -327,13 +343,14 @@ def compute_three_axis_verdict(
     unexpected_unverified = c_unexp if c_unexp is not None else 0
 
     empty_results = isinstance(results, list) and len(results) == 0
+    incomplete_rt_suite = require_full_rt_suite and (seen_gate_ids != EXPECTED_RT_GATE_IDS)
     counts_mismatch = (
         pass_count != actual_pass
         or fail_count != actual_fail
         or unverified_count != actual_unverified
     )
 
-    if malformed_input or invalid_provenance_sha:
+    if malformed_input or invalid_provenance_sha or duplicate_gate_ids:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -345,7 +362,7 @@ def compute_three_axis_verdict(
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_FAIL
         exit_code = EXIT_FAIL
-    elif empty_results or counts_mismatch:
+    elif empty_results or counts_mismatch or incomplete_rt_suite:
         claim_status = CLAIM_UNVERIFIED
         gate_action = ACTION_BLOCK_RELEASE
         exit_code = EXIT_UNVERIFIED
@@ -365,7 +382,14 @@ def compute_three_axis_verdict(
     if exit_code == EXIT_FAIL:
         process_exit_code = EXIT_FAIL
         effective_ci_action = ACTION_FAIL
-    elif malformed_input or invalid_provenance_sha or empty_results or counts_mismatch:
+    elif (
+        malformed_input
+        or invalid_provenance_sha
+        or duplicate_gate_ids
+        or empty_results
+        or counts_mismatch
+        or incomplete_rt_suite
+    ):
         process_exit_code = EXIT_UNVERIFIED
         effective_ci_action = ACTION_BLOCK_RELEASE
     elif effective_freshness != FRESHNESS_FRESH and not allow_stale_ledger:

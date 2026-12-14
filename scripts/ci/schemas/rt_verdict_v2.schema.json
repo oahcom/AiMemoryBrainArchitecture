@@ -231,7 +231,8 @@
             "minLength": 1
           }
         }
-      }
+      },
+      "uniqueItems": true
     }
   },
   "allOf": [
@@ -317,6 +318,24 @@
           },
           "process_exit_code": {
             "const": 0
+          },
+          "gates": {
+            "minItems": 20,
+            "maxItems": 20,
+            "uniqueItems": true
+          },
+          "summary": {
+            "properties": {
+              "pass": {
+                "const": 20
+              },
+              "fail": {
+                "const": 0
+              },
+              "unverified": {
+                "const": 0
+              }
+            }
           }
         }
       }
