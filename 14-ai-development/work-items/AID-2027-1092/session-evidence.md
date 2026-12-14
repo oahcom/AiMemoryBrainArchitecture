@@ -72,12 +72,12 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 ## AI-visible output
 
 - Historical drafting baseline: `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`; initial pre-sync baseline `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
-- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `b9f5293faf38cf3f6a9c44f46fa3525f6e81702d`.
+- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `a5a95bdf6d35062fcb6688545a54893548183ea1`.
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
 - Pinned changed files (3 files):
 - `.github/workflows/fast-track-owner-ack.yml` (blob `1cb63b5e38e7551fbd09ac3bf5c8c657551b149d`)
 - `.github/workflows/pr-gate.yml` (blob `6cba1291c80515608e024831d300c4ce871cf420`)
-- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `d4603cfae12bf864c83f3230db5970b335086b83`)
+- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `85bca58e9c988b149c313dc7af2b6f0a9bcb966e`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1092/manifest.yaml`, `14-ai-development/work-items/AID-2027-1092/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1092/session-evidence.md` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary

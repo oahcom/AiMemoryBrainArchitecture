@@ -10,7 +10,7 @@ from tests.ci.fast_track.test_fast_track_workflows_security import _parse_workfl
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[3]
 WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "fast-track-owner-ack.yml"
-GHA_EXPR_RE = re.compile(r"\$\{\{.*?\}\}")
+GHA_EXPR_RE = re.compile(r"\$\{\{.*?\}\}", re.DOTALL)
 _TIMEOUT_RE = re.compile(r"^\s+timeout-minutes:\s*(\d+)\s*$", re.MULTILINE)
 
 
