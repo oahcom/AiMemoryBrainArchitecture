@@ -10,7 +10,6 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from unittest import mock
-import json
 import subprocess
 import sys
 import tempfile
@@ -471,6 +470,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         cb_snippet = pr_gate[cb_idx : cb_idx + 200]
         self.assertNotIn("fast_pass", cb_snippet)
         self.assertEqual(pr_gate.count("if: ${{ !cancelled() }}"), 3)
+        actionlint_idx = pr_gate.index("id: actionlint\n")
+        self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[actionlint_idx : actionlint_idx + 140])
         zizmor_idx = pr_gate.index("id: zizmor\n")
         self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[zizmor_idx : zizmor_idx + 140])
         req_ctx_idx = pr_gate.index("id: required_context_execution_tests\n")
