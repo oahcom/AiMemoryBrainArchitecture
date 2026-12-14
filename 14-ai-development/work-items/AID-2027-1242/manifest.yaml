@@ -108,14 +108,14 @@ documentation:
     blob_sha: "64181e2c6919f0d268b90a901a4c5e05d964e27b"
   - path: ".github/workflows/test-reachability.yml"
     relationship: code
-    blob_sha: "294ac9a420798537eebbc94e838fe9dd64d5ee30"
+    blob_sha: "57131cd54f8b87d40f5cd7ec8f8ccb48d2d17ae5"
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: code
-    blob_sha: "be5a35a6af519a7d7334de139c8b9d14da05ad82"
+    blob_sha: "bec4bfbed95a30d7eb144b45a6d60ef4f27f89fa"
 
   - path: ".github/workflows/pr-gate.yml"
     relationship: code
-    blob_sha: "c9e45b5db84a252db5751527c34df6e2418fc82f"
+    blob_sha: "c79c83148d000c235065c0956c47ddd9cecb2ac4"
 
 
 implementation:
