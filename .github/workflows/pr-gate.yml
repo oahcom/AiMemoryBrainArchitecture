@@ -164,39 +164,7 @@ jobs:
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
-        run: |
-          set -uo pipefail
-          source scripts/ci/ci_segment_lib.sh
-          init_segment "GOV-DOC-001"
-          run_check "test_check_bilingual_docs" python3 scripts/test_check_bilingual_docs.py
-          run_check "test_outside_root" bash -euo pipefail -c 'cd scripts && python3 -m unittest test_check_bilingual_docs_outside_root'
-          run_check "test_mirror_exception" python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
-          run_check "test_bilingual_v65_helpers" python3 -m unittest scripts.test_bilingual_v65_helpers
-          run_check "test_gate_normative_roots" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
-          run_check "test_owner_namespace_refs" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_owner_namespace_references.py'
-          run_check "test_ac3_fail_closed_fixtures" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_ac3_fail_closed_fixtures.py'
-          run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_references.py --check --require-group-closure
-          run_check "test_gov_op_traceability" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_governance_operation_traceability.py'
-          run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
-          run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
-          run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
-          run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
-          run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
-            run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
-          fi
-          if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
-            run_check "check_bilingual_docs_merge_group" bash -euo pipefail -c '
-              test -f scripts/governance/merge_group/candidate.py || { echo "::error::QUEUE_MEMBERSHIP_INCOMPLETE: trusted checkout lacks candidate.py"; exit 2; }
-              python3 scripts/governance/merge_group/candidate.py --output "$RUNNER_TEMP/merge-group-members.json" --exec "python3 scripts/check_bilingual_docs.py"
-            '
-          else
-            run_check "check_bilingual_docs" python3 scripts/check_bilingual_docs.py
-          fi
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
-            run_check "bind_gov_doc_001_finalize" python3 scripts/ci/bind_gov_doc_001_input.py finalize
-          fi
-          finish_segment
+        run: bash scripts/ci/run_gov_doc_001_step.sh
 
       - name: Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002
         id: seg_repository_hygiene
@@ -307,30 +275,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           DIFF_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
-        run: |
-          set -uo pipefail
-          source scripts/ci/ci_segment_lib.sh
-          init_segment "CM18-03 contract"
-          should_run=0
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            should_run=1
-          elif [ -n "$DIFF_BASE" ] && git cat-file -e "${DIFF_BASE}^{commit}" 2>/dev/null; then
-            while IFS= read -r changed_path; do
-              case "$changed_path" in
-                04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|docs/en/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|docs/zh-CN/04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md|scripts/ci/check_cm18_03_contract.py|scripts/ci/test_check_cm18_03_contract.py|.github/workflows/cm18-03-contract.yml|.github/workflows/pr-gate.yml)
-                  should_run=1
-                  break
-                  ;;
-              esac
-            done < <(git diff --name-only "$DIFF_BASE" HEAD)
-          fi
-          if [ "$should_run" -eq 0 ]; then
-            echo "SKIPPED(no-matching-paths): CM18-03 contract checks"
-            exit 0
-          fi
-          run_check "check_cm18_03_contract" python3 scripts/ci/check_cm18_03_contract.py
-          run_check "test_check_cm18_03_contract" python3 -m unittest discover -s scripts/ci -p "test_check_cm18_03_contract.py" -v
-          finish_segment
+        run: bash scripts/ci/run_cm18_03_contract_step.sh
 
       - name: Conditional - Protection change records
         id: seg_protection_change_records
@@ -340,30 +285,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           DIFF_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
-        run: |
-          set -uo pipefail
-          source scripts/ci/ci_segment_lib.sh
-          init_segment "Protection change records"
-          should_run=0
-          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$EVENT_NAME" = "merge_group" ] || [ "$EVENT_NAME" = "push" ]; then
-            should_run=1
-          elif [ -n "$DIFF_BASE" ] && git cat-file -e "${DIFF_BASE}^{commit}" 2>/dev/null; then
-            while IFS= read -r changed_path; do
-              case "$changed_path" in
-                14-ai-development/governance/protection-change-records/*|scripts/governance/check_protection_change_records.py|tests/test_check_protection_change_records.py|.github/workflows/protection-change-records.yml|.github/workflows/pr-gate.yml)
-                  should_run=1
-                  break
-                  ;;
-              esac
-            done < <(git diff --name-only "$DIFF_BASE" HEAD)
-          fi
-          if [ "$should_run" -eq 0 ]; then
-            echo "SKIPPED(no-matching-paths): Protection change records"
-            exit 0
-          fi
-          run_check "test_check_protection_change_records" python3 -m unittest -v tests/test_check_protection_change_records.py
-          run_check "check_protection_change_records" python3 scripts/governance/check_protection_change_records.py
-          finish_segment
+        run: bash scripts/ci/run_protection_change_records_step.sh
 
       - name: Advisory - actionlint
         id: actionlint
@@ -388,66 +310,23 @@ jobs:
       - name: Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          {
-            echo "## GOV-DOC-001 structural checks — Consolidated Summary"
-            echo ""
-            echo "### Required Hard Gate (blocking)"
-            echo "| Check | Outcome | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          hard_failed=()
-          for pair in \
-            "push_before=${{ steps.push_before.outcome }}" \
-            "setup_python=${{ steps.setup_python.outcome }}" \
-            "python_deps=${{ steps.python_deps.outcome }}" \
-            "pr_context=${{ steps.pr_context.outcome }}" \
-            "GOV-DOC-001=${{ steps.seg_gov_doc_001.outcome }}"; do
-            label="${pair%%=*}"
-            val="${pair#*=}"
-            case "$val" in
-              success) status="PASS" ;;
-              skipped) status="SKIPPED" ;;
-              *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
-            esac
-            echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-          {
-            echo ""
-            echo "### Advisory Checks (non-blocking, continue-on-error)"
-            echo "| Check | Outcome | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          for pair in \
-            "Repository hygiene=${{ steps.seg_repository_hygiene.outputs.seg_repository_hygiene || steps.seg_repository_hygiene.outcome }}" \
-            "Work Item manifest schema=${{ steps.seg_repository_hygiene.outputs.seg_work_item_manifest_schema || steps.seg_repository_hygiene.outcome }}" \
-            "Upload prompt-commit-trace snapshots=${{ steps.upload_pct_snapshots.outcome }}" \
-            "GOV-DOC-002=${{ steps.seg_repository_hygiene.outputs.seg_gov_doc_002 || steps.seg_repository_hygiene.outcome }}" \
-            "pure-arch-guard=${{ steps.seg_pure_arch_guard.outcome }}" \
-            "work-item-id-claim=${{ steps.seg_work_item_id_claim.outcome }}" \
-            "CM18-03 contract=${{ steps.seg_cm18_03_contract.outcome }}" \
-            "Protection change records=${{ steps.seg_protection_change_records.outcome }}" \
-            "actionlint=${{ steps.actionlint.outcome }}" \
-            "zizmor=${{ steps.zizmor.outcome }}"; do
-            label="${pair%%=*}"
-            val="${pair#*=}"
-            case "$val" in
-              success) status="PASS" ;;
-              skipped) status="SKIPPED" ;;
-              *) status="WARN (non-blocking)"; echo "::warning::Advisory check '${label}' finished with outcome=${val:-unknown} (non-blocking)." ;;
-            esac
-            echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-          if [ "${#hard_failed[@]}" -gt 0 ]; then
-            echo "::error::Required hard gate GOV-DOC-001 structural checks failed: ${hard_failed[*]}"
-            exit 1
-          fi
-          echo "Required hard gate GOV-DOC-001 structural checks passed (advisory outcomes recorded in step summary)."
+        env:
+          OUT_PUSH_BEFORE: ${{ steps.push_before.outcome }}
+          OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
+          OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUT_PR_CONTEXT: ${{ steps.pr_context.outcome }}
+          OUT_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}
+          OUT_REPO_HYGIENE: ${{ steps.seg_repository_hygiene.outputs.seg_repository_hygiene || steps.seg_repository_hygiene.outcome }}
+          OUT_MANIFEST_SCHEMA: ${{ steps.seg_repository_hygiene.outputs.seg_work_item_manifest_schema || steps.seg_repository_hygiene.outcome }}
+          OUT_UPLOAD_PCT: ${{ steps.upload_pct_snapshots.outcome }}
+          OUT_GOV_DOC_002: ${{ steps.seg_repository_hygiene.outputs.seg_gov_doc_002 || steps.seg_repository_hygiene.outcome }}
+          OUT_PURE_ARCH: ${{ steps.seg_pure_arch_guard.outcome }}
+          OUT_WORK_ITEM_CLAIM: ${{ steps.seg_work_item_id_claim.outcome }}
+          OUT_CM18_03: ${{ steps.seg_cm18_03_contract.outcome }}
+          OUT_PROT_RECORDS: ${{ steps.seg_protection_change_records.outcome }}
+          OUT_ACTIONLINT: ${{ steps.actionlint.outcome }}
+          OUT_ZIZMOR: ${{ steps.zizmor.outcome }}
+        run: bash scripts/ci/aggregate_gov_doc_001_verdict.sh
 
   bmcp-conformance:
     name: BMCP conformance suite (hard gate)
@@ -479,14 +358,7 @@ jobs:
       - name: Prepare pinned Python dependencies
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          venv="${RUNNER_TEMP:-/tmp}/gates-venv"
-          req=08-bmcp-protocol/tests/conformance/provider_outcome/requirements.txt
-          python3 -m venv --clear "$venv"
-          "$venv/bin/python" -m pip install --quiet --disable-pip-version-check -r "$req"
-          echo "$venv/bin" >> "$GITHUB_PATH"
-          echo "using venv at $venv"
+        run: bash scripts/ci/prepare_pinned_python_deps.sh
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -496,12 +368,7 @@ jobs:
       - name: Install conformance Node dependencies
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          command -v node >/dev/null || { echo "::error::node is not installed on this runner"; exit 1; }
-          command -v npm  >/dev/null || { echo "::error::npm is not installed on this runner"; exit 1; }
-          cd 08-bmcp-protocol/tests/conformance
-          npm ci --no-audit --no-fund
+        run: bash scripts/ci/install_conformance_node_deps.sh
 
       - name: Check protocol index against schema message types
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -661,24 +528,7 @@ jobs:
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -d _trusted_base/tests/session_evidence ]; then
-            (cd _trusted_base && python3 -m unittest discover -s tests/session_evidence -p "test_*.py")
-          else
-            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (base tree has no tests/session_evidence)"
-          fi
-          if [ -d tests/session_evidence ]; then
-            python3 -m unittest discover -s tests/session_evidence -p "test_*.py"
-          else
-            echo "AI-SESSION-EVIDENCE: NOT_APPLICABLE (PR head tree has no tests/session_evidence)"
-          fi
-          if [ -d tests/merge_group ]; then
-            python3 -m unittest discover -s tests/merge_group -p "test_*.py" -v
-          else
-            echo "::error::PR head lacks tests/merge_group"
-            exit 1
-          fi
+        run: bash scripts/ci/run_session_evidence_selftest_step.sh
 
       - name: Session Evidence - validate against trusted base
         id: se_validate
@@ -689,16 +539,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
-        run: |
-          set +e
-          python3 -m scripts.governance.session_evidence.validate
-          result=$?
-          if [ "$result" -eq 0 ]; then
-            echo "validation_result=success" >> "$GITHUB_OUTPUT"
-          else
-            echo "validation_result=failure" >> "$GITHUB_OUTPUT"
-          fi
-          exit "$result"
+        run: bash "${GITHUB_WORKSPACE}/scripts/ci/run_session_evidence_validate_step.sh"
 
       - name: Session Evidence - bind verdict to judged PR body and Check Run
         id: se_bind
@@ -718,66 +559,7 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
           VALIDATION_OUTCOME: ${{ steps.se_validate.outcome }}
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "${PR_NUMBER:-}" ]; then
-            PR_NUMBER=$(printf '%s' "$GITHUB_REF" | sed -n 's#.*/pr-\([0-9]\+\)-.*#\1#p')
-          fi
-          if [ -z "${PR_NUMBER:-}" ]; then
-            echo "::error::Cannot resolve PR number for body binding"
-            exit 1
-          fi
-          digest=$(python3 - "$GITHUB_API_URL" "$GITHUB_REPOSITORY" "$PR_NUMBER" "$GH_TOKEN" <<'PY'
-          import hashlib, json, sys, time, urllib.error, urllib.request
-          api_root, repository, pr_number, token = sys.argv[1:]
-          url = api_root.rstrip("/") + "/repos/" + repository + "/pulls/" + pr_number
-          headers = {
-              "Accept": "application/vnd.github+json",
-              "Authorization": f"Bearer {token}",
-              "X-GitHub-Api-Version": "2022-11-28",
-              "User-Agent": "session-evidence-body-digest",
-          }
-          payload = None
-          for attempt in range(3):
-              req = urllib.request.Request(url, headers=headers, method="GET")
-              try:
-                  with urllib.request.urlopen(req, timeout=20) as resp:
-                      payload = json.loads(resp.read().decode("utf-8"))
-                  break
-              except urllib.error.HTTPError as exc:
-                  if not (500 <= exc.code <= 599) or attempt == 2:
-                      raise SystemExit(1)
-              except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
-                  if attempt == 2:
-                      raise SystemExit(1)
-              time.sleep((1, 2)[attempt])
-          body = payload.get("body")
-          if body is None:
-              body = ""
-          elif not isinstance(body, str):
-              raise SystemExit(1)
-          print(hashlib.sha256(body.encode("utf-8")).hexdigest())
-          PY
-          )
-          if ! printf '%s' "$digest" | grep -Eq '^[0-9a-f]{64}$'; then
-            echo "::error::Invalid PR body SHA-256"
-            exit 1
-          fi
-          echo "AI-SESSION-EVIDENCE-BODY-SHA256: $digest" >> "$GITHUB_STEP_SUMMARY"
-          if ! grep -q '^AI-SESSION-EVIDENCE: ' "$GITHUB_STEP_SUMMARY" 2>/dev/null; then
-            if [ "$VALIDATION_OUTCOME" = "success" ]; then
-              echo "AI-SESSION-EVIDENCE: PRESENT" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "AI-SESSION-EVIDENCE: MISSING" >> "$GITHUB_STEP_SUMMARY"
-            fi
-          fi
-          binder="_trusted_base/scripts/ci/bind_session_evidence_input.py"
-          if ! grep -q "active_check_run_name" "$binder" 2>/dev/null; then
-            echo "::notice::Trusted base binder lacks CHECK_RUN_NAME override (bootstrap); using PR head binder."
-            binder="scripts/ci/bind_session_evidence_input.py"
-          fi
-          PR_NUMBER="$PR_NUMBER" BODY_SHA256="$digest" python3 "$binder" capture
-          python3 "$binder" finalize
+        run: bash scripts/ci/run_session_evidence_bind_step.sh
 
       - name: Session identity ratchet
         id: session_identity_ratchet
@@ -786,19 +568,7 @@ jobs:
         shell: bash
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: |
-          set -uo pipefail
-          source scripts/ci/ci_segment_lib.sh
-          init_segment "Session identity ratchet"
-          if ! printf '%s' "$PR_BASE_SHA" | grep -Eq '^[0-9a-fA-F]{40}$'; then
-            echo "::error::Base SHA is missing or invalid: $PR_BASE_SHA"
-            exit 2
-          fi
-          git cat-file -e "${PR_BASE_SHA}^{commit}"
-          run_check "preflight" python3 scripts/ci/check_session_identity.py --preflight --base-ref "$PR_BASE_SHA"
-          run_check "unit_tests" python3 -m unittest discover -s scripts/ci -p 'test_check_session_identity.py' -v
-          run_check "ratchet" python3 scripts/ci/check_session_identity.py --baseline scripts/ci/baselines/session-identity.txt
-          finish_segment
+        run: bash scripts/ci/run_session_identity_ratchet_step.sh
       - name: Test PR-Issue lifecycle
         id: test_pr_issue_lifecycle
         if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -922,31 +692,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f "_trusted_base/scripts/ci/fast_track/owner_ack_validator.py" ] && [ -f "_trusted_base/tests/ci/fast_track/test_owner_ack_validator.py" ]; then
-            (
-              cd _trusted_base
-              python3 -m unittest \
-                tests.ci.fast_track.test_path_owner_resolver \
-                tests.ci.fast_track.test_owner_ack_validator \
-                tests.ci.fast_track.test_owner_ack_validator_p1 \
-                -v
-              python3 -m scripts.ci.fast_track.owner_ack_validator \
-                --repo "${GITHUB_REPOSITORY}" \
-                --pr-number "${PR_NUMBER}" \
-                --output-json "${RUNNER_TEMP}/fast_track_ack_verdict.v1.json" \
-                --output-markdown "${RUNNER_TEMP}/fast_track_ack_status.md" \
-                --post-comment
-            )
-          else
-            python3 -m unittest \
-              tests.ci.fast_track.test_path_owner_resolver \
-              tests.ci.fast_track.test_owner_ack_validator \
-              tests.ci.fast_track.test_owner_ack_validator_p1 \
-              -v
-            echo "Bootstrap mode: owner_ack_validator.py not yet on base commit; live Owner ACK evaluation disabled per P1-7."
-          fi
+        run: bash scripts/ci/run_fast_track_owner_ack_step.sh
 
       - name: Upload Fast-Track Owner ACK verdict artifact
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.fast_track_owner_ack.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -1002,7 +748,7 @@ jobs:
 
       - name: Release Boarding Preflight
         id: release_boarding_preflight
-        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_EVENT_PATH: ${{ github.event_path }}
@@ -1186,7 +932,7 @@ jobs:
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
 
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
+          if [ "$FAST_PASS" != "true" ] && [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
             hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
           fi
 

@@ -221,6 +221,7 @@ pid5=$!
   init_segment "GOV-DOC-002"
   run_check "gov_doc_002_unit_tests" bash -euo pipefail -c '
     python3 scripts/test_check_document_management.py
+    python3 -m unittest tests/test_doc_mgmt_bilingual_v4.py tests/test_v3_freeze_ssot.py
     python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py tests/test_dm14_metadata_repair.py
     PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
     python3 scripts/ci/test_work_item_uniqueness.py
@@ -229,6 +230,7 @@ pid5=$!
     python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
     python3 scripts/ci/test_work_item_claims.py
   '
+  run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
   run_check "work_item_uniqueness" bash -euo pipefail -c '
     if [ "$EVENT_NAME" = "workflow_dispatch" ]; then echo "::notice::workflow_dispatch: skipping event-bound work-item uniqueness diff check"; exit 0; fi
     git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null || exit 3

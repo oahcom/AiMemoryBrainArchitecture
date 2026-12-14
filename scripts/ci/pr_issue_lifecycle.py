@@ -10,7 +10,8 @@ try:
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import strip_markdown_blocks
 
-INLINE_RE = re.compile(r"(`+).*?\1", re.S)
+INLINE_RE = re.compile(r"(`+)(.*?)\1", re.S)
+INLINE_ISSUE_NUM_RE = re.compile(r"^#[1-9][0-9]*$")
 HTML_COMMENT_RE = re.compile(r"<!--.*?-->", re.S)
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 ZERO_SHA = "0" * 40
@@ -35,8 +36,51 @@ def _issue_error(issue: Mapping[str, object] | None) -> str | None:
         return "pull request, not an issue"
     return None if issue.get("state") in ("open", "closed") else "invalid issue state"
 
+def _strip_inline_code_and_html_comments(text: str) -> str:
+    """Single-pass lexical scan stripping HTML comments and inline code spans."""
+    out: list[str] = []
+    n = len(text)
+    i = 0
+    while i < n:
+        if text.startswith("<!--", i):
+            end = text.find("-->", i + 4)
+            if end == -1:
+                break
+            i = end + 3
+            continue
+        if text[i] == "`":
+            tick_end = i
+            while tick_end < n and text[tick_end] == "`":
+                tick_end += 1
+            tick_len = tick_end - i
+            search = tick_end
+            close_start = -1
+            while search < n:
+                pos = text.find("`", search)
+                if pos == -1:
+                    break
+                run_end = pos
+                while run_end < n and text[run_end] == "`":
+                    run_end += 1
+                if run_end - pos == tick_len:
+                    close_start = pos
+                    break
+                search = run_end
+            if close_start != -1:
+                inner = text[tick_end:close_start]
+                if INLINE_ISSUE_NUM_RE.fullmatch(inner):
+                    out.append(inner)
+                i = close_start + tick_len
+            else:
+                out.append(text[i:tick_end])
+                i = tick_end
+            continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
 def _without_code(body: str) -> str:
-    return HTML_COMMENT_RE.sub("", INLINE_RE.sub("", "\n".join(strip_markdown_blocks(body))))
+    return _strip_inline_code_and_html_comments("\n".join(strip_markdown_blocks(body)))
 
 def parse_issue_reference_details(body: str) -> tuple[tuple[int, bool], ...]:
     if not isinstance(body, str):
@@ -386,13 +430,18 @@ def _sync_push(client: GitHubIssueClient, payload: Mapping[str, object], branch:
             base_ok = (pr_base == "main" or pr_base.startswith("release/")) if branch == "main" else (pr_base == branch)
             if _is_pr_merged(pr) and base_ok and str(pr.get("merge_commit_sha") or (pr.get("head") or {}).get("sha") or "").lower() in pushed:
                 prs[int(pr["number"])] = pr
-    updated, exempted = [], 0
-    for pr in prs.values():
+    updated, exempted, failures = [], 0, []
+    for pr_num, pr in prs.items():
         try:
             updated.extend(LifecycleSyncEngine(client).sync(event_from_payload({"action": "closed", "pull_request": pr}, stage, reason or f"Promoted to {branch}", verified_push_branch=branch)))
         except ExemptedPR as exc:
             exempted += 1
             print(str(exc))
+        except (ValidationError, GitHubAPIError) as exc:
+            failures.append(f"PR #{pr_num}: {exc}")
+    if failures:
+        summary = f"{stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted) before failing on {len(failures)} PR(s): " + "; ".join(failures)
+        raise ValidationError(summary)
     return f"{stage} synchronized to {len(set(updated))} Issue(s) ({exempted} exempted)." if prs else f"No qualifying merged PRs for {branch} push; skipped."
 
 def _run_remediation_gate_in_process(
