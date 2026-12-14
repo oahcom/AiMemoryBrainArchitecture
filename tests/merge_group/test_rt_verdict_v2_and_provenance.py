@@ -253,57 +253,65 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(freshness, verdict_v2.FRESHNESS_FRESH)
 
 
-    def test_runner_wires_rt_verdict_v2_fresh_stale_and_empty(self) -> None:
-        from scripts.ci.rt_gates import constants as rt_constants
-        from scripts.ci.rt_gates import runner as rt_runner
-
+    def test_verdict_v2_fresh_stale_and_empty_fail_closed(self) -> None:
         head_sha = "c" * 40
         self._write_ledger(head_sha)
-        target_rel = "scripts/ci/tests/test_dummy_rt.py"
-        fake_pass = (
-            rt_constants.STATE_PASSED,
-            "ok",
-            "pytest -q",
-            0,
-            5,
-            [{"attempt": 1, "exit_code": 0, "classification": "passed", "retry_scheduled": False}],
+        passing_results, passing_counts = self._all_20_pass_gates()
+
+        # 1. Passing results + FRESH ledger -> EXIT_PASS + ACTION_PASS
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            freshness, resolved_head, ledger_sha, reason = verdict_v2.check_ledger_freshness(
+                self.root, allow_ancestor_when_rt_unchanged=True
+            )
+        rc_pass, payload_pass = verdict_v2.compute_three_axis_verdict(
+            passing_results,
+            passing_counts,
+            head_sha=resolved_head,
+            ledger_sha=ledger_sha,
+            freshness=freshness,
+            freshness_reason=reason,
         )
+        self.assertEqual(rc_pass, verdict_v2.EXIT_PASS)
+        self.assertEqual(payload_pass["gate_action"], verdict_v2.ACTION_PASS)
+        self.assertEqual(payload_pass["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
 
-        # 1. Passing target + FRESH ledger -> STATE_PASSED + rt_verdict_v2 PASS payload
-        with (
-            mock.patch.object(rt_runner, "run_python_target", return_value=fake_pass),
-            mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha),
-        ):
-            res_pass = rt_runner.run_discovered_tests([(target_rel, "test_case")], self.root)
-        self.assertEqual(res_pass[0], rt_constants.STATE_PASSED)
-        self.assertEqual(res_pass[3], 0)
-        self.assertEqual(res_pass[6]["gate_action"], verdict_v2.ACTION_PASS)
-        self.assertEqual(res_pass[6]["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
-
-        # 2. Passing target + STALE ledger -> fail-closed STATE_NOT_RUNNABLE + exit 2
+        # 2. Passing results + STALE ledger -> fail-closed BLOCK_RELEASE + exit 2
         self._write_ledger("d" * 40)
-        with (
-            mock.patch.object(rt_runner, "run_python_target", return_value=fake_pass),
-            mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha),
-        ):
-            res_stale = rt_runner.run_discovered_tests([(target_rel, "test_case")], self.root)
-        self.assertEqual(res_stale[0], rt_constants.STATE_NOT_RUNNABLE)
-        self.assertEqual(res_stale[3], verdict_v2.EXIT_UNVERIFIED)
-        self.assertEqual(res_stale[6]["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
-        self.assertEqual(res_stale[6]["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            freshness_s, resolved_head_s, ledger_sha_s, reason_s = verdict_v2.check_ledger_freshness(
+                self.root, allow_ancestor_when_rt_unchanged=True
+            )
+        rc_stale, payload_stale = verdict_v2.compute_three_axis_verdict(
+            passing_results,
+            passing_counts,
+            head_sha=resolved_head_s,
+            ledger_sha=ledger_sha_s,
+            freshness=freshness_s,
+            freshness_reason=reason_s,
+        )
+        self.assertEqual(rc_stale, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload_stale["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertEqual(payload_stale["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
 
-        # 3. Empty discovered list -> fail-closed STATE_NOT_RUNNABLE + exit 2
+        # 3. Empty results list -> fail-closed BLOCK_RELEASE + exit 2
         self._write_ledger(head_sha)
         with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
-            res_empty = rt_runner.run_discovered_tests([], self.root)
-        self.assertEqual(res_empty[0], rt_constants.STATE_NOT_RUNNABLE)
-        self.assertEqual(res_empty[3], verdict_v2.EXIT_UNVERIFIED)
-        self.assertEqual(res_empty[6]["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+            freshness_e, resolved_head_e, ledger_sha_e, reason_e = verdict_v2.check_ledger_freshness(
+                self.root, allow_ancestor_when_rt_unchanged=True
+            )
+        rc_empty, payload_empty = verdict_v2.compute_three_axis_verdict(
+            [],
+            {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0},
+            head_sha=resolved_head_e,
+            ledger_sha=ledger_sha_e,
+            freshness=freshness_e,
+            freshness_reason=reason_e,
+        )
+        self.assertEqual(rc_empty, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload_empty["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
 
 
     def test_ledger_only_edit_after_rt_change_fails_closed(self) -> None:
-        from scripts.ci.rt_gates import runner as rt_runner
-
         subprocess.run(["git", "init", "-q"], cwd=str(self.root), check=True)
         subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=str(self.root), check=True)
         subprocess.run(["git", "config", "user.name", "Test"], cwd=str(self.root), check=True)
@@ -335,16 +343,21 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         subprocess.run(["git", "commit", "-q", "-m", "ledger-only edit"], cwd=str(self.root), check=True)
 
         # 4. Must fail closed (STALE + EXIT_UNVERIFIED)
-        freshness, _, ledger_sha, reason = verdict_v2.check_ledger_freshness(
+        freshness, head_sha, ledger_sha, reason = verdict_v2.check_ledger_freshness(
             self.root, allow_ancestor_when_rt_unchanged=True
         )
         self.assertEqual(freshness, verdict_v2.FRESHNESS_STALE)
         self.assertEqual(ledger_sha, base_sha)
         self.assertIn("scripts/ci/rt_dummy_impl.py", reason)
 
-        rc, payload = rt_runner._evaluate_three_axis_verdict(
-            [{"id": "t1", "state": "PASS"}],
-            self.root,
+        all_pass_results, all_pass_counts = self._all_20_pass_gates()
+        rc, payload = verdict_v2.compute_three_axis_verdict(
+            all_pass_results,
+            all_pass_counts,
+            head_sha=head_sha,
+            ledger_sha=ledger_sha,
+            freshness=freshness,
+            freshness_reason=reason,
         )
         self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
         self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
@@ -354,14 +367,18 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self._write_ledger(rt_commit_sha)
         subprocess.run(["git", "add", verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(self.root), check=True)
         subprocess.run(["git", "commit", "-q", "-m", "advance ledger anchor"], cwd=str(self.root), check=True)
-        freshness_ok, _, ledger_sha_ok, _ = verdict_v2.check_ledger_freshness(
+        freshness_ok, head_sha_ok, ledger_sha_ok, reason_ok = verdict_v2.check_ledger_freshness(
             self.root, allow_ancestor_when_rt_unchanged=True
         )
         self.assertEqual(freshness_ok, verdict_v2.FRESHNESS_FRESH)
         self.assertEqual(ledger_sha_ok, rt_commit_sha)
-        rc_ok, payload_ok = rt_runner._evaluate_three_axis_verdict(
-            [{"id": "t1", "state": "PASS"}],
-            self.root,
+        rc_ok, payload_ok = verdict_v2.compute_three_axis_verdict(
+            all_pass_results,
+            all_pass_counts,
+            head_sha=head_sha_ok,
+            ledger_sha=ledger_sha_ok,
+            freshness=freshness_ok,
+            freshness_reason=reason_ok,
         )
         self.assertEqual(rc_ok, verdict_v2.EXIT_PASS)
         self.assertEqual(payload_ok["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
@@ -687,9 +704,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
         self.assertEqual(payload["process_exit_code"], verdict_v2.EXIT_UNVERIFIED)
 
-    def test_meta_gate_script_changes_invalidate_ledger_freshness_in_runner(self) -> None:
-        from scripts.ci.rt_gates import runner as rt_runner
-
+    def test_meta_gate_script_changes_invalidate_ledger_freshness(self) -> None:
         meta_gate_paths = (
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",
@@ -716,9 +731,16 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                     subprocess.run(["git", "add", relpath, verdict_v2.DEFAULT_LEDGER_RELPATH], cwd=str(repo), check=True)
                     subprocess.run(["git", "commit", "-q", "-m", f"edit {relpath}"], cwd=str(repo), check=True)
 
-                    rc, payload = rt_runner._evaluate_three_axis_verdict(
+                    freshness, head_sha, ledger_sha, reason = verdict_v2.check_ledger_freshness(
+                        repo, allow_ancestor_when_rt_unchanged=True
+                    )
+                    rc, payload = verdict_v2.compute_three_axis_verdict(
                         [{"id": "t1", "state": "PASS", "reason": "ok"}],
-                        repo,
+                        {"PASS": 1, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0},
+                        head_sha=head_sha,
+                        ledger_sha=ledger_sha,
+                        freshness=freshness,
+                        freshness_reason=reason,
                     )
                     self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
                     self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)

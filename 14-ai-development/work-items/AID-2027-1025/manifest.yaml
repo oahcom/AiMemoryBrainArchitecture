@@ -21,12 +21,6 @@ scope:
     - scripts/ci/schemas/rt_verdict_v2.schema.json
     - scripts/ci/rt_verdict_v2.py
     - scripts/ci/rt_gates_provenance.py
-    - scripts/ci/rt_gates/__init__.py
-    - scripts/ci/rt_gates/constants.py
-    - scripts/ci/rt_gates/evaluator.py
-    - scripts/ci/rt_gates/registry.py
-    - scripts/ci/rt_gates/runner.py
-    - scripts/ci/rt_gates/self_test.py
     - scripts/check_required_contexts_merge_group.py
     - scripts/test_check_required_contexts_merge_group.py
     - scripts/check_declared_check_contexts.py
@@ -48,7 +42,7 @@ scope:
     - Rust runtime trace replay, DST simulation harness, and formal-model workflow wiring (remain tracked in Issue #3328).
   acceptance_criteria:
     - 'rt_verdict_v2.schema.json defines claim_status, evidence_freshness, and gate_action; rt_verdict_v2.py (compute_three_axis_verdict & CLI main) returns EXIT_UNVERIFIED (2) on UNVERIFIED > 0 or stale/UNKNOWN ledger SHA.'
-    - 'scripts/ci/rt_gates/constants.py fails closed on UNKNOWN commit SHA via rt_gates_provenance.py.'
+    - 'scripts/ci/rt_gates_provenance.py fails closed on UNKNOWN commit SHA without orphaned scripts/ci/rt_gates/* scaffolding.'
     - 'check_required_contexts_merge_group.py uses yaml.safe_load AST and rejects paths bypasses, constant-false if:, and duplicate job keys/names.'
     - 'check_declared_check_contexts.py supports both main and release/* branches.'
     - 'check_governance_operation_traceability.py defaults require_group_closure=True with dead branch removed.'
@@ -79,12 +73,6 @@ implementation:
     - scripts/ci/schemas/rt_verdict_v2.schema.json
     - scripts/ci/rt_verdict_v2.py
     - scripts/ci/rt_gates_provenance.py
-    - scripts/ci/rt_gates/__init__.py
-    - scripts/ci/rt_gates/constants.py
-    - scripts/ci/rt_gates/evaluator.py
-    - scripts/ci/rt_gates/registry.py
-    - scripts/ci/rt_gates/runner.py
-    - scripts/ci/rt_gates/self_test.py
     - scripts/check_required_contexts_merge_group.py
     - scripts/test_check_required_contexts_merge_group.py
     - scripts/check_declared_check_contexts.py
