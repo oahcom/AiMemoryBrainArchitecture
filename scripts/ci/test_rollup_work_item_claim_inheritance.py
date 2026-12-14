@@ -699,10 +699,16 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
         seg_start = pr_gate.index("Segment 8 - work-item-id-claim")
         seg_end = pr_gate.index("finish_segment", seg_start)
         seg = pr_gate[seg_start:seg_end]
-        self.assertIn("PR_HEAD_REF:", seg)
+        self.assertIn("PR_HEAD_REF: ${{ github.event.pull_request.head.ref || env.PR_HEAD_REF }}", seg)
+        self.assertNotIn("github.event.merge_group.head_ref", seg)
         self.assertIn("--pull-request-head-ref", seg)
         self.assertIn("test_rollup_work_item_claim_inheritance.py", seg)
         self.assertIn("test_rollup_fetch_open_pr_work_items.py", seg)
+        claim_wf = (Path(__file__).resolve().parents[2] / ".github/workflows/work-item-id-claim.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("PR_HEAD_REF: ${{ github.event.pull_request.head.ref || env.PR_HEAD_REF }}", claim_wf)
+        self.assertNotIn("github.event.merge_group.head_ref", claim_wf)
 
 
 class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
@@ -778,3 +784,97 @@ class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
         ok, eff = self._run_try_inherit(source_pr=400, source_state="CLOSED")
         self.assertEqual(eff, 500)
         self.assertTrue(ok)
+
+    def test_merge_group_payload_resolves_rollup_head_ref_for_inheritance(self) -> None:
+        import json
+        import os
+        import tempfile
+        from unittest import mock
+        import pr_context
+        from work_item_rollup_inheritance import RollupInheritanceContext
+
+        base_sha = "1" * 40
+        head_sha = "2" * 40
+        queue_ref = "refs/heads/gh-readonly-queue/release/2026-12-14/pr-600-abcdef"
+        assoc_pr = {
+            "number": 600,
+            "body": "Rollup PR body",
+            "base": {"sha": base_sha},
+            "head": {"sha": head_sha, "ref": "rollup/2026-12-14-batch"},
+        }
+        with tempfile.TemporaryDirectory() as td:
+            ev_path = Path(td) / "event.json"
+            ev_path.write_text(
+                json.dumps(
+                    {
+                        "merge_group": {
+                            "base_sha": base_sha,
+                            "head_sha": head_sha,
+                            "head_ref": queue_ref,
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            env_overrides = {
+                "GITHUB_EVENT_NAME": "merge_group",
+                "GITHUB_EVENT_PATH": str(ev_path),
+                "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                "GITHUB_TOKEN": "test-token",
+            }
+            with mock.patch.dict(os.environ, env_overrides, clear=True):
+                with mock.patch.object(
+                    pr_context,
+                    "HTTP_FETCHER",
+                    lambda *_a, **_kw: (200, json.dumps([assoc_pr]).encode("utf-8")),
+                ):
+                    resolved = pr_context.resolve_context()
+
+        self.assertEqual(resolved["PR_HEAD_REF"], "rollup/2026-12-14-batch")
+
+        claim_sha = "b" * 40
+        record = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "claim": {"source_branch": "feat/legacy-src"},
+        }
+        events = {
+            "AID-2027-998": [
+                {
+                    "event_id": "evt-mg-1",
+                    "event_type": "PR_BOUND",
+                    "work_item_id": "AID-2027-998",
+                    "claim_ref_sha": claim_sha,
+                    "related_pr": 500,
+                }
+            ]
+        }
+        # Raw merge_group queue ref must stay fail-closed.
+        ctx_queue = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=600,
+            pull_request_head_ref=queue_ref,
+            event_records=events,
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=RuntimeError,
+            pr_states={400: "CLOSED", 500: "CLOSED", 600: "OPEN"},
+            branch_prs={"feat/legacy-src": 400},
+            open_pr_work_items={600: {"AID-2027-998"}},
+        )
+        ok_queue, _ = ctx_queue.try_inherit("AID-2027-998", record, claim_sha)
+        self.assertFalse(ok_queue)
+
+        # Resolved original PR head.ref from pr_context activates valid inheritance.
+        ctx_resolved = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=600,
+            pull_request_head_ref=resolved["PR_HEAD_REF"],
+            event_records=events,
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=RuntimeError,
+            pr_states={400: "CLOSED", 500: "CLOSED", 600: "OPEN"},
+            branch_prs={"feat/legacy-src": 400},
+            open_pr_work_items={600: {"AID-2027-998"}},
+        )
+        ok_resolved, _ = ctx_resolved.try_inherit("AID-2027-998", record, claim_sha)
+        self.assertTrue(ok_resolved)

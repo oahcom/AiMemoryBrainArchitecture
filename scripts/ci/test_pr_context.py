@@ -225,6 +225,50 @@ class PrContextTests(unittest.TestCase):
             self.fetch_calls[0][0],
         )
 
+    def test_merge_group_resolves_associated_pull_request_head_ref(self) -> None:
+        self.set_merge_group()
+        self.write_payload(
+            {
+                "merge_group": {
+                    "base_sha": BASE_SHA,
+                    "head_sha": HEAD_SHA,
+                    "head_ref": "refs/heads/gh-readonly-queue/release/2026-12-14/pr-3929-abc",
+                }
+            }
+        )
+        assoc = self.associated_pull(number=123, body="queue member body")
+        assoc["head"]["ref"] = "rollup/2026-12-14-batch"
+        self.responses = [self.response(200, [assoc])]
+
+        result = pr_context.resolve_context()
+        self.assertEqual(result["PR_HEAD_REF"], "rollup/2026-12-14-batch")
+
+        env_file = Path(self.tempdir.name) / "github.env"
+        os.environ["GITHUB_ENV"] = str(env_file)
+        pr_context.write_github_env(result)
+        env_text = env_file.read_text(encoding="utf-8")
+        self.assertIn("PR_HEAD_REF=rollup/2026-12-14-batch\n", env_text)
+
+    def test_merge_group_invalid_associated_head_ref_fails_closed(self) -> None:
+        self.set_merge_group()
+        self.write_payload(
+            {
+                "merge_group": {
+                    "base_sha": BASE_SHA,
+                    "head_sha": HEAD_SHA,
+                    "head_ref": "refs/heads/gh-readonly-queue/release/2026-12-14/pr-3929-abc",
+                }
+            }
+        )
+        assoc = self.associated_pull(number=123, body="queue member body")
+        assoc["head"]["ref"] = "   "
+        self.responses = [self.response(200, [assoc])]
+
+        with self.assertRaisesRegex(
+            pr_context.PrContextError, "associated pull request head.ref is invalid"
+        ):
+            pr_context.resolve_context()
+
     def test_zero_associated_pulls_fails_closed(self) -> None:
         self.set_merge_group()
 

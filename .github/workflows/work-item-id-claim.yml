@@ -93,7 +93,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || env.PR_HEAD_REF }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}

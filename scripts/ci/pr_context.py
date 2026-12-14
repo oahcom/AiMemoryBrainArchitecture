@@ -56,6 +56,9 @@ CONTEXT_FIELDS = (
     "BASE_SHA",
     "HEAD_SHA",
 )
+OPTIONAL_CONTEXT_FIELDS = (
+    "PR_HEAD_REF",
+)
 
 
 def _required_string(value: Any, field: str) -> str:
@@ -399,12 +402,18 @@ def _pull_request_values(
         "HEAD_SHA",
     )
 
-    return {
+    values = {
         "PR_NUMBER": number,
         "PR_BODY": body,
         "BASE_SHA": base_sha,
         "HEAD_SHA": head_sha,
     }
+    head_ref = _nested_value(pull_request, "head", "ref")
+    if head_ref is not None:
+        if not isinstance(head_ref, str) or not head_ref.strip():
+            raise PrContextError("PR_HEAD_REF is invalid")
+        values["PR_HEAD_REF"] = head_ref.strip()
+    return values
 
 
 def _git(*args: str) -> subprocess.CompletedProcess[bytes]:
@@ -532,6 +541,10 @@ def resolve_context(live_pr: bool = False) -> dict[str, Any]:
     for field in CONTEXT_FIELDS:
         if field in os.environ:
             result[field] = os.environ[field]
+    for field in OPTIONAL_CONTEXT_FIELDS:
+        env_val = os.environ.get(field)
+        if env_val is not None and env_val.strip():
+            result[field] = env_val.strip()
 
     if event_name == "pull_request":
         pull_request = _payload_object(
@@ -543,6 +556,9 @@ def resolve_context(live_pr: bool = False) -> dict[str, Any]:
 
         for field in CONTEXT_FIELDS:
             if field not in result:
+                result[field] = payload_values[field]
+        for field in OPTIONAL_CONTEXT_FIELDS:
+            if field not in result and field in payload_values:
                 result[field] = payload_values[field]
 
         if live_pr:
@@ -619,6 +635,15 @@ def resolve_context(live_pr: bool = False) -> dict[str, Any]:
                 "associated pull request base.sha",
             )
 
+            head_ref = _nested_value(candidate, "head", "ref")
+            if head_ref is not None:
+                if not isinstance(head_ref, str) or not head_ref.strip():
+                    raise PrContextError(
+                        "associated pull request head.ref is invalid"
+                    )
+                if "PR_HEAD_REF" not in result:
+                    result["PR_HEAD_REF"] = head_ref.strip()
+
             if "PR_NUMBER" not in result:
                 result["PR_NUMBER"] = number
 
@@ -653,7 +678,7 @@ def write_github_env(values: dict[str, str]) -> None:
 
     lines: list[str] = []
 
-    for field in CONTEXT_FIELDS:
+    for field in (*CONTEXT_FIELDS, *OPTIONAL_CONTEXT_FIELDS):
         value = values.get(field)
 
         # Push events carry no pull request, so PR_NUMBER is absent instead of
