@@ -815,3 +815,19 @@ def _enforce_missing_evidence(
     return "REOPENED_MISSING_EVIDENCE"
 
 
+def _parse_link_header(value: str | None) -> dict[str, str]:
+    """Parse RFC 8288 Link relations sufficiently for GitHub pagination."""
+    links: dict[str, str] = {}
+    if not value:
+        return links
+
+    for part in value.split(","):
+        match = re.match(r'\s*<([^>]+)>\s*;(.*)$', part.strip())
+        if not match:
+            continue
+        url, parameters = match.groups()
+        rel_match = re.search(r'\brel\s*=\s*"?([^";]+)"?', parameters)
+        if rel_match:
+            for relation in rel_match.group(1).split():
+                links[relation] = url
+    return links
