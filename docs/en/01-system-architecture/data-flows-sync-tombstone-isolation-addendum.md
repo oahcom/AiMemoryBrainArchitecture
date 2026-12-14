@@ -16,11 +16,11 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (candidate data-flows addendum; Owner A/D/F/I adjudication pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
 ---
 # Data Flows Incremental Sync, Non-Reconstructible Tombstone & Queue Isolation Addendum (SR16-05)
 - Source: [01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md](../../../01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md)
-- Source revision: 5e5119e8b301d24569f9a75bbfad6bd6ccbe6e30
+- Source revision: 876fbd957ba253a58f9f9d77e3d05eba837796fd
 **Status:** Draft / Candidate (zero-collision addendum for Issue `#3377`; cross-links in `01-system-architecture/data-flows.md` deferred until in-flight PR `#3242` merges). **Owner:** Owner A (System Architecture) in coordination with Owner D (Canonical Store & Forget Fence), Owner F (Runtime Recall & Budgets), Owner G (Context Sync), and Owner I (Compliance & Cryptographic Erasure). **Linked Existing Invariants:** `I-01`, `I-03`, `I-07`, `I-09`, `I-14`, `I-19`, `I-20` (zero new top-level invariants; no invariants beyond `I-01`–`I-24`).
 ## 1. Purpose and Zero-Collision Scope
 This standalone addendum closes the `OPEN` and `CANDIDATE` protocol gaps recorded in `01-system-architecture/data-flows.md` (L44, L72, L159, L182, L210; `DF-02`, `DF-03`, `DF-04`, `DF-06`) without touching files locked by in-flight pull requests: 1. **`DF-ADD-01`:** Three-factor bounded incremental delta log retention, four mandatory full-snapshot fallback triggers, and per-client `concurrency_gate = 1`. 2. **`DF-ADD-02`:** Four-class decision matrix governing asynchronous pre-activation versus synchronous preflight Recall, directly reusing `#3339` (`SR15-05`) latency and power budgets. 3. **`DF-ADD-03`:** Non-reconstructible audit tombstone contract (HMAC salted hash chain, `key_destruction_ref`, and plaintext prohibited fields blacklist) aligned with NIST SP 800-88 Rev. 2 and EDPB Guidelines 02/2025 (v2). 4. **`DF-ADD-04`:** Four logical queue isolation classes (`Q0_CONTROL_SAFETY` through `Q3_BULK_SYNC_CONSOLIDATE`) with Shuffle Sharding noisy-neighbor protection. This document is a pure-architecture specification. It asserts no Rust, SQL, or CI script changes and introduces no new top-level invariant beyond `I-01..I-24`.

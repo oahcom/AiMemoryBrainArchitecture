@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance（候选纯架构增补契约；待 Owner 裁决；不声称运行时实现）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 机密计算 TEE 远程证明、防分叉 Witness 绑定与加密检索泄漏剖面治理契约（SEC15-04，Phase 2 Readiness）
 - 源规范：[规范性原文](../../../09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md)
-- 源版本：2c455a1f17f8a15c0e204d13b6b39be673374c84
+- 源版本：eff1cf0126f3257105ba1454d60e90f23e8b7c67
 > **候选纯架构增补契约（`PHASE_2_READINESS`）**：待 Owner 裁决。严格不阻塞 Phase 1 端侧基线冻结。严格维持冻结不变量 `I-01`–`I-24`，不修改任何 `crates/**` 或 CI 脚本。
 ## 1. 范围、Phase 2 就绪边界与基线锚点
 本纯架构增补契约收口 Issue `#3449`（`SEC15-04`，上级伞单 `#1872`），针对云端与混合部署场景下的使用中数据（Data-in-Use）形式化定义三类安全防线：IETF RATS RFC 9334 远程证明门控密钥释放、防分叉 `CloudExternalWitness` 原子 CAS 绑定，以及绑定 `I-22` 硬件开销预算的加密检索泄漏剖面治理表。

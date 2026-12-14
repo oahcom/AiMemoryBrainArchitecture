@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security & Governance); Co-sign: Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -46,7 +46,7 @@ document_metadata:
 ---
 # Zero-Trust Memory Write Pipeline & Retrieval Side-Channel Defense Contract (#3149)
 - Source: [Root Zero-Trust Memory Write Pipeline & Retrieval Side-Channel Defense Contract](../../../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md)
-- Source revision: 79751302cc85379d3ccfa52233dd9569b7a3dfb0
+- Source revision: 7c9d97fa83e972a23b4a8a354deb2a1c656f9b36
 > **Scope Boundary:** Pure-architecture contract (`Draft`, `Unverified`, `Non-Canonical`, `Informative`), canonical data contracts (`MemoryEnvelope`, `RequestCoalescingKey`), and machine-checkable negative matrix (`NOT RUN`). External runtime implementation is out of scope. Paired with `#3229` (stateless authorization), `#3220` (D/I proof envelope), `#3146` (threat model), `#3101`, and `#3098`.
 ## 1. Threat Model & Five-Layer Zero-Trust Memory Write Pipeline
 Persistent agent memory amplifies prompt injection into durable cross-session backdoors (OWASP ASI06, MINJA, MemoryGraft). Every memory write proposal MUST traverse all five layers sequentially; no downstream layer may waive an upstream failure:

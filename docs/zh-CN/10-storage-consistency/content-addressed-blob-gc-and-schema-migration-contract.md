@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "G — Storage / Context"
+  steward: "Architecture Governance"
   domain: consistency-recovery
   role: normative-standard
   lifecycle:
@@ -37,7 +37,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [10-storage-consistency/content-addressed-blob-gc-and-schema-migration-contract.md](../../../10-storage-consistency/content-addressed-blob-gc-and-schema-migration-contract.md)
-- Source revision: 28e214afd91ae92caf9fb41c4d7c557c78e4df96
+- Source revision: dfd86ecc78f06a57dc6f59bc09cb9b6fecc3248b
 
 ## 1. 范围与零重叠权威
 

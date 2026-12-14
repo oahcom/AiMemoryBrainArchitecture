@@ -45,7 +45,7 @@ document_metadata:
     source: null
     en: "docs/en/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md"
-  steward: "Owner I (Primary: Security/Auth), Owner D (Memory Brain), Owner G (Storage/Context)"
+  steward: "Architecture Governance"
 ---
 # Publish Gate Revocation Freshness and Commit Linearization Contract (`SEC17-01` / `CR-P1-01`)
 

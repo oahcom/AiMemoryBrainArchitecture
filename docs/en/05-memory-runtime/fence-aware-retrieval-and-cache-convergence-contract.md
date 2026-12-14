@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "design-specification"
   lifecycle:
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Fence-Aware Retrieval, Activation, and Cache Convergence Contract
 - Source: [Normative source specification](../../../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md)
-- Source revision: 56e35a186b48048baafae98b83a15d96eecc3e2d
+- Source revision: b013f4cd5dc0e93feb9b91fe1677b67a442ecf3a
 > **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F).** Converges `#3121` (aligned with `#3222`, `#3223`, `#3228`) on `release/2026-12-10`. Docs-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
 ## 1. Authority Boundaries and Cross-Contract Alignment (`#3121`)
 - **Owner F (`05-memory-runtime`)** owns runtime retrieval orchestration, activation policy execution, Working Set assembly, and local cache enforcement; **Owner D (`03-memory-brain`)** is the sole authority for `CanonicalCommitCursor`, `ForgetFenceGeneration`, `forgetFenceCurrentnessProof`, and canonical lifecycle state; **Owner I (`09-security-governance`)** owns `PermissionEpoch` and revocation; **Owner E (`04-memory-compiler`)** owns gap-free `commit_watermark` handoff (`#3120`); **Owner G (`06-memory-context`)** owns `ContextVersion`; **Owner H (`08-bmcp-protocol`)** owns transport/session binding. Linked invariants: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.

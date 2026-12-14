@@ -2,7 +2,7 @@
 document_metadata:
   domain: "memory-runtime"
   role: "design-specification"
-  steward: "Owner F"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: "Under-Review"
@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md)
-- Source revision: a7192b28ea042b0ed8b1caa00996d17d60765b76
+- Source revision: 41cb3df80545bd2c113541d17614bafc8f863c3b
 
 # Phase 3.5 — Forget 抑制与强类型游标消费契约
 

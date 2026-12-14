@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md"
     zh-CN: "docs/zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md"
-  steward: "Owner H (Primary: BMCP Protocol), Owner A, Owner C, Owner D, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 # BMCP Version Publication, `CANONICAL_CURRENT` Declaration, and `1.2.17` Validator Parity Contract (`PG6-01`)
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3628` / `PG6-01`) > **Primary Owner**: `Owner H` (BMCP Protocol) | **Cross-Layer Co-Signers**: `Owner A, C, D, G, I` > **Bound Invariants**: `I-16` (retry idempotency), `I-22` (uncalibrated thresholds explicitly marked `[TO_VALIDATE]`), `I-23` / `I-24` (bilingual EN/zh-CN specification parity and mirror synchronization). This contract introduces no new invariants beyond `I-01..I-24` and touches **zero** files under `crates/**`.

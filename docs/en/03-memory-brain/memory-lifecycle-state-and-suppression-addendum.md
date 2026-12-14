@@ -16,11 +16,11 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (candidate lifecycle addendum; Owner D/B/I adjudication pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
 ---
 # Memory Lifecycle State & Offline Suppression Barrier Addendum (SR16-05)
 - Source: [03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md](../../../03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md)
-- Source revision: 53db9e63605e8a0dedd41bd32dc323fa0de453c2
+- Source revision: 067412a1ec7328445f1b862b19794c4707a18169
 **Status:** Draft / Candidate (zero-collision addendum for Issue `#3377`; cross-links in `03-memory-brain/memory-lifecycle-manager.md` deferred until in-flight PRs `#3361` and `#3371` merge). **Owner:** Owner D (Memory Brain & canonical lifecycle execution) in strict cross-layer alignment with Owner B (`02-domain-model/lifecycle-model.md`, PR `#3209` / `COG-20261209-02`) and Owner I (Forget authorization, key revocation, and compliance policy). **Linked Existing Invariants:** `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24` (zero new top-level invariants; no invariants beyond `I-01`–`I-24`).
 ## 1. Purpose, Scope, and Cross-Layer Alignment
 This standalone addendum closes the `OPEN` execution gaps recorded in `03-memory-brain/memory-lifecycle-manager.md` (L53, L115, L167, L177–L178) without modifying files locked by in-flight pull requests: 1. **`MLM-ADD-01` (`Rejected` Terminal State Execution Semantics):** Aligns Memory Lifecycle Manager 100% with Owner B's `02-domain-model/lifecycle-model.md` (`PR #3209` / `COG-20261209-02`), freezing `Rejected` as an independent terminal lifecycle state rather than folding it into `Candidate` attributes or `Archived`. 2. **`MLM-ADD-02` (`Consolidated` Persisted Stage Crash-Recovery Semantics):** Freezes `Consolidated` as a durably persisted, crash-recoverable, non-terminal stage invisible to default Runtime reads, with fail-closed recovery integrity verification. 3. **`MLM-ADD-03` (Offline / Disconnected Suppression Barrier):** Closes L167 `OPEN` by defining bounded online suppression acknowledgement, durable `SUPPRESSION_PENDING`, and mandatory fail-closed `QUARANTINED` reconnect fencing for offline adapters, caches, and replicas. This document is a pure-architecture specification. It asserts no Rust, SQL, or runtime implementation and introduces no new top-level invariant beyond `I-01..I-24`.

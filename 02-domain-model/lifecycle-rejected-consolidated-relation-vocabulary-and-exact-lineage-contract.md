@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
     zh-CN: "docs/zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner D (Memory Brain / ForgetFence)"
+  steward: "Architecture Governance"
 ---
 
 # `Rejected` / `Consolidated` Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract (`COG-20261209-02`)

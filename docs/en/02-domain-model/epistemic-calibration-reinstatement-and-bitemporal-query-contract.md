@@ -33,13 +33,13 @@ document_metadata:
     source: "02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
     en: null
     zh-CN: "docs/zh-CN/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner A, Owner D, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)
 
 - Source: [`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- Source revision: f9d26ff201243484b59a8856601806ace94f22c4
+- Source revision: cbaf48447b495f357c1cf4ee873ba2acaa417a4d
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3657` (`CM18-02`), primary owner **Owner B (Domain Model)**; co-signers `Owner A, D, E, F, G, I`.

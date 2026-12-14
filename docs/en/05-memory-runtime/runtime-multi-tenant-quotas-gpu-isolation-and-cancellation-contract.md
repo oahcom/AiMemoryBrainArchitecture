@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -36,7 +36,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/runtime-multi-tenant-quotas-gpu-isolation-and-cancellation-contract.md](../../../05-memory-runtime/runtime-multi-tenant-quotas-gpu-isolation-and-cancellation-contract.md)
-- Source revision: 33d8ed84a47ab1fc7c541520f5c50aba07760ab5
+- Source revision: b7145512ecdd2e472a114d3dd859dc5c219e4697
 
 ## 1. Scope and Normative Authority
 

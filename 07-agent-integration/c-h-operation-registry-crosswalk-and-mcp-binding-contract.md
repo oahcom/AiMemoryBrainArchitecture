@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
     zh-CN: "docs/zh-CN/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
-  steward: "Owner C (Primary: Agent Integration), Owner A, Owner E, Owner F, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 # Phase-1 Read-Only Operation Allowlist, `C -> H` Identity Crosswalk, and MCP `2026-07-28` Negotiation Contract (`PG6-02`)
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3629` / `PG6-02`; runtime conformance `[TO_VALIDATE]`) > **Primary Owner**: **Owner C** (Agent Integration); **Co-Signers**: Owner A, Owner E, Owner F, Owner G, Owner H, Owner I.

@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: design-specification
-  steward: Architecture Governance（CM14-06 候选零碰撞契约；待 Owner A/I/H/C 裁决；不声称运行时实现）
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # 环境只读事件接入、有界遥测背压与注意力成本账本契约（`CM14-06`）
 - 源规范：[01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md](../../../01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md)
-- 源版本：ebad7130ebb4b453d1458c81e60cda4283d39e5e
+- 源版本：4dd3029cf0bf6c7c21ac22ea58120f90ceaeb6fa
 > **追踪 Issue：** `#3395`（`CM14-06`，收口 `SB-05`、`SB-03` 与 `ATTENTION-COST-001` AC8） > **基线修订：** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **不变量锚点：** `I-12`、`I-22`、`I-23`、`I-24`（严格保留 24 条冻结不变量；不新增任何不变量）
 ## 1. 目的、Owner 边界与零碰撞后置说明
 本规范收口与 BMCP 解耦的 `SB-05` 只读环境事件接入配置、`SB-03` Push-First + 有界拉取遥测背压契约，以及 `ATTENTION-COST-001` AC8 的 `ContextSwitchCostLedger` 账本 Schema。

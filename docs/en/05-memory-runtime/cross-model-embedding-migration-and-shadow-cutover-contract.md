@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md](../../../05-memory-runtime/cross-model-embedding-migration-and-shadow-cutover-contract.md)
-- Source revision: f22eb1771c480dd3a5ef5c64a7f3963a07f60412
+- Source revision: bb03ee5923715ba449b0397fd9bd4254cb587fd5
 
 ## 1. Scope and Normative Authority
 

@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "design-specification"
   lifecycle:

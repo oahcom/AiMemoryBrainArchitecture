@@ -17,12 +17,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
 ---
 # Edge Low-Power Runtime, Three-Tier Hardware Profiles, and Cache Stampede Prevention Contract
 - Document ID: MR-EDGE-CACHE-001
 - Source: [Normative source specification](../../../05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md)
-- Source revision: 18d36f04c2edd94690daaf79e9e14514ffcef7b8
+- Source revision: 45375d8bd216d6872ee9a95772a1a510cf34b4aa
 - Chinese counterpart: [端侧低功耗运行时、三档硬件画像与缓存抗击穿契约](../../zh-CN/05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md) ; Status: Draft / Candidate normative design specification (tracks `#3338`, wave `SR15-04`) ; Owner: Owner F (Memory Runtime — primary), Owner D (WAL checkpoint coordination), Owner C (Edge runtime integration)
 ## 1. Scope, Cross-Layer Arbitration, and Non-Collision Boundary
 This specification closes the architecture gaps tracked by **SR15-04 (`#3338`)** for `05-memory-runtime/` via a standalone zero-collision normative addendum without modifying in-flight locked files (`runtime-scheduling.md`, `working-set-and-cache.md`, `runtime-overview.md`, `README.md`), `decision-register.md`, `architecture-invariants.md`, or any `crates/**` implementation files. ; **Invariant Preservation**: This contract strictly preserves the frozen 24 system invariants (`I-01` through `I-24`) and MUST NOT introduce any new invariant identifier. It enforces **`I-09`** (safe degradation), **`I-13`** (permission revocation enforcement), **`I-15`** (edge graceful degradation), and **`I-20`** (forget fence non-bypass). ; **Sole Source of Truth for Three-Tier CoDel Hardware Profiles**: This document is the sole authoritative definition of the **CoDel Three-Tier Hardware Profile Table** (`Edge-Mobile 20/150ms`, `Edge-Desktop 15/100ms`, `Server 10/100ms`). Downstream specifications (`[SR15-05]`) MUST reference this table for Server Tier parameters and MUST NOT redefine conflicting CoDel targets or intervals. ; **WAL Checkpoint Backstop Arbitration**: Any edge exemption setting `wal_autocheckpoint = 0` MUST remain strictly subordinate to `[SR15-06]` WAL hard ceilings (`64 MiB` soft threshold / `256 MiB` hard threshold).

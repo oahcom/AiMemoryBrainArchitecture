@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner G"
+  steward: "Architecture Governance"
   domain: memory-context
   role: normative-standard
   lifecycle:
