@@ -420,7 +420,7 @@ def read_aid_claim_events(
             if "event_id" in data and data["event_id"] != event_id:
                 valid = False
             version = data.get("schema_version", 1)
-            if version not in (1, 2):
+            if type(version) is not int or version not in (1, 2):
                 valid = False
             elif version == 2:
                 # A v2 PR_BOUND records the two identity fields the binding
@@ -477,7 +477,10 @@ def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
     comparison is scoped to the version that introduced the field. A v2 event
     missing either field is rejected by read_aid_claim_events.
     """
-    if event.get("schema_version", 1) < 2:
+    version = event.get("schema_version", 1)
+    if type(version) is not int or version not in (1, 2):
+        return False
+    if version < 2:
         return True
     claim = claim if isinstance(claim, dict) else {}
     if event.get("issue_number") != claim.get("issue_number"):
