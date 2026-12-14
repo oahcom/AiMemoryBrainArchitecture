@@ -434,20 +434,29 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         self.assertIsNone(reject_ok)
 
 
-    def test_fetch_pr_for_branch_fails_closed_for_reused_branch(self) -> None:
-        import work_item_rollup_inheritance as rollup
+    def test_select_source_branch_pr_fails_closed_on_multiple_open_and_picks_newest_closed(self) -> None:
+        import work_item_claim_events as events
 
-        with self.assertRaisesRegex(RuntimeError, "ambiguous source branch"):
-            rollup.fetch_pr_for_branch(
+        with self.assertRaisesRegex(RuntimeError, "multiple open pull requests"):
+            events.select_source_branch_pr(
                 "docs/reused",
-                REPO,
+                [
+                    {"number": 3100, "state": "open"},
+                    {"number": 3101, "state": "open"},
+                ],
                 incomplete_cls=RuntimeError,
-                api_fn=lambda _path, _token: [
+            )
+        self.assertEqual(
+            events.select_source_branch_pr(
+                "docs/reused",
+                [
                     {"number": 3100, "state": "closed"},
                     {"number": 3101, "state": "closed"},
                 ],
-                token_fn=lambda: "test-token",
-            )
+                incomplete_cls=RuntimeError,
+            ),
+            3101,
+        )
 
     def test_fetch_open_pr_work_items_fails_closed_on_malformed_pr_entries(self) -> None:
         import work_item_rollup_inheritance as rollup

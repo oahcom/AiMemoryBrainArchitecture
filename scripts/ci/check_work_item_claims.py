@@ -128,7 +128,6 @@ class Incomplete(RuntimeError):
 _PR_STATES: dict[int, str] | None = None
 _BRANCH_PRS: dict[str, int | list[dict[str, object]]] | None = None
 _OPEN_PR_WORK_ITEMS: dict[int, set[str]] | None = None
-_PR_STATE_CACHE: dict[tuple[str, int], str] = {}
 _OPEN_PR_WORK_ITEMS_CACHE: dict[str, dict[int, set[str]]] = {}
 API_ROOT = "https://api.github.com"
 
@@ -711,7 +710,6 @@ def _check(
     _PR_STATES = pr_states
     _BRANCH_PRS = branch_prs
     _OPEN_PR_WORK_ITEMS = open_pr_work_items
-    _PR_STATE_CACHE.clear()
     _OPEN_PR_WORK_ITEMS_CACHE.clear()
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")

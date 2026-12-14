@@ -63,183 +63,6 @@ def github_api_json(
         raise incomplete_cls(f"GET {path}: {type(exc).__name__}: {exc}") from exc
 
 
-def _read_api(
-    path: str,
-    *,
-    incomplete_cls: type[Exception],
-    api_fn: Callable[[str, str], object] | None = None,
-    token_fn: Callable[[], str] | None = None,
-) -> object:
-    if api_fn is not None and token_fn is not None:
-        return api_fn(path, token_fn())
-    return github_api_json(path, incomplete_cls=incomplete_cls)
-
-
-def fetch_pr_state(
-    pull_request: int,
-    repository: str | None,
-    *,
-    pr_states: dict[int, str] | None = None,
-    cache: dict[object, str] | None = None,
-    incomplete_cls: type[Exception],
-    api_fn: Callable[[str, str], object] | None = None,
-    token_fn: Callable[[], str] | None = None,
-) -> str:
-    """Return MERGED, OPEN, or CLOSED for a pull request; fail closed on error."""
-    if pr_states is not None and pull_request in pr_states:
-        return pr_states[pull_request].upper()
-    if not repository:
-        raise incomplete_cls(f"pull request {pull_request} state needs --repository")
-    cache_key = (repository, pull_request)
-    if cache is not None and cache_key in cache:
-        return cache[cache_key]
-    payload = _read_api(
-        f"/repos/{repository}/pulls/{pull_request}",
-        incomplete_cls=incomplete_cls,
-        api_fn=api_fn,
-        token_fn=token_fn,
-    )
-    if not isinstance(payload, dict):
-        raise incomplete_cls(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at") or payload.get("merged") is True:
-        state = "MERGED"
-    elif payload.get("state") == "open":
-        state = "OPEN"
-    elif payload.get("state") == "closed":
-        state = "CLOSED"
-    else:
-        raise incomplete_cls(
-            f"pull request {pull_request} has unknown state {payload.get('state')!r}"
-        )
-    if cache is not None:
-        cache[cache_key] = state
-    return state
-
-
-def fetch_pr_for_branch(
-    branch: str,
-    repository: str | None,
-    *,
-    branch_prs: dict[str, int] | None = None,
-    cache: dict[str, int | None] | None = None,
-    incomplete_cls: type[Exception],
-    api_fn: Callable[[str, str], object] | None = None,
-    token_fn: Callable[[], str] | None = None,
-) -> int | None:
-    """Return the unique PR for ``branch``; ambiguity is incomplete."""
-    if branch_prs is not None and branch in branch_prs:
-        return branch_prs[branch]
-    if cache is not None and branch in cache:
-        return cache[branch]
-    if not repository or "/" not in repository:
-        raise incomplete_cls(f"pull request for {branch!r} needs --repository")
-    owner = repository.split("/")[0]
-    numbers: set[int] = set()
-    page = 1
-    while True:
-        query = urllib.parse.urlencode(
-            {
-                "head": f"{owner}:{branch}",
-                "state": "all",
-                "per_page": 100,
-                "page": page,
-            }
-        )
-        payload = _read_api(
-            f"/repos/{repository}/pulls?{query}",
-            incomplete_cls=incomplete_cls,
-            api_fn=api_fn,
-            token_fn=token_fn,
-        )
-        if not isinstance(payload, list):
-            raise incomplete_cls(
-                f"pull request list for {branch!r} is not an array"
-            )
-        for item in payload:
-            if not isinstance(item, dict):
-                raise incomplete_cls(
-                    f"pull request list for {branch!r} contains a non-object"
-                )
-            number = item.get("number")
-            if (
-                not isinstance(number, int)
-                or isinstance(number, bool)
-                or number <= 0
-            ):
-                raise incomplete_cls(
-                    f"pull request list for {branch!r} contains an invalid number"
-                )
-            numbers.add(number)
-        if len(numbers) > 1:
-            raise incomplete_cls(
-                f"ambiguous source branch {branch!r}: multiple pull requests "
-                f"{sorted(numbers)} share this branch; refusing claim inheritance"
-            )
-        if len(payload) < 100:
-            break
-        if page >= 30:
-            raise incomplete_cls(
-                f"pull request list for {branch!r} reached the 3,000-item "
-                "pagination ceiling; cannot establish a unique source PR"
-            )
-        page += 1
-    result = next(iter(numbers), None)
-    if cache is not None:
-        cache[branch] = result
-    return result
-
-
-def _extract_manifest_aid(
-    data: object,
-    *,
-    incomplete_cls: type[Exception],
-) -> str | None:
-    if data is None:
-        return None
-    if not isinstance(data, dict):
-        raise incomplete_cls("manifest content is not a mapping")
-    candidates: list[tuple[str, object]] = []
-    for field in ("work_item_id", "aid"):
-        value = data.get(field)
-        if value is not None:
-            candidates.append((field, value))
-    nested = data.get("work_item")
-    if isinstance(nested, dict):
-        proposed_id = nested.get("proposed_id")
-        if proposed_id is not None:
-            expected_status = "coordinator_verified_unique_see_identifier_evidence"
-            expected_record_type = "STAGE_0_WORK_ITEM_REGISTRATION"
-            record_type_ok = (
-                "record_type" not in data
-                or data.get("record_type") == expected_record_type
-            )
-            identifier_status_ok = (
-                nested.get("identifier_status") == expected_status
-            )
-            if record_type_ok and identifier_status_ok:
-                candidates.append(("work_item.proposed_id", proposed_id))
-            elif not candidates:
-                raise incomplete_cls(
-                    "manifest work_item.proposed_id is not an authorized identity"
-                )
-    if not candidates:
-        return None
-    for field, value in candidates:
-        if not (isinstance(value, str) and AID_ID_RE.match(value)):
-            raise incomplete_cls(
-                f"manifest {field} is not a valid work-item id: {value!r}"
-            )
-    distinct_ids = {str(value) for _, value in candidates}
-    if len(distinct_ids) != 1:
-        declarations = ", ".join(
-            f"{field}={value!r}" for field, value in candidates
-        )
-        raise incomplete_cls(
-            f"conflicting work-item identity declarations: {declarations}"
-        )
-    return next(iter(distinct_ids))
-
-
 def _fetch_manifest_aid(
     repository: str,
     filename: str,
@@ -249,6 +72,11 @@ def _fetch_manifest_aid(
 ) -> str | None:
     import base64
     import yaml
+
+    try:
+        from work_item_uniqueness_core import record_identity
+    except ImportError:
+        from scripts.ci.work_item_uniqueness_core import record_identity
 
     quoted_path = urllib.parse.quote(filename, safe="/")
     query = urllib.parse.urlencode({"ref": ref_sha})
@@ -273,11 +101,18 @@ def _fetch_manifest_aid(
         raise incomplete_cls(
             f"manifest {filename} at {ref_sha} unreadable: {type(exc).__name__}: {exc}"
         ) from exc
-    if data is not None and not isinstance(data, dict):
+    if data is None:
+        return None
+    if not isinstance(data, dict):
         raise incomplete_cls(
             f"manifest {filename} at {ref_sha} is not a mapping"
         )
-    return _extract_manifest_aid(data, incomplete_cls=incomplete_cls)
+    aid, err = record_identity(data)
+    if err is not None:
+        if err.startswith("no supported work-item identity field"):
+            return None
+        raise incomplete_cls(err)
+    return aid
 
 
 def fetch_open_pr_work_items(
@@ -737,7 +572,7 @@ class RollupInheritanceContext:
         event_matches_identity_fn: Callable[[dict, dict | None], bool],
         incomplete_cls: type[Exception],
         pr_states: dict[int, str] | None = None,
-        branch_prs: dict[str, int] | None = None,
+        branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
         open_pr_work_items: dict[int, set[str]] | None = None,
         aid_claims_prefix: str = "refs/heads/aid-claims/",
     ) -> None:
@@ -755,15 +590,24 @@ class RollupInheritanceContext:
         self.branch_pr_cache: dict[str, int | None] = {}
         self.open_pr_cache: dict[str, dict[int, set[str]]] = {}
         self.inherited: dict[str, str] = {}
+        self._inherit_cache: dict[tuple[str, str | None, str | None, bool], tuple[bool, str | None]] = {}
 
     def pr_state(self, num: int, repo_name: str | None) -> str:
-        return fetch_pr_state(
-            num,
-            repo_name,
-            pr_states=self.pr_states,
-            cache=self.pr_state_cache,
-            incomplete_cls=self.incomplete_cls,
-        )
+        if self.pr_states is not None and num in self.pr_states:
+            return self.pr_states[num].upper()
+        cache_key = (repo_name, num)
+        if cache_key in self.pr_state_cache:
+            return self.pr_state_cache[cache_key]
+        try:
+            import check_work_item_claims as _claims
+        except ImportError:
+            from scripts.ci import check_work_item_claims as _claims
+        try:
+            state = _claims.pr_state(num, repo_name)
+        except _claims.Incomplete as exc:
+            raise self.incomplete_cls(str(exc)) from exc
+        self.pr_state_cache[cache_key] = state
+        return state
 
     def claim_pr(self, claim: dict, repo_name: str | None) -> tuple[int | None, str]:
         bound = claim.get("pull_request_number")
@@ -771,13 +615,34 @@ class RollupInheritanceContext:
             return bound, ""
         branch = claim.get("source_branch")
         if isinstance(branch, str) and branch.strip():
-            number = fetch_pr_for_branch(
-                branch.strip(),
-                repo_name,
-                branch_prs=self.branch_prs,
-                cache=self.branch_pr_cache,
-                incomplete_cls=self.incomplete_cls,
-            )
+            b = branch.strip()
+            if b in self.branch_pr_cache:
+                number = self.branch_pr_cache[b]
+            elif self.branch_prs is not None and b in self.branch_prs:
+                injected = self.branch_prs[b]
+                if isinstance(injected, int) and not isinstance(injected, bool) and injected > 0:
+                    number = injected
+                elif injected is None:
+                    number = None
+                else:
+                    try:
+                        from work_item_claim_events import select_source_branch_pr
+                    except ImportError:
+                        from scripts.ci.work_item_claim_events import select_source_branch_pr
+                    number = select_source_branch_pr(
+                        b, injected, incomplete_cls=self.incomplete_cls
+                    )
+                self.branch_pr_cache[b] = number
+            else:
+                try:
+                    import check_work_item_claims as _claims
+                except ImportError:
+                    from scripts.ci import check_work_item_claims as _claims
+                try:
+                    number = _claims.pr_for_branch(b, repo_name)
+                except _claims.Incomplete as exc:
+                    raise self.incomplete_cls(str(exc)) from exc
+                self.branch_pr_cache[b] = number
             if number is not None:
                 return number, ""
             return None, f"no pull request was ever opened for source_branch {branch!r}"
@@ -791,58 +656,7 @@ class RollupInheritanceContext:
             incomplete_cls=self.incomplete_cls,
         )
 
-    def effective_pr_from_events(
-        self, work_item_id: str, record: dict | None, claim_ref_sha: str | None
-    ) -> int | None:
-        if not isinstance(record, dict) or not claim_ref_sha:
-            return None
-        claim = record.get("claim")
-        claim_dict = claim if isinstance(claim, dict) else None
-        events_for_id = [
-            ev
-            for ev in self.event_records.get(work_item_id, [])
-            if ev.get("work_item_id") == work_item_id
-            and ev.get("claim_ref_sha") == claim_ref_sha
-            and self.event_matches_identity_fn(ev, claim_dict)
-        ]
-        pr_bound = [
-            ev for ev in events_for_id if ev.get("event_type") == "PR_BOUND"
-        ]
-        if len(pr_bound) == 1:
-            rel = pr_bound[0].get("related_pr")
-            if isinstance(rel, int) and not isinstance(rel, bool) and rel > 0:
-                recorded_raw = (
-                    claim_dict.get("pull_request_number")
-                    if isinstance(claim_dict, dict)
-                    else None
-                )
-                predecessor = (
-                    recorded_raw
-                    if isinstance(recorded_raw, int)
-                    and not isinstance(recorded_raw, bool)
-                    and recorded_raw > 0
-                    else None
-                )
-                if (
-                    predecessor is None
-                    and isinstance(claim_dict, dict)
-                    and claim_dict.get("source_branch")
-                ):
-                    resolved_pr, _ = self.claim_pr(claim_dict, self.repository)
-                    if resolved_pr is None:
-                        return None
-                    predecessor = resolved_pr
-                if predecessor is not None and predecessor != rel:
-                    if self.pr_state(predecessor, self.repository) != "CLOSED":
-                        return None
-                return rel
-        if not pr_bound and any(
-            ev.get("event_type") == "CLAIM_RELEASED" for ev in events_for_id
-        ):
-            return -1
-        return None
-
-    def matching_pr_bound_events(
+    def _matching_events(
         self, work_item_id: str, record: dict | None, claim_ref_sha: str | None
     ) -> list[dict]:
         if not isinstance(record, dict) or not claim_ref_sha:
@@ -852,11 +666,38 @@ class RollupInheritanceContext:
         return [
             ev
             for ev in self.event_records.get(work_item_id, [])
-            if ev.get("event_type") == "PR_BOUND"
-            and ev.get("work_item_id") == work_item_id
+            if ev.get("work_item_id") == work_item_id
             and ev.get("claim_ref_sha") == claim_ref_sha
             and self.event_matches_identity_fn(ev, claim_dict)
         ]
+
+    def effective_pr_from_events(
+        self, work_item_id: str, record: dict | None, claim_ref_sha: str | None
+    ) -> int | None:
+        if not isinstance(record, dict) or not claim_ref_sha:
+            return None
+        try:
+            from work_item_claim_events import resolve_binding
+        except ImportError:
+            from scripts.ci.work_item_claim_events import resolve_binding
+        events_for_id = self._matching_events(work_item_id, record, claim_ref_sha)
+        pr_bound = [ev for ev in events_for_id if ev.get("event_type") == "PR_BOUND"]
+        if len(pr_bound) > 1:
+            return None
+        eff, problems = resolve_binding(
+            record,
+            work_item_id=work_item_id,
+            claim_ref_sha=claim_ref_sha,
+            events=events_for_id,
+            repository=self.repository,
+            pr_state_fn=self.pr_state,
+            claim_pr_fn=self.claim_pr,
+        )
+        if problems:
+            return None
+        if not pr_bound and eff != -1:
+            return None
+        return eff
 
     def disambiguate_duplicate_pr_bound(
         self,
@@ -869,7 +710,11 @@ class RollupInheritanceContext:
         """Return ``(is_duplicate, authorised, reason)`` for duplicate PR_BOUND."""
         if self.pull_request is None:
             return False, False, ""
-        pr_bound = self.matching_pr_bound_events(work_item_id, record, claim_ref_sha)
+        pr_bound = [
+            ev
+            for ev in self._matching_events(work_item_id, record, claim_ref_sha)
+            if ev.get("event_type") == "PR_BOUND"
+        ]
         if len(pr_bound) <= 1:
             return False, False, ""
         resolved, reason = disambiguate_rollup_pr_bound_events(
@@ -896,13 +741,16 @@ class RollupInheritanceContext:
         b_row: dict | None = None,
         check_duplicate: bool = True,
     ) -> tuple[bool, str | None]:
-        """Attempt duplicate-PR_BOUND disambiguation or rollup inheritance.
+        """Attempt duplicate-PR_BOUND disambiguation or rollup inheritance."""
+        b_key = json.dumps(b_row, sort_keys=True) if b_row is not None else None
+        cache_key = (work_item_id, claim_ref_sha, b_key, check_duplicate)
+        if cache_key in self._inherit_cache:
+            return self._inherit_cache[cache_key]
+        if not check_duplicate:
+            true_key = (work_item_id, claim_ref_sha, b_key, True)
+            if true_key in self._inherit_cache and self._inherit_cache[true_key][0]:
+                return self._inherit_cache[true_key]
 
-        Returns ``(handled_and_authorised, duplicate_denial_reason)``.
-        When ``handled_and_authorised`` is True, ``self.inherited[work_item_id]``
-        is populated. When ``duplicate_denial_reason`` is non-None, duplicate
-        ``PR_BOUND`` events existed and disambiguation explicitly denied them.
-        """
         if check_duplicate:
             is_dup, dup_ok, dup_reason = self.disambiguate_duplicate_pr_bound(
                 work_item_id, record, claim_ref_sha, b_row=b_row
@@ -910,8 +758,11 @@ class RollupInheritanceContext:
             if is_dup:
                 if dup_ok:
                     self.inherited[work_item_id] = dup_reason
-                    return True, None
-                return False, dup_reason
+                    res = (True, None)
+                else:
+                    res = (False, dup_reason)
+                self._inherit_cache[cache_key] = res
+                return res
         eff_pr = self.effective_pr_from_events(work_item_id, record, claim_ref_sha)
         ok, reason = rollup_inheritance_authorises(
             work_item_id=work_item_id,
@@ -928,5 +779,8 @@ class RollupInheritanceContext:
         )
         if ok:
             self.inherited[work_item_id] = reason
-            return True, None
-        return False, None
+            res = (True, None)
+        else:
+            res = (False, None)
+        self._inherit_cache[cache_key] = res
+        return res
