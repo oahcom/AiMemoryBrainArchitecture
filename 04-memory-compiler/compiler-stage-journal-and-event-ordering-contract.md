@@ -33,7 +33,7 @@ document_metadata:
     source: null
     en: "docs/en/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md"
-  steward: "Owner E (Primary: Memory Compiler), Owner A, Owner D, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 # Compiler Stage Journal and Event Ordering Contract (CM18-04)
 ## 1. Scope, Non-Overlap, and Invariants

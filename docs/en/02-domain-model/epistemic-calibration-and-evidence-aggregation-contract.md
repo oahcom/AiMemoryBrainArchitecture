@@ -16,12 +16,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (informative companion; Owner B primary; no tenth Owner exists outside Owners A-I)
+  steward: "Architecture Governance"
 ---
 # Epistemic Calibration, Ancestry-Deduplicated Evidence Aggregation, and Source Trust Contract
 - Document ID: DOMAIN-EPISTEMIC-CAL-001 ; Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md)
-- Source revision: 1043104e86d6523a238fc153203c061ddcd8c0db
+- Source revision: b0d9c5bfe8822a57c3d2ab7524dd26700c7b2624
 - Chinese counterpart: [认知校准、血缘去重证据聚合与信源信任契约](../../zh-CN/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md) ; Status: Draft (Pure-Arch contract for `#3390` / CM14-02; pending Owner review) ; Owners: Owner B (primary: Domain Model); Owner E (compile-time calibration & extraction); Owner D (canonical provenance & conflict persistence); Owner F (read-only retrieval/ranking consumer) ; Linked Invariants: `I-05`, `I-06`, `I-14`, `I-23`, `I-24` (strictly preserves the 24 canonical invariants `I-01`–`I-24`; no new invariant is introduced) ; Companion Specifications: `02-domain-model/epistemic-and-temporal-semantics.md`
 ## 1. Purpose, Scope, and Ownership Boundaries
 This specification defines the Phase-2 domain-model contracts for epistemic confidence calibration and drift gating, ancestry-deduplicated Subjective Logic evidence aggregation, deterministic GRADE certainty grading, and domain-isolated source trust discounting requested in Issue `#3390`. 1. **Ownership Partition**: Owner B governs the epistemic state machine and aggregation algebra; Owner E governs compile-time calibration profiles and extraction outputs; Owner D governs canonical provenance and `ACTIVE_CONFLICT` persistence; Owner F acts strictly as a read-only retrieval and ranking consumer and MUST NOT overwrite canonical truth or suppress conflicting evidence. No tenth Owner exists outside Owners A–I. 2. **Invariant Preservation**: All contracts operate strictly within `I-01`–`I-24` (`I-05`, `I-06`, `I-14`, `I-23`, `I-24`). No new invariant is introduced. 3. **Zero-Collision Companion Scope**: `02-domain-model/epistemic-and-temporal-semantics.md` is not modified in this change; deferred in-place cross-links are tracked in Section 7.

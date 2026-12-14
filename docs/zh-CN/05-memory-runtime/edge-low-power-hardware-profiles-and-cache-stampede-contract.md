@@ -17,12 +17,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
 ---
 # 端侧低功耗运行时、三档硬件画像与缓存抗击穿契约
 - 文档 ID：MR-EDGE-CACHE-001
 - 源规范：[规范性原文](../../../05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md)
-- 源版本：18d36f04c2edd94690daaf79e9e14514ffcef7b8
+- 源版本：45375d8bd216d6872ee9a95772a1a510cf34b4aa
 - 对应英文：[Edge Low-Power Runtime, Three-Tier Hardware Profiles, and Cache Stampede Prevention Contract](../../en/05-memory-runtime/edge-low-power-hardware-profiles-and-cache-stampede-contract.md) ; 状态：Draft / Candidate 规范性设计契约（跟踪 `#3338`，波次 `SR15-04`） ; Owner：Owner F（Memory Runtime — 主责）、Owner D（WAL 检查点协同）、Owner C（端侧运行态集成）
 ## 1. 适用范围、跨层仲裁与零碰撞边界
 本规范以独立零碰撞规范性增补文档形式收口 **SR15-04（`#3338`）** 在 `05-memory-runtime/` 下的架构缺口，不修改在途锁定文件（`runtime-scheduling.md`、`working-set-and-cache.md`、`runtime-overview.md`、`README.md`）、`decision-register.md`、`architecture-invariants.md` 或任何 `crates/**` 实现文件。 ; **不变量守恒**：本契约严格维持已冻结的 24 条系统不变量（`I-01` 至 `I-24`），严禁（MUST NOT）引入任何新的不变量编号。本契约落实 **`I-09`**（安全降级）、**`I-13`**（权限撤销强制执行）、**`I-15`**（端侧优雅退化）与 **`I-20`**（遗忘围栏不可绕过）。 ; **三档 CoDel 硬件画像唯一权威源**：本文档独占 **CoDel 三档硬件画像表**（`Edge-Mobile 20/150ms`、`Edge-Desktop 15/100ms`、`Server 10/100ms`）的唯一规范定义。下游规范（`[SR15-05]`）必须（MUST）直接引用本表的 Server 档位参数，严禁（MUST NOT）重复定义相冲突的 CoDel 目标值或窗口期。 ; **WAL 检查点兜底仲裁**：任何端侧启用 `wal_autocheckpoint = 0` 的条件豁免必须（MUST）严格服从 `[SR15-06]` 的 WAL 硬上限（`64 MiB` 软阈值 / `256 MiB` 硬阈值）。

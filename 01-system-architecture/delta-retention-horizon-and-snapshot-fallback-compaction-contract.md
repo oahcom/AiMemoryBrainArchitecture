@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-  steward: "Owner G (Primary: Storage / Context), Owner D (Memory Brain / ForgetFence), Owner F (Memory Runtime), Owner C (Agent Integration)"
+  steward: "Architecture Governance"
 ---
 
 # Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract (`SR21-02`)

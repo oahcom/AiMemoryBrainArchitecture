@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: design-specification
-  steward: "Owner A (Primary, System Architecture/Release Governance); Owner C/D/E/F/G/H/I (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

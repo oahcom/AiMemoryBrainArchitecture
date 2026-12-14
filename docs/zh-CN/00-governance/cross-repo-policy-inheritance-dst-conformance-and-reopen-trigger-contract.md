@@ -44,11 +44,11 @@ document_metadata:
     source: "00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md"
     en: "docs/en/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：发布治理）、Owner C、Owner D、Owner F、Owner G、Owner H、Owner I"
+  steward: "Architecture Governance"
 ---
 # 跨仓策略继承 SHA 锚定、`LIMITATION` 重开触发器与形式化/DST 一致性基线契约（`PG6-06`）
 - 源规范：[根级完整规范文档](../../../00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
-- 源文件版本：d5116f8efd74c2a08e6dc3299f70138c3c3a437e
+- 源文件版本：1530e05c4c583a75ecb14714fcc0a4ffa548f552
 - 英文对应：[Cross-Repo Policy Inheritance SHA Pinning, `LIMITATION` Reopen Triggers, and Formal/DST Conformance Baseline Contract](../../en/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
 > **状态**：`Under-Review` / `Unverified`（Issue `#3634` / `PG6-06`）；主责 `Owner A`，会签 `Owner C, D, F, G, H, I`；绑定 `I-16, I-20, I-22, I-23, I-24`（严格限定 `I-01..I-24`，`0 crates/**`）。
 ## 1. 权威性、范围与两阶段集成边界

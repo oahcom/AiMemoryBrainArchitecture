@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: Architecture Governance（候选审批信封 Schema；待 Owner I 审签）
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # 审批记录 Schema v2（`aimba.approval.envelope/v2`）与存量冷封存契约
 - 源规范：[规范性原文](../../../../09-security-governance/approval-records/SCHEMA-v2.md)
-- 源版本：cc9ebc3eeb89a2d87ce05db5fb9563fd517ffd5b
+- 源版本：2d7695e25768f40c0365258558b56c86cab45867
 > **契约状态：** `Draft / Candidate`（待 Owner I 与 Architecture Governance 审签；对应 Issue `#3384` / `SEC13-05`）。本契约不改写既有 `APR-2026-0001..0043.yaml` 文件，也不声称已达成运行时实现。
 ## 1. 目的与范围
 既有审批记录 `09-security-governance/approval-records/APR-2026-0001.yaml` 至 `APR-2026-0043.yaml`（共 43 份）为无签名纯文本 YAML（schema v1）。为彻底消除审批伪造、单签越权、静默篡改历史与跨目标重放风险（`RT-04`），本契约规定： - **零改写存量冷封存（`APR-2026-LEGACY-SEAL.dsse.yaml`）**：在不修改历史文件的前提下锚定 `APR-2026-0001..0043.yaml`； ; **强制 DSSE 多签审批信封（`aimba.approval.envelope/v2`）**：自 `APR-2026-0044` 起强制启用； ; **Fail-Closed 验签规则**：与 `ADR-TEC-008` §6 及 `GATE-SEC-04` 严格对齐。

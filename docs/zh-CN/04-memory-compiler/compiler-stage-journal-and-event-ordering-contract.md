@@ -33,11 +33,11 @@ document_metadata:
     source: "04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md"
     en: "docs/en/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md"
     zh-CN: null
-  steward: "Owner E（主责：记忆编译器）、Owner A、Owner D、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 # 编译器阶段日志与事件定序契约（CM18-04）
 - 源规范：[根级完整规范文档](../../../04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md)
-- 源文件版本：dc7700073ec3994ef861daf817404875727be596
+- 源文件版本：4a570e52646381b18006f8500a4a6dd602925163
 - 英文对应：[Compiler Stage Journal and Event Ordering Contract](../../en/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md)
 ## 1. 范围、零重叠边界与不变量
 - **Issue / 权责**：`#3659`（`CM18-04`，关闭 `DF-01`、`E-OPEN-02`、`E-OPEN-07`、`OPEN-REC-01`）；主责 `Owner E`，会签 `Owner A, D, F, G, I`。Stage 1 独立契约，`0 crates/**`，不新增全局不变量。Stage 2 延后回链：`04-memory-compiler/README.md`、`accepted-receipt-and-idempotency-contract.md`、`compiler-overview.md`、`01-system-architecture/data-flows.md`。

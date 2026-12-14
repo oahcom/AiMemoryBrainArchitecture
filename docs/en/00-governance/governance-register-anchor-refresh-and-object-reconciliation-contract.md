@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: normative-standard
-  steward: "Owner A (System Architecture / Release Governance)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -34,7 +34,7 @@ document_metadata:
 # Governance Register Append-Only Anchor-Refresh, Object-Level Reconciliation & 6-State Epistemic Migration Contract
 
 - Source: [Normative source specification](../../../00-governance/governance-register-anchor-refresh-and-object-reconciliation-contract.md)
-- Source revision: e85d164ad263a1b5fba92ef92458ec199723c684
+- Source revision: 844de507b6a8dc4a521b6ab0268a29a98f5f09dc
 - **Work Item:** `AID-2027-524` (Refs `#3728`, Wave `PG7-05`)
 - **Primary Owner:** Owner A (System Architecture / Release Governance); co-signatories Owners B–I
 - **Related Invariants:** `I-05`, `I-14`, `I-15`, `I-22`, `I-23`, `I-24` (strictly within `I-01`–`I-24`; zero invariants beyond `I-01`–`I-24`)

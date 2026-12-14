@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security & Governance); Co-sign: Owner B (Domain Model)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 # Break-Glass Emergency Authorization Contract
 
 - Source: [Root Break-Glass Emergency Authorization Contract](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- Source revision: b3c0db5ee7cc34ad46d022a73d4614c9ceefddb8
+- Source revision: 811a5a2ae5d2317eee307c4f1d5c137e5476154b
 - **Tracks:** `#3247` (atomic split from `#3251`; zero overlap with `#3259` on `scope-and-revocation-policy.md`)
 - **Scope Boundary:** Standalone zero-overlap prerequisite normative pure-architecture contract (`0` edits to `crates/**`, `scripts/ci/**`, `.github/workflows/**`, `INDEX.md`); mounting and synchronization into existing `scope-and-revocation-policy.md` §15, `principal-actor-and-authorization-contract.md`, and `09-security-governance/README.md` are explicitly split into an independent downstream PR after `#3259` merges.
 

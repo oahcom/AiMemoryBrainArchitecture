@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责，Security/Auth/Isolation）；Owner D/E/H（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 跨运行时 JCS UTF-16 签名一致性、特权写入准入与来源信任上限契约
 - 源规范：[规范性原文](../../../09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md)
-- 源版本：56f19cdc9ddc9bea0e1462067f29f7ea71708391
+- 源版本：3fe3684a6fb9afd23aabdc385f9e74e89ed4f1d0
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner D/E/H（跨域联审）；状态：**CANDIDATE（架构契约）** — 关闭 Issue `#3773`（`SEC20-06`）；关联不变量 `I-13`、`I-16`、`I-22`、`I-23`、`I-24`。；基线锚点：`origin/release/2026-12-11 @ 88ec0983d`（Issue `#3773` 原始锚点 `origin/release/2026-12-10 @ acf223d17`）；[威胁模型与对抗测试计划](./threat-model-and-adversarial-test-plan.md)、[主体、参与者与授权契约](./principal-actor-and-authorization-contract.md)、[审计与例外治理](./audit-and-exception-governance.md)、[候选序列化配置与校验报告契约](../04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md)。
 ## 1. 范围、非重叠边界与基线锚点
 - 本纯架构契约针对 Issue `#3773`（`SEC20-06`）收口跨不变量 `I-13`（作用域与授权隔离）、`I-16`（重试幂等性）、`I-22`（可复现度量化 / `[TO_VALIDATE]`）以及 `I-23`/`I-24`（中英双语规范对等）的全部规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不引入任何新不变量编号，也不修改任何运行时代码（`rust-impl-out-of-scope`）。；**非重叠边界**：；不重复定义 `SEC20-02`（`threat-model-and-adversarial-test-plan.md` §3 中的 `TrustedKey` 生命周期、`algorithm_allowlist`、`revocation_status` 与验签器 `UNKNOWN` fail-closed 规则）或 `SEC20-04`（策略域 `PermissionEpoch` 单调账本与严格精确匹配验签器）。；与 `CM15-04`（`04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md`，`aimba.cm.candidate-ser.v1.jcs`）在无 BOM UTF-8、孤立代理项拒止、重复键拒止、非有限数值拒止及 IEEE-754 安全整数边界 `[-(2^53 - 1), 2^53 - 1]` 上保持一致，同时在安全治理层确立跨运行时签名表面、单次解析不变性、5 阶段特权写入准入流水线与来源封顶 `T0..T4` 信任上限矩阵。

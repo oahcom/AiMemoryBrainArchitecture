@@ -33,11 +33,11 @@ document_metadata:
     source: "01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md"
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner D, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 # Attention-Cost, Observability Audit, and SLO Envelope Contract (CM18-06)
 - Source: [Normative Root Specification](../../../01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md)
-- Source revision: 484b3d5e85b2dc19da9faeb0656647e384535ce8
+- Source revision: 0c8b87be5695545b60f4890ea282b5d7375eadfa
 - Chinese counterpart: [注意力成本、可观测性审计与 SLO 包络契约](../../zh-CN/01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md)
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Ownership**: `#3661` (`CM18-06`, `QA-02, QA-03, QA-05`); Primary `Owner A`, joint sign-off `Owner C..I`. Stage 1 standalone contract (`0 crates/**`, no new invariants). Stage 2 back-links: `01-system-architecture/system-quality-attributes.md`, `01-system-architecture/component-interactions.md`, `01-system-architecture/ATTENTION-COST-001.en.md`, `01-system-architecture/ATTENTION-COST-001.zh-CN.md`.

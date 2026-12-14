@@ -43,12 +43,12 @@ document_metadata:
     source: "09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
     en: "docs/en/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md"
     zh-CN: null
-  steward: "Owner I（防回滚 Witness、KMS/RATS 与 Forget 治理）、Owner D（规范 Fence/Cursor）与 Owner F（D3 密态向量检索）；Owner A–I 之外无第十 Owner"
+  steward: "Architecture Governance"
 ---
 # RESTORE_FENCED 见证对齐、四层 DEK 密码学擦除与 TEE RATS 契约
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md)
-- 源文件版本：bf35770ecee91798ab820d978933f58a72b359ce
+- 源文件版本：ca6c4d90d662d1010af547013a710ab4723d770b
 - 英文对应：[Restore-Fenced Witness Alignment, 4-Layer DEK Crypto-Erasure, and TEE RATS Contract](../../en/09-security-governance/restore-fenced-witness-crypto-erasure-and-rats-contract.md)
 - 状态：Under-Review（面向 Issue `#3271` / `SEC9-06` 的 Pure-Arch 规范契约；运行时验证仍为 `OPEN/Unverified`）
 - 不变量：严格绑定既有 `I-01`、`I-13`、`I-16`、`I-20`、`I-22`（严禁新增规范不变量；双语与元信息对等遵循 `GOV-DOC-001` / `GOV-DOC-002`）。

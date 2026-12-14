@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: design-specification
-  steward: "Owner A（主责，System Architecture/Release Governance）；Owner C/D/E/F/G/H/I（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

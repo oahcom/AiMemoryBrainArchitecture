@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: Owner C
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -50,7 +50,7 @@ document_metadata:
 # C Telemetry to B Event and E Compilation Semantic Mapping Contract
 
 - Source: [07-agent-integration/telemetry-to-event-compilation-mapping-contract.md](../../../07-agent-integration/telemetry-to-event-compilation-mapping-contract.md)
-- Source revision: 7c186ba5f81209e437c9d33d4c8cac2251651b7d
+- Source revision: d1d131dfe820477f4f76c3ffe01d3aa4c36a9595
 - **Issue**: #1185 (Stage 1 pure-architecture cross-domain semantic closure; does not authorize Stage 2 implementation or schema DDL)
 - **Owners**: C (telemetry envelope), B (Event/Claim epistemic authority), E (deterministic compilation & `Inferred` semantics), H (wire schema), I (trust/authorization)
 

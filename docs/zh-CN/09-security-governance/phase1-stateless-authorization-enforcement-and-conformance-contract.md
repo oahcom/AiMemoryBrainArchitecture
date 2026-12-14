@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责，Security/Auth/Isolation）；Owner A/B/D/F（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Phase 1 无状态请求级授权信封、N9 披露前复核与 Phase-2 条款隔离契约
 - 源规范：[规范性原文](../../../09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md)
-- 源版本: 8926527b8460b21830cad29cb080c83f67eb60c4
+- 源版本: cebfbe9cdd8feb134912b550f97adeb8067b1df5
 - 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/B/D/F（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3768`（`SEC20-01`）；关联不变量 `I-13`、`I-16`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`、`09-security-governance/scope-and-revocation-policy.md`、`09-security-governance/principal-actor-and-authorization-contract.md`。

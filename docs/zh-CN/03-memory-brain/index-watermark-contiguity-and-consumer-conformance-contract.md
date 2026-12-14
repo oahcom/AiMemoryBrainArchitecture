@@ -44,13 +44,13 @@ document_metadata:
     source: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     en: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     zh-CN: null
-  steward: "Owner D（主责：Memory Brain / Governance / ForgetFence）、Owner F（Memory Runtime）、Owner E（Memory Compiler）、Owner G（Storage / Context）"
+  steward: "Architecture Governance"
 ---
 
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源版本：f6c9504a077057fe3179b868d064984f51820ed5
+- 源版本：cf7c6efdccf7d73321baf0b7bffc07a356f941d3
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 

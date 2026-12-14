@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -52,7 +52,7 @@ document_metadata:
 
 - Document ID: SYS-CONCURRENCY-CUT-001
 - Source: [Normative source specification](../../../01-system-architecture/cross-layer-concurrency-causality-cut-contract.md)
-- Source revision: 0b3e91fccd90c057c9950f3cb067f73bed194fdc
+- Source revision: a20059e87bd7529ff242f6140e191d46c1984c38
 - Chinese counterpart: [跨层多租户并发遗忘/读取/重放复合因果切面契约](../../zh-CN/01-system-architecture/cross-layer-concurrency-causality-cut-contract.md)
 - Related Issue: `#3114` (Parent Umbrella: `#1865`; Deduplicated from `#3094`, `#3096`, `#3098`, `#3099`, `#3100`, `#3101`)
 - Verified Baseline Commit: `origin/release/2026-12-10` (`f57ed70c859b0d061adc09b797e630a065c19847`)

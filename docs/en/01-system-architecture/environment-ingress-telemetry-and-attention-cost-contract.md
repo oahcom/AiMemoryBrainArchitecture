@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: design-specification
-  steward: Architecture Governance (CM14-06 candidate zero-collision contract; Owner A/I/H/C ratification pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # Environment Read-Only Event Ingress, Bounded Telemetry Backpressure, and Attention Cost Ledger Contract (`CM14-06`)
 - Source: [01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md](../../../01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md)
-- Source revision: ebad7130ebb4b453d1458c81e60cda4283d39e5e
+- Source revision: 4dd3029cf0bf6c7c21ac22ea58120f90ceaeb6fa
 > **Tracked Issue:** `#3395` (`CM14-06`, resolving `SB-05`, `SB-03`, and `ATTENTION-COST-001` AC8) > **Base Revision:** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **Invariant Anchors:** `I-12`, `I-22`, `I-23`, `I-24` (strictly preserves the 24 frozen invariants; no new invariant is introduced)
 ## 1. Purpose, Owner Boundaries, and Zero-Collision Deferral
 This specification closes the `SB-05` read-only environment event ingress profile decoupled from BMCP, the `SB-03` push-first plus bounded-pull telemetry backpressure contract, and the `ATTENTION-COST-001` AC8 `ContextSwitchCostLedger` schema.

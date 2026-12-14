@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: "Owner C（主责）；Owner G/H/D/I（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 适配器先围栏重连对账、重启完整性引导、推理边界重试血缘与部分应用拒收契约
 - 源规范：[规范性原文](../../../07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md)
-- 源版本：74df560c10de70cefaf78d7e562b95d5d6d2b635
+- 源版本：13accade6512f6636590d444734360795df44406
 - 责任人：Owner C（主责，Agent 集成）；Owner G / H / D / I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3723`（`Wave PG7-01`）；同域政策前伞单 `#1873`；不变量 `I-09`、`I-10`、`I-11`、`I-13`、`I-17`、`I-18`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`07-agent-integration/inference-boundary-model.md`（L152、L209、L211–240）、`07-agent-integration/applied-evidence-contract.md`（L55–125）、`07-agent-integration/agent-integration-overview.md`（L291–292、L408、L530–533）、`07-agent-integration/delivery-replay-and-currentness.md`。
