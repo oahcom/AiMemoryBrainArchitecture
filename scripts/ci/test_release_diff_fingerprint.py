@@ -174,6 +174,72 @@ class ReleaseDiffFingerprintTests(unittest.TestCase):
             self.assertIsNone(fp_mod.compute_pr_diff_fingerprint(repo, "--all", base_1))
             self.assertIsNone(fp_mod.compute_pr_diff_fingerprint(repo, base_1, "not-a-sha"))
 
+    def test_submodule_gitlink_mutation_changes_fingerprint_despite_ignore_config(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            subrepo = tmp_path / "subrepo"
+            subrepo.mkdir()
+            _init_repo(subrepo)
+            sub_sha_1 = _commit_file(subrepo, "lib.txt", "sub v1\n", "sub initial")
+            sub_sha_2 = _commit_file(subrepo, "lib.txt", "sub v2\n", "sub tampered")
+
+            repo = tmp_path / "mainrepo"
+            repo.mkdir()
+            _init_repo(repo)
+            (repo / ".gitmodules").write_text(
+                '[submodule "vendor/sub"]\n'
+                "\tpath = vendor/sub\n"
+                "\turl = https://example.invalid/sub.git\n"
+                "\tignore = all\n",
+                encoding="utf-8",
+            )
+            _git(repo, "add", ".gitmodules")
+            _git(repo, "update-index", "--add", "--cacheinfo", f"160000,{sub_sha_1},vendor/sub")
+            _git(repo, "commit", "-m", "base with submodule gitlink")
+            base_sha = _git(repo, "rev-parse", "HEAD")
+
+            # Configure repo-level ignoreSubmodules=all in addition to .gitmodules ignore=all
+            _git(repo, "config", "diff.ignoreSubmodules", "all")
+
+            _git(repo, "checkout", "-b", "feat/submod-check")
+            feat_1 = _commit_file(repo, "feature.py", "x = 1\n", "add feature")
+            fp_1 = fp_mod.compute_pr_diff_fingerprint(repo, base_sha, feat_1)
+            self.assertIsNotNone(fp_1)
+
+            # Mutating the 160000 gitlink pointer must change the fingerprint
+            _git(repo, "update-index", "--cacheinfo", f"160000,{sub_sha_2},vendor/sub")
+            _git(repo, "commit", "-m", "tamper submodule gitlink")
+            feat_2 = _git(repo, "rev-parse", "HEAD")
+            fp_2 = fp_mod.compute_pr_diff_fingerprint(repo, base_sha, feat_2)
+            self.assertIsNotNone(fp_2)
+            self.assertNotEqual(fp_1, fp_2)
+
+            # Pure 160000 gitlink-only mutation must also produce a non-empty fingerprint
+            _git(repo, "checkout", "-b", "feat/gitlink-only", base_sha)
+            _git(repo, "update-index", "--cacheinfo", f"160000,{sub_sha_2},vendor/sub")
+            _git(repo, "commit", "-m", "gitlink only change")
+            gitlink_only_sha = _git(repo, "rev-parse", "HEAD")
+            fp_only = fp_mod.compute_pr_diff_fingerprint(repo, base_sha, gitlink_only_sha)
+            self.assertIsNotNone(fp_only)
+            assert fp_only is not None
+            self.assertEqual(len(fp_only), 32)
+
+    def test_external_diff_config_does_not_break_fingerprint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base initial")
+
+            _git(repo, "checkout", "-b", "feat/ext-diff")
+            feat_1 = _commit_file(repo, "feature.py", "print('ok')\n", "add feature")
+
+            fp_clean = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            self.assertIsNotNone(fp_clean)
+
+            _git(repo, "config", "diff.external", "/bin/true")
+            fp_with_ext = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            self.assertEqual(fp_with_ext, fp_clean)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

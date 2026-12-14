@@ -63,7 +63,7 @@ def compute_pr_diff_fingerprint(
     *,
     timeout: float = 15.0,
 ) -> str | None:
-    """Compute stable SHA-256 fingerprint of `git diff --raw --no-renames --no-abbrev -z <mb>..<head>`.
+    """Compute stable SHA-256 fingerprint of `git diff --raw --no-renames --no-abbrev --ignore-submodules=none --no-ext-diff -z <mb>..<head>`.
 
     Returns a 32-char lowercase hex digest when both commits exist in `repo_root`, have a
     unique merge-base, and produce a non-empty cleanly parsed raw diff; otherwise returns
@@ -117,6 +117,8 @@ def compute_pr_diff_fingerprint(
                 "--raw",
                 "--no-renames",
                 "--no-abbrev",
+                "--ignore-submodules=none",
+                "--no-ext-diff",
                 "-z",
                 f"{merge_base}..{resolved_head}",
             ],
