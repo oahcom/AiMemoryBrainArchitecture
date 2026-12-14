@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
 ---
 - Source: [05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- Source revision: c772671a0ccf75ad1355764786f12eb44d46d44e
+- Source revision: 8e03bfc378484bf13934c65c299eace2a37e8a39
 # Memory Runtime Overview
 
 **Owner:** Session F — Memory Runtime  
@@ -62,7 +62,7 @@ document_metadata:
 Memory Runtime is the Brain's bounded online read/activation execution layer. It interprets Recall, authorizes scope, routes retrieval across canonical and derived representations, produces evidence-bearing candidates, recommends activation, and maintains disposable Working Sets/caches. It is not an Agent Runtime, planner, tool executor, canonical store, compiler, or Context Version authority. Default Recall is deterministic and does not synchronously invoke a large LLM.
 
 ## 2. Scope
-Owns Runtime Session lifecycle, request-local execution state, query interpretation/routing, scope-filtered retrieval, candidate fusion/dedup/ranking, completeness/freshness semantics, activation recommendations, bounded Working Sets/caches, scheduling/admission/cancellation and read-path freshness checks.
+Owns Runtime Session lifecycle, request-local execution state, the named **Memory Observer** subcomponent (D-9 / Issue `#1181`), query interpretation/routing, scope-filtered retrieval, candidate fusion/dedup/ranking, completeness/freshness semantics, activation recommendations, bounded Working Sets/caches, scheduling/admission/cancellation and read-path freshness checks. Memory Observer consumes normalized telemetry, observed state changes, retrieval/activation triggers, and freshness/uncertainty signals, and emits only bounded signals to F's ranking/activation path (transient interaction-time signals staying inside F/G) and to E's normal Event ingress route (durable memory-producing observations that would change canonical memory). It MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (red case: `observer_emits_no_canonical_write`).
 
 Does not own canonical Memory/Claim/Entity/Relation identity, versions, lifecycle or authoritative Forget state (D); compilation and derived-index projection/publication (E); canonical commit authority and authoritative Forget state (D); ContextEntry mutation or Context Version (G); permission policy/global retention/audit (I); Agent planning, action selection, tool authorization or prompt policy.
 
