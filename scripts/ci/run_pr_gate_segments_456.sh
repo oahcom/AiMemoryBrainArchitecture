@@ -224,6 +224,7 @@ pid5=$!
     python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py tests/test_dm14_metadata_repair.py
     PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
     python3 scripts/ci/test_work_item_uniqueness.py
+    python3 scripts/ci/test_work_item_manifest_ownership.py
     python3 scripts/ci/test_bind_claim_to_pull_request.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
     python3 scripts/ci/test_work_item_claims.py
