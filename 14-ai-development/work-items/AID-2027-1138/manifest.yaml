@@ -7,13 +7,13 @@ status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: 'Architecture Governance (14-ai-development)'
-acceptance_authority: 'aimba-release-train (release/2026-12-13)'
-attribution: 'Batch-181 Pure-Arch implementation of Issue #1759 (Refs #1875) under Work Item AID-2027-1138 targeting release/2026-12-13.'
+acceptance_authority: 'aimba-release-train (release/2026-12-14)'
+attribution: 'Batch-181 Pure-Arch implementation of Issue #1759 (Refs #1875) under Work Item AID-2027-1138 targeting release/2026-12-14.'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4016
-base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_branch: release/2026-12-14
+base_commit_sha: "998f6e1c2e48591af7e05af84745d0abbff3e073"
 scope:
   objective: 'Provide deterministic, fail-closed reconciliation classification, cardinality enforcement, resumable migration planning, and post-migration verification for Issue #1759 (Refs #1875) without violating ruleset 28372909.'
   in_scope:
@@ -32,7 +32,7 @@ scope:
   acceptance_criteria:
     - 'All 6 Issue #1759 slices (A..F) and all 12 Owner adjudication items (Q01..Q12) are deterministically represented in policy and CLI output.'
     - 'Fail-closed exit 2 on missing/corrupt authorities or unlisted orphan refs; exit 1 on unapproved multi-AID PR cardinality violations.'
-    - 'All 15 offline unit tests and all repository CI validators pass locally with RC=0.'
+    - 'All 33 offline unit tests and all repository CI validators pass locally with RC=0.'
 evidence:
   record: 14-ai-development/work-items/AID-2027-1138/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1138/prompt-v1.md
@@ -68,7 +68,7 @@ implementation:
     - python3 scripts/ci/check_test_reachability.py
     - python3 scripts/ci/check_manifest_parse.py
     - python3 scripts/ci/check_work_item_manifest_schema.py
-    - python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-12
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-14
     - python3 -m scripts.governance.session_evidence.validate
 session_evidence:
   - role: 'Batch-181 implementation session for Issue #1759 (Refs #1875) under AID-2027-1138.'
