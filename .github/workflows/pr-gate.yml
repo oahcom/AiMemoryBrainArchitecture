@@ -216,7 +216,11 @@ jobs:
               *) exit 2 ;;
             esac
             RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"
-            python3 scripts/ci/check_work_item_claims.py --base-ref "${BASE}" --head-ref "${CANDIDATE_SHA}" --pull-request "${PR_NUMBER}" ${RESOLVED_PR_HEAD_REF:+--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}"} --repository "${REPOSITORY}"
+            HEAD_REF_ARGS=()
+            if [ -n "${RESOLVED_PR_HEAD_REF}" ]; then
+              HEAD_REF_ARGS=(--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}")
+            fi
+            python3 scripts/ci/check_work_item_claims.py --base-ref "${BASE}" --head-ref "${CANDIDATE_SHA}" --pull-request "${PR_NUMBER}" "${HEAD_REF_ARGS[@]}" --repository "${REPOSITORY}"
           '
           finish_segment
 

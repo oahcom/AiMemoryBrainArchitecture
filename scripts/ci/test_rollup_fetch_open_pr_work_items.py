@@ -374,7 +374,7 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         ok, reason = getattr(rollup, "rollup_inheritance_authorises")(
             work_item_id="AID-2027-251",
             record=record,
-            b_row={"work_item_id": "AID-2027-251", "status": "CLAIMED", "pull_request": 3002},
+            b_row={"work_item_id": "AID-2027-251", "status": "CLAIMED", "pull_request": 3002, "repository": REPO},
             current_pull_request=3999,
             pull_request_head_ref="rollup/test-r2-collision",
             repository=REPO,

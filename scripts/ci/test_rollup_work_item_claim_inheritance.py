@@ -704,6 +704,9 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
         self.assertIn('RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"', seg)
         self.assertNotIn("github.event.merge_group.head_ref", seg)
         self.assertIn("--pull-request-head-ref", seg)
+        self.assertNotIn('${RESOLVED_PR_HEAD_REF:+--pull-request-head-ref', seg)
+        self.assertIn('HEAD_REF_ARGS=(--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}")', seg)
+        self.assertIn('"${HEAD_REF_ARGS[@]}"', seg)
         self.assertIn("test_rollup_work_item_claim_inheritance.py", seg)
         self.assertIn("test_rollup_fetch_open_pr_work_items.py", seg)
         seg456_start = pr_gate.index("Segments 4, 5, 6")
@@ -730,6 +733,33 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
             claim_wf,
         )
         self.assertNotIn("github.event.merge_group.head_ref", claim_wf)
+        self.assertNotIn('${RESOLVED_PR_HEAD_REF:+--pull-request-head-ref', claim_wf)
+        self.assertIn('HEAD_REF_ARGS=(--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}")', claim_wf)
+        self.assertIn('"${HEAD_REF_ARGS[@]}"', claim_wf)
+
+        import subprocess
+        from work_item_rollup_inheritance import is_rollup_head_ref
+
+        bash_script = (
+            'HEAD_REF_ARGS=(); '
+            'if [ -n "${RESOLVED_PR_HEAD_REF}" ]; then HEAD_REF_ARGS=(--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}"); fi; '
+            'python3 -c "import json,sys; print(json.dumps(sys.argv[1:]))" "${HEAD_REF_ARGS[@]}"'
+        )
+        for val, expected in [
+            ("rollup/real-pr", ["--pull-request-head-ref", "rollup/real-pr"]),
+            ("rollup/with space & $special", ["--pull-request-head-ref", "rollup/with space & $special"]),
+            ("", []),
+        ]:
+            proc = subprocess.run(
+                ["bash", "-euo", "pipefail", "-c", bash_script],
+                env={"PATH": "/usr/bin:/bin", "RESOLVED_PR_HEAD_REF": val},
+                check=True, capture_output=True, text=True,
+            )
+            import json
+            argv = json.loads(proc.stdout.strip())
+            self.assertEqual(argv, expected)
+            if val:
+                self.assertTrue(is_rollup_head_ref(argv[1]))
 
 
 class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
