@@ -324,7 +324,8 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIsInstance(parsed, dict)
         steps = parsed["jobs"]["test-reachability"]["steps"]
         base_guard_step = next(s for s in steps if s.get("id") == "pr_base_release_guard")
-        preflight_step = next(s for s in steps if s.get("id") == "release_boarding_preflight")
+        preflight_tests_step = next(s for s in steps if s.get("id") == "release_boarding_preflight_tests")
+        preflight_steps = [s for s in steps if s.get("id") == "release_boarding_preflight"]
         agg_step = next(s for s in steps if str(s.get("name", "")).startswith("Aggregate Test reachability verdict"))
 
         # P1-1: PR Base Release Guard must run after checkout_base from trusted base on all release/* PR events
@@ -344,23 +345,19 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertNotIn('[ "$label" = "PR Base Release Guard" ]', agg_run)
         self.assertIn('advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")', agg_run)
 
-        # P1-2: Release Boarding Preflight must fail closed on checkout_base and never fall back to PR HEAD script
-        preflight_run = preflight_step["run"]
-        self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', preflight_run)
-        self.assertIn("origin/main:${rel}", preflight_run)
-        self.assertIn("scripts/ci/release_diff_fingerprint.py", preflight_run)
-        self.assertIn("scripts/ci/markdown_strip.py", preflight_run)
-        self.assertIn("python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py", preflight_run)
-        self.assertNotIn("python3 scripts/ci/check_release_boarding_preflight.py", preflight_run)
-        self.assertEqual(preflight_step["env"]["AIMBA_GIT_REPO_ROOT"], "${{ github.workspace }}")
-        self.assertEqual(preflight_step["env"]["AIMBA_BASE_REF"], "${{ github.event.pull_request.base.sha }}")
+        # Stage 1 bootstrap contract: land scripts + unit tests first without live preflight step,
+        # avoiding both PR HEAD fallback and any silent-skip bootstrap branch until Stage 2 enables it.
+        self.assertEqual(preflight_steps, [])
+        self.assertNotIn("continue-on-error", preflight_tests_step)
+        preflight_tests_run = preflight_tests_step["run"]
+        self.assertIn("scripts/ci/test_release_diff_fingerprint.py", preflight_tests_run)
+        self.assertIn("scripts/ci/test_check_release_boarding_preflight.py", preflight_tests_run)
+        self.assertNotIn("python3 scripts/ci/check_release_boarding_preflight.py", pr_gate)
+        self.assertNotIn("Bootstrap mode: scripts/ci/check_release_boarding_preflight.py", pr_gate)
 
         self.assertIn("continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}", pr_gate)
-        self.assertIn("scripts/ci/test_release_diff_fingerprint.py", pr_gate)
-        self.assertIn("scripts/ci/test_check_release_boarding_preflight.py", pr_gate)
-        self.assertIn("scripts/ci/check_release_boarding_preflight.py", pr_gate)
-        self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", pr_gate)
-        self.assertIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", pr_gate)
+        self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", agg_run)
+        self.assertNotIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
 
 
 if __name__ == "__main__":

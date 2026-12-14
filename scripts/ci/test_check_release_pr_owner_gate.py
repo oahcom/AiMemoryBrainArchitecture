@@ -597,6 +597,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
 
         self.assertIn("python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_step)
         self.assertIn("scripts/ci/release_diff_fingerprint.py", gate_step)
+        self.assertIn('grep -q "release_diff_fingerprint" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"', gate_step)
         self.assertIn("origin/main:${rel}", gate_step)
         self.assertNotIn("python3 scripts/ci/check_release_pr_owner_gate.py", gate_step)
         self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", gate_step)
