@@ -146,6 +146,12 @@ Per-principal and per-session quotas prevent noisy-neighbor starvation. Separate
 ## 14. Scope / Permission
 Admission occurs only after authenticated identity and authorization. Each channel independently enforces Scope-before-Candidate. Priority cannot broaden Scope. Queue entries carry principal, scopes, I `PermissionEpoch`, D `ForgetFenceGeneration`/`ForgetFenceCursor` and expiry. Recheck authorization when dequeued and before final response; if policy changes, cancel or replan.
 
+### Partial Detachment of Coalesced Waiters on Revocation or Exit (Refs #3912)
+When multiple authorized waiters are coalesced on a shared in-flight execution or Single-Flight fill and a single waiter experiences scope/permission revocation, `I PermissionEpoch` advance, `D ForgetFence` trigger, or caller cancellation/exit:
+1. **Immediate Local Detachment**: F MUST immediately detach only the affected waiter from the coalesced waiter set and suppress/discard its response (`NOT_FOUND_OR_DENIED` on auth/fence failure, `CANCELLED` on caller exit).
+2. **Zero Contamination of Remaining Waiters**: A single waiter's revocation or exit MUST NOT taint or cancel the shared work for other independently authorized waiters whose `(principal, scope, I PermissionEpoch, D ForgetFence)` remain valid.
+3. **Independent Final Re-validation**: Every remaining waiter MUST still pass independent per-waiter `I PermissionEpoch` and `D ForgetFence` re-validation before response handoff.
+
 ## 15. Version / Freshness
 Scheduler carries requested canonical/index fence and per-channel watermarks through execution. It may wait for publication only within deadline; otherwise return partial with exact lag. Canonical/Forget status rechecked at commit-to-response boundary. Stale channels cannot be marked complete.
 
@@ -157,6 +163,12 @@ Overload -> typed rejection/defer; thermal/memory FSM `S2_THROTTLED`/`S3_EMERGEN
 
 ## 18. Performance Budget
 Measure admission wait, CoDel sojourn time, queue age, per-stage latency, parallelism, CPU time, RAM peak vs §6 tier cap, WAL size vs `[SR15-06]` 64/256 MiB thresholds, disk IOPS/latency, GPU/VRAM, FSM transition latency, and cancellation delay under declared concurrency/corpus/hardware. Do not set fixed P95/P99 before benchmark. TO_VALIDATE: per-channel queue limits, reserved capacity ratios, fairness quantum, graph budgets, GPU offload value, and resource envelope for 12–16 GB VRAM local systems.
+
+### Phase 1 Finite Positive Bounds Invariant (Local-First 12–16 GB RAM/VRAM; Refs #3912)
+All scheduling queues, concurrency quotas, graph traversal depth/fan-out limits, and wall-clock deadlines MUST be validated at configuration admission as **strictly finite positive values (`> 0` and bounded by a finite ceiling)**; `0`, negative values, `NaN`/`Inf`, or unbounded/infinite defaults MUST be rejected fail-closed:
+- **Queue & Concurrency Bounds**: `max_queue_depth` (`> 0`, Phase 1 local ceiling `<= 1024` entries per priority class) and `per_principal_concurrency` (`> 0`, finite).
+- **Deadline & Timeout Bounds**: `request_deadline_ms` and `per_stage_timeout_ms` (`> 0`, finite ceiling `<= 30_000 ms`).
+- **Graph Traversal Bounds**: `graph_max_depth` (`>= 1`, Phase 1 ceiling `<= 4`) and `graph_max_fanout` (`>= 1`, Phase 1 ceiling `<= 64`).
 
 ## 19. Observability
 Track queue depth/sojourn time/age by priority and scope class, CoDel drop/defer rate, FSM state and hysteresis window timers, Runtime allocator memory-reclaim / non-P0 lane cancellation invocations, WAL size and `PASSIVE` checkpoint cadence, per-channel latency, deadline misses, cancellation propagation, budget exhaustion, graph fan-out, CPU/RAM/disk/GPU saturation, partial results, and noisy-neighbor throttling. IDs in traces, not metric labels. Logs exclude raw Memory/evidence content and unauthorized counts.
