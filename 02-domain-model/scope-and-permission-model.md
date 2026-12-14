@@ -82,11 +82,17 @@ A typed Scope reference includes:
 - scope_id: stable opaque identifier;
 - scope_kind: registered scope kind;
 - owner_ref: a structural reference to the owning PrincipalRef or parent ScopeRef; this reference does not authenticate the Principal, grant permission, or establish inherited authority;
-- parent_scope_id: optional parent;
+- parent_scope_ids: optional deduplicated set of direct parent `scope_id`s (0, 1, or more) encoding the structural Scope DAG edges validated by §17.1; single-parent scopes MAY expose the shorthand alias `parent_scope_id` (equivalent to singleton `parent_scope_ids = [parent_scope_id]`), and when both appear in a payload they MUST be consistent (`parent_scope_id` in `parent_scope_ids`, with `parent_scope_ids` authoritative for multi-parent DAG topologies such as diamond DAGs);
 - namespace_key: opaque stable discriminator;
 - status: active, suspended, closed, revoked;
 - created_at and optional closed_at;
 - policy_ref: governance policy selector.
+
+**Structural hierarchy validation:** Every value in `Scope.parent_scope_ids` MUST resolve to exactly one registered `Scope` entity. Each parent-child edge MUST be allowed by the §17.1 matrix; self-edges and transitive cycles MUST fail closed (`SCOPE_CYCLE_DETECTED`), while dangling references, malformed identifiers, and forbidden edges MUST fail closed (`SCOPE_INVALID`). DAG construction, parent/ancestor traversal, cycle detection, and any structural hierarchy evaluation operate exclusively over `Scope.parent_scope_ids` (or its consistent single-parent alias `parent_scope_id`).
+
+**Domain-object context binding:** `scope_refs` is a separate field on domain objects/records (for example, Claims, Events, and Memory) that binds the object to one or more applicability/context `Scope` entities. Every `scope_id` named by `scope_refs` MUST resolve to exactly one valid registered `Scope` entity; unresolved, dangling, ambiguous, or invalid references MUST fail closed and MUST NOT be ignored, treated as wildcards, or partially accepted. The binding is validated against the referenced Scope's identity and declared kind; action/resource required-dimension rules remain explicit under this section.
+
+**Mapping boundary:** A `scope_refs` binding is a reference from a domain object to a Scope entity, not a structural parent edge. It MUST NOT be inserted into, inferred as, or traversed as `Scope.parent_scope_ids`. A domain object may reference an Environment Scope through `scope_refs` to satisfy a required Environment context dimension without making that Environment Scope a structural parent. If a real hierarchy relationship is intended, it MUST be represented independently by an explicit `parent_scope_ids` edge and pass §17.1 validation. Scope hierarchy traversal, DAG acyclicity, and ancestor/descendant evaluation MUST NEVER use `scope_refs`.
 
 Agent Scope specializes this with agent_id, optional agent_instance_id, owner scope, and policy. Environment Scope binds environment_kind, environment_identity, tenant/project parent, mandatory non-empty environment_version (missing, null, or unversioned values MUST fail closed with UNVERSIONED_ENVIRONMENT_SCOPE), and status.
 
@@ -118,7 +124,7 @@ Display names, task titles, Agent labels, and world names are never safe unique 
 
 2. **Actor and workload attribution.** At the domain-model level, an Actor denotes the Agent, workload, component or process attributed with performing an operation. Actor attribution and Principal identity are separate concepts. `ActorRef` and its stable typed-reference semantics follow Owner B's domain reference contract, while security-subject and authorization assertions belong to Owner I's domain. This section does not establish security identity from Actor attribution or define authentication, acting-for or delegation authority.
 
-3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind` and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_id` are structural domain references; they do not, by themselves, establish Principal identity, ownership authority, grants or Permission inheritance.
+3. **Scope identity.** A Scope is a stable namespace/applicability identity determined by its opaque `scope_id`, registered `scope_kind` and namespace discriminator. Scope identity is not Principal identity. `owner_ref` and `parent_scope_ids` (including single-parent shorthand `parent_scope_id`) are structural domain references; they do not, by themselves, establish Principal identity, ownership authority, grants or Permission inheritance.
 
 4. **Single Memory ownership boundary.** Each canonical Memory MUST have exactly one designated ownership Scope among its declared Scope references. The ownership role MUST be explicitly resolved by the applicable domain/resource contract. An absent or ambiguous ownership designation MUST remain unresolved and MUST NOT be inferred. Other Scope references express applicability or contextual constraints and MUST NOT silently become additional owners. This is a semantic domain-binding rule, not approval of a new physical storage field or DDL.
 
@@ -289,7 +295,7 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 | **Environment** | Allowed | Allowed | Allowed | Allowed | Allowed | Allowed | Forbidden | Forbidden |
 | **System** | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Forbidden | Allowed | Forbidden |
 
-*Same-kind `Task -> Task` edges are permitted strictly between **distinct `scope_id` instances** (`parent_scope_id != child_scope_id`). Any same-instance self-reference (`scope_id == parent_scope_id`) or transitive cycle (`A -> ... -> A`) is strictly forbidden across all kinds and MUST fail closed with `SCOPE_CYCLE_DETECTED`.*
+*Same-kind `Task -> Task` edges in `parent_scope_ids` are permitted strictly between **distinct `scope_id` instances** (`parent_scope_id != child_scope_id`). Any same-instance self-reference (`scope_id` in `parent_scope_ids`) or transitive cycle (`A -> ... -> A` across `parent_scope_ids`) is strictly forbidden across all kinds and MUST fail closed with `SCOPE_CYCLE_DETECTED`.*
 
 ### 17.2 Structural Rejection Constraints and No-Implicit-Inheritance Boundary
 
@@ -297,9 +303,17 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 - **DECIDED — No Implicit Parent/Child Permission Inheritance:** A valid parent-child DAG edge in §17.1 expresses structural namespace containment only and MUST NOT transfer or broaden authorization. Ancestor `Allow` grants MUST NOT implicitly cascade downward to child Scopes; any authorization across parent/child Scopes requires explicit policy/grant evaluation under `09-security-governance` (Owner I) consistent with §5.1 and invariant `I-13`.
 - **Informative Cross-Reference (Runtime Policy Evaluation):** Runtime policy evaluation rules (including default-deny semantics, explicit grant resolution, and ancestor deny ceilings) are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`), subject to the no-implicit-inheritance boundary above.
 
-### 17.3 Informative Reference to Runtime Authorization Evaluation
+### 17.3 Structural Compatibility Truth Table (Domain Boundary)
 
-Runtime authorization evaluation truth tables and verdicts are owned and maintained exclusively in `09-security-governance/scope-and-revocation-policy.md` (Owner I), and MUST NOT introduce implicit ancestor-to-child `Allow` inheritance across §17.1 DAG edges. Pure domain structural validation cases (unregistered `ScopeKind`, `Forbidden` parent-child edge, and parent-chain cycle or self-reference detection) are captured in §17.1 and §18.1 (`SP-NEG-01`, `SP-NEG-03`).
+The table below freezes pure `02-domain-model` structural compatibility cases across single-scope, `Tenant`-via-`Environment`, multi-parent diamond DAG, and cyclic bindings. Runtime authorization evaluation verdicts (`Allow`/`Deny`, default-deny, ancestor deny ceiling) are owned exclusively in `09-security-governance/scope-and-revocation-policy.md` (Owner I), and MUST NOT introduce implicit ancestor-to-child `Allow` inheritance across §17.1 DAG edges.
+
+| Case ID | Structural Topology / Binding | Domain Structural Verdict | Structural Rationale |
+|---|---|---|---|
+| `SP-STR-01` | Domain object bound to a single `User` or `Project` Scope plus required `Environment` context through `scope_refs`; every referenced ID resolves to a valid Scope entity | `VALIDATED` (structurally valid) | Domain-object references resolve independently; any Scope hierarchy is separately validated only through `Scope.parent_scope_ids` |
+| `SP-STR-02` | `Tenant` expressed via `Environment` (`tenant_or_project_scope_id`) | `VALIDATED` (structurally valid) | Satisfies §3 rule 2 (`Tenant` is not a `ScopeKind`) |
+| `SP-STR-03` | Raw `ScopeKind = Tenant` | `SCOPE_INVALID` | Unregistered kind outside closed 8-kind enumeration |
+| `SP-STR-04` | Multi-parent diamond DAG via §4 `parent_scope_ids` (`Task.parent_scope_ids = [Project, Agent]`, `Project.parent_scope_ids = [Environment]`, `Agent.parent_scope_ids = [Environment]`; distinct `scope_id`s) | `VALIDATED` (structurally valid, zero implicit grant) | All edges Allowed in §17.1 and acyclic under §4 `parent_scope_ids`; runtime Allow/Deny delegated to Owner I |
+| `SP-STR-05` | `Task(T1) -> Task(T2)` (`T1 != T2`) vs `Task(T1) -> Task(T1)` | `T1 -> T2`: `VALIDATED`; `T1 -> T1`: `SCOPE_CYCLE_DETECTED` | Same-kind `Task -> Task` requires distinct `scope_id` instances |
 
 ## 18. Pure Domain Structural Negative Vectors (Audit-Sink Failure Rules Delegated)
 
@@ -310,4 +324,6 @@ Runtime authorization evaluation truth tables and verdicts are owned and maintai
 | Vector ID | Structural Fault / Negative Input | Expected Structural Outcome |
 |---|---|---|
 | `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); invalid scope fails structural validation prior to entering domain scope-resolution output (runtime downstream execution blocking is delegated to Owner I/H). |
-| `SP-NEG-03` | Cyclic `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |
+| `SP-NEG-02` | *(Delegated to Owner I)* Runtime audit-sink I/O failure on `VALIDATED` or `REJECTED` paths | Governed exclusively by `09-security-governance/scope-and-revocation-policy.md` §6.1: `VALIDATED` path pre-execution audit failure transitions to `REJECTED` and returns `AUDIT_UNAVAILABLE` (fail-closed, zero silent allow); `REJECTED` path audit failure preserves the original denial error code (never masked) and increments the mandatory `scope_audit_write_failure_total` metric. |
+| `SP-NEG-03` | Cyclic `parent_scope_ids` / `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |
+| `DM-SP-NEG-04` | Missing or ambiguous `ScopeContext` at `03-memory-brain` inbound boundary | Structurally rejected (`SCOPE_INVALID`); `03-memory-brain` MUST NOT infer, default, or fabricate `ScopeContext`. |

@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -70,6 +70,7 @@ AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文�
 - [Principal、ActorRef 与授权契约](principal-actor-and-authorization-contract.md)
 - [Scope 与撤销政策](scope-and-revocation-policy.md)
 - [安全与身份概览](security-and-identity-overview.md)
+- [Phase 1 无状态授权裁决与 ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ---
 
