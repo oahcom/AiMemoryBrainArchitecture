@@ -192,7 +192,7 @@ pid4=$!
     python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
   '
   run_check "prompt_commit_trace" bash -euo pipefail -c '
-    python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+    python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
     case "$EVENT_NAME" in
       pull_request) test -n "$PR_BASE_SHA" || exit 2; git rev-parse --verify -q refs/remotes/origin/main >/dev/null || exit 2; git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2; BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")" ;;
       push|workflow_dispatch) [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2; BASE_SHA="$EVENT_BEFORE" ;;
@@ -200,6 +200,8 @@ pid4=$!
       *) exit 2 ;;
     esac
     git cat-file -e "${BASE_SHA}^{commit}" || exit 2
+    export AIMBA_AUDIT_CACHE_HMAC_KEY="$(python -c "import secrets; print(secrets.token_hex(32))")"
+    test -n "$AIMBA_AUDIT_CACHE_HMAC_KEY" || exit 2
     python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json" --emit-audit-cache "$RUNNER_TEMP/pct-base-audit.json"
     python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json" --emit-audit-cache "$RUNNER_TEMP/pct-head-audit.json"
     python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-base-audit.json" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json

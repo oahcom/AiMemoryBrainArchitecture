@@ -50,11 +50,11 @@ document_metadata:
 - **4-Tier Capability Classification**:
   1. `TIER_1_HW_MONOTONIC_NV` (TPM 2.0 NV / dedicated hardware monotonic counter)
   2. `TIER_2_HW_KEY_ATTESTED_NO_NV` (Apple Secure Enclave / Android StrongBox without app-level NV counter)
-  3. `TIER_3_OS_KEYCHAIN_ONLY` (DPAPI / OS Keychain; long-term offline operation without cloud lease forbidden)
-  4. `TIER_4_UNTRUSTED_SOFTWARE` (strictly forbidden from holding high-sensitivity forget witnesses; offline lease cap = `0`)
+  3. `TIER_3_OS_KEYCHAIN_ONLY` (DPAPI / OS Keychain, lacking a hardware-verifiable non-rollback monotonic clock; offline lease hard ceiling = `0` ms — offline leases prohibited, requiring online `CloudExternalWitness` verification or fail-closed `DEGRADED_FENCED` / `RESTORE_FENCED`)
+  4. `TIER_4_UNTRUSTED_SOFTWARE` (strictly forbidden from holding high-sensitivity forget witnesses; offline lease hard ceiling = `0` ms)
 - **`attestation_evidence`**: `firmware_version_hash`, `pcr_or_boot_state_digest` (prevents `CVE-2025-59321`-class unbound PCR unsealing).
 - **`monotonic_anchor`**: `nv_counter_index_handle`, `tpm_clock_info: {hw_clock_ms, reset_count, restart_count, clock_safe_flag}`.
-- **`nv_wear_protection_policy`**: `min_increment_interval_ms: 60000 [TO_VALIDATE]`, `max_increments_per_24h: 256 [TO_VALIDATE]`, triggered strictly on ForgetFence or Lease epoch transitions; tiered offline lease caps (`7d / 24h / 0`) all marked `[TO_VALIDATE]`.
+- **`nv_wear_protection_policy`**: `min_increment_interval_ms: 60000 [TO_VALIDATE]`, `max_increments_per_24h: 256 [TO_VALIDATE]`, triggered strictly on ForgetFence or Lease epoch transitions; four-tier offline lease ceilings aligned with `#3970` / `#3582` (`I-22`): `TIER_1_HW_MONOTONIC_NV = [TO_VALIDATE]` (tentative ceiling pending Owner I calibration under `#3582`), `TIER_2_HW_KEY_ATTESTED_NO_NV = [TO_VALIDATE]` (strictly shorter than Tier 1 once calibrated and ratified by Owner I under `#3582`), `TIER_3_OS_KEYCHAIN_ONLY = 0` ms, `TIER_4_UNTRUSTED_SOFTWARE = 0` ms (no uncalibrated Tier 1–2 numeric ceiling is normative prior to versioned Owner I ratification under `#3582`; once calibrated, Tiers 1–2 enforce `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(tier)` and Tiers 3–4 enforce `max_offline_witness_sync_lease_ms == 0`, failing closed on missing/uncalibrated `[TO_VALIDATE]`/out-of-range bounds).
 
 ## 2. `OfflineWitnessSyncLeaseV1`
 

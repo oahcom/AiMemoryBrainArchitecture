@@ -155,6 +155,7 @@ jobs:
           run_check "check_test_reachability" python3 scripts/ci/check_test_reachability.py
           run_check "test_claim_issue" python3 -m unittest scripts/ci/test_claim_issue.py -v
           run_check "test_release_approval" python3 -m unittest scripts/ci/test_release_approval.py -v
+          run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
           finish_segment
 
       - name: Segment 4 - Repository hygiene
@@ -342,7 +343,7 @@ jobs:
             python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
           '
           run_check "prompt_commit_trace" bash -euo pipefail -c '
-            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
             case "$EVENT_NAME" in
               pull_request) test -n "$PR_BASE_SHA" || exit 2; git fetch --no-tags origin main; git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2; BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")" ;;
               push|workflow_dispatch) [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2; BASE_SHA="$EVENT_BEFORE" ;;
@@ -485,7 +486,7 @@ jobs:
           set -uo pipefail
           source scripts/ci/ci_segment_lib.sh
           init_segment "work-item-id-claim"
-          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py
+          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py
           run_check "verify_work_item_id_claims" bash -euo pipefail -c '
             git fetch origin "+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*" || { echo "::error::cannot fetch refs/heads/aid-claims/*; verdict is INCOMPLETE"; exit 2; }
             test -n "${CANDIDATE_SHA}" && test -n "${PR_NUMBER:-}" || exit 2
