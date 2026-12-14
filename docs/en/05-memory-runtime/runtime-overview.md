@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
 ---
 - Source: [05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- Source revision: 8e03bfc378484bf13934c65c299eace2a37e8a39
+- Source revision: 944142e187912cca794d02d57f6d749dbcf3a490
 # Memory Runtime Overview
 
 **Owner:** Session F — Memory Runtime  

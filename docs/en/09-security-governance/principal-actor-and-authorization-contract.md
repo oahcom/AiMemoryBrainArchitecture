@@ -42,7 +42,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- Source revision: f335576ad59f81bc21b04bfbcd0cd49de825a8ff
+- Source revision: 269b1c3601c3f408d739acbe7c9a9129cbcd2cff
 - Document role: informative bilingual architecture mirror.
 - Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
 
