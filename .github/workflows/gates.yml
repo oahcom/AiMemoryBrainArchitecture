@@ -448,7 +448,7 @@ jobs:
         id: pct_regression_tests
         if: always() && !cancelled() && steps.python_deps.outcome == 'success'
         continue-on-error: true
-        run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+        run: python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
       - name: Generate auditable main and PR snapshots
         id: pct_generate_snapshots
         if: always() && !cancelled() && steps.pct_resolve_base.outcome == 'success'
