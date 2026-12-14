@@ -116,9 +116,9 @@ opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-
 
 ## AIMBA_REVIEW_EVIDENCE 证据 Schema（11 个字段）
 
-`main` 分支上的 `scripts/ci/release_train.py` 解析器定义了 5 个机器强制字段：`head_sha`、`worker_session`、`reviewer_1`、`reviewer_2`、`verdict`。前四项必须非空；`head_sha` 至少为 12 位十六进制字符且必须匹配 PR HEAD；`verdict` 必须等于 `APPROVE_2X`；三个 session ID 必须彼此不同。生产模式下，session verifier 还会校验 worker/reviewer 来源、持久化回执及归档的 reviewer 批准证据。
+独立发布列车仓库 `oahcom/aimba-release-train` 中的证据校验器（`scripts/ci/release_train_evidence.py` 与 `scripts/ci/release_train_evidence_schema.py`）强制执行规范 **11 字段 schema v2** 契约。其中 5 个核心身份字段为 `head_sha`、`worker_session`、`reviewer_1`、`reviewer_2`、`verdict`：在 schema v2 下，`head_sha` 必须为与 PR HEAD 精确匹配的完整 40 位十六进制 SHA；`worker_session`、`reviewer_1`、`reviewer_2` 必须为非空且彼此不同的 session ID；`verdict` 必须等于 `APPROVE_2X`。
 
-以下 6 项属于治理/审计增强字段，基础解析器不强制要求：`reviewer_1_reply_sha256`、`reviewer_2_reply_sha256`、`reviewer_1_prompt_sha256`、`reviewer_2_prompt_sha256`、`reviewer_1_reply`、`reviewer_2_reply`。提供这些字段时，哈希和原始回复必须来自持久化来源记录的精确值；严禁编造或复用。完整证据对象因此恰含以下 11 个字段名（不得额外加入 `pr_number` 或 `repo` JSON 键；它们属于 verifier 上下文）。
+其余 6 个溯源字段在 **schema v2 下同样为机器强制字段**（由 `_validate_v2_canonical_fields` 强制校验）：`reviewer_1_reply_sha256`、`reviewer_2_reply_sha256`、`reviewer_1_prompt_sha256`、`reviewer_2_prompt_sha256`、`reviewer_1_reply`、`reviewer_2_reply`。提示词与回复哈希必须为来自持久化溯源记录的 64 位十六进制 SHA-256 摘要；`reviewer_1_reply` 与 `reviewer_2_reply` 必须非空、互不相同且通过严格内联裁决校验（严禁编造或复用）。完整规范证据对象因此恰含这 11 个字段名（不得额外加入 `pr_number` 或 `repo` JSON 键；它们属于 verifier 上下文）。
 
 完整 JSON 结构示例（仅为说明结构的占位值；发布前必须替换为真实 ID、SHA 和回复）：
 
