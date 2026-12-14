@@ -55,7 +55,30 @@ jobs:
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
           PR_BEFORE_SHA: ${{ github.event.before || '' }}
           PR_NUMBER: ${{ github.event.pull_request.number || '' }}
-        run: bash scripts/ci/run_pr_gate_fast_pass.sh
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ] || [ "${GITHUB_EVENT_ACTION}" != "synchronize" ] || [ "${GITHUB_BASE_REF}" = "main" ] || [ -z "${GITHUB_BASE_REF}" ]; then
+            printf 'fast_pass=false\nreason=event %s/%s on base %s is not eligible\n' "${GITHUB_EVENT_NAME}" "${GITHUB_EVENT_ACTION}" "${GITHUB_BASE_REF:-none}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          auth_hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          if ! git -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --quiet origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}"; then
+            printf 'fast_pass=false\nreason=fail-closed: failed to fetch origin/%s\n' "${GITHUB_BASE_REF}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git cat-file -e "origin/${GITHUB_BASE_REF}:scripts/ci/check_clean_merge_base_skip.py" 2>/dev/null; then
+            printf 'fast_pass=false\nreason=fail-closed: trusted base origin/%s lacks check_clean_merge_base_skip.py\n' "${GITHUB_BASE_REF}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          if ! git archive "origin/${GITHUB_BASE_REF}" scripts/ci/check_clean_merge_base_skip.py | tar -x -C "$tmp_dir"; then
+            printf 'fast_pass=false\nreason=fail-closed: failed to extract trusted detector from origin/%s\n' "${GITHUB_BASE_REF}" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 "${tmp_dir}/scripts/ci/check_clean_merge_base_skip.py" --github-output "$GITHUB_OUTPUT" || {
+            printf 'fast_pass=false\nreason=fail-closed: detector exited non-zero\n' >> "$GITHUB_OUTPUT"
+          }
 
   gov-doc-001:
     name: GOV-DOC-001 structural checks
@@ -559,7 +582,7 @@ jobs:
 
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
-        if: always() && !cancelled() && github.event_name == 'pull_request'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -752,7 +775,7 @@ jobs:
 
       - name: Release Boarding Preflight
         id: release_boarding_preflight
-        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft && needs.fast-pass-gate.outputs.fast_pass != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_EVENT_PATH: ${{ github.event_path }}
@@ -936,7 +959,7 @@ jobs:
             echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
           done
 
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
+          if [ "$FAST_PASS" != "true" ] && [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.pr_issue_linkage_unit_tests.outcome }}" != "success" ]; then
             hard_failed+=("PR-Issue linkage unit tests (${{ steps.pr_issue_linkage_unit_tests.outcome || 'unknown' }})")
           fi
 
