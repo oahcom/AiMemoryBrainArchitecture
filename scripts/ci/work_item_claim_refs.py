@@ -1,256 +1,53 @@
-"""Shared constants, git/YAML helpers, and claim-ledger I/O for work-item uniqueness."""
+"""Claim-ref, event-ref, orphan-baseline, and authorization helpers for work-item uniqueness."""
 from __future__ import annotations
 
 import re
-import subprocess
 from pathlib import Path
 
-ROOT = "14-ai-development/work-items"
-DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
-AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
-FIX_ID_RE = re.compile(r"FIX-[0-9]{4}-[A-Z0-9]+(?:-[A-Z0-9]+)*\Z")
-RECORD_RE = re.compile(
-    rf"^{ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}}|FIX-[0-9]{{4}}-[A-Z0-9-]+)/manifest\.ya?ml\Z"
-)
-# Every status is a permanent reservation. A released or abandoned id is a
-# tombstone, not a free number: the lifecycle states never return an id to the
-# pool (DUAL-AUTHORITY Q1/Q5). QUARANTINED is permanently reserved but never
-# establishes authorization.
-QUARANTINED = "QUARANTINED"
-KNOWN_STATUSES = frozenset({
-    "CLAIMED",
-    "MERGED",
-    "ABANDONED",
-    "EXPIRED",
-    QUARANTINED,
-})
-PERMANENT_STATUSES = KNOWN_STATUSES
-BLOCKING_STATUSES = PERMANENT_STATUSES
-RELEASED_STATUSES = frozenset()
-TIMEOUT = 60
-CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
-EVENT_REF_PREFIX = "refs/heads/aid-claim-events/"
-EVENT_RECORD_TEMPLATE = (
-    "scripts/ci/aid-claims/events/{work_item_id}/{event_id}.yaml"
-)
-EVENT_ID_RE = re.compile(r"[0-9A-Za-z-]+\Z")
-CLAIM_RECORD_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
-ATTESTATION_TEMPLATE = (
-    "scripts/ci/aid-claims/attestations/{work_item_id}.yaml"
-)
-ORPHAN_BASELINE = "scripts/ci/baselines/aid-claim-orphan-refs.txt"
-# Exact-SHA baseline exemption for immutable claim refs (ruleset 28372909)
-# whose record carries legacy lowercase status: claimed.
-LEGACY_LOWERCASE_CLAIMED_BASELINE: dict[str, str] = {
-    "AID-2027-201": "bcdc260a9e1281533e4cf3f8ca861bf27d926cb5",
-    "AID-2027-902": "f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda",
-}
-
-
-def valid_work_item_id(value: object) -> bool:
-    return isinstance(value, str) and bool(
-        AID_ID_RE.match(value) or FIX_ID_RE.match(value)
+try:
+    from scripts.ci.work_item_uniqueness_core import (
+        AID_ID_RE,
+        ATTESTATION_TEMPLATE,
+        CLAIM_RECORD_TEMPLATE,
+        CLAIM_REF_PREFIX,
+        DuplicateClaims,
+        EVENT_ID_RE,
+        EVENT_RECORD_TEMPLATE,
+        EVENT_REF_PREFIX,
+        Incomplete,
+        KNOWN_STATUSES,
+        LEGACY_LOWERCASE_CLAIMED_BASELINE,
+        ORPHAN_BASELINE,
+        QUARANTINED,
+        SourceUnavailable,
+        blob_at,
+        git,
+        load_yaml,
+        run_git,
+        valid_work_item_id,
     )
-
-
-class Incomplete(RuntimeError):
-    """The gate cannot reach a verdict; never a PASS."""
-
-
-class SourceUnavailable(Incomplete):
-    """An authoritative source could not be enumerated or read at all.
-
-    This is a stronger failure than a malformed document: no verdict is
-    possible, and the caller must exit 3 rather than 2 (DUAL-AUTHORITY Q4).
-    """
-
-
-def run_git(
-    *args: str, input_bytes: bytes | None = None
-) -> subprocess.CompletedProcess[bytes]:
-    try:
-        return subprocess.run(
-            ["git", *args],
-            input=input_bytes,
-            capture_output=True,
-            timeout=TIMEOUT,
-        )
-    except (OSError, subprocess.SubprocessError) as exc:
-        raise Incomplete(
-            f"git {' '.join(args)}: {type(exc).__name__}: {exc}"
-        ) from exc
-
-
-def git(*args: str) -> str:
-    result = run_git(*args)
-    if result.returncode:
-        raise Incomplete(
-            f"git {' '.join(args)} exited {result.returncode}: "
-            f"{result.stderr.decode('utf-8', 'replace').strip()}"
-        )
-    return result.stdout.decode("utf-8", "strict")
-
-
-def resolve_commit(ref: str, label: str) -> str:
-    if not ref:
-        raise Incomplete(f"{label} ref is empty")
-    return git("rev-parse", "--verify", f"{ref}^{{commit}}").strip()
-
-
-
-_YAML_MODULE = None
-_YAML_SAFE_LOADER = None
-
-
-def load_yaml(blob: bytes) -> object:
-    global _YAML_MODULE, _YAML_SAFE_LOADER
-    if _YAML_MODULE is None:
-        import yaml
-        _YAML_MODULE = yaml
-        _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    return _YAML_MODULE.load(blob.decode("utf-8"), Loader=_YAML_SAFE_LOADER)
-
-
-def blob_at(commit: str, path: str) -> str | None:
-    result = run_git("cat-file", "-e", f"{commit}:{path}")
-    if result.returncode == 0:
-        return git("show", f"{commit}:{path}")
-    # The commit itself must be readable; a missing path is a normal absence.
-    git("cat-file", "-e", f"{commit}^{{commit}}")
-    return None
-
-
-def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
-    """Read the claim ledger from the target tree.
-
-    The target tree is the only authoritative source. A candidate may not
-    supply the ledger that decides its own occupancy: if the ledger is absent
-    from the target tree and present in the candidate, the gate is INCOMPLETE
-    and the ledger must be introduced by an explicitly authorized bootstrap
-    before it can block anything. When neither tree has it, the ledger is
-    empty. An unreadable or malformed ledger is INCOMPLETE.
-    """
-    text = blob_at(base, registry)
-    source = f"base {base}"
-    if text is None:
-        if blob_at(head, registry) is not None:
-            raise Incomplete(
-                f"registry {registry} is absent from the target tree {base} "
-                "but present in the candidate; a candidate-supplied ledger is "
-                "not authoritative and bootstrap requires explicit authorization"
-            )
-        return [], "absent (no ledger in either tree)"
-    try:
-        data = load_yaml(text.encode("utf-8"))
-    except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
-        raise Incomplete(
-            f"registry {registry} unreadable: {type(exc).__name__}: {exc}"
-        ) from exc
-    if not isinstance(data, dict):
-        raise Incomplete(f"registry {registry} is not a mapping")
-    if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
-        raise Incomplete(f"registry {registry} does not declare schema_version: 1")
-    claims = data.get("claims")
-    if not isinstance(claims, list):
-        raise Incomplete(f"registry {registry} does not declare a claims list")
-    parsed: list[dict] = []
-    for index, claim in enumerate(claims):
-        if not isinstance(claim, dict):
-            raise Incomplete(f"registry {registry} claims[{index}] is not a mapping")
-        work_item_id = claim.get("work_item_id")
-        status = claim.get("status")
-        if not valid_work_item_id(work_item_id):
-            raise Incomplete(
-                f"registry {registry} claims[{index}] has no valid work_item_id"
-            )
-        if status not in KNOWN_STATUSES:
-            raise Incomplete(
-                f"registry {registry} claims[{index}] has unknown status {status!r}"
-            )
-        parsed.append(claim)
-    return parsed, source
-
-
-def load_authoritative_registry(
-    ref: str, registry: str
-) -> tuple[list[dict], str]:
-    """Read the claim ledger from its dedicated ref.
-
-    The ref is the single authoritative source: a candidate pull request cannot
-    supply or edit it. A missing or unreadable ref, a missing file, an
-    unsupported schema, or a claim that is missing required fields is
-    ``Incomplete`` — never a PASS. Two current claims for one id are a data
-    corruption the loader reports as a violation, not as a priority contest.
-    """
-    probe = run_git("rev-parse", "--verify", f"{ref}^{{commit}}")
-    if probe.returncode:
-        raise Incomplete(
-            f"authoritative ledger ref {ref} cannot be resolved: "
-            f"{probe.stderr.decode('utf-8', 'replace').strip()}"
-        )
-    commit = probe.stdout.decode("utf-8", "strict").strip()
-    text = blob_at(commit, registry)
-    if text is None:
-        raise Incomplete(f"registry {registry} is absent from {ref} ({commit})")
-    try:
-        data = load_yaml(text.encode("utf-8"))
-    except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
-        raise Incomplete(
-            f"registry {registry} on {ref} is unreadable: {type(exc).__name__}: {exc}"
-        ) from exc
-    if not isinstance(data, dict):
-        raise Incomplete(f"registry {registry} on {ref} is not a mapping")
-    schema_version = data.get("schema_version")
-    if type(schema_version) is not int or schema_version not in (1, 2):
-        raise Incomplete(
-            f"registry {registry} on {ref} declares unsupported "
-            f"schema_version {schema_version!r}"
-        )
-    claims = data.get("claims")
-    if not isinstance(claims, list):
-        raise Incomplete(f"registry {registry} on {ref} declares no claims list")
-
-    parsed: list[dict] = []
-    seen: dict[str, int] = {}
-    for index, claim in enumerate(claims):
-        if not isinstance(claim, dict):
-            raise Incomplete(f"registry claims[{index}] on {ref} is not a mapping")
-        work_item_id = claim.get("work_item_id")
-        status = claim.get("status")
-        if not valid_work_item_id(work_item_id):
-            raise Incomplete(
-                f"registry claims[{index}] on {ref} has no valid work_item_id"
-            )
-        if status not in KNOWN_STATUSES:
-            raise Incomplete(
-                f"registry claims[{index}] on {ref} has unknown status {status!r}"
-            )
-        if schema_version == 2:
-            missing = [
-                key
-                for key in ("repository", "owner_work_item", "claimed_at", "updated_at")
-                if not claim.get(key)
-            ]
-            if status in BLOCKING_STATUSES and not claim.get("repository"):
-                missing.append("repository")
-            if missing:
-                raise Incomplete(
-                    f"registry claim {work_item_id} on {ref} is missing "
-                    f"{', '.join(sorted(set(missing)))}"
-                )
-        seen[work_item_id] = seen.get(work_item_id, 0) + 1
-        parsed.append(claim)
-    duplicates = sorted(key for key, count in seen.items() if count > 1)
-    if duplicates:
-        raise DuplicateClaims(
-            "registry holds more than one current claim for "
-            + ", ".join(duplicates)
-        )
-    return parsed, f"{ref} ({commit})"
-
-
-class DuplicateClaims(Incomplete):
-    """Two current claims for one id: a violation, not an unreadable input."""
+except ImportError:
+    from work_item_uniqueness_core import (  # type: ignore[no-redef]
+        AID_ID_RE,
+        ATTESTATION_TEMPLATE,
+        CLAIM_RECORD_TEMPLATE,
+        CLAIM_REF_PREFIX,
+        DuplicateClaims,
+        EVENT_ID_RE,
+        EVENT_RECORD_TEMPLATE,
+        EVENT_REF_PREFIX,
+        Incomplete,
+        KNOWN_STATUSES,
+        LEGACY_LOWERCASE_CLAIMED_BASELINE,
+        ORPHAN_BASELINE,
+        QUARANTINED,
+        SourceUnavailable,
+        blob_at,
+        git,
+        load_yaml,
+        run_git,
+        valid_work_item_id,
+    )
 
 
 def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str, str]:
@@ -798,3 +595,5 @@ def is_own_claim(
         and bool(pull_request_head_ref)
         and source_branch == pull_request_head_ref
     )
+
+
