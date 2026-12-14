@@ -52,7 +52,7 @@ document_metadata:
 # Memory Retrieval Engine（记忆检索引擎）
 
 > - 源文档：`05-memory-runtime/retrieval-engine.md`
-> - 源版本：1c4518f210b81087da03c3191bb446bb2335d1aa
+> - 源版本：957650e7bd723bd84b52f571fb2a9f497d765b2e
 
 - 文档 ID：F-RETRIEVAL-001
 - 版本：1.0
