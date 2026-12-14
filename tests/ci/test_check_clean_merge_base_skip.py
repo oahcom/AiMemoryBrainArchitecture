@@ -726,6 +726,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         safe_ungated_prefixes = (
             "Checkout PR base",
             "Release PR Owner Gate",
+            "Release Boarding Preflight",
             "Aggregate ",
             "Set up Python",
             "Install ",
