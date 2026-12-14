@@ -338,7 +338,10 @@ def check_categorized_scopes(
     errors: list[str] = []
     scopes = categorized_scopes(root)
     if not scopes:
-        if any((root / rel).is_file() for rel in PROMPT_SNAPSHOT_PINNED_BLOBS):
+        if (
+            any((root / rel).is_file() for rel in PROMPT_SNAPSHOT_PINNED_BLOBS)
+            or (root / "14-ai-development/prompts").is_dir()
+        ):
             errors.append(
                 f"DM-14 {CATEGORIZED_KEY} {PROMPT_SNAPSHOT_SCOPE!r} is missing from "
                 f"{SCOPE_REGISTRY} while pinned prompt snapshots are present"
@@ -632,12 +635,22 @@ def _git_blob_sha(path: Path) -> str:
     return hashlib.sha1(header + raw).hexdigest()
 
 
-def _check_present_pinned_blobs(root: Path, pins: dict[str, str]) -> list[str]:
-    """Verify every present pinned prompt snapshot matches its authoritative blob SHA."""
+def _check_present_pinned_blobs(
+    root: Path,
+    pins: dict[str, str],
+    *,
+    require_all: bool = False,
+) -> list[str]:
+    """Verify pinned prompt snapshots exist (when required) and match authoritative blob SHAs."""
     errors: list[str] = []
     for rel, expected_blob in sorted(pins.items()):
         path = root / rel
         if not path.is_file() or not inside_repo(root, rel):
+            if require_all:
+                errors.append(
+                    f"DM-01 prompt-snapshot missing pinned file: {rel} "
+                    f"(expected blob {expected_blob})"
+                )
             continue
         actual_blob = _git_blob_sha(path)
         if actual_blob != expected_blob:
@@ -656,61 +669,81 @@ def prompt_snapshot_members(
 ) -> tuple[set[str], list[str]]:
     """Return validated prompt-snapshot.baseline members and fail-closed errors.
 
-    Fail-closed: whenever any pinned prompt snapshot exists in the repository,
-    missing or invalid `prompt-snapshot` registry declarations record a
-    validation error (in addition to denying DM-01 exemption) and all present
-    pinned files are still verified against their authoritative Git blob SHAs.
+    Fail-closed: whenever any pinned prompt snapshot, `14-ai-development/prompts`,
+    or `prompt-snapshot` registry scope exists in the repository, every
+    authoritative pinned path must exist on disk, match its pinned Git blob SHA,
+    and remain listed in `prompt-snapshot.baseline`.
     """
     pins = PROMPT_SNAPSHOT_PINNED_BLOBS if pinned_blobs is None else pinned_blobs
     present_pinned = [rel for rel in sorted(pins) if (root / rel).is_file()]
-    pin_errors = _check_present_pinned_blobs(root, pins)
+    has_prompts_dir = (root / "14-ai-development/prompts").is_dir()
     where = f"{CATEGORIZED_KEY} {PROMPT_SNAPSHOT_SCOPE!r}"
 
-    def _fail_missing_or_invalid(detail: str) -> tuple[set[str], list[str]]:
-        if present_pinned:
-            return set(), [f"DM-14 {where} {detail}", *pin_errors]
-        return set(), pin_errors
+    def _fail_missing_or_invalid(
+        detail: str, *, require_all: bool,
+    ) -> tuple[set[str], list[str]]:
+        pin_errs = _check_present_pinned_blobs(root, pins, require_all=require_all)
+        if require_all:
+            return set(), [f"DM-14 {where} {detail}", *pin_errs]
+        return set(), pin_errs
 
+    base_require_all = bool(present_pinned or has_prompts_dir)
     try:
         loaded = registry(root)
     except SystemExit as exc:
-        return _fail_missing_or_invalid(f"cannot validate registry: {exc}")
+        return _fail_missing_or_invalid(
+            f"cannot validate registry: {exc}", require_all=base_require_all
+        )
     if not isinstance(loaded, dict):
-        return _fail_missing_or_invalid("scope registry must be a mapping")
+        return _fail_missing_or_invalid(
+            "scope registry must be a mapping", require_all=base_require_all
+        )
     scopes = loaded.get(CATEGORIZED_KEY)
     if not isinstance(scopes, dict):
-        return _fail_missing_or_invalid(f"is missing from {SCOPE_REGISTRY}")
+        return _fail_missing_or_invalid(
+            f"is missing from {SCOPE_REGISTRY}", require_all=base_require_all
+        )
     node = scopes.get(PROMPT_SNAPSHOT_SCOPE)
+    require_all = base_require_all or (PROMPT_SNAPSHOT_SCOPE in scopes)
     if not isinstance(node, dict):
-        return _fail_missing_or_invalid(f"is missing from {SCOPE_REGISTRY}")
+        return _fail_missing_or_invalid(
+            f"is missing from {SCOPE_REGISTRY}", require_all=require_all
+        )
+    pin_errors = _check_present_pinned_blobs(root, pins, require_all=require_all)
     if any(key not in SCOPE_FIELDS for key in node):
-        return _fail_missing_or_invalid("contains unknown fields")
+        return _fail_missing_or_invalid("contains unknown fields", require_all=require_all)
     recorded = scope_baseline(node)
     if recorded is None or recorded[0] != "paths":
-        return _fail_missing_or_invalid("must declare a path list baseline")
+        return _fail_missing_or_invalid("must declare a path list baseline", require_all=require_all)
     baseline_paths = recorded[1]
     if len(baseline_paths) != len(set(baseline_paths)):
-        return _fail_missing_or_invalid("baseline contains duplicate paths")
+        return _fail_missing_or_invalid("baseline contains duplicate paths", require_all=require_all)
     include = node.get("include")
     exclude = node.get("exclude")
     if exclude is None:
         exclude = []
     if not isinstance(include, list) or not include or not all(isinstance(p, str) for p in include):
-        return _fail_missing_or_invalid("must declare a non-empty include list")
+        return _fail_missing_or_invalid("must declare a non-empty include list", require_all=require_all)
     if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
-        return _fail_missing_or_invalid("exclude must be a list of strings")
+        return _fail_missing_or_invalid("exclude must be a list of strings", require_all=require_all)
     patterns = list(include) + list(exclude)
     if any(p.startswith("/") or ".." in p.split("/") for p in patterns):
-        return _fail_missing_or_invalid("patterns must be repository-relative POSIX globs")
+        return _fail_missing_or_invalid("patterns must be repository-relative POSIX globs", require_all=require_all)
     if any(p.startswith(("docs/en/", "docs/zh-CN/")) for p in include):
-        return _fail_missing_or_invalid("include must not name bilingual mirrors")
+        return _fail_missing_or_invalid("include must not name bilingual mirrors", require_all=require_all)
     for field in ("reason", "reason_zh"):
         text_val = str(node.get(field) or "")
         if not text_val.strip() or COUNT_CLAIM_RE.findall(text_val):
-            return _fail_missing_or_invalid(f"has invalid {field}")
+            return _fail_missing_or_invalid(f"has invalid {field}", require_all=require_all)
     if targets is None:
         targets, _ = collect_governed(root)
     baseline_set = set(baseline_paths)
+    if require_all:
+        for rel in sorted(pins):
+            if rel not in baseline_set:
+                pin_errors.append(
+                    f"DM-14 {where} missing authoritative pinned path in baseline: {rel}"
+                )
     tampered_rels = {
         rel for rel in present_pinned
         if inside_repo(root, rel) and _git_blob_sha(root / rel) != pins[rel]

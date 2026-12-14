@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import check_document_management as gate  # noqa: E402
+from document_management.scope_registry import PROMPT_SNAPSHOT_PINNED_BLOBS  # noqa: E402
 from test_check_document_management import _git, _repo  # noqa: E402
 
 
@@ -314,13 +315,19 @@ def _add_prompt_snapshot_scope(
     *,
     reason: str = "Immutable historical prompt snapshots.",
     reason_zh: str = "不可变历史提示词快照。",
+    baseline_paths: list[str] | None = None,
 ) -> None:
     reg_path = root / "00-governance/document-scope-registry.yaml"
     reg_text = reg_path.read_text(encoding="utf-8")
+    paths = (
+        sorted(PROMPT_SNAPSHOT_PINNED_BLOBS)
+        if baseline_paths is None
+        else baseline_paths
+    )
+    baseline_block = "\n".join(f'      - "{p}"' for p in paths)
     addition = f"""  prompt-snapshot:
     baseline:
-      - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
-      - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+{baseline_block}
     include:
       - "14-ai-development/prompts/**"
     exclude: []
@@ -344,6 +351,21 @@ def _authoritative_prompt_text(rel: str) -> str:
     return (Path(__file__).resolve().parent.parent / rel).read_text(encoding="utf-8")
 
 
+def _write_all_authoritative_prompts(
+    root: Path,
+    *,
+    en_text: str | None = None,
+    zh_text: str | None = None,
+) -> None:
+    for rel in sorted(PROMPT_SNAPSHOT_PINNED_BLOBS):
+        if rel == _PROMPT_V1_EN and en_text is not None:
+            _write(root / rel, en_text)
+        elif rel == _PROMPT_V1_ZH and zh_text is not None:
+            _write(root / rel, zh_text)
+        else:
+            _write(root / rel, _authoritative_prompt_text(rel))
+
+
 def _build_prompt_snapshot_repo(
     root: Path,
     *,
@@ -352,14 +374,7 @@ def _build_prompt_snapshot_repo(
     en_text: str | None = None,
     zh_text: str | None = None,
 ) -> str:
-    _write(
-        root / _PROMPT_V1_EN,
-        _authoritative_prompt_text(_PROMPT_V1_EN) if en_text is None else en_text,
-    )
-    _write(
-        root / _PROMPT_V1_ZH,
-        _authoritative_prompt_text(_PROMPT_V1_ZH) if zh_text is None else zh_text,
-    )
+    _write_all_authoritative_prompts(root, en_text=en_text, zh_text=zh_text)
     _add_prompt_snapshot_scope(root, reason=reason, reason_zh=reason_zh)
     _git(root, "init", "-q")
     _git(root, "config", "user.email", "test@example.com")
@@ -486,6 +501,62 @@ class PromptSnapshotExemptionTest(unittest.TestCase):
             self.assertEqual(code, 1, out)
             self.assertIn("DM-14 categorized_scopes 'prompt-snapshot' is missing", out)
             self.assertIn(f"DM-01 prompt-snapshot content tamper: {_PROMPT_V1_EN}", out)
+
+    def test_deleted_pinned_prompt_snapshot_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _repo(tmp)
+            base_sha = _build_prompt_snapshot_repo(root)
+            (root / _PROMPT_V1_EN).unlink()
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "delete pinned prompt snapshot")
+
+            members, errors = gate.prompt_snapshot_members(root)
+            self.assertNotIn(_PROMPT_V1_EN, members)
+            self.assertTrue(
+                any(f"DM-01 prompt-snapshot missing pinned file: {_PROMPT_V1_EN}" in err for err in errors),
+                errors,
+            )
+
+            code, out = _run_gate(root, "--require-changed", base_sha)
+            self.assertEqual(code, 1, out)
+            self.assertIn(f"DM-01 prompt-snapshot missing pinned file: {_PROMPT_V1_EN}", out)
+
+    def test_deleted_pinned_prompt_and_baseline_removal_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _repo(tmp)
+            base_sha = _build_prompt_snapshot_repo(root)
+            (root / _PROMPT_V1_EN).unlink()
+            reg_path = root / "00-governance/document-scope-registry.yaml"
+            reg_lines = [
+                line for line in reg_path.read_text(encoding="utf-8").splitlines()
+                if _PROMPT_V1_EN not in line
+            ]
+            reg_path.write_text("\n".join(reg_lines) + "\n", encoding="utf-8")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "delete pinned prompt and remove baseline entry")
+
+            members, errors = gate.prompt_snapshot_members(root)
+            self.assertNotIn(_PROMPT_V1_EN, members)
+            self.assertTrue(
+                any(f"DM-01 prompt-snapshot missing pinned file: {_PROMPT_V1_EN}" in err for err in errors),
+                errors,
+            )
+            self.assertTrue(
+                any(
+                    f"DM-14 categorized_scopes 'prompt-snapshot' missing authoritative pinned path in baseline: {_PROMPT_V1_EN}"
+                    in err
+                    for err in errors
+                ),
+                errors,
+            )
+
+            code, out = _run_gate(root, "--require-changed", base_sha)
+            self.assertEqual(code, 1, out)
+            self.assertIn(f"DM-01 prompt-snapshot missing pinned file: {_PROMPT_V1_EN}", out)
+            self.assertIn(
+                f"DM-14 categorized_scopes 'prompt-snapshot' missing authoritative pinned path in baseline: {_PROMPT_V1_EN}",
+                out,
+            )
 
 
 if __name__ == "__main__":
