@@ -21,7 +21,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4065
 base_branch: release/2026-12-14
-base_commit_sha: 998f6e1c2e48591af7e05af84745d0abbff3e073
+base_commit_sha: 67fb1129ad9855734edcb056848b415771d83031
 
 scope:
   objective: >-
@@ -112,9 +112,9 @@ implementation:
     - "docs/en/05-memory-runtime/retrieval-engine.md"
     - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
   tests:
-    - "python3 scripts/ci/check_repository_hygiene.py --base 998f6e1c2e48591af7e05af84745d0abbff3e073 --head $(git rev-parse HEAD)"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 67fb1129ad9855734edcb056848b415771d83031 --head $(git rev-parse HEAD)"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-    - "BASE_SHA=998f6e1c2e48591af7e05af84745d0abbff3e073 HEAD_SHA=$(git rev-parse HEAD) python3 scripts/ci/pure_arch_guard.py"
+    - "BASE_SHA=67fb1129ad9855734edcb056848b415771d83031 HEAD_SHA=$(git rev-parse HEAD) python3 scripts/ci/pure_arch_guard.py"
 
 session_evidence:
   - role: "Pure-architecture post-merge wiring and AID-2027-1225 closure for Issue #3880."
@@ -146,7 +146,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1225/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
-  blocker_reason: "Independent reviews and Owner acceptance are pending."
+  blocker_reason: "Independent review for this HEAD SHA and Owner acceptance are pending; review.status remains PENDING per check_repository_hygiene.py REVIEW_STATE_INVARIANT (implementation_identity is NOT_EXPOSED_BY_PLATFORM)."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
