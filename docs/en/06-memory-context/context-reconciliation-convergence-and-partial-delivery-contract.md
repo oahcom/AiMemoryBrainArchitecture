@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-context
   role: design-specification
-  steward: Architecture Governance (CM14-05 candidate zero-collision contract; Owner G/D/F/C/H ratification pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # Context Reconciliation Convergence, Multi-Partition Watermark Vector, and Partial Delivery Isolation Contract (`CM14-05`)
 - Source: [06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md](../../../06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md)
-- Source revision: d54c901225360285123ba94265549525bc8dc456
+- Source revision: e1a56e08527d836c0bc3c2ddc6d559e6b433232b
 > **Tracked Issue:** `#3394` (`CM14-05`, resolving `MG-OPEN-02`, `G-CF-08`, `G35-O-06`, `G35-O-10`) > **Base Revision:** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **Invariant Anchors:** `I-09`, `I-10`, `I-11`, `I-17`, `I-18`, `I-20`, `I-23`, `I-24` (strictly preserves the 24 frozen invariants; no new invariant is introduced)
 ## 1. Purpose, Owner Boundaries, and Zero-Collision Deferral
 This specification defines the normative convergence state machine for push invalidation and bounded watermark sweeps (`MG-OPEN-02`), the four-stage disconnection/reconnection convergence protocol (`G-CF-08`), the multi-partition `IndexWatermarkVector` enforcing Absence-Is-Not-Deletion (`G35-O-06`), and atomic vs. explicit partial delivery isolation (`G35-O-10`).

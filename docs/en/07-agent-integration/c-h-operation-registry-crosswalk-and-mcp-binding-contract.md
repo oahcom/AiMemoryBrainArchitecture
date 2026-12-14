@@ -44,7 +44,7 @@ document_metadata:
     source: "07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
     en: null
     zh-CN: "docs/zh-CN/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
-  steward: "Owner C (Primary: Agent Integration), Owner A, Owner E, Owner F, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 # Phase-1 Read-Only Operation Allowlist, `C -> H` Identity Crosswalk, and MCP `2026-07-28` Negotiation Contract (`PG6-02`)
 - Source: [Canonical root contract](../../../07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md); Source revision: b51d0feb0c8958a1b854535368d3aa0ac9803824; Chinese counterpart: [Phase-1 只读操作白名单、C->H 身份映射与 MCP 2026-07-28 协商契约](../../zh-CN/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md); Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3629` / `PG6-02`; runtime conformance `[TO_VALIDATE]`).

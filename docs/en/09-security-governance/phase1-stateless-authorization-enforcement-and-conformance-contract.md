@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary, Security/Auth/Isolation); Owner A/B/D/F (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Phase 1 Stateless Request Authorization Envelope, N9 Pre-Commit Recheck, and Phase-2 Clause Isolation Contract
 - Source: [Normative source specification](../../../09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md)
-- Source revision: 8926527b8460b21830cad29cb080c83f67eb60c4
+- Source revision: cebfbe9cdd8feb134912b550f97adeb8067b1df5
 - Owner: Owner I (Primary, Security/Auth/Isolation); Owner A/B/D/F (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3768` (`SEC20-01`); invariants `I-13`, `I-16`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`, `09-security-governance/scope-and-revocation-policy.md`, `09-security-governance/principal-actor-and-authorization-contract.md`.

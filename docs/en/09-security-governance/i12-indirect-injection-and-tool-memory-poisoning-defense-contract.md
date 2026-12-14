@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -49,7 +49,7 @@ document_metadata:
 # I-12 Defense-in-Depth: MCP Tool Poisoning/Rug-Pull Pinning, Consolidation Taint Supremum, and Multimodal Clean-Room Receipt Contract
 
 - Source: [Normative source specification](../../../09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md)
-- Source revision: 7a7e999d4df9e62101e36431400bac32865e9eb5
+- Source revision: 51bade2b2ec848c75baf91ba9b5bf8fbcff30197
 
 > **Scope & Isolation Notice**: This document is a standalone zero-collision addendum refining invariant `I-12` (memory is untrusted data, never executable instructions) for Issue `#3385` (SEC13-06). It is strictly orthogonal to `#3331` (SEC12-03), leaves `#3243`/`#3181`/`#3245`/`#3239` untouched, introduces zero `crates/**` or CI edits, and adds no 25th invariant.
 

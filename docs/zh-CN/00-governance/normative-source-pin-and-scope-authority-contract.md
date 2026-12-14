@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -23,7 +23,7 @@ document_metadata:
 - 状态：`DRAFT / CANDIDATE`（Issue `#3397`，波次 `PG3-02`；待独立 Owner 评审）
 - Owner：A — Architecture Authority + `META_GOV`
 - 源规范：[00-governance/normative-source-pin-and-scope-authority-contract.md](../../../00-governance/normative-source-pin-and-scope-authority-contract.md)
-- 源版本：ae33f6f704248063494a0ec2e69ab6d95a65e3dc
+- 源版本：c5b9be2be1d81b37949c11b3e45ab58f1e539702
 - 对应英文：[Normative Source Pinning, Isolation Schema, and Scope Authority Contract](../../en/00-governance/normative-source-pin-and-scope-authority-contract.md)
 ## 1. 范围、权威标准与上游挂载登记
 本规范契约面向 Owner A（`Architecture Authority`）与 `META_GOV`（`Governance & Registry Compliance`），收口 `PG3-02`（Issue `#3397`）所涉 `DEC-14`、`DEC-16`、`DEC-17`、`DEC-18` 四项开放治理决议。本契约对标 IETF RFC 8126（BCP 26）/ `draft-ietf-ianabis-rfc8126bis`、JSON Schema Draft 2020-12（Core & Validation）、ISO/IEC/IEEE 42010、TOGAF Architecture Governance、CNCF Governance、Git 内容寻址对象模型与 SLSA v1.0 Provenance。

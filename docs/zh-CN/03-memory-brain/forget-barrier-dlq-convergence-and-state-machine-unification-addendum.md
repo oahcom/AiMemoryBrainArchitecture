@@ -33,11 +33,11 @@ document_metadata:
     source: "03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
     en: "docs/en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
     zh-CN: null
-  steward: "Owner D（规范 ForgetFence 与栅栏账本）与 Owner E（编译器工作项/DLQ 生命周期）；Owner A–I 之外无第十 Owner"
+  steward: "Architecture Governance"
 ---
 # Forget Barrier DLQ 收敛与 D/E 状态机统一附录
 - 源规范：[根级完整规范文档](../../../03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- 源文件版本：fb99208d88b8d71246bcb7f4f39f037df283de15
+- 源文件版本：173581a142fc08af232d74882b2a71395643a8f3
 - 英文对应：[Forget Barrier DLQ Convergence and D/E State Machine Unification Addendum](../../en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
 - 状态：Under-Review（面向 Issue `#3094` 的 Pure-Arch 规范附录；运行时一致性验证仍为 `OPEN/Unverified`）；不变量：严格绑定既有 `I-01`、`I-11`、`I-13`、`I-16`、`I-20`（严格限定于 `I-01..I-24`；双语与元信息对等遵循 `GOV-DOC-001` / `GOV-DOC-002`）。
 ## 1. 范围与零碰撞附录边界

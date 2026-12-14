@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner F (Memory Runtime), Owner C (Agent Integration), Owner G (Storage / Context), Owner I (Security)"
+  steward: "Architecture Governance"
 ---
 
 # Proactive Pre-Activation, Sync Preflight Risk-Class Taxonomy, and Metacognitive Decision Envelope Contract (`CM16-05`)

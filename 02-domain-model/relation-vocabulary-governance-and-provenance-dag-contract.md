@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner B"
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:

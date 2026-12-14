@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md](../../../05-memory-runtime/pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md)
-- Source revision: b71873ce5eb753277208890c9af02b3a333612d7
+- Source revision: c59b1a87d9d23ad3e48330fc6aaccd07f292111e
 
 ## 1. 范围与规范性权威
 

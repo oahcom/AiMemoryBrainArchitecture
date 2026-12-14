@@ -32,7 +32,7 @@ document_metadata:
   bilingual_counterpart:
     en: "docs/en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
     zh-CN: "docs/zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
-  steward: "Owner D (canonical ForgetFence & barrier ledger) & Owner E (compiler work/DLQ lifecycle); no tenth Owner outside Owners A–I"
+  steward: "Architecture Governance"
 ---
 # Forget Barrier DLQ Convergence and D/E State Machine Unification Addendum
 - **Status:** Under-Review (Pure-Arch normative addendum for Issue `#3094`; runtime conformance remains `OPEN/Unverified`); **Owners:** Owner D (`03-memory-brain`) & Owner E (`04-memory-compiler`), aligned to Owners A–I (no tenth Owner).; **Invariants:** Binds strictly to existing `I-01`, `I-11`, `I-13`, `I-16`, and `I-20` (strictly within `I-01..I-24`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).

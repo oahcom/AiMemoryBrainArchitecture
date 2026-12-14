@@ -44,13 +44,13 @@ document_metadata:
     source: "03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md"
-  steward: "Owner D (Primary: Memory Brain), Owner B (Domain Model), Owner E (Memory Compiler), Owner I (Security/Auth)"
+  steward: "Architecture Governance"
 ---
 
 # Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- Source revision: f0fb6a9f2685695fffc6937ceedd94c235c3a1ff
+- Source revision: 82fe00be6e4d1e27f7aaa65067bdde03662e62ea
 - Chinese counterpart: [归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约](../../zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3518` / `SR21-05`; binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged).
 

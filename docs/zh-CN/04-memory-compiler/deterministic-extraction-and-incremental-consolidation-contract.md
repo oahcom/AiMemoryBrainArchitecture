@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "E — Memory Compiler"
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -22,7 +22,7 @@ document_metadata:
 - 文档 ID：E-EXTRACTION-CONSOLIDATION-001
 - 状态：`DRAFT / CANDIDATE`（Issue `#3342`，波次 `CM13-02`；待独立 Owner 评审）; Owner：E — Memory Compiler（协同 B、D、A）
 - 源规范：[04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md](../../../04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
-- 源版本：a79b88441f55766fd895c04cd0be1bc588a36d0e
+- 源版本：028e80c9f4e1f3af3d28b599a7aecbc1c0350d85
 - 对应英文：[Deterministic Extraction, Temporal Anchoring, and Incremental Consolidation Contract](../../en/04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
 ## 1. 范围、不变量与上游折回登记
 本配套规范收口 Issue `#3342`（`CM13-02`，`04-memory-compiler/`）的纯架构契约缺口，覆盖在线抽取路由纠偏、两阶段约束解码（`C-DEC-002`）、强类型实体/共指与相对时间锚定、在线增量合并代数，以及治理与双语一致性。本规范严格对齐既有规范不变量 `I-03`、`I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`，不新增任何不变量，且零物理运行态 crate 绑定。离线情景→语义批量巩固归 `[CM13-04]`；多模态 source-span 编码归 `[CM13-05]`。

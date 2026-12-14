@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "I — Security / Auth / Isolation"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   lifecycle:

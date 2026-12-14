@@ -45,14 +45,14 @@ document_metadata:
     source: "01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner D, Owner E, Owner F, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Ingress/Recall Queue Isolation (`DF-02`) and Cross-Flow Bounded Retry / Metadata Envelope Contract (`SR22-05`)
 
 - Source: [Canonical root contract](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - Source: [01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md](../../../01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
-- Source revision: e99d291e3a43ba1f8b6b374877da93213ea3736b
+- Source revision: b7a8aad817f0051fa6756fae76fd409654dd5248
 - Chinese counterpart: [写入/召回队列隔离（DF-02）与跨流有界重试/元数据信封契约](../../zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3528` / `SR22-05`, closing `DF-02`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no new invariant beyond `I-24`).
 

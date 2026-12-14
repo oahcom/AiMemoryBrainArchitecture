@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
+  steward: "Architecture Governance"
   domain: "memory-brain"
   role: "design-specification"
   lifecycle:

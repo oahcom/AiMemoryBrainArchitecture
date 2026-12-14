@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -33,7 +33,7 @@ document_metadata:
 # Embedding 与 Reranker 推理后端契约（ONNX Runtime 执行提供者分层、数值漂移容差与确定性 RRF 回退）
 - <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/embedding-and-reranker-inference-backend-contract.md](../../../05-memory-runtime/embedding-and-reranker-inference-backend-contract.md)
-- Source revision: 403fba9e5dd7d10a2cb327eddc19226bdd4b53fd
+- Source revision: 7e27138b27cc6622c9a3c128557e5c70c8834df9
 ## 1. 范围、权威与零重叠边界
 - 本规范契约在 `Owner F`（Memory Runtime）主责下闭环 `Wave SR23-03`（`#3602`），由 `Owner A`（System Architecture / Release Governance）、`Owner E`（Memory Compiler）、`Owner G`（Storage / Context）、`Owner H`（BMCP Protocol）与 `Owner I`（Security / Auth / Isolation）联合会签。契约严格绑定不变量 `I-22`（所有未实测数值阈值显式标注 `[TO_VALIDATE]`）、`I-23` 与 `I-24`（1:1 双语对等）。
 ### 1.1 规范锚点与 Stage-2 回链计划

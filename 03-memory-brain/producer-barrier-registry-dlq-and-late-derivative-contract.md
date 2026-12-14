@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
-  steward: "Owner D (Primary: Memory Brain / ForgetFence), Owner E (Memory Compiler), Owner G (Context / Admission Boundary), Owner I (Security / Attestation)"
+  steward: "Architecture Governance"
 ---
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
 > **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`).

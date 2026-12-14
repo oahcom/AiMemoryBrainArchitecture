@@ -44,10 +44,10 @@ document_metadata:
     source: "03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
-  steward: "Owner D (Primary: Memory Brain / ForgetFence), Owner E (Memory Compiler), Owner G (Context / Admission Boundary), Owner I (Security / Attestation)"
+  steward: "Architecture Governance"
 ---
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
-- Source revision: d811affe2ae8a96ac4f1150de5b22500b4e0db40
+- Source revision: 3155541536c49a84b604eac5d2c6a05b096523c0
 - Source: [Canonical root contract](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md).
 - Chinese counterpart: [生产者屏障注册表、DLQ 治理与迟到派生对账契约](../../zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` via a zero-collision Stage-1 standalone contract, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; introduces **no new canonical invariants** and **0** physical Rust/crate line bindings; no tenth Owner exists outside Owners A–I).

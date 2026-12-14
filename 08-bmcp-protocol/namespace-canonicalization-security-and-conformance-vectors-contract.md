@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H (BMCP Protocol) / Owner I (Security Governance) / Owner D (Canonical Memory) / Owner A (Architecture Governance)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

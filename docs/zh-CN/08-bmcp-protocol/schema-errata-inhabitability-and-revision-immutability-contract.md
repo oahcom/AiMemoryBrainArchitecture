@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H (BMCP Protocol)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -34,7 +34,7 @@ document_metadata:
 # BMCP Schema 勘误治理、非空可满足性见证门禁与摘要不可变修订契约
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/schema-errata-inhabitability-and-revision-immutability-contract.md)
-- 源版本：2c9a91d4eee422a3e6ef18fa03e7ca6752735cd4
+- 源版本：663b3fb2319647202729da16d55f17bb7afc6266
 - **工作项：** `AID-2027-523`（关联 `#3727`，Wave `PG7-04`）
 - **主责 Owner：** Owner H（BMCP 协议）；会签 Owner A、Owner I
 - **关联不变量：** `I-05`、`I-14`、`I-16`、`I-22`、`I-23`、`I-24`（严格限定于 `I-01`–`I-24`；零 `I-01`–`I-24` 之外的不变量）

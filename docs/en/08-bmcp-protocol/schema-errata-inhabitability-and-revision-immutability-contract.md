@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H (BMCP Protocol)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -34,7 +34,7 @@ document_metadata:
 # BMCP Schema Errata Governance, Non-Empty Inhabitability Witness Gate & Digest-Preserving Revision Immutability Contract
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/schema-errata-inhabitability-and-revision-immutability-contract.md)
-- Source revision: 2c9a91d4eee422a3e6ef18fa03e7ca6752735cd4
+- Source revision: 663b3fb2319647202729da16d55f17bb7afc6266
 - **Work Item:** `AID-2027-523` (Refs `#3727`, Wave `PG7-04`)
 - **Primary Owner:** Owner H (BMCP Protocol); co-signatories Owner A, Owner I
 - **Related Invariants:** `I-05`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24` (strictly within `I-01`–`I-24`; zero invariants beyond `I-01`–`I-24`)

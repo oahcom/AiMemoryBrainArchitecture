@@ -51,7 +51,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/runtime-scheduling.md](../../../05-memory-runtime/runtime-scheduling.md)
-- 源版本：7afcf1334b4af412d8638484997af41bf09a36ba
+- 源版本：0556b9eea3f67c8f013c26d35ed13d124e07cdc8
 # Memory Runtime Scheduling（记忆运行时调度）
 
 - 文档 ID：F-SCHEDULING-001

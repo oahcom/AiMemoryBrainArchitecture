@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security & Governance); Co-sign: Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
