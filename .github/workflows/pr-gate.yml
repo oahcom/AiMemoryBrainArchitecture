@@ -100,7 +100,10 @@ jobs:
           FP_P2: ${{ needs.fast-pass-gate.outputs.p2 }}
           FP_TREE: ${{ needs.fast-pass-gate.outputs.tree_sha }}
           FP_REASON: ${{ needs.fast-pass-gate.outputs.reason }}
-        run: bash scripts/ci/log_pr_gate_fast_pass.sh
+        run: |
+          echo "FAST-PASS: ${FP_REASON} (p1=${FP_P1}, p2=${FP_P2}, tree=${FP_TREE})"
+          printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
+            "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout repository
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -161,7 +164,7 @@ jobs:
           MERGE_GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
           MERGE_GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
           MERGE_GROUP_HEAD_REF: ${{ github.event.merge_group.head_ref }}
-        run: bash scripts/ci/run_pr_gate_gov_doc_001.sh
+        run: bash scripts/ci/pr_gate_gov_doc_001.sh gov_doc_001
 
       - name: Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002
         id: seg_repository_hygiene
@@ -247,7 +250,7 @@ jobs:
           REPOSITORY: ${{ github.repository }}
           GITHUB_TOKEN: ${{ github.token }}
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/ci/run_pr_gate_work_item_claim.sh
+        run: bash scripts/ci/pr_gate_gov_doc_001.sh work_item_claim
 
       - name: Conditional - CM18-03 contract checks
         id: seg_cm18_03_contract
@@ -257,7 +260,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           DIFF_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
-        run: bash scripts/ci/run_pr_gate_cm18_03.sh
+        run: bash scripts/ci/pr_gate_gov_doc_001.sh cm18_03
 
       - name: Conditional - Protection change records
         id: seg_protection_change_records
@@ -267,7 +270,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           DIFF_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
-        run: bash scripts/ci/run_pr_gate_protection_change_records.sh
+        run: bash scripts/ci/pr_gate_gov_doc_001.sh protection_change_records
 
       - name: Advisory - actionlint
         id: actionlint
@@ -308,7 +311,7 @@ jobs:
           OUT_PROTECTION_CHANGE_RECORDS: ${{ steps.seg_protection_change_records.outcome }}
           OUT_ACTIONLINT: ${{ steps.actionlint.outcome }}
           OUT_ZIZMOR: ${{ steps.zizmor.outcome }}
-        run: bash scripts/ci/aggregate_pr_gate_gov_doc_001.sh
+        run: bash scripts/ci/pr_gate_gov_doc_001.sh aggregate
 
   bmcp-conformance:
     name: BMCP conformance suite (hard gate)
@@ -327,7 +330,10 @@ jobs:
           FP_P2: ${{ needs.fast-pass-gate.outputs.p2 }}
           FP_TREE: ${{ needs.fast-pass-gate.outputs.tree_sha }}
           FP_REASON: ${{ needs.fast-pass-gate.outputs.reason }}
-        run: bash scripts/ci/log_pr_gate_fast_pass.sh
+        run: |
+          echo "FAST-PASS: ${FP_REASON} (p1=${FP_P1}, p2=${FP_P2}, tree=${FP_TREE})"
+          printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
+            "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -337,7 +343,7 @@ jobs:
       - name: Prepare pinned Python dependencies
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: bash scripts/ci/run_pr_gate_bmcp_setup_py.sh
+        run: bash scripts/ci/pr_gate_bmcp.sh setup_py
 
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -347,7 +353,7 @@ jobs:
       - name: Install conformance Node dependencies
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: bash scripts/ci/run_pr_gate_bmcp_setup_node.sh
+        run: bash scripts/ci/pr_gate_bmcp.sh setup_node
 
       - name: Check protocol index against schema message types
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -395,7 +401,10 @@ jobs:
           FP_P2: ${{ needs.fast-pass-gate.outputs.p2 }}
           FP_TREE: ${{ needs.fast-pass-gate.outputs.tree_sha }}
           FP_REASON: ${{ needs.fast-pass-gate.outputs.reason }}
-        run: bash scripts/ci/log_pr_gate_fast_pass.sh
+        run: |
+          echo "FAST-PASS: ${FP_REASON} (p1=${FP_P1}, p2=${FP_P2}, tree=${FP_TREE})"
+          printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
+            "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Checkout PR head with full history
         id: checkout_head
@@ -471,7 +480,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         shell: bash
-        run: bash scripts/ci/run_pr_gate_required_context_drift.sh
+        run: bash scripts/ci/pr_gate_test_reachability.sh required_context_drift
 
       - name: Checkout trusted base revision in isolated directory
         id: checkout_base
@@ -489,7 +498,7 @@ jobs:
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
-        run: bash scripts/ci/run_pr_gate_se_selftest.sh
+        run: bash scripts/ci/pr_gate_test_reachability.sh se_selftest
 
       - name: Session Evidence - validate against trusted base
         id: se_validate
@@ -529,7 +538,7 @@ jobs:
           RUNNER_TEMP: ${{ runner.temp }}
           VALIDATION_OUTCOME: ${{ steps.se_validate.outcome }}
         shell: bash
-        run: bash scripts/ci/run_pr_gate_se_bind.sh
+        run: bash scripts/ci/pr_gate_test_reachability.sh se_bind
 
       - name: Session identity ratchet
         id: session_identity_ratchet
@@ -538,7 +547,7 @@ jobs:
         shell: bash
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: bash scripts/ci/run_pr_gate_session_identity_ratchet.sh
+        run: bash scripts/ci/pr_gate_test_reachability.sh session_identity_ratchet
       - name: Test PR-Issue lifecycle
         id: test_pr_issue_lifecycle
         if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -662,7 +671,7 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
-        run: bash scripts/ci/run_pr_gate_fast_track_owner_ack.sh
+        run: bash scripts/ci/pr_gate_test_reachability.sh fast_track_owner_ack
 
       - name: Upload Fast-Track Owner ACK verdict artifact
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.fast_track_owner_ack.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
