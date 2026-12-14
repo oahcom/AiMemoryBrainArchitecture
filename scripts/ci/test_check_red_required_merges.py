@@ -1589,3 +1589,84 @@ class WindowAndRatchetTests(unittest.TestCase):
             "Merge group coverage MISSING",
             rendered,
         )
+
+
+class ConcurrencyCacheAndRetryTests(unittest.TestCase):
+    def test_required_contexts_at_caches_by_repo_path_and_merge_sha(self):
+        api = detector.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture")
+        encoded = base64.b64encode(
+            json.dumps({"contexts": ["audit"]}).encode("utf-8")
+        ).decode("ascii")
+        payload = {"type": "file", "encoding": "base64", "content": encoded}
+        with mock.patch.object(
+            api, "request", return_value=payload
+        ) as mock_req:
+            first = api.required_contexts_at(
+                "scripts/ci/config/main-required-contexts.json", MERGE_SHA
+            )
+            second = api.required_contexts_at(
+                "scripts/ci/config/main-required-contexts.json", MERGE_SHA
+            )
+
+        self.assertEqual(first, second)
+        self.assertEqual(mock_req.call_count, 1)
+
+    def test_request_retries_429_honoring_retry_after(self):
+        api = detector.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture")
+        err_429 = urllib.error.HTTPError(
+            "https://api.github.com/example",
+            429,
+            "Too Many Requests",
+            {"Retry-After": "2"},
+            None,
+        )
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok": true}'
+
+        with mock.patch.object(
+            detector.urllib.request, "urlopen", side_effect=[err_429, ok]
+        ), mock.patch.object(detector.time, "sleep") as sleep:
+            result = api.request("https://api.github.com/example")
+
+        self.assertEqual(result, {"ok": True})
+        sleep.assert_called_once_with(2.0)
+
+    def test_merged_pull_requests_fetches_details_concurrently_in_order(self):
+        api = detector.GitHubAPI(
+            "token", "oahcom/AiMemoryBrainArchitecture", max_workers=4
+        )
+        search_items = [{"number": 10}, {"number": 11}, {"number": 12}]
+        details = {
+            10: {
+                "number": 10,
+                "merge_commit_sha": "1" * 40,
+                "head": {"sha": "a" * 40},
+                "merged_at": "2026-11-29T06:00:00Z",
+            },
+            11: {
+                "number": 11,
+                "merge_commit_sha": "2" * 40,
+                "head": {"sha": "b" * 40},
+                "merged_at": "2026-11-29T07:00:00Z",
+            },
+            12: {
+                "number": 12,
+                "merge_commit_sha": "3" * 40,
+                "head": {"sha": "c" * 40},
+                "merged_at": "2026-11-29T08:00:00Z",
+            },
+        }
+        with mock.patch.object(
+            api, "paginated", return_value=search_items
+        ), mock.patch.object(
+            api,
+            "_fetch_pull_detail",
+            side_effect=lambda number: details[number],
+        ):
+            pulls = api.merged_pull_requests(
+                dt.datetime(2026, 11, 29, 0, 0, tzinfo=dt.timezone.utc),
+                dt.datetime(2026, 11, 30, 0, 0, tzinfo=dt.timezone.utc),
+                limit=10,
+            )
+
+        self.assertEqual([p["number"] for p in pulls], [10, 11, 12])

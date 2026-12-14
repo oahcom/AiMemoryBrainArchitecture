@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-INTERACTIONS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/component-interactions.md)
-- Source revision: c07b6db6a8251ecbb0636e7eac278d2bd4896719
+- Source revision: 9dceba249feafa3a5a297fee9652e97fd723d7b5
 - Chinese counterpart: [组件交互](../../zh-CN/01-system-architecture/component-interactions.md)
 - Status: DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H
 
@@ -320,7 +320,7 @@ Each cross-boundary workflow should carry correlation and causation IDs, actor/p
 - **OPEN:** Canonical protocol message and error schemas (Session H).
 - **OPEN:** Principal identity, authentication, key rotation, and audit redaction details (Session I).
 - **CANDIDATE:** Durable outbox for event and canonical change publication; compare against equivalent recoverable mechanisms.
-- **TO_VALIDATE:** Whether high-impact Recall requires a synchronous Agent-side preflight in each Adapter tier.
+- **DECIDED (`#3201` / `COG-20261209-05` / `GATE-AC-02`):** High-impact preflight admission follows the orthogonal 4×3 (`action_risk_class` × `adapter_tier`) matrix, Stage-0 zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 frozen in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, and `07-agent-integration/adapter-capability-tiers.md`; `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`.
 - **OPEN:** Cross-component audit availability requirements during observability subsystem outage.
 
 ## 13. Decision summary

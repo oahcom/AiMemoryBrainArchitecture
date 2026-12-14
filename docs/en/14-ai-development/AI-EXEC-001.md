@@ -1,3 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-12"
+      last_verification_note: "This file has no machine-verifiable front-matter approval binding. Its body header states v1.1 ADOPTED via PR #256 (48a556491506d25e78be47957276bf3821797a0a) and v1.0 via PR #230 (53aae842c390eac6d54f937af6cd2744dbe8d09d), recorded as prose evidence only."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: "14-ai-development/AI-EXEC-001.md"
+    en: null
+    zh-CN: null
+---
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI Development Process Execution Rules (English counterpart)
 
@@ -154,5 +197,5 @@ When adding any governance/evidence/process document (e.g. PR enforcement or mer
 
 - This document **does not modify** any provision definition in AI-STD-001 / AI-PROC-001 / PR-GOVERNANCE-001 / AI-PROMPT-STD-001.
 - Where conflicts exist, higher-level documents prevail; this document only supplements "how to run it, what evidence to leave, and how long closure may take."
-- The Owner issued a binding ruling on the three conflicts among the higher-level standards on 2026-11-18. See [AI-EXEC-UNIFICATION-RULING-001](../../../14-ai-development/AI-EXEC-UNIFICATION-RULING-001.md): prompts are unified to 15 items; the verification stage uses VERIFIED (TESTED is used only to describe test evidence); SHA-256 must be recorded, and NOT_VERIFIED indicates only an evidence limitation, not a waiver. Through the SUPERSEDE relationship, this ruling replaces the previous deferred and temporary execution interpretations; all other provisions of the upstream standards remain unchanged.
+- The Owner issued a binding ruling on the three conflicts among the higher-level standards on 2026-11-18. See [AI-EXEC-UNIFICATION-RULING-001](../../../14-ai-development/AI-EXEC-UNIFICATION-RULING-001.md): seven-sections prompt structure with 15 mapped content obligations per AI-PROMPT-STD-001 §4 (post-#269 anchor, F-006 revision); the verification stage uses VERIFIED (TESTED is used only to describe test evidence); SHA-256 must be recorded, and NOT_VERIFIED indicates only an evidence limitation, not a waiver. Through the SUPERSEDE relationship, this ruling replaces the previous deferred and temporary execution interpretations; all other provisions of the upstream standards remain unchanged.
 - Revisions to this rulebook itself follow the daily governance window in §7.

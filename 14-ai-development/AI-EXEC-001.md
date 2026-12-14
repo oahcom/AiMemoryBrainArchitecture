@@ -1,3 +1,46 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: ai-development
+  role: normative-standard
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-12"
+      last_verification_note: "This file has no machine-verifiable front-matter approval binding. Its body header states v1.1 ADOPTED via PR #256 (48a556491506d25e78be47957276bf3821797a0a) and v1.0 via PR #230 (53aae842c390eac6d54f937af6cd2744dbe8d09d), recorded as prose evidence only."
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: null
+    canonical_scope_id: null
+    canonical_scope_keywords: []
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/14-ai-development/AI-EXEC-001.md"
+    zh-CN: null
+---
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI 开发流程执行细则
 
@@ -151,3 +194,4 @@
 - 凡冲突处以上位文档为准；本文只补充"怎么跑、留什么痕、多久闭环"；
 - 上位规范三处冲突已由 Owner 于 2026-11-18 作出有约束力裁定，见 [AI-EXEC-UNIFICATION-RULING-001](AI-EXEC-UNIFICATION-RULING-001.md)：提示词结构统一为七章节、15 项内容义务按 AI-PROMPT-STD-001 §4 映射（#269 后锚点，F-006 修订）；验证阶段统一为 VERIFIED（TESTED 仅作测试证据描述）；SHA-256 必录，NOT_VERIFIED 仅表示证据限制，不构成豁免。该裁定以 SUPERSEDE 关系取代此前延期及临时执行口径；上位规范其他条款不变。
 - 本文自身的修订同样走 §7 日度治理窗口。
+- 英文同步版见 [docs/en/14-ai-development/AI-EXEC-001.md](../docs/en/14-ai-development/AI-EXEC-001.md)（附 B 的 F-006 锚点表述已于 2026-12-12 与本条款同步对齐，见 #991）。
