@@ -28,7 +28,7 @@ document_metadata:
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
 - Source: [Cross-Module Conformance & Fault-Injection Guide](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- Source revision: 391ce9b2e68e90a2a42824fd17a4e2c9b9d09158
+- Source revision: fb38773aefccd3c85217ef5bb032728fa6404705
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 
@@ -41,7 +41,7 @@ Allowed result states:
 - PASS — only with versioned test code/procedure, declared environment, deterministic fixture, expected and actual results, logs/artifact reference, and reproducible rerun.
 - TO_VALIDATE — candidate test design or contract awaiting review.
 
-For the unified three-axis verdict state machine (Axis 1 Design Readiness: `TO_VALIDATE` / `DESIGN_FROZEN`, Axis 2 Execution Result: `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`, Axis 3 V3 Coverage State: `UNVERIFIED` / `PARTIAL` / `PROVEN`), see `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md` and `12-testing-and-acceptance/invariant-coverage-matrix.md`.
+For the unified three-axis verdict state machine (Axis 1 Design Readiness: `TO_VALIDATE` / `DESIGN_FROZEN`, Axis 2 Execution & Evidence Integrity: `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`, Axis 3 Proof Depth: `UNVERIFIED` / `TESTED` / `DST_CHECKED` / `PROVEN`, where legacy `PARTIAL` maps transitionally to `TESTED` and `PROVEN` requires `DESIGN_FROZEN` + `PASS` with `AV-01..AV-06` + dual-key formal & DST evidence), see `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md` and `12-testing-and-acceptance/invariant-coverage-matrix.md`.
 
 Static document consistency is not runtime conformance. A test plan does not prove a test passed. A documented architecture or transaction boundary does not establish that the runtime implements that boundary.
 

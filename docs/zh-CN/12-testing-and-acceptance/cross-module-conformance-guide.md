@@ -28,7 +28,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：B/C/D/E/F/G/H/I、Storage/Consistency、Testing/QA、Engineering
 - 源规范：[跨模块一致性与故障注入指南（规范源）](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- 源版本：391ce9b2e68e90a2a42824fd17a4e2c9b9d09158
+- 源版本：fb38773aefccd3c85217ef5bb032728fa6404705
 - 对应英文：[Cross-Module Conformance & Fault-Injection Guide](../../en/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - 状态：TO_VALIDATE 测试设计；不声称任何测试已经执行或通过
 
@@ -41,7 +41,7 @@ document_metadata:
 - PASS：必须有版本化测试代码/流程、声明的环境、确定性 Fixture、预期与实际结果、日志/产物引用以及可复现的再次运行。
 - TO_VALIDATE：候选测试设计或契约仍待审查。
 
-关于统一的三轴裁决状态机（Axis 1 设计就绪态：`TO_VALIDATE` / `DESIGN_FROZEN`；Axis 2 单次执行态：`NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`；Axis 3 V3 覆盖完整态：`UNVERIFIED` / `PARTIAL` / `PROVEN`），见 `13-engineering-decisions/layer-12-testing-and-acceptance-governance.md` 与 `12-testing-and-acceptance/invariant-coverage-matrix.md`。
+关于统一的三轴裁决状态机（Axis 1 设计就绪态：`TO_VALIDATE` / `DESIGN_FROZEN`；Axis 2 执行与证据完整性：`NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`；Axis 3 证明深度：`UNVERIFIED` / `TESTED` / `DST_CHECKED` / `PROVEN`，其中既有台账中的过渡态 `PARTIAL` 映射为 `TESTED`，晋升 `PROVEN` 须同时满足 `DESIGN_FROZEN` + 满足 `AV-01..AV-06` 的 `PASS` + 形式化与 DST 双钥匙证据），见 `13-engineering-decisions/layer-12-testing-and-acceptance-governance.md` 与 `12-testing-and-acceptance/invariant-coverage-matrix.md`。
 
 静态文档一致性不等于运行时 Conformance。测试计划不证明测试已经通过。架构描述或事务边界的文档记录，也不能证明运行时已经实现该边界。
 
