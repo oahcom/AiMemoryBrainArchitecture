@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -44,12 +44,12 @@ document_metadata:
 ---
 # Compilation Deduplication and Required-Preservation Contract
 - Source: [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](../../../04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md)
-- Source revision: 1c7b2bad3b3a8757c2524252c29cc1af096a005a
+- Source revision: 6ea7d6cea49ffc2c99b059080b0d7a779509c7dc
 
 - Contract ID: `MC-DEDUP-001` (v1.0.0) | Normative SSOT for Layer-04 compile-time candidate deduplication, partition isolation, representative selection, and duplicate lineage prior to Context budget trimming. Does not define canonical-memory identity, runtime retrieval, or persistence transactions; owner ratification and runtime conformance remain separate gates.
 
 ## 1. Authority and Precedence
-This document is the sole Normative SSOT for compile-time candidate deduplication, aligned with `04-memory-compiler/decision-change-log.md` (no global content-deduplication rule is inferred) and superseding conflicting legacy prose. Reading-guide registrations in `04-memory-compiler/README.md` are non-normative. Payload byte equality is never proof of shared tenant, policy domain, scope, identity, revision, or authority.
+This document is the sole Normative SSOT for compile-time candidate deduplication (unifying Issue `#3250` and superseding `04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md`), aligned with `04-memory-compiler/decision-change-log.md` (no global content-deduplication rule is inferred) and superseding conflicting legacy prose. Reading-guide registrations in `04-memory-compiler/README.md` are non-normative. Payload byte equality is never proof of shared tenant, policy domain, scope, identity, revision, or authority.
 
 ## 2. Single Trusted Partition Key
 Every candidate MUST be assigned exactly one typed partition key: `CompilationPartitionKey = (tenant_id, policy_domain, canonical_scope_set, identity_key, revision)`.
