@@ -315,6 +315,18 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertIn("NOT_APPLICABLE", combined)
         self.assertNotIn("PASS", combined)
 
+    def test_push_force_rewind_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            older_head = make_repo(root)
+            newer_base = commit_file(root, "src/later.txt")
+            self.assertNotEqual(newer_base, older_head)
+            self.assertEqual(git(root, "diff", "--name-only", f"{newer_base}...{older_head}"), "")
+            code, combined = run_gate(root, newer_base, older_head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
 
 class BaselineCopyConsistencyTests(unittest.TestCase):
     """The two frozen inventories must hold the same entry set."""

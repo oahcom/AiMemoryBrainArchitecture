@@ -197,6 +197,46 @@ def changed_paths() -> set[str]:
     return set(changed_status())
 
 
+def _is_verified_empty_push_range() -> bool:
+    """Return True only for a forward push event whose BASE_SHA is a strict ancestor of HEAD_SHA."""
+    if os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push":
+        return False
+    base = os.environ.get("BASE_SHA", "").strip()
+    head = os.environ.get("HEAD_SHA", "").strip()
+    if not base or not head:
+        return False
+    try:
+        base_commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{base}^{{commit}}"],
+            cwd=get_attr("ROOT"),
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        head_commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{head}^{{commit}}"],
+            cwd=get_attr("ROOT"),
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    if not (base_commit and head_commit and base_commit != head_commit):
+        return False
+    try:
+        ancestry = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", base_commit, head_commit],
+            cwd=get_attr("ROOT"),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            check=False,
+        )
+    except OSError:
+        return False
+    return ancestry.returncode == 0
+
+
 
 def _blob_at(revision: str, path: str) -> str | None:
     """Return the git blob id of path at revision, or None when absent."""

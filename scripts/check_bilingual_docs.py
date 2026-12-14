@@ -284,32 +284,7 @@ from bilingual_docs.pairing import (  # noqa: E402, F401
 
 _set_facade(globals())
 
-def _is_verified_empty_push_range() -> bool:
-    """Return True only for a push event whose BASE_SHA and HEAD_SHA are distinct valid commits."""
-    if os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push":
-        return False
-    base = os.environ.get("BASE_SHA", "").strip()
-    head = os.environ.get("HEAD_SHA", "").strip()
-    if not base or not head:
-        return False
-    try:
-        base_commit = subprocess.check_output(
-            ["git", "rev-parse", "--verify", f"{base}^{{commit}}"],
-            cwd=ROOT,
-            encoding=GIT_TEXT_ENCODING,
-            errors="replace",
-            stderr=subprocess.DEVNULL,
-        ).strip()
-        head_commit = subprocess.check_output(
-            ["git", "rev-parse", "--verify", f"{head}^{{commit}}"],
-            cwd=ROOT,
-            encoding=GIT_TEXT_ENCODING,
-            errors="replace",
-            stderr=subprocess.DEVNULL,
-        ).strip()
-    except (OSError, subprocess.CalledProcessError):
-        return False
-    return bool(base_commit and head_commit and base_commit != head_commit)
+_is_verified_empty_push_range = _git_history._is_verified_empty_push_range
 
 
 def main() -> int:
