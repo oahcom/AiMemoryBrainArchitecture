@@ -32,6 +32,32 @@ STATED_COUNT = re.compile(
     re.MULTILINE,
 )
 
+_STRIPPED_CI_ENV_PREFIXES = ("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_")
+_STRIPPED_CI_ENV_KEYS = frozenset(
+    {
+        "HEAD_SHA",
+        "BASE_SHA",
+        "BASE_REF",
+        "BASELINE_REF",
+        "EVENT_NAME",
+        "EVENT_BEFORE",
+        "PUSH_BEFORE",
+        "CANDIDATE_SHA",
+        "DOC_LINK_BASELINE",
+    }
+)
+
+
+def _clean_ci_env(**overrides: str) -> dict[str, str]:
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(_STRIPPED_CI_ENV_PREFIXES)
+        and k not in _STRIPPED_CI_ENV_KEYS
+    }
+    env.update(overrides)
+    return env
+
 
 def baseline_entries(content: str) -> list[str]:
     return sorted({
@@ -483,7 +509,7 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
         try:
             for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
                 with self.subTest(bad_ref=bad_ref):
-                    env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=bad_ref)
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=bad_ref)
                     proc = subprocess.run(
                         ["bash", "-c", script],
                         cwd=repo,
@@ -505,7 +531,7 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
                 ("f" * 40, "unresolvable or non-ancestor push before SHA"),
             ):
                 with self.subTest(ref=ref):
-                    env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=ref)
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=ref)
                     proc = subprocess.run(
                         ["bash", "-c", script],
                         cwd=repo,
@@ -517,7 +543,7 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
                     self.assertIn(expected_notice, proc.stderr)
                     self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
 
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=main_sha)
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=main_sha)
             proc = subprocess.run(
                 ["bash", "-c", script],
                 cwd=repo,
@@ -536,7 +562,7 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
             git(repo, "commit", "-m", "side commit")
             side_sha = git(repo, "rev-parse", "HEAD")
             git(repo, "checkout", "main")
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=side_sha)
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=side_sha)
             proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn("unresolvable or non-ancestor push before SHA", proc.stderr)
@@ -550,13 +576,13 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
                 {"GITHUB_REF_NAME": "release/2026-12-13"},
             ):
                 for bad_sha in ("f" * 40, side_sha):
-                    env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF=bad_sha, **extra_env)
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=bad_sha, **extra_env)
                     proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
                     self.assertEqual(proc.returncode, 2, proc.stderr)
                     self.assertIn("protected branch", proc.stderr)
 
             git(repo, "push", "origin", "main")
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
             proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 2, proc.stderr)
             self.assertIn("self-anchors to HEAD", proc.stderr)
@@ -564,7 +590,7 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
             # Missing origin/main must fail closed (exit 2)
             git(repo, "update-ref", "-d", "refs/remotes/origin/main")
             subprocess.run(["git", "--git-dir", str(repo.parent / "remote.git"), "update-ref", "-d", "refs/heads/main"], check=True)
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
             proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 2, proc.stderr)
             self.assertIn("INCOMPLETE:", proc.stderr)
@@ -596,14 +622,13 @@ class CiSegmentLibResolvePushBeforeTests(unittest.TestCase):
         gh_env = repo / "github_env.txt"
         gh_env.write_text("", encoding="utf-8")
         lib_path = Path(__file__).resolve().parent / "ci_segment_lib.sh"
-        env = os.environ.copy()
-        env.update({
-            "GITHUB_OUTPUT": str(gh_out),
-            "GITHUB_ENV": str(gh_env),
-            "GITHUB_EVENT_NAME": "push",
-            "GITHUB_REF": "refs/heads/release-staging/2026-12-13",
-            "GITHUB_REF_NAME": "release-staging/2026-12-13",
-        })
+        env = _clean_ci_env(
+            GITHUB_OUTPUT=str(gh_out),
+            GITHUB_ENV=str(gh_env),
+            GITHUB_EVENT_NAME="push",
+            GITHUB_REF="refs/heads/release-staging/2026-12-13",
+            GITHUB_REF_NAME="release-staging/2026-12-13",
+        )
         env.update(env_overrides)
         proc = subprocess.run(
             ["bash", "-c", f"source '{lib_path}' && resolve_push_before_sha"],

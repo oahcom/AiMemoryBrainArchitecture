@@ -16,6 +16,32 @@ ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "repository-hygiene.yml"
 RATCHET = ROOT / "scripts" / "ci" / "gate_ratchet.py"
 
+_STRIPPED_CI_ENV_PREFIXES = ("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_")
+_STRIPPED_CI_ENV_KEYS = frozenset(
+    {
+        "HEAD_SHA",
+        "BASE_SHA",
+        "BASE_REF",
+        "BASELINE_REF",
+        "EVENT_NAME",
+        "EVENT_BEFORE",
+        "PUSH_BEFORE",
+        "CANDIDATE_SHA",
+        "DOC_LINK_BASELINE",
+    }
+)
+
+
+def _clean_ci_env(**overrides: str) -> dict[str, str]:
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(_STRIPPED_CI_ENV_PREFIXES)
+        and k not in _STRIPPED_CI_ENV_KEYS
+    }
+    env.update(overrides)
+    return env
+
 
 class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
     def test_blob_field_path_missing_is_blob_scope(self):
@@ -270,7 +296,7 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
                 with self.subTest(bad_ref=bad_ref):
                     gh_out.write_text("", encoding="utf-8")
-                    env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_ref, GITHUB_OUTPUT=str(gh_out))
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_ref, GITHUB_OUTPUT=str(gh_out))
                     proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
                     self.assertEqual(proc.returncode, 2, proc.stderr)
                     self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
@@ -278,7 +304,7 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             for ref in ("0" * 40, "f" * 40, main_sha):
                 with self.subTest(ref=ref):
                     gh_out.write_text("", encoding="utf-8")
-                    env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=ref, GITHUB_OUTPUT=str(gh_out))
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=ref, GITHUB_OUTPUT=str(gh_out))
                     proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
                     self.assertEqual(proc.returncode, 0, proc.stderr)
                     self.assertEqual(gh_out.read_text(encoding="utf-8").strip(), f"before_sha={main_sha}")
@@ -291,7 +317,7 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             side_sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
             subprocess.run(["git", "-C", str(repo), "checkout", "main"], check=True, capture_output=True)
             gh_out.write_text("", encoding="utf-8")
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=side_sha, GITHUB_OUTPUT=str(gh_out))
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=side_sha, GITHUB_OUTPUT=str(gh_out))
             proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(gh_out.read_text(encoding="utf-8").strip(), f"before_sha={main_sha}")
@@ -305,13 +331,13 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
                 {"GITHUB_REF": "refs/heads/release/2026-12-13"},
             ):
                 for bad_sha in ("f" * 40, side_sha):
-                    env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_sha, GITHUB_OUTPUT=str(gh_out), **extra_env)
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_sha, GITHUB_OUTPUT=str(gh_out), **extra_env)
                     proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
                     self.assertEqual(proc.returncode, 2, proc.stderr)
                     self.assertIn("INCOMPLETE:", proc.stderr)
 
             subprocess.run(["git", "-C", str(repo), "push", "origin", "main"], check=True, capture_output=True)
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
             proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 2, proc.stderr)
             self.assertIn("self-anchors to HEAD", proc.stderr)
@@ -319,7 +345,7 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             # Missing origin/main must fail closed (exit 2)
             subprocess.run(["git", "-C", str(repo), "update-ref", "-d", "refs/remotes/origin/main"], check=True)
             subprocess.run(["git", "--git-dir", str(remote), "update-ref", "-d", "refs/heads/main"], check=True)
-            env = dict(os.environ, GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
             proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 2, proc.stderr)
             self.assertIn("INCOMPLETE:", proc.stderr)
