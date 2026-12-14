@@ -1,0 +1,3 @@
+# Executed Prompt Snapshot (AID-2026-1874 / PR #4123 / Issue #4125)
+
+Fix `scripts/ci/fast_track/owner_ack_validator.py` so that when GitHub's `application/vnd.github.v3.diff` endpoint returns HTTP 406 or 413 on large PRs, the validator falls back to local `git diff --no-color <base_sha>...<head_sha>` (with validated 40-char SHAs) and, if unavailable, reconstructs unified diff text from paginated `/pulls/{pr}/files` entries while keeping non-406/413 errors fail-closed (`GitHubContextError`). Add unit tests in `tests/ci/fast_track/test_owner_ack_validator_http406.py` and keep changes confined outside `crates/**`.
