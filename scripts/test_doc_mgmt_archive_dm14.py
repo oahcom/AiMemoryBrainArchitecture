@@ -458,6 +458,34 @@ class PromptSnapshotExemptionTest(unittest.TestCase):
                 f"DM-01 missing document_metadata block: {_PROMPT_V1_EN}",
                 out,
             )
+            self.assertIn("DM-14 categorized_scopes 'prompt-snapshot'", out)
+
+    def test_missing_prompt_snapshot_scope_fails_closed(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = _repo(tmp)
+            _write(root / _PROMPT_V1_EN, _authoritative_prompt_text(_PROMPT_V1_EN))
+            _write(root / _PROMPT_V1_ZH, _authoritative_prompt_text(_PROMPT_V1_ZH))
+            _git(root, "init", "-q")
+            _git(root, "config", "user.email", "test@example.com")
+            _git(root, "config", "user.name", "Test User")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "base without prompt-snapshot scope")
+            base_sha = _git(root, "rev-parse", "HEAD")
+
+            # Tamper v1 prompt even with classified frontmatter while prompt-snapshot is absent.
+            _write(root / _PROMPT_V1_EN, CLASSIFIED_TEXT + "# Tampered v1\n")
+            _git(root, "add", "-A")
+            _git(root, "commit", "-q", "-m", "tamper without prompt-snapshot scope")
+
+            members, errors = gate.prompt_snapshot_members(root)
+            self.assertEqual(members, set())
+            self.assertTrue(any("prompt-snapshot" in err and "missing" in err for err in errors), errors)
+            self.assertTrue(any(f"DM-01 prompt-snapshot content tamper: {_PROMPT_V1_EN}" in err for err in errors), errors)
+
+            code, out = _run_gate(root, "--require-changed", base_sha)
+            self.assertEqual(code, 1, out)
+            self.assertIn("DM-14 categorized_scopes 'prompt-snapshot' is missing", out)
+            self.assertIn(f"DM-01 prompt-snapshot content tamper: {_PROMPT_V1_EN}", out)
 
 
 if __name__ == "__main__":

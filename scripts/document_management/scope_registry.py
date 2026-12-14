@@ -338,6 +338,11 @@ def check_categorized_scopes(
     errors: list[str] = []
     scopes = categorized_scopes(root)
     if not scopes:
+        if any((root / rel).is_file() for rel in PROMPT_SNAPSHOT_PINNED_BLOBS):
+            errors.append(
+                f"DM-14 {CATEGORIZED_KEY} {PROMPT_SNAPSHOT_SCOPE!r} is missing from "
+                f"{SCOPE_REGISTRY} while pinned prompt snapshots are present"
+            )
         return {}, errors
     matched: dict[str, list[str]] = {}
     owner: dict[str, str] = {}
@@ -627,61 +632,90 @@ def _git_blob_sha(path: Path) -> str:
     return hashlib.sha1(header + raw).hexdigest()
 
 
+def _check_present_pinned_blobs(root: Path, pins: dict[str, str]) -> list[str]:
+    """Verify every present pinned prompt snapshot matches its authoritative blob SHA."""
+    errors: list[str] = []
+    for rel, expected_blob in sorted(pins.items()):
+        path = root / rel
+        if not path.is_file() or not inside_repo(root, rel):
+            continue
+        actual_blob = _git_blob_sha(path)
+        if actual_blob != expected_blob:
+            errors.append(
+                f"DM-01 prompt-snapshot content tamper: {rel} "
+                f"(expected blob {expected_blob}, got {actual_blob})"
+            )
+    return errors
+
+
 def prompt_snapshot_members(
     root: Path,
     targets: list[Path] | None = None,
     *,
     pinned_blobs: dict[str, str] | None = None,
 ) -> tuple[set[str], list[str]]:
-    """Return validated prompt-snapshot.baseline members and tamper errors.
+    """Return validated prompt-snapshot.baseline members and fail-closed errors.
 
-    Fail-closed: if the registry or prompt-snapshot declaration is missing or
-    invalid, return an empty set so no DM-01 exemption is granted. Each member
-    must also match its pinned authoritative Git blob SHA byte-for-byte.
+    Fail-closed: whenever any pinned prompt snapshot exists in the repository,
+    missing or invalid `prompt-snapshot` registry declarations record a
+    validation error (in addition to denying DM-01 exemption) and all present
+    pinned files are still verified against their authoritative Git blob SHAs.
     """
+    pins = PROMPT_SNAPSHOT_PINNED_BLOBS if pinned_blobs is None else pinned_blobs
+    present_pinned = [rel for rel in sorted(pins) if (root / rel).is_file()]
+    pin_errors = _check_present_pinned_blobs(root, pins)
+    where = f"{CATEGORIZED_KEY} {PROMPT_SNAPSHOT_SCOPE!r}"
+
+    def _fail_missing_or_invalid(detail: str) -> tuple[set[str], list[str]]:
+        if present_pinned:
+            return set(), [f"DM-14 {where} {detail}", *pin_errors]
+        return set(), pin_errors
+
     try:
         loaded = registry(root)
-    except SystemExit:
-        return set(), []
+    except SystemExit as exc:
+        return _fail_missing_or_invalid(f"cannot validate registry: {exc}")
     if not isinstance(loaded, dict):
-        return set(), []
+        return _fail_missing_or_invalid("scope registry must be a mapping")
     scopes = loaded.get(CATEGORIZED_KEY)
     if not isinstance(scopes, dict):
-        return set(), []
+        return _fail_missing_or_invalid(f"is missing from {SCOPE_REGISTRY}")
     node = scopes.get(PROMPT_SNAPSHOT_SCOPE)
     if not isinstance(node, dict):
-        return set(), []
+        return _fail_missing_or_invalid(f"is missing from {SCOPE_REGISTRY}")
     if any(key not in SCOPE_FIELDS for key in node):
-        return set(), []
+        return _fail_missing_or_invalid("contains unknown fields")
     recorded = scope_baseline(node)
     if recorded is None or recorded[0] != "paths":
-        return set(), []
+        return _fail_missing_or_invalid("must declare a path list baseline")
     baseline_paths = recorded[1]
     if len(baseline_paths) != len(set(baseline_paths)):
-        return set(), []
+        return _fail_missing_or_invalid("baseline contains duplicate paths")
     include = node.get("include")
     exclude = node.get("exclude")
     if exclude is None:
         exclude = []
     if not isinstance(include, list) or not include or not all(isinstance(p, str) for p in include):
-        return set(), []
+        return _fail_missing_or_invalid("must declare a non-empty include list")
     if not isinstance(exclude, list) or not all(isinstance(p, str) for p in exclude):
-        return set(), []
+        return _fail_missing_or_invalid("exclude must be a list of strings")
     patterns = list(include) + list(exclude)
     if any(p.startswith("/") or ".." in p.split("/") for p in patterns):
-        return set(), []
+        return _fail_missing_or_invalid("patterns must be repository-relative POSIX globs")
     if any(p.startswith(("docs/en/", "docs/zh-CN/")) for p in include):
-        return set(), []
+        return _fail_missing_or_invalid("include must not name bilingual mirrors")
     for field in ("reason", "reason_zh"):
         text_val = str(node.get(field) or "")
         if not text_val.strip() or COUNT_CLAIM_RE.findall(text_val):
-            return set(), []
+            return _fail_missing_or_invalid(f"has invalid {field}")
     if targets is None:
         targets, _ = collect_governed(root)
-    pins = PROMPT_SNAPSHOT_PINNED_BLOBS if pinned_blobs is None else pinned_blobs
     baseline_set = set(baseline_paths)
+    tampered_rels = {
+        rel for rel in present_pinned
+        if inside_repo(root, rel) and _git_blob_sha(root / rel) != pins[rel]
+    }
     members: set[str] = set()
-    pin_errors: list[str] = []
     for path in targets:
         try:
             rel = path.relative_to(root).as_posix()
@@ -699,12 +733,7 @@ def prompt_snapshot_members(
             if not expected_blob:
                 pin_errors.append(f"DM-01 prompt-snapshot missing pinned blob SHA: {rel}")
                 continue
-            actual_blob = _git_blob_sha(path)
-            if actual_blob != expected_blob:
-                pin_errors.append(
-                    f"DM-01 prompt-snapshot content tamper: {rel} "
-                    f"(expected blob {expected_blob}, got {actual_blob})"
-                )
+            if rel in tampered_rels:
                 continue
             members.add(rel)
     return members, pin_errors

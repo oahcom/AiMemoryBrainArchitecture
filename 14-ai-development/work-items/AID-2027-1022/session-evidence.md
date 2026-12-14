@@ -52,7 +52,7 @@ AID-2027-1022 — fix(governance): restore v1 immutable prompts to v2 and split 
 
 ## Session role / use case
 
-AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), delivering 27 PR paths (30 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`), delivering 28 PR paths (31 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -66,8 +66,9 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 
 ## AI-visible output
 
-- Delivered 27 PR path(s) onto `origin/release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
-  - `.github/workflows/repository-hygiene.yml` (blob `0a637636be8db73b7a5afb55e516a47c00c8e61b`)
+- Delivered 28 PR path(s) onto `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
+  - `.github/workflows/pr-gate.yml` (blob `2de62ba3afeea2651c0422c0f5ea88bc40cc41aa`)
+  - `.github/workflows/repository-hygiene.yml` (blob `52e11b64682a1a9dce1ef7321dc1b4510096e4aa`)
   - `00-governance/architecture-document-management-policy.md`
   - `00-governance/document-scope-registry.yaml`
   - `14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md`
@@ -99,7 +100,7 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 
 ## Verification boundary
 
-This Work Item covers the 27 PR path(s) and the 3 `AID-2027-1022` Work Item files (30 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 28 PR path(s) and the 3 `AID-2027-1022` Work Item files (31 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -117,3 +118,8 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - P1-02: Added `scripts/test_document_management_facade.py` (blob `e90fa62fec9164a63f6a906e5911abee72a55371`) to `manifest.yaml` (`scope.in_scope`, `documentation`, `implementation.files_changed`) and `session-evidence.md` (27 PR paths + 3 Work Item files = 30 files total, including `.github/workflows/repository-hygiene.yml` test-reachability wiring).
 - P1-03: Aligned `base_commit_sha` to `origin/release/2026-12-12` HEAD `f94672bc821368861de3e97bbacef293c9b67efd` while preserving historical origin note (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`); `prompt-v1.md` left byte-identical.
+
+### R1/R2 P1 & P2-01 / P2-02 Remediation Note (2026-12-14)
+
+- P1: Hardened `scripts/document_management/scope_registry.py` (`prompt_snapshot_members()` and `check_categorized_scopes()`) to fail closed with explicit validation errors and unconditional pinned blob SHA verification whenever `prompt-snapshot` is missing or invalid while pinned prompt snapshots exist in the repository; added `test_missing_prompt_snapshot_scope_fails_closed` in `scripts/test_doc_mgmt_archive_dm14.py`.
+- P2-01 / P2-02: Added `.github/workflows/pr-gate.yml` (blob `2de62ba3afeea2651c0422c0f5ea88bc40cc41aa`) to `manifest.yaml` (`scope.in_scope`, `documentation`) and `session-evidence.md` delivered-path inventory (28 PR paths + 3 Work Item files = 31 files total), synced `.github/workflows/repository-hygiene.yml` blob SHA (`52e11b64682a1a9dce1ef7321dc1b4510096e4aa`), and aligned base provenance to `release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`).
