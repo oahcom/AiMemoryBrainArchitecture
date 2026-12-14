@@ -5,10 +5,6 @@ import re
 import sys
 from pathlib import Path
 
-_SCRIPT_DIR = str(Path(__file__).resolve().parent)
-if _SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, _SCRIPT_DIR)
-
 try:
     from scripts.ci.work_item_uniqueness_core import (
         AID_ID_RE,
@@ -28,6 +24,9 @@ try:
         run_git,
     )
 except ImportError:
+    _SCRIPT_DIR = str(Path(__file__).resolve().parent)
+    if _SCRIPT_DIR not in sys.path:
+        sys.path.append(_SCRIPT_DIR)
     from work_item_uniqueness_core import (  # type: ignore[no-redef]
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
