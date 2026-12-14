@@ -99,7 +99,10 @@ class GitOutputDecodeError(RuntimeError):
     """Git returned output that was not valid UTF-8."""
 
 
-class UniqueKeyLoader(yaml.SafeLoader):
+_BASE_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class UniqueKeyLoader(_BASE_SAFE_LOADER):
     """Safe YAML loader that rejects duplicate mapping keys."""
 
 
