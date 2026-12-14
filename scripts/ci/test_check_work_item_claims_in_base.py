@@ -342,5 +342,20 @@ class PrStateFailClosedTests(unittest.TestCase):
                 with self.assertRaises(checker.Incomplete):
                     self._call_with_payload(payload)
 
+    def test_merged_at_with_missing_invalid_or_contradictory_state_raises_incomplete(self) -> None:
+        bad_payloads = [
+            {"merged_at": "2026-12-14T00:00:00Z"},
+            {"state": None, "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "", "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "unknown", "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "open", "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "closed", "merged_at": True},
+            {"state": "closed", "merged_at": "   "},
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload):
+                with self.assertRaises(checker.Incomplete):
+                    self._call_with_payload(payload)
+
 if __name__ == "__main__":
     unittest.main()

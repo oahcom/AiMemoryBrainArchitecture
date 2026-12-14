@@ -169,16 +169,19 @@ def pr_state(pull_request: int, repository: str | None) -> str:
     payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
     if not isinstance(payload, dict):
         raise Incomplete(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at"):
-        return "MERGED"
     state = payload.get("state")
-    if state == "open":
-        return "OPEN"
-    if state == "closed":
-        return "CLOSED"
-    raise Incomplete(
-        f"pull request {pull_request} returned unexpected state {state!r}"
-    )
+    if state not in ("open", "closed"):
+        raise Incomplete(
+            f"pull request {pull_request} returned unexpected state {state!r}"
+        )
+    merged_at = payload.get("merged_at")
+    if merged_at:
+        if state != "closed" or not isinstance(merged_at, str) or not merged_at.strip():
+            raise Incomplete(
+                f"pull request {pull_request} returned inconsistent merged_at={merged_at!r} for state={state!r}"
+            )
+        return "MERGED"
+    return "OPEN" if state == "open" else "CLOSED"
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
