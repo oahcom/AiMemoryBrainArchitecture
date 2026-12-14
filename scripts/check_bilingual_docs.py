@@ -263,6 +263,7 @@ from bilingual_docs.git_history import (  # noqa: E402, F401
     ShallowRepositoryError,
     _blob_at,
     _embedded_sources_in_revision,
+    _is_verified_empty_push_range,
     _file_add_commit,
     _git_log_output,
     _registration_add_commit,
@@ -284,7 +285,6 @@ from bilingual_docs.pairing import (  # noqa: E402, F401
 
 _set_facade(globals())
 
-_is_verified_empty_push_range = _git_history._is_verified_empty_push_range
 
 
 def main() -> int:
