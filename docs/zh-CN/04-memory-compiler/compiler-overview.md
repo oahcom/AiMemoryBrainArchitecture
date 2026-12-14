@@ -145,7 +145,7 @@ CandidateEnvelope {
 
 CandidateProposition 继续作为中立的 Pre-canonical Extraction IR，记录命题结构、Modality、Polarity、Subject/Object 假设、Evidence 指针、来源 Epistemic Basis 和限定条件。Owner 已批准 Option A + I1 语义方向（Fact 独立 Attestation；ClaimRef 稳定且 ClaimRevisionRef 不可变），但 E 不实例化 Canonical Identity，也不执行 Mapping。精确 B/D/I/Storage/H 消费者契约及 Schema/Compatibility Gate 仍为 OPEN；不冻结 Canonical Output Schema。
 
-`CandidateEnvelope` 的序列化层确定性规则——包含不可变前向兼容扩展袋 `preserved_unknown_metadata`、双轨文本保真（`surface_form_raw` 与 `normalized_form_versioned`）以及 `@order: canonical-set` / `@order: preserved` 集合排序——由 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（`aimba.cm.candidate-ser.v1.jcs`，CM15-04 / `#3420`，`I-05`/`I-16`）规范定义。
+`CandidateEnvelope` 的序列化层确定性规则——包含不可变前向兼容扩展袋 `preserved_unknown_metadata`、双轨文本保真（`surface_form_raw` 与 `normalized_form_versioned`）以及 `@order: canonical-set` / `@order: preserved` 集合排序——由 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（`aimba.cm.candidate-ser.v1.jcs`，CM15-04 / `#3420`，`I-05`/`I-16`；当前为 `Draft / Unverified`，待审批）起草定义。
 
 ### 6.3 Stage Receipt
 
@@ -319,7 +319,7 @@ Compiler 可以返回有原因的结果，例如 NO_CANDIDATE、PARTIAL、REVIEW
 
 错误类别包括：EMPTY_INPUT；MALFORMED_SOURCE；UNSUPPORTED_CONTENT_TYPE/SCHEMA_VERSION；MISSING_REQUIRED_FIELD；DIGEST_OR_SPAN_MISMATCH；INVALID_TYPED_REFERENCE；SCOPE_MISMATCH；AMBIGUOUS_OR_UNRESOLVED；MISSING_EVIDENCE_OR_PROVENANCE；IDEMPOTENCY_CONFLICT；STALE_PERMISSION_EPOCH；FORGET_FENCE_BLOCKED；CANONICAL_VERSION_CONFLICT；ADR_MAPPING_BLOCKED；SERIALIZATION_PROFILE_UNSUPPORTED；RETRYABLE_DEPENDENCY_UNAVAILABLE。错误详情不得向无权调用者泄露受保护内容或对象是否存在。
 
-严格绑定上述 16 个规范顶层错误大类（零平行顶层错误码）的规范 `ValidationReport` 契约——包含 6 种处置态（`ACCEPTED | ACCEPTED_WITH_WARNINGS | REJECTED_PERMANENT | REJECTED_RETRYABLE | QUARANTINED | DEFERRED`）、归属 `MALFORMED_SOURCE` 与 `SERIALIZATION_PROFILE_UNSUPPORTED` 下的序列化/Unicode/嵌套深度子原因，以及零回显调用方域隔离脱敏（`redacted_for_caller_scope: true`、`scfp1:` HMAC-SHA-256 `digest_fingerprint`，`I-12`/`I-13`）——详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§3，CM15-04 / `#3420`）。
+严格绑定上述 16 个规范顶层错误大类（零平行顶层错误码）的草案 `ValidationReport` 契约——包含 6 种拟议处置态（`ACCEPTED | ACCEPTED_WITH_WARNINGS | REJECTED_PERMANENT | REJECTED_RETRYABLE | QUARANTINED | DEFERRED`）、归属 `MALFORMED_SOURCE` 与 `SERIALIZATION_PROFILE_UNSUPPORTED` 下的序列化/Unicode/嵌套深度子原因，以及零回显调用方域隔离脱敏（`redacted_for_caller_scope: true`、`scfp1:` HMAC-SHA-256 `digest_fingerprint`，`I-12`/`I-13`）——详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§3，CM15-04 / `#3420`；当前为 `Draft / Unverified`，待审批）。
 
 ## 21. Canonical Schema 边界与权威归属
 
@@ -413,7 +413,7 @@ Pipeline 摘要：Durable Accepted Boundary → Ingestion → Extraction → Nor
 ### validate
 
 - **输入：**CandidateEnvelope/ExtractionIR、精确 Source/Evidence Reference，以及在受保护读取或边界检查时携带不透明 Owner 当前 Authorization/Fence Evidence 的 Validation Context。
-- **输出：**ValidationReport，Disposition 取自 6 种规范处置态（`ACCEPTED`、`ACCEPTED_WITH_WARNINGS`、`REJECTED_PERMANENT`、`REJECTED_RETRYABLE`、`QUARANTINED` 或 `DEFERRED`；取代 CM15-04 之前的非正式结果标签 `VALID | PARTIAL | INVALID | UNSUPPORTED | STALE_AUTHORITY | BLOCKED_BY_OWNER_CONTRACTS`），并为每项 Finding 提供稳定 Error Code + Field/Path/Reference；完整的 6 种处置态、16 类嵌套子原因及零回显调用方域隔离脱敏（`redacted_for_caller_scope: true`、`scfp1:` HMAC）规范报告契约详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§3，CM15-04 / `#3420`）。
+- **输出：**ValidationReport，Disposition 取自 6 种拟议处置态（`ACCEPTED`、`ACCEPTED_WITH_WARNINGS`、`REJECTED_PERMANENT`、`REJECTED_RETRYABLE`、`QUARANTINED` 或 `DEFERRED`；拟取代 CM15-04 之前的非正式结果标签 `VALID | PARTIAL | INVALID | UNSUPPORTED | STALE_AUTHORITY | BLOCKED_BY_OWNER_CONTRACTS`），并为每项 Finding 提供稳定 Error Code + Field/Path/Reference；完整的 6 种处置态、16 类嵌套子原因及零回显调用方域隔离脱敏（`redacted_for_caller_scope: true`、`scfp1:` HMAC）草案报告契约详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§3，CM15-04 / `#3420`；当前为 `Draft / Unverified`，待审批）。
 - **错误：**Required Field/Type/Range Violation、Digest/Span Mismatch、Unresolved Required Reference、Scope Mismatch、Missing Provenance、Invalid Modality/Time/Metadata、Stale Permission/Fence、Identity/Lifecycle Conflict 和 ADR Block。
 - **不变量：**Validation 不得提升 Epistemic Status、Canonical Lifecycle、Identity、Permission 或 Truth；它校验 Candidate Semantics，并报告外部权威结果，不得自行签发。
 - **副作用：**不得执行 Canonical Mutation、Permission Grant、Fence Update 或删除 Candidate Field；任何 Diagnostic/Audit Write 都必须独立标识并具备幂等性。
@@ -430,7 +430,7 @@ Pipeline 摘要：Durable Accepted Boundary → Ingestion → Extraction → Nor
 - **权限/幂等：**Serialization 可确定性重复执行；受保护内容只有在 Recipient/Scope 获得授权且符合 I Retention/Handling Policy 时才能序列化。
 - **依赖模块：**E Candidate Schema/Profile；B Domain Semantics；I Data Handling/Retention；仅在另行请求外部 Wire Mapping 时依赖 H；Canonical Persistence Encoding 依赖 D/Storage。
 
-**Serialization Profile 状态：**内部 `CandidateEnvelope` 领域 Schema 仍处于 `CANDIDATE` 状态（`schema_status: "candidate-unfrozen"`，尚未冻结），而其确定性序列化与规范化配置已冻结为规范 v1（`aimba.cm.candidate-ser.v1.jcs`）。选定 Profile 必须定义 UTF-8 处理、对象 Key 确定性排序、稳定 Enum Token、Numeric/Time Encoding、Optional Field 表达、Collection Ordering、Extension Handling 和 Schema Version Compatibility。Unicode Code Point 与原始 Surface Form 必须保留；Normalization 必须显式且带版本，禁止隐式有损改写。任何 Serializer 均不得静默省略未知或不支持的 Source Metadata。规范 v1 候选序列化配置 `aimba.cm.candidate-ser.v1.jcs`（RFC 8785 JCS + RFC 7493 I-JSON、无 BOM UTF-8、孤立代理项/重复键/非有限数/超范围整数/嵌套深度 `>32` 硬拒绝、冻结 Unicode `15.1.0` NFC + UTS #39 双轨文本保真、规范集合排序及 `preserved_unknown_metadata` 摘要纳入）详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§2，CM15-04 / `#3420`，`I-05`/`I-16`）。H Wire Encoding 和 D/Storage Canonical Persistence 是独立契约。
+**Serialization Profile 状态：**内部 `CandidateEnvelope` 领域 Schema 仍处于 `CANDIDATE` 状态（`schema_status: "candidate-unfrozen"`，尚未冻结），且其拟议的确定性序列化与规范化配置（`aimba.cm.candidate-ser.v1.jcs`）当前处于 `Draft / Unverified` 状态（待审批，尚未冻结）。选定 Profile 必须定义 UTF-8 处理、对象 Key 确定性排序、稳定 Enum Token、Numeric/Time Encoding、Optional Field 表达、Collection Ordering、Extension Handling 和 Schema Version Compatibility。Unicode Code Point 与原始 Surface Form 必须保留；Normalization 必须显式且带版本，禁止隐式有损改写。任何 Serializer 均不得静默省略未知或不支持的 Source Metadata。草案 v1 候选序列化配置 `aimba.cm.candidate-ser.v1.jcs`（RFC 8785 JCS + RFC 7493 I-JSON、无 BOM UTF-8、孤立代理项/重复键/非有限数/超范围整数/嵌套深度 `>32` 硬拒绝、锚定 Unicode `15.1.0` NFC + UTS #39 双轨文本保真、规范集合排序及 `preserved_unknown_metadata` 摘要纳入）起草于 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§2，CM15-04 / `#3420`，`I-05`/`I-16`；当前为 `Draft / Unverified`，待审批）。H Wire Encoding 和 D/Storage Canonical Persistence 是独立契约。
 
 ## 25. Runtime 验收计划——架构测试矩阵
 
