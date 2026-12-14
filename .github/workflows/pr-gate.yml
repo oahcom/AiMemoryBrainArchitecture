@@ -496,26 +496,6 @@ jobs:
           python3 scripts/ci/test_check_branch_freshness.py
           python3 scripts/ci/check_branch_freshness.py
 
-      - name: PR Base Release Guard (enforce-release-base)
-        id: pr_base_release_guard
-        if: >-
-          always() && !cancelled() && github.event_name == 'pull_request' &&
-          (startsWith(github.base_ref, 'release/') ||
-            (github.event.action != 'labeled' &&
-              github.event.action != 'unlabeled' &&
-              (github.event.action != 'edited' ||
-                github.event.changes.body != null ||
-                github.event.changes.base != null)) ||
-            github.event.label.name == 'allow-stale-release-carryover' ||
-            github.event.label.name == 'allow-main-base')
-        continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}
-        env:
-          GH_EVENT_PATH: ${{ github.event_path }}
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/test_check_pr_base_release_guard.py
-          python3 scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
-
       - name: Required context drift
         id: required_context_drift
         if: always() && !cancelled() && github.event_name == 'pull_request'
@@ -774,6 +754,38 @@ jobs:
             ${{ runner.temp }}/fast_track_ack_status.md
           if-no-files-found: ignore
 
+      - name: PR Base Release Guard (enforce-release-base)
+        id: pr_base_release_guard
+        if: >-
+          always() && !cancelled() && github.event_name == 'pull_request' &&
+          (startsWith(github.base_ref, 'release/') ||
+            (github.event.action != 'labeled' &&
+              github.event.action != 'unlabeled' &&
+              (github.event.action != 'edited' ||
+                github.event.changes.body != null ||
+                github.event.changes.base != null)) ||
+            github.event.label.name == 'allow-stale-release-carryover' ||
+            github.event.label.name == 'allow-main-base')
+        continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}
+        env:
+          GH_EVENT_PATH: ${{ github.event_path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/test_check_pr_base_release_guard.py
+          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            echo "::error::PR Base Release Guard failed closed: trusted base checkout did not succeed." >&2
+            exit 1
+          fi
+          if [ ! -f "_trusted_base/scripts/ci/check_pr_base_release_guard.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            for rel in scripts/ci/check_pr_base_release_guard.py scripts/ci/markdown_strip.py; do
+              git show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::PR Base Release Guard failed closed: ${rel} unavailable." >&2; exit 1; }
+            done
+          fi
+          python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
+
       - name: Release Boarding Preflight unit tests
         id: release_boarding_preflight_tests
         if: always() && !cancelled()
@@ -798,15 +810,16 @@ jobs:
             exit 1
           fi
           if [ ! -f "_trusted_base/scripts/ci/check_release_boarding_preflight.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
-            echo "::notice::Base lacks boarding preflight files; staging trusted copies from origin/main."
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            mkdir -p _trusted_base/scripts/ci
-            for rel in scripts/ci/check_release_boarding_preflight.py scripts/ci/release_diff_fingerprint.py scripts/ci/markdown_strip.py; do
-              if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
-                echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable on trusted base or origin/main." >&2
-                exit 1
-              fi
-            done
+            if git cat-file -e "origin/main:scripts/ci/check_release_boarding_preflight.py" 2>/dev/null; then
+              mkdir -p _trusted_base/scripts/ci
+              for rel in scripts/ci/check_release_boarding_preflight.py scripts/ci/release_diff_fingerprint.py scripts/ci/markdown_strip.py; do
+                git show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable." >&2; exit 1; }
+              done
+            else
+              echo "::notice::Bootstrap mode: scripts/ci/check_release_boarding_preflight.py not yet on trusted base or origin/main; skipping live preflight without executing untrusted PR head code."
+              exit 0
+            fi
           fi
           python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py
 
@@ -837,16 +850,17 @@ jobs:
             echo "::error::Release PR Owner Gate failed closed: trusted base checkout did not succeed." >&2
             exit 1
           fi
-          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
-            echo "::notice::Base lacks owner gate files; staging trusted copies from origin/main."
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
-            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/release_diff_fingerprint.py scripts/ci/markdown_strip.py; do
-              if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
-                echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable on trusted base or origin/main." >&2
-                exit 1
-              fi
+            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/markdown_strip.py; do
+              git show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable." >&2; exit 1; }
             done
+          fi
+          if [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] && grep -q "release_diff_fingerprint" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"; then
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            git show "origin/main:scripts/ci/release_diff_fingerprint.py" > "_trusted_base/scripts/ci/release_diff_fingerprint.py" || { echo "::error::Release PR Owner Gate failed closed: scripts/ci/release_diff_fingerprint.py unavailable." >&2; exit 1; }
           fi
           python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 

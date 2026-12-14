@@ -327,12 +327,19 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         preflight_step = next(s for s in steps if s.get("id") == "release_boarding_preflight")
         agg_step = next(s for s in steps if str(s.get("name", "")).startswith("Aggregate Test reachability verdict"))
 
-        # P1-1: PR Base Release Guard must run on labeled/unlabeled for release/* PRs and cannot skip in aggregator
+        # P1-1: PR Base Release Guard must run after checkout_base from trusted base on all release/* PR events
+        checkout_base_idx = next(i for i, s in enumerate(steps) if s.get("id") == "checkout_base")
+        base_guard_idx = next(i for i, s in enumerate(steps) if s.get("id") == "pr_base_release_guard")
+        self.assertGreater(base_guard_idx, checkout_base_idx)
         self.assertIn("startsWith(github.base_ref, 'release/')", base_guard_step["if"])
         self.assertEqual(
             base_guard_step["continue-on-error"],
             "${{ !startsWith(github.base_ref, 'release/') }}",
         )
+        base_guard_run = base_guard_step["run"]
+        self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', base_guard_run)
+        self.assertIn("python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py", base_guard_run)
+        self.assertNotIn("python3 scripts/ci/check_pr_base_release_guard.py", base_guard_run)
         agg_run = agg_step["run"]
         self.assertNotIn('[ "$label" = "PR Base Release Guard" ]', agg_run)
         self.assertIn('advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")', agg_run)
