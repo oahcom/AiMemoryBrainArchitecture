@@ -25,7 +25,6 @@ prompt_provenance: VERIFIED
 scope:
   objective: "Deliver replacement PR #3955 (Closes #3951, superseding #3952) restoring immutable gemini-l0-orchestrator-contract-v1 prompts, migrating updates to v2, and modularizing oversized check_bilingual_docs.py and check_document_management.py scripts with 1-to-1 AID-2027-1022 traceability."
   in_scope:
-    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"
     - "00-governance/document-scope-registry.yaml"
@@ -46,6 +45,7 @@ scope:
     - "scripts/bilingual_docs/pairing.py"
     - "scripts/check_bilingual_docs.py"
     - "scripts/check_document_management.py"
+    - "scripts/ci/run_gov_doc_001_step.sh"
     - "scripts/document_management/__init__.py"
     - "scripts/document_management/_facade.py"
     - "scripts/document_management/collection.py"
@@ -69,9 +69,6 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
   implementation: "scripts/check_document_management.py"
 documentation:
-  - path: ".github/workflows/pr-gate.yml"
-    relationship: code
-    blob_sha: "2de62ba3afeea2651c0422c0f5ea88bc40cc41aa"
   - path: ".github/workflows/repository-hygiene.yml"
     relationship: code
     blob_sha: "52e11b64682a1a9dce1ef7321dc1b4510096e4aa"
@@ -116,6 +113,9 @@ documentation:
     relationship: design
   - path: "scripts/check_document_management.py"
     relationship: design
+  - path: "scripts/ci/run_gov_doc_001_step.sh"
+    relationship: code
+    blob_sha: "3e85e7a58a196f391c3f4d462aac97bcea5408c3"
   - path: "scripts/document_management/__init__.py"
     relationship: design
   - path: "scripts/document_management/_facade.py"
@@ -144,7 +144,6 @@ implementation:
   status: IMPLEMENTED
   summary: "Restored immutable v1 prompts, migrated updates to v2, modularized >1000-line doc-gate scripts, and registered 1-to-1 AID-2027-1022 Work Item bundle for PR #3955 (Closes #3951)."
   files_changed:
-    - ".github/workflows/pr-gate.yml"
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"
     - "00-governance/document-scope-registry.yaml"
@@ -165,6 +164,7 @@ implementation:
     - "scripts/bilingual_docs/pairing.py"
     - "scripts/check_bilingual_docs.py"
     - "scripts/check_document_management.py"
+    - "scripts/ci/run_gov_doc_001_step.sh"
     - "scripts/document_management/__init__.py"
     - "scripts/document_management/_facade.py"
     - "scripts/document_management/collection.py"

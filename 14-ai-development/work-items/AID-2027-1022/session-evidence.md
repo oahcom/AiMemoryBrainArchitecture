@@ -67,7 +67,6 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 ## AI-visible output
 
 - Delivered 29 PR path(s) onto `origin/release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`; historical origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`):
-  - `.github/workflows/pr-gate.yml` (blob `2de62ba3afeea2651c0422c0f5ea88bc40cc41aa`)
   - `.github/workflows/repository-hygiene.yml` (blob `52e11b64682a1a9dce1ef7321dc1b4510096e4aa`)
   - `00-governance/architecture-document-management-policy.md`
   - `00-governance/document-scope-registry.yaml`
@@ -85,6 +84,7 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
   - `scripts/bilingual_docs/pairing.py`
   - `scripts/check_bilingual_docs.py`
   - `scripts/check_document_management.py`
+  - `scripts/ci/run_gov_doc_001_step.sh` (blob `3e85e7a58a196f391c3f4d462aac97bcea5408c3`)
   - `scripts/document_management/__init__.py`
   - `scripts/document_management/_facade.py`
   - `scripts/document_management/collection.py`
@@ -123,7 +123,7 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ### R1/R2 P1 & P2-01 / P2-02 Remediation Note (2026-12-14)
 
 - P1: Hardened `scripts/document_management/scope_registry.py` (`prompt_snapshot_members()` and `check_categorized_scopes()`) to fail closed with explicit validation errors and unconditional pinned blob SHA verification whenever `prompt-snapshot` is missing or invalid while pinned prompt snapshots exist in the repository; added `test_missing_prompt_snapshot_scope_fails_closed` in `scripts/test_doc_mgmt_archive_dm14.py`.
-- P2-01 / P2-02: Added `.github/workflows/pr-gate.yml` (blob `2de62ba3afeea2651c0422c0f5ea88bc40cc41aa`) to `manifest.yaml` (`scope.in_scope`, `documentation`) and `session-evidence.md` delivered-path inventory (28 PR paths + 3 Work Item files = 31 files total), synced `.github/workflows/repository-hygiene.yml` blob SHA (`52e11b64682a1a9dce1ef7321dc1b4510096e4aa`), and aligned base provenance to `release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`).
+- P2-01 / P2-02 (updated on `release/2026-12-15`): The GOV-DOC-001 step wiring previously in `.github/workflows/pr-gate.yml` is factored into `scripts/ci/run_gov_doc_001_step.sh` (blob `3e85e7a58a196f391c3f4d462aac97bcea5408c3`) on `release/2026-12-15`, leaving `.github/workflows/pr-gate.yml` unchanged in PR `#3955`; aligned `manifest.yaml` (`scope.in_scope`, `documentation`, `implementation.files_changed`) and `session-evidence.md` to declare `scripts/ci/run_gov_doc_001_step.sh` instead of `.github/workflows/pr-gate.yml` (29 PR paths + 3 Work Item files = 32 files total), synced `.github/workflows/repository-hygiene.yml` blob SHA (`52e11b64682a1a9dce1ef7321dc1b4510096e4aa`), and preserved base provenance.
 
 ## Follow-up governance correction — consolidated 3-Job PR Gate
 
