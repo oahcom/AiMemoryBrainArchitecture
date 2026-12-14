@@ -23,13 +23,7 @@
 #   access. CI has none of the three, so it runs from the supervisor lane on
 #   the schedule CLOSED_PR_AUDIT_RUNBOOK.md defines. Its verdicts are consumed
 #   as a report, not as a required context.
-# scripts/ci/check_release_boarding_preflight.py
-#   Stage 1 bootstrap entry (#4192): lands the trusted script + unit tests onto
-#   release/2026-12-14 without executing PR HEAD code or adding a silent-skip
-#   bootstrap branch. Stage 2 immediately wires the hard gate into pr-gate.yml
-#   and removes this short-lived ratchet entry.
 
 scripts/check_policy_inheritance.py expires_on=2027-03-31
 scripts/governance/status_migration/check_status_gates.py expires_on=2027-03-31
 scripts/ci/audit_closed_pr_content.py expires_on=2027-06-30
-scripts/ci/check_release_boarding_preflight.py expires_on=2026-12-21
