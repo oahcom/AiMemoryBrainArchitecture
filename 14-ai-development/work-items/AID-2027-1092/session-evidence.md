@@ -50,7 +50,7 @@ AID-2027-1092 — PR #3996 (Refs `#3958`) on branch `fix/track1-fast-track-owner
 
 ### Orthogonal collaboration with `#3958` / `AID-2027-1013`
 
-`AID-2027-1092` is an orthogonal Track 1 workflow-hardening sub-item referencing Issue `#3958` (`Refs #3958`) alongside `AID-2027-1013` (which tracks the primary `#3958` fast-track scope). `AID-2027-1092` is strictly scoped to `.github/workflows/fast-track-owner-ack.yml`, `.github/workflows/fast-track-owner-ack-tests.yml`, and `tests/ci/fast_track/test_owner_ack_workflow.py` (plus its own `AID-2027-1092` work-item bundle) with zero file-ownership overlap with `AID-2027-1013`, and neither work item supersedes the other.
+`AID-2027-1092` is an orthogonal Track 1 workflow-hardening sub-item referencing Issue `#3958` (`Refs #3958`) alongside `AID-2027-1013` (which tracks the primary `#3958` fast-track scope). `AID-2027-1092` is strictly scoped to `.github/workflows/fast-track-owner-ack.yml`, `.github/workflows/pr-gate.yml`, and `tests/ci/fast_track/test_owner_ack_workflow.py` (plus its own `AID-2027-1092` work-item bundle) with zero file-ownership overlap with `AID-2027-1013`, and neither work item supersedes the other.
 
 ## Session role / use case
 
@@ -74,9 +74,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea` (historical initial branch baseline prior to `release/2026-12-12` sync merge: `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
 - Pinned changed files (3 files):
-- `.github/workflows/fast-track-owner-ack.yml` (blob `b8b9862f9cca42c3029a2bf327822c3e66235383`)
-- `.github/workflows/fast-track-owner-ack-tests.yml` (blob `58445b5569c6697a46562c72cdad583ec558f04b`)
-- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `07d84dcfa2489475bfa698851915e80923fa2e95`)
+- `.github/workflows/fast-track-owner-ack.yml` (blob `9946407eaf6e83e9ca757cf8ed965f18a4125267`)
+- `.github/workflows/pr-gate.yml` (blob `8e451fc8a339674c6b830c47ad00a7b7b6cf47f7`)
+- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `a02d557c123d7df3dcba2b45ce476798ae69edc9`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1092/manifest.yaml`, `14-ai-development/work-items/AID-2027-1092/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1092/session-evidence.md` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
