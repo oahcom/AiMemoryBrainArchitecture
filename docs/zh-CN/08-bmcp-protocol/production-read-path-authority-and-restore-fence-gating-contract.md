@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: fd2d96cd77a9a7c8c0d17aa44ec0708ab2dc1cbc
+- Source revision: e520f365672305accf4dddcd9a387d90d8c93a4d
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -93,19 +93,61 @@ document_metadata:
 
 ### 5.1 已注册线级错误与客户端响应映射表
 
-每类受保护读取失败都必须确定性地映射至 `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md`（§4.1–§4.3）中已注册的 RFC 9457 `bmcp_error` 对象及 JSON-RPC 2.0 应用错误码区间（`-32030`..`-32036`）。严禁复用或重载错误码 `-32020`（保留用于 `#3184` 历史 Schema 退役治理）。客户端与适配器必须仅基于 `bmcp_error.bmcp_category`、`retry_disposition` 与 `outcome_certainty` 进行程序化分支（严禁解析自由文本），且所有行的 `sanitized_detail` 必须保持通用且不披露敏感信息：
+每类受保护读取失败都必须确定性地映射至 `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md`（§4.1–§4.3）中已注册的 RFC 9457 `bmcp_error` 对象及 JSON-RPC 2.0 应用错误码区间（`-32030`..`-32036`）。严禁复用或重载错误码 `-32020`（保留用于 `#3184` 历史 Schema 退役治理）。客户端与适配器必须仅基于 `bmcp_error.retry_disposition` 与 `bmcp_error.outcome_certainty` 进行程序化分支（严禁启发式自由文本解析；依注册表 §4.3，`bmcp_error.bmcp_category` 仅作遥测/诊断分类），且所有行的 `sanitized_detail` 必须保持通用且不披露敏感信息：
 
 | 内部受保护读取失败类别 | JSON-RPC 错误码 | `bmcp_category` | `error_type`（RFC 9457 URN） | MCP 错误通道 | `retry_disposition` | `outcome_certainty` | 客户端响应与非披露规则 |
 |---|---|---|---|---|---|---|---|
 | 证据缺失 / 格式错误 / 身份绑定不匹配（H） | `-32030` | `BMCP_IDENTITY_INVALID` | `urn:aimba:bmcp:error:identity-invalid` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 在访问存储前零字节拒绝；通用 `sanitized_detail`，不暴露原始证据或凭据 |
-| `PermissionEpoch` 陈旧/过期（I）、活跃 `ForgetFence` 抑制（D）或 Scope/能力拒绝 | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 对外折叠为单一非披露拒绝（`sanitized_detail` 严禁区分 ForgetFence、Scope/纪元拒绝或资源不存在）；零字节发射 |
-| Canonical Commit 陈旧、快照冲突、披露提交边界 `fencing_token` 陈旧，或准入租约争用/超时（`STORAGE_BUSY_RETRYABLE`） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（依第 3 节读语义：作为全新受保护读取重试，重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（发射前零字节中止）* | 丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
-| 纪元权威不可用、`ForgetFence` 未知/不可用、恢复围栏/未知（`RESTORE_FENCED` / `UNKNOWN`）、串行化协调者不可用/超时，或强制审计落盘失败 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方等待权威/恢复就绪后重新执行完整第 2 节准入）* | `SIDE_EFFECT_UNKNOWN` | 严格保持 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 已注册的 `-32036` `SIDE_EFFECT_UNKNOWN` 线缆分类；服务端对未发布单元零字节 fail-closed；不得回退至缓存或披露恢复/围栏内部细节 |
+| 未注册操作名、不支持的主版本或未协商的协议能力（H） | `-32032` | `BMCP_CAPABILITY_UNSUPPORTED` | `urn:aimba:bmcp:error:capability-unsupported` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` | `PROVEN_NONE` | 依注册表 §4.2–§4.3 在协议/分发边界零字节拒绝；通用 `sanitized_detail`，不暴露内部能力表或受保护元数据；不得回退至缓存 |
+| 协议/分发边界拒绝：`PermissionEpoch` 陈旧/过期（I）、活跃 `ForgetFence` 抑制（D）、授权范围（Scope）拒绝，或披露前协议层权威/恢复不可用（纪元权威不可用、`ForgetFence` 未知/不可用、`RESTORE_FENCED` / `UNKNOWN`） | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 协议错误（JSON-RPC `error`） | `DO_NOT_RETRY` *（依第 3 节：受保护读取无已提交结果幂等语义；后续尝试必须作为全新受保护读取重新执行完整第 2 节准入）* | `PROVEN_NONE` *（披露前零字节中止）* | 对外折叠为单一非披露拒绝（`sanitized_detail` 严禁区分 ForgetFence、Scope/纪元拒绝、恢复/权威不可用或资源不存在）；零字节发射；不得回退至缓存 |
+| 工具内披露前执行拒绝（`STALE_FENCE_ABORT`）：披露提交前 Canonical Commit 陈旧、快照冲突、`fencing_token` 陈旧、串行化协调者不可用/超时，或首字节发射前强制审计落盘失败 | `-32033` | `BMCP_AUTHORITY_OR_SCOPE_DENIED` | `urn:aimba:bmcp:error:authority-denied` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `DO_NOT_RETRY` *（依第 3 节：受保护读取无已提交结果幂等语义；后续尝试必须作为全新受保护读取重新执行完整第 2 节准入并绑定新快照与新 `fencing_token`）* | `PROVEN_NONE` *（披露前零字节中止）* | 严格遵循注册表 §4.3 工具内执行错误通道分离；对外折叠为通用非披露 `sanitized_detail`；丢弃未发布暂存内容并零字节发射；不得回退至缓存 |
+| 披露前的准入层限流、队列饱和、瞬时准入租约过载，或第 3 节 D1–D5 存储锁获取超时（`STORAGE_BUSY_RETRYABLE`，基准 5s） | `-32035` | `BMCP_TRANSIENT_BACKPRESSURE` | `urn:aimba:bmcp:error:transient-backpressure` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RETRY_SAME_KEY` *（遵循注册表 §4.2 线级枚举；依第 3 节受保护读取严禁复用已提交结果幂等键或陈旧证据，任何重试必须作为全新受保护读取重新执行完整第 2 节准入）* | `PROVEN_NONE` *（披露前零字节中止）* | 严格限定于 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 规定的瞬时准入/存储锁过载；丢弃未发布暂存内容并零字节中止；不得泄漏游标位置、提交版本或围栏代际 |
+| 下游超时、Streamable HTTP 流中断，或首字节发射后/流式传输中途无法排除部分披露或副作用的歧义交接 | `-32036` | `BMCP_OUTCOME_INDETERMINATE` | `urn:aimba:bmcp:error:outcome-indeterminate` | 工具执行错误（`result.isError: true`，`structuredContent.bmcp_error`） | `RECONCILE_FIRST` *（调用方依 `PG2-04` 对账不确定流状态，并对后续请求重新执行完整第 2 节全新受保护读取）* | `SIDE_EFFECT_UNKNOWN` | 严格保留用于 `bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 的不确定下游/流式结果（与上方披露前 `PROVEN_NONE` 拒绝严格区分）；对全部未发布后续分块 fail-closed 中止；不得回退至缓存或披露恢复/围栏内部细节 |
 
 每次拒绝及租约生命周期转换都必须生成有序、防篡改的审计证据，且不含秘密或内容。共享准入获取/维持失败、最终发布栅栏验证失败或必要审计失败时，必须中止发布并丢弃暂存输出。消费侧纪元同步必须有界：单次尝试不超过 100 ms，最多三次，总计不超过 250 ms；某分区连续失败五次后，其本地断路器开启 30 秒。准入/转换等待必须有界；超时必须 fail-closed，不得回退到缓存或无限重试。
 
+### 5.2 零字节 Fail-Closed 确定性错误码一一映射表（SSOT）
+
+H -> I -> D -> 存储受保护读取路径上的每类内部阻断条件，都必须一一映射至一个已注册 `#3116` 线缆码、一个 `09-security-governance/principal-actor-and-authorization-contract.md` 逻辑错误、一个固定 `structured_reason` 与一个 §5.1 JSON-RPC 错误码（无多选歧义）：
+
+| 触发阻断条件 | `#3116` Wire Code | `09` 逻辑错误 | 固定 `structured_reason` | §5.1 JSON-RPC 错误码 |
+|---|---|---|---|---|
+| 围栏代际陈旧或发射前 `FenceGeneration` 推进 | `STALE_FENCE_ABORT` | `FORGET_FENCE_ACTIVE` | `FENCE_GENERATION_ADVANCED` | `-32033` |
+| `PermissionEpoch` 已撤销或陈旧（废止未注册名 `PERMISSION_EPOCH_REVOKED`） | `GRANT_INVALID` | `PERMISSION_EPOCH_STALE` | `PERMISSION_EPOCH_STALE` | `-32033` |
+| 撤销权威不可用或进入 `09-security-governance/scope-and-revocation-policy.md` `uncertain` 态 | `GRANT_REVOCATION_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `REVOCATION_AUTHORITY_UNCERTAIN` | `-32033` |
+| 系统处于 `RESTORE_FENCED` 恢复隔离态（状态标识，非顶层线缆码） | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `RESTORE_FENCED` | `-32033` |
+| 快照一致性失配（`SnapshotId` 绑定元组校验失败） | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `SNAPSHOT_INCONSISTENT` | `-32033` |
+| 跨进程串行协调者不可用或锁超时 | `WATERMARK_UNAVAILABLE` | `AUTHORIZATION_INDETERMINATE` | `COORDINATOR_UNAVAILABLE` | `-32033` |
+| 披露提交边界旧 `fencing_token` 被拒（`fencing_token < persisted_max`） | `STALE_FENCE_ABORT` | `AUTHORIZATION_INDETERMINATE` | `STALE_FENCING_TOKEN` | `-32033` |
+
 ## 6. 冻结的实现债务与验收
 
-本文不代表任何实现已完成。另行授权的实现必须证明：(1) 认证证据绑定及纪元优先顺序；(2) 读取路径无绕过；(3) 并发只读快照；(4) 私有分块暂存且 I/O 期间不持锁（Rank 0）；(5) Phase 1 由权威 `brain.sqlite` `fencing_token` 边界（Phase 2+ 由共识租约权威）支撑的跨进程原子披露提交线性化、持久化单调 `fencing_token`（重启 `persisted_max + 1` 续接）、旧持有者零字节拒绝及协调者不可用零字节 fail-closed；(6) 全局 `D4 -> D1 (D1.a -> D1.b) -> D2 -> D3 -> D5` 锁序合规、`D1.a`/`D1.b` 单快照一致读及 `STORAGE_BUSY_RETRYABLE` 争用超时处理；(7) 正确的重试/冲突语义及恢复与 ForgetFence 竞态；(8) 尚未发布的暂存内容及获准响应单元的原子性，并确定性映射至已注册的 `-32030`/`-32033`/`-32035`/`-32036` `bmcp_error` 响应且 `sanitized_detail` 不披露敏感信息；(9) 租约清理、无死锁及防篡改审计。
+本文不代表任何实现已完成。另行授权的实现必须证明：(1) 认证证据绑定及纪元优先顺序；(2) 读取路径无绕过；(3) 并发只读快照；(4) 私有分块暂存且 I/O 期间不持锁（Rank 0）；(5) Phase 1 由权威 `brain.sqlite` `fencing_token` 边界（Phase 2+ 由共识租约权威）支撑的跨进程原子披露提交线性化、持久化单调 `fencing_token`（重启 `persisted_max + 1` 续接）、旧持有者零字节拒绝及协调者不可用零字节 fail-closed；(6) 全局 `D4 -> D1 (D1.a -> D1.b) -> D2 -> D3 -> D5` 锁序合规、`D1.a`/`D1.b` 单快照一致读及 `STORAGE_BUSY_RETRYABLE` 争用超时处理；(7) 正确的重试/冲突语义及恢复与 ForgetFence 竞态；(8) 尚未发布的暂存内容及获准响应单元的原子性，并确定性映射至已注册的 `-32030`/`-32032`/`-32033`/`-32035`/`-32036` `bmcp_error` 响应且 `sanitized_detail` 不披露敏感信息；(9) 租约清理、无死锁及防篡改审计。
 
 本契约不修改任何可执行实现，也不规定物理存储引擎细节或源码行号。双语镜像必须保持相同的规范要求与元数据。
+
+### 6.1 可机检状态转换表与负向边界矩阵
+
+#### 状态转换表（`T-RP-01`..`T-RP-06`）
+
+| 转换 ID | 初始状态 | 触发 / 输入 | 守卫条件与线性化规则 | 目标状态 | 可观测结果 |
+|---|---|---|---|---|---|
+| `T-RP-01` | `UNADMITTED` | 受保护读取（`MemoryListChanges` / `MemoryReadVersion` / `MemoryReadAggregate`） | 严格按第 2 节顺序执行 `H -> I -> D`；绑定 `(SnapshotId, RestoreGatePhase == RestoreActivated, PermissionEpoch, FenceGeneration)` | `ADMITTED_STAGING` | 开启单一只读 SQLite 快照；零明文字节发射 |
+| `T-RP-02` | `ADMITTED_STAGING` | 私有暂存组装完成 | 在 I/O 前关闭快照并释放共享准入（Rank 0）；获取 `brain.sqlite` `fencing_token` | `READY_FOR_DISCLOSURE` | 候选载荷暂存于私有内存；对外零可见性 |
+| `T-RP-03` | `READY_FOR_DISCLOSURE` | 首字节 Sink 发射提交 | 在跨进程串行域内原子校验 `fencing_token == persisted_max` 且绑定四元组一致 | `STREAMING_COMMITTED` | 仅在原子提交成功后发射首单元 |
+| `T-RP-04` | `STREAMING_COMMITTED` | 下一分块边界提交 | 发射前在同一串行域内重新校验当前 `fencing_token`、`PermissionEpoch`、`FenceGeneration` 与 `RestoreGatePhase` | `STREAMING_COMMITTED` | 仅当复核通过时发射该分块 |
+| `T-RP-05` | `ADMITTED_STAGING` / `READY_FOR_DISCLOSURE` | 撤销或 `FenceGeneration` 推进先于首字节提交线性化 | 在串行域内执行 `abort-before-first-byte` | `ABORTED_ZERO_BYTE` | 零明文字节发射；记录防篡改审计 |
+| `T-RP-06` | `STREAMING_COMMITTED` | 分块 `k` 提交后发生撤销、`FenceGeneration` 推进或 `RESTORE_FENCED` | 在分块 `k+1` 前触发 `terminate-stream`；不宣称撤回已交付分块 `<= k` | `TERMINATED_FAIL_CLOSED` | 分块 `k+1..` 零字节发射；记录防篡改审计 |
+
+#### 负向边界矩阵（`N-RP-01`..`N-RP-08`）
+
+| 用例 ID | 输入前提 | 违规 / 并发交错条件 | 预期 Fail-Closed 处置 | Wire Code / JSON-RPC | `structured_reason` |
+|---|---|---|---|---|---|
+| `N-RP-01` | 受保护读取进入 `H -> I -> D` | H 身份或证据信封缺失、格式错误或不匹配 | 存储前零字节拒绝 | `BMCP_IDENTITY_INVALID` / `-32030` | `IDENTITY_EVIDENCE_INVALID` |
+| `N-RP-02` | 并发 `FenceGeneration` 推进 | 快照读取后、首字节提交前 `FenceGeneration` 推进 | `abort-before-first-byte` 零字节中止 + 审计 | `STALE_FENCE_ABORT` / `-32033` | `FENCE_GENERATION_ADVANCED` |
+| `N-RP-03` | 并发 `PermissionEpoch` 撤销 | 撤销先于首字节提交线性化 | `abort-before-first-byte` 零字节中止 + 审计 | `GRANT_INVALID` / `-32033` | `PERMISSION_EPOCH_STALE` |
+| `N-RP-04` | 双进程竞态：发射先于撤销线性化 | 分块 `k` 先提交；分块 `k+1` 在撤销后进入串行域 | 分块 `k` 完成；分块 `k+1` 立即 `terminate-stream` + 审计 | `BMCP_OUTCOME_INDETERMINATE` / `-32036` | `PERMISSION_EPOCH_STALE` |
+| `N-RP-05` | 协调者重启后旧进程恢复运行 | 旧进程携带陈旧 `fencing_token`（`< persisted_max`）尝试发射流式分块 | 提交前原子拒绝；零字节发射 + 审计 | `STALE_FENCE_ABORT` / `-32033` | `STALE_FENCING_TOKEN` |
+| `N-RP-06` | 跨进程串行协调者不可用或锁超时 | 锁获取失败或进入 `uncertain` 态（Rank 0 / 5s 上限） | Fail-Closed 零字节中止；禁止回退本地缓存 | `WATERMARK_UNAVAILABLE` / `-32033` | `COORDINATOR_UNAVAILABLE` |
+| `N-RP-07` | 并发恢复状态转换 | 发射前存储投影进入 `RESTORE_FENCED` 或 `UNKNOWN` | Fail-Closed 零字节中止（`RESTORE_FENCED`） | `WATERMARK_UNAVAILABLE` / `-32033` | `RESTORE_FENCED` |
+| `N-RP-08` | 快照或锁序违规 | `SnapshotId` 四元组失配，或拆分 `D1.a`/`D1.b` 快照与逆序加锁 | 丢弃私有暂存；零字节中止 | `STALE_FENCE_ABORT` / `-32033` | `SNAPSHOT_INCONSISTENT` |

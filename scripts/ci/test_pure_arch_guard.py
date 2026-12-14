@@ -271,7 +271,14 @@ class PureArchGuardTests(unittest.TestCase):
     def test_workflow_controls_main_and_release_and_checks_out_base(self):
         root = pathlib.Path(__file__).resolve().parents[2]
         workflow = (root / ".github/workflows/pure-arch-guard.yml").read_text(encoding="utf-8")
-        self.assertIn('branches: ["main", "release/*"]', workflow)
+        consolidated = (root / ".github/workflows/ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
+        pr_gate = (root / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
+        self.assertTrue(
+            'branches: ["main", "release/*"]' in workflow
+            or ('branches: [main, "release/*"]' in consolidated and "pure_arch_guard.py" in consolidated)
+            or ("branches: [main, 'release/**', 'hotfix/**']" in pr_gate and "pure_arch_guard.py" in pr_gate),
+            "pure-arch-guard must cover main and release/* via pure-arch-guard.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
+        )
         checkout = workflow.split("- uses: actions/checkout@v4", 1)[1].split("- name:", 1)[0]
         self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", checkout)
         self.assertNotIn("pull_request.head.sha", checkout)
@@ -370,7 +377,6 @@ class PureArchGuardTests(unittest.TestCase):
         root = pathlib.Path(__file__).resolve().parents[2]
         expected_workflows = {
             ".github/workflows/pure-arch-guard.yml": 2,
-            ".github/workflows/arch-gates.yml": 3,
         }
         for rel_path, expected_count in expected_workflows.items():
             with self.subTest(workflow=rel_path):

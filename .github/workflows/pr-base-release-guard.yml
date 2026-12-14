@@ -1,15 +1,8 @@
 name: PR Base Release Guard
 
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
-  pull_request:
-    branches: [main, "release/**"]
-    types:
-      - opened
-      - reopened
-      - edited
-      - labeled
-      - unlabeled
-      - synchronize
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -22,12 +15,20 @@ concurrency:
 jobs:
   guard:
     name: enforce-release-base
+    if: >-
+      (github.event.action != 'labeled' &&
+        github.event.action != 'unlabeled' &&
+        (github.event.action != 'edited' ||
+          github.event.changes.body != null ||
+          github.event.changes.base != null)) ||
+      github.event.label.name == 'allow-stale-release-carryover' ||
+      github.event.label.name == 'allow-main-base'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
           persist-credentials: false
