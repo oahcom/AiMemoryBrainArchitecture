@@ -74,9 +74,12 @@ import subprocess
 import sys
 from pathlib import Path
 
-
 try:
-    from work_item_uniqueness_tree import (
+    from scripts.ci.work_item_manifest_ownership import (
+        collect_touched_manifest_targets,
+        resolve_merge_base,
+    )
+    from scripts.ci.work_item_uniqueness_core import (
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         BLOCKING_STATUSES,
@@ -113,7 +116,7 @@ try:
         run_git,
         valid_work_item_id,
     )
-    from work_item_uniqueness_claims import (
+    from scripts.ci.work_item_claim_refs import (
         a_claim_authorises,
         event_binds_claim,
         event_matches_claim_identity,
@@ -128,8 +131,12 @@ try:
         resolve_effective_bound_pr,
         validate_quarantine_attestation,
     )
-except ModuleNotFoundError:
-    from scripts.ci.work_item_uniqueness_tree import (
+except ImportError:
+    from work_item_manifest_ownership import (  # type: ignore[no-redef]
+        collect_touched_manifest_targets,
+        resolve_merge_base,
+    )
+    from work_item_uniqueness_core import (  # type: ignore[no-redef]
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         BLOCKING_STATUSES,
@@ -166,7 +173,7 @@ except ModuleNotFoundError:
         run_git,
         valid_work_item_id,
     )
-    from scripts.ci.work_item_uniqueness_claims import (
+    from work_item_claim_refs import (  # type: ignore[no-redef]
         a_claim_authorises,
         event_binds_claim,
         event_matches_claim_identity,
@@ -299,20 +306,9 @@ def check(
             print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
             return 2
 
-        for action, old_path, _new_path in touched:
-            if action not in ("M", "D", "R") or old_path is None:
-                continue
-            match = RECORD_RE.match(old_path)
-            if match is None:
-                continue
-
-            work_item_id = match.group("dir")
-            if (
-                work_item_id not in base_map
-                or old_path not in base_map[work_item_id]
-            ):
-                continue
-
+        for action, work_item_id, touched_path in collect_touched_manifest_targets(
+            touched, RECORD_RE, base_map
+        ):
             a_record = a_records.get(work_item_id)
             if event_problems_by_id.get(work_item_id):
                 violations.extend(event_problems_by_id[work_item_id])
@@ -352,7 +348,7 @@ def check(
             if not (a_owned or b_owned or maintenance_authorized):
                 violations.append(
                     f"WORK_ITEM_MANIFEST_NOT_OWNED {work_item_id} "
-                    f"path={old_path} action={action} "
+                    f"path={touched_path} action={action} "
                     f"current_pr={pull_request}"
                 )
 

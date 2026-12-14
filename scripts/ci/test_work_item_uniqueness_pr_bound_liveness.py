@@ -893,7 +893,7 @@ class SchemaVersionFailClosedTests(unittest.TestCase):
         self.assertTrue(any("schema_version" in msg for msg in problems))
 
     def test_read_aid_claim_events_rejects_yaml_bool_schema_version(self) -> None:
-        from scripts.ci import work_item_uniqueness_claims as uniq_claims
+        from scripts.ci import work_item_claim_refs as uniq_claims
 
         yaml_body = (
             "schema_version: true\n"

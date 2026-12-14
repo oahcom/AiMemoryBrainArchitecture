@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 
 try:
-    from work_item_uniqueness_tree import (
+    from work_item_uniqueness_core import (
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,
@@ -30,7 +30,7 @@ try:
         resolve_effective_bound_pr,
     )
 except ModuleNotFoundError:
-    from scripts.ci.work_item_uniqueness_tree import (
+    from scripts.ci.work_item_uniqueness_core import (
         AID_ID_RE,
         ATTESTATION_TEMPLATE,
         CLAIM_RECORD_TEMPLATE,

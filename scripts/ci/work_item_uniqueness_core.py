@@ -1,15 +1,15 @@
-"""Tree, manifest, and B-ledger helpers for check_work_item_uniqueness."""
+"""Core constants, git/YAML primitives, and registry loaders for work-item uniqueness."""
 from __future__ import annotations
 
+import argparse
 import re
 import subprocess
 import sys
 from pathlib import Path
-
 try:
-    import yaml
-except ModuleNotFoundError:  # pragma: no cover
-    yaml = None
+    from scripts.ci.work_item_manifest_ownership import collect_touched_manifest_targets, resolve_merge_base
+except ImportError:
+    from work_item_manifest_ownership import collect_touched_manifest_targets, resolve_merge_base  # type: ignore[no-redef]
 
 ROOT = "14-ai-development/work-items"
 DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
@@ -96,11 +96,13 @@ def _active_run_git():
 
 
 def git(*args: str, input_bytes: bytes | None = None) -> str:
-    proc = _active_run_git()(*args, input_bytes=input_bytes)
-    if proc.returncode != 0:
-        err = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise Incomplete(f"git {' '.join(args)} failed: {err}")
-    return proc.stdout.decode("utf-8", errors="replace")
+    result = _active_run_git()(*args, input_bytes=input_bytes)
+    if result.returncode:
+        raise Incomplete(
+            f"git {' '.join(args)} exited {result.returncode}: "
+            f"{result.stderr.decode('utf-8', 'replace').strip()}"
+        )
+    return result.stdout.decode("utf-8", "replace")
 
 
 def resolve_commit(ref: str, label: str) -> str:
@@ -139,16 +141,18 @@ def registry_paths(tree: str) -> list[str]:
 def changed_manifest_paths(
     base: str, head: str
 ) -> list[tuple[str, str | None, str | None]]:
-    """Return canonical manifest paths touched between two commits.
+    """Return canonical manifest paths touched by candidate since merge-base.
 
     Each tuple is (action, old_path, new_path). A and M use one path;
     D has no new path; R and C carry both paths. The raw Git output is
     NUL-delimited so spaces and other pathname characters are preserved.
-    An incomplete or malformed diff is never interpreted as no changes.
+    Diffing merge-base(base, head)..head avoids false deletion cascades on
+    lagging PRs; unresolvable merge-base or malformed diff fails closed.
     """
+    merge_base = resolve_merge_base(run_git, Incomplete, base, head)
     result = run_git(
         "diff", "--name-status", "-z", "--find-renames",
-        base, head, "--", ROOT,
+        merge_base, head, "--", ROOT,
     )
     if result.returncode:
         raise Incomplete(
@@ -206,7 +210,7 @@ def changed_manifest_paths(
         return changes
     except (UnicodeError, ValueError, IndexError) as exc:
         raise Incomplete(
-            f"malformed Git name-status output for {base}..{head}: {exc}"
+            f"malformed Git name-status output for {merge_base}..{head}: {exc}"
         ) from exc
 
 
@@ -465,11 +469,6 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
     return parsed, source
 
 
-
-class DuplicateClaims(Incomplete):
-    """Two current claims for one id: a violation, not an unreadable input."""
-
-
 def load_authoritative_registry(
     ref: str, registry: str
 ) -> tuple[list[dict], str]:
@@ -546,3 +545,9 @@ def load_authoritative_registry(
             + ", ".join(duplicates)
         )
     return parsed, f"{ref} ({commit})"
+
+
+class DuplicateClaims(Incomplete):
+    """Two current claims for one id: a violation, not an unreadable input."""
+
+
