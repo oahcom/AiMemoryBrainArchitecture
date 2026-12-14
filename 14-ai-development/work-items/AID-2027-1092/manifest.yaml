@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: 'User-authorized AI-assisted authoring and provenance registration for PR #3996 (AID-2027-1092, orthogonal Track 1 workflow-hardening sub-item alongside #3958 / AID-2027-1013).'
 date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-12
-base_commit_sha: ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea
+base_branch: release/2026-12-15
+base_commit_sha: b9f5293faf38cf3f6a9c44f46fa3525f6e81702d
 pull_request: 3996
 scope:
   objective: 'Orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013 (non-overlapping file scope): harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding, bounded timeout-minutes: 15, and removal of untrusted PR-head checkout/execution (keeping if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then on the trusted base workspace without _pr_head_workflow_test, preserving the P1-7 trusted-base validator boundary), plus 6 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996.'
