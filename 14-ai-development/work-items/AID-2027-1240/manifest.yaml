@@ -14,13 +14,13 @@ accountable_owner: "Owner I (Security & Governance Architect)"
 acceptance_authority: "Owner I (with Owner F / Owner H co-acceptance per release-owners.json)"
 attribution: >-
   Pure-architecture convergence PR for P0 Issue #3101 targeting
-  release/2026-12-13.
+  release/2026-12-14.
 
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4080
-base_branch: release/2026-12-13
-base_commit_sha: 6a87ec68d3d8808e7edb35796521662a64ec644e
+base_branch: release/2026-12-14
+base_commit_sha: b9f5293faf38cf3f6a9c44f46fa3525f6e81702d
 
 scope:
   objective: >-
@@ -64,13 +64,13 @@ evidence:
 documentation:
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "0cc3c294e8fca1815a02c158660992cdef324b0e"
+    blob_sha: "5271b15c6b5f47f48b5dc4b705ef1f75c279d690"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "b3258459727ccf1fb89eda95bbafd1fb6a600809"
+    blob_sha: "d3b35e2d3255e6c6f50221d886da901dfe296dca"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "d7b412cbe11ff28579afbf137bccaccac1a7e5ab"
+    blob_sha: "fe97d028fa10f5a7d2b11b7538f22179d9a55b65"
   - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
     blob_sha: "4e02f5b84468ab9cd322f42acba8bac529c743d8"
@@ -102,7 +102,7 @@ documentation:
     blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
   - path: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
     relationship: evidence
-    blob_sha: "050886311104e0f524edbfebe3533ea92073de29"
+    blob_sha: "0e69046fa697eb74149246e59762f0322878c653"
 
 implementation:
   status: NOT_APPLICABLE
@@ -122,10 +122,10 @@ implementation:
     - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
   tests:
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
-    - "BASE_SHA=6a87ec68d3d8808e7edb35796521662a64ec644e HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-13 --head HEAD"
-    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-13 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4080 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-14"
+    - "BASE_SHA=b9f5293faf38cf3f6a9c44f46fa3525f6e81702d HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-14 --head HEAD"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-14 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4080 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope"
 
 session_evidence:
   - role: "Pure-architecture cross-layer convergence for Issue #3101 and AID-2027-1240 provenance registration."

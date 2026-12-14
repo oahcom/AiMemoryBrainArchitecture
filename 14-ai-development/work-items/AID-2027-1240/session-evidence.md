@@ -49,7 +49,7 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1240`
 - **Issue:** `#3101` (tracking Issue `#4085`)
 - **Pull Request:** `#4080`
-- **Base Branch / SHA:** `release/2026-12-13` (`6a87ec68d3d8808e7edb35796521662a64ec644e`)
+- **Base Branch / SHA:** `release/2026-12-14` (`b9f5293faf38cf3f6a9c44f46fa3525f6e81702d`)
 - **Source Branch:** `docs/issue-3101-permission-epoch-partial-scope`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1240` (`28a8cbeb5bd9bea58b6f8386325c49e1cecf5c04`)
 - **PR Binding Event Ref:** `refs/heads/aid-claim-events/AID-2027-1240/20261213T013115Z-67a5cae33efc` (`d1d0952bab3cef53512ce41e157d916f628c3d83`)
@@ -57,7 +57,7 @@ document_metadata:
 
 ## Session role / use case
 
-Pure-architecture specification convergence for P0 Issue `#3101` (`09-security-governance`, `05-memory-runtime`, `08-bmcp-protocol`) and Work Item provenance registration (`AID-2027-1240`) targeting `release/2026-12-13`.
+Pure-architecture specification convergence for P0 Issue `#3101` (`09-security-governance`, `05-memory-runtime`, `08-bmcp-protocol`) and Work Item provenance registration (`AID-2027-1240`) targeting `release/2026-12-14`.
 
 ## Session identity
 
@@ -73,3 +73,15 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1240/prompt-v1.md` (
 2. Updated `05-memory-runtime/working-set-and-cache.md` (blob `dc4cad6e7bc36e860f40f225f4e7a78d85896471`), `docs/en/05-memory-runtime/working-set-and-cache.md` (blob `7531ce40cf9f3e9db5516b5cc1850efb3da3bee6`), and `docs/zh-CN/05-memory-runtime/working-set-and-cache.md` (blob `10b930a6563ac04f8af1a3d015d542004525ecb5`) to require `projection_kind` (`CANONICAL | PARTIAL_SCOPE_PROJECTION`) and `authorized_scope_fingerprint` cache-key isolation and immediate invalidation on `PERMISSION_EPOCH_RESYNC_FAILED`, positioned at the end of `## 8` before `## 9. Permission Revocation` so existing `AID-2026-345` carrier anchor line 106 remains unshifted.
 3. Updated `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` (blob `279e4cfa3b3cdb99e95b2e234b7fc3aef1491e75`) and `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` (blob `135726fdbcb1b1da0e2fb7343b5aec4df5bd7f67`) §4.5 to mandate `MemoryReadPort` non-canonical projection discrimination (`projection_mode`, `is_canonical_memory_version: false`, `aggregate_derivation_policy`, fail-closed `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`, and preserving Layer-09 anti-oracle `RESOURCE_NOT_FOUND` / `SCOPE_PROJECTION_DENIED` decisions without override).
 4. Registered Work Item files `14-ai-development/work-items/AID-2027-1240/manifest.yaml`, `14-ai-development/work-items/AID-2027-1240/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1240/session-evidence.md` bound to `refs/heads/aid-claims/AID-2027-1240` and PR `#4080` (`refs/heads/aid-claim-events/AID-2027-1240/20261213T013115Z-67a5cae33efc`).
+
+
+## Verification commands for the rebased PR head
+
+- `python3 scripts/check_document_management.py --require-changed origin/release/2026-12-14`
+- `BASE_SHA=b9f5293faf38cf3f6a9c44f46fa3525f6e81702d HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py`
+- `python3 scripts/check_source_revision_pointers.py`
+- `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-14 --head HEAD`
+- `python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-14 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4080 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope`
+- `GITHUB_REPOSITORY=oahcom/AiMemoryBrainArchitecture PR_NUMBER=4080 AI_SESSION_EVIDENCE_EFFECTIVE_AT_UTC=<UTC timestamp ending in Z> python3 -m scripts.governance.session_evidence.validate`
+
+- Supporting repository-wide pointer cleanup: corrected the pre-existing English and Chinese `docs/en/02-domain-model/domain-extension-boundary.md` and `docs/zh-CN/02-domain-model/domain-extension-boundary.md` mirror pointers to root source blob `138d32c44b541713a97ba30b3b8b5705590852d5`; this was required for the repository-wide source-revision gate and did not alter the Layer-09/05/08 normative scope.
