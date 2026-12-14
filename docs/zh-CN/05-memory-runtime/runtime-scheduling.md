@@ -154,6 +154,12 @@ Per-principal/Per-session Quota 防止 Noisy Neighbor 饥饿。Interactive Recal
 
 只有完成 Authenticated Identity/Authorization 后才能 Admission。每个 Channel 独立执行 Scope-before-Candidate。Priority 不能扩大 Scope。Queue Entry 携带 Principal、Scope、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Expiry。出队和最终 Response 前重新授权；Policy 改变时取消或重新规划。
 
+### 多 Waiter 合并期间单 Waiter 撤销/退出的局部剥离规则（Refs #3912）
+当多个已授权 Waiter 合并等待同一在途执行或 Single-Flight 回填，且其中单个 Waiter 发生 Scope/Permission 撤销、I `PermissionEpoch` 推进、D `ForgetFence` 触发或主动取消/退出时：
+1. **立即局部剥离**：F MUST 立即仅将受影响的 Waiter 从合并等待集合中剥离，并抑制/丢弃其响应（授权或围栏失败返回 `NOT_FOUND_OR_DENIED`，主动退出返回 `CANCELLED`）。
+2. **零污染隔离**：单个 Waiter 的撤销或退出 MUST NOT 污染或取消其余独立已授权 Waiter（其 `(principal, scope, I PermissionEpoch, D ForgetFence)` 仍有效）所需的共享在途工作。
+3. **独立最终重验**：其余每位 Waiter 在响应交付前仍 MUST 独立通过各自的 I `PermissionEpoch` 与 D `ForgetFence` 重新验证。
+
 ## 15. Version / Freshness
 
 Scheduler 在整个执行过程中携带 Requested Canonical/Index Fence 和 Per-channel Watermark。它只能在 Deadline 内等待 Publication；否则返回包含准确 Lag 的 Partial。Commit-to-response Boundary 重新检查 Canonical/Forget Status。Stale Channel 不能标记为 Complete。
@@ -164,6 +170,12 @@ Scheduler 在整个执行过程中携带 Requested Canonical/Index Fence 和 Per
 Overload -> Typed Rejection/Defer；温控/内存 FSM `S2_THROTTLED`/`S3_EMERGENCY` -> 确定性降载/降级且豁免 `P0_SAFETY_SYNC`；Channel Failure -> Partial；Canonical/Auth Failure -> 在无法证明安全时 Fail-closed；GPU Failure -> Deterministic Non-GPU Route；Disk Saturation -> Bounded Retry 或 Partial/Unavailable；Cancellation -> 不返回迟到 Response；Scheduler Crash -> Request Lost/Failed，绝不伪称 Complete。Retry Policy 必须有界且只允许 Read-only/Idempotent 操作。
 ## 18. 性能预算
 在声明的 Concurrency/Corpus/Hardware 条件下测量 Admission Wait、CoDel 驻留时间、Queue Age、Per-stage Latency、Parallelism、CPU Time、RAM Peak 相对第 6 节档位上限、WAL 体积相对 `[SR15-06]` 64/256 MiB 阈值、Disk IOPS/Latency、GPU/VRAM、FSM 转换延迟和 Cancellation Delay。Benchmark 前不设固定 P95/P99。TO_VALIDATE：通道级队列上限、预留容量比例、Fairness Quantum、Graph Budget、GPU Offload Value 以及 12–16 GB VRAM 本地系统的 Resource Envelope。
+
+### Phase 1 有限正数边界约束（Local-First 12–16 GB RAM/VRAM；Refs #3912）
+所有调度队列容量、并发配额、图遍历深度/扇出上限与 Wall-clock Deadline 在配置准入时均 MUST 校验为**严格有限正数（`> 0` 且受有限上限约束）**；`0`、负值、`NaN`/`Inf` 或无界/无限默认值 MUST 被 Fail-closed 拒绝：
+- **队列与并发边界**：`max_queue_depth`（`> 0`，Phase 1 本地单优先级队列上限 `<= 1024`）与 `per_principal_concurrency`（`> 0` 且有限）。
+- **超时与 Deadline 边界**：`request_deadline_ms` 与 `per_stage_timeout_ms`（`> 0`，有限上限 `<= 30_000 ms`）。
+- **图遍历边界**：`graph_max_depth`（`>= 1`，Phase 1 上限 `<= 4`）与 `graph_max_fanout`（`>= 1`，Phase 1 上限 `<= 64`）。
 ## 19. 可观测性
 按 Priority/Scope Class 跟踪 Queue Depth/驻留时间/Age、CoDel 丢弃/延迟率、FSM 状态与滞回窗计时器、运行时分配器内存回收 / 非 P0 通道取消调用次数、WAL 体积与 `PASSIVE` 检查点节拍、Per-channel Latency、Deadline Miss、Cancellation Propagation、Budget Exhaustion、Graph Fan-out、CPU/RAM/Disk/GPU Saturation、Partial Result 和 Noisy-neighbor Throttling。ID 放在 Trace 中，不放 Metric Label。Log 不包含原始 Memory/Evidence Content 和未授权 Count。
 ## 20. 接口

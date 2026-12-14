@@ -990,7 +990,14 @@ def changed_paths() -> set[str]:
 
 
 def _is_verified_empty_push_range() -> bool:
-    """Return True only for a push event whose BASE_SHA and HEAD_SHA are distinct valid commits."""
+    """Return True only for a verified empty-diff merge push range.
+
+    Requires GITHUB_EVENT_NAME == "push", distinct valid BASE_SHA and HEAD_SHA
+    commits, BASE_SHA as an ancestor of HEAD_SHA (rejecting force-push
+    rollbacks and non-fast-forward ranges), an empty two-dot diff
+    BASE_SHA..HEAD_SHA, and a merge HEAD_SHA (>= 2 parents, rejecting non-merge
+    `git commit --allow-empty` commits).
+    """
     if os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push":
         return False
     base = os.environ.get("BASE_SHA", "").strip()
@@ -1012,9 +1019,44 @@ def _is_verified_empty_push_range() -> bool:
             errors="replace",
             stderr=subprocess.DEVNULL,
         ).strip()
+        if not base_commit or not head_commit or base_commit == head_commit:
+            return False
+        is_ancestor = subprocess.run(
+            ["git", "merge-base", "--is-ancestor", base_commit, head_commit],
+            cwd=ROOT,
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        if is_ancestor.returncode != 0:
+            return False
+        two_dot_diff = subprocess.check_output(
+            [
+                "git",
+                "diff",
+                "--name-status",
+                "--no-renames",
+                base_commit,
+                head_commit,
+            ],
+            cwd=ROOT,
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        )
+        if two_dot_diff.strip():
+            return False
+        parents_line = subprocess.check_output(
+            ["git", "rev-list", "--parents", "-n", "1", head_commit],
+            cwd=ROOT,
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        ).strip()
     except (OSError, subprocess.CalledProcessError):
         return False
-    return bool(base_commit and head_commit and base_commit != head_commit)
+    tokens = parents_line.split()
+    return len(tokens) >= 3 and tokens[0] == head_commit
 
 
 CATCH_UP_DECLARATION_RE = re.compile(

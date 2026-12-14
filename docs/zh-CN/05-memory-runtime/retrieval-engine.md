@@ -117,7 +117,7 @@ RetrievalResult：Result/Request ID、Candidate Ref、Completeness、Omission、
 
 禁止：先执行 Global ANN Top-K，再在应用层 Filter。这会遗漏已授权邻居，并通过 Count、Timing、Score、Trace 或 Reranker Input 泄露信息。
 
-如果 ANN 无法保证 Pre-filtering，则使用物理隔离的 Per-scope Index，或安全的 Scoped Exact/Alternate Path。如果两者都无法保证，该 Request 不得使用 ANN。绝不静默改成 Post-filter。
+如果 ANN 无法保证 Pre-filtering，则使用物理隔离的 Per-scope Index，或安全的 Scoped Exact/Alternate Path。如果两者都无法保证，该 Request 不得使用 ANN。绝不静默改成 Post-filter。当 ANN 降级到 Scoped Exact/Alternate Path 且该路径发生超时或预算耗尽时，`Completeness` 判定 MUST 严格遵循第 9 节非泄露判定表（绝不返回 `empty_complete` 或 `complete`）。
 
 ## 7. Candidate Generation 与 Routing
 
@@ -136,6 +136,15 @@ Evidence-aware Ranking 保留 Positive/Negative/Qualifying Role、Source Diversi
 Deadline/Budget 到达、Required Channel Sufficiency 达成，或边际收益低于基准阈值时，可以 Early Stop。阈值为 TO_VALIDATE。填满 Top-K 不代表完整。
 
 候选 Completeness Enum：complete、partial、degraded、empty_complete、unavailable。必须包含 Omitted Channel、Reason、Channel Watermark、Candidate Budget Exhaustion、Evidence Truncation 和 Cancellation。不得将未授权匹配计数或披露为 Omission。
+
+### ANN 降级 Scoped Exact Path 超时的非泄露 `Completeness` 判定表（Refs #3912）
+| Scoped Exact Path 执行结果 | 已物化已授权候选数 | 必须返回的 `Completeness` | 可观测 Omission Reason | 非泄露不变量 |
+|---|---|---|---|---|
+| 预算内完整完成 | `> 0` | `complete` | 无 | 仅返回已授权候选 |
+| 预算内完整完成 | `0` | `empty_complete` | 无 | 响应耗时与状态不得暴露是否存在未授权记录 |
+| 超时 / 预算耗尽 | `> 0`（有界前缀） | `partial` | `CHANNEL_TIMEOUT` / `BUDGET_EXHAUSTED` | 绝不披露被跳过区间内的未授权记录数量 |
+| 超时 / 预算耗尽 | `0` | `degraded` | `CHANNEL_TIMEOUT` / `BUDGET_EXHAUSTED` | MUST NOT 返回 `empty_complete`；“0 条未授权”与“>0 条未授权”在响应耗时与状态上零差异 |
+| 权威/围栏不可用 | 任意 | `unavailable` | `AUTH_OR_FENCE_UNAVAILABLE` | Fail-closed 并丢弃暂存候选 |
 
 ## 10. Scope / Permission
 
@@ -162,7 +171,7 @@ Channel Failure 相互隔离；只在 Budget 内幂等重试 Read。丢弃 Stale
 
 ## 14. 性能预算
 
-限制 Channel 数量、每个 Channel Candidate 数、总 Candidate Buffer、Graph Depth/Fan-out、Canonical Revalidation Count、Evidence Ref/Bytes、Reranker Input 和 Wall-clock。数值均为 TO_VALIDATE。CPU 用于 Parsing/Fusion/Graph；RAM 用于有界 Buffer/Cache；Disk 用于 Structured/Lexical/Temporal Index；GPU 可选用于 Embedding/Reranking，默认 Recall 不依赖 GPU。
+限制 Channel 数量、每个 Channel Candidate 数、总 Candidate Buffer、Graph Depth/Fan-out、Canonical Revalidation Count、Evidence Ref/Bytes、Reranker Input 和 Wall-clock。数值均为 TO_VALIDATE，且受 Phase 1 有限正数边界约束：`max_channels > 0`、`per_channel_candidates > 0`、`total_candidate_buffer > 0`、`graph_depth >= 1`（`<= 4`）、`graph_fanout >= 1`（`<= 64`）及 `exact_path_timeout_ms > 0`（有限上限 `<= 30_000 ms`）；`0`、负值、`NaN`/`Inf` 或无界/无限默认值在配置准入时 MUST 被 Fail-closed 拒绝。CPU 用于 Parsing/Fusion/Graph；RAM 用于有界 Buffer/Cache；Disk 用于 Structured/Lexical/Temporal Index；GPU 可选用于 Embedding/Reranking，默认 Recall 不依赖 GPU。
 
 ## 15. 可观测性
 
