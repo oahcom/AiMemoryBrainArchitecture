@@ -142,6 +142,8 @@ ALLOWED_DOCUMENT_SUFFIXES = frozenset({
 ALLOWED_CONFIG_PATHS = frozenset({
     ".editorconfig",
     ".gitattributes",
+    ".github/dependabot.yml",
+    ".github/zizmor.yml",
     ".gitignore",
     "Dockerfile",
     "Makefile",
