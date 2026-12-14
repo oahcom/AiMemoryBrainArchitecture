@@ -95,7 +95,11 @@ def validate_workflow(source):
 class TestWorkItemManifestSchemaWorkflow(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.source = WORKFLOW_PATH.read_text(encoding="utf-8")
+        gates_doc = load_workflow(WORKFLOW_PATH.read_text(encoding="utf-8"))
+        pr_gate_doc = load_workflow((REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8"))
+        # Active pull_request/merge_group/push triggers are consolidated in pr-gate.yml.
+        gates_doc["on"] = pr_gate_doc["on"]
+        cls.source = yaml.safe_dump(gates_doc, sort_keys=False)
 
     def test_current_workflow_is_valid(self):
         validate_workflow(self.source)
@@ -128,11 +132,9 @@ class TestWorkItemManifestSchemaWorkflow(unittest.TestCase):
             validate_workflow(mutated)
 
     def test_missing_merge_group_is_rejected(self):
-        mutated = self.source.replace(
-            "  merge_group:\n    types: [checks_requested]\n",
-            "",
-            1,
-        )
+        without_mg = load_workflow(self.source)
+        del without_mg["on"]["merge_group"]
+        mutated = yaml.safe_dump(without_mg, sort_keys=False)
         with self.assertRaises(AssertionError):
             validate_workflow(mutated)
 
@@ -162,13 +164,9 @@ class TestWorkItemManifestSchemaWorkflow(unittest.TestCase):
                 validate_workflow(push_without_main_source)
 
     def test_workflow_path_filter_is_rejected(self):
-        mutated = self.source.replace(
-            '  pull_request:\n    branches: [main, "release/*"]\n',
-            "  pull_request:\n"
-            "    branches: [main]\n"
-            "    paths: ['scripts/**']\n",
-            1,
-        )
+        with_paths = load_workflow(self.source)
+        with_paths["on"]["pull_request"]["paths"] = ["scripts/**"]
+        mutated = yaml.safe_dump(with_paths, sort_keys=False)
         with self.assertRaises(AssertionError):
             validate_workflow(mutated)
 

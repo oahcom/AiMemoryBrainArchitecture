@@ -1,13 +1,11 @@
 name: Required context drift
 
+# PR/merge_group checks consolidated into .github/workflows/pr-gate.yml.
 on:
   push:
     branches: [main]
-  pull_request:
-    branches: [main, "release/*"]
-    types: [opened, synchronize, reopened, ready_for_review]
-  merge_group:
   workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -27,9 +25,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Run required-context drift self-tests
         run: python3 scripts/ci/test_check_required_context_drift.py
@@ -60,9 +59,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Run required-context drift self-tests
         run: python3 scripts/ci/test_check_required_context_drift.py
