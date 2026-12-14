@@ -106,16 +106,16 @@ document_metadata:
 | 项目 | 实际值 |
 |---|---|
 | Repository | `oahcom/AiMemoryBrainArchitecture` |
-| Original authoring base | `release/2026-12-12` (`7d574b675dc2501646c9696025f00561675e64ea`) |
-| Current PR target base branch | `release/2026-12-14` (`67fb1129ad9855734edcb056848b415771d83031`) |
-| Current PR merge-base SHA | `67fb1129ad9855734edcb056848b415771d83031` (经 merge commit `9da7ce94d83bcd606c6b6148e880fbc450ce3c3f` 对齐最新 `origin/release/2026-12-14`) |
+| Historical baselines | 原始起草基线 `release/2026-12-12` (`7d574b675dc2501646c9696025f00561675e64ea`)；历史同步基线 `release/2026-12-14` (`67fb1129ad9855734edcb056848b415771d83031`) |
+| Current PR target base branch | `release/2026-12-15` |
+| Current PR merge-base SHA | `b9f5293faf38cf3f6a9c44f46fa3525f6e81702d` (当前目标 `origin/release/2026-12-15` 精确 merge-base) |
 | Head branch | `docs/issue-3880-zero-trust-index-closure` |
 | Prior authoring Head SHA | `36db910ee4d16244dec079a4b95b52d88eaeedf6` (CI Run `49129789982`, 3/3 `SUCCESS`) |
 | Prior remediation Head SHAs | `657772b1c9cd9d63b5bede9682c7b1516e2a6a7c` -> `a6169fc634f59d5a442a6287a3454150d68320ff` -> `6603bc11a61561a001257d7c6f0eed29fb7b6aa4` -> `97e7c43ccb05085baa24799119721e2666bed33c` -> `a6c1d7e8844776c277844efbfb023e289c7d8ff2` (2/2 APPROVE, Owner Gate Run 1/2 snapshot divergence) -> `76ec95dba1b23860b5c2d6518e43fc3fd39a2a94` -> `6b8d6dc178a0834e8cb38180ef31273d236c0b1f` -> `33507e83069cfcc4235733be0ea402eb1e3f37a4` |
 | Direct parent SHA of this commit | `9da7ce94d83bcd606c6b6148e880fbc450ce3c3f` (merge of `origin/release/2026-12-14` `67fb1129ad9855734edcb056848b415771d83031` into `33507e83069cfcc4235733be0ea402eb1e3f37a4`) |
 | Current Head SHA binding | 因 Git 内容寻址哈希不可自包含，本提交精确 40 位 HEAD SHA、3/3 GitHub Actions Check Runs 及双审 Schema V2 评论于 GitHub PR `#4065` 元数据与 V2 证据评论中精确绑定 |
 | Worktree 状态 | 隔离 `/var/tmp/amba_pr4065_*`（提交前零未跟踪/未提交残留，退出即清理） |
-| 实际改动文件数量 | `12`（PR 总 diff `origin/release/2026-12-14...HEAD`：`9` 个架构文档 Modified + `3` 个 `AID-2027-1225` 取证文件 Added；`manifest.yaml` `implementation.files_changed` 登记其中 `9` 个架构文档；`crates/**`: `0`，`14-ai-development/work-items/INDEX.md`: `0`） |
+| 实际改动文件数量 | `12`（PR 总 diff `origin/release/2026-12-15...HEAD`：`9` 个架构文档 Modified + `3` 个 `AID-2027-1225` 取证文件 Added；`manifest.yaml` `implementation.files_changed` 登记其中 `9` 个架构文档；`crates/**`: `0`，`14-ai-development/work-items/INDEX.md`: `0`） |
 
 ### 3.1 改动路径清单 (12 Files)
 

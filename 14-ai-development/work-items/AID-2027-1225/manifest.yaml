@@ -4,7 +4,7 @@ class: DOC
 risk: UNASSESSED
 risk_rationale: >-
   Pure-architecture documentation wiring and bilingual mirror parity update for
-  Issue #3880 (replacing #3149) targeting release/2026-12-14. Does not modify
+  Issue #3880 (replacing #3149) targeting release/2026-12-15. Does not modify
   crates/**, benchmarks/**, *.rs, Cargo.*, scripts/**, .github/**, or
   14-ai-development/work-items/INDEX.md. No human Owner risk assessment is
   recorded.
@@ -15,12 +15,12 @@ accountable_owner: "Architecture Governance"
 acceptance_authority: "Architecture Governance"
 attribution: >-
   Pure-architecture post-merge wiring and bilingual navigation closure for
-  Issue #3880 (replacing #3149) targeting release/2026-12-14.
+  Issue #3880 (replacing #3149) targeting release/2026-12-15.
 
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4065
-base_branch: release/2026-12-14
+base_branch: release/2026-12-15
 base_commit_sha: b9f5293faf38cf3f6a9c44f46fa3525f6e81702d
 
 scope:
