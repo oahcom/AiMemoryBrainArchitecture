@@ -14,6 +14,7 @@ import io
 import os
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -304,6 +305,42 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
         self.assertIn("CLAIM_TREE_MISMATCH", output)
         self.assertIn(f"pull request #{self.OLD_PR} still holds it (state=CLOSED)", output)
 
+
+
+class PrStateFailClosedTests(unittest.TestCase):
+    """P1 regression: pr_state() must fail closed (Incomplete) on missing/unknown state."""
+
+    def _call_with_payload(self, payload: object) -> str:
+        with (
+            mock.patch.object(checker, "_PR_STATES", None),
+            mock.patch.object(checker, "_token", return_value="tok"),
+            mock.patch.object(checker, "_api", return_value=payload),
+        ):
+            return checker.pr_state(42, "oahcom/AiMemoryBrainArchitecture")
+
+    def test_valid_open_closed_and_merged_payloads(self) -> None:
+        self.assertEqual(self._call_with_payload({"state": "open", "merged_at": None}), "OPEN")
+        self.assertEqual(self._call_with_payload({"state": "closed", "merged_at": None}), "CLOSED")
+        self.assertEqual(
+            self._call_with_payload({"state": "closed", "merged_at": "2026-12-14T00:00:00Z"}),
+            "MERGED",
+        )
+
+    def test_missing_none_empty_or_unknown_state_raises_incomplete(self) -> None:
+        bad_payloads = [
+            {},
+            {"state": None},
+            {"state": ""},
+            {"state": "unknown"},
+            {"state": "OPEN"},
+            {"state": "CLOSED"},
+            {"state": 123},
+            {"merged_at": None},
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload):
+                with self.assertRaises(checker.Incomplete):
+                    self._call_with_payload(payload)
 
 if __name__ == "__main__":
     unittest.main()

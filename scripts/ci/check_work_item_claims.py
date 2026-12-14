@@ -171,7 +171,14 @@ def pr_state(pull_request: int, repository: str | None) -> str:
         raise Incomplete(f"pull request {pull_request} response is not an object")
     if payload.get("merged_at"):
         return "MERGED"
-    return "OPEN" if payload.get("state") == "open" else "CLOSED"
+    state = payload.get("state")
+    if state == "open":
+        return "OPEN"
+    if state == "closed":
+        return "CLOSED"
+    raise Incomplete(
+        f"pull request {pull_request} returned unexpected state {state!r}"
+    )
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
