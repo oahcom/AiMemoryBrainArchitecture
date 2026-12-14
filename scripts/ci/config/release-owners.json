@@ -57,6 +57,15 @@
         "docs/zh-CN/03-memory-brain/",
         "docs/en/10-storage-consistency/",
         "docs/zh-CN/10-storage-consistency/"
+      ],
+      "bilateral_path_keywords": [
+        "forget",
+        "fence",
+        "authorization",
+        "security",
+        "retention",
+        "legal_hold",
+        "auth"
       ]
     },
     "E": {
@@ -110,6 +119,8 @@
         "docs/zh-CN/00-governance/",
         "docs/en/09-security-governance/",
         "docs/zh-CN/09-security-governance/",
+        ".github/",
+        "scripts/",
         "tests/",
         ".governance/",
         "trusted-roots/",
@@ -123,7 +134,8 @@
         "authorization",
         "security",
         "retention",
-        "legal_hold"
+        "legal_hold",
+        "auth"
       ]
     }
   }
