@@ -81,7 +81,7 @@ documentation:
     blob_sha: 12975ef7fa97476e112b48f60923ea88458a39ae
   - path: 04-memory-compiler/extraction-and-normalization.md
     relationship: normative
-    blob_sha: f809459b35b3367804a3d79d1cff6d90b0b551aa
+    blob_sha: 2472fb4135c41d77c21f13c8422fc583872e4ad1
   - path: 04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
     blob_sha: 5da20ba0bd9f54d1c2754d8b4d40eb4face3a92b
@@ -105,7 +105,7 @@ documentation:
     blob_sha: a5cb031f6c31abd4bcf12b5e4b06d2e1f77310dc
   - path: docs/en/04-memory-compiler/extraction-and-normalization.md
     relationship: normative
-    blob_sha: ef6edb4ed4dd66a177755a861b06311956912b05
+    blob_sha: cf1979a768f28838fabba74a31b0fc0c21a21b55
   - path: docs/en/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
     blob_sha: 86ad2479012788972f7e19e10f55938476a51cc5
@@ -129,7 +129,7 @@ documentation:
     blob_sha: d824d338bf9782dc0618e01245ebc48f305d08a8
   - path: docs/zh-CN/04-memory-compiler/extraction-and-normalization.md
     relationship: normative
-    blob_sha: dcdd9c01cd507d27fd977ca9b391da1ca75fc7f7
+    blob_sha: ddc69a2239a01a70c48d43e676ed9a670421c95d
   - path: docs/zh-CN/04-memory-compiler/phase3-micro-addenda-consolidation-and-bmcp-slimming-plan.md
     relationship: normative
     blob_sha: 6c3fc596fd82dcccb94a4d08e3554c6e34343fdd
