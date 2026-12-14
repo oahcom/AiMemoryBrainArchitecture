@@ -54,8 +54,6 @@ document_metadata:
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
 - Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
-- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限（仅限离线只读历史归档/恢复回放验真，严禁用于签发或授权新的实时受保护请求）与撤销处理均为必需门禁。
-- 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE（Phase 2）**，不阻塞 Phase 1。
 - Related：INT-P0-02、INT-P1-03、INT-X-03、INT-X-04。
 
 ## 1. Scope 是领域边界，不是授权
