@@ -229,6 +229,7 @@ pid5=$!
     python3 scripts/ci/test_bind_claim_to_pull_request.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
     python3 scripts/ci/test_work_item_claims.py
+    python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
   '
   run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
   run_check "work_item_uniqueness" bash -euo pipefail -c '
