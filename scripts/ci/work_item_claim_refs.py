@@ -413,7 +413,7 @@ def read_aid_claim_events(
                 and bool(data["actor"].strip())
                 and isinstance(data.get("created_at"), str)
                 and re.fullmatch(
-                    r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ",
+                    r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z",
                     data["created_at"],
                 ) is not None
                 and isinstance(data.get("reason"), str)
@@ -431,6 +431,8 @@ def read_aid_claim_events(
                 valid = False
             version = data.get("schema_version", 1)
             if type(version) is not int or version not in (1, 2):
+                valid = False
+            elif data.get("event_type") == "CLAIM_RELEASED" and version != 2:
                 valid = False
             elif version == 2:
                 # A v2 PR_BOUND records the two identity fields the binding

@@ -185,8 +185,11 @@ class AClaimLivenessAndReleaseTests(unittest.TestCase):
         from unittest import mock
 
         event_yaml = (
+            "schema_version: 2\n"
             f"work_item_id: {self.WORK_ITEM_ID}\n"
             "event_type: CLAIM_RELEASED\n"
+            "issue_number: 1701\n"
+            "source_branch: 'feat/test'\n"
             "actor: oahcom\n"
             "created_at: '2026-12-12T00:00:00Z'\n"
             "reason: 'PR #42 closed unmerged'\n"

@@ -222,8 +222,8 @@ class BindingTransferTests(unittest.TestCase):
             if len(pfx) == 16 and pfx[8] == "T" and pfx[15] == "Z"
             else "2026-11-30T20:38:02Z"
         )
-        return {
-            "schema_version": 1,
+        event = {
+            "schema_version": 2 if event_type == "CLAIM_RELEASED" else 1,
             "event_type": event_type,
             "event_id": event_id,
             "work_item_id": self.AID,
@@ -234,6 +234,10 @@ class BindingTransferTests(unittest.TestCase):
             "claim_ref_sha": self.claim_sha,
             "repository": "oahcom/AiMemoryBrainArchitecture",
         }
+        if event_type == "CLAIM_RELEASED":
+            event["issue_number"] = 1
+            event["source_branch"] = "work/x"
+        return event
 
     def bind(self, event_id: str, related_pr: int) -> str:
         return self.fixture.write_event(
@@ -639,5 +643,3 @@ class LocalBlobTests(unittest.TestCase):
                 self.assertIn(reason, str(caught.exception))
                 # Only the tree listing tried REST; every blob was local.
                 self.assertEqual(api.calls, 1)
-
-

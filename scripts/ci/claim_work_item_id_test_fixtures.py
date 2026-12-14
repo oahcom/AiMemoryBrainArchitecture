@@ -348,5 +348,3 @@ class CountingApi(FakeApi):
     def call(self, method, path, body=None):
         self.calls += 1
         return super().call(method, path, body)
-
-

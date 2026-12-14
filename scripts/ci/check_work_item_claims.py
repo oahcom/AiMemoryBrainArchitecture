@@ -175,7 +175,7 @@ def pr_state(pull_request: int, repository: str | None) -> str:
             f"pull request {pull_request} returned unexpected state {state!r}"
         )
     merged_at = payload.get("merged_at")
-    if merged_at:
+    if merged_at is not None:
         if state != "closed" or not isinstance(merged_at, str) or not merged_at.strip():
             raise Incomplete(
                 f"pull request {pull_request} returned inconsistent merged_at={merged_at!r} for state={state!r}"

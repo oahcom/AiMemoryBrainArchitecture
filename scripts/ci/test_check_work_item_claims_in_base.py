@@ -73,8 +73,8 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
             if len(pfx) == 16 and pfx[8] == "T" and pfx[15] == "Z"
             else "2026-12-01T10:00:00Z"
         )
-        return {
-            "schema_version": 1,
+        event = {
+            "schema_version": 2 if event_type == "CLAIM_RELEASED" else 1,
             "event_type": event_type,
             "event_id": event_id,
             "work_item_id": self.AID,
@@ -85,6 +85,10 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
             "claim_ref_sha": claim_sha,
             "repository": self.REPO,
         }
+        if event_type == "CLAIM_RELEASED":
+            event["issue_number"] = 1
+            event["source_branch"] = "work/x"
+        return event
 
     def _check(self, head: str, **overrides) -> tuple[int, str]:
         kwargs = dict(
@@ -350,12 +354,80 @@ class PrStateFailClosedTests(unittest.TestCase):
             {"state": "unknown", "merged_at": "2026-12-14T00:00:00Z"},
             {"state": "open", "merged_at": "2026-12-14T00:00:00Z"},
             {"state": "closed", "merged_at": True},
+            {"state": "closed", "merged_at": False},
+            {"state": "closed", "merged_at": 0},
+            {"state": "closed", "merged_at": ""},
             {"state": "closed", "merged_at": "   "},
+            {"state": "closed", "merged_at": []},
+            {"state": "closed", "merged_at": {}},
         ]
         for payload in bad_payloads:
             with self.subTest(payload=payload):
                 with self.assertRaises(checker.Incomplete):
                     self._call_with_payload(payload)
+
+
+    def test_claim_released_requires_schema_v2_and_fractional_timestamp_parity(self) -> None:
+        import subprocess
+        from unittest import mock
+        import yaml
+        import check_work_item_uniqueness as uniq_mod
+        import work_item_claim_events as events_mod
+
+        claim_sha = "a" * 40
+        base_event = {
+            "event_id": "20261214T000000Z-rel001",
+            "work_item_id": "AID-2026-999",
+            "event_type": "CLAIM_RELEASED",
+            "actor": "oahcom",
+            "created_at": "2026-12-14T00:00:00.500Z",
+            "reason": "explicit release after close",
+            "related_pr": 42,
+            "claim_ref_sha": claim_sha,
+        }
+        v1_release = dict(base_event, event_id="20261214T000000Z-rel001-v1", schema_version=1)
+        self.assertFalse(
+            events_mod._event_values_valid(v1_release, "20261214T000000Z-rel001-v1")
+        )
+
+        v2_release = dict(
+            base_event,
+            schema_version=2,
+            issue_number=1765,
+            source_branch="fix/issue-1765",
+        )
+        self.assertTrue(
+            events_mod._event_values_valid(v2_release, "20261214T000000Z-rel001")
+        )
+
+        def fake_run_git(*args):
+            spec = args[-1]
+            payload = v1_release if "rel001-v1" in spec else v2_release
+            return subprocess.CompletedProcess(
+                args=["git", *args],
+                returncode=0,
+                stdout=yaml.safe_dump(payload, sort_keys=False).encode("utf-8"),
+                stderr=b"",
+            )
+
+        with mock.patch.object(uniq_mod, "run_git", side_effect=fake_run_git):
+            parsed, problems = uniq_mod.read_aid_claim_events(
+                {
+                    "AID-2026-999": {
+                        "20261214T000000Z-rel001-v1": "b" * 40,
+                        "20261214T000000Z-rel001": "c" * 40,
+                    }
+                },
+                {"AID-2026-999": claim_sha},
+            )
+        self.assertEqual(len(parsed["AID-2026-999"]), 1)
+        self.assertEqual(parsed["AID-2026-999"][0]["schema_version"], 2)
+        self.assertEqual(
+            parsed["AID-2026-999"][0]["created_at"], "2026-12-14T00:00:00.500Z"
+        )
+        self.assertEqual(len(problems), 1)
+        self.assertIn("CLAIM_EVENT_INVALID", problems[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -105,6 +105,8 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
     version = event.get("schema_version", 1)
     if type(version) is not int or version not in (1, 2):
         return False
+    if event.get("event_type") == "CLAIM_RELEASED" and version != 2:
+        return False
     if version == 2:
         issue = event.get("issue_number")
         branch = event.get("source_branch")
