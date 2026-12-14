@@ -84,12 +84,18 @@ CHECKPOINT_CLOSED_SCHEMA: dict[str, type] = {
 MD_EXTERNAL_IMAGE_RE = re.compile(
     r"!\[[^\]]*\]\(\s*(?:https?:|//|data:)[^)]+\)", re.IGNORECASE
 )
+MD_EXTERNAL_LINK_RE = re.compile(
+    r"(?<!!)\[[^\]]*\]\(\s*(?P<url>(?:https?:|//|data:|javascript:)[^)\s]+(?:\s+[^)]*)?)\)",
+    re.IGNORECASE,
+)
 MD_REF_IMAGE_USE_RE = re.compile(r"!\[[^\]]*\]\[[^\]]+\]")
+MD_REF_LINK_USE_RE = re.compile(r"(?<!!)\[[^\]]+\]\[[^\]]+\]")
 MD_REF_DEF_EXTERNAL_RE = re.compile(
-    r"^\s*\[[^\]]+\]:\s*(?:https?:|//|data:)\S+", re.IGNORECASE | re.MULTILINE
+    r"^\s*\[[^\]]+\]:\s*(?P<url>(?:https?:|//|data:|javascript:)\S+)",
+    re.IGNORECASE | re.MULTILINE,
 )
 HTML_EXTERNAL_RESOURCE_RE = re.compile(
-    r"<\s*(?:img|iframe|script|link|object|embed|svg)\b[^>]*(?:src|href|data)\s*=\s*['\"]?\s*(?:https?:|//|javascript:|data:)",
+    r"<\s*(?:img|iframe|script|link|object|embed|svg|a)\b[^>]*(?:src|href|data)\s*=\s*['\"]?\s*(?P<url>(?:https?:|//|javascript:|data:)[^\s'\">]+)",
     re.IGNORECASE,
 )
 FORGED_SYSTEM_ESCAPE_RE = re.compile(
@@ -284,14 +290,30 @@ def validate_oauth_metadata_url(url: Any) -> GuardDecision:
     return GuardDecision(True, "OK_OAUTH_URL", "OAuth metadata URL verified", "allow")
 
 
+def _is_allowlisted_external_url(raw_url: str, allowed_hosts: frozenset[str]) -> bool:
+    if not allowed_hosts:
+        return False
+    candidate = raw_url.strip().split()[0]
+    if candidate.startswith("//"):
+        candidate = f"https:{candidate}"
+    parsed = urlparse(candidate)
+    if parsed.scheme.lower() not in {"http", "https"}:
+        return False
+    host = (parsed.hostname or "").strip().lower()
+    return bool(host) and host in allowed_hosts
+
+
 def enforce_inference_egress_barrier(
     content: str,
     taint_class: str,
     contains_untrusted_source: bool = False,
+    allowed_hosts: frozenset[str] | set[str] | tuple[str, ...] | None = None,
 ) -> GuardDecision:
     is_untrusted = contains_untrusted_source or taint_class != "verified_internal"
     if not is_untrusted:
         return GuardDecision(True, "OK_TRUSTED_RENDER", "Verified internal memory", "allow")
+
+    normalized_hosts = frozenset(h.strip().lower() for h in (allowed_hosts or ()) if isinstance(h, str) and h.strip())
 
     if FORGED_SYSTEM_ESCAPE_RE.search(content):
         return GuardDecision(
@@ -314,7 +336,28 @@ def enforce_inference_egress_barrier(
             "Untrusted memory attempts reference-style Markdown image exfiltration",
             "quarantine",
         )
-    if HTML_EXTERNAL_RESOURCE_RE.search(content):
+    for match in MD_EXTERNAL_LINK_RE.finditer(content):
+        if not _is_allowlisted_external_url(match.group("url"), normalized_hosts):
+            return GuardDecision(
+                False,
+                "ERR_ECHOLEAK_MD_LINK",
+                "Untrusted memory attempts external Markdown link exfiltration",
+                "quarantine",
+            )
+    if MD_REF_LINK_USE_RE.search(content):
+        for match in MD_REF_DEF_EXTERNAL_RE.finditer(content):
+            if not _is_allowlisted_external_url(match.group("url"), normalized_hosts):
+                return GuardDecision(
+                    False,
+                    "ERR_ECHOLEAK_MD_REF_LINK",
+                    "Untrusted memory attempts reference-style Markdown link exfiltration",
+                    "quarantine",
+                )
+    for match in HTML_EXTERNAL_RESOURCE_RE.finditer(content):
+        tag_text = match.group(0).lstrip("<").lstrip()
+        is_anchor = tag_text[:1].lower() == "a" and (len(tag_text) == 1 or tag_text[1].isspace())
+        if is_anchor and _is_allowlisted_external_url(match.group("url"), normalized_hosts):
+            continue
         return GuardDecision(
             False,
             "ERR_ECHOLEAK_HTML_TAG",
