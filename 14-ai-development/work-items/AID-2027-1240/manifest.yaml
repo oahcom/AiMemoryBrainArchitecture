@@ -64,22 +64,22 @@ evidence:
 documentation:
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "5271b15c6b5f47f48b5dc4b705ef1f75c279d690"
+    blob_sha: "d3a9a36014b86861b221d9d41ae0af3f51c62ee4"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "d3b35e2d3255e6c6f50221d886da901dfe296dca"
+    blob_sha: "4227581ac24cf0309419c00b50bf51f7f095cb2f"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: normative
-    blob_sha: "fe97d028fa10f5a7d2b11b7538f22179d9a55b65"
+    blob_sha: "9b18c33871f070dff0daf5756f36ac13c9607335"
   - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "4e02f5b84468ab9cd322f42acba8bac529c743d8"
+    blob_sha: "f4a66f53d542b47fa26ba0f364afdee85e76e6da"
   - path: "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "e7b495ab592631a7b6e0efb32ea499c69a17f273"
+    blob_sha: "f550a1a3728a76b18dbc14dd178fbed1d1e83b85"
   - path: "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
     relationship: normative
-    blob_sha: "393fbbabcaad98a04ef15d7aea9fd21f6b25935a"
+    blob_sha: "ca3ecb975b22048beda415ce11177f943d24016d"
   - path: "05-memory-runtime/working-set-and-cache.md"
     relationship: normative
     blob_sha: "918ee541caaf335caa58e88ab7ecd79ac0a72941"
@@ -102,7 +102,7 @@ documentation:
     blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
   - path: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
     relationship: evidence
-    blob_sha: "18d5cdf04025cc7ab046314dd0229fad23b18d60"
+    blob_sha: "5e1e8968cd8da0a464557e94dd769c1e6f0b1c3b"
 
 implementation:
   status: NOT_APPLICABLE
@@ -133,7 +133,7 @@ implementation:
 session_evidence:
   - role: "Pure-architecture cross-layer convergence for Issue #3101 and AID-2027-1240 provenance registration."
     issue_refs:
-      - "#4085"
+      - "#3101"
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
     executed_prompt_sha256: "7f84a96e58c9dbbfb18588b32cfbef1e48bbd1e6b2deb14dd8175dac6600a20f"
