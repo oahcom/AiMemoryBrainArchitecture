@@ -44,13 +44,13 @@ document_metadata:
     source: "00-governance/document-normative-binding-force-and-stage-authorization-contract.md"
     en: "docs/en/00-governance/document-normative-binding-force-and-stage-authorization-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：发布治理）、Owner B–I"
+  steward: "Architecture Governance"
 ---
 
 # 文档规范绑定力防火墙（`DEC-19 -> DEC-20`）、5 轴权威膨胀防控与工程交接授权门禁契约（`PG7-06`）
 
 - 源规范：[根级完整规范文档](../../../00-governance/document-normative-binding-force-and-stage-authorization-contract.md)
-- 源版本: e97e4b4f320ad7666103ffadcf168b20c70c6194
+- 源版本: a9a6a038405bb7c3616a4cf9781f540cc3ff8202
 - 英文对应：[Document Normative Binding-Force Firewall (DEC-19 -> DEC-20), 5-Axis Authority-Inflation Prevention, and Engineering-Handoff Authorization Gate Contract](../../en/00-governance/document-normative-binding-force-and-stage-authorization-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3729` / `PG7-06` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-14`、`I-21`、`I-22`、`I-23`、`I-24`，严禁（MUST NOT）新增 `I-01..I-24` 之外的不变量）。
 

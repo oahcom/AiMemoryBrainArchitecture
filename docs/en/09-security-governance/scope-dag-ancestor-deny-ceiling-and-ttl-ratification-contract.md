@@ -4,7 +4,7 @@ source_revision: 0052d18c9c925f6808d87c73adbef0a718db9e17
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary, Security/Auth/Isolation); Owner B/D/F (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

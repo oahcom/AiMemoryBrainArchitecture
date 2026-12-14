@@ -33,13 +33,13 @@ document_metadata:
     source: "02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
     en: "docs/en/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
     zh-CN: null
-  steward: "Owner B（主责：领域模型）、Owner A、Owner D、Owner E、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 认识论校准、声明恢复与双时态查询契约（CM18-02）
 
 - 源规范：[`02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md`](../../../02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md)
-- 源版本：f9d26ff201243484b59a8856601806ace94f22c4
+- 源版本：cbaf48447b495f357c1cf4ee873ba2acaa417a4d
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3657`（`CM18-02`），主责 **Owner B（Domain Model）**；联合会签 `Owner A, D, E, F, G, I`。

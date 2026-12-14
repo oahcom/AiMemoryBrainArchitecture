@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
   domain: "memory-runtime"
   role: "design-specification"
   lifecycle:
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Runtime Attention-Cost Ledger and SufficiencyReport v2 Contract
 - Source: [Normative source specification](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md)
-- Source revision: 095d110f2287fc00540a0ce3d3b4baa523732600
+- Source revision: 81c0627f7689ecba73eeb504a6dd0fb21e54edad
 > **Pure-Architecture Convergence SSOT (`05-memory-runtime`, Owner F, Part B of `#3201` / `COG-20261209-05`).** Converges the Owner F Runtime Attention-Cost Ledger (§2, `GATE-AC-01`, `GATE-AC-02`) and `SufficiencyReport` v2 (`GATE-MC-01`) on `release/2026-12-11`. Docs-only contract: zero changes to `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
 ## 1. Authority Boundaries and Metacognitive Non-Overreach (`#3201` Part B)
 - **Owner F (`05-memory-runtime`)** owns runtime attention-cost ledger accounting and runtime-side sufficiency projection; **Owner G (`06-memory-context`)** owns `ContextVersion` and `context-budget-and-sufficiency.md`; **Owner D (`03-memory-brain`)** owns `ForgetFenceGeneration` and Canonical Claims; **Owner I (`09-security-governance`)** owns `PermissionEpoch` and external-action authorization. Linked invariants: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`.

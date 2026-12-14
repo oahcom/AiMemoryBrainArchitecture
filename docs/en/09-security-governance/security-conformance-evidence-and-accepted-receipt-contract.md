@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary); Owner C / E / H / A / D (co-review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Security Conformance Evidence Bundle, Version-Pinned Owner Acceptance, Cross-Layer Identity Binding, and Crypto-Shreddable Durable Accepted Receipt Contract
 
 - Source: [Normative source specification](../../../09-security-governance/security-conformance-evidence-and-accepted-receipt-contract.md)
-- Source revision: 044ffae0d1d8c52cb288f9907e8cf627f55ccf90
+- Source revision: ec646ffa5e846976ec16e924fec07a0817868a6b
 - Owner: Owner I (Primary); Owner C / E / H / A / D (co-review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3408` (`SEC14-05`); umbrella `#1872`; invariants `I-05`, `I-12`, `I-13`, `I-20`, `I-23`, `I-24`.
 - Baseline anchors: `09-security-governance/README.md` (lines 116–117: `DG-OPEN-04/05`) and `09-security-governance/principal-actor-and-authorization-contract.md` (lines 265–266: `INT-P1-03/04`).

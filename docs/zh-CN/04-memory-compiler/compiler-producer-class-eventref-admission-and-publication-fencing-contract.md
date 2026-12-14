@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-compiler
   role: design-specification
-  steward: "Owner E（主责，Memory Compiler）；Owner D/G/H/I（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 编译器 ProducerClass 注册（OPEN-D-CLASS-01）、EventRef-Only 准入与发布围栏契约
 - 源规范：[规范性原文](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- 源版本：384b90bde11717993497c7717a4f15d2103f65aa
+- 源版本：5fe687aca38060a96b5dd7428e8c921aed350eb3
 - 责任人：Owner E（主责，Memory Compiler）；Owner D/G/H/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3763`（`CM19-03`）；关联不变量 `I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`04-memory-compiler/compiler-state-and-producer-admission.md`、`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。

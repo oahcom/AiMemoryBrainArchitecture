@@ -14,7 +14,9 @@ document_metadata:
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - "09-security-governance/approval-records/APR-2026-0007.yaml"
+      revocation: null
     evidence_verification:
       verification_status: "Verified"
       last_verified_date: "2026-12-09"

@@ -44,13 +44,13 @@ document_metadata:
     source: "04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md"
     en: "docs/en/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md"
     zh-CN: null
-  steward: "Owner E（主责：记忆编译器）、Owner D（记忆脑）、Owner F（记忆运行时）、Owner I（安全与留存）"
+  steward: "Architecture Governance"
 ---
 
 # 多模态 `CanonicalSourceSpan` 线协议、遗忘级联血缘与本地 GPU 降级迟滞契约（`CM16-02`）
 
 - 源规范：[根级完整规范文档](../../../04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- 源文件版本：a55ef89eb337260943d2363c026ccd1d46f48e75
+- 源文件版本：b107f219431a8d226c2de002e23f92a9fb45c025
 - 英文对应：[Multimodal CanonicalSourceSpan Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract](../../en/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3491` / `CM16-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-12`、`I-20`、`I-22`、`I-23`、`I-24`，严格遵守 `I-01..I-24`）。
 

@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security & Governance); Co-sign: Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -46,7 +46,7 @@ document_metadata:
 ---
 # 零信任记忆写入管线与检索侧信道硬防线契约（#3149）
 - 源规范：[根目录零信任记忆写入管线与检索侧信道硬防线契约](../../../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md)
-- 源版本：79751302cc85379d3ccfa52233dd9569b7a3dfb0
+- 源版本：7c9d97fa83e972a23b4a8a354deb2a1c656f9b36
 > **范围边界：** 纯架构契约（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）、规范数据契约（`MemoryEnvelope`、`RequestCoalescingKey`）与可机检负向矩阵（`NOT RUN`）；外部运行时实现不在本仓范围。与 `#3229`（无状态授权）、`#3220`（D/I 证明信封）、`#3146`（威胁模型）、`#3101` 与 `#3098` 协同。
 ## 1. 威胁范围与五层零信任记忆写入管线
 持久化记忆会将单轮提示注入放大为跨会话后门（OWASP ASI06、MINJA、MemoryGraft）。每次记忆写入提案必须（MUST）依次通过全部五层防线，下游不得豁免上游失败：

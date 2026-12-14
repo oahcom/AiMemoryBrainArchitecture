@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md"
     en: "docs/en/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md"
     zh-CN: null
-  steward: "Owner G（主责：存储与一致性）、Owner D（记忆脑与遗忘围栏）、Owner I（安全与治理）、Owner A（运行时准入）"
+  steward: "Architecture Governance"
 ---
 
 # 全局准入屏障 CAS、线性一致性与故障切换契约（`SR20-06`）
 
 - 源规范：[根级完整规范文档](../../../10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
-- 源文件版本：c66df8cd756a0c61484fe274d294b8abce6170e9
+- 源文件版本：7772709735c0f12525a9f94b97d516543af63f5b
 - 英文对应：[Global Admission Barrier CAS, Linearizability, and Failover Contract](../../en/10-storage-consistency/global-admission-barrier-cas-linearizability-and-failover-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3473` / `SR20-06` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-13`、`I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增超越 `I-24` 的顶层不变量；严格区分 `barrier_epoch` ≠ `fencing_epoch` ≠ `authoritative_forget_fence_generation`）。
 

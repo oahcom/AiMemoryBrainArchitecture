@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "E — Memory Compiler"
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: design-specification
   lifecycle:
@@ -22,7 +22,7 @@ document_metadata:
 - Document ID: E-EXTRACTION-CONSOLIDATION-001
 - Status: `DRAFT / CANDIDATE` (Issue `#3342`, Wave `CM13-02`; pending independent Owner review); Owner: E — Memory Compiler (coordinated with B, D, A)
 - Source: [04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md](../../../04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
-- Source revision: a79b88441f55766fd895c04cd0be1bc588a36d0e
+- Source revision: 028e80c9f4e1f3af3d28b599a7aecbc1c0350d85
 - Chinese counterpart: [确定性抽取、时空锚定与增量合并契约](../../zh-CN/04-memory-compiler/deterministic-extraction-and-incremental-consolidation-contract.md)
 ## 1. Scope, Invariants, and Upstream Folding Registry
 This companion specification closes the `CM13-02` pure-architecture contract gaps for Issue `#3342` (`04-memory-compiler/`), covering online extraction routing, two-stage constrained decoding (`C-DEC-002`), strongly typed entity/coreference and relative-time anchoring, online incremental merge algebra, and governance/bilingual parity. It aligns strictly with existing canonical invariants `I-03`, `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-15`, `I-22`, `I-23`, and `I-24`, introduces zero new invariants, and binds zero physical runtime crates. Offline episodic-to-semantic batch consolidation remains outside scope (`CM13-04`); multimodal source-span encoding remains outside scope (`CM13-05`).

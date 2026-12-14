@@ -2,7 +2,7 @@
 document_metadata:
   domain: consistency-recovery
   role: design-specification
-  steward: "Architecture Governance（Owner G 主责；Owner D、Owner I、Owner A 会签；候选契约待 Owner 裁决）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 2+ 拆库提交 Fencing Epoch 租约权威、非对称 PENDING_D1/D4 恢复与零回滚补偿契约（SR19-05 / SC-5D-04）
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3459（`SR19-05`）的 Phase 2+ 跨库拆仓提交恢复架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 - 源规范：[规范性原文](../../../10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md)
-- 源版本: d7f7bfe9f310e2e401b13d9437c491b30bcb3155
+- 源版本: 1d02f8381b53855b9496a369ceff7bc6795b7a8b
 ## 1. 范围、锚点对齐与两阶段零冲突交付边界
 本契约收敛以下锚点中识别的 Phase 2+ 跨库拆仓提交缺口（`SC-5D-04`）：
 - `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md`（§2.5 与 §4 `SC-5D-04`）

@@ -17,7 +17,7 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (candidate lifecycle addendum; Owner D/B/I adjudication pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
 ---
 # Memory Lifecycle State & Offline Suppression Barrier Addendum (SR16-05)
 **Status:** Draft / Candidate (zero-collision addendum for Issue `#3377`; cross-links in `03-memory-brain/memory-lifecycle-manager.md` deferred until in-flight PRs `#3361` and `#3371` merge). **Owner:** Owner D (Memory Brain & canonical lifecycle execution) in strict cross-layer alignment with Owner B (`02-domain-model/lifecycle-model.md`, PR `#3209` / `COG-20261209-02`) and Owner I (Forget authorization, key revocation, and compliance policy). **Linked Existing Invariants:** `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24` (zero new top-level invariants; no invariants beyond `I-01`–`I-24`).

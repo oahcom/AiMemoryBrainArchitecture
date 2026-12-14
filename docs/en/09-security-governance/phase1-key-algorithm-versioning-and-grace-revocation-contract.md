@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary); Owner H (BMCP auth header co-review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 Static Signing Key Registry, Algorithm Binding, 7-Step Pre-Signature Validation, and Irreversible Grace-Revocation Contract
 
 - Source: [Normative source specification](../../../09-security-governance/phase1-key-algorithm-versioning-and-grace-revocation-contract.md)
-- Source revision: edb2e657db9a1e50d998f09bd051a208a6b2bb75
+- Source revision: f085b74e679e39a6b57b8e38f24e95a57b2f6777
 - Owner: Owner I (Primary); Owner H (BMCP auth header co-review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3404` (`SEC14-01`); umbrella `#1872`; invariants `I-13`, `I-16`, `I-23`, `I-24`.
 - Baseline anchor: `09-security-governance/principal-actor-and-authorization-contract.md` (lines 58, 274, 343, 353).

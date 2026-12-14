@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner E — Memory Compiler"
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: normative-standard
   lifecycle:
@@ -43,7 +43,7 @@ document_metadata:
 # 抽取情态隔离与确定性路由契约（CM18-03）
 
 - 源规范：[`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- 源版本：84903af39886a37bae66b6758f035057d5091796
+- 源版本：75092da1d189b3ea88f6cb4155df866bb1763548
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3658`（`CM18-03`，Owner E）。

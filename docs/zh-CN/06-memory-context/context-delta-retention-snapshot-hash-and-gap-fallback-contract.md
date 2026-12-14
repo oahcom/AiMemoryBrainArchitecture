@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner G"
+  steward: "Architecture Governance"
   domain: memory-context
   role: normative-standard
   lifecycle:
@@ -22,7 +22,7 @@ document_metadata:
 # 上下文增量留存、快照哈希与断层回退契约（CM18-05）
 
 - 源规范：[`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- 源版本： f92afd17460e5e29a7b0f0a5fafd162d34029820
+- 源版本： 18ddd64d73ade58bcf705448bfbd9383b7dea000
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3660`（`CM18-05`、`DF-03`、`MG-OPEN-04`，Owner G）。
 - **Stage 1 范围**：定义上下文增量留存窗口、断层触发全量快照回退、规范快照哈希毕业标准（`aimba-ctx-snap-sha256-jcs-v1`）以及持久化应用审计台账的独立规范契约。

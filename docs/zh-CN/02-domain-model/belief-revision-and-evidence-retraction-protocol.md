@@ -2,7 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
-  steward: "B-DOMAIN-MODEL"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：053db72fd19b94cef7e17b67f3d45b71ce60a60b
+- 源版本：7d8276952f77af4e31e7a40d0806bd7cd323cab8
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
 - 状态：Under-Review（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）

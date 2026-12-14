@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - Source: [`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- Source revision: cd9a9c071d8819e4c132e47d3136fdfaacc75dcf
+- Source revision: 65340b2c2719421cb83ae02473faf99b3e45e77c
 
 # Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract
 

@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md"
     zh-CN: "docs/zh-CN/00-governance/cross-owner-e2e-composition-acceptance-and-anti-vacuous-ci-contract.md"
-  steward: "Owner A (Primary: Release Governance), Owner B-I"
+  steward: "Architecture Governance"
 ---
 # Cross-Owner E2E Composition Acceptance Bundle, Anti-Vacuous CI Proof, and Staged Graduation Contract
 ## 0. Scope, non-goals, and delegated boundaries

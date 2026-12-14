@@ -45,7 +45,7 @@ document_metadata:
     source: null
     en: "docs/en/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md"
-  steward: "Owner I (Primary: Security/Auth), Owner D, Owner E, Owner F, Owner G, Owner H, Owner A"
+  steward: "Architecture Governance"
 ---
 
 # Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract (`SEC19-01`)

@@ -44,13 +44,13 @@ document_metadata:
     source: "02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
     en: "docs/en/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
     zh-CN: null
-  steward: "Owner B（主责：领域模型）、Owner D（记忆脑与遗忘围栏）"
+  steward: "Architecture Governance"
 ---
 
 # `Rejected` 与 `Consolidated` 生命周期、双层关系词表与精确血缘压缩契约（`COG-20261209-02`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
-- 源文件版本：80360fb5988193ccb957a7b880d3e6adb973cf57
+- 源文件版本：1aa395bbc9e5fda81908bbdddeadb273db1c0163
 - 英文对应：[Rejected / Consolidated Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract](../../en/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3198` / `COG-20261209-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-01`、`I-05`、`I-16`、`I-20`、`I-23`、`I-24`、`A2-4`，严格遵守 `I-01..I-24`）。
 
