@@ -827,13 +827,26 @@ class SchemaVersionFailClosedTests(unittest.TestCase):
                 event_matches_claim_identity(event, claim),
                 f"schema_version={bad_version!r} must fail closed",
             )
-        # v2 issue_number bool vs int 1 must not match
+        # v2 issue_number bool vs int 1, missing key, and non-positive/non-int values must fail closed
         self.assertFalse(
             event_matches_claim_identity(
                 {"schema_version": 2, "issue_number": True, "source_branch": "work/aid-465"},
                 {"issue_number": 1, "source_branch": "work/aid-465"},
             )
         )
+        self.assertFalse(
+            event_matches_claim_identity(
+                {"schema_version": 2, "source_branch": "work/aid-465"},
+                {"source_branch": "work/aid-465"},
+            )
+        )
+        for bad_issue in (0, -1, 1.0, "1765", True, False):
+            self.assertFalse(
+                event_matches_claim_identity(
+                    {"schema_version": 2, "issue_number": bad_issue, "source_branch": "work/aid-465"},
+                    {"issue_number": bad_issue, "source_branch": "work/aid-465"},
+                )
+            )
         # Valid v1 legacy and v2 matching remain allowed
         self.assertTrue(event_matches_claim_identity({"schema_version": 1}, claim))
         self.assertTrue(

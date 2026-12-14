@@ -48,9 +48,13 @@ def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
     if version == 1:
         return True
     claim = claim if isinstance(claim, dict) else {}
+    if "issue_number" not in event:
+        return False
     ev_issue = event.get("issue_number")
     claim_issue = claim.get("issue_number")
-    if isinstance(ev_issue, bool) or type(ev_issue) is not type(claim_issue) or ev_issue != claim_issue:
+    if ev_issue is not None and (type(ev_issue) is not int or ev_issue <= 0):
+        return False
+    if type(ev_issue) is not type(claim_issue) or ev_issue != claim_issue:
         return False
     claim_branch = claim.get("source_branch")
     if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
