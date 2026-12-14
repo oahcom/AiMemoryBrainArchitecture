@@ -60,7 +60,7 @@ documentation:
   - path: 14-ai-development/work-items/AID-2027-1067/session-evidence.md
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: 'Line-anchors BILINGUAL-MANIFEST: COMPLETE with mandatory attribution, repairs stale §9 claims in docs/{en,zh-CN}/04-memory-compiler/compiler-stage-contract.md with GOV-DOC-002 metadata, and registers 1-to-1 Work Item AID-2027-1067.'
   files_changed:
     - .github/PULL_REQUEST_TEMPLATE.md
