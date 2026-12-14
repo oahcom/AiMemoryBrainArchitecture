@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "Owner A"
+  steward: USER-PRINCIPAL-DELEGATED
   lifecycle:
     approval:
       decision_status: Draft
@@ -70,7 +70,7 @@ AI-assisted implementation, verification, and Work Item provenance registration 
 
 Captured verbatim in `14-ai-development/work-items/AID-2027-1230/prompt-v1.md`.
 
-> **Issue Rebinding & Audit Note (`#4068 -> #4075`):** `prompt-v1.md` is an immutable verbatim executed-prompt snapshot locked by `prompt_sha256` (`c557997739183e39192561ad7152e34a164f3cb0801184a701d04e5a9aa56e8c`) and `prompt_file_blob_sha` (`b8b7c45a6c39f4c352f45b0a3ff4aede2a2ae57d`) in `manifest.yaml`. It therefore preserves its original references to Issue `#4068` and the initial `--base-commit` draft. Subsequently, PR `#4064` and Work Item `AID-2027-1230` were rebound from `#4068` to compliant Issue `#4075`, and Round-1 audit remediation removed the unused `--base-commit` CLI flag and `.github/workflows/repository-hygiene.yml` pass-through so all provenance checks execute unconditionally via `is_verified_squashed_release_base`.
+> **Issue Rebinding & Audit Note (`#4068 -> #4075`):** `prompt-v1.md` is an immutable verbatim executed-prompt snapshot locked by `prompt_sha256` (`18d5c1de9ff145d2c7be48453c33d03c906004cef8ae290c483b76cec4ee09fd`) and `prompt_file_blob_sha` (`541cc34fb865c69ed991eac69ae7850a5e07792b`) in `manifest.yaml`. It therefore preserves its original references to Issue `#4068` and the initial `--base-commit` draft. Subsequently, PR `#4064` and Work Item `AID-2027-1230` were rebound from `#4068` to compliant Issue `#4075`, and Round-1 audit remediation removed the unused `--base-commit` CLI flag and `.github/workflows/repository-hygiene.yml` pass-through so all provenance checks execute unconditionally via `is_verified_squashed_release_base`.
 
 ## AI-visible output
 

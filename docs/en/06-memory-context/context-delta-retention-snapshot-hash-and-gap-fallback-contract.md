@@ -22,7 +22,7 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: c6bfa3c80953cba5b7f8e1a9126964c59c71e2a1
+- Source revision: f92afd17460e5e29a7b0f0a5fafd162d34029820
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.
@@ -37,11 +37,12 @@ document_metadata:
    - `min_retained_delta_count: 64 [TO_VALIDATE]`, `max_retained_delta_count: 1024 [TO_VALIDATE]`.
    - `min_retention_horizon_seconds: 900 [TO_VALIDATE]`, `max_retention_horizon_seconds: 86400 [TO_VALIDATE]`.
    - `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]`, `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]`.
+   - **Phase 1 Normative Precedence (`#4109` C-05)**: Phase 1 normative effective fallback predicates, deterministic precedence, and the three-dimensional Delta retention window (`100 entries`, `24 hours`, `max(4 * full_snapshot_bytes, 16 MiB)`, earliest applicable limit wins; `ForgetFence` truncates immediately) are governed by `06-memory-context/context-versioning.md` §7 (§7.1: `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`). `max_retained_delta_count: 1024 [TO_VALIDATE]`, `max_delta_chain_len_for_catchup: 128 [TO_VALIDATE]`, and `max_cumulative_delta_to_snapshot_bytes_ratio: 0.75 [TO_VALIDATE]` in this contract (and its §8 schema) serve solely as uncalibrated conservative upper bounds pending calibration and MUST NOT relax any effective predicate, fallback threshold, or retention cap (including the `100`-entry cap) in `06-memory-context/context-versioning.md` §7.
    - `max_fallback_retry_budget: 3 [TO_VALIDATE]`, `bookmark_emit_interval_seconds: 60 [TO_VALIDATE]`.
 2. **Strict Contiguity & Fail-Closed Gap Handling**:
    - `strict_contiguous_version_check: true`; `silent_applied_advance_on_gap: false` (FORBIDDEN).
    - A non-contiguous version MUST fail with `ERR_CTX_VER_GAP_DETECTED`; a requested range already compacted outside retention MUST fail with `ERR_CTX_VER_GAP_COMPACTED`. Neither condition may advance `Applied`.
-   - Catch-up MUST switch to a full snapshot when `max_delta_chain_len_for_catchup` or `max_cumulative_delta_to_snapshot_bytes_ratio` is exceeded. The retry count MUST NOT exceed `max_fallback_retry_budget`; exhaustion fails with `ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED`.
+   - Catch-up MUST switch to a full snapshot whenever any governing Phase 1 fallback predicate in `06-memory-context/context-versioning.md` §7 (`C_fence`, `C_integrity`, `C_schema`, `C_span > 50`, `C_bytes >= 0.70`, or `C_replay > 50ms`)—or the uncalibrated upper bounds `max_delta_chain_len_for_catchup` / `max_cumulative_delta_to_snapshot_bytes_ratio`—is triggered. The retry count MUST NOT exceed `max_fallback_retry_budget`; exhaustion fails with `ERR_CTX_VER_FALLBACK_BUDGET_EXHAUSTED`.
    - A fallback snapshot MUST be re-projected against the authoritative current `active_forget_fence_epoch`. `forget_fence_epoch` is a typed, scope-bound cursor tuple (`fence_scope_key`, `generation`, `target_set_digest`), not a global counter. A scope/target-set mismatch or a lower generation within the identical scope MUST be rejected with `ERR_CTX_VER_FENCE_STALE`; cached pre-fence snapshots MUST NOT be reused. Generation comparison is valid only within the same `fence_scope_key` and target-set digest.
    - `Applied` MUST remain unchanged until the selected delta chain or fallback snapshot has passed hash/fence checks and its audit-ledger record has been durably fsynced.
 
