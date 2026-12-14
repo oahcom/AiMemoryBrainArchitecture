@@ -287,6 +287,34 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertEqual(code, 1, combined)
         self.assertIn("requires all counterparts changed", combined)
 
+    def test_push_verified_empty_diff_merge_commit_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_repo(root)
+            default_branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+            git(root, "checkout", "-q", "-b", "main-sync")
+            commit_file(root, "src/shared.txt")
+            git(root, "commit", "--amend", "-q", "-m", "main-sync shared change")
+            git(root, "checkout", "-q", default_branch)
+            base = commit_file(root, "src/shared.txt")
+            git(root, "merge", "--no-ff", "-q", "-m", "chore(release-train): merge main", "main-sync")
+            head = git(root, "rev-parse", "HEAD")
+            self.assertNotEqual(base, head)
+            self.assertEqual(git(root, "diff", "--name-only", f"{base}...{head}"), "")
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 0, combined)
+        self.assertIn("PASS (0 changed paths inspected)", combined)
+        self.assertNotIn("::error::", combined)
+
+    def test_push_same_head_still_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = make_repo(root)
+            code, combined = run_gate(root, head, head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
 
 class BaselineCopyConsistencyTests(unittest.TestCase):
     """The two frozen inventories must hold the same entry set."""

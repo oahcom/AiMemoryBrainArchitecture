@@ -732,6 +732,80 @@ class PushContextTests(unittest.TestCase):
 
         self.assertIn("unsupported GitHub event type", stderr.getvalue())
 
+    def test_push_non_empty_merge_commit_resolves_changed_paths(self) -> None:
+        default_branch = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "-b", "side-branch")
+        self.commit("side.txt", "from side\n", "side change")
+        self.git("checkout", "-q", default_branch)
+        before = self.commit("main.txt", "from main\n", "main change")
+        self.git("merge", "--no-ff", "-q", "-m", "merge side-branch", "side-branch")
+        merge_sha = self.git("rev-parse", "HEAD")
+
+        self.write_payload({"before": before, "after": merge_sha})
+
+        result = pr_context.resolve_context()
+        self.assertEqual(result["BASE_SHA"], before)
+        self.assertEqual(result["HEAD_SHA"], merge_sha)
+        self.assertEqual(result["changed_paths"], ["side.txt"])
+        self.assertEqual(result["PR_BODY"], "")
+
+    def test_push_verified_empty_diff_merge_commit_resolves_cleanly(self) -> None:
+        default_branch = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "-b", "main-sync")
+        self.commit("shared.txt", "identical content\n", "commit on main-sync")
+        self.git("checkout", "-q", default_branch)
+        before = self.commit("shared.txt", "identical content\n", "same content on release")
+        self.git("merge", "--no-ff", "-q", "-m", "chore(release-train): merge main", "main-sync")
+        merge_sha = self.git("rev-parse", "HEAD")
+
+        self.assertNotEqual(before, merge_sha)
+        self.assertEqual(self.git("diff", "--name-only", before, merge_sha), "")
+
+        # Case 1: explicit before/after push payload.
+        self.write_payload({"before": before, "after": merge_sha})
+        result = pr_context.resolve_context()
+        self.assertEqual(result["BASE_SHA"], before)
+        self.assertEqual(result["HEAD_SHA"], merge_sha)
+        self.assertEqual(result["changed_paths"], [])
+        self.assertEqual(result["PR_BODY"], "")
+
+        # Case 2: branch-creation push (ZERO_SHA before) degrades to after^..after.
+        self.write_payload({"before": pr_context.ZERO_SHA, "after": merge_sha})
+        branch_create_result = pr_context.resolve_context()
+        self.assertEqual(branch_create_result["BASE_SHA"], before)
+        self.assertEqual(branch_create_result["HEAD_SHA"], merge_sha)
+        self.assertEqual(branch_create_result["changed_paths"], [])
+
+    def test_push_missing_after_commit_fails_closed(self) -> None:
+        self.commit("seed.txt", "second commit\n", "second")
+        missing_sha = "f" * 40
+        self.write_payload({"before": self.base, "after": missing_sha})
+
+        with self.assertRaises(pr_context.PrContextError) as ctx:
+            pr_context.resolve_context()
+        self.assertIn("does not exist", str(ctx.exception))
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertEqual(pr_context.main(["--json"]), 2)
+
+    def test_push_invalid_sha_and_identical_before_after_fail_closed(self) -> None:
+        head = self.commit("seed.txt", "second commit\n", "second")
+
+        self.write_payload({"before": "not-a-sha", "after": head})
+        with self.assertRaises(pr_context.PrContextError):
+            pr_context.resolve_context()
+
+        self.write_payload({"before": head, "after": head})
+        with self.assertRaises(pr_context.PrContextError) as ctx:
+            pr_context.resolve_context()
+        self.assertIn("identical", str(ctx.exception))
+
+    def test_push_root_commit_without_parent_fails_closed(self) -> None:
+        self.write_payload({"before": pr_context.ZERO_SHA, "after": self.base})
+        with self.assertRaises(pr_context.PrContextError):
+            pr_context.resolve_context()
+
 
 if __name__ == "__main__":
     unittest.main()
