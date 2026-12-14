@@ -52,13 +52,13 @@ document_metadata:
 
 - Source: [Canonical root contract](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
 - Source: [03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
-- Source revision: 438727c8c4536ee33c6fc7d6a15ba9a22386223c
+- Source revision: fc9b1afba033bfe031169157df5f98107d5edb36
 - Chinese counterpart: [多 PolicyDomain 遗忘协调与 D36 / JF10-01..13 声明式一致性契约](../../zh-CN/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3525` / `SR22-02`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged).
 
 ## 1. Non-Atomic Two-Phase Coordinator & `CrossDomainForgetReceipt`
 
-- Includes Non-Atomicity Honesty Clause forbidding cross-`PolicyDomain` XA/2PC (`I-13`); enforces `PHASE_1_ALL_DOMAINS_FENCE_INSTALLED -> PHASE_2_PER_DOMAIN_BARRIER_DRAIN` and `CrossDomainForgetReceipt` (`composite_disposition ∈ {PENDING_FENCE_INSTALL, FENCED_DRAINING, PARTIAL_DOMAIN_FAILED_QUARANTINED, ALL_DOMAINS_DRAINED_PROVEN}`, `bounds_profile` `[TO_VALIDATE]`).
+- Aligned with `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§7.1 & Phase 3.6.2), serves as the **sole Phase 1 normative cross-`PolicyDomain` forget coordination contract**, including the Non-Atomicity Honesty Clause forbidding cross-`PolicyDomain` XA/2PC (`I-13`); enforces `PHASE_1_ALL_DOMAINS_FENCE_INSTALLED -> PHASE_2_PER_DOMAIN_BARRIER_DRAIN` and `CrossDomainForgetReceipt` (`composite_disposition ∈ {PENDING_FENCE_INSTALL, FENCED_DRAINING, PARTIAL_DOMAIN_FAILED_QUARANTINED, ALL_DOMAINS_DRAINED_PROVEN}`, `bounds_profile` `[TO_VALIDATE]`). Cross-`PolicyDomain` distributed atomicity and `POSTGRES_NATIVE_2PC` in `03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (`SR17-01`) remain strictly **`PHASE2_DEFERRED` (`BLOCKED / NOT ACCEPTED` for Phase 1)**.
 - Incomplete or `PARTIAL_DOMAIN_FAILED_QUARANTINED` fails closed cross-domain reads/joins with `ERR_CROSS_DOMAIN_FORGET_QUARANTINE` while preserving healthy single-domain local read liveness (`I-13`).
 
 ## 2. `D36` / `JF10-01..13` Matrix & Gates (`GATE-SR22-02-01`..`06`)
