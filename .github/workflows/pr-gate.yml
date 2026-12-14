@@ -311,7 +311,7 @@ jobs:
           OUTCOME_SEG_PROTECTION_RECORDS: ${{ steps.seg_protection_change_records.outcome }}
           OUTCOME_ACTIONLINT: ${{ steps.actionlint.outcome }}
           OUTCOME_ZIZMOR: ${{ steps.zizmor.outcome }}
-        run: bash scripts/ci/run_pr_gate_gov_doc_001_steps.sh gov_doc_001_aggregate"
+        run: bash scripts/ci/run_pr_gate_gov_doc_001_steps.sh gov_doc_001_aggregate
 
   bmcp-conformance:
     name: BMCP conformance suite (hard gate)
