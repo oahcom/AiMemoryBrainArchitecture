@@ -32,7 +32,7 @@ jobs:
       actions: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -52,7 +52,7 @@ jobs:
 
       - name: Set up Python
         id: setup_python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -102,6 +102,7 @@ jobs:
           run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
           run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
           run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
+          run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
             run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
           fi
@@ -159,7 +160,7 @@ jobs:
         id: upload_pct_snapshots
         if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: pr-gate-prompt-commit-trace-snapshots
           path: |
@@ -290,6 +291,26 @@ jobs:
           run_check "check_protection_change_records" python3 scripts/governance/check_protection_change_records.py
           finish_segment
 
+      - name: Advisory - actionlint
+        id: actionlint
+        if: always() && !cancelled()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail; tgz="${RUNNER_TEMP}/actionlint.tar.gz"
+          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$tgz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tgz" | sha256sum -c - && tar -xzf "$tgz" -C "${RUNNER_TEMP}" actionlint && "${RUNNER_TEMP}/actionlint" -color
+      - name: Advisory - zizmor
+        id: zizmor
+        if: always() && !cancelled()
+        continue-on-error: true
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: "1.33.1"
+          advanced-security: false
+          online-audits: false
+          config: .github/zizmor.yml
+
       - name: Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)
         if: always() && !cancelled()
         shell: bash
@@ -335,7 +356,9 @@ jobs:
             "pure-arch-guard=${{ steps.seg_pure_arch_guard.outcome }}" \
             "work-item-id-claim=${{ steps.seg_work_item_id_claim.outcome }}" \
             "CM18-03 contract=${{ steps.seg_cm18_03_contract.outcome }}" \
-            "Protection change records=${{ steps.seg_protection_change_records.outcome }}"; do
+            "Protection change records=${{ steps.seg_protection_change_records.outcome }}" \
+            "actionlint=${{ steps.actionlint.outcome }}" \
+            "zizmor=${{ steps.zizmor.outcome }}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
@@ -359,7 +382,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
 
@@ -378,7 +401,7 @@ jobs:
             python3 -c "import importlib.util as u, sys; m = [x for x in ('jsonschema', 'rfc8785', 'cryptography') if u.find_spec(x) is None]; sys.exit('system interpreter is missing: ' + ', '.join(m)) if m else print('system interpreter already satisfies the pinned imports')"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
 
@@ -417,6 +440,7 @@ jobs:
           set -euo pipefail
           python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
           python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
+          python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
 
   test-reachability:
     name: Test reachability
@@ -431,7 +455,7 @@ jobs:
     steps:
       - name: Checkout PR head with full history
         id: checkout_head
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -445,7 +469,7 @@ jobs:
         id: setup_python
         if: always() && !cancelled()
         continue-on-error: true
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.13"
 
@@ -518,7 +542,7 @@ jobs:
         id: checkout_base
         if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         continue-on-error: true
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
           path: _trusted_base
@@ -678,13 +702,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
           if [ ! -f "$validator" ]; then
-            echo "::notice::Trusted base validator absent (first-merge bootstrap); falling back to scripts/ci/pr_issue_lifecycle.py"
-            validator=scripts/ci/pr_issue_lifecycle.py
+            echo "::error::Trusted base validator missing at $validator; refusing to fall back to untrusted PR head code" >&2
+            exit 1
           fi
           python3 "$validator" --validate-only --repo "${GITHUB_REPOSITORY}"
+
+      - name: Unit tests for PR-Issue lifecycle
+        id: pr_issue_lifecycle_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py
+
+      - name: Fast-Track workflow regression unit tests
+        id: fast_track_workflow_tests
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest tests.ci.fast_track.test_fast_track_workflows -v
 
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
@@ -724,7 +763,7 @@ jobs:
       - name: Upload Fast-Track Owner ACK verdict artifact
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.fast_track_owner_ack.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fast-track-owner-ack-verdict
           path: |
@@ -811,6 +850,20 @@ jobs:
             esac
             echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for pair in \
+              "Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}" \
+              "Unit tests for PR-Issue lifecycle=${{ steps.pr_issue_lifecycle_tests.outcome }}"; do
+              label="${pair%%=*}"
+              val="${pair#*=}"
+              case "$val" in
+                success) status="PASS" ;;
+                *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
+              esac
+              echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
+            done
+          fi
 
           {
             echo ""
