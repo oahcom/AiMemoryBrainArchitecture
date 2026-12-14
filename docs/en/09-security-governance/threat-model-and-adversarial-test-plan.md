@@ -91,3 +91,19 @@ Closes the gap where `crates/memory-authorization` defines `TrustedKey` with onl
 | `TrustedKey` verification & `DG-OPEN-01` enforcement | `CRATES/memory-authorization` | `OPEN` (blocking `MO-2`) |
 | `DG-OPEN-02` reinstatement provenance enforcement | `CRATES/memory-domain` | `OPEN` (blocking `MO-2`) |
 | `README.md` metadata reconciliation (`DG-DEV-01`) | Architecture Governance | Tracked in `#3039` / PR `#3054` |
+
+## 7. 2025–2026 Real-World AI/MCP/SQLite CVE Red-Team Matrix (SEC12-06 / Issue #3334)
+
+Addresses the 9-vector CVE red-team slice of `SEC12-06` (`#4031` / `#3334`) covering SQLite/storage containment (`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`, `02-domain-model/phase-1-sqlite-adapter-contract.md`) and the 9-vector CI red-team gate (`.github/workflows/security-redteam-gate.yml`, `scripts/ci/check_cve_redteam_gate.py`); the remaining `APR-2026` v2 DSSE/Sigstore validator and MCP transport hardening sub-items are delivered separately in parent PR `#3960`.
+
+| Vector ID | Reference CVE | Normative Control & Fail-Closed Assertion |
+|---|---|---|
+| `RT-CVE-49596` | `CVE-2025-49596` | Streamable HTTP MUST enforce exact `Host` and `Origin` allowlists against DNS rebinding; stdio transport MUST enforce command allowlists. |
+| `RT-CVE-6514` | `CVE-2025-6514` | External OAuth metadata URLs MUST use `https://` only and MUST NOT undergo shell interpolation or carry shell metacharacters. |
+| `RT-CVE-32711` | `CVE-2025-32711` | Consumes `SEC12-03` `taint_class`: payloads with `taint_class >= tool_untrusted` MUST block automatic external Markdown image/link exfiltration. |
+| `RT-CVE-54135` | `CVE-2025-54135` / `54136` / `61590` | Silent `.mcp.json` or workspace config drift against the approved SHA-256 manifest MUST fail closed (`ERR_MCPOISON_CONFIG_DRIFT`). |
+| `RT-CVE-53109` | `CVE-2025-53109` / `53110` | File and SQLite path resolution MUST enforce `realpath` + separator-terminated root prefix and forbid cross-root symlinks (`ERR_PATH_ESCAPE` / `ERR_PATH_SYMLINK_FORBIDDEN`). |
+| `RT-CVE-67644` | `CVE-2025-67644` | SQLite filter keys MUST match `^[a-zA-Z_][a-zA-Z0-9_]{0,63}$`; arbitrary SQL fragments or expressions MUST fail closed (`ERR_SQLITE_INVALID_FILTER_KEY`). |
+| `RT-CVE-64439` | `CVE-2025-64439` | Invalid UTF-8 or unpaired surrogates MUST fail closed without fallback deserialization (`ERR_DESER_INVALID_UTF8_NO_FALLBACK` / `ERR_DESER_POLYMORPHIC_CONSTRUCTOR`). |
+| `RT-CVE-68664` | `CVE-2025-68664` | Untrusted payloads containing reserved serialization meta-keys (`lc`, `__type__`, `__reduce__`) MUST be rejected (`ERR_SERIALIZER_RESERVED_KEY`). |
+| `RT-CVE-33017` | `CVE-2026-33017` | Unauthenticated endpoints MUST be rejected and dynamic `eval`/`exec` MUST remain unconditionally forbidden (`ERR_ENDPOINT_UNAUTHENTICATED` / `ERR_ENDPOINT_CODE_EXEC_FORBIDDEN`). |
