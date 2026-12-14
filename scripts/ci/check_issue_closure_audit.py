@@ -22,16 +22,25 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 _CI_DIR = str(Path(__file__).resolve().parent)
 if _CI_DIR not in sys.path:
     sys.path.insert(0, _CI_DIR)
 
+from github_retry import (  # noqa: E402
+    DEFAULT_BASE_DELAY,
+    DEFAULT_MAX_DELAY,
+    DEFAULT_MAX_RETRIES,
+    compute_backoff_delay,
+    is_retryable_http_error,
+    parse_retry_after,
+)
 from issue_closure_evidence import (  # noqa: E402
     REOPEN_LABEL,
     WAIVER_LABELS,
@@ -67,7 +76,10 @@ USER_AGENT = "issue-closure-audit/1.1"
 PER_PAGE = 100
 MAX_TIMELINE_PAGES = 1000
 MAX_ISSUE_LIST_PAGES = 20
+SEARCH_API_MAX_PAGES = 10
 DEFAULT_MAX_ISSUES = 100
+READ_ONLY_HTTP_METHODS = frozenset({"GET", "HEAD"})
+SEARCH_FALLBACK_STATUS_MARKERS = ("HTTP 403", "HTTP 429", "HTTP 404", "HTTP 422")
 
 
 def _parse_link_header(value: str | None) -> dict[str, str]:
@@ -100,10 +112,18 @@ class GitHubClient:
         token: str | None,
         api_url: str = "https://api.github.com",
         timeout: float = 20.0,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+        base_delay: float = DEFAULT_BASE_DELAY,
+        max_delay: float = DEFAULT_MAX_DELAY,
+        sleep: Callable[[float], None] | None = None,
     ) -> None:
         self.api_url = api_url.rstrip("/")
         self.timeout = timeout
         self.token = token
+        self.max_retries = max(0, max_retries)
+        self.base_delay = max(0.0, base_delay)
+        self.max_delay = max(0.0, max_delay)
+        self._sleep = sleep
 
     def _validate_next_page_url(self, next_url: str) -> str:
         """Reject pagination URLs that would send credentials to another origin."""
@@ -160,44 +180,92 @@ class GitHubClient:
             data = json.dumps(body).encode("utf-8")
             headers["Content-Type"] = "application/json"
 
-        request = urllib.request.Request(url, data=data, headers=headers, method=method)
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                raw = response.read()
-                link_header = response.headers.get("Link")
-        except urllib.error.HTTPError as exc:
-            status = exc.code
-            resp_body = ""
+        sleep_fn = self._sleep or time.sleep
+        is_read_only = method.upper() in READ_ONLY_HTTP_METHODS
+        max_attempts = (self.max_retries + 1) if is_read_only else 1
+        for attempt in range(max_attempts):
+            request = urllib.request.Request(
+                url, data=data, headers=headers, method=method
+            )
             try:
-                resp_body = exc.read(2048).decode("utf-8", errors="replace")
-            except Exception:
-                pass
-            message = f"GitHub API HTTP {status}"
-            if resp_body:
-                message += f": {resp_body}"
-            if status in (403, 429) or status >= 500:
-                raise RetryableAuditError(message) from exc
-            if status in (404, 410, 422, 401):
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    raw = response.read()
+                    link_header = response.headers.get("Link")
+            except urllib.error.HTTPError as exc:
+                status = exc.code
+                resp_body = ""
+                try:
+                    resp_body = exc.read(2048).decode("utf-8", errors="replace")
+                except Exception:
+                    pass
+                message = f"GitHub API HTTP {status}"
+                if resp_body:
+                    message += f": {resp_body}"
+                reason_and_body = f"{getattr(exc, 'reason', '')} {resp_body}"
+                if is_retryable_http_error(status, reason_and_body, exc.headers):
+                    if attempt + 1 < max_attempts:
+                        retry_after = parse_retry_after(
+                            exc.headers, max_delay=self.max_delay
+                        )
+                        sleep_fn(
+                            compute_backoff_delay(
+                                attempt,
+                                base_delay=self.base_delay,
+                                max_delay=self.max_delay,
+                                retry_after=retry_after,
+                            )
+                        )
+                        continue
+                    raise RetryableAuditError(message) from exc
+                if status == 403:
+                    raise RetryableAuditError(message) from exc
                 raise PermanentAuditError(message) from exc
-            raise PermanentAuditError(message) from exc
-        except http.client.HTTPException as exc:
-            raise RetryableAuditError(
-                f"GitHub API transport failure: {exc}"
-            ) from exc
-        except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
-            raise RetryableAuditError(
-                f"GitHub API transport failure: {exc}"
-            ) from exc
+            except http.client.HTTPException as exc:
+                if attempt + 1 < max_attempts:
+                    sleep_fn(
+                        compute_backoff_delay(
+                            attempt,
+                            base_delay=self.base_delay,
+                            max_delay=self.max_delay,
+                        )
+                    )
+                    continue
+                raise RetryableAuditError(
+                    f"GitHub API transport failure: {exc}"
+                ) from exc
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError) as exc:
+                if attempt + 1 < max_attempts:
+                    sleep_fn(
+                        compute_backoff_delay(
+                            attempt,
+                            base_delay=self.base_delay,
+                            max_delay=self.max_delay,
+                        )
+                    )
+                    continue
+                raise RetryableAuditError(
+                    f"GitHub API transport failure: {exc}"
+                ) from exc
 
-        if not raw:
-            return {}, link_header
-        try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise RetryableAuditError(
-                f"GitHub API returned invalid JSON: {exc}"
-            ) from exc
-        return payload, link_header
+            if not raw:
+                return {}, link_header
+            try:
+                payload = json.loads(raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                if attempt + 1 < max_attempts:
+                    sleep_fn(
+                        compute_backoff_delay(
+                            attempt,
+                            base_delay=self.base_delay,
+                            max_delay=self.max_delay,
+                        )
+                    )
+                    continue
+                raise RetryableAuditError(
+                    f"GitHub API returned invalid JSON: {exc}"
+                ) from exc
+            return payload, link_header
+        raise RetryableAuditError("GitHub API request exhausted retries")
 
     def get_issue(self, repo: str, issue_number: int) -> dict[str, Any]:
         url = f"{self.api_url}/repos/{repo}/issues/{issue_number}"
@@ -358,21 +426,51 @@ class GitHubClient:
         repo: str,
         max_issues: int,
     ) -> list[dict[str, Any]]:
-        url = (
-            f"{self.api_url}/repos/{repo}/issues"
-            f"?state=closed&per_page={PER_PAGE}&page=1"
+        query = urllib.parse.quote(f"repo:{repo} is:issue is:closed", safe=":+/")
+        search_url = (
+            f"{self.api_url}/search/issues"
+            f"?q={query}&sort=updated&order=desc&per_page={PER_PAGE}&page=1"
         )
+        fallback_url = (
+            f"{self.api_url}/repos/{repo}/issues"
+            f"?state=closed&sort=updated&direction=desc&per_page={PER_PAGE}&page=1"
+        )
+        url = search_url
+        using_search = True
         found: list[dict[str, Any]] = []
         page = 1
         while len(found) < max_issues and page <= MAX_ISSUE_LIST_PAGES:
-            payload, link_header = self._request(url)
-            if not isinstance(payload, list):
+            try:
+                payload, link_header = self._request(url)
+            except (PermanentAuditError, RetryableAuditError) as exc:
+                if using_search and any(
+                    marker in str(exc)
+                    for marker in SEARCH_FALLBACK_STATUS_MARKERS
+                ):
+                    using_search = False
+                    url = fallback_url
+                    found = []
+                    page = 1
+                    continue
+                raise
+            if isinstance(payload, dict) and isinstance(payload.get("items"), list):
+                if using_search and payload.get("incomplete_results") is True:
+                    using_search = False
+                    url = fallback_url
+                    found = []
+                    page = 1
+                    continue
+                items = payload["items"]
+            elif isinstance(payload, list):
+                using_search = False
+                items = payload
+            else:
                 raise RetryableAuditError(
                     "closed Issues API response is not a JSON array"
                 )
-            if not payload:
+            if not items:
                 break
-            for issue in payload:
+            for issue in items:
                 if not isinstance(issue, dict):
                     raise PermanentAuditError(
                         "closed Issues response contains a non-object"
@@ -383,8 +481,27 @@ class GitHubClient:
                         break
             next_url = _next_page_url(link_header)
             if (
+                using_search
+                and len(found) < max_issues
+                and page >= SEARCH_API_MAX_PAGES
+                and (
+                    next_url is not None
+                    or (
+                        len(items) >= PER_PAGE
+                        and isinstance(payload, dict)
+                        and isinstance(payload.get("total_count"), int)
+                        and payload["total_count"] > page * PER_PAGE
+                    )
+                )
+            ):
+                using_search = False
+                url = fallback_url
+                found = []
+                page = 1
+                continue
+            if (
                 not next_url
-                or len(payload) < PER_PAGE
+                or len(items) < PER_PAGE
                 or page >= MAX_ISSUE_LIST_PAGES
             ):
                 break

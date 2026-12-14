@@ -102,11 +102,11 @@ def validate_group(root: Path, registered_files: tuple[str, ...]) -> list[str]:
     if len(docs) != len(registered_files):
         return errors
 
-    # Existing DM-12 is the authority for source/mirror closure. Other DM
-    # relationship rules are outside this helper's narrow AC3 contract.
+    # Forward cross-document governance failures (DM-07/11/12/13) fail-closed
+    # rather than silently dropping non-DM-12 violations.
     relation_errors = check_scope_and_relations(root, docs)
     for item in relation_errors:
-        if item.startswith("DM-12 "):
+        if item.startswith(("DM-07 ", "DM-11 ", "DM-12 ", "DM-13 ")):
             errors.append(f"FAIL_CLOSED: {item}")
 
     return errors

@@ -49,13 +49,13 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`b8321d374ded43fb1aa37ee4be6cc705765d8082`
+> 源版本：`2e8e3a7da0cff26f7730772f8914ece295b0dc9b`
 # Canonical Commit 与 Cursor 语义
 
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：014e57fb45114c89b6247f925b519100fd03866b
+- 源文件版本：2e8e3a7da0cff26f7730772f8914ece295b0dc9b
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
@@ -90,14 +90,14 @@ Canonical Transaction 先校验 Scope/Domain 不变量和期望 Aggregate Head�
 ### 3.1 隔离边界、结构化并发/租约错误码与 HLC 分区限制
 
 1. **可串行化快照隔离（SSI）冲突边界（`I-01`、`I-16`、`I-17`）：** 朴素快照隔离（Snapshot Isolation）存在跨键写偏斜（Write Skew）异常。任何在分区内执行跨键因果读写的 Canonical Transaction，提交前 MUST 强制执行 SSI 冲突检测（通过 SIRead/rw-antidependency 追踪或等价的期望 Aggregate Head 可串行化 CAS 校验）。冲突事务 MUST 中止，且不得消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。
-2. **读快照 TTL 上限（`max_read_snapshot_ttl`）：** 为防止长期未结束的读事务钉死事务日志检查点并导致提交日志无限膨胀（与 SR15-06 日志保留边界对齐），所有读事务与组装后的读快照均受 `max_read_snapshot_ttl = 30s` 上限约束。读事务或快照超过 `30s` 时，权威方 MUST 立即作废该快照并以 `SNAPSHOT_EXPIRED` 拒绝后续读取；禁止静默降级至最新状态、隐式刷新游标或无界钉死日志。
+2. **读快照 TTL 上限（`max_read_snapshot_ttl`）：** 为防止长期未结束的读事务钉死事务日志检查点并导致提交日志无限膨胀（与 SR15-06 日志保留边界及 `03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md` §1 对齐），所有读事务与组装后的读快照均强制 **No-Renewal Policy**，默认租约 `default_read_snapshot_lease_ms = 5000 [TO_VALIDATE]` 且受权威硬上限 `max_read_snapshot_ttl = 30s`（`30000 ms`，严禁超越）约束。读事务或快照超过租约或 `30s` 硬上限时，权威方 MUST 立即作废该快照并以规范错误类 `SNAPSHOT_EXPIRED`（具体子码 `ERR_SNAP_EXPIRED_REACQUIRE`）拒绝后续读取；禁止静默降级至最新状态（`READ COMMITTED`）、隐式刷新游标或无界钉死日志。
 3. **结构化并发与租约错误枚举：**
 
 | 错误码 | 触发条件 | 重试 / 恢复契约 |
 |---|---|---|
 | `SERIALIZATION_CONFLICT` | Canonical 写入发生 CAS 失败、期望 Aggregate Head 不匹配或 SSI rw-antidependency 冲突。 | 调用方 MAY 仅按原始幂等键（`commit_identity` / 操作 ID）在重读最新状态后重试；MUST NOT 消耗游标或聚合修订号。 |
-| `SNAPSHOT_EXPIRED` | 读事务或快照超过 `max_read_snapshot_ttl`（`30s`）、历史保留窗口过期，或切面被作废（含 `ForgetFenceCursor` 推进触发的作废）。 | 调用方 MUST 获取新的游标/快照句柄后重试；禁止静默降级至最新视图或钉死日志。 |
-| `EPOCH_FENCED` | Authority `epoch_or_incarnation`、写者租约或所属 `PermissionEpoch` 已推进，调用方所持纪元过期。 | 对已围栏的旧租约/旧纪元永久拒绝；**严禁**在过期纪元下自动盲目重试（调用方必须重新获取当前权威/策略纪元）。 |
+| `SNAPSHOT_EXPIRED` | 读事务或快照超过租约 / `max_read_snapshot_ttl`（`30s`）、历史保留窗口过期（子码 `ERR_SNAP_EXPIRED_REACQUIRE`），或因 `ForgetFenceCursor` 推进触发切面作废（子码 `ERR_SNAP_FENCE_ADVANCE_ABORT`）。 | 调用方 MUST 获取新的游标/快照句柄后重试；禁止静默降级至最新视图或钉死日志。 |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`、写者租约或所属 `PermissionEpoch` 已推进，调用方所持纪元过期（读快照子码 `ERR_SNAP_PERM_EPOCH_REVOKED`）。 | 对已围栏的旧租约/旧纪元永久拒绝；**严禁**在过期纪元下自动盲目重试（调用方必须重新获取当前权威/策略纪元）。 |
 
 4. **混合逻辑时钟（HLC）分区边界：** 当 `(physical_ms, logical_counter)` 形式的 HLC 时间戳作为辅助因果/可观测元数据时，各分区 MUST 保证分区内 HLC 单调递增，并拒绝物理时钟偏移超过已配置 `max_clock_skew` 上限的更新。HLC 绝不可替代 `CanonicalCommitCursor`，MUST NOT 截断为裸物理标量用于跨分区排序，亦 MUST NOT 用于在未对齐分区之间构造全局全序。
 
