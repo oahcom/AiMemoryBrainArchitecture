@@ -1,7 +1,7 @@
-Governance architecture lead task for PR #3929 (AID-2027-884) on oahcom/AiMemoryBrainArchitecture targeting release/2026-12-11 (base b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2):
+Governance architecture lead task for PR #3929 (AID-2027-884) on oahcom/AiMemoryBrainArchitecture targeting release/2026-12-15 (base 56ad8bc6b2f9dd20ff8339229fab38cb61e7d126):
 
 1. Establish a Fail-Closed Rollup PR work-item claim inheritance mechanism via strict TDD (RED -> GREEN -> REFACTOR) to resolve Class-B Rollup PR P0 gate false positives without weakening active PR anti-collision invariants:
-   - .github/workflows/document-management.yml
+   - .github/workflows/pr-gate.yml
    - .github/workflows/work-item-id-claim.yml
    - scripts/ci/check_work_item_claims.py
    - scripts/ci/check_work_item_uniqueness.py

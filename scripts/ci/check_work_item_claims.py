@@ -7,30 +7,14 @@ Inside-tree duplicate declarations stay with ``check_work_item_uniqueness.py``;
 that rule is not reimplemented here (p76 section 5).
 
 Verdicts (p76 section 4), never merged into one vague "duplicate":
-
-  CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
-  UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
-  AID_ALREADY_CLAIMED exit 1 the record is structurally valid but its status is a
-                              permanent tombstone (MERGED/ABANDONED/EXPIRED), so
-                              it never authorises a new use
-  CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
-  QUARANTINED        exit 1  the claim ref carries an attestations/<AID>.yaml with
-                              status: QUARANTINED and no records/<AID>.yaml. The id
-                              is permanently reserved and never authorises a new
-                              use; this verdict exists so a quarantined id is
-                              distinguishable from an absent record, countable, and
-                              reportable. It is not a weaker CLAIM_INVALID: it
-                              fails exactly the same way, and only adds the reason
-                              and the quarantine timestamp to the message.
-  CLAIM_UNVERIFIED   exit 1  the id is already on the base tree and the claim names
-                              no pull request whose merge state can be read, so
-                              history cannot be told apart from a new grab
-  CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
-                              is already on the base tree and its claim is still
-                              held by an open pull request, the candidate carries
-                              no (or more than one) manifest, the directory and the
-                              declared id differ, or the target path is wrong
-  INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
+  CLAIM_VALID         exit 0  ref, record, identity binding and status all valid
+  UNCLAIMED_ID        exit 1  candidate introduces an id with no claim ref
+  AID_ALREADY_CLAIMED exit 1  record is a permanent tombstone (MERGED/ABANDONED/EXPIRED)
+  CLAIM_INVALID       exit 1  ref exists but record cannot authorise this use
+  QUARANTINED         exit 1  attestations/<AID>.yaml has status: QUARANTINED (no records/<AID>.yaml)
+  CLAIM_UNVERIFIED    exit 1  id is on base tree and claim PR merge state cannot be read
+  CLAIM_TREE_MISMATCH exit 1  claim/tree disagree (id on base with open PR, manifest count/path/id mismatch)
+  INCOMPLETE          exit 2  refs or trees could not be read; uniqueness unproven
 
 NOT_APPLICABLE exit 0 means the run had nothing to check (``checked=0`` and no
 historical claim), for example a ``mode=changed`` run whose diff touches no
@@ -79,13 +63,9 @@ except ImportError:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci import work_item_rollup_inheritance as _rollup
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
-STAGE0_IDENTIFIER_STATUS = (
-    "coordinator_verified_unique_see_identifier_evidence"
-)
+STAGE0_IDENTIFIER_STATUS = "coordinator_verified_unique_see_identifier_evidence"
 MANIFEST_ROOT = "14-ai-development/work-items"
-MANIFEST_RE = re.compile(
-    rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}})/manifest\.ya?ml$"
-)
+MANIFEST_RE = re.compile(rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}})/manifest\.ya?ml$")
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 EVENT_REF_PREFIX = _claim_events.EVENT_REF_PREFIX
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
@@ -102,10 +82,7 @@ EVENT_TYPES = _claim_events.EVENT_TYPES
 EVENT_REQUIRED_FIELDS = _claim_events.EVENT_REQUIRED_FIELDS
 _event_values_valid = _claim_events._event_values_valid
 INDEX_PATH = "14-ai-development/work-items/INDEX.md"
-INDEX_LINK_RE = re.compile(
-    r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
-    r"\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)"
-)
+INDEX_LINK_RE = re.compile(r"\[(AID-[0-9]{4}-[0-9]{3,4})\]\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)")
 KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
 TERMINAL_STATUSES = frozenset({"MERGED", "ABANDONED", "EXPIRED"})
 TIMEOUT = 120
@@ -960,10 +937,7 @@ def _check(
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
     if rollup_inherited:
-        print(
-            f"NOTE: ROLLUP_INHERITED {rollup_inherited} closed-PR claim(s) "
-            "inherited by rollup PR"
-        )
+        print(f"NOTE: ROLLUP_INHERITED {rollup_inherited} closed-PR claim(s) inherited by rollup PR")
     if checked == 0 and historical == 0:
         # Nothing was verified. "PASS (checked=0)" reads as a green gate while
         # having examined nothing, so the empty run gets its own verdict. The
@@ -995,20 +969,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.pull_request is not None and not args.repository:
-        print(
-            "WORK ITEM ID CLAIM: INCOMPLETE (--pull-request requires --repository)"
-        )
+        print("WORK ITEM ID CLAIM: INCOMPLETE (--pull-request requires --repository)")
         return 2
     try:
         return check(
-            base_ref=args.base_ref,
-            head_ref=args.head_ref,
-            remote=args.remote,
-            pull_request=args.pull_request,
-            pull_request_head_ref=args.pull_request_head_ref,
-            verify_all=args.verify_all,
-            repo=args.repo,
-            repository=args.repository,
+            base_ref=args.base_ref, head_ref=args.head_ref, remote=args.remote,
+            pull_request=args.pull_request, pull_request_head_ref=args.pull_request_head_ref,
+            verify_all=args.verify_all, repo=args.repo, repository=args.repository,
         )
     except Incomplete as exc:
         print(f"WORK ITEM ID CLAIM: INCOMPLETE ({exc})")

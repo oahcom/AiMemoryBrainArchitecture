@@ -502,7 +502,6 @@ def check(
                                 record,
                                 a_claims.get(work_item_id),
                                 b_row=row,
-                                check_duplicate=False,
                             )
                             if not ok:
                                 violations.append(

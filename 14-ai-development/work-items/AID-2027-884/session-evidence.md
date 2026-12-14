@@ -62,25 +62,29 @@ implementing_ai_session: NOT_AVAILABLE
 
 ## Actual AI input
 
-The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-884/prompt-v1.md` (SHA-256 `2bb355e3052a565e9d3aa33dde1c794220088e4069031d737bbe2644b816dca8`, 1114 bytes).
+The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-2027-884/prompt-v1.md` (SHA-256 `94ebcc71b4fcab7a19cf7d4a483cda54562f0ff408f3e6e17f0bceb866c23c1e`, 1102 bytes).
 
 ## AI-visible output
 
-- Delivered 9 CI/workflow/test path(s) on `origin/release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`):
-- `.github/workflows/document-management.yml`
+- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`56ad8bc6b2f9dd20ff8339229fab38cb61e7d126`):
+- `.github/workflows/pr-gate.yml`
 - `.github/workflows/work-item-id-claim.yml`
 - `scripts/ci/check_work_item_claims.py`
 - `scripts/ci/check_work_item_uniqueness.py`
-- `scripts/ci/test_rollup_work_item_claim_inheritance.py`
+- `scripts/ci/pr_context.py`
+- `scripts/ci/run_pr_gate_segments_456.sh`
+- `scripts/ci/test_pr_context.py`
 - `scripts/ci/test_rollup_fetch_open_pr_work_items.py`
+- `scripts/ci/test_rollup_work_item_claim_inheritance.py`
 - `scripts/ci/work_item_claim_events.py`
 - `scripts/ci/work_item_rollup_inheritance.py`
+- `scripts/ci/work_item_uniqueness_core.py`
 - Claimed `AID-2027-884` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-884` + `origin/work-item-claims` projection bound to PR `#3929`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 9 CI/workflow/test path(s) and the 3 `AID-2027-884` Work Item files (12 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 12 CI/workflow/test path(s) and the 3 `AID-2027-884` Work Item files (15 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 

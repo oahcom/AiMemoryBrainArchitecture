@@ -971,3 +971,88 @@ class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
         # Matching CLOSED owner (#300) in same repo is authorised.
         b_matching = dict(b_merged_other, pull_request=300)
         self.assertTrue(ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_matching)[0])
+
+    def test_historical_b_row_duplicate_pr_bound_fails_closed(self) -> None:
+        """Historical B row with conflicting duplicate PR_BOUND events must fail closed."""
+        from work_item_rollup_inheritance import RollupInheritanceContext
+        claim_sha = "d" * 40
+        record = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "claim": {"pull_request_number": 300},
+        }
+        b_matching = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "pull_request": 300,
+            "repository": "oahcom/AiMemoryBrainArchitecture",
+            "reservation": {"ref": "refs/heads/work-item-registry"},
+        }
+        events = {
+            "AID-2027-998": [
+                {
+                    "event_id": "evt-1",
+                    "event_type": "PR_BOUND",
+                    "work_item_id": "AID-2027-998",
+                    "claim_ref_sha": claim_sha,
+                    "related_pr": 500,
+                },
+                {
+                    "event_id": "evt-2",
+                    "event_type": "PR_BOUND",
+                    "work_item_id": "AID-2027-998",
+                    "claim_ref_sha": claim_sha,
+                    "related_pr": 501,
+                },
+            ]
+        }
+        ctx = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=500,
+            pull_request_head_ref="rollup/2026-12-14-batch",
+            event_records=events,
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=RuntimeError,
+            pr_states={300: "CLOSED", 500: "OPEN", 501: "OPEN"},
+            open_pr_work_items={500: {"AID-2027-998"}},
+        )
+        ok, reason = ctx.try_inherit("AID-2027-998", record, claim_sha, b_row=b_matching)
+        self.assertFalse(ok)
+        self.assertIsNotNone(reason)
+
+    def test_try_inherit_memoization_cache_hit(self) -> None:
+        """Repeated try_inherit calls with the same key hit the instance memoization cache."""
+        from work_item_rollup_inheritance import RollupInheritanceContext
+        claim_sha = "e" * 40
+        record = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "claim": {"pull_request_number": 300},
+        }
+        ctx = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=500,
+            pull_request_head_ref="rollup/2026-12-14-batch",
+            event_records={},
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=RuntimeError,
+            pr_states={300: "CLOSED", 500: "OPEN"},
+            open_pr_work_items={500: {"AID-2027-998"}},
+        )
+        orig_pr_state = ctx.pr_state
+        pr_state_calls = 0
+
+        def counting_pr_state(pr: int, repo: str | None) -> str:
+            nonlocal pr_state_calls
+            pr_state_calls += 1
+            return orig_pr_state(pr, repo)
+
+        ctx.pr_state = counting_pr_state  # type: ignore[method-assign]
+        ok1, reason1 = ctx.try_inherit("AID-2027-998", record, claim_sha)
+        calls_after_first = pr_state_calls
+        ok2, reason2 = ctx.try_inherit("AID-2027-998", record, claim_sha)
+        self.assertTrue(ok1)
+        self.assertTrue(ok2)
+        self.assertEqual(reason1, reason2)
+        self.assertGreater(calls_after_first, 0)
+        self.assertEqual(pr_state_calls, calls_after_first)

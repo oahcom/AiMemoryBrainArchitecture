@@ -19,7 +19,6 @@ from typing import Callable
 ROLLUP_HEAD_REF_PREFIX = "rollup/"
 GITHUB_API_ROOT = "https://api.github.com"
 MAX_PR_FILES_PAGES = 30
-AID_ID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 WORK_ITEM_MANIFEST_RE = re.compile(
     r"^14-ai-development/work-items/(?P<aid>AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\Z"
 )
@@ -739,30 +738,24 @@ class RollupInheritanceContext:
         claim_ref_sha: str | None,
         *,
         b_row: dict | None = None,
-        check_duplicate: bool = True,
     ) -> tuple[bool, str | None]:
         """Attempt duplicate-PR_BOUND disambiguation or rollup inheritance."""
         b_key = json.dumps(b_row, sort_keys=True) if b_row is not None else None
-        cache_key = (work_item_id, claim_ref_sha, b_key, check_duplicate)
+        cache_key = (work_item_id, claim_ref_sha, b_key)
         if cache_key in self._inherit_cache:
             return self._inherit_cache[cache_key]
-        if not check_duplicate:
-            true_key = (work_item_id, claim_ref_sha, b_key, True)
-            if true_key in self._inherit_cache and self._inherit_cache[true_key][0]:
-                return self._inherit_cache[true_key]
 
-        if check_duplicate:
-            is_dup, dup_ok, dup_reason = self.disambiguate_duplicate_pr_bound(
-                work_item_id, record, claim_ref_sha, b_row=b_row
-            )
-            if is_dup:
-                if dup_ok:
-                    self.inherited[work_item_id] = dup_reason
-                    res = (True, None)
-                else:
-                    res = (False, dup_reason)
-                self._inherit_cache[cache_key] = res
-                return res
+        is_dup, dup_ok, dup_reason = self.disambiguate_duplicate_pr_bound(
+            work_item_id, record, claim_ref_sha, b_row=b_row
+        )
+        if is_dup:
+            if dup_ok:
+                self.inherited[work_item_id] = dup_reason
+                res = (True, None)
+            else:
+                res = (False, dup_reason)
+            self._inherit_cache[cache_key] = res
+            return res
         eff_pr = self.effective_pr_from_events(work_item_id, record, claim_ref_sha)
         ok, reason = rollup_inheritance_authorises(
             work_item_id=work_item_id,
