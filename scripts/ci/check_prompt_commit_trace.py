@@ -17,6 +17,29 @@ from pathlib import Path
 
 import yaml
 
+try:
+    from scripts.ci._audit_cache_validation import (
+        COMMIT_DIMENSIONS,
+        FINDINGS,
+        PRIMARY,
+        PROMPT_DIMENSIONS,
+        build_signed_audit_cache,
+        manifest_blob_shas,
+        validate_audit_cache_summary,
+        verify_signed_audit_cache,
+    )
+except ModuleNotFoundError:
+    from _audit_cache_validation import (
+        COMMIT_DIMENSIONS,
+        FINDINGS,
+        PRIMARY,
+        PROMPT_DIMENSIONS,
+        build_signed_audit_cache,
+        manifest_blob_shas,
+        validate_audit_cache_summary,
+        verify_signed_audit_cache,
+    )
+
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
@@ -25,29 +48,22 @@ PLACEHOLDERS = {
     "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
     "NOT_APPLICABLE", "N/A", "NULL", "NONE",
 }
-PRIMARY = (
-    "NO_TRACE",
-    "DIGEST_UNPINNED",
-    "DIGEST_MISMATCH",
-    "COMMIT_UNREACHABLE",
-    "TRACEABLE",
-)
-PROMPT_DIMENSIONS = (
-    "PINNED_OK", "HEAD_MATCH", "UNPINNED_MISMATCH", "ABSENT",
-)
-COMMIT_DIMENSIONS = ("REACHABLE", "UNREACHABLE", "ABSENT")
-FINDINGS = (
-    "digest_absent",
-    "digest_not_verified",
-    "digest_unpinned",
-    "digest_head_mismatch",
-    "digest_pinned_mismatch",
-    "commit_absent",
-    "commit_pending",
-    "commit_unresolvable",
-    "commit_unreachable",
-    "commit_unexpected_for_lifecycle",
-)
+PRE_IMPLEMENTATION_TOP_STATUSES = frozenset({
+    "", "PROPOSED", "NOT_STARTED", "DISPATCHED", "IN_PROGRESS",
+    "IMPLEMENTATION_IN_PROGRESS", "DRAFT", "CLAIMED", "OPEN", "PLANNED",
+    "BLOCKED", "NOT_APPLICABLE",
+})
+PRE_IMPLEMENTATION_IMPL_STATUSES = frozenset({
+    "", "PROPOSED", "NOT_STARTED", "DISPATCHED", "IN_PROGRESS",
+    "BLOCKED", "NOT_APPLICABLE",
+})
+POST_IMPLEMENTATION_STATUSES = frozenset({
+    "IMPLEMENTED", "IMPLEMENTED_IN_BRANCH", "IMPLEMENTED_ACCEPTANCE_PENDING",
+    "IN_REVIEW", "VERIFIED", "INDEPENDENTLY_VERIFIED", "REVIEWED",
+    "ACCEPTED", "ACCEPTED_WITH_CONDITIONS", "APPROVED", "MERGED",
+    "DELIVERED", "COMPLETE", "FIXED", "CLOSED", "CLOSED_AT_MERGE",
+    "CLOSED_MERGED",
+})
 SEVERITY = {
     "TRACEABLE": 0,
     "COMMIT_UNREACHABLE": 1,
@@ -112,11 +128,11 @@ def read_path_at_commit(
 ) -> bytes | None:
     if not real(path):
         return None
-    normalized = str(path).replace("\\", "/")
-    if normalized.startswith("/") or ".." in Path(normalized).parts:
+    raw = str(path)
+    if "\\" in raw or raw.startswith("/") or ".." in Path(raw).parts:
         raise ValueError(f"manifest path is not repository-relative: {path}")
     proc = subprocess.run(
-        ["git", "show", f"{commit}:{normalized}"],
+        ["git", "show", f"{commit}:{raw}"],
         cwd=root,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -254,15 +270,15 @@ class _GitBatchReader:
     def read_path_at_commit(self, commit: str, path: object) -> bytes | None:
         if not real(path):
             return None
-        normalized = str(path).replace("\\", "/")
-        if "\x00" in normalized:
-            raise ValueError("embedded null byte in path")
-        if normalized.startswith("/") or ".." in Path(normalized).parts:
+        raw = str(path)
+        if "\x00" in raw or "\\" in raw:
+            raise ValueError(f"unsupported character in path: {path}")
+        if raw.startswith("/") or ".." in Path(raw).parts:
             raise ValueError(f"manifest path is not repository-relative: {path}")
-        key = (commit, normalized)
+        key = (commit, raw)
         if key in self._path_cache:
             return self._path_cache[key]
-        entry = self.batch_read(f"{commit}:{normalized}")
+        entry = self.batch_read(f"{commit}:{raw}")
         if entry is None:
             self._path_cache[key] = None
             return None
@@ -270,7 +286,7 @@ class _GitBatchReader:
         if kind == "blob":
             self._path_cache[key] = payload
             return payload
-        fallback = read_path_at_commit(self.root, commit, normalized)
+        fallback = read_path_at_commit(self.root, commit, raw)
         self._path_cache[key] = fallback
         return fallback
 
@@ -322,14 +338,14 @@ class _GitBatchReader:
 
 
 def manifest_paths(root: Path, commit: str) -> list[str]:
-    names = git(
-        root, "ls-tree", "-r", "--name-only", commit
-    ).decode("utf-8", "replace").splitlines()
-    return sorted(
-        path for path in names
-        if path.startswith("14-ai-development/work-items/")
-        and path.endswith("/manifest.yaml")
+    raw = git(root, "ls-tree", "-r", "-z", "--name-only", commit).split(b"\x00")
+    paths = sorted(
+        p for p in (b.decode("utf-8", "replace") for b in raw if b)
+        if p.startswith("14-ai-development/work-items/") and p.endswith("/manifest.yaml")
     )
+    if any("\n" in p or "\r" in p or "\\" in p for p in paths):
+        raise RuntimeError("unsupported newline or backslash in manifest path")
+    return paths
 
 
 def classify_primary(
@@ -382,6 +398,29 @@ def initial_registration_eligible(
     """
     if doc.get("prompt_commit_trace_initial_registration") is not True:
         return False
+
+    # A work item already marked as IMPLEMENTED (or beyond) cannot use the
+    # initial-registration bootstrap exception to bypass commit traceability,
+    # and unknown top-level / implementation lifecycle statuses fail closed.
+    top_status = str(doc.get("status") or "").strip().upper()
+    if (
+        top_status not in PRE_IMPLEMENTATION_TOP_STATUSES
+        or top_status in POST_IMPLEMENTATION_STATUSES
+        or top_status.startswith("IMPLEMENTED_")
+    ):
+        return False
+    impl_section = doc.get("implementation")
+    if isinstance(impl_section, dict):
+        impl_status = str(impl_section.get("status") or "").strip().upper()
+        if (
+            impl_status not in PRE_IMPLEMENTATION_IMPL_STATUSES
+            or impl_status in POST_IMPLEMENTATION_STATUSES
+            or impl_status.startswith("IMPLEMENTED_")
+        ):
+            return False
+    elif impl_section is not None:
+        if str(impl_section).strip().upper() not in PRE_IMPLEMENTATION_IMPL_STATUSES:
+            return False
 
     expected_prompt = (
         Path(manifest_path).parent / "prompt-v1.md"
@@ -881,33 +920,31 @@ def main(argv: list[str] | None = None) -> int:
         if args.from_audit_cache:
             if not args.from_audit_cache.is_file():
                 raise RuntimeError("required --from-audit-cache file is missing")
-            cached = json.loads(args.from_audit_cache.read_text(encoding="utf-8"))
-            if not isinstance(cached, dict) or cached.get("schema_version") != 1:
-                raise RuntimeError("invalid audit-cache schema_version")
+            cached = verify_signed_audit_cache(
+                json.loads(args.from_audit_cache.read_text(encoding="utf-8"))
+            )
             cached_commit = resolve_commit(root, cached.get("commit"))
             cached_base = resolve_commit(root, cached.get("base"))
             if cached_commit != commit or cached_base != base:
                 raise RuntimeError("--from-audit-cache commit/base does not match")
             summary = cached.get("summary")
-            if (
-                not isinstance(summary, dict)
-                or not isinstance(summary.get("manifest_count"), int)
-                or not isinstance(summary.get("primary_status"), dict)
-                or not isinstance(summary.get("matrix"), dict)
-                or not isinstance(summary.get("findings"), dict)
-                or not isinstance(summary.get("manifests"), list)
-            ):
-                raise RuntimeError("invalid audit-cache summary payload")
+            m_paths = manifest_paths(root, commit)
+            validate_audit_cache_summary(
+                summary,
+                expected_manifest_paths=m_paths,
+                cached_manifest_blobs=cached.get("manifest_blobs"),
+                expected_manifest_blobs=manifest_blob_shas(root, commit, m_paths),
+            )
             result = summary
         else:
             result = summarize(audit(root, commit, base))
             if args.emit_audit_cache:
-                cache_payload = {
-                    "schema_version": 1,
-                    "commit": commit,
-                    "base": base,
-                    "summary": result,
-                }
+                cache_payload = build_signed_audit_cache(
+                    commit,
+                    base,
+                    manifest_blob_shas(root, commit, manifest_paths(root, commit)),
+                    result,
+                )
                 args.emit_audit_cache.write_text(
                     json.dumps(cache_payload, ensure_ascii=False, indent=2) + "\n",
                     encoding="utf-8",

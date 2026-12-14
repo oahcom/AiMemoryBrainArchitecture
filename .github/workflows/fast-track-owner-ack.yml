@@ -99,6 +99,7 @@ jobs:
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
+            tests.ci.fast_track.test_owner_ack_validator_p1_extra \
             -v
 
       # Bootstrap-only path: when the PR base branch does not yet contain the
@@ -122,6 +123,7 @@ jobs:
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
+            tests.ci.fast_track.test_owner_ack_validator_p1_extra \
             -v
 
       - name: Skip live Owner ACK evaluation during bootstrap (P1-7)
@@ -130,14 +132,16 @@ jobs:
           echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on base commit; unit tests passed on PR head while live Owner ACK verdict remains disabled per P1-7."
 
       - name: Run Owner ACK validator and update idempotent PR status comment
-        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
+        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != '' && steps.pr_meta.outputs.base_sha != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          EXPECTED_BASE_SHA: ${{ steps.pr_meta.outputs.base_sha }}
         run: |
           python3 -m scripts.ci.fast_track.owner_ack_validator \
             --repo "${GITHUB_REPOSITORY}" \
             --pr-number "${{ steps.pr_meta.outputs.pr_number }}" \
+            --expected-base-sha "${EXPECTED_BASE_SHA}" \
             --output-json fast_track_ack_verdict.v1.json \
             --output-markdown fast_track_ack_status.md \
             --post-comment

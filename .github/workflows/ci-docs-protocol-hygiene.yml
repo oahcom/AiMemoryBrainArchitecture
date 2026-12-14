@@ -253,6 +253,7 @@ jobs:
             python3 scripts/ci/check_test_reachability.py
           '
           run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
+          run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
           run_check "unreachable_self_checks" bash -euo pipefail -c '
             for f in \
               08-bmcp-protocol/tests/test_protocol_index_consistency.py \
@@ -272,6 +273,8 @@ jobs:
               scripts/test_check_source_revision_pointers.py \
               scripts/test_precheck_delivery.py \
               tests/test_check_bilingual_docs_full.py \
+              tests/test_doc_mgmt_bilingual_v4.py \
+              tests/test_v3_freeze_ssot.py \
               tests/test_policy_inheritance.py; do
               python3 -m unittest "$f"
             done
@@ -343,7 +346,7 @@ jobs:
             python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
           '
           run_check "prompt_commit_trace" bash -euo pipefail -c '
-            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
             case "$EVENT_NAME" in
               pull_request) test -n "$PR_BASE_SHA" || exit 2; git fetch --no-tags origin main; git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2; BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")" ;;
               push|workflow_dispatch) [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2; BASE_SHA="$EVENT_BEFORE" ;;
@@ -486,7 +489,7 @@ jobs:
           set -uo pipefail
           source scripts/ci/ci_segment_lib.sh
           init_segment "work-item-id-claim"
-          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py
+          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py
           run_check "verify_work_item_id_claims" bash -euo pipefail -c '
             git fetch origin "+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*" || { echo "::error::cannot fetch refs/heads/aid-claims/*; verdict is INCOMPLETE"; exit 2; }
             test -n "${CANDIDATE_SHA}" && test -n "${PR_NUMBER:-}" || exit 2
