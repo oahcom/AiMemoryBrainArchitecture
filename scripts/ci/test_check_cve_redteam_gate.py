@@ -246,6 +246,8 @@ class TestCheckCveRedteamGate(unittest.TestCase):
             ("See [id]\n\n[id]: https&#58;//evil.example/exfil", "ERR_ECHOLEAK_MD_REF_LINK"),
             ("See ![px](https&#58;//evil.example/p.png)", "ERR_ECHOLEAK_MD_IMAGE"),
             ("See <https&#58;//evil.example/exfil>", "ERR_ECHOLEAK_MD_AUTOLINK"),
+            ("![img]\n[img]: https&#58;//docs.internal.example/p.png", "ERR_ECHOLEAK_MD_REF_IMAGE"),
+            ("[ref]\n[ref]: https&#58;//evil.example/exfil", "ERR_ECHOLEAK_MD_REF_LINK"),
         ):
             res = gate.enforce_inference_egress_barrier(
                 md_payload,

@@ -90,7 +90,7 @@ MD_EXTERNAL_LINK_RE = re.compile(
     re.IGNORECASE,
 )
 MD_REF_IMAGE_USE_RE = re.compile(r"!\[(?P<text>[^\]]*)\]\[(?P<label>[^\]]*)\]")
-MD_REF_IMAGE_SHORTCUT_RE = re.compile(r"!\[(?P<label>[^\]]+)\](?!\s*[\[(])")
+MD_REF_IMAGE_SHORTCUT_RE = re.compile(r"!\[(?P<label>[^\]]+)\](?![ \t]*[\[(])")
 MD_REF_LINK_FULL_RE = re.compile(r"(?<!!)\[[^\]]+\]\[(?P<label>[^\]]+)\]")
 MD_REF_LINK_COLLAPSED_RE = re.compile(r"(?<!!)\[(?P<label>[^\]]+)\]\[\]")
 MD_REF_LINK_SHORTCUT_RE = re.compile(r"(?<![!\\])\[(?P<label>[^\]]+)\](?![\[(:])")
