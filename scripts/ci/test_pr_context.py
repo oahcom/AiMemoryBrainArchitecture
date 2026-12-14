@@ -106,9 +106,13 @@ class PrContextTests(unittest.TestCase):
         number: int = 123,
         body: str = "documentation changes",
         head_sha: str = HEAD_SHA,
+        head_ref: str | None = "feat/queue-member",
         base_sha: str = PR_BASE_SHA,
         merge_commit_sha: str | None = None,
     ) -> dict:
+        head: dict[str, object] = {"sha": head_sha}
+        if head_ref is not None:
+            head["ref"] = head_ref
         return {
             "number": number,
             "body": body,
@@ -116,9 +120,7 @@ class PrContextTests(unittest.TestCase):
             "base": {
                 "sha": base_sha,
             },
-            "head": {
-                "sha": head_sha,
-            },
+            "head": head,
         }
 
     def response(self, status: int, value) -> tuple[int, bytes]:
@@ -216,6 +218,7 @@ class PrContextTests(unittest.TestCase):
                 "PR_BODY": "queue member body",
                 "BASE_SHA": BASE_SHA,
                 "HEAD_SHA": HEAD_SHA,
+                "PR_HEAD_REF": "feat/queue-member",
             },
         )
 
@@ -265,7 +268,30 @@ class PrContextTests(unittest.TestCase):
         self.responses = [self.response(200, [assoc])]
 
         with self.assertRaisesRegex(
-            pr_context.PrContextError, "associated pull request head.ref is invalid"
+            pr_context.PrContextError,
+            "associated pull request head.ref is missing or invalid",
+        ):
+            pr_context.resolve_context()
+
+    def test_merge_group_missing_associated_head_ref_fails_closed(self) -> None:
+        self.set_merge_group()
+        self.write_payload(
+            {
+                "merge_group": {
+                    "base_sha": BASE_SHA,
+                    "head_sha": HEAD_SHA,
+                    "head_ref": "refs/heads/gh-readonly-queue/release/2026-12-14/pr-3929-abc",
+                }
+            }
+        )
+        assoc = self.associated_pull(
+            number=123, body="queue member body", head_ref=None
+        )
+        self.responses = [self.response(200, [assoc])]
+
+        with self.assertRaisesRegex(
+            pr_context.PrContextError,
+            "associated pull request head.ref is missing or invalid",
         ):
             pr_context.resolve_context()
 

@@ -93,7 +93,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || env.PR_HEAD_REF }}
+          EVENT_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
@@ -141,9 +141,10 @@ jobs:
             echo "::error::no pull request number was resolved for ${EVENT_NAME}; the verdict is INCOMPLETE"
             exit 2
           fi
+          RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"
           python3 scripts/ci/check_work_item_claims.py \
             --base-ref "${BASE}" \
             --head-ref "${CANDIDATE_SHA}" \
             --pull-request "${PR_NUMBER}" \
-            ${PR_HEAD_REF:+--pull-request-head-ref "${PR_HEAD_REF}"} \
+            ${RESOLVED_PR_HEAD_REF:+--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}"} \
             --repository "${REPOSITORY}"

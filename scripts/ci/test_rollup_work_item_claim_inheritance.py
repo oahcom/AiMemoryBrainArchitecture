@@ -699,15 +699,27 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
         seg_start = pr_gate.index("Segment 8 - work-item-id-claim")
         seg_end = pr_gate.index("finish_segment", seg_start)
         seg = pr_gate[seg_start:seg_end]
-        self.assertIn("PR_HEAD_REF: ${{ github.event.pull_request.head.ref || env.PR_HEAD_REF }}", seg)
+        self.assertNotRegex(seg, r"(?m)^\s+PR_HEAD_REF:")
+        self.assertIn("EVENT_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}", seg)
+        self.assertIn('RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"', seg)
         self.assertNotIn("github.event.merge_group.head_ref", seg)
         self.assertIn("--pull-request-head-ref", seg)
         self.assertIn("test_rollup_work_item_claim_inheritance.py", seg)
         self.assertIn("test_rollup_fetch_open_pr_work_items.py", seg)
+        seg456_start = pr_gate.index("Segments 4, 5, 6")
+        seg456_end = pr_gate.index("run: bash scripts/ci/run_pr_gate_segments_456.sh", seg456_start)
+        self.assertNotRegex(pr_gate[seg456_start:seg456_end], r"(?m)^\s+PR_HEAD_REF:")
         claim_wf = (Path(__file__).resolve().parents[2] / ".github/workflows/work-item-id-claim.yml").read_text(
             encoding="utf-8"
         )
-        self.assertIn("PR_HEAD_REF: ${{ github.event.pull_request.head.ref || env.PR_HEAD_REF }}", claim_wf)
+        self.assertNotRegex(claim_wf, r"(?m)^\s+PR_HEAD_REF:")
+        self.assertIn(
+            "EVENT_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}", claim_wf
+        )
+        self.assertIn(
+            'RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"',
+            claim_wf,
+        )
         self.assertNotIn("github.event.merge_group.head_ref", claim_wf)
 
 

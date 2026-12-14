@@ -636,13 +636,12 @@ def resolve_context(live_pr: bool = False) -> dict[str, Any]:
             )
 
             head_ref = _nested_value(candidate, "head", "ref")
-            if head_ref is not None:
-                if not isinstance(head_ref, str) or not head_ref.strip():
-                    raise PrContextError(
-                        "associated pull request head.ref is invalid"
-                    )
-                if "PR_HEAD_REF" not in result:
-                    result["PR_HEAD_REF"] = head_ref.strip()
+            if not isinstance(head_ref, str) or not head_ref.strip():
+                raise PrContextError(
+                    "associated pull request head.ref is missing or invalid"
+                )
+            if "PR_HEAD_REF" not in result:
+                result["PR_HEAD_REF"] = head_ref.strip()
 
             if "PR_NUMBER" not in result:
                 result["PR_NUMBER"] = number
