@@ -776,11 +776,13 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                     },
                 )
                 self.assertFalse(ok_c, f"unexpected comment pass for {neg_body}: {reason_c}")
+                self.assertIn("lacks unambiguous APPROVE decision", reason_c)
                 ok_m, reason_m = v.verify_owner_decision_evidence(
                     commit_url,
                     step_key="E:AID-2026-500",
                     work_item_id="AID-2026-500",
                     commit_fetcher=lambda _repo, _sha, b=neg_body: {
+                        "sha": _sha,
                         "commit": {"message": b},
                         "author": {"login": "oahcom"},
                     },
@@ -788,6 +790,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                     commit_branch_checker=lambda _repo, _sha, _branches: (True, "ok"),
                 )
                 self.assertFalse(ok_m, f"unexpected commit pass for {neg_body}: {reason_m}")
+                self.assertIn("lacks unambiguous APPROVE decision", reason_m)
 
 
     def test_unicode_dashes_apostrophes_and_invisible_negations_are_rejected_fail_closed(self) -> None:
@@ -823,11 +826,13 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                     },
                 )
                 self.assertFalse(ok_c, f"unexpected comment pass for {neg_body!r}: {reason_c}")
+                self.assertIn("lacks unambiguous APPROVE decision", reason_c)
                 ok_m, reason_m = v.verify_owner_decision_evidence(
                     commit_url,
                     step_key="E:AID-2026-500",
                     work_item_id="AID-2026-500",
                     commit_fetcher=lambda _repo, _sha, b=neg_body: {
+                        "sha": _sha,
                         "commit": {"message": b},
                         "author": {"login": "oahcom"},
                     },
@@ -835,6 +840,7 @@ class TestReconcileWorkItemClaims(unittest.TestCase):
                     commit_branch_checker=lambda _repo, _sha, _branches: (True, "ok"),
                 )
                 self.assertFalse(ok_m, f"unexpected commit pass for {neg_body!r}: {reason_m}")
+                self.assertIn("lacks unambiguous APPROVE decision", reason_m)
 
 
 if __name__ == "__main__":
