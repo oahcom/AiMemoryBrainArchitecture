@@ -989,6 +989,34 @@ def changed_paths() -> set[str]:
     return set(changed_status())
 
 
+def _is_verified_empty_push_range() -> bool:
+    """Return True only for a push event whose BASE_SHA and HEAD_SHA are distinct valid commits."""
+    if os.environ.get("GITHUB_EVENT_NAME", "").strip() != "push":
+        return False
+    base = os.environ.get("BASE_SHA", "").strip()
+    head = os.environ.get("HEAD_SHA", "").strip()
+    if not base or not head:
+        return False
+    try:
+        base_commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{base}^{{commit}}"],
+            cwd=ROOT,
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        ).strip()
+        head_commit = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{head}^{{commit}}"],
+            cwd=ROOT,
+            encoding=GIT_TEXT_ENCODING,
+            errors="replace",
+            stderr=subprocess.DEVNULL,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return False
+    return bool(base_commit and head_commit and base_commit != head_commit)
+
+
 CATCH_UP_DECLARATION_RE = re.compile(
     r"^BILINGUAL-CATCH-UP:\s+"
     r"source=(\S+)\s+"
@@ -1900,11 +1928,19 @@ def main() -> int:
         return 2
 
     if not changed:
-        print(
-            "::error::NOT_APPLICABLE: BASE_SHA...HEAD_SHA contains zero changed paths; "
-            "no bilingual incremental verification was performed."
-        )
-        return 2
+        if _is_verified_empty_push_range():
+            print(
+                "::notice::Push event range BASE_SHA...HEAD_SHA resolved cleanly "
+                "between distinct commits with zero changed paths "
+                "(e.g., empty-diff merge commit); continuing repository-wide "
+                "bilingual baseline and prompt-library checks."
+            )
+        else:
+            print(
+                "::error::NOT_APPLICABLE: BASE_SHA...HEAD_SHA contains zero changed paths; "
+                "no bilingual incremental verification was performed."
+            )
+            return 2
 
     baseline = read_baseline()
     if baseline is None:
