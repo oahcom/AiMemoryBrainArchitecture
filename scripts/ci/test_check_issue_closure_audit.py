@@ -4,12 +4,15 @@
 from __future__ import annotations
 
 import http.client
+import io
 import json
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+import urllib.error
 from pathlib import Path
 from unittest.mock import patch
 
@@ -936,6 +939,104 @@ class HttpClientContractTestCase(unittest.TestCase):
             issues = client.list_closed_issues("owner/repo", 5)
 
         self.assertEqual([i["number"] for i in issues], [9999])
+        self.assertEqual(request.call_count, 11)
+        self.assertIn(
+            "/repos/owner/repo/issues", request.call_args_list[-1].args[0]
+        )
+
+    def test_request_fails_fast_when_primary_rate_limit_reset_exceeds_max_delay(
+        self,
+    ):
+        sleeps: list[float] = []
+        client = GitHubClient(
+            token="test-token",
+            max_retries=3,
+            max_delay=60.0,
+            sleep=sleeps.append,
+        )
+        far_reset = str(int(time.time()) + 3600)
+        err = urllib.error.HTTPError(
+            "https://api.github.com/repos/owner/repo/issues/1",
+            403,
+            "Forbidden",
+            {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": far_reset},
+            io.BytesIO(b'{"message": "API rate limit exceeded"}'),
+        )
+        with patch("urllib.request.urlopen", side_effect=[err]) as urlopen:
+            with self.assertRaises(RetryableAuditError) as ctx:
+                client.get_issue("owner/repo", 1)
+        self.assertEqual(urlopen.call_count, 1)
+        self.assertEqual(sleeps, [])
+        self.assertIn("exceeds max_delay", str(ctx.exception))
+
+    def test_list_closed_issues_falls_back_on_search_5xx_and_transport_timeout(
+        self,
+    ):
+        for exc in (
+            RetryableAuditError("GitHub API HTTP 500: internal error"),
+            RetryableAuditError("GitHub API HTTP 502: bad gateway"),
+            RetryableAuditError("GitHub API HTTP 503: service unavailable"),
+            RetryableAuditError("GitHub API HTTP 504: gateway timeout"),
+            RetryableAuditError("GitHub API transport failure: timed out"),
+        ):
+            with self.subTest(error=str(exc)):
+                client = GitHubClient(token="test-token")
+                fallback_payload = [{"number": 42, "state": "closed"}]
+                with patch.object(
+                    client,
+                    "_request",
+                    side_effect=[exc, (fallback_payload, None)],
+                ) as request:
+                    issues = client.list_closed_issues("owner/repo", 5)
+
+                self.assertEqual([i["number"] for i in issues], [42])
+                self.assertEqual(request.call_count, 2)
+                self.assertIn("/search/issues", request.call_args_list[0].args[0])
+                self.assertIn(
+                    "/repos/owner/repo/issues", request.call_args_list[1].args[0]
+                )
+
+    def test_list_closed_issues_preserves_1000_search_results_and_deduplicates_fallback(
+        self,
+    ):
+        client = GitHubClient(token="test-token")
+        search_pages = [
+            (
+                {
+                    "total_count": 1500,
+                    "incomplete_results": False,
+                    "items": [
+                        {
+                            "number": (page - 1) * PER_PAGE + idx + 1,
+                            "state": "closed",
+                        }
+                        for idx in range(PER_PAGE)
+                    ],
+                },
+                f'<https://api.github.com/search/issues?page={page + 1}>; rel="next"',
+            )
+            for page in range(1, 11)
+        ]
+        fallback_payload = [
+            {"number": 999, "state": "closed"},
+            {"number": 1000, "state": "closed"},
+            {"number": 1001, "state": "closed"},
+            {"number": 1002, "state": "closed"},
+            {"number": 1003, "state": "closed"},
+            {"number": 1004, "state": "closed"},
+            {"number": 1005, "state": "closed"},
+            {"number": 1006, "state": "closed"},
+        ]
+        with patch.object(
+            client,
+            "_request",
+            side_effect=search_pages + [(fallback_payload, None)],
+        ) as request:
+            issues = client.list_closed_issues("owner/repo", 1005)
+
+        numbers = [i["number"] for i in issues]
+        self.assertEqual(len(numbers), 1005)
+        self.assertEqual(numbers, list(range(1, 1006)))
         self.assertEqual(request.call_count, 11)
         self.assertIn(
             "/repos/owner/repo/issues", request.call_args_list[-1].args[0]
