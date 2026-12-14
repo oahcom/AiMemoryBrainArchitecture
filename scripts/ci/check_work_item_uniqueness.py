@@ -70,62 +70,66 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
-_CI_DIR = Path(__file__).resolve().parent
-if str(_CI_DIR) not in sys.path:
-    sys.path.insert(0, str(_CI_DIR))
-
-from work_item_uniqueness_ledger import (
-    AID_ID_RE,
-    ATTESTATION_TEMPLATE,
-    BLOCKING_STATUSES,
-    CLAIM_RECORD_TEMPLATE,
-    CLAIM_REF_PREFIX,
-    DuplicateClaims,
-    EVENT_ID_RE,
-    EVENT_RECORD_TEMPLATE,
-    EVENT_REF_PREFIX,
-    FIX_ID_RE,
-    Incomplete,
-    KNOWN_STATUSES,
-    LEGACY_LOWERCASE_CLAIMED_BASELINE,
-    ORPHAN_BASELINE,
-    PERMANENT_STATUSES,
-    QUARANTINED,
-    RELEASED_STATUSES,
-    SourceUnavailable,
-    TIMEOUT,
-    blob_at,
-    fetch_aid_claim_refs,
-    fetch_aid_event_refs,
-    git,
-    list_aid_claim_refs,
-    list_aid_event_refs,
-    load_authoritative_registry,
-    load_claims,
-    load_orphan_baseline,
-    load_yaml,
-    read_aid_claim_events,
-    read_aid_claim_records,
-    resolve_commit,
-    run_git,
-    valid_work_item_id,
-    validate_quarantine_attestation,
-)
-
-try:  # run directly: python scripts/ci/check_work_item_uniqueness.py
-    import release_promotion_claim as _release_promotion
-    from work_item_claim_ancestry import (
+try:
+    from scripts.ci.work_item_manifest_ownership import (
+        collect_touched_manifest_targets,
+        resolve_merge_base,
+    )
+    from scripts.ci.work_item_uniqueness_core import (
+        AID_ID_RE,
+        ATTESTATION_TEMPLATE,
+        BLOCKING_STATUSES,
+        CLAIM_RECORD_TEMPLATE,
+        CLAIM_REF_PREFIX,
+        DEFAULT_REGISTRY,
+        DuplicateClaims,
+        EVENT_ID_RE,
+        EVENT_RECORD_TEMPLATE,
+        EVENT_REF_PREFIX,
+        FIX_ID_RE,
+        Incomplete,
+        KNOWN_STATUSES,
+        LEGACY_LOWERCASE_CLAIMED_BASELINE,
+        ORPHAN_BASELINE,
+        PERMANENT_STATUSES,
+        QUARANTINED,
+        RECORD_RE,
+        RELEASED_STATUSES,
+        ROOT,
+        SourceUnavailable,
+        TIMEOUT,
+        blob_at,
+        build_id_map,
+        changed_manifest_paths,
+        git,
+        load_authoritative_registry,
+        load_claims,
+        load_yaml,
+        read_blobs,
+        record_identity,
+        registry_paths,
+        resolve_commit,
+        run_git,
+        valid_work_item_id,
+    )
+    from scripts.ci.work_item_claim_refs import (
         a_claim_authorises,
         event_binds_claim,
         event_matches_claim_identity,
+        fetch_aid_claim_refs,
+        fetch_aid_event_refs,
         is_own_claim,
-        resolve_promoted_carryovers,
-        try_git_text as _try_git_text,
+        list_aid_claim_refs,
+        list_aid_event_refs,
+        load_orphan_baseline,
+        read_aid_claim_events,
+        read_aid_claim_records,
+        validate_quarantine_attestation,
     )
-except ImportError:  # imported as scripts.ci.check_work_item_uniqueness
     from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci.work_item_claim_ancestry import (
         a_claim_authorises,
@@ -135,295 +139,71 @@ except ImportError:  # imported as scripts.ci.check_work_item_uniqueness
         resolve_promoted_carryovers,
         try_git_text as _try_git_text,
     )
-
-ROOT = "14-ai-development/work-items"
-DEFAULT_REGISTRY = ROOT + "/registry/work-item-claims.yaml"
-RECORD_RE = re.compile(
-    rf"^{ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}}|FIX-[0-9]{{4}}-[A-Z0-9-]+)/manifest\.ya?ml\Z"
-)
-def registry_paths(tree: str) -> list[str]:
-    """Every canonical work-item manifest path under ROOT.
-
-    A record is a manifest at ``ROOT/<AID-or-FIX-id>/manifest.yaml``. The path
-    is how records are *found*; the id is how they are *identified*, and that
-    is always read from the content (see ``record_id``). Discovering records by
-    looking for a ``work_item_id:`` line would silently drop every manifest
-    that carries its identity in a supported legacy shape.
-    """
-    result = run_git(
-        "ls-tree", "-r", "-z", "--name-only", "--full-tree", tree, "--", ROOT
+except ImportError:
+    from work_item_manifest_ownership import (  # type: ignore[no-redef]
+        collect_touched_manifest_targets,
+        resolve_merge_base,
     )
-    if result.returncode:
-        raise Incomplete(
-            f"cannot list {ROOT} on {tree}: "
-            f"{result.stderr.decode('utf-8', 'replace').strip()}"
-        )
-    paths = []
-    for entry in result.stdout.split(b"\0"):
-        if not entry:
-            continue
-        path = entry.decode("utf-8", "strict")
-        if RECORD_RE.match(path):
-            paths.append(path)
-    return sorted(paths)
-
-
-def changed_manifest_paths(
-    base: str, head: str
-) -> list[tuple[str, str | None, str | None]]:
-    """Return canonical manifest paths touched between two commits.
-
-    Each tuple is (action, old_path, new_path). A and M use one path;
-    D has no new path; R and C carry both paths. The raw Git output is
-    NUL-delimited so spaces and other pathname characters are preserved.
-    An incomplete or malformed diff is never interpreted as no changes.
-    """
-    result = run_git(
-        "diff", "--name-status", "-z", "--find-renames",
-        base, head, "--", ROOT,
+    from work_item_uniqueness_core import (  # type: ignore[no-redef]
+        AID_ID_RE,
+        ATTESTATION_TEMPLATE,
+        BLOCKING_STATUSES,
+        CLAIM_RECORD_TEMPLATE,
+        CLAIM_REF_PREFIX,
+        DEFAULT_REGISTRY,
+        DuplicateClaims,
+        EVENT_ID_RE,
+        EVENT_RECORD_TEMPLATE,
+        EVENT_REF_PREFIX,
+        FIX_ID_RE,
+        Incomplete,
+        KNOWN_STATUSES,
+        LEGACY_LOWERCASE_CLAIMED_BASELINE,
+        ORPHAN_BASELINE,
+        PERMANENT_STATUSES,
+        QUARANTINED,
+        RECORD_RE,
+        RELEASED_STATUSES,
+        ROOT,
+        SourceUnavailable,
+        TIMEOUT,
+        blob_at,
+        build_id_map,
+        changed_manifest_paths,
+        git,
+        load_authoritative_registry,
+        load_claims,
+        load_yaml,
+        read_blobs,
+        record_identity,
+        registry_paths,
+        resolve_commit,
+        run_git,
+        valid_work_item_id,
     )
-    if result.returncode:
-        raise Incomplete(
-            "cannot enumerate changed work-item manifests: "
-            f"git diff exited {result.returncode}: "
-            f"{result.stderr.decode('utf-8', 'replace').strip()}"
-        )
-
-    try:
-        fields = result.stdout.split(b"\0")
-        if fields and fields[-1] == b"":
-            fields.pop()
-        changes: list[tuple[str, str | None, str | None]] = []
-        index = 0
-
-        while index < len(fields):
-            status = fields[index].decode("ascii", "strict")
-            index += 1
-            if (
-                not status
-                or status[0] not in "AMDRC"
-                or not status[1:].isdigit() and status[1:]
-            ):
-                raise ValueError(f"invalid Git change status {status!r}")
-
-            action = status[0]
-            count = 2 if action in ("R", "C") else 1
-            if index + count > len(fields):
-                raise ValueError(f"missing pathname for status {status!r}")
-
-            paths = [
-                fields[index + offset].decode("utf-8", "strict")
-                for offset in range(count)
-            ]
-            index += count
-
-            if action in ("A", "M", "D"):
-                path = paths[0]
-                if not RECORD_RE.match(path):
-                    continue
-                if action == "A":
-                    changes.append((action, None, path))
-                elif action == "D":
-                    changes.append((action, path, None))
-                else:
-                    changes.append((action, path, path))
-            else:
-                old_path, new_path = paths
-                if (
-                    RECORD_RE.match(old_path)
-                    or RECORD_RE.match(new_path)
-                ):
-                    changes.append((action, old_path, new_path))
-
-        return changes
-    except (UnicodeError, ValueError, IndexError) as exc:
-        raise Incomplete(
-            f"malformed Git name-status output for {base}..{head}: {exc}"
-        ) from exc
-
-
-def record_identity(data: dict) -> tuple[str | None, str | None]:
-    """Read the declared work-item id from authoritative manifest shapes.
-
-    Supported shapes:
-      * top-level ``work_item_id``;
-      * top-level ``aid``;
-      * nested ``work_item.proposed_id``, but only when identifier_status
-        is exactly coordinator_verified_unique_see_identifier_evidence
-        and record_type is absent or exactly STAGE_0_WORK_ITEM_REGISTRATION.
-
-    All populated, authorized declarations must be valid and agree.
-    An unapproved nested proposed_id is never silently adopted.
-    """
-    candidates: list[tuple[str, object]] = []
-
-    for field in ("work_item_id", "aid"):
-        value = data.get(field)
-        if value is not None:
-            candidates.append((field, value))
-
-    nested = data.get("work_item")
-    if isinstance(nested, dict):
-        proposed_id = nested.get("proposed_id")
-
-        if proposed_id is not None:
-            expected_status = (
-                "coordinator_verified_unique_see_identifier_evidence"
-            )
-            expected_record_type = "STAGE_0_WORK_ITEM_REGISTRATION"
-
-            record_type_ok = (
-                "record_type" not in data
-                or data.get("record_type") == expected_record_type
-            )
-            identifier_status_ok = (
-                nested.get("identifier_status") == expected_status
-            )
-
-            if record_type_ok and identifier_status_ok:
-                candidates.append(("work_item.proposed_id", proposed_id))
-            elif not candidates:
-                reasons = []
-
-                if not record_type_ok:
-                    reasons.append(
-                        "record_type must be "
-                        f"{expected_record_type!r} when present "
-                        f"(got {data.get('record_type')!r})"
-                    )
-
-                if "identifier_status" not in nested:
-                    reasons.append(
-                        "work_item.identifier_status is missing"
-                    )
-                elif not identifier_status_ok:
-                    reasons.append(
-                        "work_item.identifier_status must equal "
-                        f"{expected_status!r} "
-                        f"(got {nested.get('identifier_status')!r})"
-                    )
-
-                return None, (
-                    "work_item.proposed_id is not an authorized identity: "
-                    + "; ".join(reasons)
-                )
-
-    if not candidates:
-        return None, (
-            "no supported work-item identity field "
-            "(work_item_id, aid, or work_item.proposed_id)"
-        )
-
-    for field, value in candidates:
-        if not valid_work_item_id(value):
-            return None, (
-                f"{field} is not a valid work-item id: {value!r}"
-            )
-
-    distinct_ids = {value for _, value in candidates}
-
-    if len(distinct_ids) != 1:
-        declarations = ", ".join(
-            f"{field}={value!r}" for field, value in candidates
-        )
-        return None, (
-            "conflicting work-item identity declarations: "
-            f"{declarations}"
-        )
-
-    return next(iter(distinct_ids)), None
-
-_MANIFEST_IDENTITY_BY_OID: dict[str, tuple[str | None, str | None]] = {}
-
-
-def _read_blobs_with_oids(
-    tree: str, paths: list[str]
-) -> dict[str, tuple[str, bytes]]:
-    """Read every blob and its Git OID in one ``git cat-file --batch`` call."""
-    if not paths:
-        return {}
-    payload = "".join(f"{tree}:{path}\n" for path in paths).encode("utf-8")
-    result = run_git("cat-file", "--batch", input_bytes=payload)
-    if result.returncode:
-        raise Incomplete(
-            f"git cat-file --batch exited {result.returncode}: "
-            f"{result.stderr.decode('utf-8', 'replace').strip()}"
-        )
-    data = result.stdout
-    blobs: dict[str, tuple[str, bytes]] = {}
-    position = 0
-    for path in paths:
-        newline = data.find(b"\n", position)
-        if newline < 0:
-            raise Incomplete(f"truncated cat-file output for {path}")
-        header = data[position:newline].split()
-        position = newline + 1
-        if len(header) != 3 or header[1] != b"blob":
-            raise Incomplete(f"cannot read {path} on {tree}")
-        oid = header[0].decode("ascii", "strict")
-        size = int(header[2])
-        blobs[path] = (oid, data[position:position + size])
-        position += size + 1
-    return blobs
-
-
-def read_blobs(tree: str, paths: list[str]) -> dict[str, bytes]:
-    """Read every blob in one ``git cat-file --batch`` call."""
-    return {
-        path: blob
-        for path, (_oid, blob) in _read_blobs_with_oids(tree, paths).items()
-    }
-
-
-def build_id_map(
-    tree: str,
-) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
-    """Map each declared work-item id to the manifest paths declaring it.
-
-    The id is read from the manifest content. The directory name is only used
-    to check that the record's own location agrees with the id it declares; it
-    can neither supply a missing id nor hide a duplicate.
-
-    Returns ``(id_map, problems)`` where each problem is
-    ``(path, code, detail)``. Unreadable or unparseable blobs raise
-    ``Incomplete``; a record that was read but declares no usable identity, or
-    declares one that disagrees with its own directory, is a problem the caller
-    reports as a violation.
-    """
-    paths = registry_paths(tree)
-    blobs_with_oids = _read_blobs_with_oids(tree, paths)
-    result: dict[str, set[str]] = {}
-    problems: list[tuple[str, str, str]] = []
-    for path in paths:
-        oid, blob = blobs_with_oids[path]
-        cached = _MANIFEST_IDENTITY_BY_OID.get(oid)
-        if cached is not None:
-            work_item_id, reason = cached
-        else:
-            try:
-                data = load_yaml(blob)
-            except Exception as exc:  # noqa: BLE001 - any parse failure is INCOMPLETE
-                raise Incomplete(
-                    f"{path} on {tree} is unreadable: {type(exc).__name__}: {exc}"
-                ) from exc
-            if not isinstance(data, dict):
-                raise Incomplete(f"{path} on {tree} is not a mapping")
-            work_item_id, reason = record_identity(data)
-            _MANIFEST_IDENTITY_BY_OID[oid] = (work_item_id, reason)
-        if work_item_id is None:
-            problems.append((path, "WORK_ITEM_ID_MISSING", reason or "unknown"))
-            continue
-        result.setdefault(work_item_id, set()).add(path)
-        match = RECORD_RE.match(path)
-        if match is not None and match.group("dir") != work_item_id:
-            problems.append(
-                (
-                    path,
-                    "WORK_ITEM_PATH_ID_MISMATCH",
-                    f"declares {work_item_id} under directory {match.group('dir')}",
-                )
-            )
-    return result, problems
+    from work_item_claim_refs import (  # type: ignore[no-redef]
+        a_claim_authorises,
+        event_binds_claim,
+        event_matches_claim_identity,
+        fetch_aid_claim_refs,
+        fetch_aid_event_refs,
+        is_own_claim,
+        list_aid_claim_refs,
+        list_aid_event_refs,
+        load_orphan_baseline,
+        read_aid_claim_events,
+        read_aid_claim_records,
+        validate_quarantine_attestation,
+    )
+    import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
+    from work_item_claim_ancestry import (  # type: ignore[no-redef]
+        a_claim_authorises,
+        event_binds_claim,
+        event_matches_claim_identity,
+        is_own_claim,
+        resolve_promoted_carryovers,
+        try_git_text as _try_git_text,
+    )
 
 
 def check(
@@ -546,20 +326,9 @@ def check(
             print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
             return 2
 
-        for action, old_path, _new_path in touched:
-            if action not in ("M", "D", "R") or old_path is None:
-                continue
-            match = RECORD_RE.match(old_path)
-            if match is None:
-                continue
-
-            work_item_id = match.group("dir")
-            if (
-                work_item_id not in base_map
-                or old_path not in base_map[work_item_id]
-            ):
-                continue
-
+        for action, work_item_id, touched_path in collect_touched_manifest_targets(
+            touched, RECORD_RE, base_map
+        ):
             a_record = a_records.get(work_item_id)
             a_owned = (
                 a_record is not None
@@ -585,7 +354,7 @@ def check(
             if not (a_owned or b_owned or maintenance_authorized):
                 violations.append(
                     f"WORK_ITEM_MANIFEST_NOT_OWNED {work_item_id} "
-                    f"path={old_path} action={action} "
+                    f"path={touched_path} action={action} "
                     f"current_pr={pull_request}"
                 )
 
