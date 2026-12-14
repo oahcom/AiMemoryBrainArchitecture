@@ -34,21 +34,21 @@ Each Owner has a separate ChatGPT conversation prompt. The prompt defines only t
 | H — BMCP Protocol Architect | [owner-session-v2.md](H/owner-session-v2.md) — Global contract v2 & release-train approval alignment |
 | I — Security & Governance Architect | [owner-session-v3.md](I/owner-session-v3.md) — Global contract v2 + security/Forget governance boundary clarified |
 
-### Registered Release & Module Owners (A–I) vs. Cross-Cutting Specialist Reviewers (J–K) / 注册发布与模块 Owner（A–I）与横切专家评审角色（J–K）区分
+### Core Module Owners (A–I) & Cross-Cutting Stage 1 Owners (J–K) / 核心模块 Owner（A–I）与横切 Stage 1 Owner（J–K）
 
-- **Owners A–I** (table above) are the only registered Release/Module Owners in `scripts/ci/config/release-owners.json` and the only roles holding formal `AIMBA_RELEASE_APPROVAL` authority.
-- **Specialist Reviewers J–K** (table below) are **task-authorized Cross-cutting Specialist Reviewers** per `14-ai-development/ai-development-standard.md` §3.1. They are **not** registered in `scripts/ci/config/release-owners.json`, hold **no** `AIMBA_RELEASE_APPROVAL` authority, output cross-cutting technical review findings only, and MUST NOT silently take over any Owner A–I module or domain decisions.
-- **Owner A–I**（上表）是 `scripts/ci/config/release-owners.json` 中唯一注册的发布/模块 Owner，也是唯一具备正式 `AIMBA_RELEASE_APPROVAL` 发布审批权的角色。
-- **横切专家评审角色 J–K**（下表）依据 `14-ai-development/ai-development-standard.md` §3.1 按任务显式授权运行，**未注册**于 `scripts/ci/config/release-owners.json`，**不具备** `AIMBA_RELEASE_APPROVAL` 发布审批权，仅输出横切技术审查意见，严禁静默接管任何 Owner A–I 的模块或领域决策。
+- **Owners A–I** (table above) are core Release/Module Owners registered in `scripts/ci/config/release-owners.json` with formal `AIMBA_RELEASE_APPROVAL` authority (`A` is Stage 2 Chief Release Owner; `B–I` are Stage 1 Module Owners).
+- **Owners J–K** (table below) retain their cross-cutting review focus per `14-ai-development/ai-development-standard.md` §3.1 and, under `owner-session-v2.md`, hold formal Stage 1 `AIMBA_RELEASE_APPROVAL` authority within their respective domains (CI/testing/release quality for J; P1 structural complexity and anti-over-engineering for K) when registered in the release-train owner registry (`release-owners.json`). They MUST NOT silently take over any Owner A–I module or domain decisions. (Legacy `v1` prompts remain immutable and non-approving for audit only.)
+- **Owner A–I**（上表）是在 `scripts/ci/config/release-owners.json` 中注册的核心发布/模块 Owner，具备正式 `AIMBA_RELEASE_APPROVAL` 发布审批权（`A` 为 Stage 2 总发布 Owner；`B–I` 为 Stage 1 模块 Owner）。
+- **Owner J–K**（下表）保留 `14-ai-development/ai-development-standard.md` §3.1 定义的横切审查职责，并在 `owner-session-v2.md` 下于发布列车 Owner 注册表（`release-owners.json`）注册后，分别在各自领域内（J 负责 CI/测试/发布质量，K 负责 P1 结构复杂度与反过度工程）具备正式 Stage 1 `AIMBA_RELEASE_APPROVAL` 发布审批权。二者严禁静默接管任何 Owner A–I 的模块或领域决策。（历史 `v1` 提示词保持不变且无审批权，仅作审计归档。）
 
-| Cross-Cutting Specialist Reviewer | Prompt |
+| Cross-Cutting Stage 1 Owner | Prompt |
 |---|---|
-| J — CI, Testing & Release Quality Specialist (non-approving) | [owner-session-v1.md](J/owner-session-v1.md) — Task-authorized cross-cutting technical review for CI/test quality & release pipeline fail-closed checks (no `AIMBA_RELEASE_APPROVAL`) |
-| K — Anti-Over-Engineering & Simplicity Specialist (non-approving) | [owner-session-v1.md](K/owner-session-v1.md) — Task-authorized cross-cutting technical review for P1 structural complexity & simplicity (no `AIMBA_RELEASE_APPROVAL`) |
+| J — CI, Testing & Release Quality Architect | [owner-session-v2.md](J/owner-session-v2.md) — Global contract v2 & Stage 1 `AIMBA_RELEASE_APPROVAL` for CI/test quality & release pipeline fail-closed checks |
+| K — Anti-Over-Engineering & Simplicity Architect | [owner-session-v2.md](K/owner-session-v2.md) — Global contract v2 & Stage 1 `AIMBA_RELEASE_APPROVAL` for P1 structural complexity & simplicity |
 
-The tables above list the execution versions that take effect (`ACTIVE`) once reviewed (2/2 independent cold-start reviews) and promoted to `main` via the daily 22:00 CST release train (`release_train.py` loads only registered Owners A–I from `scripts/ci/config/release-owners.json` on `main`'s trusted Git ref). Unmerged branch drafts remain `PROPOSED` until promoted to `main`. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
+The tables above list the execution versions that take effect (`ACTIVE`) once reviewed (2/2 independent cold-start reviews) and promoted to `main` via the daily 22:00 CST release train (`release_train.py` loads registered Owners from `scripts/ci/config/release-owners.json` on `main`'s trusted Git ref). Unmerged branch drafts remain `PROPOSED` until promoted to `main`. Executed versions must never be overwritten; create a new version (`v2`, `v3`, ...) for material changes.
 
-上列版本经 2/2 独立冷启动审查通过并由每日 22:00 CST 发布列车合入 `main` 后正式生效（`ACTIVE`；`release_train.py` 仅从 `main` 的可信 Git 引用读取 `scripts/ci/config/release-owners.json` 中注册的 Owner A–I）。未合入 `main` 的分支草稿均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
+上列版本经 2/2 独立冷启动审查通过并由每日 22:00 CST 发布列车合入 `main` 后正式生效（`ACTIVE`；`release_train.py` 从 `main` 的可信 Git 引用读取 `scripts/ci/config/release-owners.json` 中注册的 Owner）。未合入 `main` 的分支草稿均为 `PROPOSED`。已经执行的版本不得覆盖；重大变更必须创建新版本（`v2`、`v3` 等）。
 
 
 ## Historical prompt versions / 历史提示词版本
@@ -62,6 +62,8 @@ The tables above list the execution versions that take effect (`ACTIVE`) once re
 - **Owner G v1 — SUPERSEDED / HISTORICAL.** Retained unchanged for audit only; not a current execution entry point. All new Owner G work MUST use [owner-session-v2.md](G/owner-session-v2.md).
 - **Owner H v1 — SUPERSEDED / HISTORICAL.** Retained unchanged for audit only; not a current execution entry point. All new Owner H work MUST use [owner-session-v2.md](H/owner-session-v2.md).
 - **Owner I v1 & v2 — SUPERSEDED / HISTORICAL.** Retained unchanged for audit only; not a current execution entry point. All new Owner I work MUST use [owner-session-v3.md](I/owner-session-v3.md).
+- **Owner J v1 — SUPERSEDED / HISTORICAL.** Retained unchanged for audit only (legacy non-approving specialist prompt); not a current Stage 1 release-train execution entry point. All new Owner J Stage 1 release-train work MUST use [owner-session-v2.md](J/owner-session-v2.md).
+- **Owner K v1 — SUPERSEDED / HISTORICAL.** Retained unchanged for audit only (legacy non-approving specialist prompt); not a current Stage 1 release-train execution entry point. All new Owner K Stage 1 release-train work MUST use [owner-session-v2.md](K/owner-session-v2.md).
 - **Owner A v1 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计，不得作为当前执行入口。所有新的 Owner A 工作必须使用 [owner-session-v2.md](A/owner-session-v2.md)。
 - **Owner B v1 与 v2 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计和历史回放，不得作为当前执行入口。所有新的 Owner B 工作必须使用 [owner-session-v3.md](B/owner-session-v3.md)。
 - **Owner C v1 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计，不得作为当前执行入口。所有新的 Owner C 工作必须使用 [owner-session-v2.md](C/owner-session-v2.md)。
@@ -71,5 +73,7 @@ The tables above list the execution versions that take effect (`ACTIVE`) once re
 - **Owner G v1 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计，不得作为当前执行入口。所有新的 Owner G 工作必须使用 [owner-session-v2.md](G/owner-session-v2.md)。
 - **Owner H v1 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计，不得作为当前执行入口。所有新的 Owner H 工作必须使用 [owner-session-v2.md](H/owner-session-v2.md)。
 - **Owner I v1 与 v2 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计，不得作为当前执行入口。所有新的 Owner I 工作必须使用 [owner-session-v3.md](I/owner-session-v3.md)。
+- **Owner J v1 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计（历史无审批权专家提示词），不得作为当前 Stage 1 发布列车执行入口。所有新的 Owner J Stage 1 发布列车工作必须使用 [owner-session-v2.md](J/owner-session-v2.md)。
+- **Owner K v1 — 已被取代 / 历史版本。** 原文件保持不变，仅用于审计（历史无审批权专家提示词），不得作为当前 Stage 1 发布列车执行入口。所有新的 Owner K Stage 1 发布列车工作必须使用 [owner-session-v2.md](K/owner-session-v2.md)。
 - **Global ChatGPT Session Contract v1 — SUPERSEDED / HISTORICAL.** Retained unchanged for audit only; all active multi-agent and release-train sessions MUST use [chatgpt-session-contract-v2.en.md](../global/chatgpt-session-contract-v2.en.md).
 - **全局 ChatGPT 会话契约 v1 — 已被取代 / 历史版本。** 原文件保持不变仅作审计归档；所有现行多 Agent 与发布列车会话必须使用 [chatgpt-session-contract-v2.zh-CN.md](../global/chatgpt-session-contract-v2.zh-CN.md)。

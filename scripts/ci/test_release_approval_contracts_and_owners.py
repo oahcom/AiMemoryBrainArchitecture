@@ -249,6 +249,33 @@ class ReleaseApprovalContractAndOwnersTestCase(unittest.TestCase):
             self.assertNotIn("Do not claim that a GitHub event or Ubuntu runner can invoke ChatGPT", content)
             self.assertNotIn("不得声称 GitHub 事件或 Ubuntu Runner 可以调用 ChatGPT", content)
 
+    def test_owner_j_and_k_v2_prompts_and_readme_stage1_approval_contract(self) -> None:
+        owners_dir = REPO_ROOT / "14-ai-development" / "prompts" / "owners"
+        for owner_id in ("J", "K"):
+            v2_path = owners_dir / owner_id / "owner-session-v2.md"
+            self.assertTrue(v2_path.is_file(), f"Missing {v2_path}")
+            content = v2_path.read_text(encoding="utf-8")
+            self.assertIn("chatgpt-session-contract-v2.en.md", content)
+            self.assertIn("chatgpt-session-contract-v2.zh-CN.md", content)
+            self.assertIn("AIMBA_RELEASE_APPROVAL", content)
+            self.assertNotIn("Never emit `AIMBA_RELEASE_APPROVAL`", content)
+            self.assertNotIn("严禁输出 `AIMBA_RELEASE_APPROVAL`", content)
+            self.assertNotIn("chatgpt-session-contract-v1.md", content)
+
+            self.assertIn("## English", content)
+            self.assertIn("## 中文", content)
+            en_section, zh_section = content.split("## 中文", 1)
+            self.assertIn("AIMBA_RELEASE_APPROVAL", en_section)
+            self.assertIn("AIMBA_RELEASE_APPROVAL", zh_section)
+            self.assertNotIn("Never emit `AIMBA_RELEASE_APPROVAL`", en_section)
+            self.assertNotIn("严禁输出 `AIMBA_RELEASE_APPROVAL`", zh_section)
+
+        readme = (owners_dir / "README.md").read_text(encoding="utf-8")
+        self.assertIn("J/owner-session-v2.md", readme)
+        self.assertIn("K/owner-session-v2.md", readme)
+        self.assertNotIn("(no `AIMBA_RELEASE_APPROVAL`)", readme)
+        self.assertNotIn("不具备** `AIMBA_RELEASE_APPROVAL`", readme)
+
     def test_build_prompt_prepends_global_contract_v2_from_trusted_ref(self) -> None:
         import json, subprocess, tempfile
 
