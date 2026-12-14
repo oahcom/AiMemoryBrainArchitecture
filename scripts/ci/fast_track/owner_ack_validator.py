@@ -32,6 +32,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
 from typing import Any, Mapping, Sequence
 from urllib.parse import quote
@@ -666,6 +667,95 @@ def _load_ratchet_context_from_github(
     }
 
 
+
+
+_ZERO_CHANGE_NO_PATCH_STATUSES = frozenset(
+    {"renamed", "added", "removed", "changed", "unchanged", "copied"}
+)
+
+
+def _is_explicit_zero_change_entry(entry: Mapping[str, Any], status: str) -> bool:
+    """Return True only when GitHub explicitly reports zero line changes for a metadata-only entry."""
+    if status not in _ZERO_CHANGE_NO_PATCH_STATUSES:
+        return False
+    changes = entry.get("changes")
+    additions = entry.get("additions")
+    deletions = entry.get("deletions")
+    return (
+        isinstance(changes, int)
+        and not isinstance(changes, bool)
+        and changes == 0
+        and isinstance(additions, int)
+        and not isinstance(additions, bool)
+        and additions == 0
+        and isinstance(deletions, int)
+        and not isinstance(deletions, bool)
+        and deletions == 0
+    )
+
+
+def _reconstruct_diff_from_files(files_data: Sequence[Mapping[str, Any]]) -> str:
+    """Reconstruct unified diff text from GitHub PR /files pagination entries (fail-closed on missing patch)."""
+    chunks: list[str] = []
+    for entry in files_data:
+        filename = str(entry.get("filename") or "")
+        if not filename:
+            raise GitHubContextError("pr_diff_file_entry_missing_filename")
+        prev = str(entry.get("previous_filename") or "")
+        status = str(entry.get("status") or "")
+        patch = entry.get("patch")
+        has_patch = isinstance(patch, str) and bool(patch.strip())
+        if not has_patch and not _is_explicit_zero_change_entry(entry, status):
+            raise GitHubContextError(f"pr_diff_patch_missing:{filename}")
+        old_name = prev or filename
+        chunks.append(f"diff --git a/{old_name} b/{filename}")
+        if prev and status == "renamed":
+            chunks.append(f"rename from {prev}")
+            chunks.append(f"rename to {filename}")
+        elif prev and status == "copied":
+            chunks.append(f"copy from {prev}")
+            chunks.append(f"copy to {filename}")
+        if has_patch:
+            old_hdr = "/dev/null" if status == "added" else f"a/{old_name}"
+            new_hdr = "/dev/null" if status == "removed" else f"b/{filename}"
+            chunks.append(f"--- {old_hdr}")
+            chunks.append(f"+++ {new_hdr}")
+            chunks.append(patch.rstrip("\n"))
+    return "\n".join(chunks) + ("\n" if chunks else "")
+
+
+def _load_pr_diff_text(
+    base_url: str,
+    token: str,
+    *,
+    base_sha: str,
+    head_sha: str,
+    files_data: Sequence[Mapping[str, Any]],
+) -> str:
+    """Fetch PR diff text, falling back to local git diff or /files patches on HTTP 406/413."""
+    try:
+        return _github_api_get_text(base_url, token, "application/vnd.github.v3.diff")
+    except urllib.error.HTTPError as exc:
+        if exc.code not in (406, 413):
+            raise GitHubContextError(f"pr_diff_fetch_failed:HTTP_{exc.code}") from exc
+
+    if _SHA40_RE.match(base_sha or "") and _SHA40_RE.match(head_sha or ""):
+        try:
+            proc = subprocess.run(
+                ["git", "diff", "--no-color", f"{base_sha}...{head_sha}"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            proc = None
+        if proc is not None and proc.returncode == 0 and proc.stdout:
+            return proc.stdout
+
+    return _reconstruct_diff_from_files(files_data)
+
+
 def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str, Any]:
     base = f"https://api.github.com/repos/{repo}/pulls/{pr_number}"
     pr_data = _github_api_request(base, token)
@@ -698,7 +788,14 @@ def _load_context_from_github(repo: str, pr_number: int, token: str) -> dict[str
         f"https://api.github.com/repos/{repo}/commits/{head_sha}", token
     )
     head_commit_ts = commit_data["commit"]["committer"]["date"]
-    diff_text = _github_api_get_text(base, token, "application/vnd.github.v3.diff")
+    base_sha = str((pr_data.get("base") or {}).get("sha") or "")
+    diff_text = _load_pr_diff_text(
+        base,
+        token,
+        base_sha=base_sha,
+        head_sha=head_sha,
+        files_data=files_data,
+    )
 
     nested_changed_files = [
         {
