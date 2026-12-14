@@ -106,6 +106,7 @@ jobs:
             tests.ci.fast_track.test_path_owner_resolver \
             tests.ci.fast_track.test_owner_ack_validator \
             tests.ci.fast_track.test_owner_ack_validator_p1 \
+            tests.ci.fast_track.test_owner_ack_validator_p1_extra \
             -v
           if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then
             python3 -m unittest \
@@ -120,15 +121,17 @@ jobs:
           echo "Bootstrap mode: scripts/ci/fast_track/owner_ack_validator.py is not yet on trusted base commit; untrusted PR head is never checked out or executed in this privileged workflow and live Owner ACK verdict remains disabled per P1-7."
 
       - name: Run Owner ACK validator and update idempotent PR status comment
-        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
+        if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != '' && steps.pr_meta.outputs.base_sha != ''
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           PR_NUMBER: ${{ steps.pr_meta.outputs.pr_number }}
+          EXPECTED_BASE_SHA: ${{ steps.pr_meta.outputs.base_sha }}
         run: |
           python3 -m scripts.ci.fast_track.owner_ack_validator \
             --repo "${GITHUB_REPOSITORY}" \
             --pr-number "${PR_NUMBER}" \
+            --expected-base-sha "${EXPECTED_BASE_SHA}" \
             --output-json fast_track_ack_verdict.v1.json \
             --output-markdown fast_track_ack_status.md \
             --post-comment

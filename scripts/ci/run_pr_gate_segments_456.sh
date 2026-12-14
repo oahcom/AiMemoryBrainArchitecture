@@ -200,6 +200,8 @@ pid4=$!
       *) exit 2 ;;
     esac
     git cat-file -e "${BASE_SHA}^{commit}" || exit 2
+    export AIMBA_AUDIT_CACHE_HMAC_KEY="$(python -c "import secrets; print(secrets.token_hex(32))")"
+    test -n "$AIMBA_AUDIT_CACHE_HMAC_KEY" || exit 2
     python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json" --emit-audit-cache "$RUNNER_TEMP/pct-base-audit.json"
     python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json" --emit-audit-cache "$RUNNER_TEMP/pct-head-audit.json"
     python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-base-audit.json" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
