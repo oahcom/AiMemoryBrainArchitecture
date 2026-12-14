@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范: [09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md](../../../09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md)
-- 源版本: 4e02f5b84468ab9cd322f42acba8bac529c743d8
+- 源版本: f4a66f53d542b47fa26ba0f364afdee85e76e6da
 
 # 部分域投影（`#1191` Option C）运行时缓存键与 `MemoryReadPort` 隔离契约
 
@@ -63,7 +63,7 @@ document_metadata:
 
 ## 2. 规范性 `#1191` Option C 成员资格与衍生投影绑定
 
-1. 在任何 `MemoryVersion` 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。
+1. 在任何 `PARTIAL_SCOPE_PROJECTION` MemoryVersion 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。
 2. 在 `#1128` Option B 部分域投影下，`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 严格由 I 授权可见的 `ClaimRevision` 子集确定性衍生。
 3. 实现 MUST NOT 将规范 `MemoryVersion` 的引用数组或预计算聚合摘要直接复制到部分域投影中。
 4. 若授权可见 `ClaimRevision` 子集为空，或鉴权状态为 `Unknown` / `RevocationPending`，安全治理边界（I）MUST 失败关闭且零部分载荷外泄，并严格依据 `09-security-governance/scope-and-revocation-policy.md` §15.1 确定性选择错误码：对无权探测存在性的调用方或资源级抗枚举场景，统一返回防探测错误码 `RESOURCE_NOT_FOUND`；仅在调用方已处于经认证且合法的上下文边界内、且策略显式启用显式投影拒绝时，方可统一返回 `SCOPE_PROJECTION_DENIED`（两种情形均不得泄露存在性或敏感详情）。协议层（含 Layer-08 `MemoryReadPort`，见 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 及 §5.1–§5.2）MUST 将 `RESOURCE_NOT_FOUND` 确定性映射为 MCP 工具结果 `NotFound`（`structured_reason: "RESOURCE_NOT_FOUND"`），将 `SCOPE_PROJECTION_DENIED` 映射为 `Unauthorized`（`structured_reason: "SCOPE_PROJECTION_DENIED"`），且 MUST NOT 将防探测 `RESOURCE_NOT_FOUND` 覆写为 `Unauthorized` 或 `SCOPE_PROJECTION_DENIED`。
