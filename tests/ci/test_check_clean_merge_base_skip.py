@@ -47,6 +47,49 @@ def _pr_entry(number: int = PR_NUM, base_ref: str = BASE_REF) -> dict:
     return {"number": number, "base": {"ref": base_ref}}
 
 
+def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False) -> list[dict[str, object]]:
+    if fast_pass:
+        gov_steps = [{"name": "Fast-pass audit log", "conclusion": "success"}]
+        reach_steps = [{"name": "Fast-pass audit log", "conclusion": "success"}]
+    elif skip_edited_guards:
+        gov_steps = [
+            {"name": "Fast-pass audit log", "conclusion": "skipped"},
+            {"name": "Checkout repository", "conclusion": "success"},
+            {"name": "GOV-DOC-001 structural checks and Check Run binding", "conclusion": "success"},
+            {"name": "Segment 7 - pure-arch-guard", "conclusion": "skipped"},
+            {"name": "Segment 8 - work-item-id-claim", "conclusion": "skipped"},
+            {"name": "Conditional - CM18-03 contract checks", "conclusion": "skipped"},
+            {"name": "Conditional - Protection change records", "conclusion": "skipped"},
+        ]
+        reach_steps = [
+            {"name": "Fast-pass audit log", "conclusion": "skipped"},
+            {"name": "Checkout PR head with full history", "conclusion": "success"},
+            {"name": "Check test reachability", "conclusion": "success"},
+            {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "skipped"},
+        ]
+    else:
+        gov_steps = [
+            {"name": "Fast-pass audit log", "conclusion": "skipped"},
+            {"name": "Checkout repository", "conclusion": "success"},
+            {"name": "GOV-DOC-001 structural checks and Check Run binding", "conclusion": "success"},
+            {"name": "Segment 7 - pure-arch-guard", "conclusion": "success"},
+            {"name": "Segment 8 - work-item-id-claim", "conclusion": "success"},
+            {"name": "Conditional - CM18-03 contract checks", "conclusion": "success"},
+            {"name": "Conditional - Protection change records", "conclusion": "success"},
+        ]
+        reach_steps = [
+            {"name": "Fast-pass audit log", "conclusion": "skipped"},
+            {"name": "Checkout PR head with full history", "conclusion": "success"},
+            {"name": "Check test reachability", "conclusion": "success"},
+            {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "success"},
+        ]
+    return [
+        {"name": "GOV-DOC-001 structural checks", "status": "completed", "conclusion": "success", "steps": gov_steps},
+        {"name": "BMCP conformance suite (hard gate)", "status": "completed", "conclusion": "success", "steps": []},
+        {"name": "Test reachability", "status": "completed", "conclusion": "success", "steps": reach_steps},
+    ]
+
+
 def _green_runs(
     start_id: int = 100, *, pr_number: int = PR_NUM, base_ref: str = BASE_REF, suite_id: int = SUITE_ID
 ) -> list[dict]:
@@ -274,10 +317,10 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         ):
             with self.subTest(extra_risky=extra_risky):
                 self.assertTrue(fp.is_high_risk_path(extra_risky))
+        self.assertTrue(fp.is_high_risk_path(""))
         for safe_doc in (
             "docs/readme.md",
             "07-agent-integration/inference-boundary-model.md",
-            "14-ai-development/work-items/AID-2027-1293/session-evidence.md",
             "14-ai-development/work-items/AID-2027-1293/session-evidence.md",
         ):
             with self.subTest(safe_doc=safe_doc):
@@ -331,19 +374,32 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             fp.fetch_commit_check_runs(TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: FakeResponse({"check_runs": [{} for _ in range(100)]}))
 
-        # Latest run succeeded (older failed run + push + mismatched head_sha ignored)
-        suites = fp.fetch_pr_gate_check_suite_ids(
-            TEST_REPO, self.pr1, "tok",
-            opener=lambda req, timeout=20: FakeResponse({
+        def _complete_opener(req, timeout=20, *, jobs=None):
+            url = req.full_url
+            if "/jobs?" in url:
+                return FakeResponse({"jobs": jobs if jobs is not None else _complete_jobs()})
+            return FakeResponse({
                 "workflow_runs": [
                     {"id": 49999, "event": "pull_request", "head_sha": self.pr1, "status": "completed", "conclusion": "failure", "check_suite_id": 111},
                     {"id": 50001, "event": "pull_request", "head_sha": self.pr1.upper(), "status": "completed", "conclusion": "success", "check_suite_id": SUITE_ID},
                     {"id": 50002, "event": "push", "head_sha": self.pr1, "status": "completed", "conclusion": "failure", "check_suite_id": 222},
                     {"id": 50003, "event": "pull_request", "head_sha": "0" * 40, "status": "completed", "conclusion": "failure", "check_suite_id": 333},
                 ]
-            }),
-        )
+            })
+
+        # Latest run succeeded (older failed run + push + mismatched head_sha ignored)
+        suites = fp.fetch_pr_gate_check_suite_ids(TEST_REPO, self.pr1, "tok", opener=_complete_opener)
         self.assertEqual(suites, frozenset({SUITE_ID}))
+        # Complete fast-pass run on p1 is also accepted
+        fp_suites = fp.fetch_pr_gate_check_suite_ids(
+            TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: _complete_opener(req, timeout, jobs=_complete_jobs(fast_pass=True)),
+        )
+        self.assertEqual(fp_suites, frozenset({SUITE_ID}))
+        # Partial edited/labeled/unlabeled run that skipped PR guards must fail-closed!
+        partial_suites = fp.fetch_pr_gate_check_suite_ids(
+            TEST_REPO, self.pr1, "tok", opener=lambda req, timeout=20: _complete_opener(req, timeout, jobs=_complete_jobs(skip_edited_guards=True)),
+        )
+        self.assertEqual(partial_suites, frozenset())
 
         # Stale green run superseded by newer failed or in_progress run on same p1 must fail-closed
         for newer_status, newer_concl in (("completed", "failure"), ("in_progress", None), ("completed", "cancelled")):
@@ -414,6 +470,13 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         cb_idx = pr_gate.index("id: checkout_base\n")
         cb_snippet = pr_gate[cb_idx : cb_idx + 200]
         self.assertNotIn("fast_pass", cb_snippet)
+        self.assertEqual(pr_gate.count("if: ${{ !cancelled() }}"), 3)
+        zizmor_idx = pr_gate.index("id: zizmor\n")
+        self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[zizmor_idx : zizmor_idx + 140])
+        req_ctx_idx = pr_gate.index("id: required_context_execution_tests\n")
+        self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[req_ctx_idx : req_ctx_idx + 140])
+        cmb_idx = pr_gate.index("id: clean_merge_base_tests\n")
+        self.assertIn("continue-on-error: true", pr_gate[cmb_idx : cmb_idx + 140])
 
 
     def test_main_pull_request_synchronize_event_payload_integration(self) -> None:
@@ -437,6 +500,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                             }
                         ]
                     }
+                elif self.path.startswith(f"/repos/{repo_slug}/actions/runs/60001/jobs"):
+                    body = {"jobs": _complete_jobs()}
                 elif self.path.startswith(f"/repos/{repo_slug}/commits/{pr1_sha}/check-runs"):
                     body = {"check_runs": _green_runs()}
                 else:

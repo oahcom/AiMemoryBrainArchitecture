@@ -83,6 +83,7 @@ jobs:
   gov-doc-001:
     name: GOV-DOC-001 structural checks
     needs: fast-pass-gate
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -374,7 +375,7 @@ jobs:
           echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tgz" | sha256sum -c - && tar -xzf "$tgz" -C "${RUNNER_TEMP}" actionlint && "${RUNNER_TEMP}/actionlint" -color
       - name: Advisory - zizmor
         id: zizmor
-        if: always() && !cancelled()
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
@@ -450,6 +451,7 @@ jobs:
   bmcp-conformance:
     name: BMCP conformance suite (hard gate)
     needs: fast-pass-gate
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -536,6 +538,7 @@ jobs:
   test-reachability:
     name: Test reachability
     needs: fast-pass-gate
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -575,6 +578,7 @@ jobs:
       - name: Clean merge-base fast-pass unit tests
         id: clean_merge_base_tests
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
+        continue-on-error: true
         run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py
 
       - name: Set up Python (for advisory checks)
@@ -634,7 +638,7 @@ jobs:
 
       - name: Required context execution tests (hard gate)
         id: required_context_execution_tests
-        if: always() && !cancelled()
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
         run: |

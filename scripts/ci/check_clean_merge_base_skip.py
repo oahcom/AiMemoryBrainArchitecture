@@ -81,8 +81,6 @@ def is_safe_docs_only_path(path: str) -> bool:
 
 def is_high_risk_path(path: str) -> bool:
     """Fail-closed path gate: any path outside the strict pure-docs allowlist is high-risk."""
-    if not path:
-        return False
     return not is_safe_docs_only_path(path)
 
 
@@ -163,9 +161,64 @@ def fetch_pr_gate_check_suite_ids(
     if latest is None or latest.get("status") != "completed" or latest.get("conclusion") != "success":
         return frozenset()
     sid = latest.get("check_suite_id")
-    if isinstance(sid, int) and not isinstance(sid, bool) and sid > 0:
-        return frozenset({sid})
-    return frozenset()
+    if not (isinstance(sid, int) and not isinstance(sid, bool) and sid > 0):
+        return frozenset()
+    jobs = _fetch_paginated_list(
+        f"{base}/repos/{repo}/actions/runs/{latest_id}/jobs?per_page=100&page={{page}}",
+        "jobs", token, opener=opener,
+    )
+    if not _is_complete_pr_gate_run(jobs):
+        return frozenset()
+    return frozenset({sid})
+
+
+_GOV_DOC_FULL_STEPS = (
+    "Checkout repository",
+    "GOV-DOC-001 structural checks and Check Run binding",
+    "Segment 7 - pure-arch-guard",
+    "Segment 8 - work-item-id-claim",
+    "Conditional - CM18-03 contract checks",
+    "Conditional - Protection change records",
+)
+_REACHABILITY_FULL_STEPS = (
+    "Checkout PR head with full history",
+    "Check test reachability",
+    "PR Base Release Guard (enforce-release-base)",
+)
+
+
+def _step_conclusions(job: dict[str, Any]) -> dict[str, str]:
+    out: dict[str, str] = {}
+    steps = job.get("steps")
+    if not isinstance(steps, list):
+        return out
+    for step in steps:
+        if isinstance(step, dict) and isinstance(step.get("name"), str):
+            out[step["name"]] = str(step.get("conclusion") or "")
+    return out
+
+
+def _is_complete_pr_gate_run(jobs: list[dict[str, Any]]) -> bool:
+    """Fail-closed: reject partial PR runs (e.g. edited/labeled/unlabeled) that skipped required guards."""
+    by_name: dict[str, dict[str, Any]] = {}
+    for job in jobs:
+        if isinstance(job, dict) and isinstance(job.get("name"), str):
+            by_name[job["name"]] = job
+    for req in REQUIRED_CHECKS:
+        job = by_name.get(req)
+        if not job or job.get("status") != "completed" or job.get("conclusion") != "success":
+            return False
+    gov_steps = _step_conclusions(by_name["GOV-DOC-001 structural checks"])
+    gov_ok = (
+        gov_steps.get("Fast-pass audit log") == "success"
+        or all(gov_steps.get(s) == "success" for s in _GOV_DOC_FULL_STEPS)
+    )
+    reach_steps = _step_conclusions(by_name["Test reachability"])
+    reach_ok = (
+        reach_steps.get("Fast-pass audit log") == "success"
+        or all(reach_steps.get(s) == "success" for s in _REACHABILITY_FULL_STEPS)
+    )
+    return gov_ok and reach_ok
 
 
 def _run_matches_pr(run: dict[str, Any], pr_number: int, base_ref: str) -> bool:
