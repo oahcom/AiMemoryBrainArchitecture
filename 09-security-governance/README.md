@@ -65,6 +65,9 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
+
+## Informative / Non-Canonical Decision Records
+
 - [Phase 1 Stateless Authorization Ruling and ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ## Authority boundaries that remain controlling

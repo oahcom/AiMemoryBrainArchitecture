@@ -246,6 +246,92 @@ def git_blob_sha(path: Path) -> str:
     return hashlib.sha1(f"blob {len(data)}\0".encode("utf-8") + data).hexdigest()
 
 
+def extract_all_markdown_sections(text: str, heading_pattern: str) -> list[str]:
+    """Extract every level-two section matching heading_pattern."""
+    matches = list(re.finditer(heading_pattern, text, flags=re.MULTILINE))
+    sections: list[str] = []
+    for match in matches:
+        rest = text[match.end():]
+        next_heading = re.search(r"^##\s+", rest, flags=re.MULTILINE)
+        sections.append(rest if not next_heading else rest[:next_heading.start()])
+    return sections
+
+
+def validate_canonical_i_index(readme_path: Path) -> list[str]:
+    """Reject linked non-canonical or informative records in every Canonical I list."""
+    text = readme_path.read_text(encoding="utf-8")
+    canonical_sections = extract_all_markdown_sections(
+        text, r"^##\s+Canonical I (?:documents|文档)\s*$"
+    )
+    informative_sections = extract_all_markdown_sections(
+        text, r"^##\s+Informative / Non-Canonical Decision Records\s*$"
+    )
+    errors: list[str] = []
+    adr_name = "phase1-stateless-authorization-ruling-and-adr.md"
+    if not canonical_sections:
+        errors.append(f"{readme_path}: missing Canonical I documents section")
+    if len(informative_sections) != len(canonical_sections):
+        errors.append(
+            f"{readme_path}: expected one Informative / Non-Canonical section per canonical index "
+            f"({len(informative_sections)} != {len(canonical_sections)})"
+        )
+    for index, section in enumerate(canonical_sections, start=1):
+        if adr_name in section:
+            errors.append(f"{readme_path}: informative ADR appears under Canonical I documents section {index}")
+        for link in re.findall(r"\[[^\]]+\]\(([^)]+\.md)(?:#[^)]+)?\)", section):
+            target = (readme_path.parent / link.split("#", 1)[0]).resolve()
+            if not target.is_file():
+                errors.append(f"{readme_path}: canonical index target does not exist: {link}")
+                continue
+            repo_root = (
+                readme_path.parents[3]
+                if readme_path.parent.parent.name in {"en", "zh-CN"}
+                else readme_path.parents[1]
+            )
+            metadata_path = target
+            relative_target = target.relative_to(repo_root).as_posix()
+            if relative_target.startswith(("docs/en/", "docs/zh-CN/")):
+                mirror_content = target.read_text(encoding="utf-8")
+                mirror_frontmatter = (
+                    mirror_content.split("---", 2)[1]
+                    if mirror_content.startswith("---\n")
+                    else ""
+                )
+                source_match = re.search(
+                    r"^[ \t]+source:\s*[\"']?([^\"'\s#]+)",
+                    mirror_frontmatter,
+                    flags=re.MULTILINE,
+                )
+                if not source_match:
+                    errors.append(f"{readme_path}: mirror has no authoritative source pointer: {link}")
+                    continue
+                metadata_path = repo_root / source_match.group(1)
+            content = metadata_path.read_text(encoding="utf-8")
+            frontmatter = content.split("---", 2)[1] if content.startswith("---\n") else ""
+            canonical_match = re.search(
+                r"^[ \t]+canonical_status:\s*[\"']?([^\"'\s#]+)",
+                frontmatter,
+                flags=re.MULTILINE,
+            )
+            normative_match = re.search(
+                r"^[ \t]+normative_status:\s*[\"']?([^\"'\s#]+)",
+                frontmatter,
+                flags=re.MULTILINE,
+            )
+            canonical_status = canonical_match.group(1) if canonical_match else ""
+            normative_status = normative_match.group(1) if normative_match else ""
+            if canonical_status != "Canonical" or normative_status == "Informative":
+                errors.append(
+                    f"{readme_path}: {link} is not eligible for Canonical I documents "
+                    f"(canonical_status={canonical_status or 'missing'}, "
+                    f"normative_status={normative_status or 'missing'})"
+                )
+    for index, section in enumerate(informative_sections, start=1):
+        if adr_name not in section:
+            errors.append(f"{readme_path}: informative section {index} omits the Phase 1 ADR")
+    return errors
+
+
 def validate_mirror_source_revision(root_path: Path, mirror_text: str, label: str) -> list[str]:
     """Verify bilingual mirror declares a Source revision / 源版本 matching root blob SHA."""
     expected_sha = git_blob_sha(root_path)
@@ -452,6 +538,11 @@ class Phase1StatelessAuthConflictMatrixTests(unittest.TestCase):
             text = path.read_text(encoding="utf-8")
             self.assertIn("phase1-stateless-authorization-ruling-and-adr.md", text, f"Missing ADR index link in {path}")
 
+    def test_noncanonical_informative_docs_are_excluded_from_canonical_i_documents(self) -> None:
+        for path in README_PATHS:
+            errors = validate_canonical_i_index(path)
+            self.assertEqual(errors, [], f"Canonical I index classification errors: {errors}")
+
     def test_adr_invariants_and_no_stale_contradictions_all_mirrors(self) -> None:
         for path in ADR_PATHS:
             errors = validate_adr_text(path.read_text(encoding="utf-8"), str(path))
@@ -463,7 +554,7 @@ class Phase1StatelessAuthConflictMatrixTests(unittest.TestCase):
             self.assertEqual(errors, [], f"Policy validation errors: {errors}")
 
     def test_bilingual_mirror_source_revision_pointers_match_roots(self) -> None:
-        for family in (ADR_PATHS, POLICY_PATHS, AUTH_CONTRACT_PATHS):
+        for family in (ADR_PATHS, POLICY_PATHS, AUTH_CONTRACT_PATHS, README_PATHS):
             root_path = family[0]
             for mirror_path in family[1:]:
                 errors = validate_mirror_source_revision(

@@ -46,6 +46,9 @@ document_metadata:
   bilingual_counterpart:
     source: "09-security-governance/README.md"
 ---
+- 源规范：[09-security-governance/README.md](../../../09-security-governance/README.md)
+- 源版本：fa5e96006fc5ab98b0652d825e48fe0130e57fdc
+
 # 安全、身份与治理
 
 ## 中文镜像状态
@@ -63,13 +66,16 @@ AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文�
 - Storage 本地 Fence 只能是 D 派生、可重建的 projection。
 - 精确版本 Owner acceptance、实现证据与中文镜像语义审核仍未完成。
 
-## 文档目录
+## Canonical I 文档
 
 - [全局 Forget 目标清单与完成证据契约](global-forget-target-inventory-and-completion-evidence.md)
 - [Forget、保留、备份与擦除政策](forget-retention-backup-and-erasure-policy.md)
 - [Principal、ActorRef 与授权契约](principal-actor-and-authorization-contract.md)
 - [Scope 与撤销政策](scope-and-revocation-policy.md)
 - [安全与身份概览](security-and-identity-overview.md)
+
+## Informative / Non-Canonical Decision Records
+
 - [Phase 1 无状态授权裁决与 ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ---
@@ -94,6 +100,10 @@ Each of the five documents declares `canonical_status: Canonical` in its own fro
 - [Principal, ActorRef and Authorization Contract](principal-actor-and-authorization-contract.md)
 - [Scope and Revocation Policy](scope-and-revocation-policy.md)
 - [Security, Identity & Governance Overview](security-and-identity-overview.md)
+
+## Informative / Non-Canonical Decision Records
+
+- [Phase 1 Stateless Authorization Ruling and ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ## Authority boundaries that remain controlling
 

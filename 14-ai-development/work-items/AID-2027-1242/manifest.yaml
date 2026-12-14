@@ -3,23 +3,23 @@ title: "Close Issue #3229 Phase 1 stateless per-request authorization cross-docu
 class: DOC/ARCHITECTURE
 risk: R1
 risk_rationale: >-
-  Pure-architecture documentation and CI conflict-matrix validation closure for Issue #3229 targeting release/2026-12-13. Tags §4.2 Leases and §4 Decision cache entries as CANDIDATE (Phase 2) across root/en/zh-CN mirrors, updates 09-security-governance README and ruling §6 sync note, and adds scripts/ci/test_phase1_stateless_auth_conflict_matrix.py. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
+  Pure-architecture documentation and CI conflict-matrix validation closure for Issue #3229 targeting release/2026-12-14. Tags §4.2 Leases and §4 Decision cache entries as CANDIDATE (Phase 2) across root/en/zh-CN mirrors, updates 09-security-governance README and ruling §6 sync note, and adds scripts/ci/test_phase1_stateless_auth_conflict_matrix.py. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
 status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: "Owner I (09-security-governance)"
 acceptance_authority: "Architecture Governance (Owner I)"
 attribution: >-
-  Pure-architecture closure and AID-2027-1242 session evidence registration for Issue #3229 targeting release/2026-12-13.
+  Pure-architecture closure and AID-2027-1242 session evidence registration for Issue #3229 targeting release/2026-12-14.
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4084
 base_branch: release/2026-12-14
-base_commit_sha: "a3a16224686d6c91e326f868ec3b62c7a06ffc0b"
+base_commit_sha: "b9f5293faf38cf3f6a9c44f46fa3525f6e81702d"
 
 scope:
   objective: >-
-    Complete Issue #3229 pure-architecture conflict elimination on release/2026-12-13 by aligning 09-security-governance/scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md, README.md, and phase1-stateless-authorization-ruling-and-adr.md across bilingual mirrors, backed by scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
+    Complete Issue #3229 pure-architecture conflict elimination on release/2026-12-14 by aligning 09-security-governance/scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md, README.md, and phase1-stateless-authorization-ruling-and-adr.md across bilingual mirrors, backed by scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
   in_scope:
     - "09-security-governance/scope-and-revocation-policy.md"
     - "09-security-governance/principal-actor-and-authorization-contract.md"
@@ -45,6 +45,7 @@ scope:
     - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.*."
   acceptance_criteria:
     - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py passes."
+    - "No Non-Canonical or Informative source document is listed under Canonical I documents in any of the three governance indexes."
     - "check_document_management.py, check_bilingual_docs.py, test_pure_arch_guard.py, check_repository_hygiene.py, and session_evidence.validate pass."
 
 evidence:
@@ -63,10 +64,10 @@ documentation:
     blob_sha: "732a550b03b1f64b61f330451dd30ce1679dd581"
   - path: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
     relationship: evidence
-    blob_sha: "b8697a0cb0d83a8564b9ac21822d9c4bb9cb5600"
+    blob_sha: "0cf449f953e9eb4a2b13433df2815012f11a2d8a"
   - path: "09-security-governance/README.md"
     relationship: normative
-    blob_sha: "e836f0eed653e01c4e9385e61854ab9060ae3ff4"
+    blob_sha: "fa5e96006fc5ab98b0652d825e48fe0130e57fdc"
   - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: design
     blob_sha: "30d32dcc7b26a75f25150a442730a62a9a69f06e"
@@ -78,7 +79,7 @@ documentation:
     blob_sha: "b3a027b756544f50e04b5fde9d7cbc10c9162753"
   - path: "docs/en/09-security-governance/README.md"
     relationship: reference
-    blob_sha: "3f9130f2f15009b0f0966c712614db702dfda145"
+    blob_sha: "18366d31f902fc1fcde769c3a0b80a2d7ed93548"
   - path: "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: reference
     blob_sha: "c41d9a49942f4f90c97181fed545ffd296518edc"
@@ -90,7 +91,7 @@ documentation:
     blob_sha: "b18ac0a02601f6842814dfce66d96deaf03c6230"
   - path: "docs/zh-CN/09-security-governance/README.md"
     relationship: reference
-    blob_sha: "c7a798b57da90a647931a65821f7f6b06509cd10"
+    blob_sha: "961238cb9b57ec0dd51365c05886e1f68cedfa24"
   - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
     relationship: reference
     blob_sha: "e7d30c30058d836ef7a9fd3ad84fc4e3cd0f1ff0"
@@ -102,7 +103,7 @@ documentation:
     blob_sha: "291649b9f8cc9a0e8737855d147eea5db4f40b8a"
   - path: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
     relationship: code
-    blob_sha: "1443e3950f056e62f86f39cc6675f5cba08190f4"
+    blob_sha: "489ebaed470be015f51e64ea8d9b87508051cc77"
   - path: "scripts/ci/config/main-required-contexts.json"
     relationship: code
     blob_sha: "64181e2c6919f0d268b90a901a4c5e05d964e27b"
@@ -111,17 +112,17 @@ documentation:
     blob_sha: "57131cd54f8b87d40f5cd7ec8f8ccb48d2d17ae5"
   - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
     relationship: code
-    blob_sha: "bec4bfbed95a30d7eb144b45a6d60ef4f27f89fa"
+    blob_sha: "d25c489badadc0585c191f517f5912d23bfa68e8"
 
   - path: ".github/workflows/pr-gate.yml"
     relationship: code
-    blob_sha: "c79c83148d000c235065c0956c47ddd9cecb2ac4"
+    blob_sha: "4c976e4d3869768e1f00e61fb399093d2ff33f61"
 
 
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Tagged Phase 2 lease/cache sections as CANDIDATE (Phase 2) in scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md, updated README.md and phase1-stateless-authorization-ruling-and-adr.md §6 sync note across root/en/zh-CN mirrors, and added scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
+    Tagged Phase 2 lease/cache sections as CANDIDATE (Phase 2) in scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md, updated README.md and phase1-stateless-authorization-ruling-and-adr.md §6 sync note across root/en/zh-CN mirrors, added scripts/ci/test_phase1_stateless_auth_conflict_matrix.py, and moved the Draft/Non-Canonical/Informative ADR out of Canonical I documents into a separately indexed informative decision-record section with metadata-aware regression coverage.
   files_changed:
     - "09-security-governance/scope-and-revocation-policy.md"
     - "09-security-governance/principal-actor-and-authorization-contract.md"
@@ -142,7 +143,9 @@ implementation:
     - ".github/workflows/pr-gate.yml"
   tests:
     - "python3 scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
-    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
+    - "python3 -m unittest scripts.ci.test_phase1_stateless_auth_conflict_matrix.Phase1StatelessAuthConflictMatrixTests.test_noncanonical_informative_docs_are_excluded_from_canonical_i_documents -v"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-14"
     - "python3 -m scripts.governance.session_evidence.validate"
 
 session_evidence:
