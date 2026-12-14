@@ -25,6 +25,12 @@ from tests.merge_group.fixtures import (
 
 REPOSITORY = support.REPOSITORY
 EFFECTIVE_AT = support.EFFECTIVE_AT
+_ISOLATED_ENV_PREFIXES = (
+    "GITHUB_",
+    "PR_",
+    "MERGE_GROUP_",
+    "AI_SESSION_EVIDENCE_",
+)
 
 
 class MergeGroupValidateIntegrationTests(unittest.TestCase):
@@ -62,6 +68,15 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
         }
         environment.update(extra)
         return environment
+
+    def _isolated_environment(self, overrides):
+        cleaned = {
+            key: value
+            for key, value in os.environ.items()
+            if not key.startswith(_ISOLATED_ENV_PREFIXES)
+        }
+        cleaned.update(overrides)
+        return cleaned
 
     def _single_pr_environment(self):
         return {
@@ -243,7 +258,7 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
 
             output = []
             with (
-                mock.patch.dict(os.environ, environment, clear=False),
+                mock.patch.dict(os.environ, self._isolated_environment(environment), clear=True),
                 mock.patch.object(validate, "gh_api", side_effect=world["api"]),
                 mock.patch.object(
                     validate, "gh_tree", side_effect=world["fake_tree"]
@@ -438,7 +453,7 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
 
             output = []
             with (
-                mock.patch.dict(os.environ, environment, clear=False),
+                mock.patch.dict(os.environ, self._isolated_environment(environment), clear=True),
                 contextlib.redirect_stdout(_StringIO(output)),
             ):
                 exit_code = validate.main([])
@@ -459,6 +474,22 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
             "QUEUE_MEMBERSHIP_INCOMPLETE",
             summary,
         )
+
+    def test_missing_members_file_ignores_inherited_pr_env(self):
+        """输入：外层进程携带 pull_request 环境变量（如 PR_NUMBER/GITHUB_REF）。
+        期望错误码：INCOMPLETE；期望退出码：2。
+        断言点：隔离环境后仍输出 PR #unknown，不被外层 PR_NUMBER 污染。
+        """
+        leaked = {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "GITHUB_REF": "refs/pull/3995/merge",
+            "GITHUB_REF_NAME": "3995/merge",
+            "PR_NUMBER": "3995",
+            "PR_BODY": "outer pr body",
+            "MERGE_GROUP_BASE_REF": "refs/heads/release/2026-12-14",
+        }
+        with mock.patch.dict(os.environ, leaked, clear=False):
+            self.test_missing_members_file_is_incomplete_exit_two()
 
     def test_single_pull_request_path_remains_present(self):
         """输入：普通 pull_request 事件，使用既有 make_valid_world fixture。
@@ -500,7 +531,7 @@ class MergeGroupValidateIntegrationTests(unittest.TestCase):
 
             output = []
             with (
-                mock.patch.dict(os.environ, environment, clear=False),
+                mock.patch.dict(os.environ, self._isolated_environment(environment), clear=True),
                 mock.patch.object(validate, "gh_api", side_effect=world["api"]),
                 mock.patch.object(validate, "gh_tree", side_effect=world["tree"]),
                 mock.patch.object(

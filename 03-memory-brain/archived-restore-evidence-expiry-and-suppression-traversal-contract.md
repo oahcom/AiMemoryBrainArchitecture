@@ -62,11 +62,12 @@ document_metadata:
 
 ## 2. `BoundedSuppressionTraversalContract` (`I-16`, `I-20`, `I-22`)
 
+- **Unified State Machine Alignment**: Shares one canonical bounded suppression traversal state machine and error taxonomy (`ERR_SUPP_TRAV_*`) with `03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md` §3: Phase 0 `FENCE_ARMED` (`O(1)` atomic `ActiveSuppressionFence` installation) -> Phase 1 `DRAINING_CHUNKED_FENCED` -> `COMPLETED`, with fail-closed overflow/escalation states `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` and `SCOPE_QUARANTINE_FENCED` (alias `FAILED_NEEDS_INTERVENTION`). `ActiveSuppressionFence` MUST remain armed until `COMPLETED`.
 - **Deterministic Cycle-Safe BFS**: Lexicographically ordered out-edges, global `visited` set, and `cycle_edges_detected` counter.
-- **3-Dimensional `[TO_VALIDATE]` Capacity Caps (`I-22`)**: `max_traversal_depth`, `max_visited_nodes`, `max_traversal_wall_clock_ms`.
-- **`I-20` Fail-Closed Overflow Escalation**: Exceeding any cap MUST NOT silently truncate and return `OK`; it MUST atomically transition to `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` (keeping the forget fence closed to block downstream reads/restores) with 2-tier recovery:
-  - **Tier 1 (`DRAINING_CHUNKED_FENCED`)**: Idempotent chunked drain via persisted `checkpoint_frontier_cursor` until 100% suppression completes (`I-16`).
-  - **Tier 2 (`SCOPE_QUARANTINE_FENCED`)**: Retry exhaustion escalates to scope-level quarantine and triggers a P0 alert.
+- **Unified `[TO_VALIDATE]` Capacity Caps (`I-22`)**: `max_traversal_depth` (`16`), `max_visited_nodes` (alias `max_total_nodes_per_job`: `100000`), `max_traversal_wall_clock_ms` (with per-batch bounds `max_nodes_per_batch: 500`, `max_edges_per_batch: 2000`, `max_in_memory_frontier_nodes: 4096`, `inter_batch_yield_ms: 20`).
+- **`I-20` Fail-Closed Overflow Escalation**: Exceeding any cap MUST NOT silently truncate and return `OK`; it MUST atomically transition to `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` (emitting the corresponding `ERR_SUPP_TRAV_*` diagnostic and keeping `ActiveSuppressionFence` armed to block downstream reads/restores) with 2-tier recovery:
+  - **Tier 1 (`DRAINING_CHUNKED_FENCED`)**: Idempotent chunked drain via persisted `checkpoint_frontier_cursor` until 100% suppression reaches `COMPLETED` (`I-16`).
+  - **Tier 2 (`SCOPE_QUARANTINE_FENCED` / `FAILED_NEEDS_INTERVENTION`)**: Retry exhaustion or unrecoverable failure escalates to scope-level quarantine, keeps `ActiveSuppressionFence` armed, and triggers a P0 alert.
 
 ## 3. Falsifiable Acceptance Gates (`GATE-SR21-05-01`..`06`)
 

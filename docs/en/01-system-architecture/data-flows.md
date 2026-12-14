@@ -46,7 +46,7 @@ document_metadata:
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 2e1d5c21113fe14d9044e5452898e95cafd5bea7
+- Source revision: 9ef4b0a1571a0ac9bcc6814e6be97246d85beaf4
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
@@ -139,7 +139,7 @@ sequenceDiagram
   participant A as Agent
   participant AD as Agent Adapter
   participant G as BMCP Gateway
-  participant O as Memory Observer
+  participant O as Memory Observer (Owner F)
   participant R as Retrieval Engine
   participant P as Activation Policy
   participant M as MCM
@@ -164,7 +164,7 @@ sequenceDiagram
 
 ### 4.1 Telemetry-to-context semantics
 
-Telemetry is evidence about Agent-reported state, not direct Brain introspection. Brain may update its task/environment model and assess memory needs. Brain cannot infer that an intended action happened solely from a plan or pending-action field.
+Telemetry is evidence about Agent-reported state, not direct Brain introspection. Brain may update its task/environment model and assess memory needs. Brain cannot infer that an intended action happened solely from a plan or pending-action field. `Memory Observer` is a named subcomponent of Owner F (`Memory Runtime`, D-9 / Issue `#1181`) rather than an independent owner: transient interaction-time signals stay inside F/G and are never persisted as Events, whereas durable memory-producing observations route to Owner E's normal Event ingress. Memory Observer emits bounded signals only and MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (`observer_emits_no_canonical_write`).
 
 **CANDIDATE:** Asynchronous pre-activation for ordinary task progression plus synchronous preflight Recall for declared high-impact/high-risk transitions. Thresholds and trigger classes require validation; no scoring weights are fixed here.
 
@@ -316,7 +316,7 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 | DF-03 | DECIDED | Deterministic six-condition Delta-to-Full-Snapshot fallback and three-dimensional Delta retention are defined in `06-memory-context/context-versioning.md` §7.1 (Issue #3200). |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
-| DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |
+| DF-06 | DECIDED | Orthogonal 4×3 (`action_risk_class` × `adapter_tier`) preflight matrix, Stage-0 zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 are frozen in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` and `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (`#3201` / `COG-20261209-05` / `GATE-AC-02`); `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`. |
 
 ## 13. Decision summary
 

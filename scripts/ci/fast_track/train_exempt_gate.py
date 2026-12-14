@@ -10,12 +10,18 @@ from pathlib import Path
 import sys
 from typing import Any, Sequence
 
+if __package__ in (None, ""):
+    _REPO_ROOT = Path(__file__).resolve().parents[3]
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+
 from scripts.ci.fast_track.train_commit_verifier import (
     CommitVerificationResult,
     DEFAULT_CONTROLLED_AUTOMERGE_ACTOR_ID,
     REASON_VERIFIED,
     SubprocessGitClient,
     TrainCommitVerifier,
+    TrainVerificationIncompleteError,
 )
 
 DECISION_SKIP = "TRAIN_OWNER_REVIEW_SKIPPED"
@@ -207,10 +213,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--fail-on-strict",
         action="store_true",
-        help="Exit non-zero if any PR requires strict owner review",
+        help="Explicitly fail closed (exit non-zero) if any PR requires strict owner review (default behavior).",
+    )
+    parser.add_argument(
+        "--report-only",
+        action="store_true",
+        help="Emit manifest and exit 0 even when strict owner review is required.",
     )
 
     args = parser.parse_args(argv)
+    if args.fail_on_strict and args.report_only:
+        parser.error("--fail-on-strict and --report-only are mutually exclusive.")
     target_branch = args.target_branch or args.head_ref
     if target_branch.startswith("origin/"):
         target_branch = target_branch[len("origin/") :]
@@ -224,11 +237,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         expected_repo=args.github_repo,
     )
     gate = TrainExemptGate(verifier=verifier)
-    manifest = gate.evaluate_train(
-        base_ref=args.base_ref,
-        head_ref=args.head_ref,
-        target_branch=target_branch,
-    )
+    try:
+        manifest = gate.evaluate_train(
+            base_ref=args.base_ref,
+            head_ref=args.head_ref,
+            target_branch=target_branch,
+        )
+    except TrainVerificationIncompleteError as exc:
+        print(
+            json.dumps(
+                {
+                    "status": "INCOMPLETE",
+                    "code": exc.code,
+                    "error": str(exc),
+                },
+                sort_keys=True,
+            ),
+            file=sys.stderr,
+        )
+        return 2
 
     manifest_json = manifest.to_json()
     if args.output_json:
@@ -240,7 +267,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         _write_github_output(args.github_output, manifest)
 
     print(manifest_json)
-    if args.fail_on_strict and manifest.requires_strict_owner_review:
+    if manifest.requires_strict_owner_review and not args.report_only:
         return 1
     return 0
 

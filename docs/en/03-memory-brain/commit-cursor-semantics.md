@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 014e57fb45114c89b6247f925b519100fd03866b
+- Source revision: 2e8e3a7da0cff26f7730772f8914ece295b0dc9b
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md)
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
@@ -88,14 +88,14 @@ A read at cursor N is scoped to the exact authority, epoch and tenant/shard part
 ### 3.1 Isolation boundary, structured concurrency/lease errors, and HLC partition limits
 
 1. **Serializable Snapshot Isolation (SSI) conflict boundary (`I-01`, `I-16`, `I-17`):** Plain Snapshot Isolation permits cross-key Write Skew anomalies. Any canonical transaction that performs causal multi-key reads and writes within a partition MUST enforce SSI conflict detection (via SIRead/rw-antidependency tracking or equivalent serializable CAS validation on expected aggregate heads) before committing. Conflicting transactions MUST abort without consuming a `CanonicalCommitCursor` or `AggregateRevision`.
-2. **Read snapshot TTL bound (`max_read_snapshot_ttl`):** To prevent long-lived read transactions from pinning transaction-log checkpoints and causing unbounded commit-log growth (aligned with SR15-06 log-retention bounds), every read transaction and assembled read snapshot is bounded by `max_read_snapshot_ttl = 30s`. When a read transaction or snapshot exceeds `30s`, the authority MUST immediately invalidate the snapshot and reject further reads with `SNAPSHOT_EXPIRED`. Silent fallback to latest state, implicit cursor refresh, or unbounded log pinning is forbidden.
+2. **Read snapshot TTL bound (`max_read_snapshot_ttl`):** To prevent long-lived read transactions from pinning transaction-log checkpoints and causing unbounded commit-log growth (aligned with SR15-06 log-retention bounds and `03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md` §1), every read transaction and assembled read snapshot enforces a **No-Renewal Policy** with default lease `default_read_snapshot_lease_ms = 5000 [TO_VALIDATE]` and authoritative hard ceiling `max_read_snapshot_ttl = 30s` (`30000 ms`, never exceeded). When a read transaction or snapshot exceeds its lease or the `30s` hard ceiling, the authority MUST immediately invalidate the snapshot and reject further reads with canonical class `SNAPSHOT_EXPIRED` (specific sub-code `ERR_SNAP_EXPIRED_REACQUIRE`). Silent fallback to latest state (`READ COMMITTED`), implicit cursor refresh, or unbounded log pinning is forbidden.
 3. **Structured concurrency and lease error enumeration:**
 
 | Error code | Trigger condition | Retry / recovery contract |
 |---|---|---|
 | `SERIALIZATION_CONFLICT` | Lost CAS, expected aggregate-head mismatch, or SSI rw-antidependency conflict on a canonical write. | Caller MAY retry only under the original idempotency key (`commit_identity` / operation ID) after re-reading fresh state; MUST NOT consume a cursor or aggregate revision. |
-| `SNAPSHOT_EXPIRED` | Read transaction or snapshot exceeded `max_read_snapshot_ttl` (`30s`), its history retention window expired, or its cut was invalidated (including by `ForgetFenceCursor` advancement). | Caller MUST obtain a fresh cursor/snapshot handle and retry; silent downgrade to latest or log pinning is forbidden. |
-| `EPOCH_FENCED` | Authority `epoch_or_incarnation`, writer lease, or governing `PermissionEpoch` advanced past the caller's stale epoch. | Permanently rejected for the fenced lease/epoch; automatic blind retry under the stale epoch is **strictly forbidden** (caller must re-acquire current authority/policy epoch). |
+| `SNAPSHOT_EXPIRED` | Read transaction or snapshot exceeded its lease / `max_read_snapshot_ttl` (`30s`), its history retention window expired (sub-code `ERR_SNAP_EXPIRED_REACQUIRE`), or its cut was invalidated by `ForgetFenceCursor` advancement (sub-code `ERR_SNAP_FENCE_ADVANCE_ABORT`). | Caller MUST obtain a fresh cursor/snapshot handle and retry; silent downgrade to latest or log pinning is forbidden. |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`, writer lease, or governing `PermissionEpoch` advanced past the caller's stale epoch (read-snapshot sub-code `ERR_SNAP_PERM_EPOCH_REVOKED`). | Permanently rejected for the fenced lease/epoch; automatic blind retry under the stale epoch is **strictly forbidden** (caller must re-acquire current authority/policy epoch). |
 
 4. **Hybrid Logical Clock (HLC) partition boundaries:** Where HLC timestamps `(physical_ms, logical_counter)` are attached as auxiliary causal/observability metadata, each partition MUST enforce local HLC monotonicity and reject updates whose physical clock skew exceeds the configured `max_clock_skew` bound. HLC values are NEVER a substitute for `CanonicalCommitCursor`, MUST NOT be truncated to a bare physical scalar for cross-partition ordering, and MUST NOT be used to synthesize a global total order across unaligned partitions.
 
