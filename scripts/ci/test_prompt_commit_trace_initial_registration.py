@@ -93,6 +93,23 @@ class InitialRegistrationImplementationStatusTests(unittest.TestCase):
                 }
                 self.assertTrue(self._check_eligible(doc))
 
+    def test_unknown_top_level_and_impl_lifecycle_statuses_fail_closed(self) -> None:
+        for unknown_status in ("READY_FOR_MERGE", "DONE", "SHIPPED", "UNKNOWN_LIFECYCLE", "EVIDENCE_PREPARED_REVIEW_PENDING"):
+            with self.subTest(top_status=unknown_status):
+                doc = {
+                    "status": unknown_status,
+                    "prompt_commit_trace_initial_registration": True,
+                    "implementation": {"status": "IN_PROGRESS"},
+                }
+                self.assertFalse(self._check_eligible(doc))
+            with self.subTest(impl_status=unknown_status):
+                doc = {
+                    "status": "IN_PROGRESS",
+                    "prompt_commit_trace_initial_registration": True,
+                    "implementation": {"status": unknown_status},
+                }
+                self.assertFalse(self._check_eligible(doc))
+
     def test_audit_and_ratchet_block_implemented_work_item_without_commit_trace(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

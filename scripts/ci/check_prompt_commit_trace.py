@@ -25,6 +25,15 @@ PLACEHOLDERS = {
     "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
     "NOT_APPLICABLE", "N/A", "NULL", "NONE",
 }
+PRE_IMPLEMENTATION_TOP_STATUSES = frozenset({
+    "", "PROPOSED", "NOT_STARTED", "DISPATCHED", "IN_PROGRESS",
+    "IMPLEMENTATION_IN_PROGRESS", "DRAFT", "CLAIMED", "OPEN", "PLANNED",
+    "BLOCKED", "NOT_APPLICABLE",
+})
+PRE_IMPLEMENTATION_IMPL_STATUSES = frozenset({
+    "", "PROPOSED", "NOT_STARTED", "DISPATCHED", "IN_PROGRESS",
+    "BLOCKED", "NOT_APPLICABLE",
+})
 POST_IMPLEMENTATION_STATUSES = frozenset({
     "IMPLEMENTED", "IMPLEMENTED_IN_BRANCH", "IMPLEMENTED_ACCEPTANCE_PENDING",
     "IN_REVIEW", "VERIFIED", "INDEPENDENTLY_VERIFIED", "REVIEWED",
@@ -391,14 +400,26 @@ def initial_registration_eligible(
         return False
 
     # A work item already marked as IMPLEMENTED (or beyond) cannot use the
-    # initial-registration bootstrap exception to bypass commit traceability.
+    # initial-registration bootstrap exception to bypass commit traceability,
+    # and unknown top-level / implementation lifecycle statuses fail closed.
     top_status = str(doc.get("status") or "").strip().upper()
-    if top_status in POST_IMPLEMENTATION_STATUSES or top_status.startswith("IMPLEMENTED_"):
+    if (
+        top_status not in PRE_IMPLEMENTATION_TOP_STATUSES
+        or top_status in POST_IMPLEMENTATION_STATUSES
+        or top_status.startswith("IMPLEMENTED_")
+    ):
         return False
     impl_section = doc.get("implementation")
     if isinstance(impl_section, dict):
         impl_status = str(impl_section.get("status") or "").strip().upper()
-        if impl_status in POST_IMPLEMENTATION_STATUSES or impl_status.startswith("IMPLEMENTED_"):
+        if (
+            impl_status not in PRE_IMPLEMENTATION_IMPL_STATUSES
+            or impl_status in POST_IMPLEMENTATION_STATUSES
+            or impl_status.startswith("IMPLEMENTED_")
+        ):
+            return False
+    elif impl_section is not None:
+        if str(impl_section).strip().upper() not in PRE_IMPLEMENTATION_IMPL_STATUSES:
             return False
 
     expected_prompt = (
