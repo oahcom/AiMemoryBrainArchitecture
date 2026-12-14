@@ -74,9 +74,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 - Base: `release/2026-12-12` @ `base_commit_sha` `ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea` (historical initial branch baseline prior to `release/2026-12-12` sync merge: `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
 - Pinned changed files (3 files):
-- `.github/workflows/fast-track-owner-ack.yml` (blob `9946407eaf6e83e9ca757cf8ed965f18a4125267`)
-- `.github/workflows/pr-gate.yml` (blob `8e451fc8a339674c6b830c47ad00a7b7b6cf47f7`)
-- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `a02d557c123d7df3dcba2b45ce476798ae69edc9`)
+- `.github/workflows/fast-track-owner-ack.yml` (blob `1cb63b5e38e7551fbd09ac3bf5c8c657551b149d`)
+- `.github/workflows/pr-gate.yml` (blob `6cba1291c80515608e024831d300c4ce871cf420`)
+- `tests/ci/fast_track/test_owner_ack_workflow.py` (blob `d4603cfae12bf864c83f3230db5970b335086b83`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1092/manifest.yaml`, `14-ai-development/work-items/AID-2027-1092/prompt-v1.md`, and `14-ai-development/work-items/AID-2027-1092/session-evidence.md` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
@@ -91,6 +91,6 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 
 - Effective timestamp: 2026-12-11T21:25:00Z
 - Related issue(s): `#3958`
-- Disposition: IMPLEMENTED for PR `#3996` and `AID-2027-1092` registration (P1-1 through P1-4 closed).
+- Disposition: IN_PROGRESS (initial registration; PR `#3996` implementation complete with 6 workflow regression tests wired into `pr-gate.yml`, pending remote CI and Owner acceptance).
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.

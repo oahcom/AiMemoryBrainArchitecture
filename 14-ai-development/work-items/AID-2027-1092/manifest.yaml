@@ -18,6 +18,7 @@ scope:
   objective: 'Orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013 (non-overlapping file scope): harden .github/workflows/fast-track-owner-ack.yml with env-safe PR_NUMBER binding, bounded timeout-minutes: 15, and removal of untrusted PR-head checkout/execution (keeping if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then on the trusted base workspace without _pr_head_workflow_test, preserving the P1-7 trusted-base validator boundary), plus 6 regression unit tests in tests/ci/fast_track/test_owner_ack_workflow.py for PR #3996.'
   in_scope:
     - .github/workflows/fast-track-owner-ack.yml
+    - .github/workflows/pr-gate.yml
     - tests/ci/fast_track/test_owner_ack_workflow.py
     - 14-ai-development/work-items/AID-2027-1092/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
@@ -37,6 +38,9 @@ documentation:
   - path: .github/workflows/fast-track-owner-ack.yml
     relationship: code
     blob_sha: 1cb63b5e38e7551fbd09ac3bf5c8c657551b149d
+  - path: .github/workflows/pr-gate.yml
+    relationship: code
+    blob_sha: 6cba1291c80515608e024831d300c4ce871cf420
   - path: tests/ci/fast_track/test_owner_ack_workflow.py
     relationship: code
     blob_sha: d4603cfae12bf864c83f3230db5970b335086b83
@@ -47,13 +51,14 @@ documentation:
   - path: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, removed untrusted PR-head checkout/execution while keeping the trusted-base existence-guarded workflow regression test step (if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then, without _pr_head_workflow_test) and preserving the P1-7 trusted-base validator boundary, added 6 workflow regression tests, and registered AID-2027-1092 provenance bundle.'
   files_changed:
     - .github/workflows/fast-track-owner-ack.yml
+    - .github/workflows/pr-gate.yml
     - tests/ci/fast_track/test_owner_ack_workflow.py
   tests:
-    - python3 -m unittest tests.ci.fast_track.test_path_owner_resolver tests.ci.fast_track.test_owner_ack_validator tests.ci.fast_track.test_owner_ack_validator_p1 tests.ci.fast_track.test_owner_ack_workflow -v
+    - python3 -m unittest tests.ci.fast_track.test_path_owner_resolver tests.ci.fast_track.test_owner_ack_validator tests.ci.fast_track.test_owner_ack_validator_p1 tests.ci.fast_track.test_fast_track_workflows tests.ci.fast_track.test_owner_ack_workflow -v
     - python3 scripts/ci/check_test_reachability.py
     - python3 scripts/ci/check_repository_hygiene.py
     - python3 scripts/ci/check_work_item_manifest_schema.py
