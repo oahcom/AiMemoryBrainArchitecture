@@ -709,6 +709,15 @@ class TestLegacySinglePrBoundSourcePrVerification(unittest.TestCase):
         seg456_start = pr_gate.index("Segments 4, 5, 6")
         seg456_end = pr_gate.index("run: bash scripts/ci/run_pr_gate_segments_456.sh", seg456_start)
         self.assertNotRegex(pr_gate[seg456_start:seg456_end], r"(?m)^\s+PR_HEAD_REF:")
+        seg456_sh = (Path(__file__).resolve().parents[2] / "scripts/ci/run_pr_gate_segments_456.sh").read_text(
+            encoding="utf-8"
+        )
+        mg_start = seg456_sh.index('elif [ "$EVENT_NAME" = "merge_group" ]; then')
+        mg_end = seg456_sh.index('elif [ "$EVENT_NAME" = "push" ]; then', mg_start)
+        mg_block = seg456_sh[mg_start:mg_end]
+        self.assertIn('test -n "${PR_HEAD_REF:-}"', mg_block)
+        self.assertIn('--pull-request-head-ref "${PR_HEAD_REF}"', mg_block)
+        self.assertNotIn('${MG_HEAD_REF#refs/heads/}', mg_block)
         claim_wf = (Path(__file__).resolve().parents[2] / ".github/workflows/work-item-id-claim.yml").read_text(
             encoding="utf-8"
         )
