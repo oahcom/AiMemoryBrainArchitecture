@@ -18,9 +18,27 @@ from pathlib import Path
 import yaml
 
 try:
-    from scripts.ci._audit_cache_validation import build_signed_audit_cache, manifest_blob_shas, validate_audit_cache_summary, verify_signed_audit_cache
+    from scripts.ci._audit_cache_validation import (
+        COMMIT_DIMENSIONS,
+        FINDINGS,
+        PRIMARY,
+        PROMPT_DIMENSIONS,
+        build_signed_audit_cache,
+        manifest_blob_shas,
+        validate_audit_cache_summary,
+        verify_signed_audit_cache,
+    )
 except ModuleNotFoundError:
-    from _audit_cache_validation import build_signed_audit_cache, manifest_blob_shas, validate_audit_cache_summary, verify_signed_audit_cache
+    from _audit_cache_validation import (
+        COMMIT_DIMENSIONS,
+        FINDINGS,
+        PRIMARY,
+        PROMPT_DIMENSIONS,
+        build_signed_audit_cache,
+        manifest_blob_shas,
+        validate_audit_cache_summary,
+        verify_signed_audit_cache,
+    )
 
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 _VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
@@ -30,29 +48,6 @@ PLACEHOLDERS = {
     "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
     "NOT_APPLICABLE", "N/A", "NULL", "NONE",
 }
-PRIMARY = (
-    "NO_TRACE",
-    "DIGEST_UNPINNED",
-    "DIGEST_MISMATCH",
-    "COMMIT_UNREACHABLE",
-    "TRACEABLE",
-)
-PROMPT_DIMENSIONS = (
-    "PINNED_OK", "HEAD_MATCH", "UNPINNED_MISMATCH", "ABSENT",
-)
-COMMIT_DIMENSIONS = ("REACHABLE", "UNREACHABLE", "ABSENT")
-FINDINGS = (
-    "digest_absent",
-    "digest_not_verified",
-    "digest_unpinned",
-    "digest_head_mismatch",
-    "digest_pinned_mismatch",
-    "commit_absent",
-    "commit_pending",
-    "commit_unresolvable",
-    "commit_unreachable",
-    "commit_unexpected_for_lifecycle",
-)
 SEVERITY = {
     "TRACEABLE": 0,
     "COMMIT_UNREACHABLE": 1,

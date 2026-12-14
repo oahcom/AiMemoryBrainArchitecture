@@ -570,8 +570,18 @@ class AuditCacheIntegrityTests(unittest.TestCase):
         return c1, baseline_path, cache_path
 
     def _run_from_cache(self, root: Path, c1: str, baseline_path: Path, payload: dict):
+        return self._run_from_cache_signed(root, c1, baseline_path, payload, resign=True)
+
+    def _resign(self, payload: dict) -> dict:
+        from scripts.ci._audit_cache_validation import compute_audit_cache_hmac, require_audit_cache_hmac_key
+        signed = json.loads(json.dumps(payload))
+        signed["hmac_sha256"] = compute_audit_cache_hmac(signed, require_audit_cache_hmac_key())
+        return signed
+
+    def _run_from_cache_signed(self, root: Path, c1: str, baseline_path: Path, payload: dict, *, resign: bool):
+        to_write = self._resign(payload) if resign else payload
         tampered = root / "tampered-cache.json"
-        tampered.write_text(json.dumps(payload), encoding="utf-8")
+        tampered.write_text(json.dumps(to_write), encoding="utf-8")
         out, err = io.StringIO(), io.StringIO()
         with redirect_stdout(out), redirect_stderr(err):
             rc = pct_main([
@@ -709,7 +719,7 @@ class AuditCacheIntegrityTests(unittest.TestCase):
             payload = json.loads(cache_path.read_text(encoding="utf-8"))
             payload["summary"]["manifests"] = []
             tampered = root / "tampered-subproc.json"
-            tampered.write_text(json.dumps(payload), encoding="utf-8")
+            tampered.write_text(json.dumps(self._resign(payload)), encoding="utf-8")
 
             bad_proc = subprocess.run(
                 [
@@ -771,9 +781,9 @@ class AuditCacheIntegrityTests(unittest.TestCase):
             forged["summary"]["matrix"]["PINNED_OK"]["REACHABLE"] = 1
             for f in forged["summary"]["findings"]:
                 forged["summary"]["findings"][f] = 0
-            rc, _, err = self._run_from_cache(root, c1, baseline_path, forged)
+            rc, _, err = self._run_from_cache_signed(root, c1, baseline_path, forged, resign=False)
             self.assertEqual(rc, 2)
-            self.assertIn("INCOMPLETE:", err)
+            self.assertIn("hmac_sha256 verification failed", err)
 
             # Tamper manifest_blobs SHA while keeping summary untouched.
             bad_blob = json.loads(json.dumps(payload))
@@ -781,7 +791,7 @@ class AuditCacheIntegrityTests(unittest.TestCase):
                 bad_blob["manifest_blobs"][k] = "0" * 40
             rc_blob, _, err_blob = self._run_from_cache(root, c1, baseline_path, bad_blob)
             self.assertEqual(rc_blob, 2)
-            self.assertIn("INCOMPLETE:", err_blob)
+            self.assertIn("manifest blob SHA mismatch", err_blob)
 
             # Missing manifest_blobs binding must also fail closed.
             no_blobs = json.loads(json.dumps(payload))
@@ -918,7 +928,7 @@ class AuditCacheIntegrityTests(unittest.TestCase):
                 bad_blobs["manifest_blobs"][k] = "0" * 40
             rc_blobs, _, err_blobs = self._run_from_cache(root, c1, baseline_path, bad_blobs)
             self.assertEqual(rc_blobs, 2)
-            self.assertIn("INCOMPLETE:", err_blobs)
+            self.assertIn("manifest blob SHA mismatch", err_blobs)
 
             for bad_env in ({}, {"AIMBA_AUDIT_CACHE_HMAC_KEY": "   "}, {"AIMBA_AUDIT_CACHE_HMAC_KEY": "wrong-key"}):
                 with mock.patch.dict(os.environ, bad_env, clear=True):

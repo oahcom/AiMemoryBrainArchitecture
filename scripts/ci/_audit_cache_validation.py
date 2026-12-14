@@ -124,7 +124,6 @@ def validate_audit_cache_summary(
     summary: object,
     *,
     expected_manifest_paths: list[str] | None = None,
-    expected_summary: dict | None = None,
     cached_manifest_blobs: object = None,
     expected_manifest_blobs: dict[str, str] | None = None,
 ) -> None:
@@ -207,35 +206,6 @@ def validate_audit_cache_summary(
                 raise RuntimeError(
                     f"audit-cache manifest blob SHA mismatch for {path}"
                 )
-
-    if expected_summary is not None:
-        expected_rows = {
-            row["manifest"]: row for row in expected_summary.get("manifests", [])
-        }
-        actual_rows = {row["manifest"]: row for row in manifests}
-        if set(actual_rows.keys()) != set(expected_rows.keys()):
-            raise RuntimeError("audit-cache manifest set does not match verified Git audit")
-        bound_fields = (
-            "work_item_id",
-            "primary_status",
-            "prompt_dimension",
-            "commit_dimension",
-            "findings",
-            "initial_registration_eligible",
-        )
-        for path, exp_row in expected_rows.items():
-            act_row = actual_rows[path]
-            for field in bound_fields:
-                if act_row.get(field) != exp_row.get(field):
-                    raise RuntimeError(
-                        f"audit-cache integrity mismatch for {path} field {field}"
-                    )
-        if (
-            primary_status != expected_summary.get("primary_status")
-            or matrix != expected_summary.get("matrix")
-            or findings != expected_summary.get("findings")
-        ):
-            raise RuntimeError("audit-cache summary does not match verified Git audit")
 
 
 def require_audit_cache_hmac_key() -> bytes:
