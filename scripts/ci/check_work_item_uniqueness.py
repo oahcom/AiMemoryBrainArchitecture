@@ -132,10 +132,6 @@ try:
     )
     from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci.work_item_claim_ancestry import (
-        a_claim_authorises,
-        event_binds_claim,
-        event_matches_claim_identity,
-        is_own_claim,
         resolve_promoted_carryovers,
         try_git_text as _try_git_text,
     )
@@ -197,10 +193,6 @@ except ImportError:
     )
     import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
     from work_item_claim_ancestry import (  # type: ignore[no-redef]
-        a_claim_authorises,
-        event_binds_claim,
-        event_matches_claim_identity,
-        is_own_claim,
         resolve_promoted_carryovers,
         try_git_text as _try_git_text,
     )

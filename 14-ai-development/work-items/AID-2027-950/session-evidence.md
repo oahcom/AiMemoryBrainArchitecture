@@ -81,7 +81,6 @@ The exact Track 27 task prompt is archived verbatim in `14-ai-development/work-i
   - `scripts/ci/work_item_uniqueness_ledger_mixins.py`
   - `scripts/ci/work_item_uniqueness_test_support.py`
   - `scripts/ci/work_item_claim_ancestry.py`
-  - `scripts/ci/work_item_uniqueness_ledger.py`
   - `scripts/ci/run_pr_gate_segments_456.sh`
 - Claimed `AID-2027-950` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-950` + `origin/work-item-claims` projection bound to PR `#3933`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.

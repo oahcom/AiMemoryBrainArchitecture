@@ -21,9 +21,14 @@ SCRIPTS_CI = Path(__file__).resolve().parent
 if str(SCRIPTS_CI) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_CI))
 
-import check_work_item_claims as claim_gate
-import check_work_item_uniqueness as uniqueness_gate
-import release_promotion_claim as promo
+try:
+    from scripts.ci import check_work_item_claims as claim_gate
+    from scripts.ci import check_work_item_uniqueness as uniqueness_gate
+    from scripts.ci import release_promotion_claim as promo
+except ImportError:
+    import check_work_item_claims as claim_gate  # type: ignore[no-redef]
+    import check_work_item_uniqueness as uniqueness_gate  # type: ignore[no-redef]
+    import release_promotion_claim as promo  # type: ignore[no-redef]
 
 
 def _git(cwd: Path, *args: str) -> str:

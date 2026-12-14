@@ -12,10 +12,18 @@ from __future__ import annotations
 import subprocess
 from typing import Any, Callable
 
-try:  # run directly: python scripts/ci/check_work_item_uniqueness.py
-    import release_promotion_claim as _release_promotion
-except ImportError:  # imported as scripts.ci.check_work_item_uniqueness
+try:  # imported as scripts.ci.work_item_claim_ancestry
     from scripts.ci import release_promotion_claim as _release_promotion
+    from scripts.ci.work_item_claim_refs import (
+        a_claim_authorises,
+        event_matches_claim_identity,
+    )
+except ImportError:  # run directly: python scripts/ci/check_work_item_uniqueness.py
+    import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
+    from work_item_claim_refs import (  # type: ignore[no-redef]
+        a_claim_authorises,
+        event_matches_claim_identity,
+    )
 
 DEFAULT_GIT_TIMEOUT = 60
 
@@ -35,151 +43,6 @@ def try_git_text(
     except (OSError, subprocess.SubprocessError):
         return None
     return result
-
-
-def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
-    """The negative identity checks a v2 PR_BOUND event must survive.
-
-    A matching pull request number and claim-ref SHA are necessary but not
-    sufficient: the event may only confirm what the claim already records.
-
-    * ``issue_number`` must equal the claim's. A claim that records an issue
-      must be matched by an event that records it; a claim that records none
-      can never be given one by an event.
-    * ``source_branch`` must equal the claim's. Equality is a negative check
-      only — protocol R4: a branch name is not proof of pull request identity,
-      so it can veto a binding but never authorize one.
-
-    ``schema_version: 1`` events assert neither field, so there is nothing to
-    contradict: they are read under the contract that was in force when they
-    were published and keep authorizing (protocol R4.1.1). Twelve such events
-    exist on main, and one of them — AID-2026-466 -> #1881 — binds a claim that
-    records ``issue_number: 1701``. Comparing its absent field against the
-    claim's would revoke a binding that already decided a merge, so the
-    comparison is scoped to the version that introduced the field. A v2 event
-    missing either field is rejected by read_aid_claim_events.
-    """
-    if event.get("schema_version", 1) < 2:
-        return True
-    claim = claim if isinstance(claim, dict) else {}
-    if event.get("issue_number") != claim.get("issue_number"):
-        return False
-    claim_branch = claim.get("source_branch")
-    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
-        return False
-    return True
-
-
-def event_binds_claim(
-    events: dict[str, list[dict]],
-    work_item_id: str,
-    pull_request: int,
-    claim_ref_sha: str,
-    claim: dict | None = None,
-) -> bool:
-    matching = [
-        event
-        for event in events.get(work_item_id, [])
-        if event.get("event_type") == "PR_BOUND"
-        and event.get("work_item_id") == work_item_id
-        and event.get("related_pr") == pull_request
-        and event.get("claim_ref_sha") == claim_ref_sha
-        and event_matches_claim_identity(event, claim)
-    ]
-    # Zero matches is not bound; two or more exact matches are ambiguous.
-    return len(matching) == 1
-
-
-def a_claim_authorises(
-    record: dict,
-    pull_request: int | None,
-    events: dict[str, list[dict]] | None = None,
-    claim_ref_sha: str | None = None,
-) -> bool:
-    """A CLAIMED record authorises only its explicit PR number or one exact event.
-
-    A push remains post-merge and needs no PR binding. Multiple matching events
-    are treated as ambiguous and therefore do not authorise.
-    """
-    if record.get("status") != "CLAIMED":
-        return False
-    if pull_request is None:
-        return True
-    claim = record.get("claim")
-    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
-        return True
-    return bool(
-        events is not None
-        and claim_ref_sha
-        and event_binds_claim(
-            events,
-            record.get("work_item_id", ""),
-            pull_request,
-            claim_ref_sha,
-            claim if isinstance(claim, dict) else None,
-        )
-    )
-
-
-def is_own_claim(
-    claim: dict,
-    pull_request: int | None,
-    repository: str | None,
-    a_record: dict | None = None,
-    pull_request_head_ref: str | None = None,
-) -> bool:
-    """Exempt an exact B owner or a verified legacy null-bound A projection.
-
-    An explicit B pull_request binding is authoritative and is never
-    overridden by branch evidence. A null-bound B row is exempt only when
-    its exact A-claim reservation ref and corresponding live A record prove
-    the current PR's source branch. This B projection fallback does not
-    authorize the A record; A authorization still requires its explicit PR
-    number or one exact PR_BOUND event.
-    """
-    if (
-        claim.get("status") != "CLAIMED"
-        or pull_request is None
-        or repository is None
-        or claim.get("repository") != repository
-    ):
-        return False
-
-    b_pull_request = claim.get("pull_request")
-    if b_pull_request is not None:
-        return b_pull_request == pull_request
-
-    work_item_id = claim.get("work_item_id")
-    reservation = claim.get("reservation")
-    if not isinstance(reservation, dict):
-        return False
-    if reservation.get("ref") != f"refs/heads/aid-claims/{work_item_id}":
-        return False
-
-    if not isinstance(a_record, dict):
-        return False
-    if a_record.get("work_item_id") != work_item_id:
-        return False
-    if a_record.get("status") != "CLAIMED":
-        return False
-
-    a_claim = a_record.get("claim")
-    if not isinstance(a_claim, dict):
-        return False
-
-    a_pull_request = a_claim.get("pull_request_number")
-    if a_pull_request is not None and a_pull_request != pull_request:
-        return False
-
-    source_branch = a_claim.get("source_branch")
-    return (
-        isinstance(source_branch, str)
-        and bool(source_branch)
-        and source_branch != "manual"
-        and isinstance(pull_request_head_ref, str)
-        and bool(pull_request_head_ref)
-        and source_branch == pull_request_head_ref
-    )
 
 
 def resolve_promoted_carryovers(

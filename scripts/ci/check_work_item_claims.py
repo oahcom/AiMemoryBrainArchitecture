@@ -33,14 +33,14 @@ import urllib.request
 
 import yaml
 
-try:  # run directly: python scripts/ci/check_work_item_claims.py
-    from check_work_item_uniqueness import event_matches_claim_identity
-    import release_promotion_claim as _release_promotion
-    import work_item_claim_events as _claim_events
-except ImportError:  # imported as scripts.ci.check_work_item_claims
+try:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
     from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci import work_item_claim_events as _claim_events
+except ImportError:  # run directly: python scripts/ci/check_work_item_claims.py
+    from check_work_item_uniqueness import event_matches_claim_identity  # type: ignore[no-redef]
+    import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
+    import work_item_claim_events as _claim_events  # type: ignore[no-redef]
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 STAGE0_IDENTIFIER_STATUS = (

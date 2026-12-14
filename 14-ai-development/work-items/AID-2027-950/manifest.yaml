@@ -22,7 +22,6 @@ scope:
     - .github/workflows/work-item-id-claim.yml
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py
-    - scripts/ci/work_item_uniqueness_ledger.py
     - scripts/ci/release_promotion_claim.py
     - scripts/ci/test_release_promotion_work_item_claims.py
     - scripts/ci/test_work_item_uniqueness.py
@@ -113,7 +112,6 @@ implementation:
     - .github/workflows/work-item-id-claim.yml
     - scripts/ci/check_work_item_claims.py
     - scripts/ci/check_work_item_uniqueness.py
-    - scripts/ci/work_item_uniqueness_ledger.py
     - scripts/ci/release_promotion_claim.py
     - scripts/ci/test_release_promotion_work_item_claims.py
     - scripts/ci/test_work_item_uniqueness.py
