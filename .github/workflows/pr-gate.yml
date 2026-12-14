@@ -575,12 +575,6 @@ jobs:
         continue-on-error: true
         run: python3 scripts/ci/check_test_reachability.py
 
-      - name: Clean merge-base fast-pass unit tests
-        id: clean_merge_base_tests
-        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
-        run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py
-
       - name: Set up Python (for advisory checks)
         id: setup_python
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -594,6 +588,12 @@ jobs:
         if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2
+
+      - name: Clean merge-base fast-pass unit tests
+        id: clean_merge_base_tests
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        continue-on-error: true
+        run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py
 
       - name: Self-check and resolve PR context
         id: pr_context
@@ -947,6 +947,8 @@ jobs:
           AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
           AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
           AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -954,28 +956,27 @@ jobs:
             echo "::error::Release PR Owner Gate failed closed: trusted base checkout did not succeed." >&2
             exit 1
           fi
-          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
-            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            mkdir -p _trusted_base/scripts/ci
-            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/markdown_strip.py; do
-              git show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable." >&2; exit 1; }
-            done
-          fi
-          if [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] && grep -q "release_diff_fingerprint" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"; then
-            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            mkdir -p _trusted_base/scripts/ci
-            git show "origin/main:scripts/ci/release_diff_fingerprint.py" > "_trusted_base/scripts/ci/release_diff_fingerprint.py" || { echo "::error::Release PR Owner Gate failed closed: scripts/ci/release_diff_fingerprint.py unavailable." >&2; exit 1; }
-          fi
+          auth_hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          repo_dir="."
           if [ ! -d ".git" ]; then
             rm -rf _owner_gate_repo
             git init -q _owner_gate_repo
             git -C _owner_gate_repo remote add origin "${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY}.git"
-            AUTH_HDR="$(git config --get http.https://github.com/.extraheader || true)"
-            if [ -n "$AUTH_HDR" ]; then
-              git -C _owner_gate_repo config --local http.https://github.com/.extraheader "$AUTH_HDR"
-            fi
-            git -C _owner_gate_repo fetch --no-tags --filter=blob:none origin "${{ github.event.pull_request.base.ref }}" "refs/pull/${{ github.event.pull_request.number }}/head"
+            git -C _owner_gate_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "${PR_BASE_REF}" "${PR_HEAD_SHA}"
+            repo_dir="_owner_gate_repo"
             export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_owner_gate_repo"
+          fi
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+            git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/markdown_strip.py; do
+              git -C "$repo_dir" show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable." >&2; exit 1; }
+            done
+          fi
+          if [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] && grep -q "release_diff_fingerprint" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"; then
+            git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            git -C "$repo_dir" show "origin/main:scripts/ci/release_diff_fingerprint.py" > "_trusted_base/scripts/ci/release_diff_fingerprint.py" || { echo "::error::Release PR Owner Gate failed closed: scripts/ci/release_diff_fingerprint.py unavailable." >&2; exit 1; }
           fi
           python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 

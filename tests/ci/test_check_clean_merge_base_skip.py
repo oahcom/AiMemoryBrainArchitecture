@@ -489,7 +489,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         req_ctx_idx = pr_gate.index("id: required_context_execution_tests\n")
         self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[req_ctx_idx : req_ctx_idx + 140])
         cmb_idx = pr_gate.index("id: clean_merge_base_tests\n")
-        self.assertIn("continue-on-error: true", pr_gate[cmb_idx : cmb_idx + 140])
+        self.assertIn("continue-on-error: true", pr_gate[cmb_idx : cmb_idx + 220])
 
 
     def test_main_pull_request_synchronize_event_payload_integration(self) -> None:
