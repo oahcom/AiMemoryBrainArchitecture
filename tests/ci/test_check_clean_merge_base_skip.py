@@ -725,7 +725,6 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         jobs = wf["jobs"]
         safe_ungated_prefixes = (
             "Checkout PR base",
-            "Release Boarding Preflight",
             "Release PR Owner Gate",
             "Aggregate ",
             "Set up Python",
