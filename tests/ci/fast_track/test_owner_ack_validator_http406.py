@@ -138,10 +138,10 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
     def test_load_context_from_github_survives_406_diff(self) -> None:
         pr_payload = {
             "changed_files": 1,
-            "base": {"sha": BASE_SHA},
+            "base": {"sha": BASE_SHA, "ref": "release/2026-12-14"},
             "head": {"sha": HEAD_SHA},
             "user": {"login": "worker"},
-            "labels": [],
+            "labels": [{"name": "fast-track"}],
         }
         files_payload = [
             {
@@ -161,6 +161,8 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
             accept = req.headers.get("Accept", "")
             if accept == "application/vnd.github.v3.diff":
                 raise _http_error(406, url)
+            if ".governance/session-ratchet.yaml" in url:
+                return _FakeHttpResponse("worker_session_id: 11111111-1111-4111-8111-111111111111\n")
             if accept == "application/vnd.github.raw":
                 raise _http_error(404, url)
             if url.endswith("/pulls/42"):
@@ -173,6 +175,8 @@ class TestOwnerAckValidatorHttp406Fallback(unittest.TestCase):
                 return _FakeHttpResponse("[]")
             if f"/commits/{HEAD_SHA}" in url:
                 return _FakeHttpResponse(json.dumps(commit_payload))
+            if "/git/trees/" in url:
+                return _FakeHttpResponse(json.dumps({"tree": [{"path": "scripts/ci/a.py", "mode": "100644", "type": "blob"}], "truncated": False}))
             raise AssertionError(f"Unexpected URL: {url}")
 
         fail_proc = subprocess.CompletedProcess(args=["git", "diff"], returncode=128, stdout="", stderr="")

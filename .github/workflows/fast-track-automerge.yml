@@ -12,11 +12,11 @@ on:
         required: true
         type: string
       base_branch:
-        description: Optional target release/* branch label (advisory only; actual PR base is verified by the engine)
-        required: false
+        description: Target release/* branch (release/YYYY-MM-DD)
+        required: true
         type: string
-      verdict_path:
-        description: Path to fast_track_ack_verdict.v1 JSON file
+      ack_run_id:
+        description: Workflow run ID of Fast-Track Owner ACK Validator producing fast-track-owner-ack-verdict
         required: true
         type: string
       worker_session_id:
@@ -33,13 +33,661 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  actions: read
 
 jobs:
   serial-automerge:
     runs-on: ubuntu-latest
+    environment: fast-track-automerge
+    if: github.ref_protected == true && (github.ref == 'refs/heads/main' || github.ref == format('refs/heads/{0}', inputs.base_branch))
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Validate protected repo, base_branch and ack_run_id inputs
+        id: validate_inputs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REF: ${{ github.ref }}
+          GITHUB_REF_PROTECTED: ${{ github.ref_protected }}
+          INPUT_REPO: ${{ inputs.repo }}
+          CURRENT_REPO: ${{ github.repository }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_PROTECTED" != "true" ]]; then
+            echo "Untrusted workflow dispatch ref: github.ref_protected must be true (got '$GITHUB_REF_PROTECTED')" >&2
+            exit 1
+          fi
+          if [[ "$GITHUB_REF" != "refs/heads/main" && "$GITHUB_REF" != "refs/heads/$INPUT_BASE_BRANCH" ]]; then
+            echo "Untrusted workflow dispatch ref: github.ref='$GITHUB_REF' must be refs/heads/main or refs/heads/$INPUT_BASE_BRANCH" >&2
+            exit 1
+          fi
+          if [[ ! "$INPUT_REPO" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]; then
+            echo "Invalid repo: must match ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" >&2
+            exit 1
+          fi
+          if [[ "$INPUT_REPO" != "$CURRENT_REPO" ]]; then
+            echo "Repo mismatch: INPUT_REPO must strictly equal current github.repository" >&2
+            exit 1
+          fi
+          if [[ ! "$INPUT_BASE_BRANCH" =~ ^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "Invalid base_branch: must match ^release/YYYY-MM-DD$" >&2
+            exit 1
+          fi
+          if [[ ! "$INPUT_ACK_RUN_ID" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid ack_run_id: must be a positive integer workflow run ID" >&2
+            exit 1
+          fi
+          python3 - <<'EOF'
+          from datetime import date, datetime, timedelta, timezone
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          from urllib.parse import quote
+          import urllib.request
+
+          repo = os.environ["INPUT_REPO"].strip()
+          base_branch = os.environ["INPUT_BASE_BRANCH"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+          date_part = base_branch.split("/", 1)[1]
+          try:
+              branch_date = date.fromisoformat(date_part)
+          except ValueError:
+              print(f"Invalid base_branch calendar date: {base_branch!r}", file=sys.stderr)
+              sys.exit(1)
+          cst_tz = timezone(timedelta(hours=8))
+          today_cst = datetime.now(timezone.utc).astimezone(cst_tz).date()
+          if branch_date > today_cst:
+              print(
+                  f"Future release branch rejected: {base_branch!r} > today CST ({today_cst.isoformat()})",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+          earliest_active_cst = today_cst - timedelta(days=1)
+          if branch_date < earliest_active_cst:
+              print(
+                  f"Stale release branch rejected: {base_branch!r} < earliest active CST ({earliest_active_cst.isoformat()})",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          ref_url = f"https://api.github.com/repos/{repo}/git/ref/heads/{quote(base_branch, safe='/')}"
+          req = urllib.request.Request(
+              ref_url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "aimba-fast-track-automerge",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  ref_data = json.loads(resp.read().decode("utf-8"))
+          except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+              print(f"Target active release branch not found or unreadable ({base_branch}): {exc}", file=sys.stderr)
+              sys.exit(1)
+          head_sha = str(((ref_data or {}).get("object") or {}).get("sha") or "").strip()
+          if not re.fullmatch(r"[0-9a-fA-F]{40}", head_sha):
+              print(f"Target release branch {base_branch!r} did not resolve to a valid commit SHA", file=sys.stderr)
+              sys.exit(1)
+          github_output = os.environ.get("GITHUB_OUTPUT", "").strip()
+          if github_output:
+              with open(github_output, "a", encoding="utf-8") as out_fh:
+                  out_fh.write(f"base_sha={head_sha.lower()}\n")
+          EOF
+
+      - name: Checkout protected base branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          ref: ${{ steps.validate_inputs.outputs.base_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Verify Owner ACK workflow run metadata
+        id: verify_ack_run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          repo = os.environ["INPUT_REPO"].strip()
+          run_id = os.environ["INPUT_ACK_RUN_ID"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+          url = f"https://api.github.com/repos/{repo}/actions/runs/{run_id}"
+          req = urllib.request.Request(
+              url,
+              headers={
+                  "Authorization": f"Bearer {token}",
+                  "Accept": "application/vnd.github+json",
+                  "X-GitHub-Api-Version": "2022-11-28",
+                  "User-Agent": "aimba-fast-track-automerge",
+              },
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=30) as resp:
+                  run = json.loads(resp.read().decode("utf-8"))
+          except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+              print(f"Failed to verify ack_run_id {run_id}: {exc}", file=sys.stderr)
+              sys.exit(1)
+
+          expected_path = ".github/workflows/fast-track-owner-ack.yml"
+          allowed_events = {"pull_request", "pull_request_review", "issue_comment"}
+          actual_path = run.get("path")
+          actual_event = run.get("event")
+          actual_status = run.get("status")
+          actual_conclusion = run.get("conclusion")
+          actual_repo = (run.get("repository") or {}).get("full_name")
+          if (
+              actual_path != expected_path
+              or actual_event not in allowed_events
+              or actual_status != "completed"
+              or actual_conclusion != "success"
+              or actual_repo != repo
+          ):
+              print(
+                  f"Untrusted ack_run_id {run_id}: path={actual_path!r}, "
+                  f"event={actual_event!r}, "
+                  f"status={actual_status!r}, conclusion={actual_conclusion!r}, "
+                  f"repository={actual_repo!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          run_head_sha = str(run.get("head_sha") or "").strip()
+          if "\n" in run_head_sha or "\r" in run_head_sha:
+              print(f"Invalid run head_sha in ack_run_id {run_id}", file=sys.stderr)
+              sys.exit(1)
+          raw_prs = run.get("pull_requests") or []
+          run_pr_numbers = [
+              p.get("number")
+              for p in raw_prs
+              if isinstance(p, dict)
+              and isinstance(p.get("number"), int)
+              and not isinstance(p.get("number"), bool)
+          ]
+          github_output = os.environ["GITHUB_OUTPUT"]
+          with open(github_output, "a", encoding="utf-8") as out_fh:
+              out_fh.write(f"run_event={actual_event}\n")
+              out_fh.write(f"run_head_sha={run_head_sha}\n")
+              out_fh.write(f"run_pr_numbers={json.dumps(run_pr_numbers)}\n")
+          EOF
+
+      - name: Download Owner ACK verdict artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: fast-track-owner-ack-verdict
+          run-id: ${{ inputs.ack_run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: ${{ runner.temp }}/fast-track-verdict
+
+      - name: Verify downloaded verdict artifact integrity
+        env:
+          VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+          EXPECTED_REPO: ${{ inputs.repo }}
+          EXPECTED_PR_NUMBER: ${{ inputs.pr_number }}
+          EXPECTED_BASE_BRANCH: ${{ inputs.base_branch }}
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+
+          path = os.environ["VERDICT_FILE"]
+          if not os.path.isfile(path) or os.path.islink(path):
+              print(f"Missing or invalid verdict artifact file: {path}", file=sys.stderr)
+              sys.exit(1)
+          with open(path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+          if verdict.get("schema_version") != "fast_track_ack_verdict.v1":
+              print("Unexpected verdict schema_version", file=sys.stderr)
+              sys.exit(1)
+          if verdict.get("repo") != os.environ["EXPECTED_REPO"]:
+              print("Verdict repo mismatch", file=sys.stderr)
+              sys.exit(1)
+          if str(verdict.get("pr_number")) != os.environ["EXPECTED_PR_NUMBER"]:
+              print("Verdict pr_number mismatch", file=sys.stderr)
+              sys.exit(1)
+          if verdict.get("base_branch") != os.environ["EXPECTED_BASE_BRANCH"]:
+              print("Verdict base_branch mismatch", file=sys.stderr)
+              sys.exit(1)
+          EOF
+
+      - name: Verify verdict strong binding to Owner ACK run
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: https://api.github.com
+          INPUT_REPO: ${{ inputs.repo }}
+          INPUT_BASE_BRANCH: ${{ inputs.base_branch }}
+          RUN_EVENT: ${{ steps.verify_ack_run.outputs.run_event }}
+          RUN_HEAD_SHA: ${{ steps.verify_ack_run.outputs.run_head_sha }}
+          RUN_PR_NUMBERS: ${{ steps.verify_ack_run.outputs.run_pr_numbers }}
+          INPUT_PR_NUMBER: ${{ inputs.pr_number }}
+          INPUT_ACK_RUN_ID: ${{ inputs.ack_run_id }}
+          VERDICT_PATH: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.request
+
+          hex40_re = re.compile(r"^[0-9a-fA-F]{40}$")
+          verdict_path = os.environ["VERDICT_PATH"]
+          if not os.path.isfile(verdict_path) or os.path.islink(verdict_path):
+              print(f"Missing or invalid verdict file: {verdict_path}", file=sys.stderr)
+              sys.exit(1)
+          with open(verdict_path, "r", encoding="utf-8") as fh:
+              verdict = json.load(fh)
+
+          expected_ack_run_id = os.environ["INPUT_ACK_RUN_ID"].strip()
+          raw_verdict_ack_run_id = verdict.get("ack_run_id")
+          verdict_ack_run_id = (
+              str(raw_verdict_ack_run_id).strip()
+              if raw_verdict_ack_run_id is not None and not isinstance(raw_verdict_ack_run_id, bool)
+              else ""
+          )
+          if not verdict_ack_run_id or verdict_ack_run_id != expected_ack_run_id:
+              print(
+                  f"Verdict ack_run_id={raw_verdict_ack_run_id!r} != INPUT_ACK_RUN_ID={expected_ack_run_id!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          raw_verdict_pr = verdict.get("pr_number")
+          if isinstance(raw_verdict_pr, bool) or not isinstance(raw_verdict_pr, int):
+              print(f"Invalid verdict pr_number: {raw_verdict_pr!r}", file=sys.stderr)
+              sys.exit(1)
+          try:
+              expected_pr = int(os.environ["INPUT_PR_NUMBER"])
+          except ValueError:
+              print("Invalid INPUT_PR_NUMBER", file=sys.stderr)
+              sys.exit(1)
+          if int(verdict["pr_number"]) != expected_pr:
+              print(
+                  f"Verdict pr_number={verdict['pr_number']} != INPUT_PR_NUMBER={expected_pr}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          run_event = os.environ["RUN_EVENT"].strip()
+          if run_event not in {"pull_request", "pull_request_review", "issue_comment"}:
+              print(f"Unexpected RUN_EVENT={run_event!r}", file=sys.stderr)
+              sys.exit(1)
+
+          verdict_head_sha = verdict.get("head_sha")
+          if not isinstance(verdict_head_sha, str) or not hex40_re.match(verdict_head_sha):
+              print(f"Invalid verdict head_sha={verdict_head_sha!r}", file=sys.stderr)
+              sys.exit(1)
+          verdict_head_lower = verdict["head_sha"].lower()
+
+          if run_event in {"pull_request", "pull_request_review"}:
+              run_head_sha = os.environ["RUN_HEAD_SHA"].strip()
+              if not hex40_re.match(run_head_sha):
+                  print(f"Invalid RUN_HEAD_SHA={run_head_sha!r}", file=sys.stderr)
+                  sys.exit(1)
+              if verdict_head_lower != run_head_sha.lower():
+                  print(
+                      f"Cross-PR/stale artifact rejected: verdict head_sha={verdict_head_sha!r} "
+                      f"!= RUN_HEAD_SHA={run_head_sha!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              try:
+                  run_pr_numbers = json.loads(os.environ.get("RUN_PR_NUMBERS") or "[]")
+              except json.JSONDecodeError:
+                  print("Invalid RUN_PR_NUMBERS payload", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(run_pr_numbers, list):
+                  print("RUN_PR_NUMBERS must be a JSON list", file=sys.stderr)
+                  sys.exit(1)
+              valid_run_pr_numbers = [
+                  p for p in run_pr_numbers
+                  if isinstance(p, int) and not isinstance(p, bool) and p > 0
+              ]
+              if not valid_run_pr_numbers or expected_pr not in valid_run_pr_numbers:
+                  print(
+                      f"Cross-PR/unbound artifact rejected: PR #{expected_pr} not in non-empty run_pr_numbers={run_pr_numbers!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+
+          api_base = os.environ.get("GITHUB_API_URL", "https://api.github.com").rstrip("/")
+          repo = os.environ["INPUT_REPO"].strip()
+          expected_base_branch = os.environ["INPUT_BASE_BRANCH"].strip()
+          token = os.environ["GITHUB_TOKEN"]
+
+          def _gh_get(path):
+              req = urllib.request.Request(
+                  f"{api_base}{path}",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "aimba-fast-track-automerge",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      return json.loads(resp.read().decode("utf-8"))
+              except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+                  print(f"Live ACK re-verification request failed ({path}): {exc}", file=sys.stderr)
+                  sys.exit(1)
+
+          live_pr = _gh_get(f"/repos/{repo}/pulls/{expected_pr}")
+          if live_pr.get("state") != "open":
+              print(f"PR #{expected_pr} is not open (state={live_pr.get('state')!r})", file=sys.stderr)
+              sys.exit(1)
+          live_base_ref = str(((live_pr.get("base") or {}).get("ref") or "")).strip()
+          if live_base_ref != expected_base_branch:
+              print(f"PR #{expected_pr} base_branch={live_base_ref!r} != {expected_base_branch!r}", file=sys.stderr)
+              sys.exit(1)
+          live_head_sha = str(((live_pr.get("head") or {}).get("sha") or "")).strip().lower()
+          if not hex40_re.match(live_head_sha) or live_head_sha != verdict_head_lower:
+              print(
+                  f"Stale ACK rejected: live PR #{expected_pr} head_sha={live_head_sha!r} != verdict head_sha={verdict_head_lower!r}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          def _gh_graphql(query: str, variables: dict) -> dict:
+              req = urllib.request.Request(
+                  f"{api_base}/graphql",
+                  data=json.dumps({"query": query, "variables": variables}).encode("utf-8"),
+                  method="POST",
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Accept": "application/vnd.github+json",
+                      "Content-Type": "application/json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                      "User-Agent": "aimba-fast-track-automerge",
+                  },
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      payload = json.loads(resp.read().decode("utf-8"))
+              except (urllib.error.URLError, urllib.error.HTTPError, json.JSONDecodeError) as exc:
+                  print(f"GitHub GraphQL check failed fail-closed: {exc}", file=sys.stderr)
+                  sys.exit(1)
+              if not isinstance(payload, dict) or payload.get("errors"):
+                  print(f"GitHub GraphQL returned errors fail-closed: {payload!r}", file=sys.stderr)
+                  sys.exit(1)
+              return payload.get("data") or {}
+
+          expected_ack_id_int = int(expected_ack_run_id)
+          newer_issue_comment_runs = []
+          ack_run_created_at = ""
+          reached_expected_ack = False
+          max_run_pages = 10
+          for r_page in range(1, max_run_pages + 1):
+              runs_payload = _gh_get(
+                  f"/repos/{repo}/actions/workflows/fast-track-owner-ack.yml/runs?per_page=100&page={r_page}"
+              )
+              batch_runs = runs_payload.get("workflow_runs") or []
+              if not isinstance(batch_runs, list) or not batch_runs:
+                  reached_expected_ack = True
+                  break
+              page_min_id = None
+              for wf_run in batch_runs:
+                  run_id = int(wf_run.get("id") or 0)
+                  if page_min_id is None or (run_id and run_id < page_min_id):
+                      page_min_id = run_id
+                  if run_id == expected_ack_id_int:
+                      ack_run_created_at = str(wf_run.get("created_at") or "").strip()
+                      reached_expected_ack = True
+                  if run_id <= expected_ack_id_int:
+                      continue
+                  run_prs = [
+                      p.get("number")
+                      for p in (wf_run.get("pull_requests") or [])
+                      if isinstance(p, dict)
+                  ]
+                  if expected_pr in run_prs:
+                      print(
+                          f"Stale ack_run_id replay rejected: newer fast-track-owner-ack run {run_id} exists for PR #{expected_pr}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  if str(wf_run.get("event") or "").strip().lower() == "issue_comment" and not run_prs:
+                      newer_issue_comment_runs.append(wf_run)
+              if reached_expected_ack or (page_min_id is not None and page_min_id <= expected_ack_id_int) or len(batch_runs) < 100:
+                  reached_expected_ack = True
+                  break
+          if not reached_expected_ack:
+              print(
+                  f"Stale ack_run_id replay rejected: ack_run_id={expected_ack_id_int} older than {max_run_pages * 100} recent runs",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          comments_cache = None
+          def _load_pr_comments() -> list:
+              global comments_cache
+              if comments_cache is None:
+                  comments_cache = []
+                  c_page = 1
+                  while True:
+                      cbatch = _gh_get(f"/repos/{repo}/issues/{expected_pr}/comments?per_page=100&page={c_page}")
+                      if not isinstance(cbatch, list) or not cbatch:
+                          break
+                      comments_cache.extend(cbatch)
+                      if len(cbatch) < 100:
+                          break
+                      c_page += 1
+              return comments_cache
+
+          if newer_issue_comment_runs:
+              if not ack_run_created_at:
+                  print(
+                      f"Stale ack_run_id replay rejected: newer issue_comment run exists and ack_run_id={expected_ack_id_int} timestamp unavailable",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              pr_comments = _load_pr_comments()
+              for c in pr_comments:
+                  c_ts = str(c.get("updated_at") or c.get("created_at") or "").strip()
+                  if c_ts and c_ts >= ack_run_created_at:
+                      print(
+                          f"Stale ack_run_id replay rejected: newer issue_comment run {newer_issue_comment_runs[0].get('id')} with PR #{expected_pr} comment activity at {c_ts} >= {ack_run_created_at}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+
+          reviews = []
+          rev_page = 1
+          while True:
+              batch = _gh_get(f"/repos/{repo}/pulls/{expected_pr}/reviews?per_page=100&page={rev_page}")
+              if not isinstance(batch, list) or not batch:
+                  break
+              reviews.extend(batch)
+              if len(batch) < 100:
+                  break
+              rev_page += 1
+
+          latest_review_by_user = {}
+          active_approved_on_head = set()
+          for rev in reviews:
+              state = str(rev.get("state") or "").upper()
+              if state == "PENDING":
+                  continue
+              login = str(((rev.get("user") or {}).get("login") or "")).strip().lower()
+              if not login:
+                  continue
+              latest_review_by_user[login] = state
+              rev_commit = str(rev.get("commit_id") or "").strip().lower()
+              if state == "APPROVED" and rev_commit == live_head_sha:
+                  active_approved_on_head.add(login)
+              elif state in {"DISMISSED", "CHANGES_REQUESTED"}:
+                  active_approved_on_head.discard(login)
+
+          veto_users = sorted(u for u, st in latest_review_by_user.items() if st == "CHANGES_REQUESTED")
+          if veto_users:
+              print(
+                  f"Stale/vetoed ACK rejected: active CHANGES_REQUESTED by {veto_users!r} on PR #{expected_pr}",
+                  file=sys.stderr,
+              )
+              sys.exit(1)
+
+          acks = verdict.get("acks")
+          if not isinstance(acks, list) or not acks:
+              print("Verdict missing non-empty acks list", file=sys.stderr)
+              sys.exit(1)
+
+          from datetime import datetime, timedelta, timezone
+          ack_ttl_hours = verdict.get("ack_ttl_hours", 168)
+          if isinstance(ack_ttl_hours, bool) or not isinstance(ack_ttl_hours, (int, float)) or ack_ttl_hours <= 0 or ack_ttl_hours > 168:
+              print(f"Invalid ack_ttl_hours={ack_ttl_hours!r} in verdict fail-closed", file=sys.stderr)
+              sys.exit(1)
+          eval_now = datetime.now(timezone.utc)
+          ttl_delta = timedelta(hours=float(ack_ttl_hours))
+          clock_skew = timedelta(minutes=5)
+          minimized_by_node_id = {}
+          for ack in acks:
+              if not isinstance(ack, dict):
+                  print("Invalid ack entry in verdict", file=sys.stderr)
+                  sys.exit(1)
+              ack_login = str(ack.get("owner_login") or "").strip().lower()
+              ack_channel = str(ack.get("ack_channel") or "").strip().lower()
+              raw_ack_ts = ack.get("ack_timestamp")
+              if not isinstance(raw_ack_ts, str) or not raw_ack_ts.strip():
+                  print(
+                      f"Missing ack_timestamp in verdict fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              norm_ack_ts = raw_ack_ts.strip()
+              if norm_ack_ts.endswith("Z"):
+                  norm_ack_ts = norm_ack_ts[:-1] + "+00:00"
+              try:
+                  ack_dt = datetime.fromisoformat(norm_ack_ts)
+              except ValueError:
+                  print(
+                      f"Invalid ack_timestamp={raw_ack_ts!r} in verdict fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if ack_dt.tzinfo is None:
+                  print(
+                      f"Timezone-naive ack_timestamp={raw_ack_ts!r} rejected fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              ack_dt_utc = ack_dt.astimezone(timezone.utc)
+              if ack_dt_utc - eval_now > clock_skew:
+                  print(
+                      f"Future ack_timestamp={raw_ack_ts!r} rejected fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if eval_now - ack_dt_utc > ttl_delta:
+                  print(
+                      f"Expired ACK rejected at automerge time for owner_login={ack_login!r} ack_timestamp={raw_ack_ts!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
+              if "review" in ack_channel:
+                  if not ack_login or ack_login not in active_approved_on_head or latest_review_by_user.get(ack_login) != "APPROVED":
+                      print(
+                          f"Withdrawn/stale review ACK rejected for owner_login={ack_login!r} on head={live_head_sha!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+              elif "comment" in ack_channel:
+                  import hashlib
+                  import re as _re
+                  expected_source_node_id = str(ack.get("source_node_id") or "").strip()
+                  expected_payload_sha256 = str(ack.get("ack_payload_sha256") or "").strip().lower()
+                  if not expected_source_node_id or not _re.fullmatch(r"[0-9a-f]{64}", expected_payload_sha256):
+                      print(
+                          f"Comment ACK verdict missing source_node_id/ack_payload_sha256 binding fail-closed for owner_login={ack_login!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  pr_comments = _load_pr_comments()
+                  exact_comments = [
+                      c for c in pr_comments
+                      if str(c.get("node_id") or "").strip() == expected_source_node_id
+                      and str(((c.get("user") or {}).get("login") or "")).strip().lower() == ack_login
+                  ]
+                  if len(exact_comments) != 1:
+                      print(
+                          f"Withdrawn/stale comment ACK rejected for owner_login={ack_login!r} node_id={expected_source_node_id!r} on head={live_head_sha!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  target_comment = exact_comments[0]
+                  target_body = str(target_comment.get("body") or "")
+                  expected_owner = str(ack.get("owner") or "").strip().upper()
+                  expected_sid = str(ack.get("owner_session_id") or "").strip()
+                  expected_role = str(ack.get("owner_role") or "").strip().lower()
+                  payload_verified = False
+                  for _m in _re.finditer(r"<!--\s*AIMBA_OWNER_ACK\s+(\{.*?\})\s*-->", target_body, _re.DOTALL):
+                      try:
+                          _parsed = json.loads(_m.group(1))
+                      except json.JSONDecodeError:
+                          continue
+                      if not isinstance(_parsed, dict):
+                          continue
+                      _digest = hashlib.sha256(
+                          json.dumps(_parsed, sort_keys=True, separators=(",", ":")).encode("utf-8")
+                      ).hexdigest()
+                      if _digest != expected_payload_sha256:
+                          continue
+                      _p_owner = str(_parsed.get("owner") or "").strip().upper()
+                      if _p_owner.startswith("OWNER:"):
+                          _p_owner = _p_owner[6:]
+                      _p_repo = str(_parsed.get("repo") or "").strip()
+                      _p_pr = _parsed.get("pr_number")
+                      _p_head = str(_parsed.get("head_sha") or "").strip().lower()
+                      _p_sid = str(_parsed.get("owner_session_id") or "").strip()
+                      _p_role = str(_parsed.get("owner_role") or _parsed.get("role") or "").strip().lower()
+                      if (
+                          _p_owner == expected_owner
+                          and _p_repo == repo
+                          and _p_pr == expected_pr
+                          and _p_head == live_head_sha
+                          and _p_sid == expected_sid
+                          and _p_role == expected_role
+                      ):
+                          payload_verified = True
+                          break
+                  if not payload_verified:
+                      print(
+                          f"Tampered/mismatched comment ACK payload rejected for owner_login={ack_login!r} node_id={expected_source_node_id!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+                  if expected_source_node_id not in minimized_by_node_id:
+                      gql_data = _gh_graphql(
+                          "query($ids:[ID!]!){ nodes(ids:$ids){ ... on IssueComment { id isMinimized } } }",
+                          {"ids": [expected_source_node_id]},
+                      )
+                      nodes_list = gql_data.get("nodes")
+                      if not isinstance(nodes_list, list) or len(nodes_list) != 1:
+                          print("GraphQL isMinimized lookup incomplete fail-closed", file=sys.stderr)
+                          sys.exit(1)
+                      node = nodes_list[0]
+                      if not isinstance(node, dict) or not isinstance(node.get("isMinimized"), bool) or str(node.get("id") or "") != expected_source_node_id:
+                          print(f"GraphQL isMinimized node malformed fail-closed: {node!r}", file=sys.stderr)
+                          sys.exit(1)
+                      minimized_by_node_id[expected_source_node_id] = node["isMinimized"]
+                  if minimized_by_node_id.get(expected_source_node_id) is not False:
+                      print(
+                          f"Minimized/withdrawn comment ACK rejected for owner_login={ack_login!r} node_id={expected_source_node_id!r} on head={live_head_sha!r}",
+                          file=sys.stderr,
+                      )
+                      sys.exit(1)
+          EOF
 
       - name: Set up Python 3.11
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -67,13 +715,26 @@ jobs:
           FAST_TRACK_HMAC_SECRET: ${{ secrets.FAST_TRACK_HMAC_SECRET }}
           INPUT_REPO: ${{ inputs.repo }}
           INPUT_PR_NUMBER: ${{ inputs.pr_number }}
-          INPUT_VERDICT_PATH: ${{ inputs.verdict_path }}
           INPUT_WORKER_SESSION_ID: ${{ inputs.worker_session_id }}
           FAST_TRACK_AUTOMERGE_ACTOR_ID: ${{ vars.FAST_TRACK_AUTOMERGE_ACTOR_ID || '41898282' }}
+          VERDICT_FILE: ${{ runner.temp }}/fast-track-verdict/fast_track_ack_verdict.v1.json
+          EXPECTED_BASE_SHA: ${{ steps.validate_inputs.outputs.base_sha }}
+          COMPENSATION_MANIFEST_PATH: fast-track-compensation-manifest.json
         run: |
           python3 -m scripts.ci.fast_track.serial_automerge_engine \
             --repo "${INPUT_REPO}" \
             --pr-number "${INPUT_PR_NUMBER}" \
-            --verdict-path "${INPUT_VERDICT_PATH}" \
+            --verdict-path "${VERDICT_FILE}" \
+            --expected-base-sha "$EXPECTED_BASE_SHA" \
             --worker-session-id "${INPUT_WORKER_SESSION_ID}" \
-            --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}"
+            --automerge-actor-id "${FAST_TRACK_AUTOMERGE_ACTOR_ID}" \
+            --compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"
+
+      - name: Upload compensation manifest on receipt persistence failure
+        if: always()
+        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4
+        with:
+          name: fast-track-compensation-manifest
+          path: fast-track-compensation-manifest.json
+          if-no-files-found: ignore
+          retention-days: 30
