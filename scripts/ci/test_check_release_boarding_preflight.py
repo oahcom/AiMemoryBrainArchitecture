@@ -345,9 +345,18 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertNotIn('[ "$label" = "PR Base Release Guard" ]', agg_run)
         self.assertIn('advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")', agg_run)
 
-        # Stage 1 bootstrap contract: land scripts + unit tests first without live preflight step,
-        # avoiding both PR HEAD fallback and any silent-skip bootstrap branch until Stage 2 enables it.
-        self.assertEqual(preflight_steps, [])
+        # Stage 2 hard-gate contract: run Release Boarding Preflight strictly from _trusted_base
+        # after checkout_base for non-draft release/* PRs, with no PR HEAD fallback or silent-skip.
+        self.assertEqual(len(preflight_steps), 1)
+        preflight_step = preflight_steps[0]
+        preflight_idx = next(i for i, s in enumerate(steps) if s.get("id") == "release_boarding_preflight")
+        self.assertGreater(preflight_idx, checkout_base_idx)
+        self.assertNotIn("continue-on-error", preflight_step)
+        self.assertIn("startsWith(github.base_ref, 'release/')", preflight_step["if"])
+        self.assertIn("!github.event.pull_request.draft", preflight_step["if"])
+        preflight_run = preflight_step["run"]
+        self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', preflight_run)
+        self.assertIn("python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py", preflight_run)
         self.assertNotIn("continue-on-error", preflight_tests_step)
         preflight_tests_run = preflight_tests_step["run"]
         self.assertIn("scripts/ci/test_release_diff_fingerprint.py", preflight_tests_run)
@@ -357,7 +366,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
 
         self.assertIn("continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}", pr_gate)
         self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", agg_run)
-        self.assertNotIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
+        self.assertIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
 
 
 if __name__ == "__main__":

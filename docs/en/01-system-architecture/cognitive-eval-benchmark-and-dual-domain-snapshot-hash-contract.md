@@ -5,7 +5,7 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
@@ -23,10 +23,10 @@ document_metadata:
 # Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract (CM13-06)
 
 - Source: [Source specification](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: d66c7419b8361e1e069e672c296558aa0a6bf729
+- Source revision: fcb0bca8ab3837355948c462e2386da86748d4bb
 - Chinese counterpart: [Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
-- **Scope & Non-Claims**: Candidate pure-architecture specification (`Draft`) for Issue `#3346` (`CM13-06` on `release/2026-12-11`, Stage 1 standalone contract under `01-system-architecture` umbrella `#1865`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify runtime code crates or CI scripts, and does not claim Owner ratification.
+- **Scope & Non-Claims**: Candidate pure-architecture specification (`Under-Review`) for Issue `#3346` (`CM13-06` on `release/2026-12-11`, Stage 1 standalone contract under `01-system-architecture` umbrella `#1865`). Covers cognitive memory evaluation benchmarks, dual-domain snapshot hash canonicalization, and top-level quality/authority closure rules. Runtime Rust/eval implementation is migrated out to `oahcom/AiMemoryBrain#25`; this specification MUST NOT modify runtime code crates or CI scripts, and does not claim Owner ratification.
 - **Authoritative Owners & Invariants**: Lead `Owner A` (System Architecture, quality attributes & governance), co-owners `Owner F` (six-dimension eval runner), `Owner G` (`AID-2027-067` V1 hash & draft archival), and `META_GOV` (bilingual & metadata). Anchors `I-05`, `I-06`, `I-08`, `I-14`, `I-15`, `I-19`, `I-20`, `I-22`, `I-23`, and `I-24`. Zero overlap with `PG1-06` (`#3328`) and `SR15-05` (`#3339`, cross-referenced for `QA-02` latency SLO); consumes `[CM13-04]` `AbstentionEnvelope` as the abstention evaluation target.
 
 ## 1. External Primary Benchmarks & Statistical Protocol

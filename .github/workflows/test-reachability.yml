@@ -33,3 +33,5 @@ jobs:
           python3 -m unittest scripts/ci/test_release_approval_contracts_and_owners.py -v
       - name: Self-test BMCP read-path restore-fence contract
         run: python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
+      - name: Self-test Phase 1 stateless auth conflict matrix
+        run: python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
