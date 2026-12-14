@@ -244,8 +244,13 @@ class GitHubAPI:
                             if retry_after is not None
                             else RATE_LIMIT_BACKOFF_SECONDS[rate_limit_retries]
                         )
-                        observed_gate = self._record_rate_limit_backoff(delay)
-                        time.sleep(delay)
+                        gate_until = self._record_rate_limit_backoff(delay)
+                        effective_delay = max(
+                            max(0.0, delay),
+                            max(0.0, gate_until - time.monotonic()),
+                        )
+                        time.sleep(effective_delay)
+                        observed_gate = gate_until
                         rate_limit_retries += 1
                         continue
                     raise Incomplete(

@@ -1719,6 +1719,52 @@ class ConcurrencyCacheAndRetryTests(unittest.TestCase):
         self.assertEqual(result, {"ok": True})
         self.assertEqual(events, ["sleep:True", "urlopen"])
 
+    def test_short_retry_after_does_not_bypass_longer_shared_rate_limit_gate(
+        self,
+    ):
+        api = detector.GitHubAPI("token", "oahcom/AiMemoryBrainArchitecture")
+        clock = [1000.0]
+        sleeps: list[float] = []
+        request_times: list[float] = []
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"ok": true}'
+
+        def fake_monotonic() -> float:
+            return clock[0]
+
+        def fake_sleep(seconds: float) -> None:
+            sleeps.append(seconds)
+            clock[0] += seconds
+
+        def fake_urlopen(req, timeout=None):
+            request_times.append(clock[0])
+            if len(request_times) == 1:
+                # Another worker records a 45s global cooldown while this
+                # request is in flight, then this worker receives a shorter
+                # Retry-After: 5.
+                api._record_rate_limit_backoff(45.0)
+                raise urllib.error.HTTPError(
+                    "https://api.github.com/example",
+                    429,
+                    "Too Many Requests",
+                    {"Retry-After": "5"},
+                    None,
+                )
+            return ok
+
+        with mock.patch.object(
+            detector.time, "monotonic", side_effect=fake_monotonic
+        ), mock.patch.object(
+            detector.time, "sleep", side_effect=fake_sleep
+        ), mock.patch.object(
+            detector.urllib.request, "urlopen", side_effect=fake_urlopen
+        ):
+            result = api.request("https://api.github.com/example")
+
+        self.assertEqual(result, {"ok": True})
+        self.assertEqual(sleeps, [45.0])
+        self.assertEqual(request_times, [1000.0, 1045.0])
+
     def test_main_concurrent_stage_cancels_pending_futures_on_incomplete(self):
         pulls = [
             dict(
