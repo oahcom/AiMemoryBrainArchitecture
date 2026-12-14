@@ -18,10 +18,10 @@ document_metadata:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Created for Issue #3250 under AID-2027-520; pending independent cold-start review and Owner acceptance."
-    usage_status: Active
+    usage_status: Superseded
     modification_status: Modified
   authority:
-    canonical_status: Candidate
+    canonical_status: Non-Canonical
     canonical_scope: "Compiler Deduplication SSOT and Partition Isolation Contract"
     canonical_scope_id: "memory-compiler/compiler-deduplication-ssot-partition-isolation"
     canonical_scope_keywords:
@@ -29,12 +29,14 @@ document_metadata:
       - "deduplication"
       - "partition-isolation"
     canonical_conflict_status: None
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     en: "docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md"
 ---
 # Compiler Deduplication SSOT and Partition Isolation Contract
+
+> **SUPERSEDED (Layer-04 Deduplication SSOT Unification, 2026-12-12):** This Issue `#3250` candidate draft is **Superseded / Non-Canonical / Informative**. The sole Canonical SSOT for Layer-04 compile-time candidate deduplication is [`04-memory-compiler/compilation-deduplication-and-required-preservation-contract.md`](compilation-deduplication-and-required-preservation-contract.md) (`MC-DEDUP-001`).
 ## 1. SSOT Conflict Resolution
 - **Status:** Under-Review (Core-Arch P1 remediation for Issue #3250; preserves 24 architecture invariants I-01 through I-24).; **Owner:** Session E — Memory Compiler.; **Scope:** Normative Single Source of Truth (SSOT) for compile-time deduplication, partition isolation, representative selection, `required: true` preservation, and lineage auditability prior to `trim_to_budget`.; `04-memory-compiler/decision-change-log.md` previously stated that no global content-deduplication rule is inferred, whereas `crates/memory-compiler/src/pipeline.rs` implemented an unscoped global Union-Find pass over `(same_content || same_identity_revision)` without `tenant_id`, `policy_domain`, or `scope_id`, retaining `*group.first()` and silently dropping `required: true` or higher-revision entries before `trim_to_budget`.; Global cross-partition deduplication is **FORBIDDEN**. The compiler MUST NOT merge or deduplicate entries across distinct `(tenant_id, policy_domain, scope_id)` boundaries.; Any compile-time deduplication pass MUST operate strictly within an explicit `PartitionKey { tenant_id, policy_domain, scope_id }`, and every candidate entry MUST carry a non-empty `PartitionKey` before entering deduplication.; This contract supersedes any informal inference in `decision-change-log.md` and binds the compiler pipeline specification to partition-scoped deterministic deduplication.
 ## 2. Partition-Scoped Equivalence and No Transitive Closure

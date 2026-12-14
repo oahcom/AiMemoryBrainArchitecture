@@ -31,7 +31,7 @@
 # `when`。
 #
 
-schema_version: "3"
+schema_version: "4"
 
 fields:
 
@@ -279,6 +279,15 @@ fields:
   bilingual_counterpart:
     kind: mapping
     fields:
+      pairing_mode:
+        kind: string
+        enum:
+          - embedded
+          - exempt
+          - mirror
+          - side-by-side
+      exempt_reason:
+        kind: nullable-string
       source:
         kind: nullable-string
       source_absence_reason:
