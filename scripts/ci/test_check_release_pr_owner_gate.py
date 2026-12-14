@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -14,8 +15,11 @@ from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
+import yaml
+
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_release_pr_owner_gate as gate
+import release_diff_fingerprint as fp_mod
 
 SHA_1 = "1" * 40
 SHA_2 = "2" * 40
@@ -24,10 +28,37 @@ SHA_MIXED = "aAbBcCdDeEfF0123456789aAbBcCdDeEfF012345"
 REPO = "oahcom/AiMemoryBrainArchitecture"
 
 
+def _git(repo: Path, *args: str) -> str:
+    proc = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return proc.stdout.strip()
+
+
+def _init_git_repo(repo: Path, base_branch: str = "release/2026-12-14") -> None:
+    _git(repo, "init", "-b", base_branch)
+    _git(repo, "config", "user.name", "CI Test")
+    _git(repo, "config", "user.email", "ci-test@example.com")
+    _git(repo, "config", "commit.gpgsign", "false")
+
+
+def _commit_file(repo: Path, rel_path: str, content: str, message: str) -> str:
+    target = repo / rel_path
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(content, encoding="utf-8")
+    _git(repo, "add", rel_path)
+    _git(repo, "commit", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
 def make_event(
     *,
     number: int = 4200,
     base_ref: str = "release/2026-12-13",
+    base_sha: str | None = None,
     head_ref: str = "feat/demo",
     head_sha: str = SHA_1,
     base_repo: str = REPO,
@@ -35,12 +66,15 @@ def make_event(
     author: str = "contributor-user",
     draft: bool = False,
 ) -> dict:
+    base_obj: dict = {"ref": base_ref, "repo": {"full_name": base_repo}}
+    if base_sha is not None:
+        base_obj["sha"] = base_sha
     return {
         "pull_request": {
             "number": number,
             "draft": draft,
             "user": {"login": author},
-            "base": {"ref": base_ref, "repo": {"full_name": base_repo}},
+            "base": base_obj,
             "head": {"ref": head_ref, "sha": head_sha, "repo": {"full_name": head_repo}},
         }
     }
@@ -263,59 +297,139 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertIn(SHA_2[:12], err)
 
     def test_passed_receipt_stale_head_with_matching_fp_allows(self) -> None:
-        fp_hex = "a1b2c3d4e5f60123456789abcdef0123"
-        for fp_before in (False, True):
-            with self.subTest(fp_before=fp_before):
-                comments = [
-                    make_comment(
-                        receipt_marker(1, SHA_1, "passed", fp=fp_hex.upper(), fp_before_status=fp_before),
-                        login="oahcom",
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_git_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base init")
+            _git(repo, "checkout", "-b", "feat/demo")
+            feat_1 = _commit_file(repo, "app.py", "VALUE = 1\n", "add app")
+            fp_hex = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            self.assertIsNotNone(fp_hex)
+            assert fp_hex is not None
+
+            # Pure update-branch merge from advanced base
+            _git(repo, "checkout", "release/2026-12-14")
+            base_2 = _commit_file(repo, "release_notes.txt", "updated\n", "advance base")
+            _git(repo, "checkout", "feat/demo")
+            _git(repo, "merge", "--no-ff", "release/2026-12-14", "-m", "Update branch")
+            feat_merged = _git(repo, "rev-parse", "HEAD")
+
+            for fp_before in (False, True):
+                with self.subTest(fp_before=fp_before):
+                    comments = [
+                        make_comment(
+                            receipt_marker(1, feat_1, "passed", fp=fp_hex.upper(), fp_before_status=fp_before),
+                            login="oahcom",
+                        )
+                    ]
+                    # Works without AIMBA_OWNER_GATE_DIFF_FP by live Git calculation
+                    rc, out, err = self.run_main(
+                        make_event(base_ref="release/2026-12-14", base_sha=base_2, head_sha=feat_merged),
+                        comments=comments,
+                        extra_env={
+                            gate.GIT_REPO_ROOT_ENV: str(repo),
+                            gate.BASE_REF_ENV: base_2,
+                            gate.DIFF_FP_ENV: "",
+                        },
                     )
-                ]
-                rc, out, err = self.run_main(
-                    make_event(head_sha=SHA_2),
-                    comments=comments,
-                    extra_env={gate.DIFF_FP_ENV: fp_hex.lower()},
-                )
-                self.assertEqual(rc, 0)
-                self.assertIn("matching diff fingerprint", out)
-                self.assertEqual(err, "")
+                    self.assertEqual(rc, 0)
+                    self.assertIn("matching diff fingerprint", out)
+                    self.assertEqual(err, "")
+
+    def test_real_git_substantive_push_and_non_ancestor_replay_block(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_git_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base init")
+            _git(repo, "checkout", "-b", "feat/demo")
+            feat_1 = _commit_file(repo, "app.py", "VALUE = 1\n", "add app")
+            fp_1 = fp_mod.compute_pr_diff_fingerprint(repo, base_1, feat_1)
+            assert fp_1 is not None
+            comments = [make_comment(receipt_marker(1, feat_1, "passed", fp=fp_1), login="oahcom")]
+
+            # Case 1: Substantive code change on descendant -> blocked
+            feat_2 = _commit_file(repo, "app.py", "VALUE = 2\n", "substantive change")
+            rc_change, _, err_change = self.run_main(
+                make_event(base_ref="release/2026-12-14", base_sha=base_1, head_sha=feat_2),
+                comments=comments,
+                extra_env={gate.GIT_REPO_ROOT_ENV: str(repo), gate.BASE_REF_ENV: base_1, gate.DIFF_FP_ENV: ""},
+            )
+            self.assertEqual(rc_change, 1)
+            self.assertIn("stale", err_change)
+
+            # Case 2: Non-ancestor force-push replay with identical diff -> blocked even if DIFF_FP_ENV matches
+            _git(repo, "checkout", "-b", "feat/replay", base_1)
+            replay_sha = _commit_file(repo, "app.py", "VALUE = 1\n", "force-push replay")
+            rc_replay, _, err_replay = self.run_main(
+                make_event(base_ref="release/2026-12-14", base_sha=base_1, head_sha=replay_sha),
+                comments=comments,
+                extra_env={
+                    gate.GIT_REPO_ROOT_ENV: str(repo),
+                    gate.BASE_REF_ENV: base_1,
+                    gate.DIFF_FP_ENV: fp_1,
+                },
+            )
+            self.assertEqual(rc_replay, 1)
+            self.assertIn("not a verified Git ancestor", err_replay)
 
     def test_passed_receipt_stale_head_with_mismatched_fp_blocks(self) -> None:
-        comments = [make_comment(receipt_marker(1, SHA_1, "passed", fp="deadbeef1234"), login="oahcom")]
+        fp_a = "deadbeef1234567890abcdef12345678"
+        fp_b = "cafebabe5678901234567890abcdef12"
+        comments = [make_comment(receipt_marker(1, SHA_1, "passed", fp=fp_a), login="oahcom")]
         rc, _, err = self.run_main(
             make_event(head_sha=SHA_2),
             comments=comments,
-            extra_env={gate.DIFF_FP_ENV: "cafebabe5678"},
+            extra_env={gate.DIFF_FP_ENV: fp_b},
         )
         self.assertEqual(rc, 1)
         self.assertIn("stale", err)
-        self.assertIn("deadbeef1234", err)
+        self.assertIn(fp_a[:12], err)
 
     def test_evaluate_receipts_accepts_diff_fingerprint_argument_and_event_field(self) -> None:
-        receipt = gate.OwnerReceipt(1, SHA_1, "passed", fp="abcdef0123456789")
-        event = {
-            "number": 4200,
-            "base_ref": "release/2026-12-14",
-            "head_sha": SHA_2,
-        }
-        rc_arg, msg_arg = gate.evaluate_receipts(event, [receipt], diff_fingerprint="ABCDEF0123456789")
-        self.assertEqual(rc_arg, 0)
-        self.assertIn("matching diff fingerprint", msg_arg)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_git_repo(repo)
+            base_1 = _commit_file(repo, "base.txt", "v1\n", "base init")
+            _git(repo, "checkout", "-b", "feat/demo")
+            feat_1 = _commit_file(repo, "app.py", "x = 1\n", "feat 1")
+            _git(repo, "commit", "--allow-empty", "-m", "descendant commit")
+            feat_2 = _git(repo, "rev-parse", "HEAD")
 
-        event_with_fp = {**event, "diff_fingerprint": "abcdef0123456789"}
-        rc_ev, msg_ev = gate.evaluate_receipts(event_with_fp, [receipt])
-        self.assertEqual(rc_ev, 0)
-        self.assertIn("matching diff fingerprint", msg_ev)
+            receipt = gate.OwnerReceipt(1, feat_1, "passed", fp="abcdef0123456789")
+            event = {
+                "number": 4200,
+                "base_ref": "release/2026-12-14",
+                "base_sha": base_1,
+                "head_sha": feat_2,
+            }
+            rc_arg, msg_arg = gate.evaluate_receipts(
+                event, [receipt], diff_fingerprint="ABCDEF0123456789", repo_root=repo, base_ref=base_1
+            )
+            self.assertEqual(rc_arg, 0)
+            self.assertIn("matching diff fingerprint", msg_arg)
 
-        rc_no_fp, msg_no_fp = gate.evaluate_receipts(event, [receipt])
-        self.assertEqual(rc_no_fp, 1)
-        self.assertIn("stale", msg_no_fp)
+            event_with_fp = {**event, "diff_fingerprint": "abcdef0123456789"}
+            rc_ev, msg_ev = gate.evaluate_receipts(event_with_fp, [receipt], repo_root=repo, base_ref=base_1)
+            self.assertEqual(rc_ev, 0)
+            self.assertIn("matching diff fingerprint", msg_ev)
+
+            # Without repo_root, ancestry cannot be verified -> fails closed
+            rc_no_repo, msg_no_repo = gate.evaluate_receipts(event_with_fp, [receipt])
+            self.assertEqual(rc_no_repo, 1)
+            self.assertIn("not a verified Git ancestor", msg_no_repo)
+
+            # Short/invalid fp rejected
+            self.assertIsNone(gate.FP_RE.fullmatch("deadbeef1234"))
+            self.assertIsNone(gate.FP_RE.fullmatch("a" * 65))
+            self.assertIsNotNone(gate.FP_RE.fullmatch("a" * 16))
+            self.assertIsNotNone(gate.FP_RE.fullmatch("a" * 64))
 
     def test_duplicate_fp_in_receipt_line_is_ignored(self) -> None:
-        bad_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} fp=aaaa1111 status=passed fp=aaaa1111 -->"
+        bad_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} fp={'a' * 16} status=passed fp={'a' * 16} -->"
         receipts = gate.extract_trusted_receipts([make_comment(bad_line, login="oahcom")])
         self.assertEqual(receipts, [])
+        short_fp_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} status=passed fp=deadbeef1234 -->"
+        self.assertEqual(gate.extract_trusted_receipts([make_comment(short_fp_line, login="oahcom")]), [])
 
     def test_auto_bypassed_receipt_allows(self) -> None:
         comments = [make_comment(receipt_marker(2, SHA_2, "auto_bypassed"), login="aimba-release-train")]
@@ -466,6 +580,13 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         pr_gate = (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "pr-gate.yml").read_text(
             encoding="utf-8"
         )
+        parsed = yaml.safe_load(pr_gate)
+        self.assertIsInstance(parsed, dict)
+        steps = parsed["jobs"]["test-reachability"]["steps"]
+        owner_gate_step = next(s for s in steps if s.get("id") == "release_pr_owner_gate")
+        self.assertEqual(owner_gate_step["env"]["AIMBA_GIT_REPO_ROOT"], "${{ github.workspace }}")
+        self.assertEqual(owner_gate_step["env"]["AIMBA_BASE_REF"], "${{ github.event.pull_request.base.sha }}")
+
         unit_step = pr_gate.split("- name: Release PR Owner Gate unit tests", 1)[1].split("- name: Release PR Owner Gate", 1)[0]
         gate_step = pr_gate.split("- name: Release PR Owner Gate\n", 1)[1].split("- name: Aggregate Test reachability verdict", 1)[0]
         agg_step = pr_gate.split("- name: Aggregate Test reachability verdict", 1)[1]
@@ -475,6 +596,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertNotIn("continue-on-error: true", unit_step)
 
         self.assertIn("python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_step)
+        self.assertIn("scripts/ci/release_diff_fingerprint.py", gate_step)
         self.assertIn("origin/main:${rel}", gate_step)
         self.assertNotIn("python3 scripts/ci/check_release_pr_owner_gate.py", gate_step)
         self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", gate_step)

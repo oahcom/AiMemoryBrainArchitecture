@@ -15,12 +15,24 @@ from typing import Any, Callable
 
 try:
     from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
+    from release_diff_fingerprint import (
+        compute_pr_diff_fingerprint,
+        is_git_ancestor,
+        pr_diff_fingerprint_matches,
+    )
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
+    from scripts.ci.release_diff_fingerprint import (
+        compute_pr_diff_fingerprint,
+        is_git_ancestor,
+        pr_diff_fingerprint_matches,
+    )
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
 MAX_COMMENT_PAGES = 50
+GIT_REPO_ROOT_ENV = "AIMBA_GIT_REPO_ROOT"
+BASE_REF_ENV = "AIMBA_BASE_REF"
 
 BLOCKING_LABELS = frozenset({
     "release-ejected",
@@ -87,6 +99,12 @@ def parse_event(path: str) -> dict[str, Any]:
     if not isinstance(base, dict) or not isinstance(head, dict):
         raise PreflightError("Missing pull_request.base or pull_request.head")
     base_ref = _req_str(base.get("ref"), "pull_request.base.ref")
+    raw_base_sha = base.get("sha")
+    base_sha = (
+        raw_base_sha.strip().lower()
+        if isinstance(raw_base_sha, str) and SHA_RE.fullmatch(raw_base_sha.strip())
+        else None
+    )
     head_ref = _req_str(head.get("ref"), "pull_request.head.ref")
     head_sha = _req_str(head.get("sha"), "pull_request.head.sha")
     if not SHA_RE.fullmatch(head_sha):
@@ -106,6 +124,7 @@ def parse_event(path: str) -> dict[str, Any]:
     return {
         "number": number,
         "base_ref": base_ref,
+        "base_sha": base_sha,
         "head_ref": head_ref,
         "head_sha": head_sha.lower(),
         "repo": base_repo,
@@ -243,6 +262,8 @@ def evaluate_preflight(
     event: dict[str, Any],
     *,
     comments_loader: Callable[[], list[dict[str, Any]]] | None = None,
+    repo_root: Path | str | None = None,
+    base_ref: str | None = None,
 ) -> tuple[int, str]:
     """Evaluate release-train boarding preflight rules."""
     skipped = check_skip(event)
@@ -285,6 +306,18 @@ def evaluate_preflight(
 
     if valid:
         latest = valid[-1]
+        eff_base_ref = (base_ref or "").strip() or event.get("base_sha") or f"origin/{event['base_ref']}"
+        if is_git_ancestor(repo_root, latest.head_sha, pr_head):
+            ev_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, latest.head_sha)
+            cur_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, pr_head)
+            if pr_diff_fingerprint_matches(ev_fp, cur_fp):
+                assert cur_fp is not None
+                return 0, (
+                    f"PASSED: PR #{pr_num} boarding preflight satisfied via pure sync diff-fingerprint inheritance "
+                    f"(no blocking labels, '{READY_FOR_RELEASE_LABEL}' present, valid AIMBA_REVIEW_EVIDENCE "
+                    f"with verdict={latest.verdict} inherited from ancestor {latest.head_sha[:12]} "
+                    f"to HEAD {pr_head[:12]}, fp={cur_fp[:12]})."
+                )
         sync_hint = (
             " This looks like a pure sync branch; refresh/re-bind AIMBA_REVIEW_EVIDENCE for the synced HEAD before boarding."
             if (event["is_same_repo"] and is_valid_sync_branch(event["head_ref"]))
@@ -330,6 +363,12 @@ def main(argv: list[str] | None = None) -> int:
         event = parse_event(event_path)
         token = os.environ.get("GITHUB_TOKEN", "")
         api_url = os.environ.get("GITHUB_API_URL", DEFAULT_API_URL)
+        repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
+        base_ref = (
+            (os.environ.get(BASE_REF_ENV) or "").strip()
+            or event.get("base_sha")
+            or f"origin/{event['base_ref']}"
+        )
         code, msg = evaluate_preflight(
             event,
             comments_loader=lambda: fetch_pr_comments(
@@ -338,6 +377,8 @@ def main(argv: list[str] | None = None) -> int:
                 token=token,
                 api_url=api_url,
             ),
+            repo_root=repo_root,
+            base_ref=base_ref,
         )
     except PreflightError as exc:
         msg = f"Release Boarding Preflight failed closed: {exc}"

@@ -500,11 +500,12 @@ jobs:
         id: pr_base_release_guard
         if: >-
           always() && !cancelled() && github.event_name == 'pull_request' &&
-          ((github.event.action != 'labeled' &&
-            github.event.action != 'unlabeled' &&
-            (github.event.action != 'edited' ||
-              github.event.changes.body != null ||
-              github.event.changes.base != null)) ||
+          (startsWith(github.base_ref, 'release/') ||
+            (github.event.action != 'labeled' &&
+              github.event.action != 'unlabeled' &&
+              (github.event.action != 'edited' ||
+                github.event.changes.body != null ||
+                github.event.changes.base != null)) ||
             github.event.label.name == 'allow-stale-release-carryover' ||
             github.event.label.name == 'allow-main-base')
         continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}
@@ -779,6 +780,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python3 -m unittest scripts/ci/test_release_diff_fingerprint.py -v
           python3 -m unittest scripts/ci/test_check_release_boarding_preflight.py -v
 
       - name: Release Boarding Preflight
@@ -786,14 +788,27 @@ jobs:
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
+          AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ steps.checkout_base.outcome }}" = "success" ] && [ -f "_trusted_base/scripts/ci/check_release_boarding_preflight.py" ]; then
-            python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py
-          else
-            python3 scripts/ci/check_release_boarding_preflight.py
+          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            echo "::error::Release Boarding Preflight failed closed: trusted base checkout did not succeed." >&2
+            exit 1
           fi
+          if [ ! -f "_trusted_base/scripts/ci/check_release_boarding_preflight.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+            echo "::notice::Base lacks boarding preflight files; staging trusted copies from origin/main."
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            for rel in scripts/ci/check_release_boarding_preflight.py scripts/ci/release_diff_fingerprint.py scripts/ci/markdown_strip.py; do
+              if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
+                echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable on trusted base or origin/main." >&2
+                exit 1
+              fi
+            done
+          fi
+          python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py
 
       - name: Release PR Owner Gate unit tests
         id: release_pr_owner_gate_tests
@@ -813,6 +828,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
+          AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
+          AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -820,11 +837,11 @@ jobs:
             echo "::error::Release PR Owner Gate failed closed: trusted base checkout did not succeed." >&2
             exit 1
           fi
-          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
             echo "::notice::Base lacks owner gate files; staging trusted copies from origin/main."
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
-            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/markdown_strip.py; do
+            for rel in scripts/ci/check_release_pr_owner_gate.py scripts/ci/release_diff_fingerprint.py scripts/ci/markdown_strip.py; do
               if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
                 echo "::error::Release PR Owner Gate failed closed: ${rel} unavailable on trusted base or origin/main." >&2
                 exit 1
@@ -871,7 +888,7 @@ jobs:
             case "$val" in
               success) status="PASS" ;;
               skipped)
-                if [ "$label" = "release_pr_owner_gate" ] || [ "$label" = "release_boarding_preflight" ] || [ "$label" = "PR Base Release Guard" ]; then
+                if [ "$label" = "release_pr_owner_gate" ] || [ "$label" = "release_boarding_preflight" ]; then
                   status="SKIPPED"
                 else
                   status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
@@ -903,18 +920,23 @@ jobs:
             echo "|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          for pair in \
-            "setup_python=${{ steps.setup_python.outcome }}" \
-            "python_deps=${{ steps.python_deps.outcome }}" \
-            "pr_context=${{ steps.pr_context.outcome }}" \
-            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}" \
-            "Required context drift=${{ steps.required_context_drift.outcome }}" \
-            "checkout_base=${{ steps.checkout_base.outcome }}" \
-            "Session Evidence self-test=${{ steps.se_selftest.outcome }}" \
-            "Session Evidence validate=${{ steps.se_validate.outcome }}" \
-            "Session Evidence bind=${{ steps.se_bind.outcome }}" \
-            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
-            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"; do
+          advisory_pairs=(
+            "setup_python=${{ steps.setup_python.outcome }}"
+            "python_deps=${{ steps.python_deps.outcome }}"
+            "pr_context=${{ steps.pr_context.outcome }}"
+            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}"
+            "Required context drift=${{ steps.required_context_drift.outcome }}"
+            "checkout_base=${{ steps.checkout_base.outcome }}"
+            "Session Evidence self-test=${{ steps.se_selftest.outcome }}"
+            "Session Evidence validate=${{ steps.se_validate.outcome }}"
+            "Session Evidence bind=${{ steps.se_bind.outcome }}"
+            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}"
+            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"
+          )
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || [[ "$PR_BASE_REF" != release/* ]]; then
+            advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
+          fi
+          for pair in "${advisory_pairs[@]}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
