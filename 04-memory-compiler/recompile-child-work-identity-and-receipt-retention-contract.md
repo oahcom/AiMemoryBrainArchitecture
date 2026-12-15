@@ -46,7 +46,7 @@ document_metadata:
 
 ## 1. `RecompileChildWorkIdentityContract` (`OPEN-D-RECOMPILE-01`)
 
-- **Immutable Child Allocation**: Recompilation MUST allocate a distinct, immutable child `ProducerWorkItemId` (`work_item_id != parent_work_item_id`); reopening or mutating a terminal parent is strictly prohibited.
+- **Immutable Child Allocation (`#4244` Arbitration Aligned with `CM15-05` §2 & `SR20-01` §2)**: Recompilation of a `Terminal` parent MUST allocate a distinct, immutable child `ProducerWorkItemId` (`work_item_id != parent_work_item_id`); reopening or mutating a terminal parent is strictly prohibited (whereas non-terminal retries/DLQ replays reuse the active `ProducerWorkItemId` with a new `AttemptId`/`LeaseId` per `CM15-05` §2).
 - **Required Fields**: `work_item_id`, `parent_work_item_id` (terminal parent in same `tenant_id`/`scope_id`), `root_event_ref` (exact match to parent, `I-05`), `derivation_run_id` (`UUIDv7`), `recompile_depth = parent.recompile_depth + 1` (`<= max_recompile_depth [TO_VALIDATE]`), `min_inherited_forget_fence_generation = max(parent.effective_forget_fence_generation, current_active_forget_fence(scope_id, root_event_ref))`, `recompile_reason_code` (closed 7-value enum: `SCHEMA_UPGRADE | MODEL_UPGRADE | POLICY_REVALUATION | REPAIR_PARTIAL | OPERATOR_REPLAY | PROVENANCE_BACKFILL | SAFETY_RECHECK`), `acl_ceiling_digest` (`child <= parent`, `I-13`), `compiler_config_digest`.
 - **Dual Tombstone Barrier (`I-20`)**: Both admission AND the `Owner D` commit barrier MUST verify `ForgetFence`; any hit fails closed with `REJECTED (FORGET_FENCE_TOMBSTONED)` and zero `Owner D` writes.
 

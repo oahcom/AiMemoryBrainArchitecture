@@ -43,7 +43,7 @@ document_metadata:
 # Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约
 
 - 源规范：[规范性原文](../../../07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
-- 源版本：85be53c1c4a804303d6aa00b3ba820d0df340c49
+- 源版本：1ad4375f9b43d6755f46b4063e91622c3718e3ad
 - 英文镜像：[Stage 0-3 Degradation Algebra, CanonicalDeclarationDigest, and ForgetFence Carrier Contract](../../en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
 
 **权威与范围：** 本契约位于 `07-agent-integration/`，追踪 Issue #3400（关联 #1871）。**Owner C（Agent Integration）** 主责集成交付、缓存分层与 `CanonicalDeclarationDigest`；**Owner G（Memory Context）** 承接 `WorkingContextView` Stage 0–3 投影降级（`I-07`/`I-08`/`I-19`）；**Owner H（BMCP Protocol）** 承接幂等线协议状态码（`I-16`）；**Owner D（Canonical Memory / Forget Fence Authority）** 与 **Owner I（Security Governance）** 负责原子推进与发布 `ForgetFenceCurrentnessCarrier`（`I-20`）。本文件独立新增，与 `context-staging-and-cache-policy.md` 及 `delivery-replay-and-currentness.md` 零碰撞。
@@ -64,7 +64,7 @@ document_metadata:
 5. **域分离前缀：** 前置精确 ASCII 前缀 `aimba:canonical-decl:v1\n`。
 6. **SHA-256 摘要：** 输出 `sha256:<64-hex>`。
 
-基于复合幂等键 `(tenant_id, principal_id, operation_type, idempotency_key)`，处理器 MUST 确定性判定为 `NEW_EXECUTION`、`409 IN_FLIGHT_CONFLICT`、`422 IDENTITY_CONFLICT`（摘要不匹配）或 `DUPLICATE`（`I-16`）。
+基于规范 6 元组幂等身份 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3324` / `#4244` SSOT；`principal_id` 由 Owner I 鉴权校验，不得折叠省略 `owner_id`/`namespace`/`schema_major`），处理器 MUST 确定性判定为 `NEW_EXECUTION`、`409 IN_FLIGHT_CONFLICT`、`422 IDENTITY_CONFLICT`（摘要不匹配）或 `DUPLICATE`（`I-16`）。
 
 ## 3. 四字段 `ForgetFenceCurrentnessCarrier` 与重放不复活铁律
 

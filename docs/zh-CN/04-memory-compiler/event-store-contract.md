@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: 53eec73bc25898c3254a37690d18d10bf701a3bb."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: c9304c35f892aee1560ad38e9c8b72225b87eb50."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -59,14 +59,14 @@ document_metadata:
 - **追踪单据：** `#3120`
 - **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
 - 源规范：[04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
-- 源版本：53eec73bc25898c3254a37690d18d10bf701a3bb
+- 源版本：c9304c35f892aee1560ad38e9c8b72225b87eb50
 - **英文规范对应稿：** [English Specification](../../en/04-memory-compiler/event-store-contract.md)
 
 ## 1. 范围、Custody 边界与原设计意图
 
 Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody 边界。`Accepted` 语义表示：Event 元数据、声明的 Payload 引用与摘要、经过认证的幂等身份、确定性 `AcceptedReceipt`、初始 `Pending` 处理状态以及一条可恢复的 Compile Intent Outbox 记录已在同一个原子事务中持久提交。`Accepted` **不得**被解释为已完成编译（Compiled）、验证（Verified）、索引（Indexed）或权威入库（Canonical）。
 
-每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest`、`idempotency_key`（即 `caller_idempotency_key`）以及**经网关签发或生产者签名证明**的 `origin_timestamp_utc`（RFC 3339 UTC 时间戳，密码学绑定完整不可变逻辑提交元组 `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key, event_id, payload_digest, origin_timestamp_utc)`）；该证明**不得**成为未经认证的调用方可修改字段。重试**必须**复用同一证明与逻辑 `event_id`；**不得**重新铸造新 `event_id` 或刷新时间戳；缺失或证明校验失败的提交**必须**在追加前 Fail-Closed 拒绝。对齐 `accepted-receipt-and-idempotency-contract.md` §3（`#3119`）中的**候选（Candidate）**跨域幂等命名空间 `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`（`ScopeRef` 纳入方式待 B/H/I 正式批准），未经认证的声明字段（如裸 `ActorRef`）**不得**替代网关认证。持久化唯一键 `(producer_actor_ref, idempotency_key)` 采用**候选编码（`CANDIDATE_ENCODING_V1`，仅为非冻结示意格式，`validated_scope_binding` 规范化编码仍待 `#3119` B/H/I 正式批准）**：由已认证入口网关按 RFC 8785（JCS）对 UTF-8 NFC 归一化非空字符串数组计算 `producer_actor_ref = sha256(jcs_rfc8785_utf8_nfc([issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family]))`，确保不同主体、租户、安全域、Scope 或操作族不发生碰撞或伪造。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
+每条入口提交**必须**携带显式 `scope`、已认证的 `producer_actor_ref`、`payload_ref`、`payload_digest`、`idempotency_key`（即 `caller_idempotency_key`）以及**经网关签发或生产者签名证明**的 `origin_timestamp_utc`（RFC 3339 UTC 时间戳，密码学绑定完整不可变逻辑提交元组 `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key, event_id, payload_digest, origin_timestamp_utc)`）；该证明**不得**成为未经认证的调用方可修改字段。重试**必须**复用同一证明与逻辑 `event_id`；**不得**重新铸造新 `event_id` 或刷新时间戳；缺失或证明校验失败的提交**必须**在追加前 Fail-Closed 拒绝。对齐 `#3324` / `#4244` 规范 6 元组幂等 SSOT（`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` §3.5 与 `accepted-receipt-and-idempotency-contract.md` §3.1 中的 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`；`key_profile` 为 Stage-2 校验配置档而非元组维度，Agent/Session 为授权属性而非维度），未经认证的声明字段（如裸 `ActorRef`）**不得**替代网关认证。Event Store 持久化唯一键 `(producer_actor_ref, idempotency_key)` 为该 6 元组 SSOT 的确定性入口投影（`CANDIDATE_ENCODING_V1`，待 B/H/I 正式冻结线缆编码）：已认证入口网关按 RFC 8785（JCS）对 UTF-8 NFC 归一化非空字符串数组计算 `producer_actor_ref = sha256(jcs_rfc8785_utf8_nfc([tenant_id, owner_id, namespace, operation_type, schema_major]))`（并通过 Owner I 鉴权绑定已认证的 `issuer_ref`/`security_domain_ref`/`validated_scope_binding`），确保不同租户、所有者、命名空间、操作类型或主 Schema 版本不发生碰撞或伪造。在执行任何新追加或返回 Receipt 重放之前，**必须**先完成 Scope 授权校验。
 
 持久化存储实现**必须**提供原子且持久的提交，并对写入争用实施有界处理；内存模式仅为隔离测试夹具，不构成持久化保证。启动初始化在事务中为历史已接收但缺失意图记录的 Event 补齐 Compile Intent Outbox 记录，且**不得**篡改原 Event Identity 或 `accepted_at`。
 
@@ -128,13 +128,13 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 
 1. **单调无空洞分配**：每次已提交追加均在成功的原子提交线性化点分配严格递增、无空洞的 `commit_watermark`。
 2. **未提交/中止写入零可见**：任何回滚、证明拒绝（`ATTESTATION_REJECTED`）、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**不得**推进 `commit_watermark`，且**不得**对 `05-memory-runtime` 读路径可见。
-3. **Read-Your-Writes 移交边界与四轴 `IndexWatermark` 映射**：`AcceptedReceipt.commit_watermark` 作为下游 `05-memory-runtime` 可见性下界。标量 `published_commit_watermark` 严格映射至 `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md` 中四轴 `IndexWatermark = (applied_through, applied_fence_cursor, permission_epoch, applied_lifecycle_cursor)` 的 `applied_through` 轴，其余三轴（`applied_fence_cursor`、`permission_epoch`、`applied_lifecycle_cursor`）由各自权威控制面游标独立推进（Owner D `ForgetFenceGeneration`/规范生命周期状态与 Owner I `PermissionEpoch`）。读路径**必须**仅暴露 `event.commit_watermark <= published_commit_watermark`（即 `<= IndexWatermark.applied_through`）的事件，且推进 `published_commit_watermark` **不得**被视为 Forget 证明或替代其余三轴校验。
+3. **Read-Your-Writes 移交边界与 5 元组 `CanonicalCommitCursor` 映射（`#4244` / `SR11-03` §2）**：`AcceptedReceipt.commit_watermark` 严格作为分区作用域 5 元组 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` 中的 `sequence` 分量。**严禁**跨模块边界移交裸标量 `published_commit_watermark`；向 `05-memory-runtime` 的移交必须（MUST）携带完整 5 元组 `CanonicalCommitCursor`，并严格映射至 `05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md` 中 `IndexWatermark = (applied_through, applied_fence_cursor, permission_epoch, applied_lifecycle_cursor)` 的 `applied_through` 轴（跨分区比较必须 fail-closed 返回 `CROSS_PARTITION_CURSOR_NOT_COMPARABLE`），其余三轴由 Owner D 与 Owner I 独立治理。读路径**必须**仅暴露同分区且满足 `event.cursor.sequence <= IndexWatermark.applied_through.sequence` 的事件，且推进 `applied_through` **不得**被视为 Forget 证明或替代其余三轴校验。
 
 ### 5.1 跨模块移交与不变量绑定
 
 - **存储序列化（`#3118`）**：`DEDUP_CHECKED -> DURABLY_APPENDED` 原子线性化、无空洞 `commit_watermark` 分配与 `ALREADY_COMMITTED` 崩溃重入检测对齐 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` 的单 `BEGIN IMMEDIATE` 事务契约（当前为待 Owner D/E 批复的 `Draft` / `Informative` 草案；配套 `Under-Review` 规范为 `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`）。
 - **回执与幂等命名空间（`#3119`）**：`AcceptedReceipt` 字段与 `CANDIDATE_ENCODING_V1` 跨域身份对齐遵循 [accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md)。
-- **运行时可见性（`05-memory-runtime`）**：下游 Read-Your-Writes 可见性与 Fence-Aware 缓存收敛依据 [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) 将标量 `published_commit_watermark` 严格消费为 `IndexWatermark.applied_through` 轴（绑定不变量 `I-05`、`I-14`），`applied_fence_cursor`、`permission_epoch` 与 `applied_lifecycle_cursor` 则仍由 Owner D 与 Owner I 独立治理。
+- **运行时可见性（`05-memory-runtime`）**：下游 Read-Your-Writes 可见性与 Fence-Aware 缓存收敛必须依据 [fence-aware-retrieval-and-cache-convergence-contract.md](../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md) 消费完整 5 元组 `CanonicalCommitCursor`（其中 `commit_watermark` 绑定为 `sequence`，严禁裸标量）作为 `IndexWatermark.applied_through` 轴（绑定不变量 `I-05`、`I-14`），`applied_fence_cursor`、`permission_epoch` 与 `applied_lifecycle_cursor` 则仍由 Owner D 与 Owner I 独立治理。
 
 ## 6. 去重保留下界（`dedup_retention_lower_bound`）规范
 

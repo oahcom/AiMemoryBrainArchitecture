@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3763（CM19-03）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob 71ad0d796db5f56d01b1a3932bfbb83c8eb1b873）。"
+      last_verification_note: "Issue #3763（CM19-03）的 Stage 1 候选架构契约；待 Owner 裁决与运行时核验（已锁定 Root blob d46549c60caf3692dbf08bc3c343bf620757ff97）。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 编译器 ProducerClass 注册（OPEN-D-CLASS-01）、EventRef-Only 准入与发布围栏契约
 - 源规范：[规范性原文](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- 源版本：5fe687aca38060a96b5dd7428e8c921aed350eb3
+- 源版本：d46549c60caf3692dbf08bc3c343bf620757ff97
 - 责任人：Owner E（主责，Memory Compiler）；Owner D/G/H/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3763`（`CM19-03`）；关联不变量 `I-05`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`04-memory-compiler/compiler-state-and-producer-admission.md`、`04-memory-compiler/accepted-receipt-and-idempotency-contract.md`。
@@ -56,7 +56,7 @@ document_metadata:
 - **严格非重叠边界**：不重复 CM16-03（#3492 重编译子工作项 ID 与 E/I 接入回执保留）、CM18-03（#3658 ExtractionIR 模态/I-12）、CM18-04（#3659 Stage Journal）或 SR20-01（#3468 D 侧 ProducerWork 屏障注册表与 DLQ），专攻 E 侧 OPEN-D-CLASS-01 封闭世界 ProducerClass 注册消费（保留 Owner D 权威注册表枚举，不重定义 D 侧状态迁移）、EventRef-only 预规范准入与升级绑定，以及 E->D/Storage 最终发布闸门原子可见性与 PublicationReceipt 归属。
 ### 1.1 精确基线缺口锚点
 - `04-memory-compiler/compiler-state-and-producer-admission.md` §4.1 L144–L159（`OPEN`: `EventRef`-only 预规范准入如何注册）、§4.3 L167–L173（`OPEN`: 最终发布闸门直接翻转可见性 vs 单次 Fencing Token + Storage CAS）、Phase 3.5 §A L217–L220 & L265/L277–L296（`OPEN-D-CLASS-01`）。
-- `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` §1 L66、Phase 3.5 L189、Phase 3.6 L334（`PublicationReceipt` Schema 在 D/Storage 间归属仍 `OPEN`）及 §3 L85–L106（7 元组认证幂等命名空间未绑定 `ProducerClass` 与 `EventRef`-only 预规范信封）。
+- `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` §1 L66、Phase 3.5 L189、Phase 3.6 L334（`PublicationReceipt` Schema 在 D/Storage 间归属仍 `OPEN`）及 §3.1（规范 6 元组 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` 绑定 `ProducerClass` 与 `EventRef`-only 预规范信封）。
 ## 2. 防范的生产故障模式
 1. **FM-01（未注册 Worker / 影子 Outbox 绕过 Forget 屏障）**：E 凭本地白名单放行未在 D 封闭注册表登记的生产者，导致 `InstallForgetFence` 漏检在途派生（违背 `I-13`/`I-20`）。
 2. **FM-02（`EventRef`-only 预规范准入死锁或血缘断链）**：无 `MemoryRef` 时强拒合法流式编译，或允许空血缘跳过校验导致后续 Forget 无法追踪派生祖先（违背 `I-05`/`I-20`）。
@@ -70,8 +70,8 @@ Owner E 侧消费者准入生命周期必须 (MUST) 为严格三态，且必须 
 - `DRAINING`：Owner E 侧消费者本地排空子态，此时 Owner D 侧仍处于 `ENABLED`（或正过渡至 `DISABLED`）；Owner E 必须 (MUST) 以 `ERR_CM19_PRODUCER_CLASS_DRAINING_OR_DISABLED` 拒绝所有新准入，同时允许已登记的在途工作项合法终态化。
 - `DISABLED`：对应 Owner D `DISABLED` 或 `QUARANTINED`（fail-closed 拒绝所有新准入与租约；存量未终态项严禁 (MUST NOT) 静默删除，并继续受 Owner D 屏障追踪与终态化约束）。
 ### 3.2 `EventRefPreCanonicalAdmissionEnvelope`（收口 §4.1）
-`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` 可以 (MAY) 允许 `canonical_memory_refs: []`，但必须 (MUST) 强制非空 `source_event_refs[]`、`source_lineage_digest`、`admission_canonical_commit_cursor`（无提交时用显式 `D_GENESIS_ZERO`，严禁 (MUST NOT) 用 `SourceEventCursor` 替代）与 7 元组 `authenticated_idempotency_binding` `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`。
-为收口 §3 命名空间绑定缺口，`operation_family` 必须 (MUST) 绑定 `producer_class_id`、`class_version` 与 `admission_mode`（`EVENT_REF_ONLY_PRE_CANONICAL`），且 `producer_identity_ref` 必须 (MUST) 匹配 `ProducerClassRegistrationContract.authenticated_producer_identity_class`。规范语义请求摘要必须 (MUST) 包含 `producer_class_id`、`class_version`、`admission_mode`、规范化排序后的 `source_event_refs[]`、`source_lineage_digest` 与 `admission_canonical_commit_cursor`，确保同键同摘要重试幂等复用同一 `producer_work_item_id`，同键异摘要重放 fail-closed 触发幂等冲突拒绝。
+`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` 可以 (MAY) 允许 `canonical_memory_refs: []`，但必须 (MUST) 强制非空 `source_event_refs[]`、`source_lineage_digest`、`admission_canonical_commit_cursor`（无提交时用显式 `D_GENESIS_ZERO`，严禁 (MUST NOT) 用 `SourceEventCursor` 替代）与规范 6 元组 `HIdempotencyIdentity` `(tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3324` / `#4244` SSOT；`key_profile` 为 Stage-2 校验配置档而非元组维度）。
+为收口 §3 命名空间绑定缺口，`operation_type` 必须 (MUST) 绑定 `producer_class_id`、`class_version` 与 `admission_mode`（`EVENT_REF_ONLY_PRE_CANONICAL`），且网关认证的 `owner_id`/生产者主体必须 (MUST) 匹配 `ProducerClassRegistrationContract.authenticated_producer_identity_class`。规范语义请求摘要必须 (MUST) 包含 `producer_class_id`、`class_version`、`admission_mode`、规范化排序后的 `source_event_refs[]`、`source_lineage_digest` 与 `admission_canonical_commit_cursor`，确保同键同摘要重试幂等复用同一 `producer_work_item_id`，同键异摘要重放 fail-closed 触发幂等冲突拒绝。
 进入依赖注册/发布前必须 (MUST) 通过 `lineage_promotion_links[]` 回填精确 `canonical_memory_ref` + `canonical_memory_version_ref` + `canonical_commit_cursor`（或显式声明 `EVENT_ONLY_NO_CANONICAL_MEMORY`）。
 ### 3.3 `FinalPublicationGateAndReceiptContract`（收口 §4.3 与 `PublicationReceipt` 归属）
 同库事务域必须 (MUST) 首选 **Mode A（`DIRECT_GATE_TX`）**；跨物理存储唯一合法等价路径必须 (MUST) 为 **Mode B（`SINGLE_USE_FENCING_TOKEN_CAS`）**（`PREPARE_HIDDEN` + 一次性不可重放令牌 + Storage 原子 CAS 同时校验隐藏态、`active_forget_fence_generation == verified_forget_fence_generation` 与 `token_nonce` 未消费）。严禁 (MUST NOT) 无协调 token-then-write（`ERR_CM19_UNCOORDINATED_VISIBILITY_WRITE`）。
@@ -79,7 +79,7 @@ Owner E 侧消费者准入生命周期必须 (MUST) 为严格三态，且必须 
 ## 4. Fail-Closed 错误码与可证伪验收门禁
 - **规范错误码**：`ERR_CM19_PRODUCER_CLASS_UNREGISTERED`、`ERR_CM19_PRODUCER_CLASS_DRAINING_OR_DISABLED`、`ERR_CM19_EVENTREF_EMPTY_LINEAGE`、`ERR_CM19_PROMOTION_LINKAGE_MISSING`、`ERR_CM19_UNCOORDINATED_VISIBILITY_WRITE`、`ERR_CM19_FENCING_TOKEN_REPLAY_OR_STALE_FENCE`、`ERR_CM19_FORGED_PUBLICATION_RECEIPT`
 1. **`GATE-CM19-03-01`**：未注册/DRAINING/DISABLED 的 ProducerClass 提交新准入 100% 拒绝；DISABLED 不静默清空存量屏障成员。
-2. **`GATE-CM19-03-02`**：EventRef-only 预规范准入携带空 source_event_refs 或用 SourceEventCursor 替代 D_GENESIS_ZERO 100% 拒绝；7 元组幂等重试复用同一 producer_work_item_id。
+2. **`GATE-CM19-03-02`**：EventRef-only 预规范准入携带空 source_event_refs 或用 SourceEventCursor 替代 D_GENESIS_ZERO 100% 拒绝；规范 6 元组幂等重试复用同一 producer_work_item_id。
 3. **`GATE-CM19-03-03`**：未完成 EventRef -> MemoryRef 升级回填（且未声明 EVENT_ONLY_NO_CANONICAL_MEMORY）的派生件禁止通过发布闸门。
 4. **`GATE-CM19-03-04`**：并发混沌注入（签发 Fencing Token 后、Storage CAS 前触发 InstallForgetFence）100% 导致 CAS 失败并保持 PREPARE_HIDDEN，零幽灵可见。
 5. **`GATE-CM19-03-05`**：重放已消费 PublicationFencingToken 或 E 侧伪造无 OWNER_D 签发证明的 PublicationReceipt 100% 拒绝；ACK 丢失只读对账收敛一致。

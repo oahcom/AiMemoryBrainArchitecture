@@ -50,13 +50,13 @@ document_metadata:
 # Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract (`SR21-01`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
-- Source revision: 7c1162c57b2690b1f68a7ddfbb2620827a5ab7f5
+- Source revision: 214ba27a6f8bca670c0a1fb42dbd176874831f3b
 - Chinese counterpart: [权威序列分区键、租户间隔离定序与同事务 Outbox 原子派发契约](../../zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3514` / `SR21-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no new invariant beyond `I-24`).
 
 ## 1. `CanonicalSequencePartitionContract` & `TransactionalOutboxAtomicityContract`
 
-- Partitioned by `sequence_partition_key = (policy_domain_id, scope_partition_id)` with SHA-256 `partition_routing_hash` and gap-free per-partition `commit_seq: uint64` (`sequence_epoch = 1` single-store exclusive-write transaction, `>= 2` sharded log); explicitly no cross-tenant global total order (`I-13`).
+- Partitioned by `sequence_partition_key = (policy_domain_id, scope_partition_id)` with SHA-256 `partition_routing_hash` and gap-free per-partition `commit_seq: uint64` (`sequence_epoch = 1` single-store exclusive-write transaction, `>= 2` sharded log), mapping via an exact bijection to 5-tuple `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` (`SR11-03` §2: `authority_identity`=`Owner D`, `epoch_or_incarnation`=`sequence_epoch`, `tenant_id`=`policy_domain_id`, `shard_id`=`scope_partition_id`, `sequence`=`commit_seq`; cross-partition comparison returns `CROSS_PARTITION_CURSOR_NOT_COMPARABLE`); explicitly no cross-tenant global total order (`I-13`).
 - `OutboxEventEnvelope` (11 mandatory fields, 6 `dispatch_state` values) appends strictly inside the same local ACID txn (zero dual-write); `idempotency_key` + `payload_digest_sha256` mismatch fails closed with `SECURITY_INTEGRITY_VIOLATION` (`I-16`).
 - `Forget` synchronously scrubs undispatched Outbox rows (`payload_bytes = NULL`, `SUPPRESSED_FORGET_TOMBSTONE`) and relays re-verify `forget_fence_generation` (`I-20`); retention/batch/CDC ceilings stay `TO_VALIDATE` (`I-22`).
 

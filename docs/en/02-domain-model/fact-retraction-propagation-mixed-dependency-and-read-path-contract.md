@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: DOMAIN-CM19-01
 - Status: Draft / Candidate (Stage 1 Standalone Specification for Issue #3761)
 - Source: [Normative source specification](../../../02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
-- Source revision: 68eb6dc74a920efa0e54bd0378f0610a41663d16
+- Source revision: bc8cf93bc259ab457105de1fed3e4e298e216f33
 - Chinese counterpart: [FactRevision 撤回传播、混合依赖语义与读路径行为契约](../../zh-CN/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
 - Primary Owner: Owner B (Domain Model)
 - Coordinating Owners: Owner D (Memory Brain / Governance / ForgetFence), Owner F (Memory Runtime), Owner G (Storage / Context), Owner I (Security / Auth / Isolation)
@@ -68,7 +68,7 @@ document_metadata:
 - `authority_binding.authorization_decision_ref`: MUST reference a live, non-placeholder Owner I `AuthorizationDecisionRef`. Any `pending_i()` placeholder MUST be rejected fail-closed (`ERR_FACT_REV_PLACEHOLDER_AUTHORITY_REJECTED`).
 - `canonical_commit_binding`:
   - `canonical_commit_ref`: MUST reference a live Owner D canonical commit (rejecting `pending_d()`).
-  - `expected_head_revision_ref`: optimistic CAS check against the current `FactRevision` head; mismatch MUST fail with `ERR_FACT_REV_HEAD_CAS_CONFLICT`.
+  - `expected_aggregate_revision`: optimistic CAS check against the mutable `Fact` aggregate's monotonic `aggregate_revision` (aligned with `phase-1-domain-model-freeze.md` §Bug-03 and `ADR-001`; `FactRevisionRef` MUST NOT be used as a CAS token and MAY be carried only as an informational `superseded_fact_revision_ref` lineage pointer); mismatch MUST fail with `ERR_FACT_REV_HEAD_CAS_CONFLICT`.
   - `operation_id`: idempotency key; identical-payload retries MUST return the committed successor idempotently, whereas divergent payloads with the same `operation_id` MUST be rejected fail-closed.
 - Per `epistemic-and-temporal-semantics.md` §2.1, a subsequent `ReinstatementLink` MUST NOT automatically resurrect a committed `FactOutcome::Revoked` `FactRevision`; re-establishment requires a new attested `FactRevision`.
 ---
@@ -81,9 +81,9 @@ document_metadata:
   - `surviving_dependency_subset_refs`
 - Any partition where intersection is non-empty or union differs from `pinned_claim_revision_refs` MUST fail closed (`ERR_FACT_REV_SUBSET_PARTITION_INVALID`).
 ### 3.2 Disposition Policies
-1. `ANY_PINNED_RETRACTED` (Default Fail-Closed): Retraction of any pinned `ClaimRevisionRef` MUST append `FactOutcome::Revoked`.
-2. `ATTESTATION_REQUIRED_SUBSET`: Requires `required_subset_refs` pre-declared in the original attestation. Retraction of any member of `required_subset_refs` MUST append `FactOutcome::Revoked`; retraction solely within auxiliary pins MUST append `FactOutcome::ReassessmentRequired`.
-3. `ALL_PINNED_RETRACTED` (Disjunctive Independent Evidence Only): Partial retraction MUST append `FactOutcome::ReassessmentRequired` (never silently remaining `Active`); total retraction MUST append `FactOutcome::Revoked`.
+1. `ANY_PINNED_RETRACTED` (Default Fail-Closed): Retraction of any pinned `ClaimRevisionRef` MUST transition the mutable `Fact` aggregate out of `ACTIVE` visibility into `UNSUPPORTED` (non-visible); an explicit authorized governance revocation decision then transitions `UNSUPPORTED -> INVALIDATED` and appends `FactOutcome::Revoked`.
+2. `ATTESTATION_REQUIRED_SUBSET`: Requires `required_subset_refs` pre-declared in the original attestation. Retraction of any member of `required_subset_refs` MUST transition the mutable `Fact` aggregate to `UNSUPPORTED` (with explicit governance revocation transitioning `UNSUPPORTED -> INVALIDATED` and appending `FactOutcome::Revoked`); retraction solely within auxiliary pins MUST transition the mutable `Fact` aggregate lifecycle state to `REASSESSMENT_REQUIRED` (aggregate state only; `FactOutcome::ReassessmentRequired` MUST NOT be modeled on immutable `FactRevision`).
+3. `ALL_PINNED_RETRACTED` (Disjunctive Independent Evidence Only): Partial retraction MUST transition the mutable `Fact` aggregate lifecycle state to `REASSESSMENT_REQUIRED` (never silently remaining `ACTIVE` and never emitting `FactOutcome::ReassessmentRequired`); total retraction (zero remaining independent support) MUST transition the mutable `Fact` aggregate to `UNSUPPORTED`, requiring explicit governance revocation to transition `UNSUPPORTED -> INVALIDATED` and append `FactOutcome::Revoked`.
 ---
 ## 4. `FactReadPathEvaluationContract` (Read-Path Isolation)
 ### 4.1 Read Mode Separation

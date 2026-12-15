@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：DOMAIN-CM19-01
 - 状态：Draft / Candidate（Issue #3761 的 Stage 1 独立规范）
 - 源规范: [02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md](../../../02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
-- 源版本: 68eb6dc74a920efa0e54bd0378f0610a41663d16
+- 源版本: bc8cf93bc259ab457105de1fed3e4e298e216f33
 - 对应英文：[FactRevision Retraction Propagation, Mixed-Dependency Semantics & Read-Path Behavior Contract (Wave CM19-01)](../../en/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
 - 主责 Owner：Owner B（Domain Model）
 - 协同 Owner：Owner D（Memory Brain / Governance / ForgetFence）、Owner F（Memory Runtime）、Owner G（Storage / Context）、Owner I（Security / Auth / Isolation）
@@ -68,7 +68,7 @@ document_metadata:
 - `authority_binding.authorization_decision_ref`：必须（MUST）指向有效的非占位 Owner I `AuthorizationDecisionRef`；任何 `pending_i()` 占位符必须（MUST）Fail-Closed 拒绝（`ERR_FACT_REV_PLACEHOLDER_AUTHORITY_REJECTED`）。
 - `canonical_commit_binding`：
   - `canonical_commit_ref`：必须（MUST）指向有效的 Owner D 规范提交（拒绝 `pending_d()`）。
-  - `expected_head_revision_ref`：针对当前 `FactRevision` 头的乐观 CAS 校验；不匹配必须（MUST）返回 `ERR_FACT_REV_HEAD_CAS_CONFLICT`。
+  - `expected_aggregate_revision`：针对可变 `Fact` 聚合单调 `aggregate_revision` 的乐观 CAS 校验（与 `phase-1-domain-model-freeze.md` §Bug-03 及 `ADR-001` 对齐；严禁将 `FactRevisionRef` 用作 CAS Token，其仅可作为只读血缘指针 `superseded_fact_revision_ref` 携带）；不匹配必须（MUST）返回 `ERR_FACT_REV_HEAD_CAS_CONFLICT`。
   - `operation_id`：幂等键；同载荷重试必须（MUST）幂等返回已提交后继，同 `operation_id` 异载荷必须（MUST）Fail-Closed 拒绝。
 - 依据 `epistemic-and-temporal-semantics.md` §2.1，后续 `ReinstatementLink` 严禁（MUST NOT）自动复活已提交的 `FactOutcome::Revoked` `FactRevision`；重建需发布新的受证 `FactRevision`。
 ---
@@ -81,9 +81,9 @@ document_metadata:
   - `surviving_dependency_subset_refs`
 - 若交集非空或并集不等于原 `pinned_claim_revision_refs`，必须（MUST）Fail-Closed 拒绝（`ERR_FACT_REV_SUBSET_PARTITION_INVALID`）。
 ### 3.2 处置策略
-1. `ANY_PINNED_RETRACTED`（默认 Fail-Closed）：任一固定 `ClaimRevisionRef` 撤回，必须（MUST）追加 `FactOutcome::Revoked`。
-2. `ATTESTATION_REQUIRED_SUBSET`：要求原 Attestation 预声明 `required_subset_refs`。任一必需成员撤回必须（MUST）追加 `FactOutcome::Revoked`；仅辅助引脚撤回必须（MUST）追加 `FactOutcome::ReassessmentRequired`。
-3. `ALL_PINNED_RETRACTED`（仅限析取独立证据组）：部分撤回必须（MUST）追加 `FactOutcome::ReassessmentRequired`（绝不静默维持 `Active`）；全部撤回必须（MUST）追加 `FactOutcome::Revoked`。
+1. `ANY_PINNED_RETRACTED`（默认 Fail-Closed）：任一固定 `ClaimRevisionRef` 撤回必须（MUST）将可变 `Fact` 聚合退出 `ACTIVE` 可见性并转入 `UNSUPPORTED`（不可见）；随后仅经显式授权的治理撤回决策可将 `UNSUPPORTED -> INVALIDATED` 并追加 `FactOutcome::Revoked`。
+2. `ATTESTATION_REQUIRED_SUBSET`：要求原 Attestation 预声明 `required_subset_refs`。任一必需成员撤回必须（MUST）将可变 `Fact` 聚合转入 `UNSUPPORTED`（经显式治理撤回方转 `INVALIDATED` 并追加 `FactOutcome::Revoked`）；仅辅助引脚撤回必须（MUST）将可变 `Fact` 聚合生命周期状态置为 `REASSESSMENT_REQUIRED`（仅属聚合状态；严禁在不可变 `FactRevision` 上引入 `FactOutcome::ReassessmentRequired`）。
+3. `ALL_PINNED_RETRACTED`（仅限析取独立证据组）：部分撤回必须（MUST）将可变 `Fact` 聚合生命周期状态置为 `REASSESSMENT_REQUIRED`（绝不静默维持 `ACTIVE`，且不引入 `FactOutcome::ReassessmentRequired`）；全部撤回（独立支撑归零）必须（MUST）将可变 `Fact` 聚合转入 `UNSUPPORTED`，再经显式治理撤回决策转入 `INVALIDATED` 并追加 `FactOutcome::Revoked`。
 ---
 ## 4. `FactReadPathEvaluationContract`（读路径隔离）
 ### 4.1 读模式分离

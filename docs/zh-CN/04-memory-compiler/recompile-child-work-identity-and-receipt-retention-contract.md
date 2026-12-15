@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md`](../../../04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md)
-- 源版本：53842d5e84f8771903b57badb836bea4937fc4f1
+- 源版本：a5765e0112a354041f1a673c0639d7b44786e5e1
 
 # 重编译子工作项身份、联合 E/I 入口回执保留与编译器结果处置契约（`CM16-03`）
 
@@ -49,7 +49,7 @@ document_metadata:
 
 ## 1. `RecompileChildWorkIdentityContract`（`OPEN-D-RECOMPILE-01`）
 
-- **不可变子项分配**：重编译必须分配独立且不可变的子 `ProducerWorkItemId`（`work_item_id != parent_work_item_id`）；严禁重新打开或修改终态父工作项。
+- **不可变子项分配（`#4244` 仲裁，对齐 `CM15-05` §2 与 `SR20-01` §2）**：重编译已达 `Terminal` 的父项必须分配独立且不可变的子 `ProducerWorkItemId`（`work_item_id != parent_work_item_id`）；严禁重新打开或修改终态父工作项（而非终态重试/DLQ 重放按 `CM15-05` §2 复用活跃 `ProducerWorkItemId` 并轮换 `AttemptId`/`LeaseId`）。
 - **必填字段**：`work_item_id`、`parent_work_item_id`（同 `tenant_id`/`scope_id` 内的终态父项）、`root_event_ref`（与父项精确一致，`I-05`）、`derivation_run_id`（`UUIDv7`）、`recompile_depth = parent.recompile_depth + 1`（`<= max_recompile_depth [TO_VALIDATE]`）、`min_inherited_forget_fence_generation = max(parent.effective_forget_fence_generation, current_active_forget_fence(scope_id, root_event_ref))`、`recompile_reason_code`（封闭 7 值枚举：`SCHEMA_UPGRADE | MODEL_UPGRADE | POLICY_REVALUATION | REPAIR_PARTIAL | OPERATOR_REPLAY | PROVENANCE_BACKFILL | SAFETY_RECHECK`）、`acl_ceiling_digest`（`child <= parent`，`I-13`）、`compiler_config_digest`。
 - **双墓碑屏障（`I-20`）**：准入与 `Owner D` 提交屏障均须校验 `ForgetFence`；任一命中即 fail-closed 返回 `REJECTED (FORGET_FENCE_TOMBSTONED)` 且零 `Owner D` 写入。
 
