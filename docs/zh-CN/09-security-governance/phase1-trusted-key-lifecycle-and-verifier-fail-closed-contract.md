@@ -46,7 +46,7 @@ document_metadata:
     en: "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
 ---
 # Phase 1 TrustedKey 不可变生命周期、算法白名单与 Fail-Closed 验签器契约
-- 源规范：[规范性原文](../../../09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md) | 源版本: caa2e34979d00d9348b6417965d4d93bc9eb0a84 | 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/D/H（跨域联审） | 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3769`（`SEC20-02`）；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`。 | 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`、`09-security-governance/audit-and-exception-governance.md`。
+- 源规范：[规范性原文](../../../09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md) | 源版本: 74a4921f4b2369d41fe45a3d67ba649b0f2296c2 | 责任人：Owner I（主责，Security/Auth/Isolation）；Owner A/D/H（跨域联审） | 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3769`（`SEC20-02`）；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`。 | 基线锚点：`09-security-governance/threat-model-and-adversarial-test-plan.md`、`09-security-governance/audit-and-exception-governance.md`。
 ## 1. 范围、非重叠边界与基线锚点
 本 Stage 1 纯架构契约收口 Issue `#3769`（`SEC20-02`，源自基线 `origin/release/2026-12-10 @ acf223d17` 并对齐至目标分支 `origin/release/2026-12-11`；关联不变量 `I-13`、`I-22`、`I-23`、`I-24`）的全部规范层缺口。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不修改任何运行时代码（`rust-impl-out-of-scope`）或被在途 PR 占用的上游基线文件。
 - **严格非重叠边界**：不重复 SEC12-05（KeyDestructionReceipt 密码学擦除）或 SEC20-06（JCS UTF-16 规范化），专攻 Phase 1 `TrustedKey` 复合主键不可变性、严格非对称算法白名单、生命周期状态迁移（含紧急即时吊销）、`LIVE_CREDENTIAL` 与 `HISTORICAL_AUDIT` 验证分离（继承 `audit-and-exception-governance.md` §1.1–§1.2），以及 `UNKNOWN -> FAIL_CLOSED_DENY` 验签器裁决语义。
@@ -69,7 +69,7 @@ document_metadata:
 | `public_key_material` | 与声明算法匹配的显式原始/SPKI 公钥字节；非空且不可变 | `DENY_VERIFIER_UNKNOWN` / `DENY_UNTRUSTED_KEY` |
 | `algorithm_allowlist` | 严格限定 `{Ed25519, ECDSA-P256-SHA256}`；禁止 `none`、MD5、SHA-1、`RSA-PKCS1v15-SHA1`、`HS*` | `ERR_SEC20_02_ALGORITHM_FORBIDDEN` / `DENY_INVALID_ALGORITHM` |
 | `not_before` / `not_after` | 显式 UTC 有效时间窗（`not_before < not_after`），使用本地校验器配置的 `max_clock_skew_sec` 并受硬上限 `0 < max_clock_skew_sec <= 300` 秒约束（暂定默认基线 `30s` `[TO_VALIDATE]`），按 checked `uint64` 算术校验 | `DENY_VERIFIER_UNKNOWN` |
-| `rotation_grace_window` | 仅限未撤销旧密钥离线历史归档/恢复重放验签的有限已注册轮换重叠边界（`#3220` A1：处于宽限边界内、具备经认证且完整性绑定的历史时间戳、凭据 `not_before`/`not_after` 覆盖该时间戳）；默认时长标注 `[TO_VALIDATE]`（`I-22`）；`GRACE` 期间禁止新签发与实时受保护请求 | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` |
+| `rotation_grace_window` | 仅限未撤销旧密钥离线历史归档/恢复重放验签（`GRACE_HISTORICAL_REPLAY`）的有限已注册轮换重叠边界（`#3220` A1：处于宽限边界内、具备经认证且完整性绑定的历史时间戳、凭据 `not_before`/`not_after` 覆盖该时间戳）；默认时长标注 `[TO_VALIDATE]`（`I-22`）；`GRACE` 期间禁止新签发与实时受保护请求（`LIVE_CREDENTIAL`） | `ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` |
 | `revocation_status` | 枚举 `{ACTIVE, GRACE, RETIRED, REVOKED}`，附带 `retired_at`（`RETIRED`）或 `revoked_at` + `revocation_reason`（`REVOKED`）元数据 | `ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED` |
 ### 3.2 `TrustedKeyLifecycleTransitionContractV1`
 正常轮换必须 (MUST) 遵循 `ACTIVE -> GRACE -> RETIRED`，紧急泄露吊销必须 (MUST) 允许直接从 `ACTIVE`、`GRACE` 或 `RETIRED` 即时迁移至终态 `REVOKED`。终态 `REVOKED` 必须 (MUST) 不可逆且必须 (MUST) 无条件覆盖未来 `not_after` 时间戳。紧急 `REVOKED` 迁移即使在审计账本不可用时也必须 (MUST) 立即在独立持久化 `TrustedKey` 安全控制权威中写入单调吊销墓碑（`audit-and-exception-governance.md` §1.2）。
@@ -82,8 +82,9 @@ document_metadata:
 | `RETIRED` | 退役后泄露 / 吊销 | `REVOKED` | 即时不可逆吊销，按 `audit-and-exception-governance.md` §1.1–§1.2 吊销受影响时间线。 |
 | `RETIRED` | 尝试恢复至 `ACTIVE` / `GRACE` | `DENY` | 非法迁移（`ERR_SEC20_02_LIFECYCLE_VIOLATION`）。 |
 | `REVOKED` | 任何迁移或恢复尝试 | `DENY` | 不可逆终态（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`）；无条件覆盖未来 `not_after`。 |
-必须 (MUST) 显式分离两种验签用途：
+必须 (MUST) 显式分离三种验签用途：
 - `LIVE_CREDENTIAL`：必须 (MUST) 仅接受 `ACTIVE` 密钥（新签发与实时受保护请求必须 (MUST) 使用最新 `ACTIVE` 密钥及当前 `i_permission_epoch`）；必须 (MUST) 拒绝 `GRACE` 与 `RETIRED`（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE`）以及 `REVOKED`（`ERR_SEC20_02_KEY_REVOKED` / `DENY_KEY_REVOKED`）。
+- `GRACE_HISTORICAL_REPLAY`：严格限用于未撤销 `GRACE` 旧密钥的离线只读历史归档/恢复重放验签（`scope-and-revocation-policy.md` §16–§17、`#3220` A1）。仅当以下三项条件同时成立时方可通过验证：（1）验证发生于已注册的 `rotation_grace_window` 起止边界内；（2）历史操作时间戳签入归档记录或证明信封载荷内部，并与该归档记录密码学完整性绑定（严禁由调用方传入）；且（3）凭据自身签名包含的 `not_before`/`not_after` 区间覆盖该经认证历史时间戳。任何将 `GRACE` 密钥用于新签发或 `LIVE_CREDENTIAL` 验签、超出已注册宽限边界、缺少经认证且完整性绑定的历史时间戳、凭据时间窗未覆盖该时间戳，或已迁移至 `REVOKED`（`REVOKED` 严格覆盖 `GRACE`）的情况均必须 (MUST) Fail-Closed 拒绝（`ERR_SEC20_02_KEY_RETIRED_FOR_LIVE` / `ERR_SEC20_02_KEY_REVOKED` / `DENY_VERIFIER_UNKNOWN`）。
 - `HISTORICAL_AUDIT`：显式继承 `09-security-governance/audit-and-exception-governance.md` §1.1 作为权威验证契约。正常 `RETIRED` 密钥允许 (MAY) 仅用于校验：（a）`recorded_at_utc` 落于 `[not_before, retired_at)` 且 `sequence_number <= retired_at_ledger_sequence` 并经独立证明包含于认证退役前 Witness 检查点（`checkpoint_seq <= retired_at_checkpoint_seq`）的历史审计记录；以及（b）连续 Witness 链中 `signed_at_utc` 落于 `[not_before, retired_at)` 且 `checkpoint_seq <= retired_at_checkpoint_seq`（`covered_ledger_sequence <= retired_at_ledger_sequence`）的历史 Witness 检查点。任何 `RETIRED` 密钥对切换后或倒签记录（`sequence_number > retired_at_ledger_sequence`）、切换后检查点（`checkpoint_seq > retired_at_checkpoint_seq` 或 `covered_ledger_sequence > retired_at_ledger_sequence`）、超窗时间戳、`REVOKED` 或未知签发者，以及非单调/歧义分叉检查点重放的签名均必须 (MUST) Fail-Closed 拒绝（`DENY_AUDIT_CONTINUITY_VIOLATION` / `ERR_SEC20_02_KEY_REVOKED` / `DENY_VERIFIER_UNKNOWN`）。
 未标定的默认 `rotation_grace_window` 时长与暂定 `clock_skew_tolerance` 基线（`scope-and-revocation-policy.md` §16 硬上限 `0 < max_clock_skew_sec <= 300` 秒内的默认 `30s`）必须 (MUST) 标注 `[TO_VALIDATE]`（`I-22`）。
 ### 3.3 `FailClosedVerifierOutcomeContractV1`

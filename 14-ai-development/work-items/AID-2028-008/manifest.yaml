@@ -18,9 +18,9 @@ attribution: >-
 
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
-pull_request: 4108
-base_branch: release/2026-12-13
-base_commit_sha: "4652786f5da32ca2d78e88fb3964d666e3dd2535"
+pull_request: 4212
+base_branch: release/2026-12-15
+base_commit_sha: "80de0d3468c9c8c862da560b0fb3bf64e9c46640"
 
 scope:
   objective: >-
@@ -29,11 +29,26 @@ scope:
     and 09-security-governance/audit-and-exception-governance.md (plus EN/ZH mirrors),
     and register independent Work Item AID-2028-008 for Issue #4105 / PR #4108.
   in_scope:
+    - "09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
     - "09-security-governance/audit-and-exception-governance.md"
+    - "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    - "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
     - "09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "docs/en/09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
     - "docs/en/09-security-governance/audit-and-exception-governance.md"
+    - "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    - "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
     - "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "docs/zh-CN/09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
     - "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
+    - "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    - "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     - "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
     - "14-ai-development/work-items/AID-2028-008/manifest.yaml"
     - "14-ai-development/work-items/AID-2028-008/prompt-v1.md"
@@ -54,24 +69,69 @@ evidence:
   implementation: "09-security-governance/threat-model-and-adversarial-test-plan.md"
 
 documentation:
+  - path: "09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
+    relationship: design
+    blob_sha: "e23b3af933a0c82aea6da8cce699ad0eb7964aef"
   - path: "09-security-governance/audit-and-exception-governance.md"
     relationship: design
-    blob_sha: "1e8967059652e996337a26e5c2baba0ba579d1a1"
+    blob_sha: "ef2ca002d332dfb274a5c0d40d1cf11eaf570f9b"
+  - path: "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    relationship: design
+    blob_sha: "1e198f93204a24a7eba7de7894ce43e6ce7cfd62"
+  - path: "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    relationship: design
+    blob_sha: "74a4921f4b2369d41fe45a3d67ba649b0f2296c2"
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+    blob_sha: "26ededc647cfb1d983eaacb9d69acc7b3fc63133"
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: design
+    blob_sha: "3b9e0aae6fcd7aea99e52d1f04e8b343dcda6a94"
   - path: "09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "f523774c66aceaa6e359c3eba8b200bff138f02b"
+    blob_sha: "07a4c19ccd2e24824f43674afe414f7bf9047249"
+  - path: "docs/en/09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
+    relationship: design
+    blob_sha: "22b1431f53d87671afead733e758aff5f0a6d22e"
   - path: "docs/en/09-security-governance/audit-and-exception-governance.md"
     relationship: design
-    blob_sha: "7a0938c1d30ccd2c672d1387cc137a56b2485322"
+    blob_sha: "f0eac0ff90f69888420d9a838533f909f3712ffe"
+  - path: "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    relationship: design
+    blob_sha: "04e6280193325b5f0aa1b2a9ea63b3ebc27eb7bd"
+  - path: "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    relationship: design
+    blob_sha: "bdb0affdfe15120e9c94c5572c448ea47ad6b38b"
+  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+    blob_sha: "a9031959941dfb00bba535406202d179e252c7b9"
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: design
+    blob_sha: "1ba6d9cb3659d3ab5793dc27d9c1d082749fb8bf"
   - path: "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "2afaf6863effcab5373b85e181134687da606b75"
+    blob_sha: "580dd264abb07c2c17e3c55f98758b6c02c1eb76"
+  - path: "docs/zh-CN/09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
+    relationship: design
+    blob_sha: "e9de29f12d7dcabc01b4ee00c9d8e264cfbc1573"
   - path: "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
     relationship: design
-    blob_sha: "bb63df2d711e88ccb614bb70e39d183963e41925"
+    blob_sha: "f2a9b5423072dc1b002b6292ee94674315a8d5b3"
+  - path: "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    relationship: design
+    blob_sha: "4e17f140a462edd8d2a4930c5a80dabb0d04eeaa"
+  - path: "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    relationship: design
+    blob_sha: "c10df7046438efc4876c38c4fa234e1edce9e95d"
+  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+    blob_sha: "49ad92e37390dbb0ab1cf525cc1ea6385ce8bb6f"
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: design
+    blob_sha: "6fe6c4403ec65417a756f22f1d05d2ed01df5d87"
   - path: "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
     relationship: design
-    blob_sha: "1805ef09bcdb72a6a78158e37ad44d97305182d7"
+    blob_sha: "a508119bdf2552c5435ba9b5158d8a9010ec0f7f"
   - path: "14-ai-development/work-items/AID-2028-008/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2028-008/prompt-v1.md"
@@ -88,12 +148,28 @@ implementation:
     (plus EN/ZH mirrors) with #3220 A1 GRACE semantics and max_clock_skew_sec bounds,
     and registered AID-2028-008 provenance records.
   files_changed:
+    - "09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
     - "09-security-governance/audit-and-exception-governance.md"
+    - "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    - "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/scope-and-revocation-policy.md"
     - "09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "docs/en/09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
     - "docs/en/09-security-governance/audit-and-exception-governance.md"
+    - "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    - "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
     - "docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "docs/zh-CN/09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md"
     - "docs/zh-CN/09-security-governance/audit-and-exception-governance.md"
+    - "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
+    - "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     - "docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md"
+    - "14-ai-development/work-items/AID-2028-008/manifest.yaml"
   tests:
     - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
     - "python3 scripts/check_bilingual_docs.py"
