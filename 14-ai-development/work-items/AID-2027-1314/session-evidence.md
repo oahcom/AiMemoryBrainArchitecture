@@ -6,7 +6,7 @@ AID-2027-1314 — Converge P0 pure-architecture Issue `#4245` (`SSOT-4`: Phase 1
 
 ## Session role / use case
 
-Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) on branch `arch/iss-4245-phase1-sqlite-intent-lease-ssot4`. Claimed Issue `#4245` via `scripts/ci/claim_issue.py` and Work Item ID `AID-2027-1314` via `refs/heads/aid-claims/AID-2027-1314`.
+Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`) on branch `arch/iss-4245-phase1-sqlite-intent-lease-ssot4`. Claimed Issue `#4245` via `scripts/ci/claim_issue.py` and Work Item ID `AID-2027-1314` via `refs/heads/aid-claims/AID-2027-1314`.
 
 ## 6-Question Engineering Gate Self-Check
 
