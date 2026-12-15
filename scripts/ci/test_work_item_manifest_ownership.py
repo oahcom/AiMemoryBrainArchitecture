@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
-from test_work_item_uniqueness_baselines import TouchedManifestOwnershipTests
+from test_work_item_uniqueness_ownership import TouchedManifestOwnershipTests
 from work_item_uniqueness_test_helpers import (
     RECORD,
     check_with_authority,
