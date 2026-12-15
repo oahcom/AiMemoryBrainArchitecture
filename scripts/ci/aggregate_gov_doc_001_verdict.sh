@@ -13,6 +13,7 @@ for pair in \
   "push_before=${OUT_PUSH_BEFORE:-}" \
   "setup_python=${OUT_SETUP_PYTHON:-}" \
   "python_deps=${OUT_PYTHON_DEPS:-}" \
+  "apr_dsse_gate=${OUT_APR_DSSE_GATE:-}" \
   "pr_context=${OUT_PR_CONTEXT:-}" \
   "GOV-DOC-001=${OUT_GOV_DOC_001:-}"; do
   label="${pair%%=*}"

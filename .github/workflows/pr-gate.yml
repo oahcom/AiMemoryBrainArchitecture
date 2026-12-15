@@ -136,7 +136,25 @@ jobs:
       - name: Install repository pinned Python test and parser dependencies
         id: python_deps
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5"
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5" cryptography==44.0.1
+
+      - name: G1 APR-v2 DSSE Anti-Tamper Gate
+        id: apr_dsse_gate
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true' && steps.python_deps.outcome == 'success'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          python3 scripts/ci/check_approval_dsse.py --self-test
+          if [ "$EVENT_NAME" = "merge_group" ] && [ -n "${MERGE_GROUP_BASE_SHA:-}" ]; then
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "$MERGE_GROUP_BASE_SHA"
+          elif [ -n "${BASE_REF:-}" ]; then
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "origin/${BASE_REF}"
+          else
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet
+          fi
+          python3 -m unittest scripts/ci/test_check_approval_dsse.py scripts/ci/test_check_approval_dsse_security.py scripts/ci/test_bmcp_transport_security_controls.py -v
 
       - name: Resolve current PR context
         id: pr_context
@@ -192,7 +210,6 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ steps.push_before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
@@ -248,7 +265,7 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
-          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          EVENT_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
@@ -260,17 +277,18 @@ jobs:
           set -uo pipefail
           source scripts/ci/ci_segment_lib.sh
           init_segment "work-item-id-claim"
-          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py scripts/ci/test_release_promotion_work_item_claims.py
+          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN PYTHONPATH=scripts/ci python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py scripts/ci/test_release_promotion_work_item_claims.py scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py scripts/ci/test_rollup_fetch_open_pr_work_items.py
           run_check "verify_work_item_id_claims" bash -euo pipefail -c '
             git fetch origin "+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*" || { echo "::error::cannot fetch refs/heads/aid-claims/*; verdict is INCOMPLETE"; exit 2; }
             test -n "${CANDIDATE_SHA}" && test -n "${PR_NUMBER:-}" || exit 2
+            RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"
             PROMOTION_ARGS=()
             case "${EVENT_NAME}" in
               pull_request)
                 test -n "${PR_BASE_REF}" || exit 2
                 git fetch origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}"
                 BASE="refs/remotes/origin/${PR_BASE_REF}"
-                PROMOTION_ARGS+=(--base-branch "${PR_BASE_REF}" --head-branch "${PR_HEAD_REF}" --pr-head-sha "${PR_HEAD_SHA}" --head-repository "${PR_HEAD_REPO}")
+                PROMOTION_ARGS+=(--base-branch "${PR_BASE_REF}" --head-branch "${RESOLVED_PR_HEAD_REF}" --pr-head-sha "${PR_HEAD_SHA}" --head-repository "${PR_HEAD_REPO}")
                 ;;
               merge_group)
                 [[ "${MERGE_GROUP_BASE_SHA}" =~ ^[0-9a-fA-F]{40}$ ]] && [ "${MERGE_GROUP_BASE_SHA}" != "0000000000000000000000000000000000000000" ] || exit 2
@@ -279,7 +297,11 @@ jobs:
                 ;;
               *) exit 2 ;;
             esac
-            python3 scripts/ci/check_work_item_claims.py --base-ref "${BASE}" --head-ref "${CANDIDATE_SHA}" --pull-request "${PR_NUMBER}" --repository "${REPOSITORY}" "${PROMOTION_ARGS[@]}"
+            HEAD_REF_ARGS=()
+            if [ -n "${RESOLVED_PR_HEAD_REF}" ]; then
+              HEAD_REF_ARGS=(--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}")
+            fi
+            python3 scripts/ci/check_work_item_claims.py --base-ref "${BASE}" --head-ref "${CANDIDATE_SHA}" --pull-request "${PR_NUMBER}" "${HEAD_REF_ARGS[@]}" --repository "${REPOSITORY}" "${PROMOTION_ARGS[@]}"
           '
           finish_segment
 
@@ -330,6 +352,7 @@ jobs:
           OUT_PUSH_BEFORE: ${{ steps.push_before.outcome }}
           OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUT_APR_DSSE_GATE: ${{ steps.apr_dsse_gate.outcome }}
           OUT_PR_CONTEXT: ${{ steps.pr_context.outcome }}
           OUT_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}
           OUT_REPO_HYGIENE: ${{ steps.seg_repository_hygiene.outputs.seg_repository_hygiene || steps.seg_repository_hygiene.outcome }}
@@ -395,21 +418,14 @@ jobs:
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
       - name: Check version release policy and self-tests
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 08-bmcp-protocol/scripts/check_version_release_policy.py
-          python3 08-bmcp-protocol/tests/test_version_release_policy.py
+        run: bash scripts/ci/run_bmcp_version_policy_step.sh
 
       - name: Run the full conformance suite
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
-          python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
-          python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
+        run: bash scripts/ci/run_bmcp_conformance_step.sh
 
   test-reachability:
     name: Test reachability
