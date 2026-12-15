@@ -13,12 +13,12 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-1316/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-16"
-      last_verification_note: "Records worker-session provenance, 6-Question Engineering Gate, R1/R2 independent review remediation, and local validator evidence for Issue #4242 (SSOT-1) under AID-2027-1306; not Owner ratification, independent acceptance on the updated head, or merge authorization."
+      last_verification_note: "Records worker-session provenance, 6-Question Engineering Gate, R1/R2 independent review remediation, and local validator evidence for Issue #4242 (SSOT-1) under AID-2027-1316; not Owner ratification, independent acceptance on the updated head, or merge authorization."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -27,8 +27,8 @@ document_metadata:
       effective_date: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4242 (SSOT-1) and AID-2027-1306."
-    canonical_scope_id: "ai-development/AID-2027-1306-session-evidence"
+    canonical_scope: "Informative worker-session provenance for Issue #4242 (SSOT-1) and AID-2027-1316."
+    canonical_scope_id: "ai-development/AID-2027-1316-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
       - "issue-4242"
@@ -44,9 +44,9 @@ document_metadata:
     zh-CN: null
 ---
 
-# Session Evidence — AID-2027-1306 (Issue #4242, Pure-Arch SSOT-1)
+# Session Evidence — AID-2027-1316 (Issue #4242, Pure-Arch SSOT-1)
 
-- **Work Item**: `AID-2027-1306` (claimed atomically via `refs/heads/aid-claims/AID-2027-1306`)
+- **Work Item**: `AID-2027-1316` (claimed atomically via `refs/heads/aid-claims/AID-2027-1316`)
 - **Issue**: `#4242` (`[P0][Pure-Arch][SSOT-1] 全仓 Stage-2 规范折叠与宪法级治理冲突仲裁`)
 - **Target Base Branch**: `release/2026-12-16`
 - **Exact Base SHA**: `769f3729220cf515cbfcede7e0375395c79b7a28` (synced from `51365149f2b4e9611b53e854caf693699264a8a4`)
@@ -66,7 +66,7 @@ document_metadata:
 ## 6-Question Engineering Gate Self-Check
 
 1. **Scope & Redlines**: Strictly scoped to 50 documentation/schema/work-item files (0 `crates/**`, 0 `benchmarks/**`, 0 `*.rs`, 0 `Cargo.*`, 0 `.github/**`), max file length `642` lines (`< 1,000`).
-2. **Root-Cause Closure**: Stratifies `#3116` error registry (32 Tier-1 + 26 Tier-2 + 7 aliases), calibrates `#3116` metadata matrix & `forget-fence` `normative_status`, completes `PG2-06` vs `GOV-ACC-001` Layer-12 arbitration + `verification-evidence-envelope.schema.yaml` alignment + `#4131` De-Rust path cleanup, refreshes `01/03/05/09/10` README indexes with EN/ZH parity, and registers `AID-2027-1306`.
+2. **Root-Cause Closure**: Stratifies `#3116` error registry (32 Tier-1 + 26 Tier-2 + 7 aliases), calibrates `#3116` metadata matrix & `forget-fence` `normative_status`, completes `PG2-06` vs `GOV-ACC-001` Layer-12 arbitration + `verification-evidence-envelope.schema.yaml` alignment + `#4131` De-Rust path cleanup, refreshes `01/03/05/09/10` README indexes with EN/ZH parity, and registers `AID-2027-1316`.
 3. **Invariant & Fail-Closed Preservation**: Preserves `I-01..I-24`, 3-level external error masking, `AV-01..AV-06` + `VP-1..3` anti-vacuous gates, `additionalProperties: false` schema enforcement, and `Draft + DECIDED` rejection.
 4. **Bilingual Parity & Line Cap**: Every modified/added spec and index is synchronized across root, `docs/en/`, and `docs/zh-CN/` with exact `Source revision` blob SHAs; every touched file is `< 1,000` lines.
 5. **Local Verification (Reproducible Commands & Results)**:

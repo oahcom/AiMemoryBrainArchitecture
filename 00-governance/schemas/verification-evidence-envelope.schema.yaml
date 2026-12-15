@@ -456,6 +456,19 @@ properties:
                 type: boolean
                 const: true
                 description: "Layer-11 Zero-Leakage Redaction Redline: zero credentials or forgotten plaintext."
+            x-cross-field-invariants:
+              validator: "scripts/ci/validate_verification_evidence_envelope.py"
+              rules:
+                - id: "CFI-01_subject_commit_sha_binding"
+                  description: "Every statement.subject[*].digest.gitCommit MUST equal statement.predicate.layer12_evidence.subject_commit_sha."
+                - id: "CFI-02_acceptance_envelope_commit_sha_binding"
+                  description: "When acceptance_envelope is non-null, acceptance_envelope.subject_commit_sha MUST equal statement.predicate.layer12_evidence.subject_commit_sha."
+                - id: "CFI-03_case_counts_arithmetic"
+                  description: "When acceptance_envelope is non-null, case_counts.executed == case_counts.passed + case_counts.failed and case_counts.total == case_counts.executed + case_counts.skipped."
+                - id: "CFI-04_case_counts_execution_metrics_parity"
+                  description: "When acceptance_envelope is non-null, case_counts.executed == execution_metrics.executed_test_count and case_counts.skipped == execution_metrics.skipped_test_count."
+                - id: "CFI-05_pass_all_cases_passed"
+                  description: "When axis_2_execution_integrity == PASS, case_counts.passed == case_counts.executed == case_counts.total >= 1."
             allOf:
               - if:
                   properties:
@@ -472,7 +485,11 @@ properties:
                       properties:
                         case_counts:
                           properties:
+                            total:
+                              minimum: 1
                             executed:
+                              minimum: 1
+                            passed:
                               minimum: 1
                             failed:
                               const: 0
@@ -532,6 +549,39 @@ properties:
                           const: 0
                         reachability_properties_witnessed:
                           minimum: 1
+                    dst_simulation_ref:
+                      type: object
+                      properties:
+                        invariant_violation_count:
+                          const: 0
+                        reachability_witness_count:
+                          minimum: 1
+              - if:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_3_proof_depth:
+                          const: TESTED
+                then:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_2_execution_integrity:
+                          const: PASS
+              - if:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_3_proof_depth:
+                          const: DST_CHECKED
+                then:
+                  required:
+                    - dst_simulation_ref
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_2_execution_integrity:
+                          const: PASS
                     dst_simulation_ref:
                       type: object
                       properties:
