@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Git I/O helpers and persistent batch reader for check_prompt_commit_trace.
+"""Git subprocess, cat-file batch reader, and manifest discovery helpers.
 
-Split from scripts/ci/check_prompt_commit_trace.py to keep each module under
-the 1,000-line repository hygiene limit with 100% equivalent behavior.
+Extracted from ``scripts/ci/check_prompt_commit_trace.py`` to keep production
+modules strictly below the 1,000-line cap while preserving all public and
+internal exports on ``check_prompt_commit_trace``.
 """
 from __future__ import annotations
 
@@ -280,3 +281,15 @@ class _GitBatchReader:
                     pass
         self._batch_proc = None
         self._check_proc = None
+
+
+def manifest_paths(root: Path, commit: str) -> list[str]:
+    raw = git(root, "ls-tree", "-r", "-z", "--name-only", commit).split(b"\x00")
+    paths = sorted(
+        p for p in (b.decode("utf-8", "replace") for b in raw if b)
+        if p.startswith("14-ai-development/work-items/") and p.endswith("/manifest.yaml")
+    )
+    if any("\n" in p or "\r" in p or "\\" in p for p in paths):
+        raise RuntimeError("unsupported newline or backslash in manifest path")
+    return paths
+

@@ -27,18 +27,6 @@ try:
         validate_audit_cache_summary,
         verify_signed_audit_cache,
     )
-    from scripts.ci._prompt_commit_trace_git import (
-        HEX40,
-        PLACEHOLDERS,
-        _VALID_GIT_KINDS,
-        _GitBatchReader,
-        git,
-        is_ancestor,
-        read_git_blob,
-        read_path_at_commit,
-        real,
-        resolve_commit,
-    )
 except ModuleNotFoundError:
     from _audit_cache_validation import (
         COMMIT_DIMENSIONS,
@@ -50,13 +38,31 @@ except ModuleNotFoundError:
         validate_audit_cache_summary,
         verify_signed_audit_cache,
     )
-    from _prompt_commit_trace_git import (
+
+
+try:
+    from scripts.ci.prompt_commit_trace_git import (
         HEX40,
         PLACEHOLDERS,
         _VALID_GIT_KINDS,
         _GitBatchReader,
         git,
         is_ancestor,
+        manifest_paths,
+        read_git_blob,
+        read_path_at_commit,
+        real,
+        resolve_commit,
+    )
+except ModuleNotFoundError:
+    from prompt_commit_trace_git import (
+        HEX40,
+        PLACEHOLDERS,
+        _VALID_GIT_KINDS,
+        _GitBatchReader,
+        git,
+        is_ancestor,
+        manifest_paths,
         read_git_blob,
         read_path_at_commit,
         real,
@@ -88,17 +94,6 @@ SEVERITY = {
     "DIGEST_UNPINNED": 3,
     "NO_TRACE": 4,
 }
-
-
-def manifest_paths(root: Path, commit: str) -> list[str]:
-    raw = git(root, "ls-tree", "-r", "-z", "--name-only", commit).split(b"\x00")
-    paths = sorted(
-        p for p in (b.decode("utf-8", "replace") for b in raw if b)
-        if p.startswith("14-ai-development/work-items/") and p.endswith("/manifest.yaml")
-    )
-    if any("\n" in p or "\r" in p or "\\" in p for p in paths):
-        raise RuntimeError("unsupported newline or backslash in manifest path")
-    return paths
 
 
 def classify_primary(
