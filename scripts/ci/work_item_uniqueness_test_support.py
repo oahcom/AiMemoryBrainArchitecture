@@ -30,6 +30,10 @@ import contextlib
 import io
 from pathlib import Path
 
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+
 import check_work_item_uniqueness as checker
 from check_work_item_uniqueness import a_claim_authorises
 
@@ -261,8 +265,7 @@ def allocated_projection(work_item_id: str, sha: str) -> dict:
         },
     }
 
-
-class WorkItemUniquenessTests(unittest.TestCase):
+class _UniquenessTestBase(unittest.TestCase):
 
     def assertPass(self, result: subprocess.CompletedProcess[str]) -> None:
         self.assertEqual(
@@ -287,4 +290,3 @@ class WorkItemUniquenessTests(unittest.TestCase):
             result.stdout + result.stderr,
         )
         self.assertIn("INCOMPLETE", result.stdout)
-

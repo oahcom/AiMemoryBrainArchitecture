@@ -1,180 +1,49 @@
 #!/usr/bin/env python3
 """Deterministic Git-history and workflow tests for the work-item uniqueness gate.
 
-The gate's contract: a candidate merge tree is rejected when it contains
-multiple canonical record paths declaring the same work-item id. A newly
-introduced id is also rejected when the target tree's claim ledger contains a
-blocking claim owned by another pull request. Modifying or deleting a record
-the target branch already owns is not a duplicate declaration.
-
-Two layers of evidence:
-
-  * synthetic repositories for each accept/reject row, including the three
-    duplicate/claim shapes and the supported legacy identity shapes;
-  * a pinned regression over the eight most recent first-parent commits of
-    main, comparing the old rule (verbatim copy of the #1413 implementation in
-    ``fixtures/legacy_shared_id_rule_1413.py``) with the current rule on the
-    same base/head pair.
-
 Run: python scripts/ci/test_work_item_uniqueness.py
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
-import os
-import tempfile
 import unittest
-import unittest.mock
-import contextlib
-import io
 from pathlib import Path
 
-import check_work_item_uniqueness as checker
-from check_work_item_uniqueness import a_claim_authorises
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
 
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
-
-from work_item_uniqueness_test_fixtures import (  # noqa: E402,F401
-    FIRST_PARENT_WINDOW,
-    ITEM,
-    LEDGER,
-    LEGACY,
-    OLD_RULE_FALSE_POSITIVE_IDS,
-    OTHER_ITEM,
-    OTHER_RECORD,
-    RECORD,
-    REPO,
-    REPOSITORY,
-    SCRIPT,
-    WORKFLOW,
-    allocated_projection,
-    check_with_authority,
-    claimed_record,
-    commit_file,
-    delete_path,
-    git,
-    init_repo,
-    invoke,
-    ledger,
-    record,
-    run_checker,
+from work_item_uniqueness_test_support import (  # noqa: E402, F401
+    FIRST_PARENT_WINDOW, ITEM, LEDGER, LEGACY, OLD_RULE_FALSE_POSITIVE_IDS, OTHER_ITEM, OTHER_RECORD, RECORD, REPO, REPOSITORY, SCRIPT, WORKFLOW, a_claim_authorises, allocated_projection, check_with_authority, checker, claimed_record, commit_file, delete_path, git, init_repo, invoke, ledger, record, run_checker,
+    _UniquenessTestBase,
 )
-from work_item_uniqueness_identity_tests import (  # noqa: E402,F401
-    SharedIdHistoryRegression,
-    WorkItemUniquenessTests,
+from work_item_uniqueness_core_mixins import (  # noqa: E402
+    _IdentityAndDuplicateTestsMixin,
 )
-from work_item_uniqueness_claims_tests import (  # noqa: E402,F401
-    WorkItemUniquenessClaimAndMergeTests,
+from work_item_uniqueness_ledger_mixins import (  # noqa: E402
+    _ClaimLedgerAndWorkflowTestsMixin,
 )
-from work_item_uniqueness_ownership_tests import (  # noqa: E402,F401
+from test_work_item_uniqueness_ownership import (  # noqa: E402, F401
     AClaimBranchAuthorisationTests,
+    AClaimBranchWorkflowTests,
     BProjectionOwnershipTests,
     TouchedManifestOwnershipTests,
 )
-from work_item_uniqueness_baseline_tests import (  # noqa: E402,F401
+from test_work_item_uniqueness_baselines import (  # noqa: E402, F401
     LegacyLowercaseClaimedBaselineTests,
     OrphanClaimRefBaselineTests,
+    SharedIdHistoryRegression,
 )
 
 
-class AClaimBranchWorkflowTests(unittest.TestCase):
-    """Both uniqueness workflow jobs pass head-ref identity for PR candidates."""
-
-    def test_both_jobs_pass_head_ref_for_pr_and_merge_group(self):
-        workflow = WORKFLOW.read_text(encoding="utf-8")
-
-        self.assertIn(
-            "PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}",
-            workflow,
-        )
-        self.assertIn(
-            'BRANCH="${MG_HEAD_REF#refs/heads/}"',
-            workflow,
-        )
-
-        # document-management and work-item-uniqueness each invoke the
-        # checker once for pull_request and once for merge_group.
-        self.assertEqual(
-            workflow.count('--pull-request-head-ref "$PR_HEAD_REF"'),
-            2,
-        )
-        self.assertEqual(
-            workflow.count('--pull-request-head-ref "$BRANCH"'),
-            2,
-        )
-        self.assertEqual(
-            workflow.count("--pull-request-head-ref"),
-            4,
-        )
-
-        # Both required-context jobs independently validate and resolve
-        # the PR context before their business steps.
-        self.assertEqual(
-            workflow.count("python3 scripts/ci/pr_context.py --github-env"),
-            2,
-        )
-        self.assertEqual(
-            workflow.count("Self-check PR context resolution"),
-            2,
-        )
-
-        # The helper must forward optional arguments to the checker.
-        self.assertIn(
-            '"$@"',
-            workflow,
-        )
-
-    def test_push_paths_do_not_pass_head_ref(self):
-        workflow = WORKFLOW.read_text(encoding="utf-8")
-
-        # Job 1: work-item-uniqueness uses a shell case statement.
-        case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
-        self.assertEqual(len(case_dispatches), 1)
-
-        case_push = case_dispatches[0].split("            push)", 1)
-        self.assertEqual(len(case_push), 2)
-        case_push_block = case_push[1].split("            *)", 1)[0]
-
-        self.assertNotIn(
-            "--pull-request-head-ref",
-            case_push_block,
-            "work-item-uniqueness push path must not pass --pull-request-head-ref",
-        )
-
-        # Job 2: document-management uses an if/elif event dispatch chain.
-        if_dispatches = workflow.split(
-            'if [ "$EVENT_NAME" = "pull_request" ]; then'
-        )[1:]
-        self.assertEqual(len(if_dispatches), 1)
-
-        if_dispatch = if_dispatches[0]
-        push_branch = if_dispatch.split(
-            'elif [ "$EVENT_NAME" = "push" ]; then',
-            1,
-        )
-        self.assertEqual(len(push_branch), 2)
-
-        # Stop at the next event branch or the end of this dispatch block.
-        push_block = (
-            push_branch[1]
-            .split('elif [ "$EVENT_NAME" =', 1)[0]
-            .split('\n          else\n', 1)[0]
-            .split('\n          fi\n', 1)[0]
-        )
-
-        self.assertNotIn(
-            "--pull-request-head-ref",
-            push_block,
-            "document-management push path must not pass --pull-request-head-ref",
-        )
-
-
-
-
+class WorkItemUniquenessTests(
+    _IdentityAndDuplicateTestsMixin,
+    _ClaimLedgerAndWorkflowTestsMixin,
+    _UniquenessTestBase,
+):
+    """Core synthetic-repo, claim-ledger, and workflow tests."""
 
 
 class TestFacadeExportsAndImportHygiene(unittest.TestCase):
@@ -221,6 +90,82 @@ class TestFacadeExportsAndImportHygiene(unittest.TestCase):
             0,
             f"subprocess failed:\nstdout={result.stdout}\nstderr={result.stderr}",
         )
+
+
+
+class TestWorkItemClaimAncestryManifestPath(unittest.TestCase):
+    def _run_resolve(self, *, head_map, try_git_fn):
+        import work_item_claim_ancestry as ancestry
+
+        captured: list[str] = []
+        orig_verify = ancestry._release_promotion.verify_release_promotion_carryover
+
+        def fake_verify(**kwargs):
+            captured.append(kwargs["manifest_path"])
+            return True, "verified release promotion"
+
+        ancestry._release_promotion.verify_release_promotion_carryover = fake_verify
+        try:
+            result = ancestry.resolve_promoted_carryovers(
+                introduced={"AID-2027-999"},
+                base_map={},
+                head_map=head_map,
+                a_claims={"AID-2027-999": "a" * 40},
+                a_records={
+                    "AID-2027-999": {
+                        "status": "CLAIMED",
+                        "claim": {"pull_request_number": 4200},
+                    }
+                },
+                claims=[
+                    {
+                        "work_item_id": "AID-2027-999",
+                        "status": "CLAIMED",
+                        "pull_request": 4200,
+                        "reservation": {
+                            "ref": "refs/aid-claims/AID-2027-999",
+                            "ref_commit_sha": "a" * 40,
+                        },
+                    }
+                ],
+                event_records={},
+                event_problems_by_id={},
+                registry_ref="origin/work-item-claims",
+                pull_request=4300,
+                head="deadbeef" * 5,
+                pull_request_base_ref="main",
+                pull_request_head_ref="release/2026-12-15",
+                repository=REPOSITORY,
+                pull_request_head_repo=REPOSITORY,
+                remote="origin",
+                aid_claims_prefix="refs/aid-claims/",
+                root="14-ai-development/work-items",
+                try_git_fn=try_git_fn,
+            )
+        finally:
+            ancestry._release_promotion.verify_release_promotion_carryover = orig_verify
+        return result, captured
+
+    def test_uses_yml_manifest_path_from_head_map(self):
+        yml_path = "14-ai-development/work-items/AID-2027-999/manifest.yml"
+        result, captured = self._run_resolve(
+            head_map={"AID-2027-999": [yml_path]},
+            try_git_fn=lambda *a: subprocess.CompletedProcess(list(a), 1, "", ""),
+        )
+        self.assertIn("AID-2027-999", result)
+        self.assertEqual(captured, [yml_path])
+
+    def test_probes_yml_manifest_path_when_head_map_omitted(self):
+        yml_path = "14-ai-development/work-items/AID-2027-999/manifest.yml"
+
+        def fake_git(*args):
+            if args[:2] == ("cat-file", "-e") and args[2].endswith("/manifest.yml"):
+                return subprocess.CompletedProcess(list(args), 0, "", "")
+            return subprocess.CompletedProcess(list(args), 1, "", "")
+
+        result, captured = self._run_resolve(head_map=None, try_git_fn=fake_git)
+        self.assertIn("AID-2027-999", result)
+        self.assertEqual(captured, [yml_path])
 
 
 if __name__ == "__main__":

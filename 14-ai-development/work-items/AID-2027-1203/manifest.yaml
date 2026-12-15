@@ -12,19 +12,14 @@ attribution: 'Batch-246 Work Item registration for Issue #3875 remaining PR-scop
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "4b8b8b9101424914d9e819ac299d276a8bac70f6"
+base_commit_sha: "99934ba7b5397c8587d80422bfd3ff682cf2bb68"
 scope:
   objective: 'Complete Issue #3875 per-PR concurrency cancellation by updating .github/workflows/document-management.yml from literal cancel-in-progress: false to cancel-in-progress: ${{ github.event_name == ''pull_request'' }} and aligning workflow-shape checks and unit tests.'
   in_scope:
     - .github/workflows/document-management.yml
     - scripts/check_required_contexts_merge_group.py
     - scripts/test_check_required_contexts_merge_group.py
-    - scripts/ci/test_work_item_uniqueness.py
-    - scripts/ci/work_item_uniqueness_baseline_tests.py
-    - scripts/ci/work_item_uniqueness_claims_tests.py
-    - scripts/ci/work_item_uniqueness_identity_tests.py
-    - scripts/ci/work_item_uniqueness_ownership_tests.py
-    - scripts/ci/work_item_uniqueness_test_fixtures.py
+    - scripts/ci/work_item_uniqueness_ledger_mixins.py
     - 14-ai-development/work-items/AID-2027-1203/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1203/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1203/session-evidence.md
@@ -42,31 +37,16 @@ evidence:
 documentation:
   - path: ".github/workflows/document-management.yml"
     relationship: code
-    blob_sha: "09bd36d448514c72a0f2c95d82e3e2750b22dcd6"
+    blob_sha: "a5939b206b8750351800d9d5e6ce98917aabbf52"
   - path: "scripts/check_required_contexts_merge_group.py"
     relationship: code
     blob_sha: "8b2add48818248650fbdb6aee4f0dad4e48510de"
   - path: "scripts/test_check_required_contexts_merge_group.py"
     relationship: code
     blob_sha: "02ecd53d1c0e59c5ce25bfbbe63ee3dcf46ca772"
-  - path: "scripts/ci/test_work_item_uniqueness.py"
+  - path: "scripts/ci/work_item_uniqueness_ledger_mixins.py"
     relationship: code
-    blob_sha: "b40cdbe0c5c818608e1cf72cf3a250b51e44673c"
-  - path: "scripts/ci/work_item_uniqueness_baseline_tests.py"
-    relationship: code
-    blob_sha: "8d481c0caf4680769743446af240916d480a71b1"
-  - path: "scripts/ci/work_item_uniqueness_claims_tests.py"
-    relationship: code
-    blob_sha: "9e66718c9d750c1a3f4d6f98ba1171584ab36e51"
-  - path: "scripts/ci/work_item_uniqueness_identity_tests.py"
-    relationship: code
-    blob_sha: "e8765d1f20e22adb139ee659bfcfc0521424e9f6"
-  - path: "scripts/ci/work_item_uniqueness_ownership_tests.py"
-    relationship: code
-    blob_sha: "06cda14dc90b2b3647507f545e403b4ccec28224"
-  - path: "scripts/ci/work_item_uniqueness_test_fixtures.py"
-    relationship: code
-    blob_sha: "04279faaad19b69d60e76811bdd02dea3a975080"
+    blob_sha: "ff742b8d0fcf1585356bd83863d76fc5d7f7d1fb"
   - path: "14-ai-development/work-items/AID-2027-1203/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
@@ -82,12 +62,7 @@ implementation:
     - ".github/workflows/document-management.yml"
     - "scripts/check_required_contexts_merge_group.py"
     - "scripts/test_check_required_contexts_merge_group.py"
-    - "scripts/ci/test_work_item_uniqueness.py"
-    - "scripts/ci/work_item_uniqueness_baseline_tests.py"
-    - "scripts/ci/work_item_uniqueness_claims_tests.py"
-    - "scripts/ci/work_item_uniqueness_identity_tests.py"
-    - "scripts/ci/work_item_uniqueness_ownership_tests.py"
-    - "scripts/ci/work_item_uniqueness_test_fixtures.py"
+    - "scripts/ci/work_item_uniqueness_ledger_mixins.py"
   tests:
     - "python3 scripts/check_required_contexts_merge_group.py"
     - "PYTHONPATH=scripts python3 -m unittest scripts/test_check_required_contexts_merge_group.py"

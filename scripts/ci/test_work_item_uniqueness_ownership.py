@@ -1,4 +1,5 @@
-"""Split test module for scripts/ci/test_work_item_uniqueness.py."""
+#!/usr/bin/env python3
+"""Split module from scripts/ci/test_work_item_uniqueness.py."""
 from __future__ import annotations
 
 import contextlib
@@ -11,38 +12,14 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
 
-import check_work_item_uniqueness as checker  # noqa: E402
-from check_work_item_uniqueness import a_claim_authorises  # noqa: E402
-from work_item_uniqueness_test_fixtures import (  # noqa: E402
-    FIRST_PARENT_WINDOW,
-    ITEM,
-    LEDGER,
-    LEGACY,
-    OLD_RULE_FALSE_POSITIVE_IDS,
-    OTHER_ITEM,
-    OTHER_RECORD,
-    RECORD,
-    REPO,
-    REPOSITORY,
-    SCRIPT,
-    WORKFLOW,
-    WorkItemUniquenessTests as _WorkItemUniquenessTestBase,
-    allocated_projection,
-    check_with_authority,
-    claimed_record,
-    commit_file,
-    delete_path,
-    git,
-    init_repo,
-    invoke,
-    ledger,
-    record,
-    run_checker,
+from work_item_uniqueness_test_support import (  # noqa: E402
+    FIRST_PARENT_WINDOW, ITEM, LEDGER, LEGACY, OLD_RULE_FALSE_POSITIVE_IDS, OTHER_ITEM, OTHER_RECORD, RECORD, REPO, REPOSITORY, SCRIPT, WORKFLOW, a_claim_authorises, allocated_projection, check_with_authority, checker, claimed_record, commit_file, delete_path, git, init_repo, invoke, ledger, record, run_checker,
 )
+
 
 class AClaimBranchAuthorisationTests(unittest.TestCase):
     """A claims use explicit PR identity or exact PR_BOUND event evidence."""
@@ -265,6 +242,103 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
             )
         )
 
+
+class AClaimBranchWorkflowTests(unittest.TestCase):
+    """Both uniqueness workflow jobs pass head-ref identity for PR candidates."""
+
+    def test_both_jobs_pass_head_ref_for_pr_and_merge_group(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+
+        self.assertIn(
+            "PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}",
+            workflow,
+        )
+        self.assertIn(
+            'BRANCH="${MG_HEAD_REF#refs/heads/}"',
+            workflow,
+        )
+
+        # document-management and work-item-uniqueness each invoke the
+        # checker once for pull_request and once for merge_group.
+        self.assertEqual(
+            workflow.count('--pull-request-head-ref "$PR_HEAD_REF"'),
+            2,
+        )
+        self.assertEqual(
+            workflow.count('--pull-request-head-ref "$BRANCH"'),
+            2,
+        )
+        self.assertEqual(
+            workflow.count("--pull-request-head-ref"),
+            4,
+        )
+
+        # Both required-context jobs independently validate and resolve
+        # the PR context before their business steps.
+        self.assertEqual(
+            workflow.count("python3 scripts/ci/pr_context.py --github-env"),
+            2,
+        )
+        self.assertEqual(
+            workflow.count("Self-check PR context resolution"),
+            2,
+        )
+
+        # The helper must forward optional arguments to the checker.
+        self.assertIn(
+            '"$@"',
+            workflow,
+        )
+
+    def test_push_paths_do_not_pass_head_ref(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+
+        # Job 1: work-item-uniqueness uses a shell case statement.
+        case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
+        self.assertEqual(len(case_dispatches), 1)
+
+        case_push = case_dispatches[0].split("            push)", 1)
+        self.assertEqual(len(case_push), 2)
+        case_push_block = case_push[1].split("            *)", 1)[0]
+
+        self.assertNotIn(
+            "--pull-request-head-ref",
+            case_push_block,
+            "work-item-uniqueness push path must not pass --pull-request-head-ref",
+        )
+
+        # Job 2: document-management uses an if/elif event dispatch chain.
+        if_dispatches = workflow.split(
+            'if [ "$EVENT_NAME" = "pull_request" ]; then'
+        )[1:]
+        self.assertEqual(len(if_dispatches), 1)
+
+        if_dispatch = if_dispatches[0]
+        push_branch = if_dispatch.split(
+            'elif [ "$EVENT_NAME" = "push" ]; then',
+            1,
+        )
+        self.assertEqual(len(push_branch), 2)
+
+        # Stop at the next event branch or the end of this dispatch block.
+        push_block = push_branch[1]
+        end_positions = [
+            pos
+            for marker in (
+                '\n          elif [ "$EVENT_NAME" =',
+                "\n          else\n",
+                "\n          fi\n",
+            )
+            if (pos := push_block.find(marker)) != -1
+        ]
+        self.assertTrue(end_positions, "push branch terminator not found")
+        push_block = push_block[: min(end_positions)]
+
+        self.assertNotIn(
+            "--pull-request-head-ref",
+            push_block,
+            "document-management push path must not pass --pull-request-head-ref",
+        )
 
 
 class BProjectionOwnershipTests(unittest.TestCase):
@@ -591,3 +665,5 @@ class TouchedManifestOwnershipTests(unittest.TestCase):
             self.assertEqual(result, 0, output)
 
 
+if __name__ == "__main__":
+    unittest.main()

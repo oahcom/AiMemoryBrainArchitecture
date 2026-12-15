@@ -1,4 +1,5 @@
-"""Split test module for scripts/ci/test_work_item_uniqueness.py."""
+#!/usr/bin/env python3
+"""Split module from scripts/ci/test_work_item_uniqueness.py."""
 from __future__ import annotations
 
 import contextlib
@@ -7,45 +8,20 @@ import os
 import subprocess
 import sys
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
 import unittest
 import unittest.mock
 from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
 
-import check_work_item_uniqueness as checker  # noqa: E402
-from check_work_item_uniqueness import a_claim_authorises  # noqa: E402
-from work_item_uniqueness_test_fixtures import (  # noqa: E402
-    FIRST_PARENT_WINDOW,
-    ITEM,
-    LEDGER,
-    LEGACY,
-    OLD_RULE_FALSE_POSITIVE_IDS,
-    OTHER_ITEM,
-    OTHER_RECORD,
-    RECORD,
-    REPO,
-    REPOSITORY,
-    SCRIPT,
-    WORKFLOW,
-    WorkItemUniquenessTests as _WorkItemUniquenessTestBase,
-    allocated_projection,
-    check_with_authority,
-    claimed_record,
-    commit_file,
-    delete_path,
-    git,
-    init_repo,
-    invoke,
-    ledger,
-    record,
-    run_checker,
+from work_item_uniqueness_test_support import (  # noqa: E402
+    FIRST_PARENT_WINDOW, ITEM, LEDGER, LEGACY, OLD_RULE_FALSE_POSITIVE_IDS, OTHER_ITEM, OTHER_RECORD, RECORD, REPO, REPOSITORY, SCRIPT, WORKFLOW, a_claim_authorises, allocated_projection, check_with_authority, checker, claimed_record, commit_file, delete_path, git, init_repo, invoke, ledger, record, run_checker,
 )
 
-class WorkItemUniquenessTests(_WorkItemUniquenessTestBase):
+
+class _IdentityAndDuplicateTestsMixin:
     def test_new_unoccupied_record_passes(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, base = init_repo(Path(temp))
@@ -398,127 +374,3 @@ class WorkItemUniquenessTests(_WorkItemUniquenessTestBase):
 
             self.assertViolation(result)
             self.assertIn("duplicate_declarations=1", result.stdout)
-
-    # Positive case: the id is already owned by the base tip and the candidate
-    # adds a second record path for it. The evaluated tree is the merge
-    # candidate the workflow checks, so it contains both records.
-
-
-class SharedIdHistoryRegression(unittest.TestCase):
-    """Old rule versus new rule on the pinned first-parent window of main.
-
-    The old rule counted a modified or deleted path under a shared id as a
-    competing declaration. The new rule must pass those commits and must still
-    reject a candidate tree that declares one id twice.
-    """
-
-    @classmethod
-    def setUpClass(cls):
-        missing = [
-            sha
-            for head, base in FIRST_PARENT_WINDOW
-            for sha in (head, base)
-            if subprocess.run(
-                ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
-                cwd=REPO,
-                capture_output=True,
-            ).returncode
-        ]
-        if missing:
-            raise RuntimeError(
-                "the pinned regression window is not present in this clone "
-                f"(missing {missing[0]}); CI must fetch full history with "
-                "fetch-depth: 0 rather than skip this regression"
-            )
-
-        cls.rows = []
-
-        with ThreadPoolExecutor(max_workers=4) as executor:
-            futures = [
-                (
-                    head,
-                    base,
-                    executor.submit(run_checker, LEGACY, REPO, base, head, echo=False),
-                    executor.submit(run_checker, SCRIPT, REPO, base, head, echo=False),
-                )
-                for head, base in FIRST_PARENT_WINDOW
-            ]
-            cls.rows = [
-                (head, base, old_future.result(), new_future.result())
-                for head, base, old_future, new_future in futures
-            ]
-
-        print("\ncommit     base       verdict_old  verdict_new  triggering_ids")
-        for head, base, old, new in cls.rows:
-            ids = [
-                line.split(": ", 1)[1].split(" ", 1)[0]
-                for line in old.stdout.splitlines()
-                if line.startswith("VIOLATION: ")
-            ]
-            print(
-                f"{head[:9]}  {base[:9]}  "
-                f"{'VIOLATION' if old.returncode == 1 else 'PASS':<12}"
-                f"{'VIOLATION' if new.returncode == 1 else 'PASS':<12}"
-                f"{len(ids)} id(s)"
-            )
-            for work_item_id in ids:
-                print(f"    {work_item_id}")
-
-        cls.old_red = {
-            head: old
-            for head, _, old, _ in cls.rows
-            if old.returncode != 0
-        }
-        cls.new_red = {
-            head: new
-            for head, _, _, new in cls.rows
-            if new.returncode != 0
-        }
-
-        print(
-            f"[regression] rows={len(cls.rows)} "
-            f"old_red={len(cls.old_red)} old_pass={len(cls.rows) - len(cls.old_red)} "
-            f"new_red={len(cls.new_red)} new_pass={len(cls.rows) - len(cls.new_red)}"
-        )
-
-    def test_old_rule_rejected_exactly_the_pinned_commits(self):
-        self.assertEqual(
-            set(self.old_red),
-            set(OLD_RULE_FALSE_POSITIVE_IDS),
-            "the old rule's verdicts on this window changed; re-measure before "
-            "trusting the comparison",
-        )
-
-    def test_old_rule_false_positives_are_shared_id_changes(self):
-        for head, output in self.old_red.items():
-            self.assertEqual(
-                output.returncode,
-                1,
-                f"{head}: expected the old rule to reject",
-            )
-            self.assertIn(
-                "modifies or deletes a record the target branch already owns",
-                output.stdout,
-                f"{head}: expected a shared-id M/D verdict",
-            )
-
-    def test_new_rule_passes_every_commit_in_the_window(self):
-        self.assertEqual(
-            self.new_red,
-            {},
-            "the new rule rejected a commit: "
-            + "; ".join(
-                f"{head}: {output.stdout.strip()}"
-                for head, output in self.new_red.items()
-            ),
-        )
-
-    def test_new_rule_reports_no_duplicate_declarations(self):
-        for head, _, _, new in self.rows:
-            self.assertIn("duplicate_declarations=0", new.stdout)
-        self.assertNotIn(
-            "VIOLATION",
-            "".join(new.stdout for _, _, _, new in self.rows),
-        )
-
-

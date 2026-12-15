@@ -41,7 +41,10 @@ jobs:
       - name: Run v65 isolation and fail-closed unit tests
         run: PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
       - name: Self-test work-item uniqueness gate
-        run: python3 scripts/ci/test_work_item_uniqueness.py
+        run: |
+          python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_baselines.py
+          python3 scripts/ci/test_work_item_uniqueness_ownership.py
 
       - name: Self-test merge-base manifest ownership helper
         run: python3 scripts/ci/test_work_item_manifest_ownership.py
@@ -93,12 +96,15 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || '' }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}
@@ -146,6 +152,9 @@ jobs:
               ${LEDGER_REF:+--remote origin} \
               --pull-request "$PR_NUMBER" \
               --pull-request-head-ref "$PR_HEAD_REF" \
+              --pull-request-base-ref "$BASE_REF" \
+              --pull-request-head-repo "$PR_HEAD_REPO" \
+              --pull-request-head-sha "$PR_HEAD_SHA" \
               --repository "$REPOSITORY" \
               "${MAINTENANCE_AUTH_ARGS[@]}"
 
@@ -175,7 +184,8 @@ jobs:
               ${LEDGER_REF:+--remote origin} \
               --pull-request "$PR_NUMBER" \
               --pull-request-head-ref "$BRANCH" \
-              --repository "$REPOSITORY"
+              --repository "$REPOSITORY" \
+              --resolve-promotion-from-pr
 
           elif [ "$EVENT_NAME" = "push" ]; then
             if ! [[ "$PUSH_BEFORE" =~ ^[0-9a-fA-F]{40}$ ]] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
@@ -294,7 +304,10 @@ jobs:
           fetch-depth: 0
 
       - name: Self-test work-item uniqueness gate
-        run: python3 scripts/ci/test_work_item_uniqueness.py
+        run: |
+          python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_baselines.py
+          python3 scripts/ci/test_work_item_uniqueness_ownership.py
 
       - name: Self-test merge-base manifest ownership helper
         run: python3 scripts/ci/test_work_item_manifest_ownership.py
@@ -303,6 +316,7 @@ jobs:
         run: |
           python3 scripts/ci/test_bind_claim_to_pull_request.py
           python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+          python3 scripts/ci/test_release_promotion_work_item_claims.py
 
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
@@ -323,12 +337,15 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
           PR_HEAD_REF: ${{ github.event.pull_request.head.ref || github.event.merge_group.head_ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name || '' }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}
@@ -408,6 +425,9 @@ jobs:
               run_checker "$BASE_REF" "$CANDIDATE_SHA" \
                 --pull-request "$PR_NUMBER" \
                 --pull-request-head-ref "$PR_HEAD_REF" \
+                --pull-request-base-ref "$PR_BASE_REF" \
+                --pull-request-head-repo "$PR_HEAD_REPO" \
+                --pull-request-head-sha "$PR_HEAD_SHA" \
                 --repository "$REPOSITORY" \
                 "${MAINTENANCE_AUTH_ARGS[@]}"
               ;;
@@ -438,7 +458,8 @@ jobs:
               run_checker "$MG_BASE" "$MG_HEAD" \
                 --pull-request "$PR_NUMBER" \
                 --pull-request-head-ref "$BRANCH" \
-                --repository "$REPOSITORY"
+                --repository "$REPOSITORY" \
+                --resolve-promotion-from-pr
               ;;
 
             push)

@@ -1,4 +1,5 @@
-"""Split test module for scripts/ci/test_work_item_uniqueness.py."""
+#!/usr/bin/env python3
+"""Split module from scripts/ci/test_work_item_uniqueness.py."""
 from __future__ import annotations
 
 import contextlib
@@ -11,40 +12,20 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
 
-import check_work_item_uniqueness as checker  # noqa: E402
-from check_work_item_uniqueness import a_claim_authorises  # noqa: E402
-from work_item_uniqueness_test_fixtures import (  # noqa: E402
-    FIRST_PARENT_WINDOW,
-    ITEM,
-    LEDGER,
-    LEGACY,
-    OLD_RULE_FALSE_POSITIVE_IDS,
-    OTHER_ITEM,
-    OTHER_RECORD,
-    RECORD,
-    REPO,
-    REPOSITORY,
-    SCRIPT,
-    WORKFLOW,
-    WorkItemUniquenessTests as _WorkItemUniquenessTestBase,
-    allocated_projection,
-    check_with_authority,
-    claimed_record,
-    commit_file,
-    delete_path,
-    git,
-    init_repo,
-    invoke,
-    ledger,
-    record,
-    run_checker,
+from work_item_uniqueness_test_support import (  # noqa: E402
+    FIRST_PARENT_WINDOW, ITEM, LEDGER, LEGACY, OLD_RULE_FALSE_POSITIVE_IDS, OTHER_ITEM, OTHER_RECORD, RECORD, REPO, REPOSITORY, SCRIPT, WORKFLOW, a_claim_authorises, allocated_projection, check_with_authority, checker, claimed_record, commit_file, delete_path, git, init_repo, invoke, ledger, record, run_checker,
 )
 
-class WorkItemUniquenessClaimAndMergeTests(_WorkItemUniquenessTestBase):
+
+class _ClaimLedgerAndWorkflowTestsMixin:
+
+    # Positive case: the id is already owned by the base tip and the candidate
+    # adds a second record path for it. The evaluated tree is the merge
+    # candidate the workflow checks, so it contains both records.
     def test_merge_candidate_with_two_paths_for_one_id_is_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
             repo, _ = init_repo(Path(temp))
@@ -479,37 +460,28 @@ class WorkItemUniquenessClaimAndMergeTests(_WorkItemUniquenessTestBase):
         self.assertIn(checker, branch)
         self.assertLess(branch.index(fetch), branch.index(checker))
 
-    # Acceptance row 7: the pull_request enforcement command must use
-    # github.sha, which identifies the generated merge candidate. Reverting
-    # to github.event.pull_request.head.sha makes this assertion fail.
+    # Acceptance row 7: the pull_request enforcement command must pass
+    # github.sha (the generated merge candidate) to --head, never PR head SHA.
     def test_workflow_checks_github_merge_candidate_not_pr_head(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
-
-        self.assertIn(
-            "CANDIDATE_SHA: ${{ github.sha }}",
-            workflow,
-        )
-        self.assertIn(
-            '--head "$CANDIDATE_SHA"',
-            workflow,
-        )
-        self.assertNotIn(
-            "github.event.pull_request.head.sha",
-            workflow,
-        )
-
-        self.assertIn(
-            "github.event.pull_request.base.ref",
-            workflow,
-        )
-
         enforcement_step = workflow.split("Enforce work-item uniqueness")[1].split(
             "- name:"
         )[0]
+        enforcement_run = enforcement_step.split("run: |", 1)[-1]
+
+        self.assertIn("CANDIDATE_SHA: ${{ github.sha }}", enforcement_step)
+        self.assertIn('--head "$CANDIDATE_SHA"', enforcement_run)
+        self.assertNotIn(
+            "CANDIDATE_SHA: ${{ github.event.pull_request.head.sha",
+            enforcement_step,
+        )
+        self.assertNotIn("github.event.pull_request.head.sha", enforcement_run)
+        self.assertNotIn('--head "$PR_HEAD_SHA"', enforcement_run)
+        self.assertIn("github.event.pull_request.base.ref", enforcement_step)
         # The event payload's base SHA can be stale by the time the job runs.
         # The step may export it for other steps, but the decision itself must
         # diff against the freshly fetched branch ref.
-        self.assertNotIn("$PR_BASE", enforcement_step.split("run: |", 1)[-1])
+        self.assertNotIn("$PR_BASE", enforcement_run)
 
         self.assertLess(
             workflow.index("- name: Self-check the gate"),
@@ -527,8 +499,12 @@ class WorkItemUniquenessClaimAndMergeTests(_WorkItemUniquenessTestBase):
     def test_merge_group_uses_head_sha_and_base_ref(self):
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
-        consolidated = (REPO / ".github" / "workflows" / "ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
-        pr_gate = (REPO / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
+        consolidated = (
+            REPO / ".github" / "workflows" / "ci-docs-protocol-hygiene.yml"
+        ).read_text(encoding="utf-8")
+        pr_gate = (
+            REPO / ".github" / "workflows" / "pr-gate.yml"
+        ).read_text(encoding="utf-8")
         self.assertTrue(
             "  merge_group:\n    types: [checks_requested]" in workflow
             or "  merge_group:\n    types: [checks_requested]" in consolidated
@@ -586,5 +562,3 @@ class WorkItemUniquenessClaimAndMergeTests(_WorkItemUniquenessTestBase):
             self.assertPass(result)
             self.assertIn(f"head={candidate}", result.stdout)
             self.assertIn("introduced=1", result.stdout)
-
-
