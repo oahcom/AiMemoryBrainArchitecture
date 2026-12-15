@@ -47,7 +47,7 @@ document_metadata:
 # Context Versioning and Change Sets
 
 - Source: [Normative source specification](../../../06-memory-context/context-versioning.md)
-- Source revision: 0d5a87009f410439fc6d7c01baba962353b1f14e
+- Source revision: c2e65178460e4629119a2b67c86c032906dca0a7
 
 **Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  
@@ -617,6 +617,8 @@ This subsection freezes the minimal complete Phase 1 Local-first MVCC contract f
 **Authoritative architectural model.** This pure-architecture specification is the sole normative authority for the canonical snapshot field model (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`, `OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`); any downstream implementation (including historical Rust prototypes in `crates/memory-context` and `crates/memory-domain`) MUST conform to this specification rather than serving as authority. The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
 
 The byte stream begins with the exact ASCII domain-separation prefix `ContextSnapshotCanonicalization-V1` followed by exactly one LF byte (`0x0a`); no BOM, NUL, CR, or extra prefix is permitted. This digest domain is distinct from `agent-integration/managed-region/v1+sha-256` and `agent-integration/applied-attestation/v1`; neither prefix nor digest may be substituted or concatenated across domains. The digest is SHA-256 over the prefix plus the Snapshot object bytes. Its stored form is exactly `sha256:` followed by 64 lowercase hexadecimal characters. A digest never substitutes for trusted issuer, signature, authorization, commit receipt, or currentness verification.
+
+**SSOT-2 Layered Role Separation (`Issue #4243`):** `ContextSnapshotCanonicalization-V1` (the 31-slot binary frame below and its 819-byte test vector `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`) is frozen as the **sole Phase 1 Local-First MVCC Snapshot Integrity Digest** (`ContextVersion.snapshot_hash`). Forget-fence enforcement on MVCC reads and fallback is carried separately via `ContextReadFence.forget_fence_cursor` (§14.7.2); the V1 31-slot layout and 819-byte test vector remain immutable. `aimba-ctx-snap-sha256-jcs-v1` in `06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (`CM18-05` §3) is strictly scoped to a separate layer—the **Cross-Runtime Delta-Fallback & Forget-Fence Projection Digest (`CANDIDATE / NON-GRADUATED` until `GRAD-01..05` pass)**. The two profiles MUST NOT replace, alias, or be compared for equality with each other; verifiers MUST dispatch strictly by explicit profile/`algorithm_id` and fail closed on cross-profile substitution.
 
 ### Enforcement and implementation status
 
