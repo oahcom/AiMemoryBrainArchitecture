@@ -51,7 +51,7 @@ documentation:
     blob_sha: "81cf5e9e1da13eae12055c9531000db4808ca991"
   - path: 14-ai-development/work-items/AID-2027-1055/session-evidence.md
     relationship: evidence
-    blob_sha: "a5cfd2aac6746b255b22a6e85bad3e5f1af2d3f2"
+    blob_sha: "7ea58b9921a5c921b49adb42bd67fdb5ac695c38"
 implementation:
   status: IMPLEMENTED
   summary: "Reconciles SR20-01 ProducerWork state machine across canonical and bilingual mirrors and registers dedicated 1-to-1 Work Item AID-2027-1055 for PR #3957."
