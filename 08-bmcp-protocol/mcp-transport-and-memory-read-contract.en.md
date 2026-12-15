@@ -301,6 +301,15 @@ Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2
 2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
 3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
 
+### 4.5 MemoryReadPort Non-Canonical Partial-Scope Projection Response Isolation (#1191 Option C / Issue #3101)
+
+Per `09-security-governance/scope-and-revocation-policy.md` §15.1 and `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`, whenever `MemoryReadPort` returns a partial-scope projection (`#1128` Option B / `#1191` Option C), the response contract MUST explicitly discriminate the non-canonical projection from a canonical `MemoryVersion`:
+
+1. **Mandatory discrimination fields**: Every `MemoryReadPort` response carrying a partial-scope projection MUST explicitly set `projection_mode: "PARTIAL_SCOPE_PROJECTION"`, `is_canonical_memory_version: false`, and `aggregate_derivation_policy: "DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`.
+2. **Authoritative membership and derivation boundary (`#1191` Option C)**: `claim_revision_refs` is the sole authoritative membership set; `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset, and MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries.
+3. **No canonical reuse**: Clients and downstream context assemblers MUST NOT treat a response with `is_canonical_memory_version: false` as a complete canonical `MemoryVersion` or reuse its identifier as a canonical cache key.
+4. **Fail-closed rejection and deterministic protocol mapping**: Missing or contradictory projection metadata on a partial-scope response MUST fail closed with `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION` (mapped per §5.2 to MCP tool result `IntegrityFailure` with `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`); if the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the boundary MUST fail closed with zero partial payload by preserving the deterministic anti-oracle decision selected by the security governance boundary (I) per `09-security-governance/scope-and-revocation-policy.md` §15.1 and mapping it deterministically per §5.1–§5.2 to an MCP tool result (`isError: true`, never a JSON-RPC `error`): `RESOURCE_NOT_FOUND` maps to `NotFound` (`structured_reason: "RESOURCE_NOT_FOUND"`), and `SCOPE_PROJECTION_DENIED` maps to `Unauthorized` (`structured_reason: "SCOPE_PROJECTION_DENIED"`). Protocol layers MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `Unauthorized` or `SCOPE_PROJECTION_DENIED`.
+
 ## 5. Protocol-Visible Mapping of the Six MemoryReadPort Errors
 
 ### 5.1 Uniform Rule
@@ -324,16 +333,18 @@ All six errors MUST NOT be converted into a JSON-RPC `error` object.
 
 Every error MUST terminate the current read operation. Protected data MUST NOT continue to be read after an error occurs.
 
+Partial-scope projection fail-closed verdicts from the security governance boundary (Layer-09 `scope-and-revocation-policy.md` §15.1: `RESOURCE_NOT_FOUND`, `SCOPE_PROJECTION_DENIED`, `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`) MUST map deterministically per §5.2 onto these MCP tool-result error types (`isError: true`, never JSON-RPC `error`) while propagating the machine-identifiable `structured_reason` verbatim, without disclosing inaccessible resource existence or overriding anti-oracle decisions.
+
 ### 5.2 MCP Tool-Result Error-Mapping Table
 
-| Error | Protocol-visible result | Terminate current read | Additional requirement |
+| Error | Protocol-visible result (including `structured_reason` mapping) | Terminate current read | Additional requirement |
 |---|---|---|---|
 | `Unknown` | Tool result `Unknown` | Yes | MUST NOT be inferred as `NotFound` or success |
 | `Unavailable` | Tool result `Unavailable` | Yes | MUST NOT be disguised as success or authoritative absence |
 | `InvalidRequest` | Tool result `InvalidRequest` | Yes | MUST NOT continue processing the invalid read request |
-| `Unauthorized` | Tool result `Unauthorized` | Yes | MUST NOT continue reading or disclose protected data |
-| `NotFound` | Tool result `NotFound` | Yes | MUST NOT fabricate nonexistent content |
-| `IntegrityFailure` | Tool result `IntegrityFailure` | Yes | MUST fail closed and MUST NOT return incomplete or unverified content |
+| `Unauthorized` | Tool result `Unauthorized` (carries explicit projection denial `structured_reason: "SCOPE_PROJECTION_DENIED"`) | Yes | MUST NOT continue reading or disclose protected data; carries `SCOPE_PROJECTION_DENIED` ONLY when Layer-09 §15.1 explicitly selects explicit projection denial, and MUST NOT disclose inaccessible resource existence |
+| `NotFound` | Tool result `NotFound` (carries anti-oracle denial `structured_reason: "RESOURCE_NOT_FOUND"`) | Yes | MUST NOT fabricate nonexistent content; when carrying Layer-09 §15.1 anti-oracle `RESOURCE_NOT_FOUND`, MUST return zero partial payload and MUST NOT be overridden with `Unauthorized` / `SCOPE_PROJECTION_DENIED` |
+| `IntegrityFailure` | Tool result `IntegrityFailure` (carries non-canonical projection contract violation `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`) | Yes | MUST fail closed and MUST NOT return incomplete, metadata-missing/conflicting, or unverified content |
 
 ### 5.3 Error-Layer Separation
 
