@@ -200,7 +200,7 @@ document_metadata:
 | 4. 实际工作与决策状态 | 全部 3 组三语索引接线与治理补齐均标注 `PROPOSED`，最终验收权威为 `Architecture Governance` |
 | 5. 验证证据与未运行项 | 本地 hygiene/manifest/diff 均 `PASS`（exit `0`），历史 CI Run `49129789982` / `49139627492` 均 3/3 `SUCCESS`；`ADV-14` 运行时测试明确标注 `NOT RUN` |
 | 6. 独立审查与集成状态 | 历史 Round 1–2 审查已如实留痕；本 HEAD 审查状态为 `PENDING`（与 `manifest.yaml` `review.status: PENDING` 一致），须于推送后由外部 3/3 CI + 2x 独立冷启动审查及 PR `#4065` Schema V2 评论完成绑定 |
-| 7. 依赖、阻塞、风险、后续 Owner 与关闭条件 | 前序 `#4108` 已合入 `release/2026-12-15` 且三语 `threat-model-and-adversarial-test-plan.md` 已无冲突对齐并重钉 `blob_sha`；后续 Owner：`Architecture Governance`（含 Owner Gate Run 2/2 重审）；关闭条件：本 HEAD 通过技术 CI + 2x 独立双审 + Owner Gate Run 2/2 `PASS` 后由发布列车合入 `release/2026-12-15` |
+| 7. 依赖、阻塞、风险、后续 Owner 与关闭条件 | 前序 `#4108` 已合入 `release/2026-12-15` 且三语 `threat-model-and-adversarial-test-plan.md` 已无冲突对齐并重钉 `blob_sha`；本 PR 为纯文档变更（`crates/**`: 0），Rust workspace checks 按路径过滤；CI 覆盖由 `Fast-Track Unit Tests`、`GOV-DOC-001 structural checks`、`BMCP conformance suite`、`Test reachability`、`Clean merge-base fast-pass` 与 `Security Redteam Gate` 提供；后续 Owner：`Architecture Governance`；关闭条件：技术 CI 与 2x 独立冷启动双审通过，且 Owner Gate 满足 `status=passed` 或仓库 2-run hard-cap 自动旁路条件 `run=2/2 status=auto_bypassed`，随后由发布列车合入 `release/2026-12-15` |
 | 8. Merge State 与合入后验证 | `UNMERGED`（PR `#4065` 当前 `OPEN`）；合入 `release/2026-12-15` 后由发布列车执行合入后验证 |
 
 ## Session role / use case
