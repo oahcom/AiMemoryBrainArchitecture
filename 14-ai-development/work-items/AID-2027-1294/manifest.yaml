@@ -1,0 +1,146 @@
+work_item_id: AID-2027-1294
+title: "C-08 split oversized >1,000-line audit docs and repository hygiene script (Refs #4109)"
+class: CODE
+risk: LOW
+risk_rationale: "Behavior-preserving lossless split of bilingual audit table docs and backward-compatible modularization of check_repository_hygiene.py; zero Rust or runtime protocol changes."
+status: IN_PROGRESS
+id_status: UNCLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted implementation of Issue #4109 (C-08) and AID-2027-1294 provenance bundle."
+date: "2026-12-15"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-15
+base_commit_sha: "51f82ab0ffdc9b729c4c1940394b1791b774f9b3"
+pull_request: null
+scope:
+  objective: "Split oversized >1,000-line files tracked by Issue #4109 (C-08) into <1,000-line bilingual parts and modular Python submodules without changing behavior."
+  in_scope:
+    - "08-bmcp-protocol/schema-nonempty-audit.md"
+    - "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part1.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part1.zh-CN.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part2.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part2.zh-CN.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part3.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part3.zh-CN.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part4.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part4.zh-CN.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part5.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part5.zh-CN.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part6.md"
+    - "08-bmcp-protocol/schema-nonempty-audit-c-part6.zh-CN.md"
+    - "08-bmcp-protocol/schemas/test_nonempty_audit.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/hygiene_path_admission.py"
+    - "scripts/ci/hygiene_work_item_consistency.py"
+    - "scripts/ci/hygiene_review_parser.py"
+    - "scripts/ci/hygiene_review_ratchet.py"
+    - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  out_of_scope:
+    - "Modifying main, crates/**, 14-ai-development/work-items/INDEX.md, or refs/heads/aid-claims/*."
+  acceptance_criteria:
+    - "All 23 touched files are strictly <1,000 lines."
+    - "08-bmcp-protocol/schemas/test_nonempty_audit.py verifies all 5,599 constraints with 0 errors."
+    - "All 6 hygiene/doc pytest suites, bilingual, manifest, blob-pin, and repository hygiene gates exit 0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  implementation: "scripts/ci/check_repository_hygiene.py"
+documentation:
+  - path: "08-bmcp-protocol/schema-nonempty-audit.md"
+    relationship: design
+    blob_sha: "c9bf91fd2e189226582c1928623b0ac6a3458b54"
+  - path: "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
+    relationship: design
+    blob_sha: "11d39d411b58aad50c1dcadd9970c577f838573c"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part1.md"
+    relationship: design
+    blob_sha: "16bdd8bbdeffa02cce53f9f955387416fbcf3e68"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part1.zh-CN.md"
+    relationship: design
+    blob_sha: "9298e8bc9824b64a2d5204b0ef6ec1f73bbd738e"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part2.md"
+    relationship: design
+    blob_sha: "509c7e4cef15d1e8ca39fddf2a7313ae6c44bedf"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part2.zh-CN.md"
+    relationship: design
+    blob_sha: "5a521e1ad5693cab1ec840b4002b8848c878fb5e"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part3.md"
+    relationship: design
+    blob_sha: "d2514a34c32c417890d71c1566c8e9547adad261"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part3.zh-CN.md"
+    relationship: design
+    blob_sha: "40373d614a55191c948906b65e534e757a30fb5e"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part4.md"
+    relationship: design
+    blob_sha: "5fa4218be3341b5b2523957e3cb8145f7096137e"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part4.zh-CN.md"
+    relationship: design
+    blob_sha: "90c81479d51664ab85ecb363650fd0528ac19f8f"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part5.md"
+    relationship: design
+    blob_sha: "1cad1a7f77ea7794ab76ce3f193c70af283afbe4"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part5.zh-CN.md"
+    relationship: design
+    blob_sha: "b99fe5aa747cc2a7dc6df69968f8f55684a1412d"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part6.md"
+    relationship: design
+    blob_sha: "92f93c4987d246edb826df7fc7199361998c3fb9"
+  - path: "08-bmcp-protocol/schema-nonempty-audit-c-part6.zh-CN.md"
+    relationship: design
+    blob_sha: "4924467419627dfdb1e55c2cde4cbb88f4a5f779"
+  - path: "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: COMPLETED
+  summary: "Split 08-bmcp-protocol/schema-nonempty-audit.{md,zh-CN.md} Section C into 6 bilingual-paired parts with aggregated test_nonempty_audit.py, and modularized scripts/ci/check_repository_hygiene.py into 4 submodules behind a backward-compatible facade."
+  files_changed:
+    - "08-bmcp-protocol/schemas/test_nonempty_audit.py"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "scripts/ci/hygiene_path_admission.py"
+    - "scripts/ci/hygiene_work_item_consistency.py"
+    - "scripts/ci/hygiene_review_parser.py"
+    - "scripts/ci/hygiene_review_ratchet.py"
+  tests:
+    - "python3 08-bmcp-protocol/schemas/test_nonempty_audit.py"
+    - "pytest -q scripts/test_check_repository_hygiene.py scripts/ci/test_hygiene_schema_rules.py scripts/ci/test_work_item_id_width.py scripts/ci/tests/test_migrate_review_contract.py scripts/ci/tests/test_review_contract_baseline.py tests/doc_mgmt_selfcheck/suite_historical_archive.py"
+session_evidence:
+  - role: "Worker session for Issue #4109 (C-08) AID-2027-1294 implementation and provenance registration."
+    issue_refs:
+      - "#4109"
+    implementing_ai_session: "c_002c8d0f4ee5e151"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    executed_prompt_sha256: "e8a205e892484f1854bc2affd8491a25f83004c8c2ad1ab9102a8b50eeb0a5f4"
+    executed_prompt_bytes: 1075
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+prompt_sha256: "e8a205e892484f1854bc2affd8491a25f83004c8c2ad1ab9102a8b50eeb0a5f4"
+prompt_bytes: 1075
+prompt_file_blob_sha: "ad3c6b0ae89ff2719597169e26ee541c5a54641d"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "c_002c8d0f4ee5e151"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
