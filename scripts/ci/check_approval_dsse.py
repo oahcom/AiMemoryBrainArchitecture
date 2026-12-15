@@ -53,6 +53,7 @@ try:
         INTOTO_STATEMENT_TYPE,
         LEGACY_V1_MAX_SEQ,
         LEGACY_V1_MAX_YEAR,
+        MIN_REQUIRED_V2_SIGNATURES,
         RECORD_ID_RE,
         RECORDS_DIR,
         SHA1_RE,
@@ -80,9 +81,11 @@ try:
         canonical_body_sha256,
         dsse_pae,
         git_blob_sha1,
+        parse_trusted_root_config,
         raw_sha256,
         rekor_log_id_from_public_key,
         rekor_set_canonical_payload,
+        resolve_trusted_root_for_repo,
         rfc9162_merkle_root,
     )
     from scripts.ci.approval_dsse_selftest import (
@@ -105,6 +108,7 @@ except ImportError:
         INTOTO_STATEMENT_TYPE,
         LEGACY_V1_MAX_SEQ,
         LEGACY_V1_MAX_YEAR,
+        MIN_REQUIRED_V2_SIGNATURES,
         RECORD_ID_RE,
         RECORDS_DIR,
         SHA1_RE,
@@ -132,9 +136,11 @@ except ImportError:
         canonical_body_sha256,
         dsse_pae,
         git_blob_sha1,
+        parse_trusted_root_config,
         raw_sha256,
         rekor_log_id_from_public_key,
         rekor_set_canonical_payload,
+        resolve_trusted_root_for_repo,
         rfc9162_merkle_root,
     )
     from approval_dsse_selftest import (  # type: ignore[no-redef]
@@ -445,11 +451,14 @@ def validate_repository(
         if ls_err:
             report.errors.append(ls_err)
 
-    roots_file = trusted_roots_path if trusted_roots_path is not None else (root / DEFAULT_TRUSTED_ROOTS)
-    try:
-        trusted_config = _load_trusted_root_config(roots_file)
-    except Exception as exc:
-        report.errors.append(f"failed to load trusted-roots: {exc}")
+    trusted_config, is_bootstrap_trust_root, root_errors = resolve_trusted_root_for_repo(
+        root=root,
+        trusted_roots_path=trusted_roots_path,
+        base_ref=base_ref,
+    )
+    if root_errors:
+        report.errors.extend(root_errors)
+    if trusted_config is None:
         return report
 
     yaml_files = sorted(records_dir.glob("APR-*.yaml"))
@@ -530,6 +539,13 @@ def validate_repository(
 
         if str(schema_version) != "2":
             report.errors.append(f"{rel}: unsupported schema_version {schema_version!r} (expected 2)")
+            continue
+
+        if is_bootstrap_trust_root:
+            report.errors.append(
+                f"{rel}: schema_version 2 record cannot be verified against an un-committed bootstrap "
+                f"{DEFAULT_TRUSTED_ROOTS} absent from protected base-ref {base_ref!r}"
+            )
             continue
 
         errs, meta = _validate_v2_record(root, yaml_path, data, trusted_config)

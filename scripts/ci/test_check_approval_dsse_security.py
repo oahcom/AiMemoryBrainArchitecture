@@ -695,6 +695,169 @@ class StrictJsonDuplicateKeyTests(ApprovalDSSETestBase, unittest.TestCase):
             self.assertFalse(rep.ok)
             self.assertTrue(any("approver_identity" in e for e in rep.errors), rep.errors)
 
+    def test_trusted_roots_hard_floor_rejects_quorum_downgrade_and_distinct_roles_false(self) -> None:
+        """R2 P1-01: Hard floor rejects required_v2_signatures < 2 and distinct_roles_required=False."""
+        for bad_req in (1, 0, -1, False):
+            with self.subTest(required_v2_signatures=bad_req), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(
+                    root,
+                    required_v2_signatures=bad_req,  # type: ignore[arg-type]
+                    distinct_roles_required=True,
+                )
+                (root / dsse.RECORDS_DIR).mkdir(parents=True, exist_ok=True)
+                rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+                self.assertFalse(rep.ok)
+                self.assertTrue(any("required_v2_signatures" in e for e in rep.errors), rep.errors)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(
+                root,
+                required_v2_signatures=2,
+                distinct_roles_required=False,
+            )
+            (root / dsse.RECORDS_DIR).mkdir(parents=True, exist_ok=True)
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(any("distinct_roles_required" in e for e in rep.errors), rep.errors)
+
+    def _init_git_repo_with_base(self, root: Path, *, include_trusted_roots: bool = True, req_sigs: int = 2) -> str:
+        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Test"], check=True)
+        subprocess.run(["git", "-C", str(root), "config", "user.email", "test@example.invalid"], check=True)
+        (root / dsse.RECORDS_DIR).mkdir(parents=True, exist_ok=True)
+        (root / dsse.RECORDS_DIR / "APR-2026-0001.yaml").write_text(
+            "record_id: APR-2026-0001\nschema_version: 1\ndocument_path: 00-governance/demo.md\n",
+            encoding="utf-8",
+        )
+        if include_trusted_roots:
+            roots = self._write_trusted_roots(root, required_v2_signatures=req_sigs, distinct_roles_required=True)
+            data = json.loads(roots.read_text(encoding="utf-8"))
+            data["forbidden_approvers"] = ["github-actions[bot]", "coordinator session"]
+            data["forbidden_oidc_issuers"] = ["https://token.actions.githubusercontent.com"]
+            roots.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "base"], check=True)
+        return subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+
+    def test_candidate_pr_cannot_inject_rogue_signer_into_trusted_roots_with_base_ref(self) -> None:
+        """R2 P1-01: Candidate PR editing trusted-roots to self-sign APR-v2 must fail closed against --base-ref."""
+        rogue_ed_priv = ed25519.Ed25519PrivateKey.generate()
+        rogue_ec_priv = ec.generate_private_key(ec.SECP256R1())
+        rogue_ed_pem = rogue_ed_priv.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+        ).decode("utf-8")
+        rogue_ec_pem = rogue_ec_priv.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+        ).decode("utf-8")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base_sha = self._init_git_repo_with_base(root, include_trusted_roots=True)
+            roots = root / dsse.DEFAULT_TRUSTED_ROOTS
+            data = json.loads(roots.read_text(encoding="utf-8"))
+            data["signers"].extend([
+                {
+                    "key_id": "rogue-ed-1",
+                    "role": "Owner-I",
+                    "github_login": "oahcom",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/oahcom",
+                    "algorithm": "Ed25519",
+                    "status": "ACTIVE",
+                    "public_key_pem": rogue_ed_pem,
+                },
+                {
+                    "key_id": "rogue-ec-1",
+                    "role": "Architecture-Governance",
+                    "github_login": "oahcom",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/oahcom",
+                    "algorithm": "ECDSA-P256-SHA256",
+                    "status": "ACTIVE",
+                    "public_key_pem": rogue_ec_pem,
+                },
+            ])
+            roots.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            dsse._build_signed_v2_fixture(
+                root,
+                rogue_ed_priv,
+                "rogue-ed-1",
+                "APR-2026-0048",
+                "09-security-governance/rogue-self-auth.md",
+                self.sample_doc,
+                extra_signers=[(rogue_ec_priv, "rogue-ec-1")],
+            )
+            rep = dsse.validate_repository(root, mode="ratchet", base_ref=base_sha)
+            self.assertFalse(rep.ok)
+            self.assertTrue(
+                any("self-authorization vector blocked" in e for e in rep.errors),
+                rep.errors,
+            )
+            self.assertTrue(
+                any("not in trusted-roots" in e or "unknown signer" in e or "untrusted" in e for e in rep.errors),
+                rep.errors,
+            )
+
+    def test_candidate_pr_cannot_downgrade_or_delete_trusted_roots_relative_to_base_ref(self) -> None:
+        """R2 P1-01: Downgrading threshold, dropping forbidden lists, or deleting trusted-roots fails closed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base_sha = self._init_git_repo_with_base(root, include_trusted_roots=True, req_sigs=3)
+            roots = root / dsse.DEFAULT_TRUSTED_ROOTS
+
+            # Case 1: Downgrade required_v2_signatures from 3 to 2 relative to base_ref.
+            data = json.loads(roots.read_text(encoding="utf-8"))
+            data["required_v2_signatures"] = 2
+            roots.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            rep = dsse.validate_repository(root, mode="ratchet", base_ref=base_sha)
+            self.assertFalse(rep.ok)
+            self.assertTrue(any("downgraded" in e for e in rep.errors), rep.errors)
+
+            # Case 2: Remove entry from forbidden_approvers relative to base_ref.
+            data["required_v2_signatures"] = 3
+            data["forbidden_approvers"] = ["coordinator session"]
+            roots.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            rep = dsse.validate_repository(root, mode="ratchet", base_ref=base_sha)
+            self.assertFalse(rep.ok)
+            self.assertTrue(any("removed forbidden_approvers" in e for e in rep.errors), rep.errors)
+
+            # Case 3: Delete trusted-roots/approval-signers.json relative to base_ref.
+            roots.unlink()
+            rep = dsse.validate_repository(root, mode="ratchet", base_ref=base_sha)
+            self.assertFalse(rep.ok)
+            self.assertTrue(any("deleted or removed" in e for e in rep.errors), rep.errors)
+
+    def test_bootstrap_pr_blocks_v2_self_authorization_but_allows_grandfathered_v1(self) -> None:
+        """R2 P1-01: When base_ref lacks trusted-roots, v2 records cannot self-authorize, while v1 passes."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base_sha = self._init_git_repo_with_base(root, include_trusted_roots=False)
+            self._write_trusted_roots(root, required_v2_signatures=2, distinct_roles_required=True)
+
+            # Bootstrap with only grandfathered v1 passes.
+            rep_ok = dsse.validate_repository(root, mode="ratchet", base_ref=base_sha)
+            self.assertTrue(rep_ok.ok, rep_ok.errors)
+
+            # Adding a v2 record signed by the un-committed bootstrap trust root fails closed.
+            dsse._build_signed_v2_fixture(
+                root,
+                self.ed_priv,
+                "kms-ed-1",
+                "APR-2026-0048",
+                "09-security-governance/bootstrap-self-auth.md",
+                self.sample_doc,
+                extra_signers=[(self.ec_priv, "kms-ec-1")],
+            )
+            rep_bad = dsse.validate_repository(root, mode="ratchet", base_ref=base_sha)
+            self.assertFalse(rep_bad.ok)
+            self.assertTrue(any("un-committed bootstrap" in e for e in rep_bad.errors), rep_bad.errors)
+
 
 if __name__ == "__main__":
     unittest.main()

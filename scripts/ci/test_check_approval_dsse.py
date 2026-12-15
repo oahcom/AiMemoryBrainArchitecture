@@ -96,7 +96,7 @@ class TestCheckApprovalDSSE(ApprovalDSSETestBase, unittest.TestCase):
         """Duplicate signatures from the same key_id must not satisfy 2-of-N quorum."""
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            roots = self._write_trusted_roots(root, required_v2_signatures=2, distinct_roles_required=False)
+            roots = self._write_trusted_roots(root, required_v2_signatures=2, distinct_roles_required=True)
             dsse._build_signed_v2_fixture(
                 root,
                 self.ed_priv,
@@ -698,8 +698,8 @@ class TestCheckApprovalDSSE(ApprovalDSSETestBase, unittest.TestCase):
             root = Path(tmp)
             roots = self._write_trusted_roots(
                 root,
-                required_v2_signatures=1,
-                distinct_roles_required=False,
+                required_v2_signatures=2,
+                distinct_roles_required=True,
                 signers=[
                     {
                         "key_id": "kms-p384-spoof",
@@ -734,8 +734,8 @@ class TestCheckApprovalDSSE(ApprovalDSSETestBase, unittest.TestCase):
             root = Path(tmp)
             roots = self._write_trusted_roots(
                 root,
-                required_v2_signatures=1,
-                distinct_roles_required=False,
+                required_v2_signatures=2,
+                distinct_roles_required=True,
                 signers=[
                     {
                         "key_id": "kms-ed-as-ec",
@@ -768,8 +768,8 @@ class TestCheckApprovalDSSE(ApprovalDSSETestBase, unittest.TestCase):
             root = Path(tmp)
             roots = self._write_trusted_roots(
                 root,
-                required_v2_signatures=1,
-                distinct_roles_required=False,
+                required_v2_signatures=2,
+                distinct_roles_required=True,
                 signers=[
                     {
                         "key_id": "kms-ec-as-ed",

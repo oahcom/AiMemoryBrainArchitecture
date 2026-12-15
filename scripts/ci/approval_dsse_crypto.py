@@ -21,6 +21,43 @@ try:
 except Exception:  # pragma: no cover - fail closed when PyYAML is absent
     yaml = None  # type: ignore[assignment]
 
+try:
+    from scripts.ci.approval_dsse_trust_roots import (
+        DEFAULT_DISTINCT_ROLES_REQUIRED,
+        DEFAULT_REQUIRED_V2_SIGNATURES,
+        DEFAULT_TRUSTED_ROOTS,
+        MIN_REQUIRED_V2_SIGNATURES,
+        RECORDS_DIR,
+        TrustedRootConfig,
+        _load_trusted_root_config,
+        _load_trusted_roots,
+        _load_x509_cert_bytes,
+        _reject_duplicate_json_keys,
+        _reject_json_constant,
+        parse_trusted_root_config,
+        rekor_log_id_from_public_key,
+        resolve_trusted_root_for_repo,
+        strict_json_loads,
+    )
+except ImportError:
+    from approval_dsse_trust_roots import (  # type: ignore[no-redef]
+        DEFAULT_DISTINCT_ROLES_REQUIRED,
+        DEFAULT_REQUIRED_V2_SIGNATURES,
+        DEFAULT_TRUSTED_ROOTS,
+        MIN_REQUIRED_V2_SIGNATURES,
+        RECORDS_DIR,
+        TrustedRootConfig,
+        _load_trusted_root_config,
+        _load_trusted_roots,
+        _load_x509_cert_bytes,
+        _reject_duplicate_json_keys,
+        _reject_json_constant,
+        parse_trusted_root_config,
+        rekor_log_id_from_public_key,
+        resolve_trusted_root_for_repo,
+        strict_json_loads,
+    )
+
 
 if yaml is not None:
     class DuplicateKeySafeLoader(yaml.SafeLoader):
@@ -78,8 +115,6 @@ def strict_yaml_load(raw_text: str) -> Any:
         raise RuntimeError("PyYAML is required for duplicate-key-safe YAML validation")
     return yaml.load(raw_text, Loader=DuplicateKeySafeLoader)
 
-RECORDS_DIR = "09-security-governance/approval-records"
-DEFAULT_TRUSTED_ROOTS = "trusted-roots/approval-signers.json"
 RECORD_ID_RE = re.compile(r"^APR-([0-9]{4})-([0-9]{4})$")
 SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 SHA1_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -94,9 +129,6 @@ ALLOWED_KMS_ALGORITHMS = frozenset({"Ed25519", "ECDSA-P256-SHA256"})
 # Historical unsigned v1 ceiling (APR-2026-0001..0047, aligned with Wave-0 #3978).
 LEGACY_V1_MAX_YEAR = 2026
 LEGACY_V1_MAX_SEQ = 47
-
-DEFAULT_REQUIRED_V2_SIGNATURES = 2
-DEFAULT_DISTINCT_ROLES_REQUIRED = True
 
 # Fulcio OIDC issuer X.509 extension OIDs (v1 and v2).
 FULCIO_ISSUER_OIDS = (
@@ -116,16 +148,6 @@ FORBIDDEN_SIGNER_TOKENS = (
     "ci-runner",
     "automation",
 )
-
-
-@dataclass
-class TrustedRootConfig:
-    signers: dict[str, dict[str, Any]] = field(default_factory=dict)
-    required_v2_signatures: int = DEFAULT_REQUIRED_V2_SIGNATURES
-    distinct_roles_required: bool = DEFAULT_DISTINCT_ROLES_REQUIRED
-    fulcio_root_cas: list[Any] = field(default_factory=list)
-    rekor_public_keys: dict[str, Any] = field(default_factory=dict)
-
 
 @dataclass
 class ValidationReport:
@@ -222,17 +244,6 @@ def rfc9162_merkle_root(leaves: list[bytes]) -> str:
     return nodes[0].hex()
 
 
-def rekor_log_id_from_public_key(public_key: Any) -> str:
-    """Compute Sigstore Rekor logID (lowercase hex SHA-256 of SPKI DER)."""
-    from cryptography.hazmat.primitives import serialization
-
-    der = public_key.public_bytes(
-        encoding=serialization.Encoding.DER,
-        format=serialization.PublicFormat.SubjectPublicKeyInfo,
-    )
-    return hashlib.sha256(der).hexdigest()
-
-
 def rekor_set_canonical_payload(
     canonicalized_body_b64: str,
     integrated_time: int,
@@ -247,139 +258,6 @@ def rekor_set_canonical_payload(
         "logIndex": int(log_index),
     }
     return json.dumps(obj, sort_keys=True, separators=(",", ":")).encode("utf-8")
-
-
-def _load_x509_cert_bytes(raw: bytes) -> Any:
-    from cryptography import x509
-
-    if b"-----BEGIN CERTIFICATE-----" in raw:
-        return x509.load_pem_x509_certificate(raw)
-    return x509.load_der_x509_certificate(raw)
-
-
-
-def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-    """object_pairs_hook that rejects duplicate keys at every nesting level."""
-    obj: dict[str, Any] = {}
-    for key, val in pairs:
-        if key in obj:
-            raise ValueError(f"Duplicate JSON key {key!r} is forbidden")
-        obj[key] = val
-    return obj
-
-
-def _reject_json_constant(token: str) -> Any:
-    raise ValueError(f"Non-standard JSON constant {token!r} is forbidden")
-
-
-def strict_json_loads(raw: str | bytes, *, context: str = "JSON") -> Any:
-    """Parse JSON fail-closed, rejecting duplicate keys recursively and NaN/Infinity."""
-    if isinstance(raw, (bytes, bytearray)):
-        raw = bytes(raw).decode("utf-8", errors="strict")
-    try:
-        return json.loads(
-            raw,
-            object_pairs_hook=_reject_duplicate_json_keys,
-            parse_constant=_reject_json_constant,
-        )
-    except ValueError as exc:
-        raise ValueError(f"{context}: {exc}") from exc
-
-
-def _load_trusted_root_config(path: Path | None) -> TrustedRootConfig:
-    if path is None:
-        raise FileNotFoundError(
-            f"trusted-roots path is required (expected {DEFAULT_TRUSTED_ROOTS})"
-        )
-    if not path.is_file():
-        raise FileNotFoundError(f"trusted-roots file not found: {path}")
-    data = strict_json_loads(path.read_text(encoding="utf-8"), context=f"trusted-roots {path.name}")
-    if not isinstance(data, dict):
-        raise ValueError("trusted-roots file must be a JSON object")
-    signers = data.get("signers")
-    if not isinstance(signers, list) or not signers:
-        raise ValueError("trusted-roots 'signers' must be a non-empty list")
-
-    req_sigs = data.get("required_v2_signatures", DEFAULT_REQUIRED_V2_SIGNATURES)
-    if isinstance(req_sigs, bool) or not isinstance(req_sigs, int) or req_sigs < 1:
-        raise ValueError(f"trusted-roots required_v2_signatures must be an integer >= 1, got {req_sigs!r}")
-
-    distinct_roles = data.get("distinct_roles_required", DEFAULT_DISTINCT_ROLES_REQUIRED)
-    if not isinstance(distinct_roles, bool):
-        raise ValueError(f"trusted-roots distinct_roles_required must be a boolean, got {distinct_roles!r}")
-
-    indexed: dict[str, dict[str, Any]] = {}
-    for idx, entry in enumerate(signers):
-        if not isinstance(entry, dict):
-            raise ValueError(f"trusted-roots signers[{idx}] must be a JSON object")
-        raw_key_id = entry.get("key_id")
-        if not isinstance(raw_key_id, str) or not raw_key_id.strip():
-            raise ValueError(f"trusted-roots signers[{idx}] missing non-empty string 'key_id'")
-        key_id = raw_key_id.strip()
-        if key_id in indexed:
-            raise ValueError(f"trusted-roots contains duplicate key_id {key_id!r}")
-        norm = dict(entry)
-        norm["key_id"] = key_id
-        if not norm.get("public_key_pem") and isinstance(norm.get("public_key_pem_b64"), str):
-            norm["public_key_pem"] = base64.b64decode(norm["public_key_pem_b64"]).decode("utf-8")
-        indexed[key_id] = norm
-
-    fulcio_cas: list[Any] = []
-    raw_cas = data.get("fulcio_root_cas") or []
-    if not isinstance(raw_cas, list):
-        raise ValueError("trusted-roots fulcio_root_cas must be a list")
-    for item in raw_cas:
-        if isinstance(item, str) and item.strip():
-            fulcio_cas.append(_load_x509_cert_bytes(item.encode("utf-8")))
-        elif isinstance(item, dict):
-            if item.get("status") is not None and item.get("status") != "ACTIVE":
-                continue
-            pem = item.get("cert_pem") or item.get("pem")
-            if not pem and isinstance(item.get("cert_pem_b64"), str):
-                pem = base64.b64decode(item["cert_pem_b64"]).decode("utf-8")
-            if isinstance(pem, str) and pem.strip():
-                fulcio_cas.append(_load_x509_cert_bytes(pem.encode("utf-8")))
-
-    rekor_keys: dict[str, Any] = {}
-    raw_rekor = data.get("rekor_public_keys") or []
-    if not isinstance(raw_rekor, list):
-        raise ValueError("trusted-roots rekor_public_keys must be a list")
-    if raw_rekor:
-        from cryptography.hazmat.primitives import serialization
-
-        for item in raw_rekor:
-            pem_str: str | None = None
-            declared_log_id: str | None = None
-            if isinstance(item, str) and item.strip():
-                pem_str = item
-            elif isinstance(item, dict):
-                if item.get("status") is not None and item.get("status") != "ACTIVE":
-                    continue
-                pem_str = item.get("public_key_pem")
-                if not pem_str and isinstance(item.get("public_key_pem_b64"), str):
-                    pem_str = base64.b64decode(item["public_key_pem_b64"]).decode("utf-8")
-                if isinstance(item.get("log_id"), str) and item["log_id"].strip():
-                    declared_log_id = item["log_id"].strip().lower()
-            if isinstance(pem_str, str) and pem_str.strip():
-                pub = serialization.load_pem_public_key(pem_str.encode("utf-8"))
-                derived_id = rekor_log_id_from_public_key(pub)
-                if declared_log_id and declared_log_id != derived_id:
-                    raise ValueError(
-                        f"trusted-roots rekor log_id {declared_log_id!r} does not match derived SPKI sha256 {derived_id!r}"
-                    )
-                rekor_keys[derived_id] = pub
-
-    return TrustedRootConfig(
-        signers=indexed,
-        required_v2_signatures=req_sigs,
-        distinct_roles_required=distinct_roles,
-        fulcio_root_cas=fulcio_cas,
-        rekor_public_keys=rekor_keys,
-    )
-
-
-def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
-    return _load_trusted_root_config(path).signers
 
 
 def _verify_crypto_sig(

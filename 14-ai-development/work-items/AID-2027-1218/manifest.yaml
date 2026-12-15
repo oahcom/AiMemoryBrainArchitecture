@@ -22,7 +22,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3960
 base_branch: release/2026-12-15
-base_commit_sha: a02dfde8796e92546d8e16ad57d27529399dde22
+base_commit_sha: b2830d5343fab86e0f66efaaf3515b597b81980a
 scope:
   objective: >-
     Deliver SEC12-06 APR-2026 v2 DSSE/Sigstore anti-tamper validator and 9-vector
@@ -47,6 +47,7 @@ scope:
     - "scripts/ci/aggregate_gov_doc_001_verdict.sh"
     - "scripts/ci/approval_dsse_crypto.py"
     - "scripts/ci/approval_dsse_selftest.py"
+    - "scripts/ci/approval_dsse_trust_roots.py"
     - "scripts/ci/check_approval_dsse.py"
     - "scripts/ci/check_repository_hygiene.py"
     - "scripts/ci/hygiene_review_contract.py"
@@ -98,7 +99,7 @@ documentation:
     blob_sha: "0e3f78a966b0a0ff596f2ba8ba07f9f96c3786f0"
   - path: "14-ai-development/work-items/AID-2027-1218/session-evidence.md"
     relationship: evidence
-    blob_sha: "93e308cff58d5610932d4610c0045d48bbb2ea25"
+    blob_sha: "11512fe617f2d59f1844422a988c5b2b24fe2688"
   - path: "docs/en/00-governance/release-fast-track-preapproval-contract.md"
     relationship: reference
     blob_sha: "db43df8bc48f34b3c1e1aea60b535ee86d0c5d58"
@@ -107,13 +108,16 @@ documentation:
     blob_sha: "c4ec9b4d0f9ae9a0cf6812abba9a4f2f1f67681c"
   - path: "scripts/ci/approval_dsse_crypto.py"
     relationship: code
-    blob_sha: "0f887926e78d7d8f1011854869b8dd4604471bfe"
+    blob_sha: "f4949c995beddb49e0409f5ce3c654560b0a9698"
   - path: "scripts/ci/approval_dsse_selftest.py"
     relationship: code
     blob_sha: "99dda3346d8e89e87fe904dac966d062582285f1"
+  - path: "scripts/ci/approval_dsse_trust_roots.py"
+    relationship: code
+    blob_sha: "5accaee6abf6b7a2a6904d71b33cd1f281b6dd5b"
   - path: "scripts/ci/check_approval_dsse.py"
     relationship: code
-    blob_sha: "8787ab502f84ad990a6fd175da6a8243da8571a2"
+    blob_sha: "37d7bbefdbf0815dbde532bd8435318267d9b5a5"
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: code
     blob_sha: "69c45f564d8108e58b15e2f5034de1a130e6754f"
@@ -125,7 +129,7 @@ documentation:
     blob_sha: "1c743e83740e1564ffe68ccc6887a73e83c657d3"
   - path: "scripts/ci/test_check_approval_dsse.py"
     relationship: code
-    blob_sha: "ba3a0281ec3e736c54d13126f3da7f3aeae2093a"
+    blob_sha: "df3ee221947b8ed293faab9ca3eb5fbb6d36f1c4"
   - path: "scripts/test_check_repository_hygiene.py"
     relationship: code
     blob_sha: "49a77e272b68a76378539c226266d61696c63638"
@@ -161,6 +165,7 @@ implementation:
     - "scripts/ci/aggregate_gov_doc_001_verdict.sh"
     - "scripts/ci/approval_dsse_crypto.py"
     - "scripts/ci/approval_dsse_selftest.py"
+    - "scripts/ci/approval_dsse_trust_roots.py"
     - "scripts/ci/check_approval_dsse.py"
     - "scripts/ci/check_repository_hygiene.py"
     - "scripts/ci/hygiene_review_contract.py"
@@ -199,7 +204,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-1218/prompt-v1.md"
 prompt_sha256: "3aa45f63aa40576e8185fde26573d8ac9e5c30f5ec82d81ff6e552666d18fc7f"
 prompt_bytes: 2721
 prompt_file_blob_sha: "0e3f78a966b0a0ff596f2ba8ba07f9f96c3786f0"
-prompt_file_commit_sha: null
+prompt_file_commit_sha: "1260774964aa40bb5a79847df256f629a859dbad"
 prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
