@@ -21,7 +21,7 @@ date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4065
 base_branch: release/2026-12-15
-base_commit_sha: b9f5293faf38cf3f6a9c44f46fa3525f6e81702d
+base_commit_sha: 05b17c52822b870003ea651577dbf0200de4d79d
 
 scope:
   objective: >-
@@ -112,9 +112,9 @@ implementation:
     - "docs/en/05-memory-runtime/retrieval-engine.md"
     - "docs/zh-CN/05-memory-runtime/retrieval-engine.md"
   tests:
-    - "python3 scripts/ci/check_repository_hygiene.py --base b9f5293faf38cf3f6a9c44f46fa3525f6e81702d --head $(git rev-parse HEAD)"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 05b17c52822b870003ea651577dbf0200de4d79d --head $(git rev-parse HEAD)"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
-    - "BASE_SHA=b9f5293faf38cf3f6a9c44f46fa3525f6e81702d HEAD_SHA=$(git rev-parse HEAD) python3 scripts/ci/pure_arch_guard.py"
+    - "BASE_SHA=05b17c52822b870003ea651577dbf0200de4d79d HEAD_SHA=$(git rev-parse HEAD) python3 scripts/ci/pure_arch_guard.py"
 
 session_evidence:
   - role: "Pure-architecture post-merge wiring and AID-2027-1225 closure for Issue #3880."
