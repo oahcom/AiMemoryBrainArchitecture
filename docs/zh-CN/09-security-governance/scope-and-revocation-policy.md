@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：b3a027b756544f50e04b5fde9d7cbc10c9162753
+- 源版本：d3a9a36014b86861b221d9d41ae0af3f51c62ee4
 - 状态：**DECIDED（Phase 1）：** 撤销语义、单调递增的 `PermissionEpoch` 推进与传播、按边界区分的重新授权矩阵，以及禁止静默恢复。外部接收方证明与端到端强制执行证据仍为 **OPEN**；这些证据缺口不改变也不降级已裁定的 DECIDED Phase 1 语义。
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
@@ -329,6 +329,15 @@ ActorRef / ScopeRef 的稳定类型及引用语义以 Owner B 域引用契约为
 Break-glass 是独立、短期的人类/管理员路径，不得视为隐式超级用户访问或 Fail-closed 要求的豁免。每次授权必须满足七项条件：自记录激活起最长 15 分钟；非空理由码；可验证审批证据；激活、使用、到期和终止记录可审计；明确限制操作、资源、所有权/适用性 Scope 和受众；激活时记录适用 PermissionEpoch 并在每次受保护操作检查其当前有效性；在最长时限或任何更早的凭据、策略、Session 或 Scope 到期时自动失效。
 
 Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。
+
+<a id="partial-scope-projection-and-anti-leakage"></a>
+### 15.1 部分作用域投影与防泄露（#1191 Option C）
+
+部分作用域投影（`#1128` Option B）由 `#1191` Option C 正式提供规范性约束（取代原信息性补充文件 `partial-scope-projection-addendum.md`）：
+
+1. **权威成员集（`#1191` Option C）：** 在任意 `PARTIAL_SCOPE_PROJECTION` MemoryVersion 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 仅基于 I 授权可见的 `ClaimRevision` 子集确定性衍生。实现 MUST NOT 将规范 `MemoryVersion` 的引用数组或预计算聚合摘要直接复制到部分作用域投影中。
+2. **空集或不确定状态 Fail-Closed 与确定性防探测错误码选择：** 若已授权 `ClaimRevision` 子集为空，或授权状态处于 `Unknown` / `RevocationPending`，安全治理边界（I）MUST fail-closed（零部分载荷），并依据策略确定性选择错误码（与 §2.1 防探测不可推断约束严格闭合）：（a）对无权探测存在性的调用方或资源级抗枚举场景，无论目标资源是否存在或仅因权限不足被拒绝，I MUST 统一返回防探测错误码 `RESOURCE_NOT_FOUND`，严禁因资源是否存在而切换错误码造成侧信道泄露；（b）仅当调用方已处于经认证且合法的上下文边界内、且治理策略显式启用了显式投影拒绝时，I 方可统一返回 `SCOPE_PROJECTION_DENIED`；上述两种情形均 MUST NOT 泄露任何不可访问资源的存在性或任何敏感错误细节。协议层（含 Layer-08 `MemoryReadPort`，见 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 及 §5.1–§5.2）MUST 保留 I 的裁决，严禁将防探测 `RESOURCE_NOT_FOUND` 覆盖为 `SCOPE_PROJECTION_DENIED`。
+3. **跨层缓存与 `MemoryReadPort` 隔离：** 非规范部分作用域投影 MUST 在 Runtime 缓存键（`05-memory-runtime/working-set-and-cache.md` §7，通过 `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` 与 `authorized_scope_fingerprint`）以及 `MemoryReadPort` 响应（`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5，通过 `projection_mode: "PARTIAL_SCOPE_PROJECTION"` 与 `is_canonical_memory_version: false`）中与规范 `MemoryVersion` 显式区分，具体契约见 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. 凭据新鲜度、密钥轮换与防重放
@@ -646,6 +655,15 @@ Revocation MUST propagate through three independent paths: (1) Adapter capabilit
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
+
+<a id="partial-scope-projection-and-anti-leakage"></a>
+### 15.1 Partial-Scope Projection and Anti-Leakage (#1191 Option C)
+
+Partial-scope projection (`#1128` Option B) is governed normatively by `#1191` Option C (superseding the former `partial-scope-projection-addendum.md` informative note):
+
+1. **Authoritative membership (`#1191` Option C):** Within any `PARTIAL_SCOPE_PROJECTION` MemoryVersion disclosure, `claim_revision_refs` MUST be the sole authoritative membership set. `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
+2. **Fail-closed empty / uncertain visibility and deterministic anti-oracle error selection:** If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` or `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload and deterministically select the error code by policy (closed with §2.1 anti-oracle non-inference): (a) for callers without existence-probing authority or in resource-level anti-enumeration contexts, I MUST unconditionally return anti-oracle `RESOURCE_NOT_FOUND` regardless of whether the target resource exists or is merely unauthorized (prohibiting existence-dependent error-code switching or side-channel leakage); (b) ONLY when the caller already operates within an authenticated, authorized context boundary AND the governing security policy explicitly enables explicit projection denial MAY I uniformly return `SCOPE_PROJECTION_DENIED`; in both branches, the response MUST NOT disclose the existence of any inaccessible resource or any sensitive detail. Protocol layers (including Layer-08 `MemoryReadPort`, see `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 and §5.1–§5.2) MUST preserve I's selected code and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `SCOPE_PROJECTION_DENIED`.
+3. **Cross-layer cache and `MemoryReadPort` isolation:** Non-canonical partial-scope projections MUST be explicitly partitioned from canonical `MemoryVersion` entries in Runtime cache keys (`05-memory-runtime/working-set-and-cache.md` §7, via `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` and `authorized_scope_fingerprint`) and explicitly discriminated in `MemoryReadPort` responses (`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5, via `projection_mode: "PARTIAL_SCOPE_PROJECTION"` and `is_canonical_memory_version: false`), per `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`.
 
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>

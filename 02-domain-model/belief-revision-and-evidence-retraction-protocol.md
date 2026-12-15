@@ -2,7 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
-  steward: "B-DOMAIN-MODEL"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review

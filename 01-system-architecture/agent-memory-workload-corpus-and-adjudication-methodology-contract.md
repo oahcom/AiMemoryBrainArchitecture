@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner F (Memory Runtime), Owner G (Storage / Context), Owner E (Memory Compiler), Owner B (Domain Model)"
+  steward: "Architecture Governance"
 ---
 
 # Stratified Agent-Memory Workload Corpus, Paired Baseline Ablation, and Label Adjudication Methodology Contract (`CM16-06`)

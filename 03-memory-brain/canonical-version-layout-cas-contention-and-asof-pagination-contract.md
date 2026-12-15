@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md"
-  steward: "Owner D (Primary: Memory Brain / Canonical Store), Owner G (Storage / Consistency), Owner E (Memory Compiler), Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
 ---
 
 # Canonical Version Layout, CAS Contention, and As-Of Pagination Contract (`SR20-02`)

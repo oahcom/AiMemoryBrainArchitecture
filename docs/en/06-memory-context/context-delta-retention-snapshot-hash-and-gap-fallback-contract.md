@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner G"
+  steward: "Architecture Governance"
   domain: memory-context
   role: normative-standard
   lifecycle:
@@ -22,7 +22,7 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: f92afd17460e5e29a7b0f0a5fafd162d34029820
+- Source revision: 18ddd64d73ade58bcf705448bfbd9383b7dea000
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.

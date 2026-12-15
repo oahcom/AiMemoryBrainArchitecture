@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -55,7 +55,7 @@ document_metadata:
 - 关联单据：`#3105`（上级伞单：`#1865`；强关联：`#3093`、`#3039`、`#3092`）
 - 实测基线提交：`origin/release/2026-12-10`（`3f63f546a4313f268290abcd1398d328d57a6cdd`）
 - 源规范：[项目规范性原文](../../../00-governance/canonical-path-map-and-bilingual-parity-contract.md)
-- 源版本：d98781681afe9afc2c9cdb20382269e399807b21
+- 源版本：4cee72a102e9157e9509e7bd7235a911b6669d16
 - 对应英文：[English mirror](../../en/00-governance/canonical-path-map-and-bilingual-parity-contract.md)
 - 关闭冲突项：`CF-001`、`CF-002`、`CF-003`、`CF-004`、`CF-015`
 

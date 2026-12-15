@@ -16,11 +16,11 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance（候选数据流增补契约；待 Owner A/D/F/I 裁决；不声称运行时实现）
+  steward: "Architecture Governance"
 ---
 # 数据流增量同步、不可重构审计墓碑与队列隔离增补契约（SR16-05）
 - 源规范：[01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md](../../../01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md)
-- 源版本: 5e5119e8b301d24569f9a75bbfad6bd6ccbe6e30
+- 源版本: 876fbd957ba253a58f9f9d77e3d05eba837796fd
 **状态：** Draft / Candidate（Issue `#3377` 零碰撞独立增补；`01-system-architecture/data-flows.md` 中的交叉引用后置于在途 PR `#3242` 合入）。 **责任人：** Owner A（系统架构），协同 Owner D（权威存储与遗忘栅栏）、Owner F（运行时召回与预算）、Owner G（上下文同步）及 Owner I（合规与加密擦除）。 **关联既有不变量：** `I-01`、`I-03`、`I-07`、`I-09`、`I-14`、`I-19`、`I-20`（零新增顶层不变量；不新增 `I-01`–`I-24` 之外的不变量）。
 ## 1. 目的与零碰撞范围
 本独立增补规范在不触碰任何在途 PR 锁定文件的前提下，闭合 `01-system-architecture/data-flows.md`（L44、L72、L159、L182、L210；`DF-02`、`DF-03`、`DF-04`、`DF-06`）中的 `OPEN` 与 `CANDIDATE` 协议缺口： 1. **`DF-ADD-01`：** 三因子有界增量日志保留契约、4 条件强制全量快照回退触发器，以及单客户端 `concurrency_gate = 1`。 2. **`DF-ADD-02`：** 4 类异步预激活与同步 Preflight Recall 触发决策矩阵，直接复用 `#3339`（`SR15-05`）延迟与功耗预算边界。 3. **`DF-ADD-03`：** 对齐 NIST SP 800-88 Rev. 2 与 EDPB Guidelines 02/2025 (v2) 的非可重构审计墓碑契约（HMAC 加盐哈希链、`key_destruction_ref` 与明文禁载字段黑名单）。 4. **`DF-ADD-04`：** 4 条逻辑队列隔离（`Q0_CONTROL_SAFETY` 至 `Q3_BULK_SYNC_CONSOLIDATE`）与 Shuffle Sharding 防噪声邻居隔离。 本文件为纯架构规范文档，不声称任何 Rust、SQL 或 CI 脚本改动，且不引入 `I-01..I-24` 之外的任何顶层不变量。

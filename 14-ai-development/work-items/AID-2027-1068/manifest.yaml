@@ -8,12 +8,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: "Owner C (Agent Integration Architect)"
 acceptance_authority: "Architecture Governance (Owner C)"
-attribution: "1-to-1 Work Item registration for Issue #1185 targeting release/2026-12-13."
+attribution: "1-to-1 Work Item registration for Issue #1185 targeting release/2026-12-14."
 date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3977
-base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_branch: release/2026-12-14
+base_commit_sha: "b9f5293faf38cf3f6a9c44f46fa3525f6e81702d"
 scope:
   objective: "Define deterministic C telemetry to B Event and E compilation semantic mapping contract for Issue #1185."
   in_scope:
@@ -41,13 +41,13 @@ evidence:
 documentation:
   - path: 07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "7c186ba5f81209e437c9d33d4c8cac2251651b7d"
+    blob_sha: "d1d131dfe820477f4f76c3ffe01d3aa4c36a9595"
   - path: docs/en/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "fed915dbcb6101f1fc9fbfcadd15b1ae6d36b871"
+    blob_sha: "bc2f955fc695c47d12720cf3dec8e0702cba8701"
   - path: docs/zh-CN/07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
     relationship: normative
-    blob_sha: "eda36c99c13e68c627c561965be03006ddd3f482"
+    blob_sha: "d0e161287005369633f332be04b2943bf6b47222"
   - path: 07-agent-integration/telemetry-model.md
     relationship: reference
     blob_sha: "99579a732dc2d05549752bdae8f44d5d65886bfc"
@@ -67,7 +67,7 @@ documentation:
     blob_sha: "7bb8b16c34da5a05a0703f4bbc57613f9ee1ff52"
   - path: 14-ai-development/work-items/AID-2027-1068/session-evidence.md
     relationship: evidence
-    blob_sha: "09db53a259017e3a31c0d1a4314e76f316547062"
+    blob_sha: "d27c4d3895c6df4a9f66784a17732d589f64d603"
 implementation:
   status: NOT_APPLICABLE
   summary: "Stage 1 pure-architecture specification only; no runtime implementation."

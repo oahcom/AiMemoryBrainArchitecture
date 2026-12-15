@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
     en: "docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
     zh-CN: null
-  steward: "Owner G（主责：存储与一致性）、Owner D（记忆脑）、Owner E（记忆编译器）、Owner I（安全与治理）"
+  steward: "Architecture Governance"
 ---
 
 # Phase-1 SQLite 意图租约、短事务与 `PREPARED_HIDDEN` 可见性契约（`SR20-05`）
 
 - 源规范：[根级完整规范文档](../../../10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
-- 源文件版本：1aec025aea8604f5e694a566d7725ecdf5e3109c
+- 源文件版本：b492434278c0b9a4003c72e148006f1e4d820b3a
 - 英文对应：[Phase-1 SQLite Intent Lease, Short-Transaction, and `PREPARED_HIDDEN` Visibility Contract](../../en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3472` / `SR20-05` 的 Stage-1 Pure-Arch 规范契约；绑定既有 `I-13`、`I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`002`，严禁新增超越 `I-24` 的顶层不变量）。
 

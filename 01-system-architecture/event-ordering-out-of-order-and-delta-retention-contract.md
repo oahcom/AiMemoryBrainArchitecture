@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
-  steward: "Owner A (Primary: System Architecture / Release Governance), Owner D, Owner E, Owner G"
+  steward: "Architecture Governance"
 ---
 
 # Per-Source Event Ordering, Out-of-Order Observations, and Delta/Snapshot Retention Contract (`SR19-01` / `DF-01`, `DF-03`)

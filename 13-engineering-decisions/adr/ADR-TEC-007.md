@@ -6,6 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
+      evidence_reference:
+        - "Issue #3366"
+      revocation: null
     evidence_verification:
       verification_status: Unverified
     usage_status: Active

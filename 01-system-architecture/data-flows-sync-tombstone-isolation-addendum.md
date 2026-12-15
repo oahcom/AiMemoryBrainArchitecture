@@ -17,7 +17,7 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (candidate data-flows addendum; Owner A/D/F/I adjudication pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
 ---
 # Data Flows Incremental Sync, Non-Reconstructible Tombstone & Queue Isolation Addendum (SR16-05)
 **Status:** Draft / Candidate (zero-collision addendum for Issue `#3377`; cross-links in `01-system-architecture/data-flows.md` deferred until in-flight PR `#3242` merges). **Owner:** Owner A (System Architecture) in coordination with Owner D (Canonical Store & Forget Fence), Owner F (Runtime Recall & Budgets), Owner G (Context Sync), and Owner I (Compliance & Cryptographic Erasure). **Linked Existing Invariants:** `I-01`, `I-03`, `I-07`, `I-09`, `I-14`, `I-19`, `I-20` (zero new top-level invariants; no invariants beyond `I-01`–`I-24`).

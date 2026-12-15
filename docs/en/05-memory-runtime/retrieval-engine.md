@@ -52,7 +52,7 @@ document_metadata:
 # Memory Retrieval Engine
 
 > - Source document: `05-memory-runtime/retrieval-engine.md`
-> - Source revision: 2c87f4199381e23643a478454e3408050063defa
+> - Source revision: 957650e7bd723bd84b52f571fb2a9f497d765b2e
 
 **Owner:** Session F — MR-01  
 **Status:** DECIDED safety semantics; CANDIDATE routing/fusion; TO_VALIDATE scoring and latency.  
@@ -104,7 +104,7 @@ Execution:
 
 Prohibited: global ANN top-K followed by application-side filtering. This can omit authorized neighbors and leak via counts, timing, scores, traces or reranker input.
 
-If ANN cannot guarantee pre-filtering, use physically partitioned per-scope indexes or a safe scoped exact/alternate path. If neither is guaranteed, ANN is unavailable for that request. Never silently post-filter.
+If ANN cannot guarantee pre-filtering, use physically partitioned per-scope indexes or a safe scoped exact/alternate path. If neither is guaranteed, ANN is unavailable for that request. Never silently post-filter. When falling back to a scoped exact/alternate path and that path times out or exhausts budget, `Completeness` MUST follow the non-leaking §9 decision table (never `empty_complete` or `complete`).
 
 ## 7. Candidate Generation and Routing
 Exact ID/structured constraints -> structured. Entity IDs/mentions -> entity + structured. Quoted/rare terms -> full text. Paraphrase -> ANN. Typed relation/path -> graph. When/after/before/during/currently -> temporal. Why/source/proof -> provenance/evidence. Mixed intent -> bounded hybrid.
@@ -120,6 +120,15 @@ Evidence-aware ranking retains positive/negative/qualifying roles, source divers
 Early stop when deadline/budget reached, required-channel sufficiency achieved, or marginal gain below benchmarked threshold. Thresholds TO_VALIDATE. Filling top-k is not proof of completeness.
 
 Completeness enum CANDIDATE: complete, partial, degraded, empty_complete, unavailable. Include omitted channels, reasons, channel watermarks, candidate-budget exhaustion, evidence truncation and cancellation. Unauthorized matches are never counted or disclosed as omissions.
+
+### Non-Leaking `Completeness` Decision Table for ANN Scoped Exact-Path Fallback & Timeout (Refs #3912)
+| Scoped Exact-Path Outcome | Authorized Candidates Materialized | Required `Completeness` | Observable Omission Reason | Non-Leakage Invariant |
+|---|---|---|---|---|
+| Completed within budget | `> 0` | `complete` | none | Only authorized candidates returned |
+| Completed within budget | `0` | `empty_complete` | none | Timing/status indistinguishable regardless of unauthorized hits |
+| Timeout / budget exhausted | `> 0` (bounded prefix) | `partial` | `CHANNEL_TIMEOUT` / `BUDGET_EXHAUSTED` | Never disclose unauthorized counts in skipped region |
+| Timeout / budget exhausted | `0` | `degraded` | `CHANNEL_TIMEOUT` / `BUDGET_EXHAUSTED` | MUST NOT return `empty_complete`; zero timing/status difference between "0 unauthorized" and ">0 unauthorized" |
+| Authority/fence unavailable | any | `unavailable` | `AUTH_OR_FENCE_UNAVAILABLE` | Fail closed; discard staged candidates |
 
 ## 10. Scope / Permission
 Scope filtering is mandatory inside each candidate-producing adapter. Permission applies independently to Memory, Entity, Relation, Evidence, Provenance and source payload. Query/index caches cannot bypass authorization. Denial does not disclose protected IDs, counts, scores or existence.
@@ -141,7 +150,7 @@ Query cache key includes principal, normalized scope set, environment, I `Permis
 Channel failures isolated; retry idempotent reads only within budget. Stale hits dropped; never fall back to unscoped query. Graph timeout returns bounded partial paths. Evidence unavailable returns reference/status. If canonical status is unavailable, no Forget-safe completeness claim: fail closed or return unavailable under strict safety mode.
 
 ## 14. Performance Budget
-Bound channels, per-channel candidates, total candidate buffer, graph depth/fan-out, canonical revalidation count, evidence refs/bytes, reranker input and wall-clock. Numeric values TO_VALIDATE. CPU for parsing/fusion/graph; RAM for bounded buffers/cache; disk for structured/lexical/temporal indexes; GPU optional for embedding/reranking and never required for default Recall.
+Bound channels, per-channel candidates, total candidate buffer, graph depth/fan-out, canonical revalidation count, evidence refs/bytes, reranker input and wall-clock. Numeric values TO_VALIDATE under Phase 1 finite positive bounds: `max_channels > 0`, `per_channel_candidates > 0`, `total_candidate_buffer > 0`, `graph_depth >= 1` (`<= 4`), `graph_fanout >= 1` (`<= 64`), and `exact_path_timeout_ms > 0` (finite ceiling `<= 30_000 ms`). `0`, negative values, `NaN`/`Inf`, or unbounded/infinite defaults MUST be rejected fail-closed at config admission. CPU for parsing/fusion/graph; RAM for bounded buffers/cache; disk for structured/lexical/temporal indexes; GPU optional for embedding/reranking and never required for default Recall.
 
 ## 15. Observability
 Per-channel latency, authorized candidate counts, canonical suppression, stale generation, graph nodes/edges, duplicate rate, evidence bytes, fusion latency, completeness reasons and denials. No unauthorized hit counts or raw sensitive query in ordinary logs.
@@ -175,3 +184,16 @@ D canonical schema/lifecycle, canonical commit authority and sole ForgetFence is
 - **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
 - **Applies To**: `docs/en/05-memory-runtime/retrieval-engine.md` (mirror of `05-memory-runtime/retrieval-engine.md`)
 <!-- END:3121_NORMATIVE_POINTER -->
+<!-- BEGIN:3880_ZERO_TRUST_POINTER -->
+## Cross-Reference: Zero-Trust Memory Write & Retrieval Side-Channel Contract (#3880)
+
+- **Status**: `Draft` / `Unverified` / `Non-Canonical` / `Informative` (documentation cross-reference only; does not claim runtime implementation or alter Owner authority).
+- **Referenced Contract**: [`09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md`](../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md) ([Root](../../../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md) | [zh-CN](../../zh-CN/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md))
+- **Write Pipeline & Retrieval Side-Channel Defenses (Section 4 Wiring)**:
+  - **Write Pipeline (`L1–L5`)**: CaMeL control/data isolation (`L1`), FIDES taint tracking (`L2`), Nous provenance capping & quarantine decay (`L3`), HAIMEDA neuro-symbolic pre-commit gate (`L4`), and DriftGuard causal rollback (`L5`).
+  - **R1 (HMAC Dual-Generation Request Coalescing)**: In-flight retrieval deduplication MUST bind both Owner I's complete `PermissionEpoch` (`permission_epoch_ref`, `permission_policy_domain_issuer`, `acl_epoch`) and Owner D's authoritative `ForgetFenceCursor` (`fence_scope_key`, `forget_operation_id`, `fence_generation`, `target_set_digest`), enforce independent per-waiter stateless authorization, and recheck both axes before disclosure (`COALESCING_*` fail-closed).
+  - **R2 (Strict `Scope-before-Candidate` & Constant-Budget Fallback)**: Apply scope pre-filtering before candidate scoring/ranking; exact-scan fallback MUST depend solely on the caller's own authorized set cardinality under a fixed budget (`SCOPE_FILTER_BYPASS_FORBIDDEN`).
+  - **R3 (Cryptographic Erasure of HNSW Ghost Vectors)**: Combine `vector_key_epoch` rotation with Owner D-authorized ECDSA erasure proofs bound to `ForgetFenceCursor` (`GHOST_VECTOR_ERASED` / `ERASURE_PROOF_*`), without conflating Owner D Forget proof issuers with Owner I authorization issuers.
+- **Negative Verification Matrix (`NOT RUN`)**: `ZT-WRITE-NEG-01..05` and `ZT-RET-NEG-06..16` (also wired as `ADV-14` in `docs/en/09-security-governance/threat-model-and-adversarial-test-plan.md`).
+- **Applies To**: `docs/en/05-memory-runtime/retrieval-engine.md` (mirror of `05-memory-runtime/retrieval-engine.md`)
+<!-- END:3880_ZERO_TRUST_POINTER -->

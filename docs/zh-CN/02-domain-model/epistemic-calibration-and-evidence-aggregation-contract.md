@@ -16,12 +16,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance（信息性伴生文件；Owner B 主责；Owner A–I 之外不存在第十 Owner）
+  steward: "Architecture Governance"
 ---
 # 认知校准、血缘去重证据聚合与信源信任契约
 - 文档 ID：DOMAIN-EPISTEMIC-CAL-001 ; 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md)
-- 源版本：1043104e86d6523a238fc153203c061ddcd8c0db
+- 源版本：b0d9c5bfe8822a57c3d2ab7524dd26700c7b2624
 - 对应英文：[Epistemic Calibration, Ancestry-Deduplicated Evidence Aggregation, and Source Trust Contract](../../en/02-domain-model/epistemic-calibration-and-evidence-aggregation-contract.md) ; 状态：Draft（`#3390` / CM14-02 纯架构契约；待 Owner 评审） ; Owner：Owner B（主责：领域模型）；Owner E（编译期校准与抽取）；Owner D（规范溯源与冲突持久化）；Owner F（只读检索与排序消费方） ; 关联不变量：`I-05`、`I-06`、`I-14`、`I-23`、`I-24`（严格保持 24 条规范不变量 `I-01`–`I-24`；不新增任何不变量） ; 伴生规范：`02-domain-model/epistemic-and-temporal-semantics.md`
 ## 1. 目的、范围与权责边界
 本规范定义 Issue `#3390` 所要求的 Phase-2 领域模型契约，涵盖认知置信度校准与漂移门控、血缘去重的主观逻辑证据聚合、确定性 GRADE 四步矩阵以及域隔离的信源信任折扣。 1. **职责划分**：Owner B 治理认知状态机与聚合代数；Owner E 治理编译期校准画像与抽取输出；Owner D 治理规范溯源与 `ACTIVE_CONFLICT` 持久化；Owner F 仅作为只读检索与排序消费方，绝对不得 (MUST NOT) 覆写规范真值或压制冲突证据。Owner A–I 之外不存在第十 Owner。 2. **不变量守恒**：所有契约均严格运行于 `I-01`–`I-24` 之内（`I-05`、`I-06`、`I-14`、`I-23`、`I-24`），不新增任何不变量。 3. **零碰撞伴生范围**：本次变更不修改 `02-domain-model/epistemic-and-temporal-semantics.md`；延迟的原位交叉链接记录于第 7 节。

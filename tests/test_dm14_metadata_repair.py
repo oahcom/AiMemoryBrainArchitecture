@@ -38,6 +38,7 @@ def _make_doc(
     bilingual_block: str | None = None,
     open_delim: str = "---\n",
     close_delim: str = "---\n",
+    steward_line: str | None = '  steward: "E Owner / Architecture Governance"\n',
 ) -> str:
     bc_block = ""
     if bilingual_block is not None:
@@ -50,10 +51,11 @@ def _make_doc(
             f'    zh-CN: "{HIST_ZH_REL}"\n'
             "    mirrors: []\n"
         )
+    steward_part = "" if steward_line is None else steward_line
     return (
         f"{open_delim}"
         "document_metadata:\n"
-        '  steward: "E Owner / Architecture Governance"\n'
+        f"{steward_part}"
         '  domain: "memory-compiler"\n'
         '  role: "normative-standard"\n'
         "  lifecycle:\n"
@@ -783,6 +785,154 @@ class TestDm14FrontmatterMetadataRepair(unittest.TestCase):
             self.assertEqual(len(errors), 1)
             self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
+    def test_steward_unauthorized_to_canonical_passes_dm14(self) -> None:
+        """Converging a single unauthorized steward value to a canonical owner passes DM-14."""
+        cases = (
+            ("  steward: NOT_ASSIGNED\n", '  steward: "Architecture Governance"\n'),
+            ('  steward: "Owner A"\n', '  steward: "user-authorized operator (delegated by account owner)"\n'),
+            ('  steward: "Owner E"\n', '  steward: "USER-PRINCIPAL-DELEGATED"\n'),
+        )
+        for base_line, head_line in cases:
+            with self.subTest(base_line=base_line, head_line=head_line):
+                with tempfile.TemporaryDirectory() as td:
+                    base = {HIST_REL: _make_doc(body=BODY_EN, steward_line=base_line)}
+                    head = {HIST_REL: _make_doc(body=BODY_EN, steward_line=head_line)}
+                    root, base_sha = _init_repo(Path(td), base, head)
+                    self.assertEqual(gate.historical_archive_change_errors(root, base_sha), [])
+
+    def test_steward_canonical_to_canonical_change_fails_dm14(self) -> None:
+        """Rewriting an already-canonical steward to another canonical steward must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {HIST_REL: _make_doc(body=BODY_EN, steward_line='  steward: "Architecture Governance"\n')}
+            head = {HIST_REL: _make_doc(body=BODY_EN, steward_line='  steward: "USER-PRINCIPAL-DELEGATED"\n')}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_steward_unauthorized_to_still_unauthorized_fails_dm14(self) -> None:
+        """Changing an unauthorized steward to another non-canonical steward must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {HIST_REL: _make_doc(body=BODY_EN, steward_line='  steward: "Owner A"\n')}
+            head = {HIST_REL: _make_doc(body=BODY_EN, steward_line='  steward: "Owner B"\n')}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_steward_repair_with_body_edit_fails_dm14(self) -> None:
+        """Repairing steward while altering even 1 byte of archived body must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {HIST_REL: _make_doc(body=BODY_EN, steward_line="  steward: NOT_ASSIGNED\n")}
+            head = {HIST_REL: _make_doc(body=BODY_EN + " ", steward_line='  steward: "Architecture Governance"\n')}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_steward_repair_with_extra_line_comment_or_other_field_fails_dm14(self) -> None:
+        """Steward repair must reject added lines, inline comments, indent changes, or other field edits."""
+        bad_heads = (
+            _make_doc(body=BODY_EN, steward_line='  steward: "Architecture Governance" # injected\n'),
+            _make_doc(body=BODY_EN, steward_line='  steward: "Architecture Governance"\n\n'),
+            _make_doc(body=BODY_EN, steward_line='    steward: "Architecture Governance"\n'),
+            _make_doc(body=BODY_EN, decision_status="Under-Review", steward_line='  steward: "Architecture Governance"\n'),
+        )
+        for idx, head_doc in enumerate(bad_heads):
+            with self.subTest(case=idx):
+                with tempfile.TemporaryDirectory() as td:
+                    base = {HIST_REL: _make_doc(body=BODY_EN, steward_line="  steward: NOT_ASSIGNED\n")}
+                    head = {HIST_REL: head_doc}
+                    root, base_sha = _init_repo(Path(td), base, head)
+                    errors = gate.historical_archive_change_errors(root, base_sha)
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_steward_deletion_or_addition_fails_dm14(self) -> None:
+        """Deleting an unauthorized steward or adding a missing steward must fail DM-14."""
+        pairs = (
+            ("  steward: NOT_ASSIGNED\n", None),
+            (None, '  steward: "Architecture Governance"\n'),
+        )
+        for base_line, head_line in pairs:
+            with self.subTest(base_line=base_line, head_line=head_line):
+                with tempfile.TemporaryDirectory() as td:
+                    base = {HIST_REL: _make_doc(body=BODY_EN, steward_line=base_line)}
+                    head = {HIST_REL: _make_doc(body=BODY_EN, steward_line=head_line)}
+                    root, base_sha = _init_repo(Path(td), base, head)
+                    errors = gate.historical_archive_change_errors(root, base_sha)
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_steward_repair_with_duplicate_steward_key_fails_dm14(self) -> None:
+        """Introducing duplicate steward keys in HEAD must fail DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base = {HIST_REL: _make_doc(body=BODY_EN, steward_line="  steward: NOT_ASSIGNED\n")}
+            head = {
+                HIST_REL: _make_doc(
+                    body=BODY_EN,
+                    steward_line='  steward: "Architecture Governance"\n  steward: "Architecture Governance"\n',
+                ),
+            }
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+
+    def test_combined_archival_and_steward_repair_rejects_inline_comment_or_indent_drift(self) -> None:
+        """Combined DM-02 archival + steward repair must still reject inline comments/indent drift."""
+        base_doc = _make_doc(
+            body=BODY_EN,
+            archival_reason_key="archived_reason",
+            archival_reference_key="archived_reference",
+            steward_line="  steward: NOT_ASSIGNED\n",
+        )
+        for bad_steward in (
+            '  steward: "Architecture Governance" # injected\n',
+            '    steward: "Architecture Governance"\n',
+        ):
+            with self.subTest(bad_steward=bad_steward):
+                with tempfile.TemporaryDirectory() as td:
+                    head_doc = _make_doc(
+                        body=BODY_EN,
+                        archival_reason_key="archival_reason",
+                        archival_reference_key="archival_reference",
+                        steward_line=bad_steward,
+                    )
+                    root, base_sha = _init_repo(Path(td), {HIST_REL: base_doc}, {HIST_REL: head_doc})
+                    errors = gate.historical_archive_change_errors(root, base_sha)
+                    self.assertEqual(len(errors), 1)
+                    self.assertIn("DM-14 historical-archive content is frozen", errors[0])
+
+    def test_combined_archival_and_clean_steward_repair_passes_dm14(self) -> None:
+        """Combined DM-02 archival + clean canonical steward repair passes DM-14."""
+        with tempfile.TemporaryDirectory() as td:
+            base_doc = _make_doc(
+                body=BODY_EN,
+                archival_reason_key="archived_reason",
+                archival_reference_key="archived_reference",
+                steward_line="  steward: NOT_ASSIGNED\n",
+            )
+            head_doc = _make_doc(
+                body=BODY_EN,
+                archival_reason_key="archival_reason",
+                archival_reference_key="archival_reference",
+                steward_line='  steward: "Architecture Governance"\n',
+            )
+            root, base_sha = _init_repo(Path(td), {HIST_REL: base_doc}, {HIST_REL: head_doc})
+            self.assertEqual(gate.historical_archive_change_errors(root, base_sha), [])
+
+    def test_immutable_prompt_snapshot_steward_repair_fails_dm14(self) -> None:
+        """Immutable work-item prompt-v*.md snapshots must never be exempted for steward repair."""
+        prompt_rel = "14-ai-development/work-items/AID-2027-1245/prompt-v1.md"
+        with tempfile.TemporaryDirectory() as td:
+            base = {prompt_rel: _make_doc(body=BODY_EN, steward_line="  steward: NOT_ASSIGNED\n")}
+            head = {prompt_rel: _make_doc(body=BODY_EN, steward_line='  steward: "Architecture Governance"\n')}
+            root, base_sha = _init_repo(Path(td), base, head)
+            errors = gate.historical_archive_change_errors(root, base_sha)
+            self.assertEqual(len(errors), 1)
+            self.assertIn("DM-14 historical-archive content is frozen", errors[0])
 
 if __name__ == "__main__":
     unittest.main()

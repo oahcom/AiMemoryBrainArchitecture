@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 5b5aa26505ed253d5010a09c777b945b763231b5
+- 源版本： 5293fe7e941eb19a89b046613473aceaecf1585e
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -108,9 +108,9 @@ Relation 通常是多对多。唯一性取决于 Relation Type、Scope 和有效
 - superseded：被后继关系取代；旧关系仍保留历史。
 - retracted：由授权主体以明确原因撤回；Evidence/History 仍保留。
 
-更新应创建不可变修订或后继边。时间重叠的变更必须显式处理冲突。
+依据 Owner Decision `D-1`（`#1159`，`02-domain-model/relation-revision-identity-and-historical-reference-contract.md`），对单一逻辑 `Relation` 的语义更新 MUST 在同一稳定 `RelationRef` 下通过期望版本头指针推进追加新的不可变 `RelationRevision`（`RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision`）——严禁就地修改先前修订，也严禁为常规语义更新生成新的 `RelationRef`。时间重叠的变更必须显式处理冲突（陈旧期望头指针 MUST fail-closed 拒绝）。`MemoryVersion.relation_refs` 对所有状态相关的关系引用 MUST 钉定精确的 `RelationRevisionRef`；明确意图读取裸 `RelationRef` 实时头状态的消费者 MUST 使用独立字段名（如 `current_relation_ref` 或 `live_relation_ref`），严禁重载 `relation_refs`。
 
-**Relation 端点生命周期与引用完整性规范契约。** 任一 active Relation 的任一端点发生 merge 或 split 时，所有受影响的 active Relation MUST 在单笔原子事务中转为 `superseded`，并 MUST 写入指向替代 Relation 记录（一条或多条）及后继 Entity 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 Relation MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。Split MAY 需要多条后继 Relation；每条后继 Relation 及其映射 MUST 显式记录。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active Relation MUST 转为 `retracted`，并记录原因和转换时间；历史 Relation 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
+**Relation 端点生命周期与引用完整性规范契约。** 任一 active `Relation` 的任一端点发生 merge 或 split 时，所有受影响的 active `Relation` MUST 在单笔原子事务中于其既有 `RelationRef` 链上通过 `parent_revision_ref` 追加新的不可变 `RelationRevision`（`lifecycle_state = superseded`），并 MUST 写入指向替代 `Relation` 记录（一条或多条，`RelationRef` / `RelationRevisionRef`）及后继 `Entity` 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 `Relation` MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。当端点 `split` 需要多条后继 `Relation` 记录（1 对 N 拓扑）时，每条替代边作为独立 `RelationRef` 初始化（`revision = 1`、`parent_revision_ref = null`），并显式记录指向被取代 `RelationRevisionRef` 的前驱血缘与映射；该端点拆分多后继转换是与 `02-domain-model/relation-revision-identity-and-historical-reference-contract.md` §§3–4.4 对齐的受控拓扑边界，不放宽单 `RelationRef` 线性修订链对语义更新的约束。每次跨 `RelationRef` 的合并/拆分转换 MUST 在同一原子 CAS 提交中写入不可变 `RelationTopologyTransition` 记录（`transition_id`、`transition_kind`、`predecessor_revision_refs`、`successor_revision_refs`、`endpoint_successor_mapping`、`reason`/`provenance_ref`），与链内 `parent_revision_ref` 严格分离。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active `Relation` MUST 在既有 `RelationRef` 链上追加 `retracted` `RelationRevision`，并记录原因和转换时间；历史 `RelationRevision` 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
 
 
 ## 4. Evidence 模型
@@ -129,6 +129,8 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 历史 `Evidence.evidential_role` 值仅可作为迁移线索，不得视为权威角色。如果历史值无法唯一映射到具体的 EvidenceLink 及其精确目标修订，迁移后的角色 MUST 标记为 `UNKNOWN`；不得推断为支持。
 
 一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
+
+**DECIDED（Owner 裁决 D-2，`#1160`）：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品，携带 `issuer` 与 `artifact_digest`，与 Brain 派生的 `Fact`/`FactRevision` 严格区分。在同一已声明的 `normalization_profile_version` 下，同一外部证明制品被捕获为 `Evidence` 时 MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 依 `02-domain-model/core-entities.md` §8 经 `CanonicalSourceIdentity` 规范化得出，其中 Owner I `PrincipalRef` 身份解析与具体准入期源注册表映射属于跨 Owner 接口；跨不同 `normalization_profile_version` 时严禁隐式合并，仅当在该已登记源注册表/规范化 profile 接口下存在显式、不可变且可审计的跨版本映射声明时方可跨版本去重）解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`），基于其构建的 `Fact` 通过 `EvidenceLinkRef` 指向该共享 `EvidenceRef` 而不重复捕获。
 
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
 
@@ -176,6 +178,8 @@ ClaimRevision 是下游治理对象所引用的精确不可变断言状态。
 FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceLinkRef 和 ProvenanceRef；EvidenceRef 只能通过 EvidenceLink 到达，FactRevision 不拥有直接 EvidenceRef 字段。任何直接 EvidenceRef 字段均仅为 migration-only 非权威遗留数据。V3 规定的关系基数为 `FactRevision -> ClaimRevision 1:N`。Claim Revision 必须受到 Canonical Commit 和 Authorization 边界约束。在创建、转换和替代 Revision 时，Provenance、Trust 和 Taint MUST 保留，不得丢失或弱化。
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
+
+**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（在同一已声明的 `normalization_profile_version` 下去重，跨版本仅当在 `02-domain-model/core-entities.md` §8 已登记源注册表/规范化 profile 接口下存在显式、不可变且可审计的跨版本映射声明时方可归并）去重的外部证明 `EvidenceRef` 视作共享源叶节点。**跨 Owner 权威边界（`PROPOSED / PENDING D/I RATIFICATION`）：** 与 `02-domain-model/core-entities.md`（「跨 Owner 权威边界（Owner B / Owner D / Owner I）」）及 §13 一致，Owner B 仅规定上述领域层无环引用与共享源叶节点不变量；拟议的跨 Owner 执行与决策行为——即按调用方在读取时执行主体级访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）而不修改全局 `Evidence.availability_state`，以及在来源级 `Forget`（Owner D）、外部 attestation 撤回或显式受治理全局撤回（Owner I）时更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播——仍归类为 **`PROPOSED / PENDING D/I RATIFICATION`**，在显式记录 D/I 双边批准前不单方面约束或取代 Owner D 或 Owner I。
 
 Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 

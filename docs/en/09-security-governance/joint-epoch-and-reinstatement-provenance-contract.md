@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (Owner I, joint review with Owner D/G; Draft / Candidate proposal, not final SSOT until merged and Owner-approved)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -54,7 +54,7 @@ document_metadata:
 
 - **Status**: `Draft / Candidate` (proposed specification target for Issue #3381; not final SSOT until merged and approved by Owner I with Owner D/G joint review).
 - Source: [Normative source specification](../../../09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md)
-- Source revision: 4fc345cc184e510a4c5478556bd96c79240f5fa0
+- Source revision: b14f30b52fc81bac9854acdd9d85b58f5c8cba7e
 - **Gap Closure & Orthogonality**: Closes `DG-OPEN-01` and `DG-OPEN-02` tracked in `09-security-governance/README.md` and `09-security-governance/security-and-identity-overview.md` while upholding `CA-01` from `06-memory-context/context-architecture.md`. Strictly orthogonal to `#3332` (partial-scope projection / tenant derivation) and `#3259` (PermissionEpoch resync timeout); introduces no new invariants beyond `I-01` through `I-24` and zero `crates/**` or `INDEX.md` edits.
 - **External Normative Benchmarks**: Google Zanzibar (USENIX ATC '19, zookie freshness / anti-new-enemy), IETF RFC 9700, RFC 7009, `draft-watts-oauth-agent-revocation-closure-01`, NIST SP 800-207 ZTA, OpenID CAEP 1.0, Eclipse Biscuit, and Google Macaroons (NDSS '14).
 

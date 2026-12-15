@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
     zh-CN: "docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner I, Owner D, Owner E, Owner F, Owner G, Owner H"
+  steward: "Architecture Governance"
 ---
 
 # Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope `I-20` Quarantine Contract (`CM17-03`)

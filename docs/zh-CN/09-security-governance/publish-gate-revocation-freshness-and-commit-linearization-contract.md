@@ -45,12 +45,12 @@ document_metadata:
     source: "09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md"
     en: "docs/en/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md"
     zh-CN: null
-  steward: "Owner I（主责：安全与授权）、Owner D（记忆大脑）、Owner G（存储与上下文）"
+  steward: "Architecture Governance"
 ---
 # 发布门禁撤销新鲜度与提交线性化契约（`SEC17-01` / `CR-P1-01`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
-- 源文件版本：907642beed8eac3b906b0975f5b03c91995ef8ce
+- 源文件版本：14c7cd32e5ba7e46f1f313b9079baa3b34a1338c
 - 英文对应：[Publish Gate Revocation Freshness and Commit Linearization Contract](../../en/09-security-governance/publish-gate-revocation-freshness-and-commit-linearization-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3496` 的 Stage-1 纯架构契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变；协同 `03-memory-brain/forget-fence-operation-and-publication-gate.md`，不重复 `SEC16-01`/`SEC16-02`/`SR20-01`）。
 ## 1. `AuthoritativeFreshnessProofEnvelope`

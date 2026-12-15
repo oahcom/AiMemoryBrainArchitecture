@@ -53,7 +53,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- 源版本：ea6da556281555fe3b60b077d39f93800fe3b74c
+- 源版本：918ee541caaf335caa58e88ab7ecd79ac0a72941
 # Runtime Working Set 与 Cache
 
 - 文档 ID：F-WORKING-SET-001
@@ -109,7 +109,7 @@ Session Close 时销毁 Working Set Namespace，或使其不可访问，并等�
 
 Cache Key 必须绑定所有可能改变可见性/语义的维度：
 - authenticated principal/tenant；
-- ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name）；
+- ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name），以及 `action`、`audience` 与 `purpose` 授权维度（含依据 `09-security-governance/scope-and-revocation-policy.md` §1 与 §4.2 绑定的按操作划分的 Permission/obligation 上下文）；
 - 需要时的 Agent/Instance/Session/Task/Environment 维度；
 - I PermissionEpoch Ref 及其 Policy-domain/Issuer Binding（不透明，由 I 校验）；
 - D ForgetFence Ref/Generation 及适用 Target/Lineage Coverage（不透明，由 D 校验）；
@@ -121,7 +121,7 @@ Cache Key 必须绑定所有可能改变可见性/语义的维度：
 
 缺少任何必需维度时，不得缓存受保护结果。Cache Key 本身不是 Authorization；Hit 必须通过当前 Authorization 和 Canonical/Forget Validation。
 
-受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。
+受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。针对部分作用域投影隔离（`#1191` Option C / Issue #3101），每个 `MemoryVersion` 或投影条目的缓存键还 MUST 绑定 `projection_kind`（`CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION`）；当 `projection_kind` 为 `PARTIAL_SCOPE_PROJECTION` 时 MUST 绑定 `authorized_scope_fingerprint`，严禁与 `CANONICAL` 槽位发生别名冲突（`CACHE_KEY_PROJECTION_ALIASING`）或跨授权维度复用（`CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH`）——完整失效与衍生细则见 §8 末尾（规范源文件第 117 行）及 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
 ## 8. Invalidation 与 Forget — INT-P0-03
 
 Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。D 发布持久化 Forget Fence 后：
@@ -136,6 +136,8 @@ Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。D 发布持
 Runtime 不拥有 Forget Completion。它向 I 报告 Suppression、Cache/Working Set Invalidation 和 Residual Status。Tombstone Retention 由 I/D 管理，不得违反 Policy 保留被遗忘内容。
 
 通知丢失/重复/恢复：D Fence/Target State 与 I PermissionEpoch/Revocation State 是权威，每次 Read 重验；相同 Owner Namespace+Operation/Event ID+Target Digest 的重复 Invalidation 幂等，同一 Idempotency Identity 配不同 Digest 为 Conflict，Retry 不得恢复内容或回退 Tombstone。Checkpoint 丢失/Gap 或 Authority 不可用时，受影响 Namespace 必须 Quarantine，直到从已验证 Snapshot Base 执行 Contiguous Replay；不得直接重置为 Latest。Reconnect 顺序：Authenticate → 获取 I PermissionEpoch → 获取 D ForgetFence → 协调 G Context Target/Delivery → Invalidate 旧 Working Set → 仅恢复独立授权且未被 Fence 覆盖的准确 Version；禁止 Restore-first/Clean-later。I 拥有 TargetId/Sealed Closed-world Inventory；F 仅报告 Per-index/partition Watermark、Coverage/Schema、Suppression/Invalidation Checkpoint、Scope/Lineage Digest 和本地 Residual Status，不创建 TargetId 或确认 I 的 Global Target/Component。
+
+**部分作用域投影缓存键隔离（`#1191` Option C / Issue #3101）：** 每个 `MemoryVersion` 或投影条目的缓存键还 MUST 绑定 `projection_kind`（`CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION`）；当 `projection_kind` 为 `PARTIAL_SCOPE_PROJECTION` 时，MUST 绑定 `authorized_scope_fingerprint`（覆盖所有影响授权可见成员集维度的规范摘要——依据 `09-security-governance/scope-and-revocation-policy.md` §1/§4.2 至少包含经认证的 `Principal`/`tenant`、已解析的归属/适用 `Scope`、`action`、`audience`、`purpose`、`policy version` 与 `(policy_domain, issuer, PermissionEpoch)`）。`PARTIAL_SCOPE_PROJECTION` 条目 MUST NOT 填充、覆盖或别名为 `CANONICAL` 缓存槽位（别名冲突以 `CACHE_KEY_PROJECTION_ALIASING` 拒绝），MUST NOT 跨不同的 `action`、`audience` 或 `purpose` 复用（不匹配时以 `CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH` 拒绝），且其 `entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 严格基于 I 授权可见的 `claim_revision_refs` 子集衍生，严禁直接复制规范数组。当任意 `(policy_domain, issuer)` 的 `PermissionEpoch` 推进或重同步超时（`PERMISSION_EPOCH_RESYNC_FAILED`）时，所有受影响的 `PARTIAL_SCOPE_PROJECTION` 缓存条目 MUST 依据 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md` 立即失效。
 
 ## 9. Permission Revocation
 
@@ -166,7 +168,12 @@ Cache Miss：完整 Key 无 Entry，允许正常授权 Source Read。Stale Entry
 
 ## 13. 性能预算
 
-按 Per-session Bytes/Entries、Global Cache Bytes（遵守 `runtime-scheduling.md` 第 6 节硬件档位上限：`48 MiB` / `256 MiB` / `1 GiB`）、Entry Size、Query Cardinality 和在途 Single-Flight 回填限制内存。避免缓存大型 Evidence Payload。测量 Key Hashing 以及 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` Validation 的 CPU 成本；预算 RAM；Disk Cache 可选，但必须按照 I Policy 加密/分区；Runtime Cache 不使用 GPU Memory。各缓存家族 TTL 仍为 TO_VALIDATE。
+按 Per-session Bytes/Entries、Global Cache Bytes（遵守 `runtime-scheduling.md` 第 6 节硬件档位上限：`48 MiB` / `256 MiB` / `1 GiB`）、Entry Size、Query Cardinality 和在途 Single-Flight 回填限制内存。避免缓存大型 Evidence Payload。测量 Key Hashing 以及 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` Validation 的 CPU 成本；预算 RAM；Disk Cache 可选，但必须按照 I Policy 加密/分区；Runtime Cache 不使用 GPU Memory。各缓存家族 TTL 仍为 TO_VALIDATE，且须满足以下 Phase 1 有限正数边界。
+
+### Phase 1 缓存与 TTL 有限正数边界约束（Local-First 12–16 GB RAM/VRAM；Refs #3912）
+所有 Working Set 字节/条目配额、Single-Flight 在途回填上限与各缓存家族 TTL 在配置准入时均 MUST 校验为**严格有限正数（`> 0` 且受有限上限约束）**；`0`、负值、`NaN`/`Inf` 或无界/无限默认值 MUST 被 Fail-closed 拒绝（TTL 仅作优化边界，绝不替代 I `PermissionEpoch` 或 D `ForgetFence`）：
+- **按家族 TTL 边界**：`cache_ttl_s > 0` 且受 Phase 1 有限上限约束（按敏感度为 `1 s .. 3600 s`）。
+- **Working Set 与 Single-Flight 边界**：`working_set_max_bytes > 0` 与 `max_inflight_fills > 0`（严格受第 6 节硬件档位上限 `48 MiB / 256 MiB / 1 GiB` 约束）。
 
 ## 14. 可观测性
 
@@ -197,7 +204,7 @@ OPEN：I `PermissionEpoch` 作用域与传播 SLA；D/E Forget Tombstone Format/
 
 Working Set Admission 只能发生在 Request Authorization 和 Session Binding 之后。Retrieval 只能将通过 Scope-before-Candidate 和 Canonical/Forget Revalidation 的 Candidate 放入 Working Set。Scheduler（`ResourceBudgetCoordinator`）在插入前强制执行 Per-session/Global Entry/Byte Budget，Interactive Work 优先于 Background Warming，在 `S2_THROTTLED`/`S3_EMERGENCY` 下挂起后台 XFetch 刷新，并在 Session Close、Revocation 或 Forget 时取消 Fill。只有在完整 Authorization/Freshness Key 匹配时，才允许通过 Single-Flight 合并 Cache Fill；否则必须在隔离 Namespace 中执行请求。
 ## 20. Cache Fill Publication Gate（缓存回填发布门，正式规范契约）
-在任何缓存回填发布前（包括 Single-Flight 回填与 XFetch 提前刷新，即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；其 MUST NOT 发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。回填发布 MUST 采用绑定权威版本的条件/线性化发布边界：将已验证的 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 绑定到 Entry 对外可见的原子状态转换。若在校验与对外可见发布之间任一权威值推进（T1 校验 -> T2 推进 -> T3 发布），或无法建立原子条件，F MUST 拒绝发布、隔离或丢弃暂存 Entry 并 Fail-closed；禁止先独立校验、后无条件发布。
+在任何缓存回填发布前（包括 Single-Flight 回填与 XFetch 提前刷新，即 Source Read/Materialization 完成后、Entry 对其他读取可见或可复用前），F MUST 分别向 I 重新验证当前 `PermissionEpoch`，并向 D 重新验证当前 `ForgetFenceGeneration`/`ForgetFenceCursor`。若任一值已推进、目标/Lineage 已被 Fence 覆盖、任一权威不可用，或无法取得权威验证结果，F MUST 丢弃本次回填并 Fail-closed；其 MUST NOT 发布、披露或在之后复用该 Entry。Read-time 的先前检查、Cancellation、Notification 或 F-local Invalidation 均不能替代此 Publication-time Check。回填发布 MUST 采用绑定权威版本的条件/线性化发布边界：将已验证的 I `PermissionEpoch` 与 D `ForgetFenceGeneration`/`ForgetFenceCursor` 绑定到 Entry 对外可见的原子状态转换。若在校验与对外可见发布之间任一权威值推进（T1 校验 -> T2 推进 -> T3 发布），或无法建立原子条件，F MUST **直接丢弃**暂存 Entry、拒绝发布并 Fail-closed；禁止先独立校验、后无条件发布。**禁止无界重试**：发生任何原子发布冲突时，F MUST NOT 执行无界重试（对陈旧暂存载荷的发布重试次数上限 `publication_retry_on_conflict = 0`）；后续读取必须受 `ResourceBudgetCoordinator` 预算约束重新发起独立授权的 Source Read。
 ## 21. 外部一手参考基准
 - Yang et al., *FIFO Queues are All You Need for Cache Eviction (SOSP '23, S3-FIFO)*（`https://www.cs.cmu.edu/~rvinayak/papers/s3-fifo-sosp-2023-fifo-queues-are-all-you-need-for-cache-eviction.pdf`）。
 - Einziger et al., *TinyLFU: A Highly Efficient Cache Admission Policy (arXiv:1512.00727)*（`https://arxiv.org/pdf/1512.00727`）。

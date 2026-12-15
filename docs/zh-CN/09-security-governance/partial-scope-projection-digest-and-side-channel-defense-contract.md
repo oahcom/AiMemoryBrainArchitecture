@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security Governance) with Owner B, Owner F, and Owner G"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope 投影域分离摘要、无状态 AEAD 游标与抗侧信道防御契约（SEC14-04）
 
 - 源规范：[规范性原文](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- 源版本: bebeb43990f3dec3abce515551d3fafb61f8a274
+- 源版本: 548c739c036da7df53ee4e5d388a5b7801fc5596
 
 ## 1. 范围、锚定基线与非目标
 

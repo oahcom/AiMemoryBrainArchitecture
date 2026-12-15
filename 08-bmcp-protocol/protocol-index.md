@@ -357,7 +357,7 @@ This section identifies unresolved implementation or verification gaps and their
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
 |---|---|---|---|
-| Formal 1.2.17 canonical-current declaration | Candidate ratification remains pending H Owner and Architecture Owner decisions. | H Owner | MO-4 |
+| Formal canonical-current declaration | A separate canonical-current decision and version-release/publication rules remain open; this is distinct from the DECIDED Phase 1 baseline (`BMCP-1.2.17-BASELINE-STATUS-01`). | H Owner | MO-4 |
 | CSubmitOutcome semantic conformance verification | Supplied crate evidence does not establish the required conformance implementation. | CRATES/A | MO-4 |
 | RecoveryJoin 1.0.2 semantic conformance verification | Supplied crate evidence does not establish the required conformance implementation. | CRATES/A | MO-4 |
 | Index consistency gate CI enforcement | Checker and test existence do not prove CI integration. | ARCH_DOC | MO-5 |
@@ -387,3 +387,7 @@ Of the 22 registered `message_type` entries, 3 carry dedicated semantic validato
 ### Capability Negotiation (`adapter-capability-and-applied-attestation.md`) Exit-from-`CANDIDATE` Gate
 
 Promotion out of `CANDIDATE` MUST satisfy: (1) dedicated semantic validator enforcing `1.2.17` baseline and explicit capability allowlist (zero silent downgrade); (2) conformance pass on positive negotiation, unsupported-capability fail-closed rejection, and Applied Attestation binding; (3) `H_OWNER` + `ARCHITECTURE_OWNER` ratification in `version-release-policy.yaml` without altering `canonical_current_declaration`.
+
+### Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Ledger
+
+- [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.md) (English sibling: [`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md)): Consolidates the 4 child issues (`#348`, `#874`, `#1203`, `#1849`), dual version-axis provenance (`BMCP-1.2.17-BASELINE-STATUS-01`), 22-type conformance gap summary, and the `H_OWNER` + `ARCHITECTURE_OWNER` ratification exit checklist without promoting `1.2.17` to `canonical-current` or archiving prior versions.
