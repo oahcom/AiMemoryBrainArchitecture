@@ -19,10 +19,15 @@ Close the remaining Pure-Arch CI workflow concurrency gap for Issue #3875 on `re
 ```
 
 ## AI-visible output
-- Updated `.github/workflows/document-management.yml` (blob `b83f49fa012cdbd1680249564e185e76d39deb64`) to set `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
-- Updated `scripts/check_required_contexts_merge_group.py` (blob `34632986f089bbbfeb83ce9902101d25991fe088`) to enforce `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` on `document-management.yml`.
-- Updated `scripts/test_check_required_contexts_merge_group.py` (blob `52b5c92c00d5575cf5fffe99a096dc0b22b42d25`) to assert acceptance of PR-scoped cancellation and rejection of both literal `true` and literal `false`.
-- Updated `scripts/ci/test_work_item_uniqueness.py` (blob `2a5d34f3b44d79267b53634b0191459149adee07`) to assert `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` in `document-management.yml`.
+- Updated `.github/workflows/document-management.yml` (blob `09bd36d448514c72a0f2c95d82e3e2750b22dcd6`) to set `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`.
+- Updated `scripts/check_required_contexts_merge_group.py` (blob `8b2add48818248650fbdb6aee4f0dad4e48510de`) to enforce `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` on `document-management.yml`.
+- Updated `scripts/test_check_required_contexts_merge_group.py` (blob `02ecd53d1c0e59c5ce25bfbbe63ee3dcf46ca772`) to assert acceptance of PR-scoped cancellation and rejection of both literal `true` and literal `false`.
+- Updated `scripts/ci/test_work_item_uniqueness.py` (blob `b40cdbe0c5c818608e1cf72cf3a250b51e44673c`) to assert `cancel-in-progress: ${{ github.event_name == 'pull_request' }}` in `document-management.yml`.
+- Split `scripts/ci/test_work_item_uniqueness.py` module `scripts/ci/work_item_uniqueness_baseline_tests.py` (blob `8d481c0caf4680769743446af240916d480a71b1`).
+- Split `scripts/ci/test_work_item_uniqueness.py` module `scripts/ci/work_item_uniqueness_claims_tests.py` (blob `9e66718c9d750c1a3f4d6f98ba1171584ab36e51`).
+- Split `scripts/ci/test_work_item_uniqueness.py` module `scripts/ci/work_item_uniqueness_identity_tests.py` (blob `e8765d1f20e22adb139ee659bfcfc0521424e9f6`).
+- Split `scripts/ci/test_work_item_uniqueness.py` module `scripts/ci/work_item_uniqueness_ownership_tests.py` (blob `06cda14dc90b2b3647507f545e403b4ccec28224`).
+- Split `scripts/ci/test_work_item_uniqueness.py` module `scripts/ci/work_item_uniqueness_test_fixtures.py` (blob `04279faaad19b69d60e76811bdd02dea3a975080`).
 
 ## Verification
 - `python3 scripts/check_required_contexts_merge_group.py`
