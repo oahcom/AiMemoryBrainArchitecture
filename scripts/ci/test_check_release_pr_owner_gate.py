@@ -431,6 +431,19 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         short_fp_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} status=passed fp=deadbeef1234 -->"
         self.assertEqual(gate.extract_trusted_receipts([make_comment(short_fp_line, login="oahcom")]), [])
 
+    def test_explicit_owner_reject_receipt_status_blocks_even_after_passed(self) -> None:
+        for status in ("rejected", "owner_reject", "owner_rejected"):
+            with self.subTest(status=status):
+                comments = [
+                    make_comment(receipt_marker(1, SHA_1, "passed"), login="oahcom"),
+                    make_comment(receipt_marker(2, SHA_1, status), login="oahcom"),
+                ]
+                rc, out, err = self.run_main(make_event(head_sha=SHA_1), comments=comments)
+                self.assertEqual(rc, 1)
+                self.assertEqual(out, "")
+                self.assertIn("BLOCKED:", err)
+                self.assertIn(status, err)
+
     def test_auto_bypassed_receipt_allows(self) -> None:
         comments = [make_comment(receipt_marker(2, SHA_2, "auto_bypassed"), login="aimba-release-train")]
         rc, out, _ = self.run_main(make_event(head_sha=SHA_2), comments=comments)

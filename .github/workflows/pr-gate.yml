@@ -742,12 +742,14 @@ jobs:
 
       - name: Release Boarding Preflight
         id: release_boarding_preflight
-        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && !github.event.pull_request.draft
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_EVENT_PATH: ${{ github.event_path }}
           AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
           AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash
         run: |
           set -euo pipefail
@@ -755,11 +757,21 @@ jobs:
             echo "::error::Release Boarding Preflight failed closed: trusted base checkout did not succeed." >&2
             exit 1
           fi
+          auth_hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          repo_dir="."
+          if [ ! -d ".git" ]; then
+            rm -rf _boarding_preflight_repo
+            git init -q _boarding_preflight_repo
+            git -C _boarding_preflight_repo remote add origin "${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY}.git"
+            git -C _boarding_preflight_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "${PR_BASE_REF}" "${PR_HEAD_SHA}"
+            repo_dir="_boarding_preflight_repo"
+            export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_boarding_preflight_repo"
+          fi
           if [ ! -f "_trusted_base/scripts/ci/check_release_boarding_preflight.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ]; then
-            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
             for rel in scripts/ci/check_release_boarding_preflight.py scripts/ci/markdown_strip.py scripts/ci/release_diff_fingerprint.py; do
-              git show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable." >&2; exit 1; }
+              git -C "$repo_dir" show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable." >&2; exit 1; }
             done
           fi
           python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py "$GH_EVENT_PATH"
