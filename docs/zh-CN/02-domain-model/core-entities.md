@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 704ffc38cbff4bbb29db9c557cc3cdff8b85c03b
+- 源版本： 981218be91222be8bd32336eab22d3a0a8187254
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -110,7 +110,7 @@ Accepted 不代表已验证真实性。Planned/Predicted 不是 Outcome。同一
 | author_kind / author_ref | Enum + ActorRef，必填 | compiler、lifecycle_manager、authorized_user、governance、migration |
 | change_reason | Enum/string，必填 | extraction、consolidation、correction、verification、retraction、migration |
 | claims | ClaimSnapshot[]，必填 | 不可变命题集合 |
-| entity_refs / relation_refs | OpaqueId[]，必填 | 明确的类型化引用 |
+| entity_refs / relation_refs | OpaqueId[] / RelationRevisionRef[]，必填 | 明确的类型化 Entity 引用（`entity_refs`）；`relation_refs` 依据 Owner Decision D-1（#1159）钉定精确不可变 `RelationRevisionRef`，严禁与裸实时头 `RelationRef` 重载（实时头读取须使用 `current_relation_ref` / `live_relation_ref` 等独立字段；无法确定性还原的 D-1 之前旧版 `OpaqueId` 须显式保持 `UNKNOWN`，严禁静默绑定实时头） |
 | provenance_refs | OpaqueId[]，必填 | 来源血缘或明确的不可用原因 |
 | content_digest | String，必填 | Canonical 语义内容摘要 |
 | schema_version | String，必填 | Domain Schema 版本 |
@@ -159,12 +159,16 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
 名称相同不能证明身份相同。依据 Owner 决策（`#1167` / `#1205`，载于 `02-domain-model/domain-model-overview.md` §3.5），`identity_evidence_refs` 为每条 `EntityIdentityRevision` 上的必填非空字段（`#1116`）；规范 `identity_status` 枚举值为小写 `provisional | resolved | merged | split | retired`，仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`（离开 `merged`/`split`/`retired` 终态以及 `provisional → merged` 均硬性拒绝，`provisional_entity_cannot_be_merge_source`）。`provisional` 可读可排序但不可作为权威关联键；`resolved` 为权威状态；`merged` 通过不可变重定向边解析且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；`split` 仅通过显式 `predecessor → successor` 边解析且不改写历史记录（拆分分配策略延迟至 `#1108`）；`retired` 不在常规查询中提供服务、保留历史引用可解析性且禁止原地恢复（回归须创建带血缘的新 `Entity` 身份）。
 
-## 7. Relation（关系）
+## 7. Relation 与 RelationRevision（关系及修订）
 
 | 字段 | 类型/是否可空 | 含义与约束 |
 |---|---|---|
-| relation_id | OpaqueId，必填 | 稳定关系身份 |
+| relation_id | RelationRef（OpaqueId），必填 | 稳定关系身份（依据 Owner Decision D-1 / #1159 跨语义修订保持不可变） |
+| relation_revision_ref | RelationRevisionRef，必填 | 指向某一精确 Relation 状态的不可变修订身份 |
+| parent_revision_ref | RelationRevisionRef，可空 | 仅初始修订（`revision = 1`）为空；其余指向紧邻前驱 `RelationRevisionRef` |
+| revision | PositiveInteger，必填 | 单个 `RelationRef` 内单调递增，永不复用 |
 | relation_type | String，必填 | 受控的类型化词汇 |
+| relation_type_version | SemVer / RegistrySnapshotRef，必填 | 按 RelationRevision 不可变冻结的关系类型定义词汇版本（依据 #1106 / #1159；同时提供时以 `RegistrySnapshotRef` 优先，裸 `SemVer` 须唯一解析至不可变快照） |
 | subject_ref / object_ref | TypedObjectRef，必填 | 类型化端点 |
 | directionality | Enum，必填 | directed、symmetric、inverse-paired |
 | qualifiers | TypedMap，必填 | 角色、模态、环境、来源 |
@@ -175,7 +179,7 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 | lifecycle_state | Enum，必填 | proposed、active、superseded、retracted |
 | created_at | Instant，必填 | 记录创建时间 |
 
-Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。
+Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。依据 `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`（`#1159`，Owner Decision `D-1`），稳定标识包含 `RelationRef`、`relation_type` 名称与 `scope_refs`；所有语义与生命周期属性均按 `RelationRevision` 不可变冻结，仅允许通过期望版本头指针校验推进，严禁就地修改；跨 `RelationRef` 的 Entity 合并/拆分血缘通过独立的不可变 `RelationTopologyTransition` 记录（`transition_id`、`transition_kind`、`predecessor_revision_refs`、`successor_revision_refs`、`endpoint_successor_mapping`）表达，与链内 `parent_revision_ref` 严格区分。
 
 ## 8. Evidence（证据）
 
