@@ -51,7 +51,7 @@ AID-2027-884 — fix(ci): fail-closed rollup PR work-item claim inheritance (PR 
 
 ## Session role / use case
 
-AI-assisted governance CI implementation and 1-to-1 Work Item provenance registration for PR `#3929`, claiming `AID-2027-884` atomically via `scripts/ci/claim_work_item.py` and delivering Fail-Closed Rollup PR work-item claim inheritance with strict TDD (`237/237` unit tests PASS) and the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted governance CI implementation and 1-to-1 Work Item provenance registration for PR `#3929`, claiming `AID-2027-884` atomically via `scripts/ci/claim_work_item.py` and delivering Fail-Closed Rollup PR work-item claim inheritance with strict TDD (verified locally via `PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_pr_context.py scripts/ci/test_rollup_fetch_open_pr_work_items.py scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py`: `77/77` tests PASS; prior PR CI `Test reachability` run `49459422389` PASS) and the 3-file Work Item bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -66,7 +66,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`56ad8bc6b2f9dd20ff8339229fab38cb61e7d126`):
+- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`a02dfde8796e92546d8e16ad57d27529399dde22`):
 - `.github/workflows/pr-gate.yml`
 - `.github/workflows/work-item-id-claim.yml`
 - `scripts/ci/check_work_item_claims.py`
