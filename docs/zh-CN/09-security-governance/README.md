@@ -177,3 +177,9 @@ DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动�
 - **威胁模型与 CVE 回归向量**：[`threat-model-and-adversarial-test-plan.md`](./threat-model-and-adversarial-test-plan.md) §7 登记全部 9 组红队回归向量：`RT-CVE-49596`、`RT-CVE-6514`、`RT-CVE-32711`、`RT-CVE-54135`、`RT-CVE-53109`、`RT-CVE-67644`、`RT-CVE-64439`、`RT-CVE-68664`、`RT-CVE-33017`。
 - **SQLite 适配器 CVE 加固**：[`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) 规范过滤键正则白名单、`realpath` + 分隔符前缀与禁多态反序列化条款。
 - **CVE 红队 CI 门禁**：`scripts/ci/check_cve_redteam_gate.py`、`.github/workflows/security-redteam-gate.yml` 与 [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md)（APR-v2 DSSE/Sigstore 侧车与校验器由父 PR `#3960` 独立交付）。
+
+## 扩展纯架构安全契约（恢复集之外）
+
+以下纯架构设计规范与 AID-2026-109 恢复的五份文档并列索引，不改变其恢复范围或 `DG-DEV-01` 记录：
+
+- [零信任记忆写入管线与检索侧信道硬防线契约](zero-trust-memory-write-and-retrieval-side-channel-contract.md)（`Draft`、`Unverified`、`Non-Canonical`、`Informative`；Issue `#3880` 替代 `#3149`，已接线至 [威胁模型与对抗测试计划](threat-model-and-adversarial-test-plan.md) `ADV-14`）。

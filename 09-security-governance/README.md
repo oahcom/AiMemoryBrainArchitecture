@@ -135,3 +135,9 @@ This index records presence, deviation and ownership only. It claims no conforma
 - **Threat Model & CVE Vectors**: [`threat-model-and-adversarial-test-plan.md`](./threat-model-and-adversarial-test-plan.md) §7 registers all 9 red-team regression vectors: `RT-CVE-49596`, `RT-CVE-6514`, `RT-CVE-32711`, `RT-CVE-54135`, `RT-CVE-53109`, `RT-CVE-67644`, `RT-CVE-64439`, `RT-CVE-68664`, `RT-CVE-33017`.
 - **SQLite Adapter CVE Hardening**: [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) specifies the filter-key regex allowlist, `realpath` + separator prefix, and anti-polymorphic deserialization rules.
 - **CVE Red-Team CI Gate**: `scripts/ci/check_cve_redteam_gate.py`, `.github/workflows/security-redteam-gate.yml`, and [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) (APR-v2 DSSE/Sigstore sidecar and validator are delivered separately in parent PR `#3960`).
+
+## Additional Pure-Architecture Security Contracts (Post-Recovery)
+
+The following pure-architecture design specification sits alongside the five AID-2026-109 recovered documents without altering their recovery scope or `DG-DEV-01` record:
+
+- [Zero-Trust Memory Write Pipeline & Retrieval Side-Channel Defense Contract](zero-trust-memory-write-and-retrieval-side-channel-contract.md) (`Draft`, `Unverified`, `Non-Canonical`, `Informative`; Issue `#3880` replacing `#3149`, wired into [Threat Model & Adversarial Test Plan](threat-model-and-adversarial-test-plan.md) `ADV-14`).
