@@ -50,7 +50,7 @@ document_metadata:
 
 - **Work Item ID:** `AID-2027-1249`
 - **Issue:** `#4091` (`[CI][Refactor] Split check_repository_hygiene.py into cohesive submodules (<850 LOC) and admit trusted-roots/approval-signers.json (split from PR #3960)`)
-- **Base Branch / SHA:** `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`)
+- **Base Branch / SHA:** `release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`)
 - **Source Branch:** `refactor/split-repository-hygiene-from-3960`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1249` (`5bc0e148ffc01b27e807547dce8d2fd41360afd0`, principal `oahcom0831-design`)
 - **Date:** `2026-12-13`
@@ -115,3 +115,10 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1249/prompt-v1.md` (
 - Clean merge (`git merge --no-edit`, no rebase/force-push) of `origin/release/2026-12-16` (`51365149f2b4e9611b53e854caf693699264a8a4`) into `refactor/split-repository-hygiene-from-3960` with zero conflicts.
 - Synchronized `manifest.yaml` `base_branch` to `release/2026-12-16`, `base_commit_sha` to `51365149f2b4e9611b53e854caf693699264a8a4`, and refreshed `documentation[*].blob_sha` pins.
 - Verified locally on `vm-43-ubuntu`: `scripts/ci/run_gov_doc_001_step.sh`, `scripts/check_source_revision_pointers.py`, `< 1,000` LOC cap, and `0 crates/**` / `0 benchmarks/**` / `0 *.rs` / `0 Cargo.*`.
+
+## Baseline Re-sync — `release/2026-12-16` (`769f3729220c`, 2026-12-16)
+
+- Merged `origin/release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`, including PR `#3960` SEC12-06 trusted-roots fencing and `tree_entries` non-regular Git tree mode checks) into `refactor/split-repository-hygiene-from-3960`.
+- Resolved conflicts cleanly across `.github/workflows/repository-hygiene.yml`, `scripts/ci/check_repository_hygiene.py`, `scripts/ci/hygiene_path_admission.py`, and `scripts/ci/hygiene_review_parser.py`, removing the superseded PR `#3960` split duplicates (`scripts/ci/hygiene_work_items.py`, `scripts/ci/hygiene_review_contract.py`) while preserving PR `#4092`'s 5-module split, `compute_review_validator_sha256()`, and all SEC12-06 trusted-roots checks (`CHECK_VERSION = "2026-12-13.1"`, `tree_entries`, `_is_trusted_roots_namespace_path`).
+- Synchronized `manifest.yaml` `base_commit_sha` to `769f3729220cf515cbfcede7e0375395c79b7a28` and refreshed all `documentation[*].blob_sha` pins.
+- Verified locally on `vm-43-ubuntu`: repository hygiene unit test suites (214 tests PASS including `test_hygiene_review_split.py` and `test_check_repository_hygiene_trusted_roots.py`), `scripts/ci/run_gov_doc_001_step.sh`, `scripts/check_source_revision_pointers.py`, `< 1,000` LOC cap, and `0 crates/**` / `0 benchmarks/**` / `0 *.rs` / `0 Cargo.*`.
