@@ -26,7 +26,7 @@ attribution: >-
 date: "2026-12-16"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-16
-base_commit_sha: "51365149f2b4e9611b53e854caf693699264a8a4"
+base_commit_sha: "769f3729220cf515cbfcede7e0375395c79b7a28"
 branch: docs/issue-3112-layer12-testing-governance
 scope:
   objective: >-
