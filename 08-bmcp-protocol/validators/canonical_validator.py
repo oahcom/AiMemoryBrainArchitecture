@@ -485,6 +485,15 @@ def _check_constraint_tightening(
     return breaks
 
 
+def _json_equal(a: Any, b: Any) -> bool:
+    if isinstance(a, bool) or isinstance(b, bool):
+        return type(a) is type(b) and a is b
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(_json_equal(x, y) for x, y in zip(a, b))
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(_json_equal(a[k], b[k]) for k in a)
+    return a == b
+
 def check_breaking_changes(
     old_schema: dict[str, Any],
     new_schema: dict[str, Any],
@@ -511,7 +520,7 @@ def check_breaking_changes(
     if "const" in old_schema:
         if "const" not in new_schema:
             breaks.append(f"{path}: removed const constraint {old_schema['const']!r}")
-        elif old_schema["const"] != new_schema["const"]:
+        elif not _json_equal(old_schema["const"], new_schema["const"]):
             breaks.append(f"{path}: const changed from {old_schema['const']!r} to {new_schema['const']!r}")
     elif "const" in new_schema:
         breaks.append(f"{path}: added const constraint {new_schema['const']!r}")
@@ -520,7 +529,7 @@ def check_breaking_changes(
         if not isinstance(new_schema.get("enum"), list):
             breaks.append(f"{path}: enum constraint removed or replaced")
         else:
-            narrowed = [v for v in old_schema["enum"] if v not in new_schema["enum"]]
+            narrowed = [v for v in old_schema["enum"] if not any(_json_equal(v, nv) for nv in new_schema["enum"])]
             if narrowed:
                 breaks.append(f"{path}: enum narrowed (removed {narrowed!r})")
     elif isinstance(new_schema.get("enum"), list):

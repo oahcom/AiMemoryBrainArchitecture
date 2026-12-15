@@ -889,5 +889,36 @@ class CanonicalValidatorCoverageTests(unittest.TestCase):
         )
 
 
+    def test_25_const_bool_numeric_type_distinction(self) -> None:
+        """JSON type-sensitive equality: bool vs int/float (including nested dict/list) must be detected as breaking."""
+        import canonical_validator as _cv
+
+        for old_v, new_v in (
+            (False, 0),
+            (0, False),
+            (True, 1),
+            (1, True),
+            (False, 0.0),
+            (True, 1.0),
+            ([False], [0]),
+            ({"flag": True, "nested": [False, 1]}, {"flag": 1, "nested": [0, True]}),
+        ):
+            breaks = _cv.check_breaking_changes({"const": old_v}, {"const": new_v})
+            self.assertTrue(breaks, f"missed breaking const change {old_v!r} -> {new_v!r}")
+
+        # Non-breaking controls: identical bools and JSON-equal numeric representations
+        for old_v, new_v in (
+            (False, False),
+            (True, True),
+            (1, 1.0),
+            ({"flag": False, "n": 1}, {"flag": False, "n": 1.0}),
+        ):
+            self.assertEqual(
+                _cv.check_breaking_changes({"const": old_v}, {"const": new_v}),
+                [],
+                f"unexpected break for equal const {old_v!r} -> {new_v!r}",
+            )
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
