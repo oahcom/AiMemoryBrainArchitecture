@@ -429,5 +429,139 @@ class SchemaVersionFailClosedTests(unittest.TestCase):
         self.assertTrue(problems)
 
 
+
+class SingleEventTimestampAndReleaseIdentityTests(unittest.TestCase):
+    """Fail-closed tests for single-event invalid calendar dates and CLAIM_RELEASED identity mismatches."""
+
+    WORK_ITEM_ID = "AID-2026-465"
+    CLAIM_SHA = "a" * 40
+
+    def test_single_event_invalid_calendar_date_rejected_by_refs_and_liveness(self) -> None:
+        from scripts.ci import work_item_claim_liveness as liveness
+        from scripts.ci import work_item_claim_refs as uniq_claims
+
+        # System B: read_aid_claim_events must reject impossible calendar date 2026-99-99T99:99:99Z
+        bad_yaml = (
+            "schema_version: 2\n"
+            f"work_item_id: {self.WORK_ITEM_ID}\n"
+            "event_type: PR_BOUND\n"
+            "actor: oahcom\n"
+            "created_at: \"2026-99-99T99:99:99Z\"\n"
+            "reason: bind\n"
+            "related_pr: 99\n"
+            f"claim_ref_sha: {self.CLAIM_SHA}\n"
+            "issue_number: 1765\n"
+            "source_branch: work/aid-465\n"
+        )
+        fake_res = unittest.mock.Mock(returncode=0, stdout=bad_yaml, stderr="")
+        with unittest.mock.patch.object(uniq_claims, "_active_run_git", return_value=lambda *a, **kw: fake_res):
+            parsed, problems = uniq_claims.read_aid_claim_events(
+                {self.WORK_ITEM_ID: {"ev-bad-date": "b" * 40}},
+                {self.WORK_ITEM_ID: self.CLAIM_SHA},
+            )
+        self.assertEqual(parsed, {})
+        self.assertTrue(any("CLAIM_EVENT_INVALID" in p for p in problems), problems)
+
+        # Liveness state machine: single PR_BOUND event with impossible calendar date must fail closed
+        record = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": 42,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+            },
+        }
+        single_bad_event = [{
+            "work_item_id": self.WORK_ITEM_ID,
+            "event_type": "PR_BOUND",
+            "related_pr": 99,
+            "claim_ref_sha": self.CLAIM_SHA,
+            "schema_version": 2,
+            "issue_number": 1765,
+            "source_branch": "work/aid-465",
+            "created_at": "2026-99-99T99:99:99Z",
+            "event_id": "ev-single-bad",
+        }]
+        eff_pr, live_problems = liveness.replay_claim_binding_events(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_SHA,
+            events=single_bad_event,
+            pr_state_fn=lambda pr, repo: "CLOSED",
+        )
+        self.assertIsNone(eff_pr)
+        self.assertTrue(any("invalid created_at" in p for p in live_problems), live_problems)
+
+    def test_claim_released_identity_mismatch_fails_closed_in_system_a_and_b(self) -> None:
+        from scripts.ci import work_item_claim_events as claim_events
+        from scripts.ci import work_item_claim_liveness as liveness
+        from scripts.ci import work_item_claim_refs as uniq_claims
+
+        record = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": 42,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+            },
+        }
+        # System A: read_claim_events must report an integrity problem on identity-mismatched CLAIM_RELEASED
+        mismatch_yaml = (
+            "schema_version: 2\n"
+            f"work_item_id: {self.WORK_ITEM_ID}\n"
+            "event_type: CLAIM_RELEASED\n"
+            "actor: oahcom\n"
+            "created_at: \"2026-12-12T01:00:00Z\"\n"
+            "reason: release\n"
+            "related_pr: 42\n"
+            f"claim_ref_sha: {self.CLAIM_SHA}\n"
+            "issue_number: 9999\n"
+            "source_branch: work/aid-465\n"
+        )
+        ok_res = unittest.mock.Mock(returncode=0, stdout=mismatch_yaml, stderr="")
+        bound, sys_a_problems = claim_events.read_claim_events(
+            {self.WORK_ITEM_ID: {"ev-rel-mismatch": "c" * 40}},
+            self.WORK_ITEM_ID,
+            self.CLAIM_SHA,
+            record,
+            try_git_fn=lambda *args: ok_res,
+            event_matches_claim_identity_fn=liveness.event_matches_claim_identity,
+        )
+        self.assertEqual(bound, [])
+        self.assertTrue(any("CLAIM_RELEASED contradicts claim identity" in p for p in sys_a_problems), sys_a_problems)
+
+        # System B: replay_claim_binding_events & a_claim_authorises must fail closed (not authorise #42)
+        mismatch_event = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "event_type": "CLAIM_RELEASED",
+            "related_pr": 42,
+            "claim_ref_sha": self.CLAIM_SHA,
+            "schema_version": 2,
+            "issue_number": 1765,
+            "source_branch": "work/wrong-branch",
+            "created_at": "2026-12-12T01:00:00Z",
+            "event_id": "ev-rel-wrong-branch",
+        }
+        eff_pr, live_problems = liveness.replay_claim_binding_events(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_SHA,
+            events=[mismatch_event],
+            pr_state_fn=lambda pr, repo: "CLOSED",
+        )
+        self.assertIsNone(eff_pr)
+        self.assertTrue(any("CLAIM_RELEASED" in p and "contradicts claim identity" in p for p in live_problems), live_problems)
+        self.assertFalse(
+            uniq_claims.a_claim_authorises(
+                record,
+                42,
+                events={self.WORK_ITEM_ID: [mismatch_event]},
+                claim_ref_sha=self.CLAIM_SHA,
+                pr_state_fn=lambda pr, repo: "CLOSED",
+            )
+        )
+
 if __name__ == "__main__":
     unittest.main()

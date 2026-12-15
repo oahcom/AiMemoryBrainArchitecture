@@ -151,6 +151,20 @@ def replay_claim_binding_events(
     if not claim_ref_sha:
         return active_pr, problems
 
+    for event in events:
+        if (
+            event.get("event_type") == "CLAIM_RELEASED"
+            and event.get("work_item_id") == work_item_id
+            and event.get("claim_ref_sha") == claim_ref_sha
+            and not event_matches_claim_identity(event, claim_dict)
+        ):
+            eid = str(event.get("event_id") or "?")
+            problems.append(
+                f"CLAIM_RELEASED {eid} for {work_item_id} contradicts claim identity; "
+                "failing closed"
+            )
+            return None, problems
+
     relevant = [
         (idx, event)
         for idx, event in enumerate(events)
@@ -159,7 +173,7 @@ def replay_claim_binding_events(
         and event.get("claim_ref_sha") == claim_ref_sha
         and event_matches_claim_identity(event, claim_dict)
     ]
-    if len(relevant) > 1:
+    if relevant:
         seen_timestamps: dict[datetime, str] = {}
         for _, ev in relevant:
             raw_ts = ev.get("created_at")
@@ -178,7 +192,7 @@ def replay_claim_binding_events(
                     "cannot establish deterministic ordering"
                 )
                 return None, problems
-            if parsed_ts in seen_timestamps:
+            if len(relevant) > 1 and parsed_ts in seen_timestamps:
                 problems.append(
                     f"ambiguous same-second claim events for {work_item_id} at {ts} "
                     f"({seen_timestamps[parsed_ts]}, {eid}); failing closed instead of "

@@ -248,6 +248,10 @@ def read_claim_events(
         if not event_matches_claim_identity_fn(
             data, claim if isinstance(claim, dict) else None
         ):
+            if data.get("event_type") == CLAIM_RELEASED:
+                problems.append(
+                    f"{path} at {sha} CLAIM_RELEASED contradicts claim identity for {work_item_id}"
+                )
             continue
         bound.append(data)
     return bound, problems

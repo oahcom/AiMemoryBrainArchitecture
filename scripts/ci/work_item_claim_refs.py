@@ -1,6 +1,7 @@
 """Authoritative A-claim ref, event, and ownership helpers."""
 from __future__ import annotations
 
+from datetime import datetime
 import re
 import sys
 from pathlib import Path
@@ -54,6 +55,19 @@ except ImportError:
         event_matches_claim_identity,
         resolve_effective_bound_pr,
     )
+
+
+def _valid_utc_timestamp(value: object) -> bool:
+    """Validate UTC RFC3339 syntax and reject impossible calendar/time values."""
+    if not isinstance(value, str) or re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z", value
+    ) is None:
+        return False
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return True
 
 
 def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str, str]:
@@ -411,11 +425,7 @@ def read_aid_claim_events(
                 and data.get("event_type") in allowed_types
                 and isinstance(data.get("actor"), str)
                 and bool(data["actor"].strip())
-                and isinstance(data.get("created_at"), str)
-                and re.fullmatch(
-                    r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z",
-                    data["created_at"],
-                ) is not None
+                and _valid_utc_timestamp(data.get("created_at"))
                 and isinstance(data.get("reason"), str)
                 and bool(data["reason"].strip())
                 and isinstance(data.get("related_pr"), int)
