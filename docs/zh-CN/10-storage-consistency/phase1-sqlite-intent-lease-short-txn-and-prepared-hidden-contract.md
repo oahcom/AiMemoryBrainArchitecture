@@ -48,7 +48,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 
-- 规范源：[Canonical source](../../../10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
+- 源规范：[Canonical source](../../../10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
 - 源版本：0d7242760ff6605cacba53f1d753975a11c694e7
 
 # Phase-1 SQLite 意图租约、短事务与隐藏可见性对齐契约（`SR20-05`）

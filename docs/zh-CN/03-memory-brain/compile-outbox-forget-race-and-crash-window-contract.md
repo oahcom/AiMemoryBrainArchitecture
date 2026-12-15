@@ -82,7 +82,7 @@ document_metadata:
 
 ## 5. 权威 DLQ 重放（`CompileOutboxReplayOperator`）
 1. `CompileOutboxReplayOperator` 仅可（MAY）对 `DEAD_LETTERED` 条目发起重放，且必须（MUST）签发全新 UUIDv7 `AttemptId` 并保留 `origin_attempt_id` 及先前尝试失败证据。
-2. 重入队前，重放必须（MUST）同步通过 Owner I 实时授权校验与 Owner D 实时 `ForgetFence` 复核；任一校验失败时，条目必须（MUST）迁移至 `RejectedAuthzRevoked` 或 `SupersededByForget`，严禁（MUST NOT）执行盲目红驱（Redrive）。
+2. 重入队前（严格在 Rank 0 锁外执行，且先于获取任何 SQLite 写事务），重放必须（MUST）同步通过 Owner I 实时授权校验与 Owner D 实时 `ForgetFence` 复核；任一校验失败时，条目必须（MUST）迁移至 `RejectedAuthzRevoked` 或 `SupersededByForget`，严禁（MUST NOT）执行盲目红驱（Redrive）。
 
 ## 6. 可证伪红队门禁（`GATE-SEC-OBX-01..06`）与 Fail-Closed 反例断言
 | 门禁 | Fail-Closed 反例断言与验收标准 |
