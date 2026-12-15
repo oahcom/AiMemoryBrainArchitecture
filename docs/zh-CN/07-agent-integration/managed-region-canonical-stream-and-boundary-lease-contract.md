@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- 源版本：3c393ddaa6b4134ac711746499377636459582ab
+- 源版本：b85b62d53c7637672689187502e5a4551b8788be
 
 # 托管区域规范字节流（`v1+sha-256`）、抗定界符逃逸隔离与边界租约契约（`PG4-03`）
 
@@ -83,7 +83,7 @@ document_metadata:
 - **租约记录**：包含 `delivery_id`、`context_id`、`monotonic_context_version`、`managed_region_sha256`、`issued_at_ms`、`delivery_lease_ttl_ms`（`> 0` 且有上界）、`lease_expires_at_ms` 及 `boundary_state ∈ {PENDING_INFLIGHT, PENDING_UNKNOWN, APPLIED_VERIFIED, REJECTED_EXPLICIT, SUPERSEDED, EXPIRED_UNAPPLIED}`。
 - **三条状态机铁律**：
   1. 传输超时或断连**只能**迁移至 `PENDING_UNKNOWN`，严禁直接判定为 `APPLIED_VERIFIED` 或 `REJECTED_EXPLICIT`。
-  2. 同 `context_id` 签发更高版本 `v_new > v_old` 时，所有 `v_old` 的 `PENDING_*` 自动原子迁移为 `SUPERSEDED`；`v_ack < high_watermark_version` 的迟到回执必须（MUST）被 Fencing 隔离，禁止修改当前 head、`Applied` 投影或更新尝试状态，同时必须（MUST）作为不可变历史审计证据追加留存（与 `context-versioning.md` §14.2 `CV-47` 对齐，严禁静默丢弃）。
+  2. 同 `context_id` 签发更高版本 `v_new > v_old` 时，所有 `v_old` 的 `PENDING_*` 自动原子迁移为 `SUPERSEDED`；`v_ack < high_watermark_version` 的迟到回执必须（MUST）被 Fencing 隔离，禁止修改当前 head、`Applied` 投影或更新尝试状态，必须（MUST）先作为不可变原始审计记录追加留存（严禁静默丢弃），且仅当经认证的事件时间/序列与权威因果顺序证明其发生于失效之前时方可认定为有效历史 `Applied` 证据（否则按 `context-versioning.md` §14.2 `CV-47` 必须保留 `Unknown`）。
   3. `PENDING_UNKNOWN` 按 `(delivery_id, context_id, monotonic_context_version, managed_region_sha256)` 幂等对账，超过 `lease_expires_at_ms` 必收敛至 `{APPLIED_VERIFIED, SUPERSEDED, EXPIRED_UNAPPLIED}` 之一。
 
 ## 4. 可证伪验收门禁（`GATE-INT-INF-01..06`）

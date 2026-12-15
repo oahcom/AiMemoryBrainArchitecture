@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 感知 Fence 的检索、激活与缓存收敛契约
 - 源规范：[规范性原文](../../../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md)
-- 源版本：afceefb01598c8153b776b81c89043480279b23c
+- 源版本：c48aa8d9d03e851f6105586fc622896d699f99ca
 > **纯架构收敛 SSOT（`05-memory-runtime`，Owner F）。** 在 `release/2026-12-10` 上收敛 `#3121`（对齐 `#3222`、`#3223`、`#3228`）。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 ## 1. 权威边界与跨契约对齐（`#3121`）
 - **Owner F（`05-memory-runtime`）** 拥有运行时检索编排、激活策略执行、Working Set 组装与本地缓存强制校验；**Owner D（`03-memory-brain`）** 是 `CanonicalCommitCursor`、`ForgetFenceGeneration`、`forgetFenceCurrentnessProof` 与规范生命周期状态的唯一权威；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与吊销；**Owner E（`04-memory-compiler`）** 拥有无空洞 `commit_watermark` 交接（`#3120`）；**Owner G（`06-memory-context`）** 拥有 `ContextVersion`；**Owner H（`08-bmcp-protocol`）** 拥有传输/会话绑定。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
@@ -58,7 +58,7 @@ document_metadata:
 ## 2. 感知 Fence 的检索与激活状态机（`#3121`）
 ### 2.1 六状态生命周期与有界重试不变量
 运行时检索与激活 **MUST** 严格依次流经六个有序状态： `REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`。
-- **统一有界重规划上限（SSOT-5 / `#4246`）：** 与 `SR20-03`（`CP-1..CP-6`）及 `SEC17-03`（正交 4 态通道状态机）对齐，并绑定 `SR23-05`（`CanonicalReadSnapshotHandleV1`，`30s` 不可续约上限），唯一统一重试/重规划上限为 **`max_replan_attempts = 2`**（有效范围 `0..=2`，取代原 `max_retries = 3` / `0..=5`）。每次 `SUPPRESS_AND_REPLAN` 重试 **MUST** 重新进入 `FENCE_RESOLVED` 并满足严格非回退单调约束（`next.fence_epoch >= prev.fence_epoch` 且四条权威轴按分量 `next.watermark >= prev.watermark`）；耗尽后 MUST 以处置 `FAIL_CLOSED_CANCEL` 终止并返回规范错误码 `STALE_FENCE`（适用时携带 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` 或 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED`）。
+- **统一有界重规划上限与新快照重获取（SSOT-5 / `#4246`）：** 与 `SR20-03`（`CP-1..CP-6`）及 `SEC17-03`（正交 4 态通道状态机）对齐，并绑定 `SR23-05`（`CanonicalReadSnapshotHandleV1`，`30s` 不可续约上限），唯一统一重试/重规划上限为 **`max_replan_attempts = 2`**（有效范围 `0..=2`，取代原 `max_retries = 3` / `0..=5`）。已中止或过期的 `CanonicalReadSnapshotHandleV1` 严禁复用：每次 `SUPPRESS_AND_REPLAN` 重试均 **MUST** 丢弃旧句柄、以严格非回退单调约束（`next.fence_epoch >= prev.fence_epoch` 且四条权威轴按分量 `next.watermark >= prev.watermark`）重新进入 `FENCE_RESOLVED` 并重新获取有效 `CanonicalReadSnapshotHandleV1`；耗尽后 MUST 以处置 `FAIL_CLOSED_CANCEL` 终止并返回规范错误码 `STALE_FENCE`（适用时携带 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` 或 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED`）。
 - **反静默吞噬规则：** 在水位线缺失/不可用、Forget Fence 过期或未验证、`RESTORE_FENCED`、`SCAN_LIMIT_EXCEEDED` 或重试预算耗尽时返回空 Working Set `[]` 被严格 **PROHIBITED**（**MUST NOT**）。所有失败路径 **MUST** 以确定性 `SCREAMING_SNAKE_CASE` 错误码失败关闭。
 ### 2.2 完整状态迁移表（零未定义单元格）
 | 当前状态 | 成功事件 | 水位线缺失 / 滞后 | Fence 推进 / 错配 / `UNKNOWN` | `RESTORE_FENCED` | `SCAN_LIMIT_EXCEEDED` | 重试预算耗尽 | 超时（Deadline） |

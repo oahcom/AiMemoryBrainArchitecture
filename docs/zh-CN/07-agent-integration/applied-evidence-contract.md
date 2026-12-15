@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied 证据契约
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 60747770b2de3ccd6cdf2952eb89ca592caf9cf1
+- Source revision: 1584eeef54a61ac91223aca87e03aa21f2544380
 决议 ID：APPLIED-EVIDENCE-01
 授权人：user-authorized operator (delegated by account owner)
 日期：2026-11-26
@@ -132,7 +132,7 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 - AP-05 PASS：包含托管区域身份和 digest，并对实际内容验证；否则 FAIL。
 - AP-06 PASS：签发者真实性和验证证据可依据固定安全配置独立核验；否则 FAIL。
 - AP-07 PASS：本地持久化/物化/接收不能报告为 Applied；否则 FAIL。
-- AP-08 PASS：Received 和 Accepted 与 G Delivered/Applied 区分，且 Accepted 作为 Attempt 元数据保留；否则 FAIL。
+- AP-08 PASS：Received 和 Accepted 与 G Dispatched（废止历史 `Delivered`）/Applied 区分，且 Accepted 作为 Attempt 元数据保留；否则 FAIL。
 - AP-09 PASS：Unknown/ACK 丢失保持 Pending/Unknown，重试使用不同 Attempt ID；否则 FAIL。
 - AP-10 PASS：G Applied 仅是不可变 C/H 证据的投影/引用，并因 Supersession/Forget/Revocation 对当前使用失效；否则 FAIL。
 - AP-11 PASS：EN/ZH-CN 镜像语义一致；否则 FAIL。

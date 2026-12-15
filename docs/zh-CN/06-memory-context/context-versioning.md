@@ -48,7 +48,7 @@ document_metadata:
 # 上下文版本与变更集
 
 - 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
-- 源版本： 4b9a2829143a358f11460ef1f69faeb0f23ef1e5
+- 源版本： 6db166f302835b4c037fb46e819222670b022374
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
@@ -463,7 +463,7 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 
 一个逻辑投递在重传期间保持稳定的 DeliveryId；每次尝试都具有唯一的 DeliveryAttemptId。每个实际提交的推理调用都具有唯一的 InferenceRequestId；创建了新推理调用的重试必须获得新的请求 ID 和新的最终提交证据。ACK 身份/摘要不可变；相同身份加相同摘要具有幂等性，相同身份加不同摘要则构成冲突。
 
-投递生命周期严格遵循 §14.2 唯一规范状态机（废止历史术语 `Delivered`）：`Prepared`、`Dispatched`、`Received`、`Accepted`、`Applied`、`Rejected`、`Expired`、`Superseded`、`Unknown` 及 `TerminalConflict`。`Unknown` 表示超时、崩溃、离线或结果不明确；它不代表成功。迟到的 `Applied` ACK 必须（MUST）被 Fencing 隔离，禁止修改当前上下文或回退期望 head，同时必须（MUST）作为不可变历史审计证据追加留存（与 §14.2 `CV-47` 及 `PG4-03` 对齐，严禁静默丢弃）。
+投递生命周期严格遵循 §14.2 唯一规范状态机（废止历史术语 `Delivered`）：`Prepared`、`Dispatched`、`Received`、`Accepted`、`Applied`、`Rejected`、`Expired`、`Superseded`、`Unknown` 及 `TerminalConflict`。`Unknown` 表示超时、崩溃、离线或结果不明确；它不代表成功。迟到的 `Applied` ACK 必须（MUST）被 Fencing 隔离，禁止修改当前上下文或回退期望 head，必须（MUST）先作为不可变原始审计记录持久化留存（严禁静默丢弃），且仅当经认证的事件时间/序列与权威因果顺序证明其发生于失效之前时方可认定为有效历史 `Applied` 证据（否则按 §14.2 `CV-47` 及 `PG4-03` 保留 `Unknown`）。
 
 
 ## 14. Phase 3.5 — 规范性失效与证据对齐

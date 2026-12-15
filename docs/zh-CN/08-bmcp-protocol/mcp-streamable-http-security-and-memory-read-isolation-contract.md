@@ -35,7 +35,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md)
-- Source revision: 5b5b889a20bee511e8a50fc57618e9e3e05f6594
+- Source revision: 970522f9abd7031c6e821cddb554edcefa295c4b
 
 # MCP Streamable HTTP 安全与多代理 MemoryReadPort 隔离契约（PG5-01）
 
@@ -57,7 +57,7 @@ document_metadata:
 | 门禁 6 — 会话绑定（按 MCP 版本分支，`#4246`） | **仅限历史有状态 MCP `<= 2025-11-25`**：`Mcp-Session-Id`（`>= 128-bit` CSPRNG，可见 ASCII `0x21..0x7E`）与 `(principal_id, tenant_or_scope_ref, agent_id)` 密码学绑定。**无状态 MCP `>= 2026-07-28`（`SEP-2575`，见 `mcp-transport-and-memory-read-contract.en.md` §2.2.2）**：严禁（MUST NOT）强制要求 `Mcp-Session-Id`，改由门禁 4 OAuth 2.1 与无状态 `server/discover` 及不透明句柄按请求绑定隔离上下文。 | `<= 2025-11-25`：HTTP `401` / `403`；`>= 2026-07-28`：豁免会话头要求（伪造身份由门禁 4 拒收） |
 
 ## 3. 多代理 `isolation_envelope` 与 SSE 续传
-- **正交隔离信封与可信认证上下文绑定（`I-13`）**：每次请求与流均携带不可变 `isolation_envelope`：`{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`。`isolation_envelope` 的主体与作用域字段必须（MUST）唯一源自可信传输/OAuth 2.1/会话认证上下文（门禁 4 与门禁 6）；严禁（MUST NOT）由 JSON-RPC `params`/`_meta` 伪造或覆盖主体、租户或 scope，且派发前必须（MUST）校验其与实际授权上下文的一致性，不一致即故障闭锁拒收（`I-13`）。
+- **正交隔离信封与可信认证上下文绑定（`I-13`）**：每次请求与流均携带不可变 `isolation_envelope`：`{ principal_id, tenant_or_scope_ref, agent_id, task_id, env_id, session_id, i_permission_epoch, authoritative_forget_fence_generation }`。`isolation_envelope` 的主体与作用域字段必须（MUST）唯一源自可信传输/OAuth 2.1/会话认证上下文（门禁 4 与门禁 6）；严禁（MUST NOT）由 JSON-RPC `params`/`_meta` 伪造或覆盖主体、租户或 scope，且派发前必须（MUST）校验其与实际授权上下文的一致性，不一致即故障闭锁拒收（`I-13`）。**会话字段语义分离（`#4246`）**：`isolation_envelope.session_id` 表示本地逻辑 `AgentSessionId`/请求级关联上下文——在历史有状态 MCP `<= 2025-11-25` 中必须绑定门禁 6 `Mcp-Session-Id` 与门禁 4 身份，而在无状态 MCP `>= 2026-07-28`（`SEP-2575`）中必须严格由门禁 4 OAuth 2.1 声明与签名不透明句柄导出，严禁要求传输层 `Mcp-Session-Id` 或变相重新引入服务端隐式传输会话状态。
 - **严禁混同**：`i_permission_epoch`（Owner I）与 `authoritative_forget_fence_generation`（Owner D）严格正交，绝不得（MUST NOT）合并、互相替代或相互推导。
 - **按 MCP 版本分支的断连/SSE 恢复（`#4246`）**：**（a）仅限历史有状态 MCP `<= 2025-11-25`**：通过 `Last-Event-ID` 续传 SSE 流时必须（MUST）校验 `i_permission_epoch` 与 `authoritative_forget_fence_generation`；任一计数器推进必须（MUST）故障闭锁返回 HTTP `410 Gone` + `RESYNC_REQUIRED`，且进行中的活跃流必须（MUST）立即中断。**（b）无状态 MCP `>= 2026-07-28`（`SEP-2575`，`mcp-transport-and-memory-read-contract.en.md` §2.2.2）**：严禁（MUST NOT）要求 `Last-Event-ID`；流断连或结果不确定时必须通过显式不透明句柄与幂等对账恢复（`-32036` `BMCP_OUTCOME_INDETERMINATE` / `RECONCILE_FIRST`），且活跃流遇纪元或栅栏推进仍须故障闭锁中断。
 

@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied Evidence Contract
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 60747770b2de3ccd6cdf2952eb89ca592caf9cf1
+- Source revision: 1584eeef54a61ac91223aca87e03aa21f2544380
 Decision ID: APPLIED-EVIDENCE-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
@@ -132,7 +132,7 @@ Missing, malformed, mismatched, unverifiable or stale evidence yields Unknown/Re
 - AP-05 PASS iff managed-region identity and digest are included and verified against actual contents; else FAIL.
 - AP-06 PASS iff issuer authenticity and verifier evidence are independently checkable under a pinned security profile; else FAIL.
 - AP-07 PASS iff local persistence/materialization/receipt cannot be reported as Applied; else FAIL.
-- AP-08 PASS iff Received and Accepted remain distinct from G Delivered and Applied, with Accepted retained as attempt metadata; else FAIL.
+- AP-08 PASS iff Received and Accepted remain distinct from G Dispatched (retiring legacy `Delivered`) and Applied, with Accepted retained as attempt metadata; else FAIL.
 - AP-09 PASS iff Unknown/lost ACK stays pending/unknown and retries use distinct Attempt IDs; else FAIL.
 - AP-10 PASS iff G Applied is only a projection/reference to immutable C/H evidence and current-use validity is invalidated by supersession/Forget/revocation; else FAIL.
 - AP-11 PASS iff EN/ZH-CN mirrors are semantically equivalent; else FAIL.

@@ -27,7 +27,7 @@ document_metadata:
 ---
 # 环境只读事件接入、有界遥测背压与注意力成本账本契约（`CM14-06`）
 - 源规范：[01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md](../../../01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md)
-- 源版本：bceacd66a7ab248ccf8596782b2ed7d6c0612295
+- 源版本：2c8d6ba96bde89387b89bbd611687de835308d5a
 > **追踪 Issue：** `#3395`（`CM14-06`，收口 `SB-05`、`SB-03` 与 `ATTENTION-COST-001` AC8） > **基线修订：** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **不变量锚点：** `I-12`、`I-22`、`I-23`、`I-24`（严格保留 24 条冻结不变量；不新增任何不变量）
 ## 1. 目的、Owner 边界与零碰撞后置说明
 本规范收口与 BMCP 解耦的 `SB-05` 只读环境事件接入配置、`SB-03` Push-First + 有界拉取遥测背压契约，以及 `ATTENTION-COST-001` AC8 的 `ContextSwitchCostLedger` 账本 Schema。
@@ -39,7 +39,7 @@ document_metadata:
 - **严格信封白名单：** 每个接入信封必须（MUST）仅包含 CloudEvents 1.0.2 必需属性（`specversion = "1.0"`、`id`、`source`、`type`、`time`、`datacontenttype`、`data`）及下方三条强制 AMBA 边界属性；任何未识别的控制面、RPC 或执行扩展属性必须（MUST）失败关闭拒绝。 ; **禁止执行通道（`SB-06`）：** 每个接入配置必须（MUST）静态声明 `actuation_capability = FORBIDDEN`；严禁（MUST NOT）通过该通道建立 Brain 至 Environment 的直接执行链路。
 - **强制污点与零权威（`I-12`）：** 所有接入载荷必须（MUST）携带 `taint_source = EXTERNAL_ENVIRONMENT` 与 `authority_level = ZERO_INSTRUCTION_AUTHORITY`。外部观测绝不（MUST NOT）在未经 Owner I 策略校验前晋升为可执行指令。
 ## 3. `SB-03` AC8 背压与注意力成本健康摘要子配置（服从 `CM19-06` SSOT，Issue `#4246`）
-按 Issue `#4246` 仲裁，`01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md`（`CM19-06` §3.1，19 字段 `allowed_pull_fields[]` + 5 字段 `forbidden_introspection_fields[]` + 3 用途 `pull_purpose`）为 `SB-03` Adapter/Environment 有界拉取遥测的**唯一规范 SSOT**。本节仅定义不与之竞争的 **AC8 背压与注意力成本健康摘要子配置**（专用于背压/AC8 账本健康探测，严禁替代或冲突于 `CM19-06` §3.1）：
+按 Issue `#4246` 仲裁，`01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md`（`CM19-06` §3.1，19 字段 `allowed_pull_fields[]` + 5 字段 `forbidden_introspection_fields[]` + 3 用途 `pull_purpose`）为 `SB-03` Adapter/Environment `bounded_pull_and_heartbeat` 通道的**唯一规范 SSOT**。本节定义一个**独立隔离的内部 AC8 背压与注意力成本健康摘要端点（`ac8_health_summary_pull`）**，专用于背压/AC8 账本健康探测：严禁路由至 `CM19-06` §3.1 的 `bounded_pull_and_heartbeat` 通道（该通道会对下列 7 字段以 `ERR_CM19_06_INTROSPECTION_FORBIDDEN` 失败封闭），且本端点同样 MUST 强制执行 `CM19-06` 的 5 字段 `forbidden_introspection_fields[]` 黑名单：
 - **速率与窗口上限：** 拉取查询严禁（MUST NOT）超过每主体/会话 `max_pull_rate = 1 / 10s`，且必须（MUST）强制执行固定时间窗口上限（`max_pull_window_s = 60s [TO_VALIDATE]`）。 ; **7 字段白名单投影：** 拉取响应必须（MUST）仅返回固定的 7 字段白名单投影（`session_id`、`sequence_high_water`、`backpressure_level`、`dropped_sampling_count`、`audit_queue_depth`、`ac8_ledger_seq`、`window_end_ns`）。任意即席查询或内部记忆拓扑内省必须（MUST）被拒绝。
 - **四级背压降级阶梯（`L0..L3`）：** 过载时遥测按非审计队列利用率（`L0 < 60%`、`L1 60%..79%`、`L2 80%..94%`、`L3 >= 95%` `[TO_VALIDATE]`）单调降级：`L0`（正常）→ `L1`（降采样调试追踪）→ `L2`（丢弃非关键诊断采样）→ `L3`（紧急卸载全部非审计采样）。审计事件与 AC8 `ContextSwitchCostLedger` 事件在 `L0..L3` 任意级别均严禁（MUST NOT）被静默丢弃。
 ## 4. `ATTENTION-COST-001` AC8 `ContextSwitchCostLedger`（`I-22`）

@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- Source revision: 3c393ddaa6b4134ac711746499377636459582ab
+- Source revision: b85b62d53c7637672689187502e5a4551b8788be
 
 # Managed-Region Canonical Byte Stream (`v1+sha-256`), Anti-Spoofing Isolation & Boundary Lease Contract (`PG4-03`)
 
@@ -83,7 +83,7 @@ document_metadata:
 - **Lease Record**: `delivery_id`, `context_id`, `monotonic_context_version`, `managed_region_sha256`, `issued_at_ms`, `delivery_lease_ttl_ms` (`> 0`, bounded), `lease_expires_at_ms`, and `boundary_state ∈ {PENDING_INFLIGHT, PENDING_UNKNOWN, APPLIED_VERIFIED, REJECTED_EXPLICIT, SUPERSEDED, EXPIRED_UNAPPLIED}`.
 - **Three Invariant Transition Rules**:
   1. Transport timeouts or disconnects MUST transition **only** to `PENDING_UNKNOWN` (never directly to `APPLIED_VERIFIED` or `REJECTED_EXPLICIT`).
-  2. Issuing `v_new > v_old` for the same `context_id` atomically transitions all `v_old` `PENDING_*` leases to `SUPERSEDED`; any late ACK with `v_ack < high_watermark_version` is fenced from mutating current head, `Applied` projection, or newer attempt state, and MUST be appended as immutable historical audit evidence (aligned with `context-versioning.md` §14.2 `CV-47`, never silently discarded).
+  2. Issuing `v_new > v_old` for the same `context_id` atomically transitions all `v_old` `PENDING_*` leases to `SUPERSEDED`; any late ACK with `v_ack < high_watermark_version` is fenced from mutating current head, `Applied` projection, or newer attempt state, MUST be appended as a raw immutable audit record (never silently discarded), and is recognized as valid historical `Applied` evidence ONLY when authenticated event time/sequence and authority ordering prove application preceded invalidation (otherwise the attempt MUST preserve `Unknown` per `context-versioning.md` §14.2 `CV-47`).
   3. `PENDING_UNKNOWN` reconciles idempotently on `(delivery_id, context_id, monotonic_context_version, managed_region_sha256)` and MUST terminate in `{APPLIED_VERIFIED, SUPERSEDED, EXPIRED_UNAPPLIED}` once `lease_expires_at_ms` elapses.
 
 ## 4. Falsifiable Verification Gates (`GATE-INT-INF-01..06`)

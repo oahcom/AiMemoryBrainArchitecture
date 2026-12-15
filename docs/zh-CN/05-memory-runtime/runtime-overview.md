@@ -55,7 +55,7 @@ document_metadata:
 - 版本：1.0
 - Owner：Session F — Memory Runtime
 - 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- 源版本：6e8bcc23af086ea264fcdf1c455c795905226c7d
+- 源版本：2728dd9d63fe98867ebb500aefcb4ccfd55307d6
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
@@ -381,5 +381,5 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 - **统一 Fence-Aware 双层架构（`#3121` + `SR20-03` + `SEC17-03`，`#4246`）**：
   - **通道级收敛状态机（`SEC17-03`）**：每个检索通道（FTS、ANN、Graph、Rebuild-Reader、Adapter-Context）维护 4 态 `FenceAwareConvergenceStateMachine`（`CONVERGED_CURRENT`、`CONVERGING_FENCE_FILTERED`、`REBUILD_IN_PROGRESS_FENCED`、`STALE_FENCE_BLOCKED_FAIL_CLOSED`），硬阻断时返回 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`。
   - **请求级执行流水线（`#3121` + `SR20-03`）**：每次请求严格依次流经 6 态生命周期（`REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`），并强制执行 `CP-1..CP-6` 六检查点（`CheckpointAuthorityEnvelope`、`CP-5 <= 50 ms` 权威同步、`CP-6` `VerifiedHandoffReceipt`）。
-  - **唯一统一重规划上限与终态错误码**：有界围栏/偏移重规划（`SUPPRESS_AND_REPLAN` 重入 `FENCE_RESOLVED`）统一执行唯一上限 **`max_replan_attempts = 2`**（合法范围 `0..=2`，取代 `#3121` 原 `max_retries = 3` / `0..=5`）。耗尽后请求 MUST 以终态处置 **`FAIL_CLOSED_CANCEL`** 终止并返回规范错误码 **`STALE_FENCE`**（适用时携带通道级根因 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` 或快照中止码 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED`）。
+  - **唯一统一重规划上限、新快照重绑定与终态错误码**：有界围栏/偏移重规划（`SUPPRESS_AND_REPLAN` 重入 `FENCE_RESOLVED`）统一执行唯一上限 **`max_replan_attempts = 2`**（合法范围 `0..=2`，取代 `#3121` 原 `max_retries = 3` / `0..=5`）。已中止或过期的 `CanonicalReadSnapshotHandleV1` 严禁跨重规划复用：每次重入 `FENCE_RESOLVED` 均 MUST 释放旧句柄并重新获取绑定到最新 `(forget_fence_gen, permission_epoch)` 的有效 `CanonicalReadSnapshotHandleV1`。耗尽后请求 MUST 以终态处置 **`FAIL_CLOSED_CANCEL`** 终止并返回规范错误码 **`STALE_FENCE`**（适用时携带通道级根因 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` 或快照中止码 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED`）。
 <!-- END:4246_SSOT5_SNAPSHOT_AND_FENCE_UNIFICATION -->
