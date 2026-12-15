@@ -86,7 +86,7 @@ document_metadata:
 
 所有记录都有类型化 ID、schema_version、所有权 ScopeRef、适用 ScopeRefs、Actor/Time 元数据；有内容的记录还具有 Content Digest。Version Snapshot 使用类型化引用指向 Canonical 对象，不使用自由格式 ID。敏感 Evidence 内容可以在更严格授权控制下单独存储；MemoryVersion 只保存获准的 ContentRef 和完整性 Digest。
 
-Claim 和 Fact 持久化在 INT-P0-01 下明确为 **ADR-BLOCKED**。在正式批准之前，未冻结接口只允许使用中性的 PropositionRef/不透明提案 Envelope。不得从任一备选方案生成 DDL、公共 Schema、稳定跨模块 Wire 字段或不可变 Fact/Claim 对象身份。候选修订模型：稳定 Claim Identity 加不可变 ClaimRevision ID，每个 Revision 关联一个或多个 MemoryVersion；在 INT-P1-02 下仍为 CANDIDATE。
+Claim 与 Fact 的领域语义模型已由落地的 `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` 收敛裁决（Option A + I1：`Claim` 与 `Fact` 分离、稳定身份、可变聚合 `aggregate_revision` 与不可变 `ClaimRevision`/`FactRevision` 关联 `MemoryVersion`）。物理 DDL、存储表结构与跨模块线缆编码在物理 Schema 正式批复前仍保持 **OPEN**；在此之前，未冻结接口继续使用中性 `PropositionRef`/不透明提案 Envelope（`03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md`，`SR22-01`），严禁提前冻结 DDL 或线缆字段。
 
 ## 7. Commit 状态机
 

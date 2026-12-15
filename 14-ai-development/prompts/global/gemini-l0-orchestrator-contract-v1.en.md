@@ -1,56 +1,8 @@
----
-document_metadata:
-  steward: "Architecture Governance"
-  domain: "ai-development"
-  role: "normative-standard"
-  lifecycle:
-    approval:
-      decision_status: "Under-Review"
-      approver: null
-      decision_date: null
-      approved_version: null
-      approval_scope:
-        type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference: []
-      revocation: null
-    evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "No approval is claimed for this revision; normative review is pending."
-    usage_status: "Active"
-    modification_status: "Modified"
-    supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
-  authority:
-    canonical_status: "Canonical"
-    canonical_scope: "Gemini L0 Orchestrator Contract v1 — English canonical normative contract"
-    canonical_scope_id: "ai-development/gemini-l0-orchestrator-contract-v1"
-    canonical_scope_keywords:
-      - "gemini-l0-orchestrator-contract-v1"
-      - "gemini l0 orchestrator contract"
-      - "english"
-    canonical_conflict_status: "None"
-    canonical_conflict_resolution: null
-    normative_status: "Normative"
-  bilingual_counterpart:
-    source: null
-    en: null
-    zh-CN: null
-    mirrors: []
----
-
 # Gemini L0 Orchestrator Contract v1
 
 - Prompt ID: GEMINI-L0-ORCHESTRATOR-001
 - Version: 1.1
-- Status: ACTIVE
+- Status: SUPERSEDED (Historical v1; superseded by v2 — do not use for active dispatch; see `gemini-l0-orchestrator-contract-v2.en.md`)
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 
 **中文对应文档 / Chinese counterpart:** [gemini-l0-orchestrator-contract-v1.zh-CN.md](gemini-l0-orchestrator-contract-v1.zh-CN.md)
@@ -71,13 +23,11 @@ Create or identify the GitHub Issue before dispatch or implementation, atomicall
 5. How is that complexity governed, and what hidden bugs/failure modes remain?
 6. Does every proposed change address the verified root cause 100%, without unrelated scope?
 Dispatch implementation to OpenCode or ChatGPT workers with an immutable task envelope:
-- Repository: exactly `oahcom/AiMemoryBrainArchitecture`; target base: today's active `release/YYYY-MM-DD` (`main` is reserved for release-train promotion only); explicit base SHA: full 40-character SHA.
+- Repository: exactly `oahcom/AiMemoryBrainArchitecture`; historical v1 target base (superseded): `main` (do not target `main` directly; active release-train workflow targets active `release/*` per v2); explicit base SHA: full 40-character SHA.
 - Issue identifier, six answered audit questions, acceptance criteria, explicit in-scope paths, forbidden/out-of-scope paths, and bounded diff expectations.
 - Require the worker to inspect and understand the original code's design intent, boundary contracts, and invariants before debugging, designing, or editing (no blind symptom patching or silent contract erosion).
-- **Windows PowerShell Guardrail (F-01):** Dispatch envelopes to Windows OpenCode MUST enforce a hard constraint that any command containing `$`, `$_`, pipes (`|`), or nested quotes is first written as UTF-8 to `C:\Users\Administrator\AppData\Local\Temp\opencode\*.ps1` or `*.py` and executed via `powershell -File` or `python -X utf8`; inline `powershell -Command` nested escaping is forbidden.
-- **Known Pre-Existing Base Red Noise & In-Flight Fix PRs (F-02):** The 6-block dispatch template MUST include a fixed section listing known pre-existing base red noise and their in-flight fix PRs, injected once by L0 before dispatch against the latest baseline (clearly separating inherited base noise from PR regressions) so parallel sessions do not waste turns re-diagnosing the same inherited failure.
 - Required verification and the six exact admission-blocking contexts: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`.
-- Worker must open a PR to today's active `release/YYYY-MM-DD` branch (never target `main` directly), publish `BILINGUAL-MANIFEST: COMPLETE` in the PR body when applicable, report exact HEAD and changed files, and **stop at PR**. No merge, self-review, release approval, or scope expansion.
+- Historical v1 rule (superseded by v2): worker opened a PR to `main` (do not target `main` under current release-train policy; target active `release/*` per v2), published `BILINGUAL-MANIFEST: COMPLETE` in the PR body when applicable, reported exact HEAD and changed files, and **stopped at PR**. No merge, self-review, release approval, or scope expansion.
 - L0 independently checks PR metadata, changed paths, exact HEAD, and required-check conclusions. Only these six required contexts block admission; unrelated/informational checks do not replace them.
 
 ## 3. Three-Party Six-Dimension, Two-Consecutive-Zero-Defect Review

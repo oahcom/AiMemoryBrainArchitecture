@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md](../../../04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md)
-- 源版本：1a40600df6cb7cf2200523bdc69e939ce6074de5
+- 源版本：555e27918bf9e2fd94a3148f7bffab4d62158b43
 
 # `EventRef` 预登记账本、单次有效栅栏令牌与私有暂存隔离契约（CM15-05）
 
@@ -50,9 +50,9 @@ document_metadata:
 
 ## 2. `EventRefPreRegistrationLedger`（标识映射、重编译分离与原子屏障序列化）
 - **规范字段映射与重编译/尝试分离（`I-16`，对齐 `compiler-state-and-producer-admission.md` Phase 3.6 §2–3）**：
-  - `LogicalWorkItemId` MUST 与 `ProducerWorkItemId` 1:1 映射，在所有重试、DLQ 重放与重编译中保持不可变根屏障标识而不铸造重复的 D 侧登记。
-  - 每条登记记录 MUST 绑定 `{ producer_work_item_id, registration_id, canonical_request_digest, source_lineage, derivation_run_id, attempt_id, lease_id, scope_id, source_event_refs[], state }`，其中 `canonical_request_digest` 为对编译意图与 `source_lineage` 执行 `RFC8785-JCS+SHA256` 的摘要。
-  - 执行尝试与重编译 MUST 通过 `AttemptChildId(producer_work_item_id, derivation_run_id, attempt_id)` 保持分离：每次重编译分配新的 `DerivationRunId`，而每次重试在同一 `ProducerWorkItemId` 根屏障下分配新的 `AttemptId`。
+  - **非终态重试/DLQ 重放 vs 终态重编译（`#4244` 仲裁，对齐 `CM16-03` §1 与 `SR20-01` §2）**：针对活跃（非终态）逻辑工作项，`LogicalWorkItemId` 与 `ProducerWorkItemId` 1:1 映射，在重试与 DLQ 重放期间复用同一屏障标识（每次重试分配新 `AttemptId`/`LeaseId`）而不铸造重复 D 侧登记。因 `Terminal` 态严格不可逆（`SR20-01` §2 与 `forget-fence-operation-and-publication-gate.md` §4），重编译已达 `Terminal` 的父项 MUST NEVER 重开或复用父 `ProducerWorkItemId`，而 MUST 分配独立且不可变的子 `ProducerWorkItemId`（`work_item_id != parent_work_item_id`）并携带 `parent_work_item_id`、精确 `root_event_ref` 与全新 `DerivationRunId`（见 `04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md` `CM16-03` §1）。
+  - 每条登记记录 MUST 绑定 `{ producer_work_item_id, parent_work_item_id（根项可空）, root_event_ref, registration_id, canonical_request_digest, source_lineage, derivation_run_id, attempt_id, lease_id, scope_id, source_event_refs[], state }`，其中 `canonical_request_digest` 为对编译意图与 `source_lineage` 执行 `RFC8785-JCS+SHA256` 的摘要。
+  - 执行尝试通过 `AttemptChildId(producer_work_item_id, derivation_run_id, attempt_id)` 隔离：非终态重试在同一 `ProducerWorkItemId` 下分配新 `AttemptId`，终态重编译则铸造独立子 `ProducerWorkItemId` 与新 `DerivationRunId`。
 - **准入、幂等、丢失 ACK 恢复与 `idx_by_event_ref` 所有权（`I-20`）**：
   - 在分配 `LeaseId`/`AttemptId` 或启动 Tier 0/Tier 1 计算前，`RegisterProducerWork(producer_work_item_id, canonical_request_digest, source_lineage)` MUST 获取 `ACCEPTED` `RegistrationReceipt`（`registration_id`）及 Owner D 子项/重准入裁决。
   - 具有相同 `(producer_work_item_id, canonical_request_digest)` 的重复 `RegisterProducerWork` MUST 返回既有 `RegistrationReceipt`；`canonical_request_digest` 不同时 MUST 失败封闭并返回 `REGISTRATION_DIGEST_CONFLICT`。
@@ -79,7 +79,7 @@ document_metadata:
 ## 5. 可证伪校验门禁（`GATE-CM-STG-01`..`06`）
 | 门禁 ID | 校验目标 | 通过判据 |
 | --- | --- | --- |
-| `GATE-CM-STG-01` | 标识映射、`RegisterProducerWork` 与 `idx_by_event_ref` | 将 `LogicalWorkItemId` 1:1 映射至 `ProducerWorkItemId`，强制 `RegistrationId` + `canonical_request_digest` 幂等/`REGISTRATION_DIGEST_CONFLICT`、`UNKNOWN_RECONCILIATION` 丢 ACK 查询及 Owner D 对 `idx_by_event_ref` 的所有权。 |
+| `GATE-CM-STG-01` | 标识映射、`RegisterProducerWork` 与 `idx_by_event_ref` | 非终态重试/DLQ 重放复用 `ProducerWorkItemId`，终态重编译铸造独立子 `ProducerWorkItemId`（`work_item_id != parent_work_item_id`，对齐 `CM16-03` §1）；强制 `RegistrationId` + `canonical_request_digest` 幂等/`REGISTRATION_DIGEST_CONFLICT`、`UNKNOWN_RECONCILIATION` 丢 ACK 查询及 Owner D 对 `idx_by_event_ref` 的所有权。 |
 | `GATE-CM-STG-02` | 原子 `MemoryRef` 前遗忘序列化（`I-20`） | Owner D 子项/重准入裁决与 `RegisterProducerWork`（`idx_by_event_ref`）及 `InstallForgetFence` 共享原子线性化，阻断 `100%` 的 `MemoryRef` 前在途尝试。 |
 | `GATE-CM-STG-03` | 原子 7 项校验 `VisibilityFenceToken`（`I-16`） | 单事务 `PublishDerivedIfFenceCurrent` 校验：单次 `consumed_fence_tokens`、`TTL <= 5000 ms` + 激活 `AttemptId`/`LeaseId`、Owner I 授权 + `PermissionEpoch`、完整 `DependencyReceipt`、单调 `fence_seq`、祖先/作用域 `ForgetFence`、`staged_payload_digest` 及 `UNKNOWN` 失败封闭恢复。 |
 | `GATE-CM-STG-04` | 私有暂存与临时 DEK（`I-13`/`I-20`） | `private_staging/{scope_id}/{attempt_child_id}` 强制零读取权限与按尝试隔离的临时 DEK 加密粉碎。 |
