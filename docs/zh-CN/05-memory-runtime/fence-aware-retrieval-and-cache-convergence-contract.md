@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 感知 Fence 的检索、激活与缓存收敛契约
 - 源规范：[规范性原文](../../../05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md)
-- 源版本：b013f4cd5dc0e93feb9b91fe1677b67a442ecf3a
+- 源版本：afceefb01598c8153b776b81c89043480279b23c
 > **纯架构收敛 SSOT（`05-memory-runtime`，Owner F）。** 在 `release/2026-12-10` 上收敛 `#3121`（对齐 `#3222`、`#3223`、`#3228`）。纯文档契约：对 `crates/**`、`scripts/ci/**` 与 `.github/workflows/**` 零修改。
 ## 1. 权威边界与跨契约对齐（`#3121`）
 - **Owner F（`05-memory-runtime`）** 拥有运行时检索编排、激活策略执行、Working Set 组装与本地缓存强制校验；**Owner D（`03-memory-brain`）** 是 `CanonicalCommitCursor`、`ForgetFenceGeneration`、`forgetFenceCurrentnessProof` 与规范生命周期状态的唯一权威；**Owner I（`09-security-governance`）** 拥有 `PermissionEpoch` 与吊销；**Owner E（`04-memory-compiler`）** 拥有无空洞 `commit_watermark` 交接（`#3120`）；**Owner G（`06-memory-context`）** 拥有 `ContextVersion`；**Owner H（`08-bmcp-protocol`）** 拥有传输/会话绑定。关联不变量：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`。
@@ -58,16 +58,16 @@ document_metadata:
 ## 2. 感知 Fence 的检索与激活状态机（`#3121`）
 ### 2.1 六状态生命周期与有界重试不变量
 运行时检索与激活 **MUST** 严格依次流经六个有序状态： `REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`。
-- **有界重试上限：** `max_retries` 默认为 `3`（有效范围 `0..=5`）。每次重试 **MUST** 重新进入 `FENCE_RESOLVED`，并满足严格非回退单调约束：`next.fence_epoch >= prev.fence_epoch`，且四条权威轴按分量满足 `next.watermark >= prev.watermark`。
+- **统一有界重规划上限（SSOT-5 / `#4246`）：** 与 `SR20-03`（`CP-1..CP-6`）及 `SEC17-03`（正交 4 态通道状态机）对齐，并绑定 `SR23-05`（`CanonicalReadSnapshotHandleV1`，`30s` 不可续约上限），唯一统一重试/重规划上限为 **`max_replan_attempts = 2`**（有效范围 `0..=2`，取代原 `max_retries = 3` / `0..=5`）。每次 `SUPPRESS_AND_REPLAN` 重试 **MUST** 重新进入 `FENCE_RESOLVED` 并满足严格非回退单调约束（`next.fence_epoch >= prev.fence_epoch` 且四条权威轴按分量 `next.watermark >= prev.watermark`）；耗尽后 MUST 以处置 `FAIL_CLOSED_CANCEL` 终止并返回规范错误码 `STALE_FENCE`（适用时携带 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` 或 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED`）。
 - **反静默吞噬规则：** 在水位线缺失/不可用、Forget Fence 过期或未验证、`RESTORE_FENCED`、`SCAN_LIMIT_EXCEEDED` 或重试预算耗尽时返回空 Working Set `[]` 被严格 **PROHIBITED**（**MUST NOT**）。所有失败路径 **MUST** 以确定性 `SCREAMING_SNAKE_CASE` 错误码失败关闭。
 ### 2.2 完整状态迁移表（零未定义单元格）
 | 当前状态 | 成功事件 | 水位线缺失 / 滞后 | Fence 推进 / 错配 / `UNKNOWN` | `RESTORE_FENCED` | `SCAN_LIMIT_EXCEEDED` | 重试预算耗尽 | 超时（Deadline） |
 |---|---|---|---|---|---|---|---|
-| `REQUEST_ACCEPTED` | 范围、授权与预检通过 -> `FENCE_RESOLVED` | 失败关闭 `INVALID_WATERMARK_HINT`（绑定前：拒绝非法/回退的调用方水位线提示） | 失败关闭 `INVALID_FENCE_HINT`（绑定前：拒绝非法/回退的调用方 fence 提示） | 失败关闭 `RESTORE_FENCED` | 失败关闭 `INVALID_SCAN_BOUND`（`max_scan_docs` 超出 `1..=16384`） | 失败关闭 `INVALID_RETRY_CONFIG`（`max_retries` 超出 `0..=5`） | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
-| `FENCE_RESOLVED` | D 返回 `VALID` `ForgetFenceGeneration` 且 I 返回 `PermissionEpoch` -> `WATERMARK_BOUND` | 失败关闭 `WATERMARK_UNAVAILABLE`（缺少权威水位线不得推进） | 若 `retry < max_retries` 且非回退 -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED`（预检拒绝） | 失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
-| `WATERMARK_BOUND` | 四维 `IndexWatermark` 无空洞绑定至 `SnapshotId` -> `CANDIDATES_FETCHED` | 失败关闭 `WATERMARK_UNAVAILABLE`（不得以 `[]` 或局部 `index_generation` 替代） | 若 `retry < max_retries` 且非回退 -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED` | 失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
-| `CANDIDATES_FETCHED` | 全部分区在 `max_scan_docs` 与 `SnapshotId` 内拉取完成 -> `FENCE_VERIFIED` | 失败关闭 `WATERMARK_UNAVAILABLE`（分区水位线缺失/不完整） | 读中/多页 Fence 推进：丢弃部分批次；若 `retry < max_retries` -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 丢弃部分批次；失败关闭 `RESTORE_FENCED` | 丢弃部分批次；失败关闭 `SCAN_LIMIT_EXCEEDED` | 丢弃部分批次；失败关闭 `STALE_FENCE` | 丢弃部分批次；失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
-| `FENCE_VERIFIED` | D 二次校验 `VALID`、零被围栏/吊销项、确定性排序完成 -> `WORKING_SET_RETURNED` | 失败关闭 `WATERMARK_UNAVAILABLE`（水位线回退或丢失） | Fence 推进或证明 `INVALID`/`UNKNOWN`：丢弃候选；若 `retry < max_retries` -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 丢弃候选；失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED` | 丢弃候选；失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
+| `REQUEST_ACCEPTED` | 范围、授权与预检通过 -> `FENCE_RESOLVED` | 失败关闭 `INVALID_WATERMARK_HINT`（绑定前：拒绝非法/回退的调用方水位线提示） | 失败关闭 `INVALID_FENCE_HINT`（绑定前：拒绝非法/回退的调用方 fence 提示） | 失败关闭 `RESTORE_FENCED` | 失败关闭 `INVALID_SCAN_BOUND`（`max_scan_docs` 超出 `1..=16384`） | 失败关闭 `INVALID_RETRY_CONFIG`（`max_replan_attempts` 超出 `0..=2`） | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
+| `FENCE_RESOLVED` | D 返回 `VALID` `ForgetFenceGeneration` 且 I 返回 `PermissionEpoch` -> `WATERMARK_BOUND` | 失败关闭 `WATERMARK_UNAVAILABLE`（缺少权威水位线不得推进） | 若 `retry < max_replan_attempts` 且非回退 -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED`（预检拒绝） | 失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
+| `WATERMARK_BOUND` | 四维 `IndexWatermark` 无空洞绑定至 `SnapshotId` -> `CANDIDATES_FETCHED` | 失败关闭 `WATERMARK_UNAVAILABLE`（不得以 `[]` 或局部 `index_generation` 替代） | 若 `retry < max_replan_attempts` 且非回退 -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED` | 失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
+| `CANDIDATES_FETCHED` | 全部分区在 `max_scan_docs` 与 `SnapshotId` 内拉取完成 -> `FENCE_VERIFIED` | 失败关闭 `WATERMARK_UNAVAILABLE`（分区水位线缺失/不完整） | 读中/多页 Fence 推进：丢弃部分批次；若 `retry < max_replan_attempts` -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 丢弃部分批次；失败关闭 `RESTORE_FENCED` | 丢弃部分批次；失败关闭 `SCAN_LIMIT_EXCEEDED` | 丢弃部分批次；失败关闭 `STALE_FENCE` | 丢弃部分批次；失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
+| `FENCE_VERIFIED` | D 二次校验 `VALID`、零被围栏/吊销项、确定性排序完成 -> `WORKING_SET_RETURNED` | 失败关闭 `WATERMARK_UNAVAILABLE`（水位线回退或丢失） | Fence 推进或证明 `INVALID`/`UNKNOWN`：丢弃候选；若 `retry < max_replan_attempts` -> `FENCE_RESOLVED`（`retry+1`）；否则 `STALE_FENCE` | 丢弃候选；失败关闭 `RESTORE_FENCED` | 失败关闭 `SCAN_LIMIT_EXCEEDED` | 丢弃候选；失败关闭 `STALE_FENCE` | 失败关闭 `RUNTIME_DEADLINE_EXCEEDED` |
 | `WORKING_SET_RETURNED` | 终态不可变交接至 Owner G / 调用方 | 终态（不可变；返回后无变更） | 终态（迟到的 Fence 变更仅使缓存与后续读取失效，不篡改已发响应） | 终态（后续读取由 `RESTORE_FENCED` 门控） | 终态 | 终态 | 终态 |
 ## 3. 缓存读路径与回填防复活不变量（`#3121`）
 1. **读路径准入不变量：** 每次 Working Set 或检索缓存命中 **MUST** 同时满足以下四项条件： (a) `entry.fence_epoch >= resolved_fence_epoch`（且具备 D 权威当前性状态 `VALID`，绝不得仅凭数值大小推断当前性）； (b) `entry.permission_epoch == resolved_permission_epoch`； (c) `RestoreGatePhase == RestoreActivated`； (d) `entry.watermark` 按分量 `>=` 请求所需的四维水位线下界。
@@ -107,8 +107,8 @@ document_metadata:
 | 向量 / 门禁 ID | 场景 / 输入 | 预期确定性结果 |
 |---|---|---|
 | `V-3121-01` | `WATERMARK_BOUND` 阶段四维水位线缺失或滞后 | 失败关闭 `WATERMARK_UNAVAILABLE`；**MUST NOT** 返回 `[]`。 |
-| `V-3121-02` | 读中/多页期间 ForgetFence 推进且未达 `max_retries` | 丢弃部分批次；以非回退 `(fence_epoch, watermark)` 从 `FENCE_RESOLVED` 重试。 |
-| `V-3121-03` | ForgetFence 连续推进直至 `retry == max_retries` | 失败关闭 `STALE_FENCE`；**MUST NOT** 返回 `[]` 或部分数据。 |
+| `V-3121-02` | 读中/多页期间 ForgetFence 推进且未达 `max_replan_attempts` | 丢弃部分批次；以非回退 `(fence_epoch, watermark)` 从 `FENCE_RESOLVED` 重试。 |
+| `V-3121-03` | ForgetFence 连续推进直至 `retry == max_replan_attempts` | 失败关闭 `STALE_FENCE`；**MUST NOT** 返回 `[]` 或部分数据。 |
 | `V-3121-04` | 缓存条目满足 `entry.fence_epoch < resolved_fence_epoch` | 视为缓存未命中，立即驱逐/隔离条目，绝不返回过期载荷。 |
 | `V-3121-05` | 迟到/低纪元响应尝试回填 Working Set 缓存 | 无条件拒绝回填（零缓存投毒/复活）。 |
 | `V-3121-06` | 读快照期间 `RestoreGatePhase == RESTORE_FENCED` | 失败关闭 `RESTORE_FENCED`；向传输层输出 0 明文字节。 |

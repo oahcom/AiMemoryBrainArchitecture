@@ -47,7 +47,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 - 源规范：[`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源版本：706c2cc11eafda65095d753c316cc4461125b785
+- 源版本：8ce247620c75bb889dc37447c92981dd955bfcd8
 
 # 按源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 
@@ -67,7 +67,7 @@ document_metadata:
 ## 2. 双下界 + 硬上界增量保留
 
 - **强制全量快照前置条件**：除非已存在覆盖被淘汰范围的已验证可读全量快照，否则 FORBIDDEN 淘汰或压缩任何增量范围（`ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT` 失败封闭）。
-- **保留下界（`AND` 逻辑）**：仅当已验证快照前置条件成立 **且** **同时**满足以下两个条件时，方允许压缩/裁剪上下文编译器增量历史：`age >= min_delta_retention_hours`（规范默认 `24h`；生产 HA `72h`）**且** `retained_versions_after_prune >= min_delta_versions`（`min_delta_versions >= 128`，即拟议裁剪操作完成**之后**仍须至少保留 `min_delta_versions` 个版本）；下界配置缺失或非法（`<= 0` 小时或 `< 128` 版本）时 MUST 以 `ERR_INVALID_RETENTION_CONFIG` 失败封闭并禁止裁剪。
+- **SSOT 仲裁与保留下界（`AND` 逻辑，Issue `#4246`）**：默认 Context-Sync `DF-03` 增量保留窗（**100 条**、**24 小时**、**`max(4 * full_snapshot_bytes, 16 MiB)`**，先到者生效）唯一服从 `01-system-architecture/data-flows.md` §4.3 与 `06-memory-context/context-versioning.md` §7.1（`#3200`）。以下 HA 压缩下界配置仅在生产 HA 上下文编译器显式覆盖时生效：仅当已验证快照前置条件成立 **且** **同时**满足 `age >= min_delta_retention_hours`（默认 `24h`；HA 下界 `72h`）**且** `retained_versions_after_prune >= min_delta_versions`（HA 下界 `min_delta_versions >= 128`）时方允许裁剪；下界配置缺失或非法（`<= 0` 小时或 `< 100` 版本，HA 模式下 `< 128`）时 MUST 以 `ERR_INVALID_RETENTION_CONFIG` 失败封闭并禁止裁剪。
 - **保留硬上界（`OR` 逻辑）**：为防止无界磁盘耗尽，每当**任一**条件成立时 MUST 触发强制裁剪：`age >= max_delta_retention_hours`（`168h`）**或** `delta_chain_bytes >= max_delta_chain_bytes`（规范默认 `64 MiB` / `67108864` 字节）；上界配置缺失或非法时 MUST 以 `ERR_INVALID_RETENTION_CONFIG` 失败封闭。
 - **上界优先级与缺失快照处理**：硬上界覆盖下界的 age/version 条件，但绝不覆盖强制已验证快照前置条件。触发硬上界时 MUST 启动强制快照/淘汰流程；若不存在已验证且可读的覆盖快照，则 MUST 以 `ERR_DELTA_EVICTION_NO_VERIFIED_SNAPSHOT` 失败封闭、保留现有增量，并实施有界生产者准入/背压，防止增量链继续无界增长。覆盖快照验证通过后，即使尚未满足下界 age/version 条件，也可执行硬上界强制裁剪。
 
@@ -77,7 +77,7 @@ document_metadata:
 |---|---|---|
 | 1（最高） | `FORGET_FENCE_CROSSED` / `FORGET_FENCE_AUTHORITY_UNKNOWN` | **通用快照释放屏障（`I-20`）**：快照选择/准备与快照内容释放严格分离；对**两种**状态均适用——在当前适用的 `authoritative_forget_fence_generation` 确立并对快照内容强制执行前，MUST NOT 释放任何快照内容（凡无法确立强制执行时均失败封闭）。当 `client_forget_fence_generation < authoritative_forget_fence_generation`（`FORGET_FENCE_CROSSED`）时，MUST 无条件选择全量快照（覆盖增量保留窗口），并在释放前按该已确立代次对快照内容执行过滤与强制约束。当 `authoritative_forget_fence_generation` 为 `UNKNOWN`/`UNAVAILABLE`（`FORGET_FENCE_AUTHORITY_UNKNOWN`）时，MUST 失败封闭并拒绝或延迟交付，在当前适用代次确立并强制执行前不得释放快照内容。 |
 | 2 | `DELTA_HISTORY_EVICTED` | 请求的客户端游标早于最旧保留增量版本 |
-| 3 | `DELTA_BYTE_RATIO_EXCEEDED` | 累计增量链大小 / 全量快照大小超过 `0.75`（比值配置缺失或非法时以强制全量快照失败封闭） |
+| 3 | `DELTA_BYTE_RATIO_EXCEEDED` | 累计增量链大小 / 全量快照大小 `>= 0.70`（与 `data-flows.md` §4.3 及 `context-versioning.md` §7.1 的 `DF-03` SSOT `C_bytes(>=0.70)` 对齐，并纳入六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`；比值配置缺失或非法时以强制全量快照失败封闭） |
 | 4 | `DELTA_CHAIN_INTEGRITY_GAP` | 沿增量链检测到序列缺口或校验和不匹配 |
 
 ## 4. 可证伪验收门禁（`GATE-SR19-01-01`..`06`）
@@ -86,5 +86,5 @@ document_metadata:
 2. **`GATE-SR19-01-02`**：跨源时钟漂移（`±5 min`）对按源全序或 `valid_time` 语义零影响（`I-15`）。
 3. **`GATE-SR19-01-03`**：边界裁剪回归验证 `AND` 下界（裁剪后保留 `127` 对比 `128` 版本）、`OR` 硬上界（`168h` 上限），以及缺失快照时失败封闭、保留增量并实施有界准入/背压。
 4. **`GATE-SR19-01-04`**：在 `ForgetFence` 推进后，过期客户端游标 100% 选择 `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)`，且仅在当前适用 `ForgetFence` 代次确立并对快照内容强制执行后方释放快照内容；当 `authoritative_forget_fence_generation` 为 `UNKNOWN`/`UNAVAILABLE` 时，请求 100% 以 `FORGET_FENCE_AUTHORITY_UNKNOWN` 失败封闭（在当前适用栅栏确立并强制执行前拒绝/延迟释放快照内容）（`I-20`）。
-5. **`GATE-SR19-01-05`**：增量字节比 `> 0.75` 与完整性缺口注入确定性地回退至全量快照。
+5. **`GATE-SR19-01-05`**：增量字节比 `>= 0.70`（对齐 `DF-03` SSOT `C_bytes(>=0.70)`）与完整性缺口注入确定性地回退至全量快照。
 6. **`GATE-SR19-01-06`**：`docs/en/` 与 `docs/zh-CN/` 镜像满足 `I-23` 同一变更集双语覆盖及 `I-24` 语义/稳定标识符/决策状态/源版本一致性，并通过锚点完整性校验（`GOV-DOC-001`/`GOV-DOC-002`）。

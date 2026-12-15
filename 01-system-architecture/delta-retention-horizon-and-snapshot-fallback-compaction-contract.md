@@ -61,7 +61,7 @@ document_metadata:
 
 ## 2. `FullSnapshotFallbackThresholdContract` (`I-10`, `I-16`)
 
-- **3-Clause Deterministic Fallback Predicate**: A consumer MUST switch from incremental delta catch-up to full-snapshot fallback whenever ANY of the three clauses holds:
+- **3-Clause Deterministic Fallback Predicate (Projection of `DF-03` 6-Condition OR SSOT, Issue `#4246`)**: Aligned normatively with `01-system-architecture/data-flows.md` §4.3 and `06-memory-context/context-versioning.md` §7.1 (`#3200`), the 3 clauses below are the compaction/horizon projection of the sole normative `DF-03` 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` (with `DF-03` defaults `snapshot_fallback_commit_threshold = 50` and `crossover_ratio = 0.70` `[TO_VALIDATE]` for empirical tuning, and default 3D retention `100 entries / 24h / max(4 * full_snapshot_bytes, 16 MiB)`). A consumer MUST switch from incremental delta catch-up to full-snapshot fallback whenever `C_fence`, `C_integrity`, `C_schema`, `C_replay(>50ms)`, or ANY of the three clauses below holds:
   1. `requested_version <= compacted_through_version`, OR
   2. `lag_commits > snapshot_fallback_commit_threshold` (`TO_VALIDATE`), OR
   3. `delta_bytes > snapshot_bytes * crossover_ratio` (`TO_VALIDATE`).

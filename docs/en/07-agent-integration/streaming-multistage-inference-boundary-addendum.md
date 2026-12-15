@@ -78,10 +78,10 @@ Because MCP `2026-07-28` (`SEP-2575` / `SEP-2322`) removes stateful `initialize`
 Every completed capability negotiation result MUST carry the following closed required fields:
 
 1. `capability_epoch` (`uint64`): Strictly monotonic per session (stateful mode) or per `(tenant_id, agent_session_id)` logical chain (stateless mode). Any tier transition MUST increment `capability_epoch` by at least `1`.
-2. `effective_tier` (`enum: TIER_1 | TIER_2 | TIER_3`): MUST satisfy the deterministic floor equation:
-   `effective_tier = min(provider_ceiling, verified_adapter_profile, runtime_negotiated)`
-   where `TIER_1 < TIER_2 < TIER_3` in capability richness (with `TIER_1` representing minimal baseline conformance and `TIER_3` representing full attested integration).
-3. `downgrade_reason_code` (`enum`, required non-empty whenever `effective_tier < requested_tier` or `effective_tier < previous_effective_tier`): MUST be drawn from the closed set `{PROVIDER_CEILING_EXCEEDED, ADAPTER_PROFILE_UNVERIFIED, RUNTIME_CAPABILITY_MISSING, STATELESS_META_MISMATCH, POLICY_FLOOR_ENFORCED, RELAY_VERIFICATION_FAILED}`.
+2. `effective_tier` (`enum: TIER_1 | TIER_2 | TIER_3`, aligned with `07-agent-integration/adapter-capability-tiers.md` §§2–5 / `#4246`): MUST satisfy the deterministic least-capable intersection equation:
+   `effective_tier = least_capable(provider_ceiling, verified_adapter_profile, runtime_negotiated)` (equivalently `max_tier_number(...)` under numeric rank `TIER_1 = 1 < TIER_2 = 2 < TIER_3 = 3`)
+   where **`TIER_1 > TIER_2 > TIER_3` in capability richness** (`TIER_1` = Full Attested / Full Inference-Context Boundary [highest capability], `TIER_2` = Structured Managed / Middleware, `TIER_3` = Minimal Baseline / Events & Active Recall [lowest capability]). Degradation MUST move strictly toward `TIER_3` and MUST NEVER escalate privilege toward `TIER_1`.
+3. `downgrade_reason_code` (`enum`, required non-empty whenever `effective_tier` is less capable than `requested_tier` or `previous_effective_tier`, i.e., `tier_num(effective_tier) > tier_num(requested_tier)` or `tier_num(effective_tier) > tier_num(previous_effective_tier)`): MUST be drawn from the closed set `{PROVIDER_CEILING_EXCEEDED, ADAPTER_PROFILE_UNVERIFIED, RUNTIME_CAPABILITY_MISSING, STATELESS_META_MISMATCH, POLICY_FLOOR_ENFORCED, RELAY_VERIFICATION_FAILED}`.
 4. `negotiation_mode` (`enum: STATEFUL_LIFECYCLE_2025_11_25 | STATELESS_DISCOVER_META_2026_07_28`).
 
 **Anti-Silent-Downgrade Rule:** Silent downgrade is strictly prohibited. An adapter or runtime MUST NOT emit a lower `effective_tier` without simultaneously incrementing `capability_epoch`, populating a non-empty `downgrade_reason_code`, and emitting a structured downgrade audit event.
@@ -92,17 +92,17 @@ Every completed capability negotiation result MUST carry the following closed re
 
 1. **Layer 1 — `Static Provider Ceiling`**: Governance-registered immutable upper bound for a model/provider family (e.g., whether streaming tool calls, MRTR `input_required`, or deterministic structured outputs are supported).
 2. **Layer 2 — `Verified Adapter Profile`**: Cryptographically or conformance-verified capability profile of the concrete adapter binary/version; MUST NOT exceed Layer 1.
-3. **Layer 3 — `Session/Request Negotiated Snapshot`**: Active runtime intersection bound to `capability_epoch` and carried in session state (`STATEFUL_LIFECYCLE_2025_11_25`) or request `_meta` (`STATELESS_DISCOVER_META_2026_07_28`); MUST NOT exceed `min(Layer 1, Layer 2)`.
+3. **Layer 3 — `Session/Request Negotiated Snapshot`**: Active runtime intersection bound to `capability_epoch` and carried in session state (`STATEFUL_LIFECYCLE_2025_11_25`) or request `_meta` (`STATELESS_DISCOVER_META_2026_07_28`); MUST NOT exceed `least_capable(Layer 1, Layer 2)` in capability richness (under `TIER_1 > TIER_2 > TIER_3`).
 
 ### 2.4 Tier 1 / Tier 2 / Tier 3 Minimum Falsifiable Conformance Matrix
 
-| Capability Dimension | Tier 1 (Baseline) | Tier 2 (Structured Managed) | Tier 3 (Full Attested) |
+| Capability Dimension | Tier 1 (Full Attested — Highest, per `adapter-capability-tiers.md`) | Tier 2 (Structured Managed / Middleware) | Tier 3 (Minimal Baseline — Lowest) |
 |---|---|---|---|
-| Capability Negotiation | Explicit `capability_epoch` + `negotiation_mode` + non-silent downgrade | Tier 1 + three-layer `C-DEC-004` registry verification | Tier 2 + per-request `_meta` digest binding across MRTR stages |
-| Telemetry Envelope | Closed core envelope (`additionalProperties: false`) | Tier 1 + versioned extension namespaces + W3C `trace_context` | Tier 2 + strict `C-DEC-006` auth/audit isolation attestation |
-| Task State Stream | Opaque `task_id` / `parent_task_id` | Tier 1 + monotonic `state_seq` | Tier 2 + recovery snapshot `as_of_state_seq` fail-closed replay |
-| Environment Evidence | Untrusted `agent_report` only | `relayed_verified` with fail-closed downgrade to `agent_report` | `direct_verified` or `relayed_verified` with signed provenance |
-| Inference Boundary | Single-stage boundary receipt | Multi-stage `turn_id` + `stage_index` correlation chain | Per-boundary `AppliedAttestation` + `mrtr_result_type` chain closure |
+| Capability Negotiation | Tier 2 + per-request `_meta` digest binding across MRTR stages | Tier 3 + three-layer `C-DEC-004` registry verification | Explicit `capability_epoch` + `negotiation_mode` + non-silent downgrade |
+| Telemetry Envelope | Tier 2 + strict `C-DEC-006` auth/audit isolation attestation | Tier 3 + versioned extension namespaces + W3C `trace_context` | Closed core envelope (`additionalProperties: false`) |
+| Task State Stream | Tier 2 + recovery snapshot `as_of_state_seq` fail-closed replay | Tier 3 + monotonic `state_seq` | Opaque `task_id` / `parent_task_id` |
+| Environment Evidence | `direct_verified` or `relayed_verified` with signed provenance | `relayed_verified` with fail-closed downgrade to `agent_report` | Untrusted `agent_report` only |
+| Inference Boundary | Per-boundary `AppliedAttestation` + `mrtr_result_type` chain closure | Multi-stage `turn_id` + `stage_index` correlation chain | Single-stage / Active-Recall boundary only (no guaranteed boundary attestation) |
 
 ## 3. Closed Core Telemetry Envelope and `C-DEC-006` Orthogonality Redline
 

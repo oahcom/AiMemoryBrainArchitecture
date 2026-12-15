@@ -68,10 +68,10 @@ All agent actions MUST classify into a closed 4-tier risk taxonomy:
 |---|---|---|---|
 | `TIER_1_NATIVE` | Async pre-activation allowed | Mandatory sync preflight | Mandatory sync preflight; timeout -> `BLOCK_AND_ESCALATE` |
 | `TIER_2_SIDECAR` | Async pre-activation allowed | Mandatory sync preflight | Mandatory sync preflight; timeout -> `BLOCK_AND_ESCALATE` |
-| `TIER_3_PROXY` | Async pre-activation allowed | Mandatory sync preflight + receipt | **Banned** without verifiable sync round-trip + single-use `preflight_receipt_ref` |
+| `TIER_3_PROXY` | Async pre-activation allowed | Mandatory sync preflight + single-use `preflight_receipt_ref` | **UNCONDITIONALLY FORBIDDEN** (`FAIL_CLOSED_UNSUPPORTED`, `enforcement_guarantee = NONE`, per `data-flows.md` `DF-06` / `#3201` / `#4246`); `preflight_receipt_ref` MUST NOT unlock `R3` on `TIER_3_PROXY` |
 
 - Any timeout, unavailability, or invalid/expired/replayed `preflight_receipt_ref` on `R2_EXTERNAL_OR_SHARED_MUTATION` (or `active_conflict_flag == true`) or `R3_IRREVERSIBLE_OR_PRIVILEGED_ACTION` MUST fail closed (`BLOCK_PREFLIGHT_UNAVAILABLE` / `BLOCK_AND_ESCALATE`, zero fail-open execution).
-- Single-use `preflight_receipt_ref` MUST cryptographically bind `(action_payload_sha256, memory_snapshot_epoch, lookup_provenance_digest, expires_at_utc)`.
+- Single-use `preflight_receipt_ref` (applicable to `R2_EXTERNAL_OR_SHARED_MUTATION` on `TIER_3_PROXY` ONLY; NEVER sufficient to unlock `R3_IRREVERSIBLE_OR_PRIVILEGED_ACTION` on `TIER_3_PROXY`) MUST cryptographically bind `(action_payload_sha256, memory_snapshot_epoch, lookup_provenance_digest, expires_at_utc)`.
 
 ## 3. `MetacognitivePreflightDecisionEnvelope`
 
@@ -85,6 +85,6 @@ All agent actions MUST classify into a closed 4-tier risk taxonomy:
 - `GATE-CM16-05-01`: Unclassified action risk tier defaults fail-closed to `R3_IRREVERSIBLE_OR_PRIVILEGED_ACTION`.
 - `GATE-CM16-05-02`: `active_conflict_flag == true` forces `MANDATORY_SYNC_PREFLIGHT` and forbids `PROCEED_GROUNDED` without conflict disclosure (`I-14`).
 - `GATE-CM16-05-03`: Simulated preflight timeout, unavailability, or invalid receipt on `R2` or `R3` yields `BLOCK_PREFLIGHT_UNAVAILABLE` (`BLOCK_AND_ESCALATE`) with zero fail-open execution.
-- `GATE-CM16-05-04`: `TIER_3_PROXY` attempting `R3` without a valid single-use `preflight_receipt_ref` verifying all four bound fields `(action_payload_sha256, memory_snapshot_epoch, lookup_provenance_digest, expires_at_utc)`, non-expiration, and single-use replay rejection fails closed.
+- `GATE-CM16-05-04`: `TIER_3_PROXY` attempting `R3_IRREVERSIBLE_OR_PRIVILEGED_ACTION` (`Irreversible-External` / `Policy-Sensitive`) ALWAYS fails closed unconditionally with `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) even if a valid `preflight_receipt_ref` is presented; on `R2`, `TIER_3_PROXY` MUST verify all four bound fields `(action_payload_sha256, memory_snapshot_epoch, lookup_provenance_digest, expires_at_utc)`, non-expiration, and single-use replay rejection.
 - `GATE-CM16-05-05`: Any envelope omitting `memory_trust_label == "UNTRUSTED_DATA"` or emitting `execution_state != "PREFLIGHT_ONLY_NOT_APPLIED"` fails CI (`I-06`, `I-10`, `I-12`).
 - `GATE-CM16-05-06`: `I-22` honesty & `I-23`/`I-24` bilingual parity confirm latency/hit-rate targets stay `TO_VALIDATE` and all 3 bilingual files ship together.

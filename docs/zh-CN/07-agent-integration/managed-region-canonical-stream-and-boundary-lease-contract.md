@@ -39,27 +39,26 @@ document_metadata:
 ---
 
 - 源规范：[07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- 源版本：adc52442cadc0f9520bf929e6bf014d9b9d3ba3f
+- 源版本：3c393ddaa6b4134ac711746499377636459582ab
 
-# 托管区域规范字节流（`v2-jcs-framed+sha-256`）、抗定界符逃逸隔离与边界租约契约（`PG4-03`）
+# 托管区域规范字节流（`v1+sha-256`）、抗定界符逃逸隔离与边界租约契约（`PG4-03`）
 
 - **跟踪 Issue**：`#3425`（`PG4-03`）
-- **SSOT-2 Profile 仲裁（`Issue #4243`）**：**CANDIDATE（Stage 1 / V2-JCS-Framed）**。本契约此前对 `agent-integration/managed-region/v1+sha-256` 的复用已标记为 **SUPERSEDED**；`07-agent-integration/applied-evidence-contract.md` §AE-02-01A 保留 `agent-integration/managed-region/v1+sha-256` 的唯一排他规范所有权。本 JCS 帧候选配置升级采用独立 Profile ID `agent-integration/managed-region/v2-jcs-framed+sha-256`；跨 profile 替换必须（MUST）Fail-Closed 拒绝（`UnknownProfile` / `REJECTED`）。
 - **Stage 1 零碰撞交付**：独立规范契约，闭合 `07-agent-integration/inference-boundary-model.md` 的推理边界空洞（Stage 2 最小反链待重叠在途 PR 合入后补齐）。
 - **关联不变量**：`I-07`、`I-12`、`I-13`、`I-16`、`I-23`、`I-24`。
 - **责任人**：主责 `Owner C`（Agent Integration）；协审 `Owner I`（Security & Isolation）、`Owner H`（BMCP Protocol）。
 
-## 1. 规范字节流（`agent-integration/managed-region/v2-jcs-framed+sha-256`）
+## 1. 规范字节流（`agent-integration/managed-region/v1+sha-256`）
 
 1. **定长前缀二进制帧**：摘要计算阶段不依赖脆弱文本分隔符：
    `S = MAGIC_PREFIX("AIMBA-MR-V1\n", 12B) || HEADER_LEN_BE32 || HEADER_JCS_UTF8(RFC 8785) || CHUNK_COUNT_BE32 || CHUNK_FRAME[0..N-1]`。
 2. **Header 必填字段（RFC 8785 JCS）**：
-   - `schema_profile`：固定 `"agent-integration/managed-region/v2-jcs-framed+sha-256"`（原 `"agent-integration/managed-region/v1+sha-256"` 字面量依 Issue `#4243` 标记为 **SUPERSEDED**）
+   - `schema_profile`：固定 `"agent-integration/managed-region/v1+sha-256"`
    - `context_id`、`monotonic_context_version`（`uint64 >= 1`）、`scope`（`SESSION|TURN|TASK|SUBAGENT`）、`scope_id`
    - `content_classification`：**强制固定 `"DATA_ONLY"`**
    - `coverage`：`COMPLETE | PARTIAL_TRUNCATED`
    - `isolation_profile`：`STRUCTURED_SLOT | NONCE_FENCED_ESCAPED | DATAMARKED_ESCAPED`
-3. **Chunk 帧**：按 `(chunk_order, chunk_id)` 升序排列，每帧编码为 `CHUNK_ID_LEN_BE32 || CHUNK_ID || SOURCE_REF_LEN_BE32 || SOURCE_REF || MEDIA_TYPE_LEN_BE32 || MEDIA_TYPE || PAYLOAD_LEN_BE32 || PAYLOAD_UTF8_BYTES`，禁止隐式换行符改写或隐式 Unicode 规范化（`NFC`/`NFD`/`NFKC`/`NFKD`，依 Issue `#4243`）。
+3. **Chunk 帧**：按 `(chunk_order, chunk_id)` 升序排列，每帧编码为 `CHUNK_ID_LEN_BE32 || CHUNK_ID || SOURCE_REF_LEN_BE32 || SOURCE_REF || MEDIA_TYPE_LEN_BE32 || MEDIA_TYPE || PAYLOAD_LEN_BE32 || PAYLOAD_UTF8_BYTES`，禁止隐式换行符改写或隐式 NFKC 归一。
 4. **摘要与 `Full Applied` 充要条件**：`managed_region_sha256 = "sha256:" || lowercase_hex(SHA-256(S))`；仅当摘要一致、版本号匹配且 `coverage == "COMPLETE"` 时方允许判定 `Full Applied`。
 5. **跨 Provider 最小权限槽位映射**：
 
@@ -84,7 +83,7 @@ document_metadata:
 - **租约记录**：包含 `delivery_id`、`context_id`、`monotonic_context_version`、`managed_region_sha256`、`issued_at_ms`、`delivery_lease_ttl_ms`（`> 0` 且有上界）、`lease_expires_at_ms` 及 `boundary_state ∈ {PENDING_INFLIGHT, PENDING_UNKNOWN, APPLIED_VERIFIED, REJECTED_EXPLICIT, SUPERSEDED, EXPIRED_UNAPPLIED}`。
 - **三条状态机铁律**：
   1. 传输超时或断连**只能**迁移至 `PENDING_UNKNOWN`，严禁直接判定为 `APPLIED_VERIFIED` 或 `REJECTED_EXPLICIT`。
-  2. 同 `context_id` 签发更高版本 `v_new > v_old` 时，所有 `v_old` 的 `PENDING_*` 自动原子迁移为 `SUPERSEDED`；`v_ack < high_watermark_version` 的迟到回执被 Fencing 拦截丢弃。
+  2. 同 `context_id` 签发更高版本 `v_new > v_old` 时，所有 `v_old` 的 `PENDING_*` 自动原子迁移为 `SUPERSEDED`；`v_ack < high_watermark_version` 的迟到回执必须（MUST）被 Fencing 隔离，禁止修改当前 head、`Applied` 投影或更新尝试状态，同时必须（MUST）作为不可变历史审计证据追加留存（与 `context-versioning.md` §14.2 `CV-47` 对齐，严禁静默丢弃）。
   3. `PENDING_UNKNOWN` 按 `(delivery_id, context_id, monotonic_context_version, managed_region_sha256)` 幂等对账，超过 `lease_expires_at_ms` 必收敛至 `{APPLIED_VERIFIED, SUPERSEDED, EXPIRED_UNAPPLIED}` 之一。
 
 ## 4. 可证伪验收门禁（`GATE-INT-INF-01..06`）

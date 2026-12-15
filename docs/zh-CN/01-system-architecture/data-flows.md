@@ -46,7 +46,7 @@ document_metadata:
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 9ef4b0a1571a0ac9bcc6814e6be97246d85beaf4
+- 源版本： 388fc47b9bc1177651b86823a44cbb56c9243603
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -189,7 +189,7 @@ Applied 只是协议层证据；不能证明模型关注、理解或遵循了该
 - 如果 Adapter 报告未来版本或冲突的 Context 身份，停止增量应用并显式协调。
 - 如果旧 Delivery 已不再是当前目标，则标记为 Superseded 并发送当前状态。
 
-**DECIDED：** 版本缺口绝不能静默推进 Applied。确定性 Delta 回退 Full Snapshot 与保留窗规范绑定至 `06-memory-context/context-versioning.md` §7.1（Issue #3200）：满足六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` 即强制回退 Full Snapshot；Delta 保留受三维保留窗约束（**100 条**、**24 小时**、**`max(4 * full_snapshot_bytes, 16 MiB)`**，先到者生效）；任何相交的 `ForgetFence` 立即截断受影响 Delta，严禁跨 Fence Delta。
+**DECIDED（Context-Sync `DF-03` 唯一规范 SSOT，Issue `#4246` / `#3200`）：** 版本缺口绝不能静默推进 Applied。确定性 Context-Sync Delta 回退 Full Snapshot 与默认保留窗唯一规范绑定至 `06-memory-context/context-versioning.md` §7.1（Issue #3200）：满足六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` 即强制回退 Full Snapshot；默认 Delta 保留受三维保留窗约束（**100 条**、**24 小时**、**`max(4 * full_snapshot_bytes, 16 MiB)`**，先到者生效）；任何相交的 `ForgetFence` 立即截断受影响 Delta，严禁跨 Fence Delta。配套契约 `SR19-01`（`event-ordering-out-of-order-and-delta-retention-contract.md`，HA/硬上界压缩天花板与释放屏障）与 `SR21-02`（`delta-retention-horizon-and-snapshot-fallback-compaction-contract.md`，分块传输与封存前清洗）的默认 Context-Sync 回退与保留值均服从本 `DF-03` SSOT。Canonical Store 逻辑快照频率（`03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md` / `SR16-05` 中的 `10,000` 提交 / `3600s`）仅约束 Owner D 规范存储检查点，与 Context-Sync `DF-03` 严格区分。
 
 ## 5. Forget / Retention 数据流
 

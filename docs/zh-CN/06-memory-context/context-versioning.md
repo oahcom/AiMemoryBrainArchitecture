@@ -5,9 +5,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "08bec22487c5b3292e4fe4a87457cb0f3fef1fa085c52074d9748bc1f56c1ab7"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -46,7 +48,7 @@ document_metadata:
 # 上下文版本与变更集
 
 - 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
-- 源版本： b5b2ba3193f99e640896103f9d2fddcfe05929de
+- 源版本： 4b9a2829143a358f11460ef1f69faeb0f23ef1e5
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
@@ -171,7 +173,7 @@ Applied 要求适配器明确确认：精确的目标版本已完整物化到受
 7. 原子提交变更集、不可变版本、审计记录和 outbox。
 8. 头版本只推进一次；不得部分提交。
 
-不假设自动或隐式合并。**SSOT-4 并发提交裁决（Issue `#4245`）：** **`STRICT_CAS_REJECT`（`max_retries = 0`）是唯一默认且 Phase 1 强制的提交模式**——凡当前头版本不等于 `Base Version`，提交 MUST 立即 fail-closed 返回 `BASE_VERSION_MISMATCH`（`#3116` 暂定族：`VERSION_CONFLICT` / `CAS_CONFLICT_ABORT`）并要求调用方重读与重规划。服务端有界不相交三路对账（`EXPLICIT_DISJOINT_RECONCILE`，`max_retries > 0`，见 `06-memory-context/context-version-contract-convergence.md` Commit 1 §4 的 `RECONCILE_CONFLICT_RETRY`）**严格为显式可选模式**（默认关闭；绝非隐式合并或静默自动 rebase），仅在策略与调用方契约显式协商启用、且同时满足形式化槽位互不相交 `D_head ⊥ D_req`、`ForgetFence` 未推进及零 `pinned_set`/预算冲突时方可触发。
+不假设存在自动合并。安全的变基是在重新读取规范状态和策略状态后创建一个新的变更集。
 
 ## 9. 交付生命周期与迟到确认
 
@@ -461,7 +463,7 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 
 一个逻辑投递在重传期间保持稳定的 DeliveryId；每次尝试都具有唯一的 DeliveryAttemptId。每个实际提交的推理调用都具有唯一的 InferenceRequestId；创建了新推理调用的重试必须获得新的请求 ID 和新的最终提交证据。ACK 身份/摘要不可变；相同身份加相同摘要具有幂等性，相同身份加不同摘要则构成冲突。
 
-投递生命周期包括 Prepared、Delivered、Applied、Rejected、Expired、Superseded 和 Unknown。Unknown 表示超时、崩溃、离线或结果不明确；它不代表成功。只有当某个迟到的 Applied ACK 能够证明其排序发生在过期/取代/栅栏/撤销之前时，才可以将其保留为历史证据；它不能恢复当前上下文，也不能使期望的 head 回退。
+投递生命周期严格遵循 §14.2 唯一规范状态机（废止历史术语 `Delivered`）：`Prepared`、`Dispatched`、`Received`、`Accepted`、`Applied`、`Rejected`、`Expired`、`Superseded`、`Unknown` 及 `TerminalConflict`。`Unknown` 表示超时、崩溃、离线或结果不明确；它不代表成功。迟到的 `Applied` ACK 必须（MUST）被 Fencing 隔离，禁止修改当前上下文或回退期望 head，同时必须（MUST）作为不可变历史审计证据追加留存（与 §14.2 `CV-47` 及 `PG4-03` 对齐，严禁静默丢弃）。
 
 
 ## 14. Phase 3.5 — 规范性失效与证据对齐
@@ -472,7 +474,7 @@ Full Applied 要求满足 C 的最终请求谓词，并且 H 证据记录绑定�
 
 | 触发条件 | ContextEntry | ContextVersion / Snapshot | Delta | Delivery / Pending Delivery | Applied Context Reference |
 |---|---|---|---|---|---|
-| D ForgetFence 覆盖源数据或传递性血缘 | 立即拒绝/墓碑化匹配条目；不得再次纳入 | 快照包含受影响血缘的任何版本都变为不可服务；仅保留受治理且不可重构的审计元数据 | 任何新增/更新/重排受覆盖条目的 delta 均不得应用；拒绝重放 | Prepared/Delivered 尝试在支持的情况下变为 Superseded 或 Cancelled；不得进一步应用；已经提交的结果仍作为历史记录保留 | 标记为当前用途下的 Invalidated；保留历史证明，绝不作为当前引用 |
+| D ForgetFence 覆盖源数据或传递性血缘 | 立即拒绝/墓碑化匹配条目；不得再次纳入 | 快照包含受影响血缘的任何版本都变为不可服务；仅保留受治理且不可重构的审计元数据 | 任何新增/更新/重排受覆盖条目的 delta 均不得应用；拒绝重放 | `Prepared`/`Dispatched`/`Received`/`Accepted` 尝试（废止历史术语 `Delivered`）在支持的情况下变为 `Superseded` 或 `Rejected`/Cancelled；不得进一步应用；已经提交的结果仍作为历史记录保留 | 标记为当前用途下的 Invalidated；保留历史证明，绝不作为当前引用 |
 | I PermissionEpoch 撤销/拒绝或纪元缺口 | 阻止受影响条目及所有受保护解引用；不得推断为规范 Forget | 版本在结构上可能仍然有效，但在旧纪元下未经授权/不可服务；只有在重新获得授权后才可重建 | 在重新确立当前授权和确切基准之前拒绝 | 待处理尝试被取消/取代；离线/未知状态仍为 Unknown，绝不能是 Applied | 标记为 AuthorizationStale/Unknown；旧 Applied 证据仅保留为历史记录 |
 | 来自 D 的规范取代/修订/撤回 | 按权威结果标记为 StaleRevision/Superseded/Retracted；固定精确的旧引用，不得悄然浮动到最新版本 | 受影响快照对当前规划而言变为过期；只有在后继版本得到明确验证时才重建 | 基于旧源/版本的 delta 不得应用；从当前安全基准创建新的 delta | 待处理投递被取代；迟到的 ACK 不能使旧目标变为当前目标 | 标记为当前用途下的 Stale/Invalidated；保留历史证明 |
 | Scope 变更、Scope 退役或绑定不匹配 | 在精确所有权/适用性 Scope 重新解析并获得授权之前阻止该条目 | 旧 Scope 指纹不能授权新的 Scope；完整重新授权后创建新版本 | 如果 Scope 指纹/基准/接收方不同，则拒绝 | 待处理投递被取消/取代；不得将旧投递重新定向 | 标记为 ScopeStale/Unknown；新会话/目标需要新的证明 |
@@ -558,7 +560,7 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 - ChangeSet 幂等性以经过认证的 Principal + Context + 操作族 + key/保留窗口为作用域。相同 key/相同规范化载荷哈希返回原始结果和 TargetVersion；相同 key/不同哈希则为 IDEMPOTENCY_KEY_REUSE。
 - Delivery ACK 幂等性以经过认证的 Adapter 实例 + DeliveryId + AttemptId + ACK 身份为作用域。相同身份/相同摘要返回先前结果；相同身份/不同摘要则构成冲突/安全信号。
 - 重复 ACK 不会创建新的 Applied 记录，也不会改变当前指针。
-- 每次成功提交的 ChangeSet 都使 Context head 前进一次。在默认且 Phase 1 强制的 **`STRICT_CAS_REJECT`** 模式（`max_retries = 0`，Issue `#4245`）下，过期的 `BaseVersion` 立即返回 `BASE_VERSION_MISMATCH`（`VERSION_CONFLICT`）并要求调用方重新读取/规划，零隐式合并；服务端有界不相交对账（`EXPLICIT_DISJOINT_RECONCILE`，`max_retries > 0`，见 `context-version-contract-convergence.md` Commit 1 §4 的 `RECONCILE_CONFLICT_RETRY`）严格为显式可选模式，默认关闭，且须满足形式化 `D_head ⊥ D_req` 不相交与 `ForgetFence` 未推进。
+- 每次成功提交的 ChangeSet 都使 Context head 前进一次。过期的 BaseVersion 返回冲突，并要求重新读取/规划；不执行隐式合并。
 - 派生自规范内容的工件，其 G head/version 可见性转换仍受 D 的依赖注册和 PublishDerivedIfFenceCurrent 语义约束。**CV-48** — 物理事务/可恢复实现受 §13.3 作为从属约束进行治理：排序是规范性的且已 DECIDED，而物理实现仍然是一个实现符合性门禁，D 和 Storage/Consistency 必须（MUST）在启用公共可见性之前予以规定并独立证明。在该证明存在之前，必须私下暂存，不得发布/发送。§13.3 控制这种关系；本小节不将其重新表述为尚未解决的规范性选择。
 
 ### 14.6 ChangeSet 准入与事务完整性
@@ -588,8 +590,6 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 **权威架构类型模型。** 本纯架构规范是规范快照字段模型（`ContextVersion`、`ContextEntryVersion`、`CanonicalWatermark`、`ContextBudgetSummary`、`ContextTier`、`EntryState`、`ContextVersionId`、`ChangeSetId`、`OpaqueId`、`ActorRef`、`TimeValue`、`TemporalRef`）的唯一规范权威；任何下游实现（含 `crates/memory-context` 与 `crates/memory-domain` 中的历史 Rust 原型）均须遵循本规范，不得反向作为规范权威。规范 Snapshot 是一个摘要投影：为避免自引用，排除 `ContextVersion.snapshot_ref` 与 `ContextVersion.snapshot_hash`，并将已提交的 `entries` Vec 作为最后一个字段。因此投影共 15 个字段。Rust `ContextEntryVersion` **实际只有 16 个字段，而不是 28 个**；旧 28 名称设计投影不再代表 Rust 类型（具体名称对照见下文）。
 
 字节流必须以精确 ASCII 域分离前缀 `ContextSnapshotCanonicalization-V1` 开始，随后恰好一个 LF 字节（`0x0a`）；禁止 BOM、NUL、CR 或额外前缀。该摘要域与 `agent-integration/managed-region/v1+sha-256` 和 `agent-integration/applied-attestation/v1` 不同；不得跨域替换或拼接前缀/摘要。摘要为此前缀与 Snapshot 对象字节的 SHA-256。存储格式必须严格为 `sha256:` 加 64 位小写十六进制。摘要不能替代可信签发方、签名、授权、提交回执或 currentness 验证。
-
-**SSOT-2 分层职责分离裁决（`Issue #4243`）：** `ContextSnapshotCanonicalization-V1`（下文 31 槽位二进制帧及其 819 字节固定测试向量 `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`）冻结为 **Phase 1 唯一 Local-First MVCC 快照完整性摘要**（`ContextVersion.snapshot_hash`）。MVCC 读取与回退上的遗忘围栏（Forget-fence）强制校验通过 `ContextReadFence.forget_fence_cursor`（§14.7.2）独立承载；V1 31 槽位布局与 819 字节测试向量保持不可变。`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`（`CM18-05` §3）中的 `aimba-ctx-snap-sha256-jcs-v1` 严格限定于独立分层——**跨运行时增量回退与遗忘围栏投影摘要（`CANDIDATE / NON-GRADUATED`，直至 `GRAD-01..05` 全部通过）**。两套配置不得（MUST NOT）互相替代、互为别名或作等价比较；校验器必须（MUST）严格按显式 profile/`algorithm_id` 分派，对跨 profile 替换一律 Fail-Closed 拒绝。
 
 ### 强制执行与实现状态
 

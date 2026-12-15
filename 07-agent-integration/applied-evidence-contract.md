@@ -59,7 +59,7 @@ Status: Direction decided; exact-version C/G/H acceptance pending.
 C/H own evidence of what the Adapter actually did at the inference boundary. G owns desired ContextVersion and the G DeliveryIntent/Delivery projection. G must not manufacture Applied from local persistence.
 Mapping:
 - G Prepared: durable DeliveryIntent exists for an exact ContextVersion.
-- G Delivered: payload handoff/transport receipt exists; this does not imply C/H Accepted or Applied.
+- G Dispatched (retiring legacy `Delivered` per `context-versioning.md` §14.2): payload handoff/transport receipt exists; this does not imply C/H `Received`, `Accepted`, or `Applied`.
 - C/H Received: Adapter instance received payload; G may store receipt metadata, never Applied.
 - C/H Accepted: Adapter validated and accepted payload for application. G retains this as distinct attempt metadata; no additional G lifecycle state is required.
 - G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.

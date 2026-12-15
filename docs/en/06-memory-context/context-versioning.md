@@ -5,9 +5,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "aa55ab3764ab0536e2b7f90729bc805fc604fbac8b170ba6eedf969dca3c9a17"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -45,7 +47,7 @@ document_metadata:
 # Context Versioning and Change Sets
 
 - Source: [Normative source specification](../../../06-memory-context/context-versioning.md)
-- Source revision: b5b2ba3193f99e640896103f9d2fddcfe05929de
+- Source revision: 4b9a2829143a358f11460ef1f69faeb0f23ef1e5
 
 **Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  
@@ -55,6 +57,8 @@ Requirement IDs `CV-01`..`CV-48` are stable references for the 48 MUST
 occurrences in this document. They are labels only; the normative text is
 unchanged. Other documents SHOULD cite `CV-nn` rather than a section number,
 because section numbers drift.
+
+<!-- BILINGUAL-MIRROR-BOUNDARY: normative sections below align section-by-section with the root and zh-CN counterparts. -->
 
 ## 1. Guarantees
 
@@ -173,7 +177,7 @@ Recommended initial policy: serialize commits per Context, with CAS on Base Vers
 7. Atomically commit Change Set, immutable Version, audit and outbox.
 8. Advance head once; no partial commit.
 
-No automatic or implicit merge is assumed. **SSOT-4 Concurrency Commit Ruling (Issue `#4245`):** **`STRICT_CAS_REJECT` (`max_retries = 0`) is the sole default and Phase 1 mandatory commit mode** — whenever current head differs from `Base Version`, the commit MUST fail closed immediately with `BASE_VERSION_MISMATCH` (provisional `#3116` family: `VERSION_CONFLICT` / `CAS_CONFLICT_ABORT`) and require caller re-read/re-plan. Bounded server-side disjoint three-way reconciliation (`EXPLICIT_DISJOINT_RECONCILE`, `max_retries > 0`, `RECONCILE_CONFLICT_RETRY` in `06-memory-context/context-version-contract-convergence.md` Commit 1 §4) is **strictly opt-in** (disabled by default; never an implicit merge or silent auto-rebase) and permitted ONLY when explicitly negotiated by policy and caller contract under formal slot disjointness `D_head ⊥ D_req`, unchanged `ForgetFence`, and zero `pinned_set`/budget conflict.
+No automatic merge is assumed. Safe rebase is a new Change Set after re-reading canonical and policy state.
 
 ## 9. Delivery lifecycle and late acknowledgements
 
@@ -486,7 +490,7 @@ The digest is scoped to the declared managed region extracted from the final imm
 
 DeliveryId is stable across retransmission of one logical delivery; DeliveryAttemptId is unique for each attempt. InferenceRequestId is unique per actual submitted inference invocation; a retry that creates a new inference invocation receives a new request ID and new final-submission evidence. ACK identity/digest is immutable; same identity plus same digest is idempotent, same identity plus different digest is conflict.
 
-Delivery lifecycle includes Prepared, Delivered, Applied, Rejected, Expired, Superseded and Unknown. Unknown represents timeout, crash, offline or ambiguous outcome; it is not success. A late Applied ACK may be retained as historical evidence only if its ordering is provable before expiry/supersession/fence/revocation; it cannot restore current Context or roll the desired head backward.
+Delivery lifecycle follows the sole normative §14.2 state machine (retiring legacy `Delivered`): `Prepared`, `Dispatched`, `Received`, `Accepted`, `Applied`, `Rejected`, `Expired`, `Superseded`, `Unknown`, and `TerminalConflict`. `Unknown` represents timeout, crash, offline or ambiguous outcome; it is not success. A late `Applied` ACK MUST be fenced from mutating current Context or rolling the desired head backward, and MUST be appended as immutable historical audit evidence (retained under §14.2 `CV-47` / `PG4-03` reconciliation rather than silently discarded).
 
 
 ## 14. Phase 3.5 — Normative invalidation and evidence alignment
@@ -497,7 +501,7 @@ The matrix distinguishes logical eligibility from immutable audit retention. **C
 
 | Trigger | ContextEntry | ContextVersion / Snapshot | Delta | Delivery / Pending Delivery | Applied Context Reference |
 |---|---|---|---|---|---|
-| D ForgetFence covers source or transitive lineage | Immediately deny/tombstone matching entry; no new inclusion | Any version whose snapshot contains affected lineage becomes non-serving; retain only governed non-reconstructive audit metadata | Any delta adding/updating/reordering a covered entry is invalid for apply; reject replay | Prepared/Delivered attempts become Superseded or Cancelled where supported; no further apply; already-submitted outcome remains historical | Mark Invalidated for current use; retain historical attestation, never current |
+| D ForgetFence covers source or transitive lineage | Immediately deny/tombstone matching entry; no new inclusion | Any version whose snapshot contains affected lineage becomes non-serving; retain only governed non-reconstructive audit metadata | Any delta adding/updating/reordering a covered entry is invalid for apply; reject replay | `Prepared`/`Dispatched`/`Received`/`Accepted` attempts (retiring legacy `Delivered`) become `Superseded` or `Rejected`/Cancelled where supported; no further apply; already-submitted outcome remains historical | Mark Invalidated for current use; retain historical attestation, never current |
 | I PermissionEpoch revocation/denial or epoch gap | Block affected entry and all protected dereference; do not infer canonical Forget | Version may remain structurally valid but is unauthorized/non-serving under old epoch; rebuild only after fresh authorization | Reject until current authorization and exact base are re-established | Pending attempt is cancelled/superseded; offline/unknown remains Unknown, never Applied | Mark AuthorizationStale/Unknown; old Applied evidence remains historical only |
 | Canonical supersession/revision/retraction from D | Mark StaleRevision/Superseded/Retracted as authoritative result dictates; pin exact old ref, do not silently float to latest | Affected snapshot becomes stale for current planning; rebuild if successor is explicitly validated | Delta based on old source/version is invalid for apply; create new delta from current safe base | Pending delivery superseded; late ACK cannot make old target current | Mark Stale/Invalidated for current use; preserve historical proof |
 | Scope change, scope retirement or binding mismatch | Block entry until exact ownership/applicability scopes re-resolve and authorize | Old scope fingerprint cannot authorize new scope; create new version after full reauthorization | Reject if scope fingerprint/base/recipient differs | Pending delivery cancelled/superseded; do not retarget an old delivery | Mark ScopeStale/Unknown; new session/target needs new attestation |
@@ -583,7 +587,7 @@ Applied is an immutable historical observation, not a permanent authorization le
 - ChangeSet idempotency is scoped by authenticated Principal + Context + operation family + key/retention window. Same key/same normalized payload hash returns the original outcome and TargetVersion; same key/different hash is IDEMPOTENCY_KEY_REUSE.
 - Delivery ACK idempotency is scoped by authenticated Adapter instance + DeliveryId + AttemptId + ACK identity. Same identity/same digest returns the prior outcome; same identity/different digest is a conflict/security signal.
 - Repeated ACKs do not create a new Applied record or alter the current pointer.
-- Context head advances once per successfully committed ChangeSet. Under the default and Phase 1 mandatory **`STRICT_CAS_REJECT`** mode (`max_retries = 0`, Issue `#4245`), a stale `BaseVersion` returns `BASE_VERSION_MISMATCH` (`VERSION_CONFLICT`) immediately and requires caller re-read/re-plan with zero implicit merge; server-side bounded disjoint reconciliation (`EXPLICIT_DISJOINT_RECONCILE`, `max_retries > 0`, `RECONCILE_CONFLICT_RETRY` in `context-version-contract-convergence.md` Commit 1 §4) is strictly opt-in, disabled by default, and requires formal `D_head ⊥ D_req` disjointness plus unchanged `ForgetFence`.
+- Context head advances once per successfully committed ChangeSet. A stale BaseVersion returns conflict and requires re-read/re-plan; no implicit merge.
 - The G head/version visibility transition for canonical-derived artifacts remains gated by D's dependency registration and PublishDerivedIfFenceCurrent semantics. **CV-48** — The physical transaction/recoverable realization is governed by §13.3 as a subordinate constraint: the ordering is normative and DECIDED, while the physical realization remains an implementation-conformance gate that D and Storage/Consistency MUST specify and independently prove before public visibility is enabled. Until that proof exists, stage privately and do not publish/send. §13.3 controls this relationship; this subsection does not restate it as an open normative choice.
 
 ### 14.6 ChangeSet admission vs. transactional integrity
@@ -613,8 +617,6 @@ This subsection freezes the minimal complete Phase 1 Local-first MVCC contract f
 **Authoritative architectural model.** This pure-architecture specification is the sole normative authority for the canonical snapshot field model (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`, `OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`); any downstream implementation (including historical Rust prototypes in `crates/memory-context` and `crates/memory-domain`) MUST conform to this specification rather than serving as authority. The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
 
 The byte stream begins with the exact ASCII domain-separation prefix `ContextSnapshotCanonicalization-V1` followed by exactly one LF byte (`0x0a`); no BOM, NUL, CR, or extra prefix is permitted. This digest domain is distinct from `agent-integration/managed-region/v1+sha-256` and `agent-integration/applied-attestation/v1`; neither prefix nor digest may be substituted or concatenated across domains. The digest is SHA-256 over the prefix plus the Snapshot object bytes. Its stored form is exactly `sha256:` followed by 64 lowercase hexadecimal characters. A digest never substitutes for trusted issuer, signature, authorization, commit receipt, or currentness verification.
-
-**SSOT-2 Layered Role Separation (`Issue #4243`):** `ContextSnapshotCanonicalization-V1` (the 31-slot binary frame below and its 819-byte test vector `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`) is frozen as the **sole Phase 1 Local-First MVCC Snapshot Integrity Digest** (`ContextVersion.snapshot_hash`). Forget-fence enforcement on MVCC reads and fallback is carried separately via `ContextReadFence.forget_fence_cursor` (§14.7.2); the V1 31-slot layout and 819-byte test vector remain immutable. `aimba-ctx-snap-sha256-jcs-v1` in `06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (`CM18-05` §3) is strictly scoped to a separate layer—the **Cross-Runtime Delta-Fallback & Forget-Fence Projection Digest (`CANDIDATE / NON-GRADUATED` until `GRAD-01..05` pass)**. The two profiles MUST NOT replace, alias, or be compared for equality with each other; verifiers MUST dispatch strictly by explicit profile/`algorithm_id` and fail closed on cross-profile substitution.
 
 ### Enforcement and implementation status
 

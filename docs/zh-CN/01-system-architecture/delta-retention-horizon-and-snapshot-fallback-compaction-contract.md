@@ -50,7 +50,7 @@ document_metadata:
 # 增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约（`SR21-02`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- 源文件版本：c5f895f5b88ee17eedf7e3cf36423986f2faa141
+- 源文件版本：a0d7b7a7e8ac19035aa7444249ae3287a82f020f
 - 英文对应：[Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract](../../en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3515` / `SR21-02`、闭合 `DF-03` 的 Stage-1 Pure-Arch 规范契约；补充 `01-system-architecture/data-flows.md` §4.3/§12 与 `07-agent-integration/applied-evidence-contract.md` `AE-02-03`；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-01..I-24` 之外的新不变量）。
 
@@ -63,7 +63,7 @@ document_metadata:
 
 ## 2. `FullSnapshotFallbackThresholdContract`（`I-10`、`I-16`）
 
-- **三条款确定性回退谓词**：满足以下任一条款时，消费端 MUST 从增量追赶切换为全量快照回退：
+- **三条款确定性回退谓词（`DF-03` 六条件或谓词 SSOT 的投影，Issue `#4246`）**：与 `01-system-architecture/data-flows.md` §4.3 及 `06-memory-context/context-versioning.md` §7.1（`#3200`）规范对齐，以下三条款是唯一规范 `DF-03` 六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` 在压缩/视界维度的投影（默认 `DF-03` 锚点为 `snapshot_fallback_commit_threshold = 50`、`crossover_ratio = 0.70` `[TO_VALIDATE]`，默认三维保留窗为 `100 条 / 24h / max(4 * full_snapshot_bytes, 16 MiB)`）。满足 `C_fence`、`C_integrity`、`C_schema`、`C_replay(>50ms)` 或以下任一条款时，消费端 MUST 从增量追赶切换为全量快照回退：
   1. `requested_version <= compacted_through_version`，OR
   2. `lag_commits > snapshot_fallback_commit_threshold`（`TO_VALIDATE`），OR
   3. `delta_bytes > snapshot_bytes * crossover_ratio`（`TO_VALIDATE`）。

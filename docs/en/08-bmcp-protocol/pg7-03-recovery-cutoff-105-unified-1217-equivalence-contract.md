@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md)
-- Source revision: c82fee1693d015353be7841c607f697b33d50c52
+- Source revision: 88d128313e2da5f989d2b88a24bd08b605b9f61a
 
 # BMCP Recovery-Cutoff (1.0.5) <-> Unified (1.2.17) Cross-Family Equivalence and Prepared-Participant Validator Contract
 
@@ -74,7 +74,7 @@ In this contract, H, A, D, I, and G denote Owner H, Owner A, Owner D, Owner I, a
 
 1. Every cross-family mapping entry MUST carry an explicit tri-state verdict from `{EQUIVALENT, SUPERSEDED_BY_UNIFIED, OPEN}`.
 2. A validator MUST NOT emit `EQUIVALENT` when any primitive type, property key, or enum value differs across families (zero false equivalence).
-3. `recovery-cutoff 1.0.5` `secondary_high_waters` unsatisfiability and `RECOVERY_EPOCH_COMPLETED` incompatible structural drift MUST be recorded as explicit non-equivalent blockers pointing to unified family `1.2.17`.
+3. `recovery-cutoff 1.0.5` (`bmcp.recovery-cutoff-1.0.5.schema.json`, 1,271 lines, frozen — MUST NOT be mutated in place per `#4246`) `secondary_high_waters` PascalCase vs `snake_case` unsatisfiability and `RECOVERY_EPOCH_COMPLETED` incompatible structural drift MUST be recorded as explicit non-equivalent blockers (`SUPERSEDED_BY_UNIFIED` pointing to unified family `1.2.17`) and scheduled for formal Owner H+A `supersession_records` retirement.
 
 ### 2.2 `equivalence_required_families` and 6-Drift Closure
 

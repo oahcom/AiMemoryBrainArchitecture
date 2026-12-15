@@ -55,7 +55,7 @@ document_metadata:
 - 版本：1.0
 - Owner：Session F — Memory Runtime
 - 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- 源版本：944142e187912cca794d02d57f6d749dbcf3a490
+- 源版本：6e8bcc23af086ea264fcdf1c455c795905226c7d
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
@@ -373,3 +373,13 @@ D 提供权威规范提交和 Forget Fence 状态。E 提供派生索引发布�
 - **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
 - **适用文档**：`docs/zh-CN/05-memory-runtime/runtime-overview.md`（对应根文档 `05-memory-runtime/runtime-overview.md`）
 <!-- END:3121_NORMATIVE_POINTER -->
+<!-- BEGIN:4246_SSOT5_SNAPSHOT_AND_FENCE_UNIFICATION -->
+## 规范引用：权威读快照租约、有界抑制遍历与统一 Fence-Aware 仲裁（`SR23-05` / `#4246`）
+
+- **权威读快照租约（`03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md`，`SR23-05` / `#3604` §§1–2）**：每次在线运行时读会话 MUST 获取不透明的 `CanonicalReadSnapshotHandleV1`（默认 `LOGICAL_CURSOR_ONLY`，零物理日志/MVCC 钉住，`default_read_snapshot_lease_ms = 5000 [TO_VALIDATE]`，不可续约硬上限 `max_read_snapshot_ttl_ms = 30000` / `30s`，`max_read_hops = 8 [TO_VALIDATE]`）。安全严格高于快照稳定性：读中 `forget_fence_gen` 或 `permission_epoch` 推进 MUST 立即以 `ERR_SNAP_FENCE_ADVANCE_ABORT` 或 `ERR_SNAP_PERM_EPOCH_REVOKED` 中止，租约过期或历史被回收 MUST 以 `ERR_SNAP_EXPIRED_REACQUIRE` 失败封闭（严禁静默降级至 `READ COMMITTED`）。
+- **有界抑制图遍历（`SR23-05` §3）**：运行时图扩展与抑制检查 MUST 消费 `BoundedSuppressionGraphTraversalCursorV1`（`FENCE_ARMED` -> `DRAINING_CHUNKED_FENCED` -> `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` / `SCOPE_QUARANTINE_FENCED`，在 `COMPLETED` 前始终保持 `ActiveSuppressionFence` 武装，超限/超时/冲突返回 `ERR_SUPP_TRAV_*`，严禁静默截断）。
+- **统一 Fence-Aware 双层架构（`#3121` + `SR20-03` + `SEC17-03`，`#4246`）**：
+  - **通道级收敛状态机（`SEC17-03`）**：每个检索通道（FTS、ANN、Graph、Rebuild-Reader、Adapter-Context）维护 4 态 `FenceAwareConvergenceStateMachine`（`CONVERGED_CURRENT`、`CONVERGING_FENCE_FILTERED`、`REBUILD_IN_PROGRESS_FENCED`、`STALE_FENCE_BLOCKED_FAIL_CLOSED`），硬阻断时返回 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`。
+  - **请求级执行流水线（`#3121` + `SR20-03`）**：每次请求严格依次流经 6 态生命周期（`REQUEST_ACCEPTED -> FENCE_RESOLVED -> WATERMARK_BOUND -> CANDIDATES_FETCHED -> FENCE_VERIFIED -> WORKING_SET_RETURNED`），并强制执行 `CP-1..CP-6` 六检查点（`CheckpointAuthorityEnvelope`、`CP-5 <= 50 ms` 权威同步、`CP-6` `VerifiedHandoffReceipt`）。
+  - **唯一统一重规划上限与终态错误码**：有界围栏/偏移重规划（`SUPPRESS_AND_REPLAN` 重入 `FENCE_RESOLVED`）统一执行唯一上限 **`max_replan_attempts = 2`**（合法范围 `0..=2`，取代 `#3121` 原 `max_retries = 3` / `0..=5`）。耗尽后请求 MUST 以终态处置 **`FAIL_CLOSED_CANCEL`** 终止并返回规范错误码 **`STALE_FENCE`**（适用时携带通道级根因 `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` 或快照中止码 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED`）。
+<!-- END:4246_SSOT5_SNAPSHOT_AND_FENCE_UNIFICATION -->

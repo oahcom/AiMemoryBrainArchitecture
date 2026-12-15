@@ -81,7 +81,7 @@ document_metadata:
 - **Lease Record**: `delivery_id`, `context_id`, `monotonic_context_version`, `managed_region_sha256`, `issued_at_ms`, `delivery_lease_ttl_ms` (`> 0`, bounded), `lease_expires_at_ms`, and `boundary_state ∈ {PENDING_INFLIGHT, PENDING_UNKNOWN, APPLIED_VERIFIED, REJECTED_EXPLICIT, SUPERSEDED, EXPIRED_UNAPPLIED}`.
 - **Three Invariant Transition Rules**:
   1. Transport timeouts or disconnects MUST transition **only** to `PENDING_UNKNOWN` (never directly to `APPLIED_VERIFIED` or `REJECTED_EXPLICIT`).
-  2. Issuing `v_new > v_old` for the same `context_id` atomically transitions all `v_old` `PENDING_*` leases to `SUPERSEDED`; any late ACK with `v_ack < high_watermark_version` is fenced and discarded.
+  2. Issuing `v_new > v_old` for the same `context_id` atomically transitions all `v_old` `PENDING_*` leases to `SUPERSEDED`; any late ACK with `v_ack < high_watermark_version` is fenced from mutating current head, `Applied` projection, or newer attempt state, and MUST be appended as immutable historical audit evidence (aligned with `context-versioning.md` §14.2 `CV-47`, never silently discarded).
   3. `PENDING_UNKNOWN` reconciles idempotently on `(delivery_id, context_id, monotonic_context_version, managed_region_sha256)` and MUST terminate in `{APPLIED_VERIFIED, SUPERSEDED, EXPIRED_UNAPPLIED}` once `lease_expires_at_ms` elapses.
 
 ## 4. Falsifiable Verification Gates (`GATE-INT-INF-01..06`)

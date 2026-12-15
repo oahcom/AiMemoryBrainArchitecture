@@ -49,7 +49,7 @@ document_metadata:
 ---
 # 激活策略引擎两阶段词典序决策代数、15 维反注入特征隔离与冲突集原子保真契约
 - 源规范：[`05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md`](../../../05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md)
-- 源版本：af4778c3be8895405f3f5f49ba1a08c533fb51af
+- 源版本：f0c4003736fdba1dd933c33978e3a00d3f0289e2
 
 **契约 ID**：`MR-SR17-04-001`（v1.0.0）| **议题追踪**：`SR17-04`（`#3413`，伞单 `#1869`）| **责任主体**：Owner F（主责）+ Owner G + Owner I
 **不变量**：`I-05`、`I-06`、`I-12`、`I-13`、`I-14`、`I-20`、`I-23`/`I-24`（严格限于 `I-01`–`I-24`）。
@@ -75,7 +75,7 @@ document_metadata:
 
 ## 3. `UntrustedFeatureIsolationContract`（15 维特征白名单与异步沙箱）
 - **14 维确定性核心特征（`f01..f14`）**：`f01..f14` MUST 仅来自预计算索引标量（`f01` 稠密余弦、`f02` BM25、`f03` 实体/图重叠、`f04` 路径跳数）、签名元数据（`f05` 认知等级、`f06` 证据等级 `E0..E3`、`f07` 信任层级、`f08` 作用域匹配）、`SR15-05` 只读热度（`f09` 近因/热度、`f10` 访问频次、`f11` 衰减斜率）及 PR `#3388` 预算账本（`f12` 充分性 `G`、`f13` Token 成本比、`f14` 冲突集扇出）；缺失的正向效用特征默认 `0.0`，缺失的风险/预算信号（`f12..f14`）默认 Fail-Closed 取 `1.0`。读取 `raw_memory_text` 计算 `f01..f14` 或驱动任何策略分支 MUST NOT 发生。
-- **纯函数缓存键**：特征求值 MUST 仅以 `H(claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket)` 为缓存键。
+- **安全隔离纯函数缓存键（SSOT-5 / `#4246`）**：与 `05-memory-runtime/activation-policy-engine.md` §12 及 `SR19-03` §3 对齐，特征求值 MUST 以 `H(tenant_id, scope_id, i_permission_epoch, d_forget_fence_gen, claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket)` 为缓存键。严禁遗漏 `tenant_id`、`scope_id`、`i_permission_epoch` 或 `d_forget_fence_gen`，严禁跨租户、跨作用域、跨权限纪元或跨遗忘围栏共享缓存项（`I-13`、`I-20`）。
 - **可选异步分类器（`f15_async_anomaly_penalty`）**：权重 MUST 满足 `w_15 <= 0`（只减不增；MUST NOT 抬升 `U_2` 或 `U_2^eff`）。读取超时 `<= 15ms`：不可用或超时 `> 15ms` 时，主路径 MUST NOT 阻塞且 MUST 确定性降级（`VERIFIED_INTERNAL -> 0.0`，`EXTERNAL_UNVERIFIED -> 1.0` Fail-Closed）。
 
 ## 4. `ConflictSetPreservationEnvelope`（`INT-P1-02` / `I-14`）

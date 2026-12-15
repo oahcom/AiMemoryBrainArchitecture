@@ -46,7 +46,7 @@ document_metadata:
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 9ef4b0a1571a0ac9bcc6814e6be97246d85beaf4
+- Source revision: 388fc47b9bc1177651b86823a44cbb56c9243603
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
@@ -189,7 +189,7 @@ On reconnect, Adapter reports its last known applied context/version and support
 - If Adapter reports a version ahead or conflicting context identity, stop incremental application and reconcile explicitly.
 - If an old delivery is no longer current, mark it Superseded and send current state.
 
-**DECIDED:** Version gaps never silently advance Applied. Deterministic Delta-to-Full-Snapshot fallback and retention are normatively bound to `06-memory-context/context-versioning.md` §7.1 (Issue #3200): Full-Snapshot fallback triggers on the 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`; Delta retention is bounded by the 3D window (**100 entries**, **24 hours**, **`max(4 * full_snapshot_bytes, 16 MiB)`**, earliest limit wins); and any intersecting `ForgetFence` triggers immediate Delta truncation with zero cross-fence Delta.
+**DECIDED (Sole Normative SSOT for Context-Sync `DF-03`, Issue `#4246` / `#3200`):** Version gaps never silently advance Applied. Deterministic Context-Sync Delta-to-Full-Snapshot fallback and default retention are normatively bound exclusively to `06-memory-context/context-versioning.md` §7.1 (Issue #3200): Full-Snapshot fallback triggers on the 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`; default Delta retention is bounded by the 3D window (**100 entries**, **24 hours**, **`max(4 * full_snapshot_bytes, 16 MiB)`**, earliest limit wins); and any intersecting `ForgetFence` triggers immediate Delta truncation with zero cross-fence Delta. Companion contracts `SR19-01` (`event-ordering-out-of-order-and-delta-retention-contract.md`, HA/hard upper-bound compaction ceilings & release barrier) and `SR21-02` (`delta-retention-horizon-and-snapshot-fallback-compaction-contract.md`, chunked transfer & pre-seal scrub) defer default Context-Sync fallback/retention values to this `DF-03` SSOT. Canonical Store logical snapshot cadence (`10,000` commits / `3600s` in `03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md` / `SR16-05`) governs Owner D canonical storage checkpoints and is strictly distinct from Context-Sync `DF-03`.
 
 ## 5. Forget / retention data flow
 

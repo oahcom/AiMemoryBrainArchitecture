@@ -51,7 +51,7 @@ document_metadata:
 
 - Source: [Canonical root contract](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Source: [01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- Source revision: c5f895f5b88ee17eedf7e3cf36423986f2faa141
+- Source revision: a0d7b7a7e8ac19035aa7444249ae3287a82f020f
 - Chinese counterpart: [增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约](../../zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3515` / `SR21-02`, closing `DF-03`; complements `01-system-architecture/data-flows.md` §4.3/§12 and `07-agent-integration/applied-evidence-contract.md` `AE-02-03`; binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce any new invariant beyond `I-01..I-24`).
 
@@ -64,7 +64,7 @@ document_metadata:
 
 ## 2. `FullSnapshotFallbackThresholdContract` (`I-10`, `I-16`)
 
-- **3-Clause Deterministic Fallback Predicate**: A consumer MUST switch from incremental delta catch-up to full-snapshot fallback whenever ANY of the three clauses holds:
+- **3-Clause Deterministic Fallback Predicate (Projection of `DF-03` 6-Condition OR SSOT, Issue `#4246`)**: Aligned normatively with `01-system-architecture/data-flows.md` §4.3 and `06-memory-context/context-versioning.md` §7.1 (`#3200`), the 3 clauses below are the compaction/horizon projection of the sole normative `DF-03` 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` (with `DF-03` defaults `snapshot_fallback_commit_threshold = 50` and `crossover_ratio = 0.70` `[TO_VALIDATE]` for empirical tuning, and default 3D retention `100 entries / 24h / max(4 * full_snapshot_bytes, 16 MiB)`). A consumer MUST switch from incremental delta catch-up to full-snapshot fallback whenever `C_fence`, `C_integrity`, `C_schema`, `C_replay(>50ms)`, or ANY of the three clauses below holds:
   1. `requested_version <= compacted_through_version`, OR
   2. `lag_commits > snapshot_fallback_commit_threshold` (`TO_VALIDATE`), OR
   3. `delta_bytes > snapshot_bytes * crossover_ratio` (`TO_VALIDATE`).
