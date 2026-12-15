@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: 97c0f3217b8d6db6242a32030e5f9db0f4d86a5e -->
+<!-- source-revision: 035394b4e042c8985df039a2298ffa4232891ee9 -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
@@ -72,7 +72,7 @@ Budget Manager 在有界受管区域内分配上下文资源，同时保留任�
 - 压缩成本与预期展开成本；
 - 分层保留容量与受保护条目约束。
 
-分词器/模型身份是渲染约束，而非规范记忆依赖。未知分词器意味着采用保守的字节/计数上界估算而非精确 Token 数。
+分词器/模型身份是渲染约束，而非规范记忆依赖。保守字节/计数上界回退（`BYTE_RATIO_FALLBACK`，§10.1）**仅适用于**已注册 `tokenizer_profile`（`adapter_tokenizer_profile_id`）且 `EXACT_PREFLIGHT_API` 与 `LOCAL_BPE_ESTIMATE` 均不可用的场景（必须严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录；在精确或本地分词器可用时严禁直接显式选择或绕过降级链路直达 `BYTE_RATIO_FALLBACK`）；任何未注册、`"UNKNOWN"`、为空（null）或省略的 `tokenizer_profile` 必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，严禁静默回退。
 
 ## 3. 充分性维度
 
@@ -122,12 +122,14 @@ Planner 声明任务特定的需求配置并评估以下 10 项维度：
 
 ## 7. 溢出策略
 
+确定性溢出降级必须（MUST）严格遵循与 `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐的固定 L1–L5 顺序（每次变更后均从头重算规范 UTF-8 字节、当前模式 Token、$T_{\text{eff}}$、双轨硬合取及强制下限满足性）：
+
 1. 使用目标渲染配置重新计算估算值。
-2. 移除冗余 P2 条目并将低边际价值条目迁至 P3。
-3. 对符合条件的分组执行带保真校验的压缩。
-4. 缩减可选关系/证据展开，同时保留必需引用与不确定性。
-5. 请求 F 返回更窄候选集，或在安全时延后刷新。
-6. 若硬需求仍超预算，报告 `Insufficient` 及精确缺口；严禁静默丢弃 P0 或误标充分性。
+2. **L1（`P3`）：** 优先丢弃冗余/低边际价值的 `P3_BACKGROUND` 条目。
+3. **L2（`P2`）：** 再淘汰/裁剪冗余的 `P2_EVIDENCE_ANCHOR` 摘录（含可选关系/证据展开），同时保留必需溯源句柄与不确定性。
+4. **L3：** 执行通过 Stage-1 + Stage-2 保真校验的 surgical compaction（`§10.2`，委派至 `CM16-04`）。
+5. **L4（`P1`）：** 延期符合条件的 `P1_CORE_GOAL` facets（写入 `OverflowPlan`、重算双轨预算并复验 `P0_MANDATORY` 与 `I-14` `CONFLICT_DISCLOSURE` 覆盖率；必要时可在安全前提下向 F 请求更窄候选集或延后刷新）。
+6. **L5：** 若 L1–L4 耗尽后强制 `P0_MANDATORY` 或 `I-14` `CONFLICT_DISCLOSURE` 仍超预算，则 fail-closed 返回 `ERR_MANDATORY_BUDGET_EXHAUSTED` 并报告 `Insufficient` 及精确缺口；严禁静默丢弃 `P0`、`CONFLICT_DISCLOSURE`、风险、不确定性或溯源，且严禁误标充分性。
 
 ## 8. 度量与决策
 
@@ -136,7 +138,7 @@ Planner 声明任务特定的需求配置并评估以下 10 项维度：
 - **DECIDED：** 向量预算与多维充分性；硬约束优先于排序。
 - **CANDIDATE：** 边际覆盖优化与分层预留。
 - **TO_VALIDATE：** 权重、阈值、分词器方差、压缩保真度与延迟。
-- **DECIDED：** 共享类型化 `TaskRequirementProfile` 模式（`aimba/task-requirement-profile/v1`）已在 §10.1 中作规范性定义。**OPEN：** 与 F/C 的实现集成；与 H 对齐的渲染/Token 记账。
+- **DECIDED：** 共享类型化 `TaskRequirementProfile` 模式（`aimba/task-requirement-profile/v1`）、C/F/G 字段归属与未知字段 Fail-Closed 拒收、统一的未知分词器兜底公式与 `ERR_UNKNOWN_TOKENIZER_PROFILE` 触发条件、规划估算 vs 渲染后精确实测绑定，以及 G/H 渲染与 BMCP/Adapter 序列化契约引用均已在 §10.1 中规范化定稿，并与 `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐。
 
 ## 9. Phase 3.5 候选完整性、类型化新鲜度与生产者约束
 
@@ -159,11 +161,11 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 ### 9.4 预算报告与安全降级
 
 充分性报告补充：
-- 精确 `ContextVersion` 与需求配置版本；
+- 精确 `ContextVersion`、`requirement_profile` 版本（`profile_id`）、版本化 `RenderingProfile` 标识（`rendering_profile_id`、`rendering_profile_revision`、`adapter_tokenizer_profile_id`）及可比性状态 `comparability_status`（`COMPARABLE` | `NON_COMPARABLE_PROFILE_REVISION`）；
 - 分维度覆盖与省略项；
 - 按索引/按分区的 `IndexWatermark` 向量与完整性缺口；
 - 规范提交/栅栏引用与当前 `PermissionEpoch` 决策；
-- 预算向量（Token 估算/配置、字节、条目、关系/溯源上界、延迟/CPU）；
+- 预算向量（规划估算与渲染后精确 Token/字节实测值、`rendering/tokenizer_profile`、受管区域摘要 managed-region digest、条目、关系/溯源上界、延迟/CPU），并持久化绑定至已提交 `ContextVersion` 及交付证据（delivery evidence），确保历史预算决策事后可复现；
 - 压缩源成员关系与验证/摘要配置；
 - 在不泄露未授权存在性或数量前提下的受阻/延后引用。
 
@@ -184,26 +186,65 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 | `task_class` | 封闭枚举 | 决定强制覆盖维度与延迟上界的任务类别 |
 | `environment_ref` | 类型化 `EnvironmentRef` | 必须满足 `EnvMatchFailClosed`（`caller_env_ref == context.environment_ref`） |
 | `required_dimensions` | §3 维度的非空集合 | 强制语义、实体、关系、时间、证据、风险与不确定性需求 |
-| `mandatory_anchors` | 类型化锚点列表 | 受保护 P0 锚点（Scope、环境、任务不变量、关键风险/冲突引用） |
-| `tokenizer_profile` | 已知配置 ID 或 `UNKNOWN` | 控制精确记账或保守字节上界估算 |
+| `mandatory_anchors` | 类型化关键实体/关系与 P0 锚点列表（`anchor_id`、`anchor_kind` ∈ `{ENTITY, RELATION, SCOPE, ENVIRONMENT, RISK_CONFLICT}`、`canonical_key`、`required_relation_endpoints[]?`、`constraint_refs[]`） | 受保护 P0 锚点与 Issue #1199 关键实体/关系（Scope、环境、任务不变量、关键实体/关系与关键风险/冲突引用）；未知 `anchor_kind` 或缺失 `required_relation_endpoints[]` 的 `RELATION` 锚点必须失败封闭拒绝 |
+| `tokenizer_profile` | 已注册 `adapter_tokenizer_profile_id`（非空） | 必须指向已注册分词器画像；`"UNKNOWN"`、未注册、为空或缺失值必须以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝 |
 | `budget_vector` | 总 Token 上限、字节上限、条目上限、延迟上限 | 驱动确定性 25/45/20/10 分层预留划分 |
 | `freshness_bounds` | 按分区水位 + 最大陈旧度 | 对照 F 按分区 `IndexWatermark` 与 D/I 权威评估 |
 | `fidelity_policy` | Stage-1 与 Stage-2 阈值 | 固定 `p_contra < 0.20`、`p_entail >= 0.85` 与 `stage1_budget_ms < 5` |
+| `explicit_omissions` | 类型化省略声明列表（可为空 `[]`） | 显式非静默省略声明（范围/维度/类别排除及原因码）；严禁豁免受保护 `P0`、风险、不确定性或溯源需求 |
+| `source_provenance` | 按面向绑定的多生产者类型化溯源列表（`entries[]`：`{producer_module, owned_facets[], source_refs[], captured_at}`） | 独立且不可变地记录 `Owner C` 与 `Owner F`（Agent/遥测与运行时检索/排序）各自负责面向的来源溯源、面向到 `source_ref` 的确定性绑定及修订谱系，严禁跨 Owner 静默覆盖 |
 
-**未知分词器确定性字节上界：** 当 `tokenizer_profile == UNKNOWN`（或分词器二进制不可用）时，Token 数必须（MUST）使用保守的 UTF-8 脚本分桶字节上界估算：
+**C/F/G 字段归属与未知字段严格 Fail-Closed 拒收（`additionalProperties: false`）：**
 
-`tokens_upper_bound = ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0) + T_framing`
+| 归属模块 | `aimba/task-requirement-profile/v1` 规范归属字段 | 跨模块职责边界 |
+|---|---|---|
+| `Owner C`（Agent Integration） | `task_class`、`environment_ref`、`required_dimensions`（Agent/遥测需求输入）、`mandatory_anchors`（任务/Agent 不变量）、`explicit_omissions`（提案）、`source_provenance`（Agent/遥测面向） | 提供 Agent 侧遥测、任务需求输入与非静默省略提案；不得削弱 `Owner G` 预算上限、`P0` 保护优先级，或静默重定义 `Owner G` 充分性结论 |
+| `Owner F`（Memory Runtime） | `freshness_bounds`（配对按分区 `IndexWatermark`）、`source_provenance`（运行时检索/排序面向） | 消费 `TaskRequirementProfile` 执行候选检索/排序并提供不可变检索/激活提案与按分区水位；不得断言 Context 成员资格、授权，或静默重定义 `Owner G` 充分性结论 |
+| `Owner G`（Memory Context） | `schema_id`、`profile_id`、`tokenizer_profile`、`budget_vector`、`fidelity_policy`（§9.3/§10.2 规定的 G 归属压缩保真边界）、最终合并的 `required_dimensions`、`mandatory_anchors`、经校验的 `explicit_omissions` 与确定性合并冻结的 `source_provenance` | 权威 Schema 校验器、压缩保真裁决者（§9.3/§10.2）与充分性裁决者；执行多生产者 `source_provenance` 失败封闭合并冻结，将 `TaskRequirementProfile` 确定性编译为 `RequirementNode`，拒绝任何针对 `P0`/风险/不确定性/溯源的省略声明，并在发布 Context 前独立向 D/I 复核权威状态 |
 
-- `ascii_bytes`：普通 ASCII 文本中的 UTF-8 字节（非代码/非高密度符号块中的 `0x00..0x7F`）。
-- `code_bytes`：结构化代码、JSON/YAML、标识符或符号密集语法中的 UTF-8 字节。
-- `cjk_bytes`：CJK 统一表意文字与 CJK 标点区间的 UTF-8 字节（`U+2E80..U+9FFF`、`U+F900..U+FAFF`、`U+3000..U+303F`）。
-- `other_bytes`：其余全部 UTF-8 字节（含 Emoji、组合标记及其他非拉丁文字），保守按 `1.0` 字节/Token 计费。
-- `T_framing`：角色头、分隔符、工具 Schema 包装及 `context_integrity_manifest` 的确定性非负整数框架开销。
+- **多生产者 `source_provenance` 合并冻结与 Fail-Closed 绑定（#1199 P1-01）**：`Owner C` 与 `Owner F` 必须（MUST）各自仅针对其归属的 `owned_facets[]` 产出独立的 `source_provenance` 条目（`Owner C`：`task_class`、`environment_ref`、`required_dimensions`、`mandatory_anchors`、`explicit_omissions` 提案；`Owner F`：`freshness_bounds` / 按分区 `IndexWatermark` 及运行时检索/排序元数据），每条均须包含 `producer_module`、`owned_facets[]`、`source_refs[]` 与 `captured_at`。在 `profile_id` 摘要绑定前执行合并冻结时，`Owner G` 必须（MUST）确定性校验全部已填充画像面向到 `source_ref` 的绑定关系；遇到重复声明同一面向、越权跨 Owner 写入、冲突覆盖或缺失 provenance 条目时，必须（MUST）以 `ERR_INVALID_PROFILE_PROVENANCE` 失败封闭拒收，严禁静默覆盖。
+- **`TaskRequirementProfile` 到 `RequirementNode` 的确定性映射契约（#1199 Resolution #1 / `task-requirement-graph-and-marginal-coverage-budget-contract.md` §1）**：`Owner G` 必须（MUST）将 `TaskRequirementProfile` 各核心字段确定性编译为独立的 DAG `RequirementNode` 记录（`requirement_id`、`requirement_kind`、`priority_tier`、`min_coverage_floor`、`dependency_edges[]`、`uncertainty_disclosure_required`）：
+  1. `mandatory_anchors`：每个 `SCOPE`、`ENVIRONMENT`、任务不变量或关键 `ENTITY`/`RELATION` 锚点映射为 `requirement_kind: MANDATORY_SAFETY_CONSTRAINT`（`priority_tier: P0_MANDATORY`，不可抑制的 `min_coverage_floor = 1.0`）；每个 `RISK_CONFLICT` 锚点映射为 `requirement_kind: CONFLICT_DISCLOSURE`（`priority_tier: P0_MANDATORY`、`min_coverage_floor = 1.0`、`uncertainty_disclosure_required = true`）。当 `anchor_kind == RELATION` 时，`dependency_edges[]` 必须（MUST）确定性引用其 `required_relation_endpoints[]` 对应的 `ENTITY` 节点 `requirement_id`。
+  2. `required_dimensions`：核心语义/实体/关系/环境任务面向映射为 `ACTIVE_GOAL_FACET`（`priority_tier: P1_CORE_GOAL`），证据/溯源面向映射为 `EVIDENCE_PROVENANCE`（`priority_tier: P2_EVIDENCE_ANCHOR`），风险/冲突/不确定性面向映射为 `CONFLICT_DISCLOSURE`（`priority_tier: P0_MANDATORY`、`uncertainty_disclosure_required = true`），可选背景面向映射为 `BACKGROUND_SUPPORT`（`priority_tier: P3_BACKGROUND`），均携带画像绑定的 `min_coverage_floor`（`[TO_VALIDATE]`）以及指向前置 `P0_MANDATORY` 锚点节点的确定性 `dependency_edges[]`。
+  3. `freshness_bounds`：将按分区 `IndexWatermark` 与最大陈旧度约束映射为 `requirement_kind: TEMPORAL_ANCHOR`（`priority_tier: P1_CORE_GOAL`，若绑定至 P0 锚点则为 `P0_MANDATORY`），并通过 `dependency_edges[]` 由依赖它的 `ACTIVE_GOAL_FACET` 与 `EVIDENCE_PROVENANCE` 节点引用。
+  4. `explicit_omissions`：严禁（MUST NEVER）抑制、削弱或豁免任何 `P0_MANDATORY` 或 `CONFLICT_DISCLOSURE` `RequirementNode`；合法的非 P0 省略须记录为显式排除注释而非静默丢弃，任何依赖环或未映射的必填面向在 Stage A/B 优化前必须（MUST）失败封闭拒收。
+- **未知字段 Fail-Closed 拒收**：`aimba/task-requirement-profile/v1` 强制 `additionalProperties: false`。任何未知、未声明或未版本化字段在规划或候选准入前必须（MUST）以 `ERR_UNKNOWN_PROFILE_FIELD` 失败封闭拒绝；未知或不匹配的 `schema_id` 必须（MUST）以 `ERR_UNSUPPORTED_PROFILE_SCHEMA_VERSION` 失败封闭拒绝（见下文）。
+- **画像确定性规范化与 Schema 版本兼容规则（#1199 Owner Decision）**：在校验、`profile_id` 摘要绑定或规划之前，`Owner G` 必须（MUST）对每份 `aimba/task-requirement-profile/v1` 载荷执行确定性规范化：字符串值做 UTF-8 NFC 规范化、去除标识符无语义尾随空白、对集合类字段（`required_dimensions`、`mandatory_anchors`、`explicit_omissions`、按 `(producer_module, owned_facets[], captured_at)` 排序且 `owned_facets[]` 与 `source_refs[]` 均排序去重的 `source_provenance` 条目）做确定性字典序排序与去重，并采用 RFC 8785（JCS）规范键序，确保来自 `Owner C` / `Owner F` 的语义等价画像产生完全一致的规范表示与摘要。兼容性严格按声明的 `schema_id` 版本判定：`v1` 主版本内须严格满足 Schema（`additionalProperties: false`）；任何未识别或不匹配的主/次版本 `schema_id` 必须（MUST）以 `ERR_UNSUPPORTED_PROFILE_SCHEMA_VERSION` 失败封闭拒绝（严禁静默转换或跨版本尽力降级）。
+
+**统一的未知分词器触发条件（`ERR_UNKNOWN_TOKENIZER_PROFILE`）与确定性字节上界（`BYTE_RATIO_FALLBACK`，与 `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐）：**
+- **未注册画像失败封闭（`ERR_UNKNOWN_TOKENIZER_PROFILE`）**：未注册、`"UNKNOWN"`、为空或缺失的 `tokenizer_profile`（`adapter_tokenizer_profile_id`）必须（MUST）立即以 `ERR_UNKNOWN_TOKENIZER_PROFILE` 失败封闭拒绝，严禁静默降级兜底。
+- **已注册画像降级兜底（`BYTE_RATIO_FALLBACK`）**：仅已注册的 `tokenizer_profile`（`adapter_tokenizer_profile_id`）可严格沿 `EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 降级并输出审计记录（在精确或本地分词器可用时严禁直接显式选择或绕过降级链路直达 `BYTE_RATIO_FALLBACK`），且**仅当** `EXACT_PREFLIGHT_API` 与 `LOCAL_BPE_ESTIMATE` 均不可用时方可进入 `BYTE_RATIO_FALLBACK`，统一采用保守 UTF-8 脚本分桶字节上界公式：
+
+`tokens_payload_upper_bound = max(ceil(ascii_bytes / 2.5 + code_bytes / 1.8 + cjk_bytes / 1.5 + other_bytes / 1.0), ceil(canonical_utf8_bytes / rho_min))`
+`tokens_upper_bound = tokens_payload_upper_bound + T_framing`（与渲染请求总上限 `T_eff` 及载荷有效上限 `T_payload_eff = max(0, T_eff - T_framing)` 对称核算：准入要求 `tokens_payload_upper_bound <= T_payload_eff`，等价于 `tokens_upper_bound <= T_eff`；若 `T_framing > T_eff` 则失败封闭拒绝）
+
+- **确定性单遍 UTF-8 脚本分桶优先级**（`canonical_utf8_bytes` 中每个字节仅归入唯一分桶，保证 `ascii_bytes + code_bytes + cjk_bytes + other_bytes == canonical_utf8_bytes`）：
+  1. `code_bytes`：最高优先级确定性区间，涵盖 (a) 围栏代码块（` ``` ` / `~~~` 界定区间）与结构化 JSON/YAML/Schema 字段，以及 (b) 其余按空白边界切分的连续 ASCII 片段（`0x00..0x7F`）中 ASCII 标点/符号字节（`0x21..0x2F`、`0x3A..0x40`、`0x5B..0x60`、`0x7B..0x7E`）密度 `>= 25%` 的片段。
+  2. `ascii_bytes`：`code_bytes` 区间之外的其余全部普通 ASCII UTF-8 字节（`0x00..0x7F`）。
+  3. `cjk_bytes`：CJK 统一表意文字与 CJK 标点区间的 UTF-8 字节（`U+2E80..U+9FFF`、`U+F900..U+FAFF`、`U+3000..U+303F`）。
+  4. `other_bytes`：其余全部 UTF-8 字节（含 Emoji、组合标记及其他非拉丁文字），保守按 `1.0` 字节/Token 计费。
+- `rho_min`：**必填的**按 `(adapter_tokenizer_profile_id, rendering_profile_revision)` 注册的保守最小字节/Token 下限（`canonical_utf8_bytes / token`，基线数值标记 `[TO_VALIDATE]`，待实现阶段对抗语料校准）。每个已注册画像在进入 `BYTE_RATIO_FALLBACK` 前必须（MUST）在画像注册表中固定 `calibration_status: VALIDATED`、`calibrated_at`、`calibration_corpus_digest` 与 `calibration_expires_at`（经含 CJK、Emoji、组合标记、高密度代码/标点的最坏对抗语料校准，且与 `task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 中的 `T_eff = floor((B_canon / rho_min)(1 - m_var))` 一致）。若 `calibration_expires_at` 或 `calibration_corpus_digest` 缺失，或 `now >= calibration_expires_at`（以权威 UTC 运行时时钟判定），则确定性判定为 `EXPIRED`。任何未校准、`EXPIRED`、缺失、为空、`rho_min <= 0` 或非有限 `rho_min`，以及缺失、为空、`NaN`、非有限、`m_var < 0` 或 `m_var >= 1` 的值，均必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
+- `T_framing`：由 `Owner H`（`07-agent-integration/applied-evidence-contract.md` 定义的 `inference-request assembler`）针对当前 `rendering_profile_revision` 权威产出的确定性非负整数框架开销，在条目载荷之外一次性计入角色头、分隔符、工具 Schema 包装、协议特殊 Token 与 `context_integrity_manifest`（重复序列化严禁重复计入框架开销），并从总上限 `T_eff` 中预留以形成载荷有效上限 `T_payload_eff = max(0, T_eff - T_framing)`，确保规划载荷上限与渲染请求总上限采用同一核算边界。若 `Owner H` 无法针对当前 `rendering_profile_revision` 确定性产出 `T_framing`，规划与准入必须（MUST）以 `ERR_INVALID_BUDGET_PARAMETER` 失败封闭拒绝。
+
+**版本化 `RenderingProfile` 契约与画像变更语义（#1199 Resolution #2 & #6）：**
+- 每次预算规划与已提交 `ContextVersion` 必须（MUST）绑定一份不可变的版本化 `RenderingProfile` 描述符，包含：`rendering_profile_id`、`rendering_profile_revision`、`adapter_tokenizer_profile_id`、`renderer_version`、`canonical_serialization_profile_id`、`byte_token_measurement_boundary`（`07-agent-integration/applied-evidence-contract.md` 中的最终组装 UTF-8 请求 `R`）、`framing_overhead_spec`（`T_framing` 权威来源）、`fallback_mode_policy`（`EXACT_PREFLIGHT_API -> LOCAL_BPE_ESTIMATE -> BYTE_RATIO_FALLBACK` 与已校准 `rho_min`）以及 `measurement_status`（`PLANNING_ESTIMATE` | `POST_RENDER_EXACT`）。
+- **修订递增与画像变更治理（#1199 Resolution #6）：**
+  1. 凡变更 `adapter_tokenizer_profile_id`、`renderer_version`、受管区域规范序列化规则、`framing_overhead_spec` 或已校准 `rho_min`，必须（MUST）递增 `rendering_profile_revision`。
+  2. 当活跃 `profile_id` 或 `rendering_profile_revision` 与缓存规划不匹配时，必须（MUST）使缓存规划估算失效，并由 `Owner G` 触发重新规划及 `Owner G <-> Owner H` 渲染后精确实测复验后方可准入推理。
+  3. **历史 `ContextVersion` 不可变性：** 画像或渲染器变更严禁（MUST NEVER）原地修改历史 `ContextVersion` 记录；历史版本仅作为绑定原 `(profile_id, rendering_profile_id, rendering_profile_revision)` 的不可变审计快照保留，未经重新规划/复验不得（MUST NOT）在不匹配画像下作为活跃上下文交付。
+  4. **可比性标记：** 跨不同 `(profile_id, rendering_profile_id, rendering_profile_revision)` 元组的预算或充分性报告比对，必须（MUST）显式标记 `comparability_status: NON_COMPARABLE_PROFILE_REVISION`。
+
+**规划估算 vs 渲染后精确实测绑定与 G/H、BMCP/Adapter 序列化契约引用：**
+- 规划阶段计数（`LOCAL_BPE_ESTIMATE` 与 `BYTE_RATIO_FALLBACK`）仅作为保守规划上界（`measurement_status: PLANNING_ESTIMATE`），不得（MUST NOT）直接冒充最终推理实耗。
+- 在推理准入前，`Owner G` 必须（MUST）将规划估算绑定至 `Owner H` 对最终渲染/序列化载荷的精确实测 Token 与规范 UTF-8 字节数（`measurement_status: POST_RENDER_EXACT`）；若渲染后精确实测超出 `(B_canon, T_eff)`，运行时必须（MUST）重新进入确定性 `L1–L5` 溢出降级，严禁放行超预算载荷。
+- **持久化绑定要求（#1199 AC #5）：** 已提交的 `ContextVersion` 及其交付证据（delivery evidence）必须（MUST）持久化绑定 `requirement_profile` 版本（`profile_id`）、版本化 `RenderingProfile` 标识（`rendering_profile_id`、`rendering_profile_revision`、`adapter_tokenizer_profile_id`）、渲染后精确 Token 与规范 UTF-8 字节实测值以及受管区域摘要（managed-region digest），确保所有历史预算决策均可事后审计与复现。
+- **ChangeSet 提交期硬预算执行边界（#1152）：** 仅声明渲染后精确实测与 `ContextVersion` 持久化并不足以替代 ChangeSet 提交期的硬预算强制执行。本规范（§10.1）与 Issue `#1152` 权威定义提交期硬预算校验契约，`Owner G` 必须（MUST）在由 `06-memory-context/context-versioning.md` §14.6（ChangeSet 准入与事务完整性）约束的原子提交边界上、针对 `06-memory-context/context-versioning.md` §14.7.1（`ContextSnapshotCanonicalization-V1`）定义的规范快照字节执行该校验：将 `ContextBudget` 绑定至 Context 身份/版本策略，直接基于实际待提交条目独立重算真实条目数与渲染后规范 UTF-8 字节数（严禁信任调用方传入的 `budget_summary`），仅依据实际提交内容生成持久化 `budget_summary`，并在原子发布 `ContextVersion` 之前对任何超预算 ChangeSet 执行失败封闭拒绝。与 `06-memory-context/context-versioning.md` §14.6 中的 `not yet enforced` 提交准入状态及 Issue `#1152` 一致，该提交期门禁的可执行 Rust 运行时强制执行不在本纯架构仓库（`0 crates/**`）交付，属于下游实现仓库的强制交付门禁（`GATE-CTX-01` / `GATE-CM17-05-05`）。
+- 跨层权威引用边界：`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` §3（`CrossTokenizerBudgetAccountingContract`）以及 `07-agent-integration/inference-boundary-model.md` 与 `07-agent-integration/applied-evidence-contract.md` 定义 `Owner G <-> Owner H` 的 `RenderingProfile` 与渲染后字节/Token 测量边界；`08-bmcp-protocol/protocol-index.md` 与 `08-bmcp-protocol/canonical-declaration-jcs-and-receipt-crypto-profile-contract.md` 规范声明摘要与加密回执的线协议序列化（不替代分词器计数规则）。
 
 **精确分层预留记账与溢出行为：** 给定总整数 Token 预算 `B`：
 - `P0 = floor(B * 0.25)`、`P1 = floor(B * 0.45)`、`P2 = floor(B * 0.20)`、`Headroom = B - (P0 + P1 + P2)`（精确 10% 加确定性整数向下取整余数，保证 `P0 + P1 + P2 + Headroom == B` 零漂移）。
 - 未使用的 `P0` 容量可（MAY）在同一规划轮次内向下借出，但不得降低 `P0` 保护优先级；`Headroom` 不得（MUST NOT）被投机性 P2 扩展消耗。
-- 溢出时：(1) 按目标配置重算，(2) 将冗余 P2 逐出至 P3，(3) 执行通过 Stage-1 + Stage-2 校验的压缩（`§10.2`），(4) 若强制 P0 或硬需求仍超预算，输出 `Insufficient` 与精确缺口列表——**严禁静默丢弃 P0、风险、不确定性或溯源**。
+- 溢出时（严格遵循与 §7 及 `task-requirement-graph-and-marginal-coverage-budget-contract.md` §3 对齐的固定 L1–L5 确定性降级顺序）：(1) 用目标渲染配置重算估算，(2) **L1（`P3`）**：先丢弃冗余/低边际价值 `P3_BACKGROUND` 项，(3) **L2（`P2`）**：再淘汰/裁剪冗余 `P2_EVIDENCE_ANCHOR` 摘录并保留溯源句柄与不确定性，(4) **L3**：执行 Stage-1 + Stage-2 经保真校验的 surgical compaction（`§10.2`），(5) **L4（`P1`）**：延期符合条件的 `P1_CORE_GOAL` facets 并写入 `OverflowPlan` 完成双轨重算，(6) **L5**：若强制 `P0_MANDATORY` 或 `I-14` `CONFLICT_DISCLOSURE` 仍超预算，返回 `ERR_MANDATORY_BUDGET_EXHAUSTED` 并输出 `Insufficient` 与精确缺口列表——**严禁静默丢弃 P0、`CONFLICT_DISCLOSURE`、风险、不确定性或溯源**。
 
 ### 10.2 两阶段 `CompactionFidelityValidator`（I-07 硬边界）
 
@@ -224,7 +265,7 @@ F 的 `RetrievalResult` 与 `ActivationRecommendation` 是不可变提案，而�
 
 **交付边界：** `GATE-CTX-01..03` 是消费这些契约的 Rust/crate 实现阶段必须满足的下游验收门禁。它们要求在该实现工作流中提供可执行的 schema/属性、符号/NLI、回退、保留及 ForgetFence 测试，并接入 CI。**本 `0 crates/**` 纯文档 PR 不交付这些测试，也不声称已执行这些门禁**；本 PR 仅记录其规范性验收标准。下游实现 PR 必须将可执行测试套件接入 CI，并在声明实现符合性前证明三个门禁全部通过。
 
-- **`GATE-CTX-01`（Profile 与预算）：** Schema 测试校验 `aimba/task-requirement-profile/v1`；属性测试验证 `ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0) + T_framing` 与精确 `25/45/20/10` 预留记账（含未知分词器、舍入与溢出用例）。
+- **`GATE-CTX-01`（Profile 与预算——含 `#1199` Resolution 7 跨 Owner 一致性测试套件）：** Schema 测试校验 `aimba/task-requirement-profile/v1`（含 `explicit_omissions`、`source_provenance` 与 `additionalProperties: false`）；跨 Owner 一致性与属性测试验证 `max(ceil(ascii/2.5 + code/1.8 + cjk/1.5 + other/1.0), ceil(canonical_utf8_bytes / rho_min)) + T_framing`、精确 `25/45/20/10` 预留记账、未知分词器（`ERR_UNKNOWN_TOKENIZER_PROFILE`）、渲染器变更、协议框架开销（`T_framing`）、Unicode 脚本分桶/CJK/Emoji 核算、画像版本不匹配、舍入与溢出用例。
 - **`GATE-CTX-02`（保真度 Fail-Closed）：** Stage-1 确定性符号测试验证 `< 5ms` 目标与 I-07 字段/溯源检查；Stage-2 边界测试证明在 `p_contra >= 0.20` 或 `p_entail < 0.85` 时拒绝，且分数缺失/非法或校验器不可用时返回 `COMPACTION_VALIDATION_FAILED`。
 - **`GATE-CTX-03`（快照回退与保留）：** 定义于 `06-memory-context/context-versioning.md` §7.1；边界测试覆盖全部六个 OR 回退谓词（`C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`）、`100 条 / 24h / max(4xSnapshot, 16MiB)` 保留上限，以及立即 `ForgetFence` 截断且零跨栅栏 Delta。
 
