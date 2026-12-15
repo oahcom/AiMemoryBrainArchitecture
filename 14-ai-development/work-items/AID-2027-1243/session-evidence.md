@@ -2,7 +2,7 @@
 document_metadata:
   domain: ai-development
   role: work-record
-  steward: "Owner H"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -19,7 +19,7 @@ document_metadata:
 # Session Evidence — AID-2027-1243 (Issue #1873)
 
 ## Work item
-`AID-2027-1243` — PR `#4076` (`Refs #1873`), `release/2026-12-13` (`32d2f0ca9365a3abc4030162829d4c4bade65dab`).
+`AID-2027-1243` — PR `#4076` (`Refs #1873`), `release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`).
 - **Work-item ID rebinding provenance (`AID-2027-1235` -> `AID-2027-1243`)**: `prompt-v1.md` preserves the verbatim original task prompt referencing provisional `AID-2027-1235`; before PR creation `AID-2027-1235` was already claimed elsewhere, so this work item was atomically claimed and bound as `AID-2027-1243` (`refs/heads/aid-claims/AID-2027-1243`). PR `#4076` title, `manifest.yaml`, and ledger headers all align to `AID-2027-1243`.
 
 ## Session role / use case

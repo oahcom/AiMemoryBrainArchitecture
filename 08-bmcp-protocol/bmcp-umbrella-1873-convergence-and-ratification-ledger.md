@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: reference
-  steward: "Owner H"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
