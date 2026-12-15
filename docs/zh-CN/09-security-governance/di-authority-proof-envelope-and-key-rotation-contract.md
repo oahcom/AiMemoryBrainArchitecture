@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： a20d43d087fbba87d8d141823af030469becab32
+- 源版本： 1e198f93204a24a7eba7de7894ce43e6ce7cfd62
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -97,8 +97,8 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 - **Phase 1 密钥宽限期裁定（在线实时鉴权与离线历史重放严格分离）：**
   - **在线实时鉴权**必须（MUST）严格遵循 `principal-actor-and-authorization-contract.md`（要素 4）：校验器必须（MUST）强制要求活跃密钥与当前 `i_permission_epoch`，并相对当前 `trusted_now` 拒绝任何已过期或尚未生效的凭证；旧密钥/宽限密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求。
   - **离线只读归档/恢复回放**与实时鉴权严格分离：任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界，未撤销旧密钥仅在同时满足以下三项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）历史操作时间戳签入归档记录或证明信封载荷内，并与该归档记录具备密码学完整性绑定（严禁采信未认证调用方提供的时间戳）；（3）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该已认证历史操作时间戳。缺少或未认证的历史时间戳绑定、相对绑定历史时间戳已过期/尚未生效的凭证，或超出已注册宽限边界的验证，一律必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
-  - **撤销优先与前向对齐范围：** 撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述实时鉴权与离线重放区分、已认证历史时间戳绑定及宽限边界规则；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步由独立下游 PR 跟进，以保持 6 文件 0-overlap 收敛。
-- **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、有限 `max_clock_skew` 及受检 `uint64` 时间算术（溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
+  - **撤销优先与前向对齐范围：** 撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述实时鉴权与离线重放区分、已认证历史时间戳绑定及宽限边界规则；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步已在后续收敛 PR（`#4212`）中对齐。
+- **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、满足硬上限 `0 < max_clock_skew <= 300` 秒（`300s` 硬上限；暂定默认基线 `30s` `[TO_VALIDATE]`）的有限 `max_clock_skew` 及受检 `uint64` 时间算术（`max_clock_skew == 0`、`> 300` 或溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
 - **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。消费方必须（MUST）在严格独立于被还原状态回滚域之外的抗回滚权威存储/独立信任边界中维护最高已认证的 `(trust_root_version, registry_digest)` 高水位锚点（防止快照与本地高水位一并回滚），并在启动、故障恢复及状态还原（restore）后执行经认证的高水位对账，通过后方可接受任何权威证明；独立高水位锚点缺失、损坏、不可读、未认证、低版本或同版本分叉均必须（MUST）fail-closed（`POLICY_UNAVAILABLE`）。
 
 ## 6. 可机检边界矩阵（`V1`–`V14`，跨语言状态：`NOT RUN`）

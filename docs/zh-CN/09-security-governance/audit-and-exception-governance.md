@@ -64,7 +64,7 @@ document_metadata:
 | 治理控制 | Phase 1 要求（`DECIDED` 边界） | Phase 2 边界（`CANDIDATE`） |
 |---|---|---|
 | 注册与算法固定 | 人工/配置管理 `TrustedKey` 注册表（`key_version`、`public_key_material`、`algorithm_allowlist`） | 自动化 KMS 与外部签发方联邦 |
-| 轮换与宽限窗口 | 新签名与实时受保护请求授权使用 `ACTIVE` 密钥；未吊销旧密钥进入有限已注册 `GRACE`（按 `di-authority-proof-envelope-and-key-rotation-contract.md` §5 / `#3220` A1 仅限离线历史归档/恢复回放验真，禁止用于新签名或实时受保护请求，且 `REVOKED` 严格优先于宽限），随后转为 `RETIRED`（在 `retired_at <= not_after` 处由经认证的退役前 Witness 检查点锚定，同时记录 `retired_at_checkpoint_seq` 与 `retired_at_ledger_sequence = covered_ledger_sequence`；仅限 §1.1 规定的 `sequence_number <= retired_at_ledger_sequence` 历史审计记录与 `checkpoint_seq <= retired_at_checkpoint_seq` 历史检查点在 `[not_before, retired_at)` 内验签，禁止新签名与实时凭据验签）；状态转换写入审计事件 | 多区域零停机自动轮换 |
+| 轮换与宽限窗口 | 新签名与实时受保护请求授权使用 `ACTIVE` 密钥；未吊销旧密钥进入有限已注册 `GRACE`（按 `scope-and-revocation-policy.md` §16–§17、`principal-actor-and-authorization-contract.md` 要素 3–4 与 `#3220` A1 仅限离线历史归档/恢复回放验真——必须同时满足三项条件：（1）位于已注册轮换重叠宽限边界内、（2）具备经认证且完整性绑定的历史操作时间戳、（3）凭据签名的 `not_before`/`not_after` 区间覆盖该历史时间戳——禁止用于新签名或实时受保护请求，且 `REVOKED` 严格优先于宽限），随后转为 `RETIRED`（在 `retired_at <= not_after` 处由经认证的退役前 Witness 检查点锚定，同时记录 `retired_at_checkpoint_seq` 与 `retired_at_ledger_sequence = covered_ledger_sequence`；仅限 §1.1 规定的 `sequence_number <= retired_at_ledger_sequence` 历史审计记录与 `checkpoint_seq <= retired_at_checkpoint_seq` 历史检查点在 `[not_before, retired_at)` 内验签，禁止新签名与实时凭据验签）；状态转换写入审计事件 | 多区域零停机自动轮换 |
 | 密钥吊销 | 标记 `REVOKED`（泄露/紧急吊销，附 `revoked_at` 与原因）后立即失效（无视 `not_after`）并写入审计台账 | 实时联邦 CRL/OCSP 分发 |
 | 紧急 Break-Glass | 有界 `expires_at`、双人审批、24 小时内事后审计；不得（MUST NOT）绕过 Forget 抑制或租户隔离 | 自动化 Break-Glass 工作流 |
 
