@@ -44,13 +44,13 @@ document_metadata:
 ---
 # 幂等请求摘要 Profile 与 H/E 保留域对账契约
 - Source: [`04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md`](../../../04-memory-compiler/idempotency-digest-and-retention-reconciliation-contract.md)
-- Source revision: 710b67be2eddff20650fa2c1fea0b1547aed0250
+- Source revision: d39fc228060178595b4a068bfb272d9aa0ce8b61
 
 - 契约 ID：`H-IDEMPOTENCY-DIGEST-RETENTION-001`（v1.0.0）| 面向 Issue `#3119` 的 **Draft / Candidate、Informative 配套文档**，并与 `#3350` 伴随拆分契约 `04-memory-compiler/idempotency-namespace-and-receipt-verification-closure-contract.md` 配套。本文件不是规范 SSOT，且不替代 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` 或 `04-memory-compiler/phase-1-event-store-contract.md`；仍须 Owner E 与 Owner B/H/I 会签、整合及批准确认。
 
 ## 1. 载荷摘要覆盖范围与规范 Profile（`aimba:idempotency-request-digest:v1`）
 不可变载荷摘要 MUST 覆盖所有影响语义操作或授权边界的字段：协议域、操作类型、规范权威与租户/作用域引用、目标/资源引用、操作方法、规范语义请求体、Schema/API 版本、内容类型、语义前置条件（期望修订、条件版本、CAS 值）、策略相关选项以及摘要 Profile ID/版本。摘要 MUST 排除传输层或单次尝试噪声（`attempt_id`、`retry_count`、`connection_id`、`session_id`、`trace_id`、`span_id`、`arrival_timestamp`、`network_address`、请求头顺序、传输帧格式）；排除字段 MUST NOT 用于区分新逻辑操作。
-**规范 Profile：** 注册 Profile ID 为 `aimba:idempotency-request-digest:v1`（版本 `1`），仅归 Layer-04 所有（区别于 `HIdempotencyIdentity.key_profile` 与 Layer-09 `crypto_profile_id`）。规范化 MUST 使用 RFC 8785 JCS 并编码为 UTF-8 字节；摘要 MUST 为小写十六进制 `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)`。Profile ID/版本 MUST 随摘要持久化并绑定于不可变回执。缺失、未注册、不支持或失配的 Profile 元数据 MUST 在访问 Ledger 前 Fail-Closed 拒绝；不同 Profile ID/版本的摘要 MUST NOT 判等，校验器 MUST 保留历史版本支持否则拒绝/隔离。本文仅关闭 `04-memory-compiler/decision-change-log.md` 中 `OPEN-REC-02` 的 Layer-04 请求摘要/规范化部分；B/H/I 线协议序列化仍归 B/H/I 所有。
+**规范 Profile：** 注册 Profile ID 为 `aimba:idempotency-request-digest:v1`（版本 `1`），仅归 Layer-04 所有（区别于阶段 2 `key_profile` 与 Layer-09 `crypto_profile_id`）。规范化 MUST 使用 RFC 8785 JCS 并编码为 UTF-8 字节；摘要 MUST 为小写十六进制 `SHA-256(UTF8("aimba:idempotency-request-digest:v1") || 0x00 || canonical_bytes)`。Profile ID/版本 MUST 随摘要持久化并绑定于不可变回执。缺失、未注册、不支持或失配的 Profile 元数据 MUST 在访问 Ledger 前 Fail-Closed 拒绝；不同 Profile ID/版本的摘要 MUST NOT 判等，校验器 MUST 保留历史版本支持否则拒绝/隔离。本文仅关闭 `04-memory-compiler/decision-change-log.md` 中 `OPEN-REC-02` 的 Layer-04 请求摘要/规范化部分；B/H/I 线协议序列化仍归 B/H/I 所有。
 | §1 输入字段 | JCS 路径 | 必填性 | 类型与规范化规则 | 缺失 / `null` 与排序规则 |
 |---|---|---|---|---|
 | 摘要 Profile ID | `$.profile_id` | 必填 | UTF-8 字面量 `"aimba:idempotency-request-digest:v1"` | 必须存在且非 `null`；须匹配哈希前缀与回执元数据。 |
