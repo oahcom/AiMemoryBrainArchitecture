@@ -1,0 +1,166 @@
+work_item_id: AID-2027-1240
+title: "Converge #1191 Option C partial-scope projection isolation across Layer-09/05/08 (Issue #4085, tracks #3101)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture specification update closing the remaining #1191 Option C
+  cross-layer convergence gaps for Issue #4085 (tracking #3101) across 09-security-governance,
+  05-memory-runtime, and 08-bmcp-protocol bilingual pairs. Does not modify
+  crates/**, benchmarks/**, *.rs, or Cargo.*.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner I (Security & Governance Architect)"
+acceptance_authority: "Owner I (with Owner F / Owner H co-acceptance per release-owners.json)"
+attribution: >-
+  Pure-architecture convergence PR for Issue #4085 (tracking P0 Issue #3101) targeting
+  release/2026-12-15.
+
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4080
+base_branch: release/2026-12-15
+base_commit_sha: c49af4bfafa3216387a992361f677c0c4aa250bc
+
+scope:
+  objective: >-
+    Close the remaining Issue #3101 pure-architecture convergence gaps by
+    adding normative §15.1 (#1191 Option C) to scope-and-revocation-policy,
+    binding projection_kind cache-key isolation in working-set-and-cache §7,
+    and mandating MemoryReadPort non-canonical projection discrimination in
+    mcp-transport-and-memory-read-contract §4.5.
+  in_scope:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "05-memory-runtime/working-set-and-cache.md"
+    - "docs/en/05-memory-runtime/working-set-and-cache.md"
+    - "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    - "14-ai-development/work-items/AID-2027-1240/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, scripts/**, or .github/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "09-security-governance/scope-and-revocation-policy.md and its en/zh-CN mirrors define §15.1 (#partial-scope-projection-and-anti-leakage) recording #1191 Option C."
+    - "05-memory-runtime/working-set-and-cache.md and its en/zh-CN mirrors §7 require projection_kind and authorized_scope_fingerprint cache-key isolation."
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md and its .en.md mirror §4.5 mandate MemoryReadPort non-canonical projection discrimination."
+    - "All local document management, bilingual docs, repository hygiene, and work-item uniqueness gates pass with zero failures."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+    blob_sha: "d3a9a36014b86861b221d9d41ae0af3f51c62ee4"
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+    blob_sha: "4227581ac24cf0309419c00b50bf51f7f095cb2f"
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+    blob_sha: "9b18c33871f070dff0daf5756f36ac13c9607335"
+  - path: "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: normative
+    blob_sha: "f4a66f53d542b47fa26ba0f364afdee85e76e6da"
+  - path: "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: normative
+    blob_sha: "f550a1a3728a76b18dbc14dd178fbed1d1e83b85"
+  - path: "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    relationship: normative
+    blob_sha: "ca3ecb975b22048beda415ce11177f943d24016d"
+  - path: "05-memory-runtime/working-set-and-cache.md"
+    relationship: normative
+    blob_sha: "918ee541caaf335caa58e88ab7ecd79ac0a72941"
+  - path: "docs/en/05-memory-runtime/working-set-and-cache.md"
+    relationship: normative
+    blob_sha: "849d3ae24fd6afd5b4e8d00ae2cd8fc362efaa08"
+  - path: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+    relationship: normative
+    blob_sha: "1cb9cdbafeedf67e2aeb58ac22f8e06494689f93"
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    relationship: normative
+    blob_sha: "279e4cfa3b3cdb99e95b2e234b7fc3aef1491e75"
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    relationship: normative
+    blob_sha: "135726fdbcb1b1da0e2fb7343b5aec4df5bd7f67"
+  - path: "14-ai-development/work-items/AID-2027-1240/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
+    relationship: reference
+    blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
+  - path: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
+    relationship: evidence
+    blob_sha: "6c14f89d60e7d2e3191def1238eaffaeb9424dc2"
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only cross-layer convergence for Issue #3101 (#1191 Option C
+    partial-scope projection isolation across Layer-09, Layer-05, and Layer-08).
+  files_changed:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md"
+    - "05-memory-runtime/working-set-and-cache.md"
+    - "docs/en/05-memory-runtime/working-set-and-cache.md"
+    - "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    - "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    - 14-ai-development/work-items/AID-2027-1240/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1240/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1240/session-evidence.md
+  tests:
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-15"
+    - "BASE_SHA=c49af4bfafa3216387a992361f677c0c4aa250bc HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-15 --head HEAD"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-15 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4080 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope"
+
+session_evidence:
+  - role: "Pure-architecture cross-layer convergence for Issue #4085 (tracks #3101) and AID-2027-1240 provenance registration."
+    issue_refs:
+      - "#4085"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
+    executed_prompt_sha256: "7f84a96e58c9dbbfb18588b32cfbef1e48bbd1e6b2deb14dd8175dac6600a20f"
+    executed_prompt_bytes: 3000
+    prompt_file_blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
+prompt_sha256: "7f84a96e58c9dbbfb18588b32cfbef1e48bbd1e6b2deb14dd8175dac6600a20f"
+prompt_bytes: 3000
+prompt_file_blob_sha: "ad4db46b3ea9efa5717ebf18a8a7e3d7b9795506"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1240/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1240/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
