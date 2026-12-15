@@ -1,0 +1,601 @@
+#!/usr/bin/env python3
+"""Path admission allowlists and Git tree helpers for repository hygiene."""
+
+import re
+import subprocess
+import sys
+from pathlib import Path, PurePosixPath
+
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
+
+# Version note: 2026-11-27.1 is not a rule change -- the allowlist below is
+# unchanged -- but it is a contract change and it has to be distinguishable in
+# a log. A run that omits --base/--head used to print the same "passed" line as
+# a run that performed new-file admission; a reader cannot tell the two
+# 2026-11-24.8 PASSes apart. From this version the unqualified run exits 2 with
+# SKIPPED and the head-tree half must be requested with --head-tree-only, so a
+# 2026-11-27.1 PASS with no "SKIPPED" in it means admission actually ran.
+# 2026-11-27.2 is a rule change on the head-tree half: index membership fails
+# closed when either side of the relation is absent, where it used to return no
+# violations over an empty set (AID-2026-199, #1212). The two versions are
+# separate numbers on purpose -- one changed the contract, the other the rules.
+# 2026-11-28.1 is a rule change on two fronts. One exact path,
+# `00-governance/schemas/work-item-registry.schema.json`, joins the admission
+# allowlist for the canonical work-item registry (AID-2026-293): the schema is
+# JSON, and JSON was admitted only at named configuration paths, so the new file
+# could not land without this line. The same version admits the two registry
+# migration artifacts by exact path (D21, AID-2026-297). No existing path
+# changes verdict.
+#
+#
+# 2026-11-28.3 is a combined rule change incorporating two independently
+# developed admission changes that both used 2026-11-28.2 on their respective
+# branches. It admits the exact legacy work-item ledger report paths
+# `14-ai-development/reports/work-item-legacy-cohort.json` and
+# `14-ai-development/reports/work-item-legacy-disposition.json` for the
+# repository hygiene legacy ledger workflow. It also preserves exact-path
+# admission for `00-governance/schemas/work-item-registry.schema.json` and
+# adds fixture-only admission for direct children of
+# `00-governance/schemas/fixtures/` ending in `.yaml` or `.expected.json`.
+# These are separately scoped asset classes; the fixture rule does not admit
+# arbitrary JSON or YAML files elsewhere under `00-governance/schemas/` or
+# anywhere else in the repository. The version is advanced to .3 because the
+# merged checker contains both independently versioned rule changes.
+#
+# 2026-11-28.3 also carries the two registry migration artifacts by exact path
+# (D21, AID-2026-297): `00-governance/registry-adjudications/schema.json` and
+# `00-governance/registry-migration/inventory.yaml`. Exact paths, not directory
+# patterns, so a second JSON or YAML in those directories stays refused.
+#
+# The same merged .3 also carries the AID-2026-345 rule change: admit only the
+# exact AID-2026-345 carrier-data.yaml path; other YAML files remain denied.
+# 2026-11-28.4 is a contract change: the `review:` record is validated
+# structurally and a base-to-head finding ratchet reports only newly introduced
+# `(manifest_path, violation_code)` identities (AID-2026-361). The admission
+# rules above are unchanged.
+#
+# 2026-11-29.1 is a rule change on one exact path: the #262 AC6 claim carrier
+# `reviews/architecture/claim-verification/claims.yaml` is admitted so the
+# review it records can be re-run from the tree. Sibling YAML in the same
+# directory stays refused, and the M24/M25 pair below pins both halves.
+#
+# 2026-11-29.2 is a rule change on one exact path:
+# `.governance/supersession-index.json` is admitted as the generated
+# supersession index required by the document-management policy.
+# This is an exact-path rule, not a directory allowance. Other JSON
+# files under `.governance/` remain refused. The change does not alter
+# the verdict for any previously admitted or rejected path.
+#
+# 2026-11-29.3 is a rule change on one exact configuration path:
+# `scripts/ci/config/main-required-contexts.json` is admitted for the
+# required-context inventory. Arbitrary JSON files remain refused.
+#
+# 2026-11-29.4 is a rule change on the review contract: the nine-key node is
+# validated against an explicit historical-debt baseline
+# (scripts/ci/baselines/review-contract.txt) instead of treating the base
+# tree's findings as a silent grandfather set. The bare `review: PENDING`
+# scalar stops being compliant, every finding carries a stable violation code,
+# and the baseline may only shrink (AID-2026-361 follow-up). Bootstrap is
+# anchored to the immutable freeze commit recorded beside the baseline, so a
+# violation introduced on main after the freeze stays a regression instead of
+# becoming history.
+# 2026-12-03.1 is a rule change on one exact path:
+# `crates/brain-cli/recall-limits.defaults.conf` is admitted as the auditable
+# NT-05 budget defaults that brain-cli embeds with include_str!. The path is
+# exact, not a `.conf` suffix allowance, so other configuration files remain
+# refused.
+# Version 2026-12-04.1:
+# Added a narrowly scoped admission rule for canonical approval records
+# under 09-security-governance/approval-records/.
+# The rule admits only direct APR-YYYY-NNNN.yaml files and does not
+# introduce a general YAML admission exception.
+CHECK_VERSION = "2026-12-04.1"
+
+# Repository-root-relative paths, written with a leading slash.
+PROHIBITED_PATHS = (
+    "/_dm.txt",
+)
+
+# Fixed source-code allowlist. Do not infer this set from the base tree.
+ALLOWED_SOURCE_SUFFIXES = frozenset({
+    ".py",
+    ".sh",
+    ".bash",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".mjs",
+    ".cjs",
+    ".go",
+    ".rs",
+    ".java",
+    ".kt",
+    ".kts",
+    ".rb",
+    ".pl",
+    ".sql",
+    ".html",
+    ".css",
+    ".scss",
+    # Windows-native tooling. The repository forbids WSL, so PowerShell is the
+    # only scripting runtime available for the race harness.
+    ".ps1",
+})
+
+ALLOWED_DOCUMENT_SUFFIXES = frozenset({
+    ".md",
+    ".rst",
+    ".adoc",
+})
+
+# Exact configuration filenames. JSON is intentionally limited to named
+# configuration files; arbitrary JSON data and snapshots are not admitted.
+ALLOWED_CONFIG_PATHS = frozenset({
+    ".editorconfig",
+    ".gitattributes",
+    ".github/dependabot.yml",
+    ".github/zizmor.yml",
+    ".gitignore",
+    "Dockerfile",
+    "Makefile",
+    "scripts/ci/config/main-required-contexts.json",
+    "package.json",
+    "pyproject.toml",
+    "pytest.ini",
+    "setup.cfg",
+    "tox.ini",
+    "tsconfig.json",
+})
+
+# The AC4 legacy ratchet is data, but only these exact report paths are admitted.
+# `work-item-manifest-ac4-baseline.json` is retained: it is the legacy
+# grandfather baseline consumed by check_work_item_manifest_schema.py, which is
+# a different gate with a different data contract from the review ratchet.
+ALLOWED_DATA_PATHS = frozenset({
+    "14-ai-development/reports/work-item-manifest-ac4-baseline.json",
+    "14-ai-development/reports/steward-adoption-baseline.json",
+    "14-ai-development/reports/work-item-legacy-cohort.json",
+    "14-ai-development/reports/work-item-legacy-disposition.json",
+    "14-ai-development/work-items/AID-2026-291/baseline.json",
+    "scripts/ci/baselines/protection-fingerprint.json",
+    # AID-2026-1350: admit only the two classification ledgers consumed by
+    # test_scope_classification_ledgers.py. No directory-wide TXT allowance.
+    "scripts/ci/ledgers/no-scope.txt",
+    "scripts/ci/ledgers/unverifiable.txt",
+    # AID-2026-382: the claim policy file. Exact path, not a scripts/**/*.yaml
+    # allowance.
+    "scripts/ci/aid-claims/schema.yaml",
+    # AID-2026-477: the expiring required-context baseline consumed by
+    # check_required_context_drift.py. Exact path, not a scripts/**/*.yaml
+    # allowance.
+    "scripts/ci/config/required-context-drift-baseline.yaml",
+    # AID-2026-514: admit the base-health exemption data consumed only by
+    # check_base_branch_health.py. Exact path; no directory-wide YAML allowance.
+    "scripts/ci/config/base-health-allowlist.yaml",
+    # AID-2027-1083: admit the V3 freeze SSOT index consumed by
+    # scripts/check_v3_freeze_ssot.py. Exact path; no directory-wide YAML allowance.
+    "13-engineering-decisions/v3-freeze-ssot-index.yaml",
+    # Issue #3334 (SEC12-06): trust-root signer registry JSON (exact path only).
+    "trusted-roots/approval-signers.json",
+})
+
+# AID-2026-345: admit only the carrier data file required by this work item.
+# This is deliberately an exact path, not a work-item-wide YAML allowance.
+AID_293_CARRIER_DATA_PATH = "14-ai-development/work-items/AID-2026-345/carrier-data.yaml"
+
+# #262 AC6 (AID-2026-345): the claim carrier is data, and only this exact path
+# is admitted. A directory pattern would admit any future YAML beside it, which
+# is how an unreviewed data file becomes evidence.
+CLAIM_CARRIER_DATA_PATH = "reviews/architecture/claim-verification/claims.yaml"
+
+REQUIREMENTS_FILE_RE = re.compile(r"requirements(?:-[A-Za-z0-9_.-]+)?\.txt\Z")
+FULL_SHA_RE = re.compile(r"[0-9a-fA-F]{40}\Z")
+
+# Work-item manifests are YAML, so no suffix rule can admit them without
+# widening .yaml globally. This anchored path shape admits exactly the
+# registry's own file and nothing else: one AID-YYYY-NNN directory level
+# under work-items/, the literal name manifest.yaml, no nesting, no case
+# variants.
+#
+# The ID segment is a four-digit year, a hyphen, and a three-digit sequence.
+# It is not an arbitrary alnum run: AID-<anything> would admit spellings the
+# registry cannot allocate, so a typo in a directory name would create a work
+# item the index step then cannot resolve. The year is a shape, not a
+# constant -- pinning it to one value would reject next year's first item,
+# which is a rule nobody would remember to edit.
+WORK_ITEM_MANIFEST_RE = re.compile(
+    r"14-ai-development/work-items/AID-\d{4}-\d{3,4}/manifest\.yaml"
+)
+
+# The schema registry is the one file directly under work-items/ that is not a
+# work-item directory. The path is exact: the exclusion list has to stay a
+# single file a reviewer can read in one diff, not a directory of fragments
+# that accumulate without anyone seeing the whole policy.
+MANIFEST_SCHEMA_REGISTRY_RE = re.compile(
+    r"14-ai-development/work-items/manifest-schema-registry\.yaml"
+)
+
+# AID-2026-251: the one normative Work Item manifest schema file.
+WORK_ITEM_MANIFEST_SCHEMA_RE = re.compile(
+    r"14-ai-development/work-items/work-item-manifest\.schema\.yaml"
+)
+
+# D7: one explicitly approved nested conformance dependency pin.
+# Do not merge this into REQUIREMENTS_FILE_RE: that rule remains root-only.
+CONFORMANCE_PROVIDER_REQUIREMENTS_RE = re.compile(
+    r"08-bmcp-protocol/tests/conformance/provider_outcome/requirements\.txt"
+)
+
+# D17: the conformance harness has its own package manifest and lockfile.
+# Keep both exact paths under the conformance directory; this is not a
+# general nested package.json or package-lock.json admission rule.
+CONFORMANCE_PACKAGE_FILES_RE = re.compile(
+    r"08-bmcp-protocol/tests/conformance/package(?:-lock)?\.json"
+)
+
+# D19: source snapshots are admitted only directly inside an AID work-item
+# directory. The filename must end in .source.txt; nested directories and
+# other work-item ID families are not admitted.
+AID_SOURCE_SNAPSHOT_RE = re.compile(
+    r"14-ai-development/work-items/AID-[0-9]{4}-[0-9]{3,4}/[^/]+\.source\.txt"
+)
+
+# D20: only the reference-model .gitignore directly under an AID work item
+# is admitted. No other nested .gitignore path is covered.
+AID_REFERENCE_MODEL_GITIGNORE_RE = re.compile(
+    r"14-ai-development/work-items/AID-[0-9]{4}-[0-9]{3,4}/reference-model/\.gitignore"
+)
+
+# A1: protocol schema files live directly under schemas/. One level only;
+# schemas/<sub>/x.schema.json is not admitted.
+#
+# Version note: this rule set is 2026-11-24.5, not .4. #891 reached main first
+# and took .4 for the work-item index membership check, which is a different
+# policy change. Two different policies must not share a version string: the
+# whole point of printing it in the log is that a reader can say which rules
+# produced a given PASS, and a shared number makes that unanswerable.
+PROTOCOL_SCHEMA_RE = re.compile(r"08-bmcp-protocol/schemas/[^/]+\.schema\.json")
+
+# A2: conformance vectors are JSON anywhere below the conformance root, with
+# one carve-out. package.json and package-lock.json belong to D17 only at the
+# conformance root; the same names one level down stay refused. The negative
+# lookahead is load-bearing -- dropping it turns this into conformance/**/*.json
+# and silently admits the nested package files D17 deliberately excluded.
+CONFORMANCE_VECTOR_RE = re.compile(
+    r"08-bmcp-protocol/tests/conformance/(?:[^/]+/)*(?!package(?:-lock)?\.json\Z)[^/]+\.json"
+)
+
+# A5: governance-register evidence captures, flat under evidence/.
+GOVERNANCE_EVIDENCE_RE = re.compile(
+    r"14-ai-development/governance-register/evidence/[^/]+\.json"
+)
+
+# A8: two baselines with two shapes -- the root bilingual baseline and the
+# per-check baselines directory. Both branches are exercised by tests.
+BASELINE_FILE_RE = re.compile(
+    r"(?:scripts/bilingual-baseline\.txt|scripts/ci/baselines/[^/]+\.txt)"
+)
+
+# B9-B12: four singleton governance files. Each is an exact path, not a
+# pattern; a sibling with a different name must stay refused.
+GOV_DOC_001_INHERITANCE_RE = re.compile(r"\.governance/GOV-DOC-001-inheritance\.json")
+
+# The derived supersession index is admitted by exact path only.
+# This is not a directory pattern: other JSON files under .governance
+# remain refused until separately reviewed and explicitly admitted.
+GOVERNANCE_SUPERSESSION_INDEX_RE = re.compile(
+    r"\.governance/supersession-index\.json"
+)
+
+ARCHITECTURE_METADATA_SCHEMA_RE = re.compile(
+    r"00-governance/architecture-document-metadata\.schema\.yaml"
+)
+DOCUMENT_SCOPE_REGISTRY_RE = re.compile(r"00-governance/document-scope-registry\.yaml")
+
+# AID-2026-293: the canonical work-item registry record schema. One exact path,
+# for the same reason as the two governance singletons above: JSON is admitted
+# only at named configuration paths, and a sibling `.schema.json` in the same
+# directory is a different document, not this one.
+WORK_ITEM_REGISTRY_SCHEMA_RE = re.compile(
+    r"00-governance/schemas/work-item-registry\.schema\.json"
+)
+
+# D21: the registry migration program's two non-Markdown artifacts. Each is an
+# exact path, not a directory pattern: a second JSON under
+# registry-adjudications/ or a second YAML under registry-migration/ must stay
+# refused until a reviewer admits it deliberately.
+REGISTRY_ADJUDICATION_SCHEMA_RE = re.compile(
+    r"00-governance/registry-adjudications/schema\.json"
+)
+REGISTRY_MIGRATION_INVENTORY_RE = re.compile(
+    r"00-governance/registry-migration/inventory\.yaml"
+)
+
+# AID-2026-293: fixture assets for the canonical work-item registry.
+# Admit only direct fixture files with the explicitly supported suffixes.
+# Do not admit arbitrary YAML or JSON elsewhere in the schema subtree.
+WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE = re.compile(
+    r"00-governance/schemas/fixtures/[^/]+\.(?:yaml|expected\.json)"
+)
+REMOTE_WORKER_INVENTORY_RE = re.compile(r"14-ai-development/remote-worker-inventory\.yaml")
+
+# B13: Canonical approval records required by the approved-status provenance gate.
+# The storage location is fixed by the schema enforced in
+# check_approved_status_provenance.py: records must live directly under
+# 09-security-governance/approval-records/.
+# Filenames are constrained to the APR-YYYY-NNNN format, using [0-9]{4}
+# explicitly rather than \d to admit only ASCII decimal digits.
+# Admit only this narrow direct-file shape. This is not a directory-level
+# relaxation and must not allow arbitrary YAML files into the repository.
+APPROVAL_RECORD_ADMISSION_RE = re.compile(
+    r"^09-security-governance/approval-records/APR-[0-9]{4}-[0-9]{4}\.yaml$"
+)
+
+
+def error(message):
+    print(f"::error::{message}", file=sys.stderr)
+
+
+def run_git(args, *, cwd=None):
+    try:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=False,
+        )
+    except OSError as exc:
+        raise RuntimeError(f"cannot execute git: {exc}") from exc
+
+    if result.returncode != 0:
+        detail = result.stderr.decode("utf-8", errors="replace").strip()
+        raise RuntimeError(
+            f"git {' '.join(args)} failed"
+            + (f": {detail}" if detail else "")
+        )
+
+    return result.stdout
+
+
+def repository_root():
+    output = run_git(["rev-parse", "--show-toplevel"])
+    root = output.decode("utf-8", errors="strict").strip()
+    if not root:
+        raise RuntimeError("git returned an empty repository root")
+    return root
+
+
+def resolve_commit(root, sha, label):
+    if not FULL_SHA_RE.fullmatch(sha):
+        raise RuntimeError(
+            f"{label} must be a full 40-character commit SHA"
+        )
+
+    resolved = run_git(
+        ["-C", root, "rev-parse", "--verify", f"{sha}^{{commit}}"]
+    ).decode("ascii").strip()
+
+    if resolved.lower() != sha.lower():
+        raise RuntimeError(
+            f"{label} did not resolve to the supplied commit SHA"
+        )
+
+    return resolved
+
+
+def tree_paths(root, commit):
+    """Return UTF-8 repository-relative paths from a committed Git tree."""
+    raw = run_git([
+        "-C",
+        root,
+        "ls-tree",
+        "-r",
+        "-z",
+        "--full-tree",
+        "--name-only",
+        commit,
+    ])
+
+    paths = set()
+    for entry in raw.split(b"\0"):
+        if not entry:
+            continue
+        try:
+            paths.add(entry.decode("utf-8", errors="strict"))
+        except UnicodeDecodeError as exc:
+            raise RuntimeError(
+                "tree contains a path that is not valid UTF-8; "
+                "cannot apply the admission policy safely"
+            ) from exc
+
+    return paths
+
+
+def is_allowed_new_path(path):
+    """Apply the fixed, positive admission policy to one new tree path."""
+    pure = PurePosixPath(path)
+    name = pure.name
+    suffix = pure.suffix.lower()
+
+    if suffix in ALLOWED_DOCUMENT_SUFFIXES:
+        return True
+
+    if suffix in ALLOWED_SOURCE_SUFFIXES:
+        return True
+
+    if path in ALLOWED_CONFIG_PATHS:
+        return True
+
+    if path in ALLOWED_DATA_PATHS:
+        return True
+
+    if (
+        pure.parent == PurePosixPath(".")
+        and REQUIREMENTS_FILE_RE.fullmatch(name)
+    ):
+        return True
+
+    if (
+        path.startswith(".github/workflows/")
+        and suffix in {".yml", ".yaml"}
+    ):
+        return True
+
+    if (
+        path.startswith(".github/actions/")
+        and name in {"action.yml", "action.yaml"}
+    ):
+        return True
+
+    if WORK_ITEM_MANIFEST_RE.fullmatch(path):
+        return True
+
+    if MANIFEST_SCHEMA_REGISTRY_RE.fullmatch(path):
+        return True
+
+    if WORK_ITEM_MANIFEST_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if CONFORMANCE_PROVIDER_REQUIREMENTS_RE.fullmatch(path):
+        return True
+
+    if CONFORMANCE_PACKAGE_FILES_RE.fullmatch(path):
+        return True
+
+    if AID_SOURCE_SNAPSHOT_RE.fullmatch(path):
+        return True
+
+    if AID_REFERENCE_MODEL_GITIGNORE_RE.fullmatch(path):
+        return True
+
+    if PROTOCOL_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if CONFORMANCE_VECTOR_RE.fullmatch(path):
+        return True
+
+    if GOVERNANCE_EVIDENCE_RE.fullmatch(path):
+        return True
+
+    if BASELINE_FILE_RE.fullmatch(path):
+        return True
+
+    if GOV_DOC_001_INHERITANCE_RE.fullmatch(path):
+        return True
+
+    if GOVERNANCE_SUPERSESSION_INDEX_RE.fullmatch(path):
+        return True
+
+    if ARCHITECTURE_METADATA_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if DOCUMENT_SCOPE_REGISTRY_RE.fullmatch(path):
+        return True
+
+    if path == AID_293_CARRIER_DATA_PATH:
+        return True
+
+    if path == CLAIM_CARRIER_DATA_PATH:
+        return True
+
+    if WORK_ITEM_REGISTRY_SCHEMA_RE.fullmatch(path) or is_allowed_hygiene_schema_path(path):
+        return True
+
+    if REGISTRY_ADJUDICATION_SCHEMA_RE.fullmatch(path):
+        return True
+
+    if REGISTRY_MIGRATION_INVENTORY_RE.fullmatch(path):
+        return True
+
+    if WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE.fullmatch(path):
+        return True
+
+    if REMOTE_WORKER_INVENTORY_RE.fullmatch(path):
+        return True
+
+    if APPROVAL_RECORD_ADMISSION_RE.fullmatch(path):
+        return True
+
+    return False
+
+
+# A root-level underscore or dot file is a working-copy artifact, not
+# repository content: `_pr_body.md` and `_tmp_pr_create.py` reached main's
+# review queue that way. The rule is root-scoped on purpose -- a leading
+# underscore in a subdirectory is ordinary (a private module, an internal
+# fixture), and widening this to the whole tree would refuse both.
+ROOT_SCRATCH_PREFIXES = ("_", ".")
+
+
+def is_root_scratch_path(path):
+    """True for a new path directly at the repository root, _ or . prefixed."""
+    pure = PurePosixPath(path)
+    return (
+        pure.parent == PurePosixPath(".")
+        and pure.name.startswith(ROOT_SCRATCH_PREFIXES)
+    )
+
+
+def check_prohibited_head_paths(head_paths):
+    violations = []
+    for prohibited_path in PROHIBITED_PATHS:
+        tree_path = prohibited_path.lstrip("/")
+        if tree_path in head_paths:
+            violations.append(prohibited_path)
+    return violations
+
+
+def check_new_paths(root, base_sha, head_sha):
+    """Check new paths in head tree relative to the merge-base tree."""
+    base = resolve_commit(root, base_sha, "base SHA")
+    head = resolve_commit(root, head_sha, "head SHA")
+
+    merge_base = run_git([
+        "-C",
+        root,
+        "merge-base",
+        base,
+        head,
+    ]).decode("ascii").strip()
+
+    if not FULL_SHA_RE.fullmatch(merge_base):
+        raise RuntimeError("git merge-base returned an invalid commit SHA")
+
+    baseline_paths = tree_paths(root, merge_base)
+    head_paths = tree_paths(root, head)
+    new_paths = sorted(head_paths - baseline_paths)
+
+    rejected = []
+    for path in new_paths:
+        if is_root_scratch_path(path):
+            rejected.append((
+                path,
+                f"'{path}' is a root-level underscore/dot file; "
+                "scratch files do not belong at the repository root",
+            ))
+        elif not is_allowed_new_path(path):
+            rejected.append((path, f"no allowlist rule for '{path}'"))
+
+    print(
+        "Repository new-file admission "
+        f"version={CHECK_VERSION} "
+        f"base={base} "
+        f"head={head} "
+        f"merge_base={merge_base}"
+    )
+
+    if rejected:
+        for _, reason in rejected:
+            error(f"new-file admission violation: {reason}")
+        return 1
+
+    print(
+        "Repository new-file admission passed: "
+        f"{len(new_paths)} new path(s) checked."
+    )
+    return 0
