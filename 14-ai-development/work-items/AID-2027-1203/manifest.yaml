@@ -37,16 +37,16 @@ evidence:
 documentation:
   - path: ".github/workflows/document-management.yml"
     relationship: code
-    blob_sha: "a5939b206b8750351800d9d5e6ce98917aabbf52"
+    blob_sha: "b2ae3f7196eb107cf4b606c7af531c53a0e62215"
   - path: "scripts/check_required_contexts_merge_group.py"
     relationship: code
-    blob_sha: "8b2add48818248650fbdb6aee4f0dad4e48510de"
+    blob_sha: "7554d64eed0559d72b4dfeb90611c98bd203d398"
   - path: "scripts/test_check_required_contexts_merge_group.py"
     relationship: code
-    blob_sha: "02ecd53d1c0e59c5ce25bfbbe63ee3dcf46ca772"
+    blob_sha: "befc4ee6b4b12568427875f2ebec2cc4d0c8c4fe"
   - path: "scripts/ci/work_item_uniqueness_ledger_mixins.py"
     relationship: code
-    blob_sha: "ff742b8d0fcf1585356bd83863d76fc5d7f7d1fb"
+    blob_sha: "d38aab18e4e8f0861b1416581cab57c04381dbae"
   - path: "14-ai-development/work-items/AID-2027-1203/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
@@ -56,8 +56,8 @@ documentation:
     relationship: evidence
     blob_sha: "d8c8733abfc2940bc24d3d5fb5033f29fcce8d35"
 implementation:
-  status: IMPLEMENTED
-  summary: "Enabled PR-scoped cancel-in-progress concurrency in .github/workflows/document-management.yml and aligned required-context and work-item-uniqueness workflow assertions for Issue #3875."
+  status: IN_PROGRESS
+  summary: "Removed unreachable pull_request cancel-in-progress condition from workflow_dispatch-only .github/workflows/document-management.yml (setting cancel-in-progress: false with explicit rationale) and aligned required-context and work-item-uniqueness workflow assertions."
   files_changed:
     - ".github/workflows/document-management.yml"
     - "scripts/check_required_contexts_merge_group.py"

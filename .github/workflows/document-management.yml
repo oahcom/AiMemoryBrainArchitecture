@@ -9,7 +9,10 @@ name: Architecture document management gate
 # slot replaced queued runs. Keep running decisions safe within each pull request.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref_name }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  # Triggered only via workflow_dispatch (PR/merge_group/push runs are
+  # consolidated into ci-docs-protocol-hygiene.yml / pr-gate.yml), so keep
+  # cancel-in-progress explicitly false without an unreachable pull_request check.
+  cancel-in-progress: false
 
 on:
   # Automated PR/merge_group/push execution is consolidated into ci-docs-protocol-hygiene.yml (Segment 6).

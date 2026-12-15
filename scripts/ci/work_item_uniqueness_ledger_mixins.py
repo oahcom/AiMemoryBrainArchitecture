@@ -414,7 +414,7 @@ class _ClaimLedgerAndWorkflowTestsMixin:
             "github.event.pull_request.number || github.ref_name }}",
             workflow,
         )
-        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", workflow)
+        self.assertIn("cancel-in-progress: false", workflow)
 
         enforcement_marker = (
             "- name: Enforce work-item uniqueness against the current target base"

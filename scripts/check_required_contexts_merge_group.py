@@ -15,7 +15,7 @@ Conditions enforced via `yaml.safe_load` AST (#3328):
 2. CONCURRENCY ISOLATION. document-management.yml is read-only and re-fetches
    the current target base, so it isolates by workflow, event type and
    pull-request number with `github.ref_name` fallback (AID-2026-013),
-   `cancel-in-progress: ${{ github.event_name == 'pull_request' }}`, no `queue`, and no target-branch selector.
+   `cancel-in-progress: false`, no `queue`, and no target-branch selector.
 
 3. COUNT. A workflow comment stating "<N> required contexts live in this file"
    must state the number of declared contexts that workflow actually produces.
@@ -633,17 +633,9 @@ def concurrency_isolation_violations(path: str, text: str) -> list[str]:
     if not isinstance(concurrency, dict):
         return [f"::error::{path}: has no `concurrency:` block"]
 
-    cancel_in_progress = concurrency.get("cancel-in-progress")
-    if not (
-        isinstance(cancel_in_progress, str)
-        and re.fullmatch(
-            r"\$\{\{\s*github\.event_name\s*==\s*'pull_request'\s*\}\}",
-            cancel_in_progress.strip(),
-        )
-    ):
+    if concurrency.get("cancel-in-progress") is not False:
         problems.append(
-            f"::error::{path}:{start}: concurrency must set "
-            "`cancel-in-progress: ${{ github.event_name == 'pull_request' }}`"
+            f"::error::{path}:{start}: concurrency must set `cancel-in-progress: false`"
         )
 
     if "queue" in concurrency:
