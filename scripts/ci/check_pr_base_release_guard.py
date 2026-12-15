@@ -10,7 +10,7 @@ import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 try:
     from markdown_strip import parse_iso_calendar_date
@@ -75,6 +75,15 @@ def _event_refs(pr: dict[str, Any]) -> tuple[str, str]:
     return base["ref"], head["ref"]
 
 
+def _event_sha(ref_obj: dict[str, Any], field: str) -> str | None:
+    raw = ref_obj.get("sha")
+    if raw is None:
+        return None
+    if not isinstance(raw, str) or not SHA_RE.fullmatch(raw):
+        raise MetadataError(f"Invalid pull_request.{field}.sha")
+    return raw
+
+
 def _validate_ref_whitespace(base_ref: str, head_ref: str) -> None:
     for key, ref in (("base", base_ref), ("head", head_ref)):
         if not ref or ref != ref.strip(): raise MetadataError(f"Invalid pull_request.{key}.ref: empty or surrounding whitespace")
@@ -102,9 +111,12 @@ def parse_event(path: str) -> dict[str, Any]:
     elif not isinstance(body, str): raise MetadataError("Invalid pull_request.body")
     base_repo = _repo_name(pr.get("base", {}).get("repo"), "base")
     head_repo = _repo_name(pr.get("head", {}).get("repo"), "head")
+    base_sha = _event_sha(pr["base"], "base")
+    head_sha = _event_sha(pr["head"], "head")
     labels = _event_labels(pr)
     _validate_ref_whitespace(base_ref, head_ref)
     return {"number": number, "base_ref": base_ref, "head_ref": head_ref,
+            "base_sha": base_sha, "head_sha": head_sha,
             "labels": labels, "body": body, "is_same_repo": head_repo.casefold() == base_repo.casefold()}
 
 
@@ -114,8 +126,8 @@ def valid_release_branch(ref: str) -> date | None:
     return parse_iso_calendar_date(match.group(1)) if match else None
 
 
-def parse_remote_refs(output: str) -> list[tuple[date, str]]:
-    """Parse git ls-remote output, rejecting malformed metadata."""
+def parse_remote_refs_with_shas(output: str) -> list[tuple[date, str, str]]:
+    """Parse git ls-remote output with commit SHAs, rejecting malformed metadata."""
     releases = []
 
     for line in output.splitlines():
@@ -136,15 +148,20 @@ def parse_remote_refs(output: str) -> list[tuple[date, str]]:
 
         parsed = valid_release_branch(branch)
         if parsed is not None:
-            releases.append((parsed, branch))
+            releases.append((parsed, branch, sha))
 
     return sorted(releases, key=lambda item: item[0], reverse=True)
 
 
-def discover_active_release(
+def parse_remote_refs(output: str) -> list[tuple[date, str]]:
+    """Parse git ls-remote output, rejecting malformed metadata."""
+    return [(parsed, branch) for parsed, branch, _ in parse_remote_refs_with_shas(output)]
+
+
+def discover_remote_releases(
     today: date | None = None,
-) -> tuple[str | None, str | None]:
-    """Return a remotely verified active release and any fail-closed reason."""
+) -> tuple[str | None, str | None, list[tuple[date, str, str]]]:
+    """Return (active_release, fail_closed_reason, all_valid_remote_releases)."""
     result = subprocess.run(
         [
             "git", "ls-remote", "--heads", "origin",
@@ -157,8 +174,9 @@ def discover_active_release(
     )
 
     today_cst = today if today is not None else current_cst_date()
+    all_releases = parse_remote_refs_with_shas(result.stdout)
     releases = [
-        item for item in parse_remote_refs(result.stdout)
+        (item[0], item[1]) for item in all_releases
         if item[0] <= today_cst
     ]
 
@@ -166,6 +184,7 @@ def discover_active_release(
         return (
             None,
             "No valid active release could be verified from remote refs.",
+            all_releases,
         )
 
     active_date, active_ref = releases[0]
@@ -176,9 +195,18 @@ def discover_active_release(
             None,
             f"Active release expired: {active_ref} is "
             f"{active_age.days} CST days old; maximum allowed age is 1 day.",
+            all_releases,
         )
 
-    return active_ref, None
+    return active_ref, None, all_releases
+
+
+def discover_active_release(
+    today: date | None = None,
+) -> tuple[str | None, str | None]:
+    """Return a remotely verified active release and any fail-closed reason."""
+    active_ref, active_problem, _ = discover_remote_releases(today=today)
+    return active_ref, active_problem
 
 
 def _top_level_prose(body: str) -> str:
@@ -285,7 +313,131 @@ def valid_hotfix_branch(ref: str) -> date | None:
     return parse_iso_calendar_date(match.group(1)) if match else None
 
 
-def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
+def _invalid_hotfix_ref(number: int, ref: str, role: str) -> tuple[int, str] | None:
+    if ref.startswith("hotfix/") and valid_hotfix_branch(ref) is None:
+        verb = "targets" if role == "base" else "uses"
+        return 1, (f"PR #{number} {verb} invalid hotfix branch {ref!r}.\n"
+                   "Reason: branches under hotfix/ must use a valid calendar date format hotfix/YYYY-MM-DD[-suffix].")
+    return None
+
+
+def _future_hotfix_ref(number: int, ref: str, parsed: date | None, today: date, role: str) -> tuple[int, str] | None:
+    if parsed is None or parsed <= today:
+        return None
+    verb = "targets" if role == "base" else "uses"
+    return 1, (f"PR #{number} {verb} future hotfix branch {ref} (today CST is {today.isoformat()}).\n"
+               "Reason: pre-creating or using a next-day/future hotfix/YYYY-MM-DD branch is strictly forbidden.")
+
+
+def _run_git(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", *args],
+        check=check,
+        capture_output=True,
+        text=True,
+        timeout=20,
+    )
+
+
+def _has_commit(sha: str) -> bool:
+    return _run_git(["cat-file", "-e", f"{sha}^{{commit}}"], check=False).returncode == 0
+
+
+def _ensure_hotfix_git_objects(
+    base_sha: str,
+    head_sha: str,
+    head_ref: str,
+    release_tips: list[tuple[date, str, str]],
+) -> None:
+    shallow_proc = _run_git(["rev-parse", "--is-shallow-repository"])
+    if shallow_proc.stdout.strip().lower() == "true":
+        _run_git(["fetch", "--no-tags", "--unshallow", "origin"])
+
+    if not _has_commit(base_sha):
+        _run_git(["fetch", "--no-tags", "origin", "refs/heads/main"])
+        if not _has_commit(base_sha):
+            raise MetadataError(f"Cannot verify hotfix base commit {base_sha}: commit not found locally.")
+
+    if not _has_commit(head_sha):
+        _run_git(["fetch", "--no-tags", "origin", f"refs/heads/{head_ref}"])
+        if not _has_commit(head_sha):
+            raise MetadataError(f"Cannot verify hotfix head commit {head_sha}: commit not found locally.")
+
+    missing_releases = [
+        (rel_branch, rel_sha)
+        for _, rel_branch, rel_sha in release_tips
+        if not _has_commit(rel_sha)
+    ]
+    if missing_releases:
+        _run_git(["fetch", "--no-tags", "origin", "refs/heads/release/*:refs/remotes/origin/release/*"])
+        for rel_branch, rel_sha in missing_releases:
+            if not _has_commit(rel_sha):
+                raise MetadataError(
+                    f"Cannot verify release branch {rel_branch} ({rel_sha}): commit not found locally."
+                )
+
+
+def verify_hotfix_lineage(
+    number: int,
+    head_ref: str,
+    base_sha: str | None,
+    head_sha: str | None,
+    release_tips: list[tuple[date, str, str]],
+) -> tuple[int, str] | None:
+    """Fail-closed lineage verification for hotfix/* -> main promotion PRs."""
+    if not base_sha or not head_sha:
+        raise MetadataError(
+            f"PR #{number} hotfix promotion ({head_ref} -> main) is missing verified base/head SHA metadata."
+        )
+
+    _ensure_hotfix_git_objects(base_sha, head_sha, head_ref, release_tips)
+
+    merges_proc = _run_git(["rev-list", "--merges", f"{base_sha}..{head_sha}"])
+    merge_commits = [line.strip() for line in merges_proc.stdout.splitlines() if line.strip()]
+    if merge_commits:
+        short_list = ", ".join(sha[:12] for sha in merge_commits[:5])
+        return 1, (
+            f"PR #{number} hotfix branch {head_ref} contains merge commit(s) ({short_list}).\n"
+            "Reason: hotfix/* branches targeting main must maintain a strictly linear history "
+            "branched directly from latest main without merging release/* or other branches.\n"
+            "Fix: recreate the hotfix/* branch from latest main and cherry-pick only the minimal required fix commit(s)."
+        )
+
+    for _, rel_branch, rel_sha in release_tips:
+        mb_proc = _run_git(["merge-base", "--all", rel_sha, head_sha], check=False)
+        if mb_proc.returncode == 1:
+            continue
+        if mb_proc.returncode != 0:
+            raise MetadataError(
+                f"git merge-base failed for {rel_branch} ({rel_sha}) and {head_sha}: {mb_proc.stderr.strip()}"
+            )
+        for mb in (line.strip() for line in mb_proc.stdout.splitlines() if line.strip()):
+            anc_proc = _run_git(["merge-base", "--is-ancestor", mb, base_sha], check=False)
+            if anc_proc.returncode == 0:
+                continue
+            if anc_proc.returncode == 1:
+                return 1, (
+                    f"PR #{number} hotfix branch {head_ref} includes unpromoted commit(s) from {rel_branch} "
+                    f"(shared ancestor {mb[:12]} is not on main).\n"
+                    "Reason: hotfix/* branches targeting main must branch directly from latest main; "
+                    "branching from or including release/* history causes commit smuggling and patch-id drift.\n"
+                    "Fix: recreate the hotfix/* branch from latest main and cherry-pick only the minimal required fix commit(s)."
+                )
+            raise MetadataError(
+                f"git merge-base --is-ancestor failed for {mb} and {base_sha}: {anc_proc.stderr.strip()}"
+            )
+
+    return None
+
+
+def _hotfix_promotion_result(
+    event: dict[str, Any],
+    release_tips: list[tuple[date, str, str]] | None = None,
+    lineage_checker: Callable[
+        [int, str, str | None, str | None, list[tuple[date, str, str]]],
+        tuple[int, str] | None,
+    ] | None = None,
+) -> tuple[int, str] | None:
     head = event["head_ref"]
     if not head.startswith("hotfix/"):
         return None
@@ -296,7 +448,17 @@ def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
     if not event["is_same_repo"]:
         return 1, (f"PR #{number} attempts to promote fork hotfix branch {head} into main.\n"
                    "Reason: only same-repository hotfix branches may be promoted into main.")
-    return 0, f"Allowed: same-repo hotfix promotion PR ({head} -> main)."
+    checker = lineage_checker if lineage_checker is not None else verify_hotfix_lineage
+    lineage_failure = checker(
+        number,
+        head,
+        event.get("base_sha"),
+        event.get("head_sha"),
+        release_tips if release_tips is not None else [],
+    )
+    if lineage_failure is not None:
+        return lineage_failure
+    return 0, f"Allowed: same-repo hotfix promotion PR ({head} -> main) with verified clean main lineage."
 
 
 def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
@@ -315,7 +477,12 @@ def _main_base_result(event: dict[str, Any], active: str | None, problem: str | 
 
 
 def evaluate(event: dict[str, Any], active: str | None, today: date | None = None,
-             active_problem: str | None = None) -> tuple[int, str]:
+             active_problem: str | None = None,
+             release_tips: list[tuple[date, str, str]] | None = None,
+             lineage_checker: Callable[
+                 [int, str, str | None, str | None, list[tuple[date, str, str]]],
+                 tuple[int, str] | None,
+             ] | None = None) -> tuple[int, str]:
     """Return (exit code, explanation)."""
     today = today if today is not None else current_cst_date()
     base, head = event["base_ref"], event["head_ref"]
@@ -323,12 +490,16 @@ def evaluate(event: dict[str, Any], active: str | None, today: date | None = Non
                    _invalid_release_ref(event["number"], head, "head"),
                    _future_release_ref(event["number"], base, valid_release_branch(base), today, "base"),
                    _future_release_ref(event["number"], head, valid_release_branch(head), today, "head"),
+                   _invalid_hotfix_ref(event["number"], base, "base"),
+                   _invalid_hotfix_ref(event["number"], head, "head"),
+                   _future_hotfix_ref(event["number"], base, valid_hotfix_branch(base), today, "base"),
+                   _future_hotfix_ref(event["number"], head, valid_hotfix_branch(head), today, "head"),
                    _release_base_result(event["number"], base, active, active_problem)):
         if result is not None: return result
     if base != "main": return 0, f"Allowed: PR base is {base!r}, not main or a release branch."
     promotion = _release_promotion_result(event, active, today, active_problem)
     if promotion is not None: return promotion
-    hotfix = _hotfix_promotion_result(event)
+    hotfix = _hotfix_promotion_result(event, release_tips=release_tips, lineage_checker=lineage_checker)
     if hotfix is not None: return hotfix
     return _main_base_result(event, active, active_problem)
 
@@ -347,21 +518,28 @@ def main(argv: list[str] | None = None) -> int:
         base_ref = event["base_ref"]
         base_date = valid_release_branch(base_ref)
         # Invalid/future release refs are rejected locally before any network call.
-        if base_ref == "main" or (
+        head_ref = event["head_ref"]
+        head_hotfix_invalid = (
+            _invalid_hotfix_ref(event["number"], head_ref, "head") is not None
+            or _future_hotfix_ref(event["number"], head_ref, valid_hotfix_branch(head_ref), today_cst, "head") is not None
+        )
+        if (base_ref == "main" and not head_hotfix_invalid) or (
             base_date is not None and base_date <= today_cst
         ):
-            active, active_problem = discover_active_release(
+            active, active_problem, release_tips = discover_remote_releases(
                 today=today_cst
             )
         else:
             active = None
             active_problem = None
+            release_tips = []
 
         code, message = evaluate(
             event,
             active,
             today=today_cst,
             active_problem=active_problem,
+            release_tips=release_tips,
         )
 
         if code == 1:
