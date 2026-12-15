@@ -26,17 +26,17 @@ document_metadata:
 
 本台账提供 V3 冻结契约（`13-engineering-decisions/architecture-freeze-v3-contract.md` §4，涵盖 `OD-01`–`OD-04`、`BR-01`–`BR-05b`、`NT-02`–`NT-10`）中 `RT-01`–`RT-20` 的单一权威证据映射与 `#4131` De-Rust 前的历史审计快照（原 Rust 时代注册表 `scripts/ci/rt_gates.json`、`scripts/ci/rt_contract.json` 与 `scripts/ci/check_rt_gates.py` 已在 `#4131` De-Rust 中移除；当前纯架构分支由 `scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json` 与 `scripts/ci/rt_gates_provenance.py` 执行三轴裁决、保鲜与 SHA 溯源 fail-closed 校验，CI 工作流接线仍在 `#3328` 跟踪）。
 
-- **锚定基线 SHA**：`3461483d9715bbb4e68f1814459379c5e1762467`（`2026-12-14`，`release/2026-12-14`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`（含 `process_exit_code` 与 `ci_policy` 单一事实来源对账）、`scripts/ci/rt_verdict_v2.py` 退出码 `2` 与账本保鲜 fail-closed、`scripts/ci/rt_gates_provenance.py` 禁用 `UNKNOWN` SHA，并移除 `#4131` De-Rust 后无生产调用方的孤儿脚手架 `scripts/ci/rt_gates/*`）。
+- **锚定基线 SHA**：`0cd9be9e4b9b1b299ae293fafc0fdfc738d88da0`（`2026-12-14`，`release/2026-12-14`，`0 crates/**`；已纳入 `#3328` 三轴裁决 Schema `scripts/ci/schemas/rt_verdict_v2.schema.json`（含 `process_exit_code` 与 `ci_policy` 单一事实来源对账）、`scripts/ci/rt_verdict_v2.py` 退出码 `2` 与账本保鲜 fail-closed、`scripts/ci/rt_gates_provenance.py` 禁用 `UNKNOWN` SHA，并移除 `#4131` De-Rust 后无生产调用方的孤儿脚手架 `scripts/ci/rt_gates/*`）。
 - **关联跟踪单**：父单 `#2620`、Umbrella `#1865`–`#1873` 与 NT-10 基准单 `#1874`。
 - **三档诚实覆盖判定（Fail-Closed）**：
   - `PROVEN`：基线 SHA 上可定位的测试与源码完整覆盖该 RT 全部 V3 冻结不变量，无同义反复、无假绿标记、无跳测、无生产路径绕过。
   - `PARTIAL`：存在有效部分测试或静态门禁，但至少一项 V3 冻结不变量仍有明确缺口或待解冻 Rust 侧债务。
   - `UNVERIFIED`：现有测试仅含同义反复或未触及被测生产转换，无论进程退出码是否为 `0` 均不构成独立契约证明。
-- **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `3461483d9715bbb4e68f1814459379c5e1762467`（纯架构分支刷新，`crates/**` 未变更）；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
+- **保鲜与反假绿规则**：下方全部 20 条记录统一绑定基线 `0cd9be9e4b9b1b299ae293fafc0fdfc738d88da0`（纯架构分支刷新，`crates/**` 未变更）；任何改动引用测试、实现、注册表、checker 或 workflow 的 PR 必须在同 PR 内刷新对应条目。退出码 `0`、`SkipTest`、缺失 `case_names` 或超范围 stdout 标记（如 `rt_18_catalog_parity.rs:996`）均不得折算为 `PROVEN`。
 
 ## 2. RT-01–RT-20 单一权威证据矩阵
 
-基线 `3461483d9715bbb4e68f1814459379c5e1762467` 汇总（沿用 `#4131` De-Rust 前历史 Rust 侧审计快照）：**独立判定 = `1 PROVEN`（`RT-04`）/ `18 PARTIAL` / `1 UNVERIFIED`（`RT-08`）**；**历史契约口径 = `PASS=1`（`RT-04`，`coverage_complete=true`）/ `FAIL=0` / `UNVERIFIED=19`（`coverage_complete=false`，退出码 `2`）**；原 `rt_gates.json` / `rt_contract.json` 已随 `#4131` De-Rust 移除，下表仅保留历史 Rust 侧目标路径与债务记录（排除非证据文件 `crates/bmcp-server/tests/rt_scenarios.rs`）。
+基线 `0cd9be9e4b9b1b299ae293fafc0fdfc738d88da0` 汇总（沿用 `#4131` De-Rust 前历史 Rust 侧审计快照）：**独立判定 = `1 PROVEN`（`RT-04`）/ `18 PARTIAL` / `1 UNVERIFIED`（`RT-08`）**；**历史契约口径 = `PASS=1`（`RT-04`，`coverage_complete=true`）/ `FAIL=0` / `UNVERIFIED=19`（`coverage_complete=false`，退出码 `2`）**；原 `rt_gates.json` / `rt_contract.json` 已随 `#4131` De-Rust 移除，下表仅保留历史 Rust 侧目标路径与债务记录（排除非证据文件 `crates/bmcp-server/tests/rt_scenarios.rs`）。
 
 | Gate | V3 契约与 Umbrella | 判定 / `rt_contract.json` | 注册实证目标（`rt_gates.json`） | 已验证覆盖与诚实剩余缺口 |
 |---|---|---|---|---|
