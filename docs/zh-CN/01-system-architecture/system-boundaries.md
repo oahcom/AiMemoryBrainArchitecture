@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：SYS-BOUNDARIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-boundaries.md)
-- 源版本：59d9a5030ef4aa93794160a7387ef16700fd4ae5
+- 源版本：2a7e63dc663c144a563df941daf5d0f8b963ff8c
 - 对应英文：[System Boundaries](../../en/01-system-architecture/system-boundaries.md)
 - 状态：明确标记的部分为 DECIDED；CANDIDATE/OPEN 项仍不具规范约束力
 
@@ -240,7 +240,7 @@ Brain 不是：
 | ID | 状态 | 问题 / 决策请求 |
 |---|---|---|
 | SB-01 | OPEN | 在 Security/BMCP 规范中定义规范 Principal 和 Workload Identity 模型。 |
-| SB-02 | OPEN | 定义跨备份和外部来源 Payload 的保留及物理擦除保证。 |
+| SB-02 | DECIDED（目录归属）/ OPEN（运行时证明） | 不可变备份目录规范状态权威已分配至 Owner G（`FGT_FAM_09` 执行；依 §16.3 A4-2 收编独立 Storage），由 Owner I 负责保留策略与防回滚治理（Issue #4247 / SSOT-6）；运行时物理擦除证明仍为 OPEN。 |
 | SB-03 | CANDIDATE | Push-first 遥测加有界 Heartbeat/协调；验证开销和新鲜度。 |
 | SB-04 | OPEN | 定义精确的 Agent Adapter 信任证明，以及什么证据足以构成可信的边界确认。 |
 | SB-05 | OPEN | 定义 Environment Adapter 是否使用相同 BMCP Envelope，还是采用明确分离的 Event Ingress Profile。 |
@@ -264,15 +264,23 @@ Brain 不是：
 | Retention 与 Legal Hold | Owner I | Owner I 负责策略/保留记录；适用时 Owner D 负责对应 Memory 生命周期状态 | 每个持有受影响数据的数据保管方/物理存储执行方 | 明确的保留/Legal Hold 决策及每个保管方的确认；D 不因此成为策略权威 |
 | 逻辑 Forget 抑制/围栏 | Owner I 按策略授权 | Owner D 负责 Canonical Memory 状态、Forget Fence 和 D 域完成判定 | D 及每个相关下游子系统对其拥有的投影执行抑制 | Canonical Fence/状态 Receipt 加各执行者的抑制证据；Forgotten 状态不构成物理擦除证明 |
 | Canonical 或派生数据的物理擦除 | Owner I 负责授权和全局策略 | Owner D 记录 Canonical Forget 状态；每个物理存储执行方记录自身删除状态 | 实际持有每份副本的 Storage/Index/Cache 操作者 | 每个存储的删除 Receipt 及副本/缓存证据；D 的 Canonical 状态本身不能证明物理擦除 |
-| 备份到期/删除 | Owner I 制定保留策略 | 具体 Backup Catalog 对备份对象状态具有权威性；本高层文档尚未分配负责该 Catalog 的 Owner | 每个 Backup Service 的操作者 | 来自 Backup Service 的到期/删除证据；备份 Owner 和保证仍是明确的详细设计缺口（SB-02） |
+| 备份到期/删除 | Owner I 制定保留策略与防回滚治理（`governance_owner_opt`） | Owner G（Memory Context & Storage/Context，`FGT_FAM_09` `accountable_owner`；依 §16.3 A4-2 与 Issue #4247 / SSOT-6 收编独立 Storage）对不可变备份目录对象状态具有权威性 | 在 Owner G 执行契约下运作的每个 Backup Service 操作者 | 来自 Backup Service 的到期/删除/隔离证据及绑定 Owner I 防回滚锚点的恢复路径追平证明（SB-02 Owner 缺口已闭环；运行时证明仍为 OPEN） |
 | 外部接收方删除 | Owner I 拥有外部副本策略和全局目标清单 | 每个接收方对自身删除/合规状态负责；D 只记录源 Canonical Forget 状态 | 每个外部接收方或其授权操作者 | 接收方特定的认证完成证据；D Fence 或本地删除 Receipt 不能替代接收方完成证明 |
-| Global Forget Completion 判定 | Owner I 负责全局策略和评估协调；不得因此产生单方完成权 | D 与每个相关执行 Owner 按所有受影响 Owner 接受的契约提供联合证据 | 每个相关存储、子系统和外部接收方执行者 | 所有目标清单条目完成核对，并按联合契约接受证据；D 和 I 均不得单方面宣称完成 |
+| Global Forget Completion 判定 | Owner I 负责全局策略、清单封存与独立核验；不得因此产生单方完成权 | 统一 7 域规范拓扑（`Owner I` + 执行域 `Owner C/D/E/F/G/H`，配合 `Owner A` 治理对等构成八方签收；独立 `Storage` 依 §16.3 A4-2、`SEC20-05` 与 Issue #4247 / SSOT-6 收编至 `Owner G`）的联合证据 | 全部规范执行域（`Owner C/D/E/F/G/H`）与外部接收方执行者 | 全部目标清单条目按 `N-of-N`（`C/D/E/F/G/H`）完成核对并按联合契约核验；D 和 I 均不得单方面宣称完成 |
 
 **追溯规则。** 每项新增或发生实质变化的治理操作都 MUST 独立填写上述三类权威。若某个角色尚未分配，必须记录为 `NOT_ASSIGNED` 并保持操作开放；不得从策略 Owner 或实际执行某一步的组件推断缺失角色。本表是文档层基线，不是自动检查。自动完整性和镜像一致性检查由 Issue #1237 单独跟踪，本 PR 不声称该检查已经存在。
 
 ## 14. Forget Fence 权威边界——2026-11-26
 
 D 的规范契约 [01-system-architecture/forget-fence-and-completion-contract.md](forget-fence-and-completion-contract.md) 是 ForgetOperation 及 ForgetFence Target/Lineage 决策的唯一逻辑权威。Storage/Consistency 可以持久化并从物理层保护该权威，但 Storage 本地 Memory/Version Fence 只能是派生、可重建的投影；MUST NOT 签发独立 Generation/Cursor，也不得成为竞争性的决策源。无法建立当前 D 权威状态时，受影响读取和发布必须 Fail-closed。本地抑制不等于 Global Forget Completion。本段记录方向决策；精确版本 Owner 验收和实现证据仍待完成。
+
+### 14.1 SSOT-6 仲裁：唯一 `ForgetFenceCurrentnessCarrierV1`、`target_set_digest` 与联合 Tombstone TTL 不等式（Issue #4247）
+
+为消除 `07` 域三套异构 `ForgetFence` 载体字段分歧（`delivery-replay-and-currentness.md` §3、`PG3-05` §3.1 与 `offline-adapter-reconnect-and-late-ack-contract.md` §2）并闭环 Owner D/A/I 备份目录归属与 Tombstone TTL 缺口：
+
+1. **唯一规范现势性载体（`ForgetFenceCurrentnessCarrierV1`，Owner D 权威 Schema）**：所有携带 ForgetFence 现势性的投递载荷、重连对账与 Applied 证据记录 MUST 嵌入权威 Owner D 游标四元组 `ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`，并封装于 DSSE + RFC 8785 JCS 签名证明信封（`proof_schema_version = "aimba.forget.fence.proof.v1"`）内，绑定 `d_authority_id`、`fence_issued_at_utc`（RFC 3339 UTC）、`proof_digest_sha256` 与 `i_anchor_ref`（引用 Owner I 持久防回滚锚点）。`07` 域历史字段名（`forget_fence_namespace_ref`、`forget_fence_generation_high_water`、`forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`fence_epoch`、`fence_watermark_seq`、`tombstone_set_digest`）均降格为非规范映射别名，1 对 1 映射至 `ForgetFenceCurrentnessCarrierV1`，MUST NOT 作为竞争性线缆 Schema 签发。
+2. **规范 `target_set_digest` 构造规则**：`target_set_digest` MUST 为 64 位小写十六进制 `SHA256(JCS(sorted_unique(canonical_target_refs)))`，其中 `canonical_target_refs` 为去重并按 UTF-8 码元字典序排序的规范 `TypedObjectRef` 字符串列表。`lineage_manifest_digest` MUST NOT 替代 `target_set_digest`；缺失、失配或未核验摘要 MUST Fail-Closed 拒收。
+3. **Owner A/D/I 联合防复活 Tombstone TTL 不等式**：统一 `03-memory-brain/canonical-memory-store.md` §9、`03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md`（`SR19-02`）§1 与 Owner G 备份目录权威归属（`FGT_FAM_09`），部署 MUST 满足 `tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms` 且 `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms`，其中 `max_backup_retention_ttl_ms` 为 Owner G 备份目录与 Owner I 保留策略共同举证的有限正数上限（未知或无界上限 MUST Fail-Closed 隔离；`7d [TO_VALIDATE]` 仍为非约束性运维缓冲建议）。
 
 ## 15. 规范提交游标权威
 
