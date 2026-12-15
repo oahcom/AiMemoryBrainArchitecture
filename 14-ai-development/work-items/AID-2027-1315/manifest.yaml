@@ -5,7 +5,7 @@ class: DOC
 risk: R1
 risk_rationale: >-
   Pure-architecture arbitration for P0 Issue #4246 (SSOT-5) targeting
-  release/2026-12-15 across 21 canonical specifications and 42 docs/en and
+  release/2026-12-15 across 22 canonical specifications and 44 docs/en and
   docs/zh-CN mirrors covering cache-key security, snapshot/fence unification,
   Tier capability direction & delivery lifecycle alignment, DF-03/DF-06/SB-03
   SSOT arbitration, and MCP 2026-07-28 / legacy_compat_grant / -32020 /
@@ -46,6 +46,7 @@ scope:
     - "05-memory-runtime/runtime-overview.md"
     - "06-memory-context/context-architecture.md"
     - "06-memory-context/context-versioning.md"
+    - "07-agent-integration/agent-integration-architecture-completion.md"
     - "07-agent-integration/applied-evidence-contract.md"
     - "07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
     - "07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
@@ -67,6 +68,7 @@ scope:
     - "docs/en/05-memory-runtime/runtime-overview.md"
     - "docs/en/06-memory-context/context-architecture.md"
     - "docs/en/06-memory-context/context-versioning.md"
+    - "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
     - "docs/en/07-agent-integration/applied-evidence-contract.md"
     - "docs/en/07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
     - "docs/en/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
@@ -88,6 +90,7 @@ scope:
     - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
     - "docs/zh-CN/06-memory-context/context-architecture.md"
     - "docs/zh-CN/06-memory-context/context-versioning.md"
+    - "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
     - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
     - "docs/zh-CN/07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
     - "docs/zh-CN/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
@@ -139,6 +142,8 @@ documentation:
     relationship: design
   - path: "06-memory-context/context-versioning.md"
     relationship: design
+  - path: "07-agent-integration/agent-integration-architecture-completion.md"
+    relationship: design
   - path: "07-agent-integration/applied-evidence-contract.md"
     relationship: design
   - path: "07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
@@ -180,6 +185,8 @@ documentation:
   - path: "docs/en/06-memory-context/context-architecture.md"
     relationship: design
   - path: "docs/en/06-memory-context/context-versioning.md"
+    relationship: design
+  - path: "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
     relationship: design
   - path: "docs/en/07-agent-integration/applied-evidence-contract.md"
     relationship: design
@@ -223,6 +230,8 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/06-memory-context/context-versioning.md"
     relationship: design
+  - path: "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
+    relationship: design
   - path: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
     relationship: design
   - path: "docs/zh-CN/07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
@@ -249,8 +258,8 @@ documentation:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Arbitrated all 5 SSOT-5 conflict areas for Issue #4246 across 21 canonical
-    specifications and 42 docs/en and docs/zh-CN mirrors, synced mirror
+    Arbitrated all 5 SSOT-5 conflict areas for Issue #4246 across 22 canonical
+    specifications and 44 docs/en and docs/zh-CN mirrors, synced mirror
     source-revision blob SHAs, and registered AID-2027-1315.
   files_changed:
     - "01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
@@ -266,6 +275,7 @@ implementation:
     - "05-memory-runtime/runtime-overview.md"
     - "06-memory-context/context-architecture.md"
     - "06-memory-context/context-versioning.md"
+    - "07-agent-integration/agent-integration-architecture-completion.md"
     - "07-agent-integration/applied-evidence-contract.md"
     - "07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
     - "07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
@@ -287,6 +297,7 @@ implementation:
     - "docs/en/05-memory-runtime/runtime-overview.md"
     - "docs/en/06-memory-context/context-architecture.md"
     - "docs/en/06-memory-context/context-versioning.md"
+    - "docs/en/07-agent-integration/agent-integration-architecture-completion.md"
     - "docs/en/07-agent-integration/applied-evidence-contract.md"
     - "docs/en/07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
     - "docs/en/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"
@@ -308,6 +319,7 @@ implementation:
     - "docs/zh-CN/05-memory-runtime/runtime-overview.md"
     - "docs/zh-CN/06-memory-context/context-architecture.md"
     - "docs/zh-CN/06-memory-context/context-versioning.md"
+    - "docs/zh-CN/07-agent-integration/agent-integration-architecture-completion.md"
     - "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
     - "docs/zh-CN/07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md"
     - "docs/zh-CN/07-agent-integration/streaming-multistage-inference-boundary-addendum.md"

@@ -47,7 +47,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 - 源规范：[`01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md`](../../../01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md)
-- 源版本：5b865dcb50f3b35049b21de3f6cb617d27c30ceb
+- 源版本：db1768cf607a5c0237362aef3b7b37af1bfb0510
 
 # 按源事件全序、乱序观测与增量/快照保留契约（`SR19-01` / `DF-01`、`DF-03`）
 
@@ -84,7 +84,7 @@ document_metadata:
 
 1. **`GATE-SR19-01-01`**：在缺口开启的乱序事件、`GAP_EXPIRED` 超时、补齐已提交水位及以下 `GAP_EXPIRED` 槽位的迟到事件、重复重放以及同序号冲突 `idempotency_key` 或冲突摘要注入（`ERR_IDEMPOTENCY_PAYLOAD_CONFLICT`）下，`committed_source_seq`、上下文版本权威序列与 `Applied` 在并发更新下均不得回退（`I-16`、`I-17`）；每个已接受事件均须重排/补偿或持久化旁路，零静默丢弃。
 2. **`GATE-SR19-01-02`**：跨源时钟漂移（`±5 min`）对按源全序或 `valid_time` 语义零影响（`I-15`）。
-3. **`GATE-SR19-01-03`**：边界裁剪回归同时验证（a）**默认 `DF-03` 模式**（`99` 对比 `100` 条边界与 `< 24h` 突发写入上限在覆盖快照已验证时的裁剪，以及缺失快照时的失败封闭背压）与（b）**HA 扩展下界模式**（`AND` 下界裁剪后保留 `127` 对比 `128` 版本、`OR` 硬上界 `168h` / `64 MiB` 上限，以及缺失快照时失败封闭、保留增量并实施有界准入/背压）。
+3. **`GATE-SR19-01-03`**：边界裁剪回归同时验证（a）**默认 `DF-03` 模式**（`99`/`100` 条不触发裁剪对比 `101` 条触发裁剪至 `100` 条上限，含覆盖快照已验证时 `< 24h` 突发写入上限裁剪，以及缺失快照时的失败封闭背压）与（b）**HA 扩展下界模式**（`AND` 下界裁剪后保留 `127` 对比 `128` 版本、`OR` 硬上界 `168h` / `64 MiB` 上限，以及缺失快照时失败封闭、保留增量并实施有界准入/背压）。
 4. **`GATE-SR19-01-04`**：在 `ForgetFence` 推进后，过期客户端游标 100% 选择 `FALLBACK_FULL_SNAPSHOT(FORGET_FENCE_CROSSED)`，且仅在当前适用 `ForgetFence` 代次确立并对快照内容强制执行后方释放快照内容；当 `authoritative_forget_fence_generation` 为 `UNKNOWN`/`UNAVAILABLE` 时，请求 100% 以 `FORGET_FENCE_AUTHORITY_UNKNOWN` 失败封闭（在当前适用栅栏确立并强制执行前拒绝/延迟释放快照内容）（`I-20`）。
 5. **`GATE-SR19-01-05`**：增量字节比 `>= 0.70`（对齐 `DF-03` SSOT `C_bytes(>=0.70)`）与完整性缺口注入确定性地回退至全量快照。
 6. **`GATE-SR19-01-06`**：`docs/en/` 与 `docs/zh-CN/` 镜像满足 `I-23` 同一变更集双语覆盖及 `I-24` 语义/稳定标识符/决策状态/源版本一致性，并通过锚点完整性校验（`GOV-DOC-001`/`GOV-DOC-002`）。
