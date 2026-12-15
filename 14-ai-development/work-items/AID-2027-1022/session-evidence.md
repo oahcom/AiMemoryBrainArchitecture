@@ -52,7 +52,7 @@ AID-2027-1022 — fix(governance): restore v1 immutable prompts to v2 and split 
 
 ## Session role / use case
 
-AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to current target `origin/release/2026-12-15` (`bd810fd3479630267794851d5e385159af0958ad`; historical baselines: `release/2026-12-12` origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`, prior sync `release/2026-12-14` `df3c79e317923c0870084dc8c824b2e7fabfb4f9`), delivering 22 PR paths (25 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to current target `origin/release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`; historical baselines: `release/2026-12-12` origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`, prior sync `release/2026-12-14` `df3c79e317923c0870084dc8c824b2e7fabfb4f9`, prior `release/2026-12-15` `bd810fd3479630267794851d5e385159af0958ad`), delivering 22 PR paths (25 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -67,7 +67,7 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 ## AI-visible output
 
 - Historical baselines: `release/2026-12-12` origin (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`) and prior sync `release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`).
-- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `bd810fd3479630267794851d5e385159af0958ad`.
+- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`.
 - Delivered 22 PR path(s):
   - `.github/workflows/repository-hygiene.yml` (blob `a9a55fa48a58c2ce89e4ed20433ca90da2c8c4c3`)
   - `00-governance/architecture-document-management-policy.md`

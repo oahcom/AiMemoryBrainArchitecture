@@ -13,7 +13,7 @@ date: "2026-12-11"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3955
 base_branch: release/2026-12-15
-base_commit_sha: bd810fd3479630267794851d5e385159af0958ad
+base_commit_sha: 7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22
 prompt_file: "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
 prompt_sha256: "980b3cd90a3d34d051a6d0c57e9ed75e45db9903c8fb9aedec7f9f8c3e1b0786"
 prompt_bytes: 472
@@ -88,7 +88,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
-    blob_sha: "21b582d20ff9b766dfe7e4470d2c0f36bad147b9"
+    blob_sha: "45487f45c64222d33f40d5d3ec7a0b7cd2e44c18"
   - path: "scripts/check_document_management.py"
     relationship: design
   - path: "scripts/ci/run_gov_doc_001_step.sh"
