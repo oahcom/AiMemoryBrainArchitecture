@@ -605,7 +605,7 @@ def check_new_paths(root, base_sha, head_sha):
 
     print(
         "Repository new-file admission "
-        f"version={_effective_attr("CHECK_VERSION", CHECK_VERSION)} "
+        f"version={_effective_attr('CHECK_VERSION', CHECK_VERSION)} "
         f"base={base} "
         f"head={head} "
         f"merge_base={merge_base}"

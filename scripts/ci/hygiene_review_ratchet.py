@@ -332,7 +332,7 @@ def _review_findings(root, commit, paths):
         missing = []
         present = set()
         for (path, code, group), line in zip(lookup_meta, resolved):
-            if line.rstrip().endswith(f" {_effective_attr("REVIEW_MISSING_OBJECT", REVIEW_MISSING_OBJECT)}"):
+            if line.rstrip().endswith(f" {_effective_attr('REVIEW_MISSING_OBJECT', REVIEW_MISSING_OBJECT)}"):
                 missing.append((path, code, group))
             else:
                 present.add(group)
@@ -454,17 +454,17 @@ def _read_review_baseline(root, commit, paths):
             "-C",
             root,
             "show",
-            f"{commit}:{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}",
+            f"{commit}:{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}",
         ])
     except RuntimeError as exc:
         raise RuntimeError(
-            f"cannot read '{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}': {exc}"
+            f"cannot read '{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}': {exc}"
         ) from exc
     try:
         text = raw.decode("utf-8", errors="strict")
     except UnicodeDecodeError as exc:
         raise RuntimeError(
-            f"'{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}' is not valid UTF-8"
+            f"'{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}' is not valid UTF-8"
         ) from exc
     return _parse_review_baseline(text)
 
@@ -478,7 +478,7 @@ def _review_scan_summary(
     findings_head,
     result,
 ):
-    print(f"review_contract_baseline_version={_effective_attr("REVIEW_BASELINE_VERSION", REVIEW_BASELINE_VERSION)}")
+    print(f"review_contract_baseline_version={_effective_attr('REVIEW_BASELINE_VERSION', REVIEW_BASELINE_VERSION)}")
     print(f"review_contract_base={merge_base}")
     print(f"review_contract_event_base={event_base_commit}")
     print(f"review_contract_head={head_commit}")
@@ -527,7 +527,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
 
     if baseline_base is None and baseline_head is None:
         raise RuntimeError(
-            f"'{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}' is absent from both the base tree and "
+            f"'{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}' is absent from both the base tree and "
             "the head tree; the review contract has no recorded baseline"
         )
 
@@ -562,7 +562,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
             raise RuntimeError(
                 "review-contract freeze snapshot is incomplete: "
                 f"{freeze_commit} yields {len(freeze_findings)} findings, "
-                f"expected {_effective_attr("REVIEW_CONTRACT_FROZEN_FINDING_COUNT", REVIEW_CONTRACT_FROZEN_FINDING_COUNT)}"
+                f"expected {_effective_attr('REVIEW_CONTRACT_FROZEN_FINDING_COUNT', REVIEW_CONTRACT_FROZEN_FINDING_COUNT)}"
             )
 
         for path, code in sorted(freeze_findings - baseline_head):
@@ -597,7 +597,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
                 f"review baseline bootstrap: '{path}': {code} {reason}"
             )
 
-        print(f"review_contract_baseline_version={_effective_attr("REVIEW_BASELINE_VERSION", REVIEW_BASELINE_VERSION)}")
+        print(f"review_contract_baseline_version={_effective_attr('REVIEW_BASELINE_VERSION', REVIEW_BASELINE_VERSION)}")
         print(f"review_contract_base={merge_base}")
         print(f"review_contract_event_base={base_commit}")
         print(f"review_contract_head={head_commit}")
@@ -614,7 +614,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
 
     if baseline_head is None:
         raise RuntimeError(
-            f"'{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}' was deleted; a baseline may only "
+            f"'{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}' was deleted; a baseline may only "
             "shrink and must never be removed"
         )
 
@@ -649,6 +649,8 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         validator_hasher = hashlib.sha256()
         for validator_name in sorted((
             "check_repository_hygiene.py",
+            "hygiene_path_admission.py",
+            "hygiene_work_item_consistency.py",
             "hygiene_review_parser.py",
             "hygiene_review_ratchet.py",
         )):
@@ -663,7 +665,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
 
     print(
         "Review contract "
-        f"review_contract_enforced_by={_effective_attr("REVIEW_CONTRACT_ENFORCED_BY", REVIEW_CONTRACT_ENFORCED_BY)!r} "
+        f"review_contract_enforced_by={_effective_attr('REVIEW_CONTRACT_ENFORCED_BY', REVIEW_CONTRACT_ENFORCED_BY)!r} "
         f"review_contract_head_sha={head_commit} "
         f"review_validator_sha256={validator_sha256} "
         f"review_contract_violation_count={len(violations)} "
@@ -676,18 +678,18 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
 
 def write_review_baseline(root, base_ref):
     """Create the review baseline once, from one explicit commit."""
-    commit = _effective_attr("resolve_commit", resolve_commit)(root, base_ref, "bootstrap base ref")
+    commit = _effective_attr('resolve_commit', resolve_commit)(root, base_ref, "bootstrap base ref")
     paths = tree_paths(root, commit)
 
     if _effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH) in paths:
         raise RuntimeError(
-            f"'{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}' already exists at {commit}; bootstrap "
+            f"'{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}' already exists at {commit}; bootstrap "
             "must not overwrite an existing baseline"
         )
     target = Path(root) / _effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)
     if target.exists():
         raise RuntimeError(
-            f"'{_effective_attr("REVIEW_BASELINE_PATH", REVIEW_BASELINE_PATH)}' already exists in the working tree; "
+            f"'{_effective_attr('REVIEW_BASELINE_PATH', REVIEW_BASELINE_PATH)}' already exists in the working tree; "
             "the baseline is created once"
         )
 

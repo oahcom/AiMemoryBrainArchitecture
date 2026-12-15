@@ -281,18 +281,18 @@ def load_manifest_schema_registry(root, commit):
     """
     try:
         raw = _effective_attr("run_git", run_git)(
-            ["-C", root, "show", f"{commit}:{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}"]
+            ["-C", root, "show", f"{commit}:{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}"]
         )
     except RuntimeError as exc:
         raise RuntimeError(
-            f"cannot read '{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': {exc}"
+            f"cannot read '{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': {exc}"
         ) from exc
 
     try:
         text = raw.decode("utf-8", errors="strict")
     except UnicodeDecodeError as exc:
         raise RuntimeError(
-            f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}' is not valid UTF-8"
+            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}' is not valid UTF-8"
         ) from exc
 
     version = None
@@ -305,7 +305,7 @@ def load_manifest_schema_registry(root, commit):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
 
-        where = f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}' line {lineno}"
+        where = f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}' line {lineno}"
 
         if not line[0].isspace():
             key, _, value = line.partition(":")
@@ -358,13 +358,13 @@ def load_manifest_schema_registry(root, commit):
 
     if version != _effective_attr("SCHEMA_REGISTRY_VERSION", SCHEMA_REGISTRY_VERSION):
         raise RuntimeError(
-            f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': schema_registry_version must be "
-            f"'{_effective_attr("SCHEMA_REGISTRY_VERSION", SCHEMA_REGISTRY_VERSION)}', found {version!r}"
+            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': schema_registry_version must be "
+            f"'{_effective_attr('SCHEMA_REGISTRY_VERSION', SCHEMA_REGISTRY_VERSION)}', found {version!r}"
         )
 
     if not in_records:
         raise RuntimeError(
-            f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': 'excluded_records' is missing"
+            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': 'excluded_records' is missing"
         )
 
     exclusions = {}
@@ -375,30 +375,30 @@ def load_manifest_schema_registry(root, commit):
 
         if not path or not record_type or not disposition:
             raise RuntimeError(
-                f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': every entry needs path, "
+                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': every entry needs path, "
                 "record_type and disposition"
             )
 
         if disposition != _effective_attr("SCHEMA_REGISTRY_DISPOSITION", SCHEMA_REGISTRY_DISPOSITION):
             raise RuntimeError(
-                f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': '{path}' has disposition "
+                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' has disposition "
                 f"'{disposition}', which this gate does not implement"
             )
 
         if not _effective_attr("WORK_ITEM_MANIFEST_RE", WORK_ITEM_MANIFEST_RE).fullmatch(path):
             raise RuntimeError(
-                f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': '{path}' is not a path this "
+                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' is not a path this "
                 "gate inspects, so excluding it would have no effect"
             )
 
         if path in exclusions:
             if exclusions[path] == record_type:
                 raise RuntimeError(
-                    f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': '{path}' is registered "
+                    f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' is registered "
                     "twice with the same record_type"
                 )
             raise RuntimeError(
-                f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}': '{path}' is registered with "
+                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' is registered with "
                 f"two different record_type values ('{exclusions[path]}' and "
                 f"'{record_type}'); a record has one type"
             )
@@ -449,7 +449,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
     stale = sorted(set(exclusions) - set(manifest_paths))
     if stale:
         raise RuntimeError(
-            f"'{_effective_attr("MANIFEST_SCHEMA_REGISTRY", MANIFEST_SCHEMA_REGISTRY)}' excludes "
+            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}' excludes "
             f"{len(stale)} path(s) absent from this commit: "
             + ", ".join(stale)
         )
@@ -461,7 +461,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
     for path in manifest_paths:
         try:
-            raw = _effective_attr("run_git", run_git)(["-C", root, "show", f"{commit}:{path}"])
+            raw = _effective_attr('run_git', run_git)(["-C", root, "show", f"{commit}:{path}"])
             text = raw.decode("utf-8", errors="strict")
         except UnicodeDecodeError as exc:
             raise RuntimeError(
@@ -540,7 +540,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
     print(
         "Work-item manifest consistency "
-        f"version={_effective_attr("CHECK_VERSION", CHECK_VERSION)} "
+        f"version={_effective_attr('CHECK_VERSION', CHECK_VERSION)} "
         f"manifests={len(manifest_paths)} "
         f"in_scope={in_scope} "
         f"excluded_by_record_type={excluded} "
