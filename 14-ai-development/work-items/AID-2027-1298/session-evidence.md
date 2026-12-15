@@ -50,7 +50,7 @@ AID-2027-1298 — Arbitrate and converge P0 pure-architecture Issue `#4247` (`SS
 
 ## Session role / use case
 
-Pure-architecture convergence worker for Issue `#4247` targeting `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`). Reconciled `01-system-architecture/system-boundaries.md`, `09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, `09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md`, `09-security-governance/global-forget-legal-hold-and-completion-envelope-v2-contract.md`, `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`, and `13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md` together with their `docs/en/` and `docs/zh-CN/` mirrors, synced exact `Source revision` / `源版本` canonical blob SHAs, registered `AID-2027-1298`, and verified all local CI/governance validators.
+Pure-architecture convergence worker for Issue `#4247` targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`). Reconciled `01-system-architecture/system-boundaries.md`, `09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, `09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md`, `09-security-governance/global-forget-legal-hold-and-completion-envelope-v2-contract.md`, `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md`, and `13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md` together with their `docs/en/` and `docs/zh-CN/` mirrors, synced exact `Source revision` / `源版本` canonical blob SHAs, registered `AID-2027-1298`, and verified all local CI/governance validators.
 
 ## Session identity
 
