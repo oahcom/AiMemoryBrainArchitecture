@@ -47,13 +47,13 @@ document_metadata:
 - 范围：逻辑领域语义；不定义存储 DDL、Wire 编码、部署拓扑、索引、提取算法或 LLM 行为
 - Phase-2 历史归档退役说明（DM-14）：`02-domain-model/phase-2-domain-extension.md` 与 `02-domain-model/phase-2-domain-extension.zh-CN.md` 属于受 DM-14 内容冻结保护的已退役 `historical-archive` 历史记录，已由 `02-domain-model/domain-extension-boundary.md` 及其配套 Phase-2 契约正式替代；不得修改或将其作为现行规范引用。
 - Source: [`02-domain-model/domain-model-overview.md`](../../../02-domain-model/domain-model-overview.md)
-- Source revision: 1e8657465fd06b675816ebffb724fd74a1eff47d
+- Source revision: c0bbd69bbe33f805287daffbec53d00c4eb76c68
 
 ## 1. 决议
 
 Phase 1 采用以下规范领域对象：
 
-Event、Memory、MemoryVersion、Claim、ClaimRevision、Fact、FactRevision、Entity、Relation、Evidence、Provenance、MemorySource、MemoryContext、ContextEntry、ScopeRef、ActorRef 和 TemporalRef。
+Event、Memory、MemoryVersion、Claim、ClaimRevision、Fact、FactRevision、Entity、Relation、RelationRevision、Evidence、Provenance、MemorySource、MemoryContext、ContextEntry、ScopeRef、ActorRef 和 TemporalRef。
 
 Claim 与 Fact 是不同的规范领域对象。
 
@@ -179,7 +179,7 @@ Memory 是被保留知识资产的稳定逻辑身份。
 
 MemoryVersion 是不可变语义快照。
 
-必须具有：memory_version_id、memory_id、单调递增的 version_number、created_at、claims、entity_refs、relation_refs、source_refs、provenance_refs。
+必须具有：memory_version_id、memory_id、单调递增的 version_number、created_at、claims、entity_refs、relation_refs（依据 Owner Decision `D-1` / `#1159` 钉定的精确不可变 `RelationRevisionRef`；裸实时头 `RelationRef` 读取 MUST 使用独立字段名）、source_refs、provenance_refs。
 
 Candidate Memory 可以暂时没有 Claim；Canonical Commit 必须满足所属子系统的接收规则。
 
@@ -205,7 +205,7 @@ Entity 是具有身份的指代对象。
 
 Relation 是类型化关联。
 
-必须具有：relation_id、relation_type、类型化端点、scope；可选 temporal_ref 和 Evidence/Provenance 引用。
+必须具有：稳定 `RelationRef`（`relation_id`）、带父指针的不可变 `RelationRevision`（`RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision`，详见 `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`）、relation_type、类型化端点、scope；可选 temporal_ref 和 Evidence/Provenance 引用。
 
 共同出现本身不构成 Relation。如果关联自身具有角色、时间、Scope、Evidence 或生命周期，应使用显式关联对象表达。
 

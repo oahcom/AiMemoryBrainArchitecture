@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-ARCH-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-architecture-specification.md)
-- 源版本：25fc2b2ea894f7f8614aa2dffb7ce3896b5fce62
+- 源版本：620133f7d0e718249d1e7ba3a4a89b002bfc1e49
 - 对应英文：[System Architecture Specification](../../en/01-system-architecture/system-architecture-specification.md)
 - 状态：DECIDED（已决议基线），其中明确标记的候选项和验证项除外
 
@@ -247,3 +247,7 @@ Scope 与 Permission 相互独立：
 2. **`Draft + DECIDED` 冲突：** 混合 `decision_status: Draft` 与正文 `Status: DECIDED` MUST fail-closed 为 `Non-Normative` 且禁止晋升 `Canonical`。
 3. **`Non-Canonical + Normative` 冲突：** 非 `docs/{en,zh-CN}/` `DM-12` 镜像声明 `Non-Canonical` + `Normative` MUST fail-closed 为 `Non-Normative`。
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->
+
+## 伞状议题 #3908 收敛台账指针（信息性）
+
+- `01-system-architecture` 伞状议题 `#3908`（`release/2026-12-11` -> `release/2026-12-13`）20 个纯架构 PR / 24 个子议题追溯与晋升门禁台账：`01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md`（中文姊妹稿：`01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md`）。

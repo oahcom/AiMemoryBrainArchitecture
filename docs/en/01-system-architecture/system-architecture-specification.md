@@ -43,7 +43,7 @@ document_metadata:
 - Document ID: SYS-ARCH-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-architecture-specification.md)
-- Source revision: 25fc2b2ea894f7f8614aa2dffb7ce3896b5fce62
+- Source revision: 620133f7d0e718249d1e7ba3a4a89b002bfc1e49
 - Chinese counterpart: [系统架构规范](../../zh-CN/01-system-architecture/system-architecture-specification.md)
 - Status: DECIDED baseline with explicitly marked candidates and validation items
 
@@ -247,3 +247,7 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 2. **`Draft + DECIDED` Conflict:** Combining `decision_status: Draft` with prose `Status: DECIDED` MUST fail closed as `Non-Normative` and cannot be promoted to `Canonical`.
 3. **`Non-Canonical + Normative` Conflict:** Any non-mirror document (outside `docs/{en,zh-CN}/` `DM-12` mirrors) declaring `Non-Canonical` + `Normative` MUST fail closed as `Non-Normative`.
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->
+
+## Umbrella #3908 Convergence Ledger Pointer (Informative)
+
+- `01-system-architecture` Umbrella `#3908` (`release/2026-12-11` -> `release/2026-12-13`) 20-PR / 24-sub-issue traceability & promotion-gate ledger: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md` (zh-CN sibling: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md`).

@@ -42,8 +42,8 @@ document_metadata:
     normative_status: Informative
   bilingual_counterpart:
     source: null
-    en: null
-    zh-CN: null
+    en: "docs/en/13-engineering-decisions/layer-11-observability-slo-and-migration-contract.md"
+    zh-CN: "docs/zh-CN/13-engineering-decisions/layer-11-observability-slo-and-migration-contract.md"
 ---
 
 # Layer-11 Candidate Contract: Observability, SLO, Degradation, and Migration
