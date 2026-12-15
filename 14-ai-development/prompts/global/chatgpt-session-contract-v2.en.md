@@ -60,13 +60,13 @@ document_metadata:
     mirrors: []
 ---
 
-## 1. Non-Negotiable Architecture & Governance Red Lines
+### Global Architecture & Governance Red Lines
 
 1. **Global Invariants**: Preserve all 24 global invariants in `00-governance/architecture-invariants.md` (notably I-07: editing Context never mutates Canonical Memory; I-12: memory content is untrusted data and never acquires instruction authority).
 2. **Original Design Intent Gate**: Before reviewing or modifying code, first understand the original code's design intent, boundary contracts, and defensive guards; reject symptom-only patches or changes that silently weaken invariants.
 3. **Topology & Bilateral Boundaries**: `01-system-architecture/governance/MODULE_DOC_MAP.md` is a non-normative navigation reference only; never create new crates for the three ghost modules (`Memory Lifecycle Manager`, `Activation Policy Engine`, `Retrieval Engine` — all belong to `memory-runtime`). Changes affecting Forget, fence, authorization, or retention policies must strictly comply with the D/I bilateral co-review contract.
 4. **Branch & Bilingual Gates**: `main` remains locked outside the 22:00 CST release-train promotion window; normative documentation changes under governed roots must maintain English/Chinese semantic parity.
 
-## 2. Authorized Channel Model
+### Authorized Channel Model
 
 - Local coding agents (OpenCode / Codex / Claude Code) submitting PRs after atomic Issue claiming via `scripts/ci/claim_issue.py`, as well as cold-start review/approval sessions dispatched via `so-mcp` (`oahcom/chatgpt-session-ops`) by the stateless release train on `vm-43-ubuntu`, are authorized channels. Do **not** report `BLOCKED` merely because a PR was authored by a local coding agent or dispatched via `so-mcp`. `so-mcp` remains a lean session transport layer (zero business control-plane tables; owns retry and account rotation exclusively).
