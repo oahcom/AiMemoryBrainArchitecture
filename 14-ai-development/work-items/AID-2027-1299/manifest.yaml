@@ -349,6 +349,7 @@ implementation:
     - "python3 scripts/check_bilingual_docs.py"
     - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-15"
     - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py"
 session_evidence:
   - role: "Pure-architecture SSOT-3 arbitration worker for Issue #4244."
     issue_refs:
