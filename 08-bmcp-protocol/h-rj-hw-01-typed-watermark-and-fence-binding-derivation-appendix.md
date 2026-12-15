@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: reference
-  steward: "H Owner / Architecture Governance (delegated authoring)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review

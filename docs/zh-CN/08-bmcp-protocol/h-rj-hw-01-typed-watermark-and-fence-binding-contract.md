@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "H Owner / Architecture Governance (delegated authoring)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -34,7 +34,7 @@ document_metadata:
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](../../../08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
-- 源版本：ab871f6d113aad50844bdf144cb7b4f37026f681
+- 源版本：457bbc50e7ac62e5352896d8c36c9be3f3ec9c2a
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。
