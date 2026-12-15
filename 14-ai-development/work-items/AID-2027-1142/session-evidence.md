@@ -70,7 +70,7 @@ Original executed prompt bytes were not frozen at execution time (`prompt_status
 
 - `06-memory-context/context-budget-and-sufficiency.md` (blob `cce7b73016018ce98a86de7637963587e24aaf89`)
 - `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `eb6ee50ec1439316871a9c449003864da90a2167`)
-- `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `00dfbb2824d9569105906a14f041b28772997e8b`)
-- `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `78bd9d8a32510c22a6cc47ce2f82be33ba569026`)
+- `docs/en/06-memory-context/context-budget-and-sufficiency.md` (blob `71c54f89eae4d6a07d394807affbb5e3a1415465`)
+- `docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md` (blob `2c2827c535a9ea65acfeedad3c1e0ea62ccc50b5`)
 - `docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `52cdec10cdb6b8864e9df8c4e0b37ddc99d4f69b`)
 - `docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (blob `6ec8970de1aacaa2c77295d00ea115f859288f13`)
