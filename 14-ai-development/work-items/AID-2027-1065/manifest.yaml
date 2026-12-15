@@ -82,6 +82,8 @@ documentation:
     relationship: evidence
 implementation:
   status: IMPLEMENTED
+  implementation_commit_sha: a2c6d5eb2afb84904d15e98ecb086b7f51d0754c
+  merge_commit_sha: a2c6d5eb2afb84904d15e98ecb086b7f51d0754c
   summary: 'docs(domain-model): define immutable Relation revision identity and exact historical reference contract (#1159) plus 1-to-1 AID-2027-1065 Work Item bundle.'
   files_changed:
     - 02-domain-model/relation-revision-identity-and-historical-reference-contract.md
@@ -123,7 +125,7 @@ prompt_sha256: c3dda57f69329b60c4c7f30fed0a8add1d8384e95d3b83296b1ad55aa4b61b41
 prompt_bytes: 1784
 prompt_file_blob_sha: d1a89d36ab096fc1c6a90c556ab756d99a65bf39
 prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
