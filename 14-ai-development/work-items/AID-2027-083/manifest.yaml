@@ -17,7 +17,7 @@ date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3927
 base_branch: release/2026-12-15
-base_commit_sha: "4b8b8b9101424914d9e819ac299d276a8bac70f6"
+base_commit_sha: "c49af4bfafa3216387a992361f677c0c4aa250bc"
 prompt_file: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
 prompt_sha256: "816c273525b6323afedbd2d9af8b7e1e8c225be7f2b7faf778a7d5bc8d523ec2"
 prompt_bytes: 1046
@@ -81,7 +81,7 @@ documentation:
     blob_sha: "2bb3f36c96d06547574c2b8658731b6fafe86993"
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
     relationship: evidence
-    blob_sha: "4bf35243af34d79a3c4798e9d5cae108d7ac0bda"
+    blob_sha: "4f5ab0f67e5d0cb16e4de78e8036f44e90f5b0b4"
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
     relationship: reference
     blob_sha: "c9685500af5b7ab5220c10d973ddf2b67b9d1315"
