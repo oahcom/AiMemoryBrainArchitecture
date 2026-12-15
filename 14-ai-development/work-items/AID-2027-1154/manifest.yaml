@@ -8,7 +8,7 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Wave 3 Slot 2 convergence for Issue #1167 targeting release/2026-12-12.'
+attribution: 'Wave 3 Slot 2 convergence for Issue #1167 targeting release/2026-12-15.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4002
@@ -71,16 +71,19 @@ implementation:
   status: IMPLEMENTED
   summary: 'Recorded Issue #1167 Owner Decision across 02-domain-model/domain-model-overview.md, core-entities.md, lifecycle-model.md, and EN/ZH-CN mirrors with 1-to-1 Work Item AID-2027-1154.'
   files_changed:
-    - 02-domain-model/domain-model-overview.md
-    - docs/en/02-domain-model/domain-model-overview.md
-    - docs/zh-CN/02-domain-model/domain-model-overview.md
     - 02-domain-model/core-entities.md
-    - docs/en/02-domain-model/core-entities.md
-    - docs/zh-CN/02-domain-model/core-entities.md
+    - 02-domain-model/domain-model-overview.md
     - 02-domain-model/lifecycle-model.md
-    - docs/en/02-domain-model/lifecycle-model.md
-    - docs/zh-CN/02-domain-model/lifecycle-model.md
     - 14-ai-development/work-items/AID-2026-345/carrier-data.yaml
+    - "14-ai-development/work-items/AID-2027-1154/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1154/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1154/session-evidence.md"
+    - docs/en/02-domain-model/core-entities.md
+    - docs/en/02-domain-model/domain-model-overview.md
+    - docs/en/02-domain-model/lifecycle-model.md
+    - docs/zh-CN/02-domain-model/core-entities.md
+    - docs/zh-CN/02-domain-model/domain-model-overview.md
+    - docs/zh-CN/02-domain-model/lifecycle-model.md
   tests:
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
     - python3 scripts/ci/check_session_identity.py --preflight --base-ref a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e
