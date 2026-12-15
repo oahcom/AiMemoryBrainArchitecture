@@ -1,0 +1,266 @@
+schema_version: "2"
+work_item_id: AID-2027-1306
+title: "docs(ssot-1): repository-wide Stage-2 folding and constitutional governance conflict arbitration (Closes #4242)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture SSOT-1 constitutional arbitration and Stage-2 folding for
+  Issue #4242 targeting release/2026-12-15: stratifies the #3116 canonical error
+  registry (32 Tier-1 + 26 Tier-2 + 7 alias consolidations), calibrates the
+  #3116 metadata compatibility matrix and forget-fence normative_status,
+  arbitrates PG2-06 and GOV-ACC-001 Layer-12 three-axis acceptance and evidence
+  envelope while cleaning stale #4131 De-Rust script paths, and refreshes
+  01/03/05/09/10 domain README indexes with full EN/ZH parity and zero edits to
+  crates/**, benchmarks/**, *.rs, Cargo.*, or .github/**.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  Pure-architecture SSOT-1 convergence for Issue #4242 targeting
+  release/2026-12-15, reconciling constitutional governance conflicts and
+  completing Stage-2 domain index folding across EN/ZH mirrors.
+date: "2026-12-15"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-15
+base_commit_sha: "7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22"
+branch: docs/issue-4242-ssot1-stage2-folding-arbitration
+scope:
+  objective: >-
+    Close Issue #4242 cleanly on release/2026-12-15 by stratifying the canonical
+    error code registry, calibrating the #3116 metadata compatibility matrix and
+    forget-fence metadata, arbitrating PG2-06 vs GOV-ACC-001 Layer-12 acceptance
+    and cleaning De-Rust paths, refreshing 01/03/05/09/10 README indexes with a
+    Stage-2 folding completion ledger, and registering AID-2027-1306.
+  in_scope:
+    - "01-system-architecture/README.md"
+    - "01-system-architecture/forget-fence-and-completion-contract.md"
+    - "01-system-architecture/system-architecture-specification.md"
+    - "03-memory-brain/README.md"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "05-memory-runtime/README.md"
+    - "09-security-governance/README.md"
+    - "10-storage-consistency/README.md"
+    - "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "14-ai-development/work-items/AID-2027-1306/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+    - "docs/en/01-system-architecture/README.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/01-system-architecture/system-architecture-specification.md"
+    - "docs/en/03-memory-brain/README.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/05-memory-runtime/README.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/en/10-storage-consistency/README.md"
+    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "docs/zh-CN/01-system-architecture/README.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    - "docs/zh-CN/03-memory-brain/README.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "docs/zh-CN/10-storage-consistency/README.md"
+    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, or .github/**."
+    - "Targeting main, creating release/2026-12-16, or merging the PR."
+    - "Calling ChatGPT or running gh run rerun."
+  acceptance_criteria:
+    - "Canonical Error Code Registry SSOT stratified into 32 Tier-1 Core + 26 Tier-2 Domain-Scoped Normative Codes with alias consolidation eliminating synonym forks."
+    - "#3116 Metadata Compatibility Matrix calibrated so Stage-1/Under-Review provisional normative root specs are LEGAL and Canonical+Informative reverse contradictions on forget-fence contracts are fixed."
+    - "PG2-06 and GOV-ACC-001 arbitrated into a single Normative Layer-12 three-axis verdict model and evidence envelope, with all stale #4131 De-Rust script references cleaned across Layer-12/13 docs and EN/ZH mirrors."
+    - "01/03/05/09/10 domain README indexes refreshed to 100% file coverage with a Stage-2 folding completion ledger, all modified/added files strictly < 1,000 lines, and local GOV-DOC-001 and manifest validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "01-system-architecture/README.md"
+    relationship: design
+  - path: "01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: design
+  - path: "01-system-architecture/system-architecture-specification.md"
+    relationship: design
+  - path: "03-memory-brain/README.md"
+    relationship: design
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "05-memory-runtime/README.md"
+    relationship: design
+  - path: "09-security-governance/README.md"
+    relationship: design
+  - path: "10-storage-consistency/README.md"
+    relationship: design
+  - path: "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    relationship: design
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    relationship: design
+  - path: "13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    relationship: design
+  - path: "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-1306/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+    relationship: reference
+    blob_sha: "40cb987de85a75f3d819295aee92ce5d8704da72"
+  - path: "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+    relationship: evidence
+  - path: "docs/en/01-system-architecture/README.md"
+    relationship: design
+  - path: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: design
+  - path: "docs/en/01-system-architecture/system-architecture-specification.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/README.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/README.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/README.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/README.md"
+    relationship: design
+  - path: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    relationship: design
+  - path: "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/01-system-architecture/README.md"
+    relationship: design
+  - path: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/README.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/README.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/README.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/README.md"
+    relationship: design
+  - path: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "docs/zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    relationship: design
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Arbitrated Issue #4242 SSOT-1 constitutional governance conflicts across
+    error codes, metadata compatibility, Layer-12 three-axis acceptance &
+    evidence envelope, De-Rust path cleanup, and 01/03/05/09/10 README Stage-2
+    folding with full EN/ZH parity and AID-2027-1306 registration.
+  files_changed:
+    - "01-system-architecture/README.md"
+    - "01-system-architecture/forget-fence-and-completion-contract.md"
+    - "01-system-architecture/system-architecture-specification.md"
+    - "03-memory-brain/README.md"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "05-memory-runtime/README.md"
+    - "09-security-governance/README.md"
+    - "10-storage-consistency/README.md"
+    - "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "14-ai-development/work-items/AID-2027-1306/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+    - "docs/en/01-system-architecture/README.md"
+    - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/en/01-system-architecture/system-architecture-specification.md"
+    - "docs/en/03-memory-brain/README.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/05-memory-runtime/README.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/en/10-storage-consistency/README.md"
+    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "docs/zh-CN/01-system-architecture/README.md"
+    - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
+    - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
+    - "docs/zh-CN/03-memory-brain/README.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "docs/zh-CN/10-storage-consistency/README.md"
+    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+  tests:
+    - "bash scripts/ci/run_gov_doc_001_step.sh"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_prompt_commit_trace.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+session_evidence:
+  - role: "Pure-architecture RMC delivery worker for Issue #4242 (SSOT-1) Stage-2 specification folding and constitutional governance conflict arbitration."
+    issue_refs:
+      - "#4242"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+    executed_prompt_sha256: "3f494503bbc59805a01b54316559ac3ddde5bca3008e848d2d7d5af82c9c23ac"
+    executed_prompt_bytes: 1882
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "40cb987de85a75f3d819295aee92ce5d8704da72"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+prompt_sha256: "3f494503bbc59805a01b54316559ac3ddde5bca3008e848d2d7d5af82c9c23ac"
+prompt_bytes: 1882
+prompt_file_blob_sha: "40cb987de85a75f3d819295aee92ce5d8704da72"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1306/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

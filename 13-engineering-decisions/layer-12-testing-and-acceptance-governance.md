@@ -25,7 +25,7 @@ document_metadata:
 # Layer-12 候选架构契约：测试与验收治理入口、三轴裁决状态机与 01–10 路由索引
 
 - **关联 Issue / 状态**：`#3369`（`PG2-06`，承接 `#3112` / 父单 `#2620`，`0 crates/**`）｜`Draft` / `Non-Canonical` / `Normative`（修正原 `Informative` 覆盖 `DOC-TEST-001` `Normative` 的权威倒挂；不宣称任何测试为 `PASS` 或 `PROVEN`）
-- **单一权威引用**：`RT-01..RT-20` 实时覆态、审计基线 SHA 与 Rust 债务以 [`rt-evidence-ledger.md`](rt-evidence-ledger.md)、`scripts/ci/rt_gates.json` 与 `scripts/ci/rt_contract.json` 为唯一权威源，本文不复制逐条状态或门禁命令以杜绝双源漂移。
+- **单一权威引用**：`RT-01..RT-20` 实时裁决、审计基线 SHA 与 fail-closed 溯源以 [`rt-evidence-ledger.md`](rt-evidence-ledger.md)、`scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json` 与 `scripts/ci/rt_gates_provenance.py` 为唯一权威源（原 Rust 时代 `scripts/ci/rt_gates.json`、`scripts/ci/rt_contract.json` 与 `scripts/ci/check_rt_gates.py` 已在 `#4131` De-Rust 中移除）；本文不复制逐条状态以杜绝双源漂移。
 - **证据 Schema 与形式化/DST 契约**：[`verification-evidence-envelope.schema.yaml`](../00-governance/schemas/verification-evidence-envelope.schema.yaml)｜[`core-invariants-formal-verification-and-dst-contract.zh-CN.md`](core-invariants-formal-verification-and-dst-contract.zh-CN.md)
 - **治理协调 / 英文对等件**：Owner A（跨模块整合），终审权归各领域 Owners B–I｜[`layer-12-testing-and-acceptance-governance.en.md`](layer-12-testing-and-acceptance-governance.en.md)
 
@@ -52,15 +52,15 @@ document_metadata:
 
 ## 2. 统一三轴裁决状态机与诚实度不变量
 
-为消除 `DOC-TEST-001`、`rt-evidence-ledger.md`、`rt_contract.json` 与 `rt_gates.json` 的口径分裂，本候选契约定义目标三正交轴判定模型并保持 Fail-Closed（**旧版 `DOC-TEST-001` 兼容与迁移说明**：现行 `cross-module-conformance-guide.md` 仍将 `TO_VALIDATE` 与 `NOT_RUN`/`BLOCKED`/`FAIL`/`PASS` 并列为单轴结果态且对 `NOT_RUN` 定义更宽泛；其正文迁移留待独立授权 PR 完成。在迁移前，旧 `DOC-TEST-001` 的 `TO_VALIDATE` 映射至本契约 Axis 1 `TO_VALIDATE`，旧 `NOT_RUN` 在 `check_rt_gates.py` 汇报 `NOT_RUNNABLE` 时统一 Fail-Closed 映射为 Axis 2 `BLOCKED`，仅在目标 SHA 未触发执行时映射为 `NOT_RUN`）：
+依 `#4242` SSOT-1 对 `PG2-06`、`GOV-ACC-001`（`three-axis-acceptance-provenance-and-adr-closure-contract.md`）、`DOC-TEST-001` 与 `scripts/ci/rt_verdict_v2.py`（`scripts/ci/schemas/rt_verdict_v2.schema.json`）的统一仲裁，本契约定义 **唯一规范三正交轴判定模型** 并保持 Fail-Closed（**`GOV-ACC-001` 收口规则**：`Axis 3` 唯一定义为 **证明深度（Proof Depth）** `{UNVERIFIED, TESTED, DST_CHECKED, PROVEN}`；`GOV-ACC-001` 的证据新鲜度 `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}` / `rt_verdict_v2` `{FRESH, STALE}` 折叠为门控 Axis 2 `PASS` 与 Axis 3 晋升的强制 `AV-03`/`AV-06` 前置条件；冻结前 `(TO_VALIDATE, PASS, TESTED|DST_CHECKED)` 仅允许作为不可晋升的开发测试记录，而发布晋升严格执行 `VP-1`/`VP-2`/`VP-3` Fail-Closed 至 `BLOCKED`/`BLOCK_RELEASE`，确保具 `FRESH` 证据的 `(DESIGN_FROZEN, PASS, PROVEN)` 为唯一发布放行态；`GOV-ACC-001` 的 `aimba.acceptance-envelope.v1` 字段——含 `I-22` `hardware_workload_profile`——折叠为 `00-governance/schemas/verification-evidence-envelope.schema.yaml` 外层 `in-toto v1 + SLSA v1.0 + DSSE-v1` 信封的内部谓词负载配置）：
 
 | 维度 | 允许枚举 | 权威来源 | 判定与晋升红线 |
 |---|---|---|---|
 | **Axis 1：设计就绪态** | `TO_VALIDATE` / `DESIGN_FROZEN` | `DOC-TEST-001` | 与 Axis 2 正交：`TO_VALIDATE` 允许 Axis 2 独立记录 `PASS`，但严禁（MUST NEVER）将 Axis 3 晋升为 `PROVEN`；仅经对应域 Owner 与 Architecture Governance 签批并绑定精确 40 位规范提交 SHA 后，方可由 `TO_VALIDATE` 转为 `DESIGN_FROZEN` |
-| **Axis 2：执行与证据完整性** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_gates.json` + `verification-evidence-envelope.schema.yaml` | 唯一确定映射：`PASSED`（退出码 0、匹配用例全部执行且 `AV-01..AV-06` 全通过）→ `PASS`；`FAILED` → `FAIL`；`PATH_MISSING`、`NOT_RUNNABLE`（含 0 用例退出 0 或 `SkipTest`）以及 `UNKNOWN`/非 40 位十六进制 SHA **必须（MUST）独立区分归因，且均统一 Fail-Closed 判为 `BLOCKED`**；`NOT_RUN` 仅适用于目标 SHA 尚未触发任何执行的场景。任何违反 `AV-01..AV-06` 的运行一律强制降级为 `BLOCKED` |
-| **Axis 3：证明深度（Proof Depth）** | `UNVERIFIED` / `TESTED` / `DST_CHECKED` / `PROVEN` | `rt-evidence-ledger.md` + `rt_contract.json` + `core-invariants-formal-verification-and-dst-contract.zh-CN.md` | **过渡映射**：既有台账中的 `PARTIAL` 在本契约中映射为 `TESTED`（仅具备单元/集成测试，未完成 DST 或形式化验证）。**双钥匙红线**：仅具备常规测试封顶 `TESTED`；仅具备确定性仿真测试（DST）封顶 `DST_CHECKED`；仅当 `Axis 1 == DESIGN_FROZEN`、`Axis 2 == PASS`（`AV-01..AV-06` 全绿）且同时具备 `TLA+`/`Quint` 零反例形式化证明与 DST 零违例实证时，方可晋升 `PROVEN` |
+| **Axis 2：执行与证据完整性** | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | `DOC-TEST-001` + `rt_verdict_v2.py` + `verification-evidence-envelope.schema.yaml` | 唯一确定映射：`PASSED`（退出码 0、匹配用例全部执行且 `AV-01..AV-06` 全通过）→ `PASS`；`FAILED` → `FAIL`；`PATH_MISSING`、`NOT_RUNNABLE`（含 0 用例退出 0 或 `SkipTest`）以及 `UNKNOWN`/非 40 位十六进制 SHA **必须（MUST）独立区分归因，且均统一 Fail-Closed 判为 `BLOCKED`**；`NOT_RUN` 仅适用于目标 SHA 尚未触发任何执行的场景。任何违反 `AV-01..AV-06` 的运行一律强制降级为 `BLOCKED` |
+| **Axis 3：证明深度（Proof Depth）** | `UNVERIFIED` / `TESTED` / `DST_CHECKED` / `PROVEN` | `rt-evidence-ledger.md` + `rt_verdict_v2.schema.json` + `core-invariants-formal-verification-and-dst-contract.zh-CN.md` | **过渡映射**：既有台账中的 `PARTIAL` 在本契约中映射为 `TESTED`（仅具备单元/集成测试，未完成 DST 或形式化验证）。**双钥匙红线**：仅具备常规测试封顶 `TESTED`；仅具备确定性仿真测试（DST）封顶 `DST_CHECKED`；仅当 `Axis 1 == DESIGN_FROZEN`、`Axis 2 == PASS`（`AV-01..AV-06` 全绿）且同时具备 `TLA+`/`Quint` 零反例形式化证明与 DST 零违例实证时，方可晋升 `PROVEN` |
 
-1. **CI 绿灯 ≠ `PROVEN`**：`check_rt_gates.py` 汇报 `PASSED` 仅证明 Axis 2；若 `rt_contract.json` 为 `coverage_complete: false` 或缺失形式化 + DST 双钥匙证据，Axis 3 MUST 保持 `UNVERIFIED`/`TESTED`/`DST_CHECKED`。
+1. **CI 绿灯 ≠ `PROVEN`**：`scripts/ci/rt_verdict_v2.py` 汇报 `PASS` 仅证明 Axis 2；若 `rt-evidence-ledger.md` / `rt_verdict_v2.schema.json` 显示覆盖未完备、证据 `STALE` 或缺失形式化 + DST 双钥匙证据，Axis 3 MUST 保持 `UNVERIFIED`/`TESTED`/`DST_CHECKED`。
 2. **40 位 SHA 防陈旧（`AV-03` / `AV-06`）**：`PASS`/`PROVEN` 宣称 MUST 绑定精确 40 位 `subject_commit_sha` 与 `spec_commit_sha`；改动引用规范、测试或实现而未同步刷新时，该条目强制失效并降级为 `UNVERIFIED`（注：自动化 CI 陈旧度降级校验留待后续独立授权 CI PR 落地）。
 3. **证据脱敏**：验收日志与证据信封 MUST 遵守 Layer-11 零泄漏红线（`redaction_verified: true`），严禁包含凭据或已遗忘目标明文。
 
@@ -79,7 +79,7 @@ document_metadata:
 
 ## 3. 01–10 架构域 ↔ Layer-12 静态路由索引
 
-下表**仅交付架构域（Layer 01–10）粒度的静态归属与 `TC-*`/`RT-01..RT-20` 路由索引**，不宣称交付逐条不变量（`I-01..I-24`）双向覆盖证明矩阵；各 `RT-01..RT-20` 实时覆态、缺口与可执行门禁以 `rt-evidence-ledger.md`、`rt_contract.json` 与 `scripts/ci/rt_gates.json` 为唯一权威源，未显式映射的不变量一律按 `UNMAPPED`/`UNVERIFIED` Fail-Closed 处理：
+下表**仅交付架构域（Layer 01–10）粒度的静态归属与 `TC-*`/`RT-01..RT-20` 路由索引**，不宣称交付逐条不变量（`I-01..I-24`）双向覆盖证明矩阵；各 `RT-01..RT-20` 实时裁决、保鲜校验与缺口以 `rt-evidence-ledger.md`、`scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json` 与 `scripts/ci/rt_gates_provenance.py` 为唯一权威源，未显式映射的不变量一律按 `UNMAPPED`/`UNVERIFIED` Fail-Closed 处理：
 
 | 架构域（Layer 01–10） | Owner | 关联 `TC` | 关联 `RT` / 门禁权威项 |
 |---|---|---|---|

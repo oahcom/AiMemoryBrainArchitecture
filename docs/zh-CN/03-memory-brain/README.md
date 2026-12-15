@@ -47,7 +47,7 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`cbf06c339176a9e11088c8beee6fe87759d25c8f`
+> 源版本：`0264075615368a1d254c01b1f8789377a2add6c0`
 
 # Memory Brain — 阅读指南
 
@@ -112,3 +112,26 @@ D 拥有 Canonical Memory Identity/Version、Lifecycle 语义、Canonical Cursor
 | 上下文 | G — 上下文 | NEEDS-HUMAN |
 | BMCP | H — BMCP | NEEDS-HUMAN |
 | 安全治理 | I — 安全治理 | NEEDS-HUMAN |
+
+## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
+
+- **主规范权威与废弃旧稿清单**：唯一主规范：`memory-lifecycle.md`、`commit-cursor-semantics.md`、`forget-fence-operation-and-publication-gate.md`、`canonical-storage-model.md`。跨层 Stage-2 回链覆盖 `04-memory-compiler/`、`05-memory-runtime/` 与 `10-storage-consistency/`。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active；`#1869`/`#1870` 已关闭伞状单遗留 `DEFERRED` 条款纳入 Stage-2 收口追踪）。
+- **本次补全建索的生效伴随契约（新增 18 份；总计 24/24 全量建索）**：
+  - `archived-restore-evidence-expiry-and-suppression-traversal-contract.md`（`Candidate` / `Normative`）
+  - `canonical-delta-api-and-snapshot-replay-contract.md`（`Candidate` / `Normative`）
+  - `canonical-read-snapshot-and-bounded-suppression-traversal-contract.md`（`Candidate` / `Normative`）
+  - `canonical-sequence-partitioning-and-transactional-outbox-contract.md`（`Candidate` / `Normative`）
+  - `canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`Candidate` / `Normative`）
+  - `commit-cursor-contiguity-and-consumer-conformance-contract.md`（`Candidate` / `Normative`）
+  - `compile-outbox-forget-race-and-crash-window-contract.md`（`Candidate` / `Normative`）
+  - `conflict-set-forget-propagation-and-t1-idempotency-contract.md`（`Candidate` / `Normative`）
+  - `event-payload-custody-and-compile-intent-dispatch-contract.md`（`Candidate` / `Normative`）
+  - `forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md`（`Candidate` / `Normative`）
+  - `forget-fence-producer-admission-and-gate-contract-addendum.md`（`Candidate` / `Normative`）
+  - `index-watermark-contiguity-and-consumer-conformance-contract.md`（`Candidate` / `Normative`）
+  - `memory-lifecycle-state-and-suppression-addendum.md`（`Non-Canonical` / `Informative`）
+  - `multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md`（`Candidate` / `Normative`）
+  - `multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`（`Candidate` / `Normative`）
+  - `producer-barrier-registry-dlq-and-late-derivative-contract.md`（`Candidate` / `Normative`）
+  - `proposition-envelope-and-claim-revision-storage-contract.md`（`Non-Canonical` / `Normative`）
+  - `snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md`（`Non-Canonical` / `Normative`）

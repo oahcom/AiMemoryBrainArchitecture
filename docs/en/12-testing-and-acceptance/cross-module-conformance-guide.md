@@ -28,7 +28,7 @@ document_metadata:
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
 - Source: [Cross-Module Conformance & Fault-Injection Guide](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- Source revision: 41529dcbf550ca7d86bbf7e7a2a73a49a5dc7a95
+- Source revision: 3fab143bdf06028be91b62b4e352d21eced521bf
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 
@@ -141,7 +141,7 @@ With `12-testing-and-acceptance/` registered in `NORMATIVE_ROOTS` and `00-govern
 | **L12-A Conformance Guide (Root)** | `12-testing-and-acceptance/cross-module-conformance-guide.md` (`DOC-TEST-001`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` | Authoritative Layer-12 root for `TC-01..TC-12` test suites, critical fault-injection scenarios, and PASS evidence fields (this document). |
 | **L12-B Bidirectional Invariant Matrix (Root)** | `12-testing-and-acceptance/invariant-coverage-matrix.md` (`DOC-TEST-002`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/invariant-coverage-matrix.md` | Authoritative Layer-12 root for `I-01..I-24` ↔ `TC-01..TC-12` ↔ `RT-01..RT-20` bidirectional traceability and falsifiable pure-architecture closure criteria. |
 | **L12-C Governance & Verdict State Machine** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` | Engineering decision record defining the three-axis verdict state machine (Design Readiness / Execution Result / V3 Coverage State). |
-| **L12-D Live RT Evidence Ledger & Machine Contracts** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_contract.json`, `scripts/ci/rt_gates.json` | Single authoritative source for live `RT-01..RT-20` execution verdicts, `coverage_complete` booleans, baseline SHAs, and runnable CI gate commands. |
+| **L12-D Live RT Evidence Ledger & Machine Contracts** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_gates_provenance.py` (replacing `#4131` De-Rust-removed `rt_contract.json`/`rt_gates.json`) | Single authoritative source for live `RT-01..RT-20` execution verdicts, `coverage_complete` booleans, baseline SHAs, and runnable CI gate commands. |
 | **L12-E Adversarial Scenario Catalogue** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | Cross-layer fault-injection and adversarial scenario catalog (`Draft` / `Unverified`) feeding `DOC-TEST-001` test design. |
 | **L12-F Historical Storage Acceptance Record** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | Historical storage acceptance work record (`work-record`); does not constitute normative approval or live runtime PASS evidence. |
 

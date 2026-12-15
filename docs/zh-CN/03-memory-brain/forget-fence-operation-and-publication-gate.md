@@ -41,7 +41,7 @@ document_metadata:
       - "publication-gate"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
@@ -49,7 +49,7 @@ document_metadata:
   steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
-> 源版本：`ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`
+> 源版本：`8869dba5baf0f1ebdf2d33ec0d913f923d1668e3`
 
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
 

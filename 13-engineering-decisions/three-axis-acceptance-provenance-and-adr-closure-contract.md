@@ -48,9 +48,9 @@ document_metadata:
 # Three-Axis Acceptance Provenance and ADR Closure Contract
 
 - Contract ID: GOV-ACC-001 (tracks Issue `#3428` / `PG4-06`)
-- Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT**
+- Status: **NORMATIVE — STAGE-2 FOLDED COMPANION TO `PG2-06` (`#4242` SSOT-1 ARBITRATED)**
 - Owner: A — Principal Integration / Architecture Governance
-- Upstream Folding (Stage 2 Deferred): `00-governance/layer-12-testing-and-acceptance-governance.md`, `13-engineering-decisions/decision-register.md`
+- Upstream Authority (Stage-2 Folded via `#4242`): `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` (`PG2-06`, sole Normative 3-axis state machine with Axis 3 = Proof Depth), `00-governance/schemas/verification-evidence-envelope.schema.yaml` (canonical outer `in-toto v1 + SLSA v1.0 + DSSE-v1` envelope), and `13-engineering-decisions/decision-register.md`.
 
 ## 1. Layer-12 Three-Axis 24-State Acceptance Truth Table
 
@@ -58,19 +58,19 @@ Every Layer-12 acceptance gate verdict MUST be expressed as a triple across thre
 
 - **Axis 1 (Design Maturity)**: `{TO_VALIDATE, DESIGN_FROZEN}`
 - **Axis 2 (Execution Verdict)**: `{NOT_RUN, BLOCKED, FAIL, PASS}`
-- **Axis 3 (Evidence Freshness)**: `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}`
+- **Freshness Precondition (folded into `PG2-06` `AV-03`/`AV-06` & `rt_verdict_v2` `FRESH`/`STALE`; `PG2-06` Axis 3 remains Proof Depth `{UNVERIFIED, TESTED, DST_CHECKED, PROVEN}`)**: `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}`
 
 The **unique release-pass state** is `(DESIGN_FROZEN, PASS, EVIDENCE_FRESH_VERIFIED)`. All other 23 states MUST fail closed for release promotion. Three anti-laundering invariants are strictly enforced:
 
-1. **VP-1 (Unfrozen Pass Ban)**: `(TO_VALIDATE, PASS, *)` is ILLEGAL and MUST be rejected at validation time.
-2. **VP-2 (Stale Evidence Ban)**: `(*, PASS, EVIDENCE_STALE)` MUST downgrade the effective release status to `FAIL`.
-3. **VP-3 (Zero-Execution Ban)**: If `executed_case_count == 0` or all test cases are skipped, Axis 2 MUST be `NOT_RUN` and Axis 3 MUST be `EVIDENCE_MISSING` (never `PASS`).
+1. **VP-1 (Unfrozen Release-Pass Ban)**: `(TO_VALIDATE, PASS, *)` is strictly non-promotable (allowed only as a pre-freeze dev test record in `PG2-06`; MUST fail closed as `BLOCKED`/`BLOCK_RELEASE` at release-promotion validation time).
+2. **VP-2 (Stale Evidence Ban)**: `(*, PASS, EVIDENCE_STALE)` MUST fail closed at release gate (`BLOCKED`/`BLOCK_RELEASE` per `PG2-06` `AV-06` & `rt_verdict_v2`, downgrading prior Axis 3 verdict to `UNVERIFIED`).
+3. **VP-3 (Zero-Execution Ban)**: If `executed_case_count == 0` or any required test case is skipped, Axis 2 MUST fail closed (`BLOCKED` per `AV-01`/`AV-02`, or `NOT_RUN` only when uninvoked) with freshness `EVIDENCE_MISSING` (never `PASS`).
 
-Four Layer-12 artifact boundaries are strictly separated: `DOC-TEST-001` (normative test catalog), `rt-evidence-ledger.md` (human-auditable evidence register), `rt_contract.json` (machine-readable test contract schema), and `rt_gates.json` (CI gate binding table). No artifact MAY overwrite another artifact's authority domain.
+Four Layer-12 artifact boundaries are strictly separated: `DOC-TEST-001` (normative test catalog), `rt-evidence-ledger.md` (human-auditable evidence register), `scripts/ci/schemas/rt_verdict_v2.schema.json` (machine-readable three-axis verdict schema), and `scripts/ci/rt_verdict_v2.py` + `scripts/ci/rt_gates_provenance.py` (live pure-arch CI verdict & provenance verifiers replacing `#4131` De-Rust-removed `rt_contract.json`/`rt_gates.json`). No artifact MAY overwrite another artifact's authority domain.
 
 ## 2. `AcceptanceEvidenceEnvelope` Schema (`aimba.acceptance-envelope.v1`)
 
-Every `EVIDENCE_FRESH_VERIFIED` claim MUST bind to a signed or content-addressed `AcceptanceEvidenceEnvelope` carrying:
+Every `EVIDENCE_FRESH_VERIFIED` claim MUST embed the `aimba.acceptance-envelope.v1` predicate payload profile inside the canonical outer `in-toto Statement v1 + SLSA v1.0 + DSSE-v1` envelope (`00-governance/schemas/verification-evidence-envelope.schema.yaml`), carrying:
 
 - `schema_version`: literal `"aimba.acceptance-envelope.v1"`
 - `envelope_id`: globally unique identifier (`ENV-YYYYMMDD-<uuid8>`)

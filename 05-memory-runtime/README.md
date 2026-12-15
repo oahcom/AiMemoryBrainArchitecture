@@ -143,3 +143,42 @@ All five canonical design documents in this root directory carry `decision_statu
 ## BMCP protocol-version lifecycle compatibility
 
 Runtime admission, activation, and retrieval MUST apply [`08-bmcp-protocol/version-lifecycle-state-machine.md`](../08-bmcp-protocol/version-lifecycle-state-machine.md) with [`version-release-policy.yaml`](../08-bmcp-protocol/version-release-policy.yaml) as the machine registry. Keep Phase 1 Baseline distinct from Canonical Current; accept the valid Baseline when Canonical Current is `NOT_DECLARED`. All new requests for a `Deprecated` version MUST currently fail closed (be rejected): no approved `legacy_compat_grant` schema, independent validator, or runtime execution path exists. Only after the grant schema, validation rules, and runtime execution path are all formally approved and enabled may a new `Deprecated` request be admitted under authorization within a controlled compatibility window. Reject Candidate, Superseded, and Archived for runtime execution. This does not extend or redefine ForgetFence. This is a documentation obligation, not evidence of implementation.
+
+## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
+
+- **Authority & Retired Drafts**: Primary Canonical Specs: `runtime-overview.md`, `retrieval-and-ranking.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `runtime-memory-activation.md`. Superseded/deprecated root stubs: none active (all 41 root specs active).
+- **Newly Indexed Active Companion Contracts (34 added; 41/41 total indexed)**:
+  - `activation-feature-calibration-conflict-preservation-and-sufficiency-signal-contract.md` (`Canonical` / `Normative`)
+  - `activation-two-stage-decision-and-conflict-preservation-contract.md` (`Candidate` / `Normative`)
+  - `attention-cost-ledger-and-sufficiency-v2-contract.md` (`Candidate` / `Normative`)
+  - `cache-publication-gate-reconnect-and-encrypted-spill-contract.md` (`Candidate` / `Normative`)
+  - `coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md` (`Candidate` / `Normative`)
+  - `cross-model-embedding-migration-and-shadow-cutover-contract.md` (`Candidate` / `Normative`)
+  - `deterministic-query-routing-and-untrusted-rewrite-isolation-contract.md` (`Canonical` / `Normative`)
+  - `edge-low-power-hardware-profiles-and-cache-stampede-contract.md` (`Non-Canonical` / `Normative`)
+  - `edge-low-power-runtime-budget-and-degradation-contract.md` (`Candidate` / `Normative`)
+  - `embedded-vector-index-selection-and-rebuild-isolation-contract.md` (`Candidate` / `Normative`)
+  - `embedding-and-reranker-inference-backend-contract.md` (`Candidate` / `Normative`)
+  - `embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md` (`Non-Canonical` / `Normative`)
+  - `end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md` (`Candidate` / `Normative`)
+  - `fence-aware-retrieval-and-cache-convergence-contract.md` (`Candidate` / `Normative`)
+  - `fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md` (`Candidate` / `Normative`)
+  - `fence-aware-six-checkpoint-closure-and-skew-contract.md` (`Candidate` / `Normative`)
+  - `hybrid-index-tombstone-compaction-and-zero-leak-vacuum-contract.md` (`Candidate` / `Normative`)
+  - `hybrid-index-tombstone-reclamation-and-vector-migration-contract.md` (`Non-Canonical` / `Normative`)
+  - `index-healing-authority-refresh-and-bounded-cutover-contract.md` (`Canonical` / `Normative`)
+  - `index-healing-authority-refresh-and-cutover-contract.md` (`Non-Canonical` / `Informative`)
+  - `post-rag-tiered-adaptive-runtime-and-three-plane-storage-contract.md` (`Candidate` / `Normative`)
+  - `pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md` (`Canonical` / `Normative`)
+  - `preflight-matrix-and-stage0-transition-gate-contract.md` (`Candidate` / `Normative`)
+  - `preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md` (`Candidate` / `Normative`)
+  - `recall-priority-fairness-and-completeness-envelope-contract.md` (`Candidate` / `Normative`)
+  - `retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md` (`Candidate` / `Normative`)
+  - `retrieval-fanout-graph-budget-and-fusion-calibration-contract.md` (`Candidate` / `Normative`)
+  - `retrieval-freshness-wait-and-sync-class-guarantee-contract.md` (`Candidate` / `Normative`)
+  - `runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md` (`Canonical` / `Normative`)
+  - `runtime-multi-tenant-quotas-gpu-isolation-and-cancellation-contract.md` (`Candidate` / `Normative`)
+  - `scheduler-budget-reservation-fairness-and-vram-offload-contract.md` (`Candidate` / `Normative`)
+  - `scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` (`Candidate` / `Normative`)
+  - `scoped-ann-prefilter-and-conflict-preserving-fusion-contract.md` (`Candidate` / `Normative`)
+  - `working-set-cache-partitioning-eviction-and-stampede-contract.md` (`Candidate` / `Normative`)

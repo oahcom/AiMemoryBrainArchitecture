@@ -29,15 +29,15 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：Owners B/C/D/E/F/G/H/I、Architecture Governance、Testing/QA
 - 源规范：[Layer-12 逐条不变量双向覆盖矩阵（规范源）](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- 源版本：1d12ac91394dd14cc095c326569de8ef7f4a402f
+- 源版本：ef54f4f229d709b07d88d555bac21416d2d2ee11
 - 对应英文：[Layer-12 Bidirectional Invariant Coverage Matrix](../../en/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - 状态：`Draft` / `TO_VALIDATE`（纯架构可追踪性契约；不宣称任何未闭环 `RT` 为 `PROVEN` 或任何测试为 `PASS`）
 
 ## 1. 适用范围、权威层级与三轴裁决对齐
 
-本文档闭环 Issue `#3112` AC-3，提供完整的逐条不变量双向可追踪覆盖矩阵，串联全部 24 条规范架构不变量（`00-governance/architecture-invariants.md` 中的 `I-01..I-24`）、全部 12 个跨模块一致性测试套件（`12-testing-and-acceptance/cross-module-conformance-guide.md` 即 `DOC-TEST-001` 中的 `TC-01..TC-12`）与全部 20 项运行时验收门禁（`13-engineering-decisions/rt-evidence-ledger.md`、`scripts/ci/rt_contract.json` 与 `scripts/ci/rt_gates.json` 中的 `RT-01..RT-20`）。
+本文档闭环 Issue `#3112` AC-3，提供完整的逐条不变量双向可追踪覆盖矩阵，串联全部 24 条规范架构不变量（`00-governance/architecture-invariants.md` 中的 `I-01..I-24`）、全部 12 个跨模块一致性测试套件（`12-testing-and-acceptance/cross-module-conformance-guide.md` 即 `DOC-TEST-001` 中的 `TC-01..TC-12`）与全部 20 项运行时验收门禁（`13-engineering-decisions/rt-evidence-ledger.md`、`scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json` 与 `scripts/ci/rt_gates_provenance.py` 中的 `RT-01..RT-20`）。
 
-1. **实时裁决单一权威源**：`RT-01..RT-20` 的实时 `coverage_complete` 布尔值、基线 SHA 与可执行门禁命令继续以 `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_contract.json` 与 `scripts/ci/rt_gates.json` 为唯一权威源。本矩阵仅记录架构级双向追踪与可证伪闭环判据，不覆盖实时台账裁决。
+1. **实时裁决单一权威源**：`RT-01..RT-20` 的实时 `coverage_complete` 布尔值、基线 SHA 与可执行门禁命令继续以 `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json` 与 `scripts/ci/rt_gates_provenance.py` 为唯一权威源。本矩阵仅记录架构级双向追踪与可证伪闭环判据，不覆盖实时台账裁决。
 2. **三轴裁决对齐**：遵循 `13-engineering-decisions/layer-12-testing-and-acceptance-governance.md`，每条验收项 MUST 在三个正交维度下评估：
    - **Axis 1（设计就绪态）**：`TO_VALIDATE` | `DESIGN_FROZEN`。
    - **Axis 2（执行与证据完整性）**：`NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`。
@@ -92,9 +92,9 @@ document_metadata:
 
 ## 4. 反向矩阵 2：`RT-01..RT-20` → `I-01..I-24`、`TC-01..TC-12` 与未闭环项可证伪判据
 
-实时覆盖汇总锚定至 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/rt_contract.json`：**1/20 `coverage_complete=true`（`RT-04`）**、**18/20 `PARTIAL`**、**1/20 `UNVERIFIED` 同义反复（`RT-08`）**。
+实时覆盖汇总锚定至 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/schemas/rt_verdict_v2.schema.json`：**1/20 `coverage_complete=true`（`RT-04`）**、**18/20 `PARTIAL`**、**1/20 `UNVERIFIED` 同义反复（`RT-08`）**。
 
-| RT 编号 | 台账 / 契约状态（`rt_contract.json`） | 覆盖不变量（`I-*`） | 关联 `TC-*` | 未闭环缺口的可证伪纯架构闭环判据（与 `#2620` 协同） |
+| RT 编号 | 台账 / 契约状态（`rt_verdict_v2` / 历史台账） | 覆盖不变量（`I-*`） | 关联 `TC-*` | 未闭环缺口的可证伪纯架构闭环判据（与 `#2620` 协同） |
 |---|---|---|---|---|
 | `RT-01` | `PARTIAL`（`coverage_complete=false`） | `I-01`, `I-07`, `I-14`, `I-16`, `I-17` | `TC-04` | 在 `AdmissionLedgerPort` 仍用独立 `with_immediate_tx` 而非共享 7-Port `ActiveWriteTx`、或仍以 `SqliteVectorIndex::set_watermark` 充当第 7 Port 时判伪。 |
 | `RT-02` | `PARTIAL`（`coverage_complete=false`） | `I-01`, `I-20` | `TC-04`, `TC-05`, `TC-06` | 若任一生产 raw FTS 写路径可绕过 D Authority 门控或自授权 `canonical_forget_fences`，即判伪。 |
@@ -121,4 +121,4 @@ document_metadata:
 
 - 本契约为 `Draft` / `Non-Canonical` / `Unverified`，待 Owner A 与 Owners B–I 签批，不构成人工 Owner 批准。
 - 本契约严格遵守 `0 crates/**`，未修改任何 Rust 代码、CI 运行时测试契约（`scripts/ci/rt_*`）或 PR `#3466` 修改的文件。
-- 本文档不宣称任何未闭环 `RT` 已达 `PROVEN`，亦不宣称任何测试套件已达 `PASS`；实时执行态与覆盖态继续以 `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_contract.json` 与 `scripts/ci/rt_gates.json` 为唯一权威源。
+- 本文档不宣称任何未闭环 `RT` 已达 `PROVEN`，亦不宣称任何测试套件已达 `PASS`；实时执行态与覆盖态继续以 `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json` 与 `scripts/ci/rt_gates_provenance.py` 为唯一权威源。

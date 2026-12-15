@@ -110,3 +110,26 @@ No document in this set is declared `Approved` or `Normative` by this PR. D Owne
 | Context and ContextVersion boundaries | G — Context | NEEDS-HUMAN |
 | BMCP wire and protocol boundaries | H — BMCP | NEEDS-HUMAN |
 | Security and governance acceptance | I — Security Governance | NEEDS-HUMAN |
+
+## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
+
+- **Authority & Retired Drafts**: Primary Canonical Specs: `memory-lifecycle.md`, `commit-cursor-semantics.md`, `forget-fence-operation-and-publication-gate.md`, `canonical-storage-model.md`. Cross-domain Stage-2 back-pointers apply to `04-memory-compiler/`, `05-memory-runtime/`, and `10-storage-consistency/`. Superseded/deprecated root stubs: none active (all 24 root specs active; `#1869`/`#1870` closed umbrella `DEFERRED` clauses tracked in Stage-2 backlog).
+- **Newly Indexed Active Companion Contracts (18 added; 24/24 total indexed)**:
+  - `archived-restore-evidence-expiry-and-suppression-traversal-contract.md` (`Candidate` / `Normative`)
+  - `canonical-delta-api-and-snapshot-replay-contract.md` (`Candidate` / `Normative`)
+  - `canonical-read-snapshot-and-bounded-suppression-traversal-contract.md` (`Candidate` / `Normative`)
+  - `canonical-sequence-partitioning-and-transactional-outbox-contract.md` (`Candidate` / `Normative`)
+  - `canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`Candidate` / `Normative`)
+  - `commit-cursor-contiguity-and-consumer-conformance-contract.md` (`Candidate` / `Normative`)
+  - `compile-outbox-forget-race-and-crash-window-contract.md` (`Candidate` / `Normative`)
+  - `conflict-set-forget-propagation-and-t1-idempotency-contract.md` (`Candidate` / `Normative`)
+  - `event-payload-custody-and-compile-intent-dispatch-contract.md` (`Candidate` / `Normative`)
+  - `forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` (`Candidate` / `Normative`)
+  - `forget-fence-producer-admission-and-gate-contract-addendum.md` (`Candidate` / `Normative`)
+  - `index-watermark-contiguity-and-consumer-conformance-contract.md` (`Candidate` / `Normative`)
+  - `memory-lifecycle-state-and-suppression-addendum.md` (`Non-Canonical` / `Informative`)
+  - `multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md` (`Candidate` / `Normative`)
+  - `multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (`Candidate` / `Normative`)
+  - `producer-barrier-registry-dlq-and-late-derivative-contract.md` (`Candidate` / `Normative`)
+  - `proposition-envelope-and-claim-revision-storage-contract.md` (`Non-Canonical` / `Normative`)
+  - `snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md` (`Non-Canonical` / `Normative`)

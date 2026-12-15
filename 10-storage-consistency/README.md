@@ -149,3 +149,28 @@ The `bilingual_counterpart` declarations MUST remain closed and consistent:
 - The Chinese mirror identifies this root document as its source, declares `zh-CN: null` and lists the English mirror.
 
 Changes to the inventory or its authority boundaries require corresponding updates to all three index files.
+
+## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
+
+- **Authority & Retired Drafts**: Primary Canonical Specs: `storage-architecture.md`, `consistency-and-durability.md`, `transactional-boundaries.md`, `storage-recovery-and-compaction.md`. Superseded/deprecated root stubs: none active (all 24 root specs active).
+- **Newly Indexed Active Companion Contracts (20 added; 24/24 total indexed)**:
+  - `authoritative-four-axis-watermark-and-version-fence-contract.md` (`Non-Canonical` / `Normative`)
+  - `content-addressed-blob-gc-and-schema-migration-contract.md` (`Candidate` / `Normative`)
+  - `forget-t2-streaming-and-vector-binary-encoding-contract.md` (`Non-Canonical` / `Normative`)
+  - `fts5-physical-erasure-tokenization-and-conformance-contract.md` (`Canonical` / `Normative`)
+  - `global-admission-barrier-cas-linearizability-and-failover-contract.md` (`Canonical` / `Normative`)
+  - `local-monolith-lifecycle-graceful-drain-and-upgrade-contract.md` (`Candidate` / `Normative`)
+  - `offline-anti-rollback-erasure-and-durability-contract.md` (`Non-Canonical` / `Normative`)
+  - `phase-1-eventstore-outbox-and-watermark-contract.md` (`Candidate` / `Informative`)
+  - `phase-1-forget-projection-and-recovery-contract.md` (`Candidate` / `Informative`)
+  - `phase-1-storage-authority-and-boundary-contract.md` (`Candidate` / `Informative`)
+  - `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` (`Canonical` / `Normative`)
+  - `physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md` (`Candidate` / `Normative`)
+  - `schema-versioning-and-fail-closed-migration-contract.md` (`Non-Canonical` / `Normative`)
+  - `split-commit-fencing-epoch-and-compensation-recovery-contract.md` (`Candidate` / `Informative`)
+  - `sqlite-durability-profile-v1-crash-recovery-and-wal-bound-contract.md` (`Non-Canonical` / `Informative`)
+  - `sqlite-durability-profile-v1-intent-lease-fencing-contract.md` (`Non-Canonical` / `Informative`)
+  - `storage-connection-local-restore-fence-contract.md` (`Candidate` / `Normative`)
+  - `storage-corruption-detection-quarantine-and-shadow-rebuild-contract.md` (`Candidate` / `Normative`)
+  - `storage-error-taxonomy-and-retry-budget-contract.md` (`Candidate` / `Normative`)
+  - `storage-l1-to-l4-graduation-and-production-realization-contract.md` (`Non-Canonical` / `Normative`)

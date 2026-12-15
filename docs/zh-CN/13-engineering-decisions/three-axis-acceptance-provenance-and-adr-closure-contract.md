@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md](../../../13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md)
-- Source revision: ab1eaefbec81295995d57e751e798232e15da57c
+- Source revision: 9e62cf67908591fcba2094603ab1c8d60a53683f
 
 - 契约编号：GOV-ACC-001（对应 Issue `#3428` / `PG4-06`）
 - 状态：**规范性——零碰撞第一阶段契约**
@@ -69,7 +69,7 @@ document_metadata:
 2. **VP-2（禁止过期证据通过）**：`(*, PASS, EVIDENCE_STALE)` 必须（MUST）将有效发布结论降级为 `FAIL`。
 3. **VP-3（禁止零执行通过）**：若 `executed_case_count == 0` 或全部用例被跳过，轴 2 必须（MUST）为 `NOT_RUN` 且轴 3 必须（MUST）为 `EVIDENCE_MISSING`（严禁标为 `PASS`）。
 
-严格隔离 Layer-12 四类产物边界：`DOC-TEST-001`（规范测试目录）、`rt-evidence-ledger.md`（人工可审计证据台账）、`rt_contract.json`（机读测试契约 Schema）与 `rt_gates.json`（CI 门禁绑定表），任何产物不得越权覆盖其他产物的权威域。
+严格隔离 Layer-12 四类产物边界：`DOC-TEST-001`（规范测试目录）、`rt-evidence-ledger.md`（人工可审计证据台账）、`scripts/ci/schemas/rt_verdict_v2.schema.json`（机读三轴裁决 Schema）与 `scripts/ci/rt_verdict_v2.py` + `scripts/ci/rt_gates_provenance.py`（替代 `#4131` De-Rust 已移除之 `rt_contract.json`/`rt_gates.json` 的纯架构实时校验器），任何产物不得越权覆盖其他产物的权威域。
 
 ## 2. `AcceptanceEvidenceEnvelope` 溯源信封（`aimba.acceptance-envelope.v1`）
 

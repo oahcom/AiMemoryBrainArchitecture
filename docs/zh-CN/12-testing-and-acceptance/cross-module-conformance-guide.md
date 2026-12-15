@@ -28,7 +28,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：B/C/D/E/F/G/H/I、Storage/Consistency、Testing/QA、Engineering
 - 源规范：[跨模块一致性与故障注入指南（规范源）](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- 源版本：41529dcbf550ca7d86bbf7e7a2a73a49a5dc7a95
+- 源版本：3fab143bdf06028be91b62b4e352d21eced521bf
 - 对应英文：[Cross-Module Conformance & Fault-Injection Guide](../../en/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - 状态：TO_VALIDATE 测试设计；不声称任何测试已经执行或通过
 
@@ -141,7 +141,7 @@ PASS 必须具备：
 | **L12-A 跨模块一致性指南（规范根）** | `12-testing-and-acceptance/cross-module-conformance-guide.md`（`DOC-TEST-001`）及镜像 `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` | Layer-12 权威根入口，承载 `TC-01..TC-12` 套件、关键故障注入场景与 PASS 证据字段契约（本文档）。 |
 | **L12-B 逐条不变量双向覆盖矩阵（规范根）** | `12-testing-and-acceptance/invariant-coverage-matrix.md`（`DOC-TEST-002`）及镜像 `docs/{en,zh-CN}/12-testing-and-acceptance/invariant-coverage-matrix.md` | Layer-12 权威根入口，承载 `I-01..I-24` ↔ `TC-01..TC-12` ↔ `RT-01..RT-20` 双向覆盖矩阵及未闭环项可证伪纯架构判据。 |
 | **L12-C 治理总入口与三轴状态机** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` | 工程决策记录，定义三轴裁决状态机（设计就绪态 / 单次执行态 / V3 覆盖完整态）。 |
-| **L12-D 实时 RT 实证台账与机器契约** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_contract.json`、`scripts/ci/rt_gates.json` | `RT-01..RT-20` 实时执行裁决、`coverage_complete` 布尔值、基线 SHA 与可执行 CI 门禁命令的唯一权威源。 |
+| **L12-D 实时 RT 实证台账与机器契约** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`、`scripts/ci/rt_verdict_v2.py`、`scripts/ci/schemas/rt_verdict_v2.schema.json`、`scripts/ci/rt_gates_provenance.py`（替代 `#4131` De-Rust 已移除的 `rt_contract.json`/`rt_gates.json`） | `RT-01..RT-20` 实时执行裁决、`coverage_complete` 布尔值、基线 SHA 与可执行 CI 门禁命令的唯一权威源。 |
 | **L12-E 对抗测试场景清单** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | 跨层故障注入与对抗场景清单（`Draft` / `Unverified`），作为 `DOC-TEST-001` 测试设计输入。 |
 | **L12-F 历史存储验收工作记录** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | 历史存储验收工作记录（`work-record`），不构成规范批准或实时运行时 PASS 证明。 |
 
