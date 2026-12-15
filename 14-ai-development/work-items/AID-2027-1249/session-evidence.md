@@ -50,7 +50,7 @@ document_metadata:
 
 - **Work Item ID:** `AID-2027-1249`
 - **Issue:** `#4091` (`[CI][Refactor] Split check_repository_hygiene.py into cohesive submodules (<850 LOC) and admit trusted-roots/approval-signers.json (split from PR #3960)`)
-- **Base Branch / SHA:** `release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`)
+- **Base Branch / SHA:** `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`)
 - **Source Branch:** `refactor/split-repository-hygiene-from-3960`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1249` (`5bc0e148ffc01b27e807547dce8d2fd41360afd0`, principal `oahcom0831-design`)
 - **Date:** `2026-12-13`
@@ -103,3 +103,9 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1249/prompt-v1.md` (
 - Clean merge (`git merge --no-edit`) of `origin/release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`) into `refactor/split-repository-hygiene-from-3960` with zero conflicts.
 - Synchronized `manifest.yaml` `base_commit_sha` to `05b17c52822b870003ea651577dbf0200de4d79d` and updated `session-evidence.md` `blob_sha`.
 - Verified locally on `vm-43-ubuntu`: `python3 -m pytest` repository hygiene suites (`275 passed, 79 subtests passed`), `scripts/ci/run_gov_doc_001_step.sh`, `scripts/ci/check_repository_hygiene.py`, and `scripts/ci/check_manifest_blob_pins.py`.
+
+## Baseline Re-sync — `release/2026-12-15` (`43b500941fe1`, 2026-12-15)
+
+- Clean merge (`git merge --no-edit`, no rebase/force-push) of `origin/release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) into `refactor/split-repository-hygiene-from-3960` with zero conflicts (`.github/workflows/pr-gate.yml` auto-merged cleanly; no release-side changes to `scripts/ci/check_repository_hygiene.py`).
+- Synchronized `manifest.yaml` `base_commit_sha` to `43b500941fe155a86f46465fc9dc05131a0f5d68` and refreshed `documentation[*].blob_sha` pins.
+- Verified locally on `vm-43-ubuntu`: repository hygiene pytest suites (`278 passed`), `scripts/ci/run_gov_doc_001_step.sh`, `scripts/ci/check_repository_hygiene.py`, `scripts/ci/check_manifest_blob_pins.py`, `< 1,000` LOC cap, and `0 crates/**` / `0 benchmarks/**` / `0 *.rs` / `0 Cargo.*`.
