@@ -75,20 +75,40 @@ class NormalizedIssueRefsDedupeTests(unittest.TestCase):
         with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
             validate.parse_manifest_session_entries(manifest, "manifest.yaml")
 
-    def test_manifest_six_and_eight_space_issue_refs_indentation_accepted(self):
+    def test_manifest_uniform_six_and_eight_space_issue_refs_accepted_and_mixed_rejected(self):
         entry = support.make_entry(264)
         entry["issue_refs"] = ["#264", "#265"]
         raw = support.make_manifest([entry])
         self.assertIn('      - "#264"', raw)
         self.assertIn('      - "#265"', raw)
-        manifest = raw.replace('      - "#265"', '        - "#265"', 1)
-        entries = validate.parse_manifest_session_entries(manifest, "manifest.yaml", repo=REPOSITORY)
-        self.assertEqual(entries[0]["issue_refs"], ["#264", "#265"])
+
+        # Uniform 6-space indentation is accepted
+        entries_six = validate.parse_manifest_session_entries(raw, "manifest.yaml", repo=REPOSITORY)
+        self.assertEqual(entries_six[0]["issue_refs"], ["#264", "#265"])
+
+        # Uniform 8-space indentation is accepted
+        uniform_eight = raw.replace('      - "', '        - "')
+        entries_eight = validate.parse_manifest_session_entries(uniform_eight, "manifest.yaml", repo=REPOSITORY)
+        self.assertEqual(entries_eight[0]["issue_refs"], ["#264", "#265"])
+
+        # Mixed 6-space then 8-space indentation in the same block is rejected
+        mixed_six_eight = raw.replace('      - "#265"', '        - "#265"', 1)
+        with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
+            validate.parse_manifest_session_entries(mixed_six_eight, "manifest.yaml", repo=REPOSITORY)
+
+        # Mixed 8-space then 6-space indentation in the same block is rejected
+        mixed_eight_six = raw.replace('      - "#264"', '        - "#264"', 1)
+        with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
+            validate.parse_manifest_session_entries(mixed_eight_six, "manifest.yaml", repo=REPOSITORY)
 
         # Under-indented (4-space) list item remains rejected
         bad = raw.replace('      - "#264"', '    - "#264"', 1)
         with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
             validate.parse_manifest_session_entries(bad, "manifest.yaml")
+
+        # Direct helper check with established expected_indent
+        with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
+            validate.classify_issue_refs_block_line('        - "#265"', "manifest.yaml", validate.ValidationError, expected_indent=6)
 
     def test_manifest_tab_indented_issue_refs_is_rejected(self):
         entry = support.make_entry(264)

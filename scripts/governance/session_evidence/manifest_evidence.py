@@ -304,6 +304,7 @@ def parse_manifest_session_entries(
     entries = []
     current = None
     in_issue_refs = False
+    issue_refs_indent: int | None = None
     issue_refs_seen = False
 
     for line in lines:
@@ -323,6 +324,7 @@ def parse_manifest_session_entries(
                 "issue_refs": [],
             }
             in_issue_refs = False
+            issue_refs_indent = None
             issue_refs_seen = False
             continue
 
@@ -347,10 +349,12 @@ def parse_manifest_session_entries(
 
             if remainder == "":
                 in_issue_refs = True
+                issue_refs_indent = None
                 continue
 
             if re.fullmatch(r"\[\s*\]", remainder):
                 in_issue_refs = False
+                issue_refs_indent = None
                 continue
 
             raise ValidationError(
@@ -360,15 +364,21 @@ def parse_manifest_session_entries(
 
         if in_issue_refs:
             action, payload = classify_issue_refs_block_line(
-                line, manifest_path, ValidationError
+                line,
+                manifest_path,
+                ValidationError,
+                expected_indent=issue_refs_indent,
             )
             if action == "skip":
                 continue
             if action == "item":
+                if issue_refs_indent is None:
+                    issue_refs_indent = len(line) - len(line.lstrip(" "))
                 current["issue_refs"].append(_yaml_scalar(payload))
                 continue
             if action == "exit_section":
                 in_issue_refs = False
+                issue_refs_indent = None
                 continue
 
         field = re.match(
@@ -377,6 +387,7 @@ def parse_manifest_session_entries(
         )
         if field:
             in_issue_refs = False
+            issue_refs_indent = None
             key = field.group(1)
 
             if key in current:

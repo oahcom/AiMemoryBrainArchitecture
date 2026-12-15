@@ -73,13 +73,26 @@ def parse_positive_issue_number(raw: str, original: str, error_cls: type[Excepti
     return number
 
 
-def classify_issue_refs_block_line(line: str, manifest_path: str, error_cls: type[Exception]) -> tuple[str, str | None]:
-    """Classify a line while inside an issue_refs YAML block list."""
+def classify_issue_refs_block_line(
+    line: str,
+    manifest_path: str,
+    error_cls: type[Exception],
+    expected_indent: int | None = None,
+) -> tuple[str, str | None]:
+    """Classify a line while inside an issue_refs YAML block list.
+
+    Accepts uniform block-sequence indentation of at least 6 spaces under
+    4-space ``issue_refs:`` and rejects mixed indentation within the same block
+    once ``expected_indent`` is established.
+    """
     if not line.strip() or line.lstrip().startswith("#"):
         return ("skip", None)
-    issue_item = re.match(r"^ {6,}-\s*(.*?)\s*$", line)
+    issue_item = re.match(r"^( {6,})-\s*(.*?)\s*$", line)
     if issue_item:
-        return ("item", issue_item.group(1))
+        indent = len(issue_item.group(1))
+        if expected_indent is not None and indent != expected_indent:
+            raise error_cls(f"{manifest_path}: malformed issue_refs entry: {line.strip()!r}")
+        return ("item", issue_item.group(2))
     if re.match(r"^[a-zA-Z0-9_]+\s*:", line):
         return ("exit_section", None)
     if re.match(r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$", line):
