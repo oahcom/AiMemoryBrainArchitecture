@@ -11,7 +11,8 @@ risk_rationale: >-
   arbitrates PG2-06 and GOV-ACC-001 Layer-12 three-axis acceptance and evidence
   envelope while cleaning stale #4131 De-Rust script paths, and refreshes
   01/03/05/09/10 domain README indexes with full EN/ZH parity and zero edits to
-  crates/**, benchmarks/**, *.rs, Cargo.*, or .github/**.
+  crates/**, benchmarks/**, *.rs, or Cargo.* (plus minimal CI reachability wiring
+  for the new Layer-12 schema validator and unit tests).
 status: IMPLEMENTED
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
@@ -35,6 +36,8 @@ scope:
     Stage-2 folding completion ledger, and registering AID-2027-1316.
   in_scope:
     - "00-governance/schemas/verification-evidence-envelope.schema.yaml"
+    - ".github/workflows/test-reachability.yml"
+    - "scripts/ci/run_gov_doc_001_step.sh"
     - "scripts/ci/validate_verification_evidence_envelope.py"
     - "scripts/ci/test_verification_evidence_envelope_schema.py"
     - "01-system-architecture/README.md"
@@ -89,7 +92,7 @@ scope:
     - "docs/zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
     - "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
   out_of_scope:
-    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, or .github/**."
+    - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.*."
     - "Targeting main, creating release/2026-12-16, or merging the PR."
     - "Calling ChatGPT or running gh run rerun."
   acceptance_criteria:
@@ -219,6 +222,8 @@ implementation:
     - "00-governance/schemas/verification-evidence-envelope.schema.yaml"
     - "scripts/ci/validate_verification_evidence_envelope.py"
     - "scripts/ci/test_verification_evidence_envelope_schema.py"
+    - "scripts/ci/run_gov_doc_001_step.sh"
+    - ".github/workflows/test-reachability.yml"
     - "01-system-architecture/README.md"
     - "01-system-architecture/forget-fence-and-completion-contract.md"
     - "01-system-architecture/system-architecture-specification.md"
@@ -272,6 +277,8 @@ implementation:
     - "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
   tests:
     - "bash scripts/ci/run_gov_doc_001_step.sh"
+    - "python3 scripts/ci/check_test_reachability.py"
+    - "python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
     - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-16"

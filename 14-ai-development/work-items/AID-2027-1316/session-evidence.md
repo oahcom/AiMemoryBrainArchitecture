@@ -51,7 +51,7 @@ document_metadata:
 - **Target Base Branch**: `release/2026-12-16`
 - **Exact Base SHA**: `769f3729220cf515cbfcede7e0375395c79b7a28` (synced from `51365149f2b4e9611b53e854caf693699264a8a4`)
 - **Feature Branch**: `docs/issue-4242-ssot1-stage2-folding-arbitration`
-- **Execution Mode**: Pure RMC delivery & remediation worker on `vm-43-ubuntu` (zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`, zero `.github/**`).
+- **Execution Mode**: Pure RMC delivery & remediation worker on `vm-43-ubuntu` (zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`).
 
 ## Independent Cold-Start Review Remediation (Prior Head `da6adc0249f754ad5b9ad1160ab090d88f7c2b9e`)
 
@@ -65,12 +65,13 @@ document_metadata:
 
 ## 6-Question Engineering Gate Self-Check
 
-1. **Scope & Redlines**: Strictly scoped to 50 documentation/schema/work-item files (0 `crates/**`, 0 `benchmarks/**`, 0 `*.rs`, 0 `Cargo.*`, 0 `.github/**`), max file length `642` lines (`< 1,000`).
+1. **Scope & Redlines**: Strictly scoped to 54 documentation/schema/CI-wiring/work-item files (0 `crates/**`, 0 `benchmarks/**`, 0 `*.rs`, 0 `Cargo.*`), max file length `642` lines (`< 1,000`).
 2. **Root-Cause Closure**: Stratifies `#3116` error registry (32 Tier-1 + 26 Tier-2 + 7 aliases), calibrates `#3116` metadata matrix & `forget-fence` `normative_status`, completes `PG2-06` vs `GOV-ACC-001` Layer-12 arbitration + `verification-evidence-envelope.schema.yaml` alignment + `#4131` De-Rust path cleanup, refreshes `01/03/05/09/10` README indexes with EN/ZH parity, and registers `AID-2027-1316`.
 3. **Invariant & Fail-Closed Preservation**: Preserves `I-01..I-24`, 3-level external error masking, `AV-01..AV-06` + `VP-1..3` anti-vacuous gates, `additionalProperties: false` schema enforcement, and `Draft + DECIDED` rejection.
 4. **Bilingual Parity & Line Cap**: Every modified/added spec and index is synchronized across root, `docs/en/`, and `docs/zh-CN/` with exact `Source revision` blob SHAs; every touched file is `< 1,000` lines.
 5. **Local Verification (Reproducible Commands & Results)**:
-   - `python3 /var/tmp/amba_pr4256_conv_3703270/verify_schema.py` -> `exit 0` (`SCHEMA_TESTS_ALL_PASS: 2 positive + 9 negative`)
-   - `bash scripts/ci/run_gov_doc_001_step.sh` -> verified `exit 0` on committed HEAD
+   - `python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v` -> `exit 0` (`Ran 10 tests ... OK`)
+   - `python3 scripts/ci/check_test_reachability.py` -> `exit 0` (`224 reachable, 0 unreachable; 0 newly unwired gate scripts`)
+   - `bash scripts/ci/run_gov_doc_001_step.sh` -> verified `exit 0` on committed HEAD (including wired `validate_verification_evidence_envelope.py --help` and `test_verification_evidence_envelope_schema.py`)
    - `check_work_item_manifest_schema.py`, `check_work_item_registry.py`, `check_manifest_blob_pins.py`, `check_manifest_base_pointers.py`, `check_prompt_commit_trace.py`, `check_bilingual_docs.py`, `check_approved_status_provenance.py`, `check_repository_hygiene.py`, `test_hygiene_schema_rules.py` -> all verified `exit 0` on committed HEAD
 6. **Non-Claims & Remaining Gates**: This PR does not claim human Owner ratification (`APR`), fresh independent cold-start review approval on the updated head SHA, or release-train merge authorization; remote `app_id=15368` CI, fresh independent re-review on the new head SHA, and Owner review remain required prior to promotion.
