@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Batch-154/Batch-163 (#332
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "4b8b8b9101424914d9e819ac299d276a8bac70f6"
+base_commit_sha: "db375bfcd6bbeaac3171ba372d3a61ec5ec2ac46"
 pull_request: 3982
 scope:
   objective: "Implement Pure-Arch deliverables and Batch-163 P0/P1 root-cause fixes for reopened P0 issue #3323 with bound AID-2027-1080 Session Evidence."
@@ -63,10 +63,10 @@ documentation:
     blob_sha: "5f2578897b82b091f0aed6cd57846c200f077aa1"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
-    blob_sha: "d1c4757dcbe189cc182a88c92aa5a627d2cc462a"
+    blob_sha: "065b73f4e66e69c9134d0d1579fb1e1ee6f94f7d"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
     relationship: normative
-    blob_sha: "9621481c808cab98c6cbd028f911f19d797098a5"
+    blob_sha: "40a289cdf6076ba30f71b58053020987d6875cfc"
   - path: "08-bmcp-protocol/protocol-index.md"
     relationship: reference
     blob_sha: "bf4ca2934a23093f3a4b8f9fdf9d7935a6308dbc"
@@ -92,7 +92,7 @@ documentation:
     blob_sha: "e22a389857ec27440a819a25907ec100b0be6ae6"
   - path: "14-ai-development/work-items/AID-2027-1080/session-evidence.md"
     relationship: evidence
-    blob_sha: "4b763c1621e5262ef830babb8f828798c9793fb8"
+    blob_sha: "90cebdae2d81dbe9685ead07d19f01ef3bd31e3f"
   - path: "scripts/ci/prepare_pinned_python_deps.sh"
     relationship: code
     blob_sha: "b3174ef2bba9816a9a957e4a4b149bf4898a8ee7"
@@ -154,8 +154,7 @@ prompt_file: "14-ai-development/work-items/AID-2027-1080/prompt-v1.md"
 prompt_sha256: "7af5c70b6f8f1ba96112ea1e7fa9488ae900758dfdadb202f578f0a917b4f2c2"
 prompt_bytes: 1548
 prompt_file_blob_sha: "e22a389857ec27440a819a25907ec100b0be6ae6"
-prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_file_commit_sha: "33bcde1fd27260c4b576c743ccf0eed60f347614"
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
