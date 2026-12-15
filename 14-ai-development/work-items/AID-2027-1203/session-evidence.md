@@ -37,3 +37,4 @@ Close the remaining Pure-Arch CI workflow concurrency gap for Issue #3875 on `re
 - `python3 scripts/ci/check_test_reachability.py`
 - `python3 scripts/ci/check_session_identity.py --preflight --base-ref origin/release/2026-12-12`
 - `python3 scripts/ci/check_work_item_manifest_schema.py --root . --tree HEAD --all-manifests --schema-driven`
+- Baseline sync (2026-12-15): merged `origin/release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) cleanly and re-verified `scripts/ci/run_gov_doc_001_step.sh`, workflow YAML syntax, and manifest blob pins.
