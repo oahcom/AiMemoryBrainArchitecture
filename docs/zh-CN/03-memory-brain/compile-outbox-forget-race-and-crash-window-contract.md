@@ -48,7 +48,7 @@ document_metadata:
 # Compile Outbox 与 Forget Fence 竞态、5 崩溃窗口原子提交与权威 DLQ 重放契约
 
 - 源规范：[规范性原文](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
-- 源版本：ee97561eea7c8e5da83f0b0cf9547c7de6afeac4
+- 源版本：819d3b538b8c4954300401880a2c743b9575918f
 - 责任人：Owner D（主责：权威发布与原子事务边界）；Owner E（编译 Outbox 租约与退避）；Owner I（最终发布与 DLQ 实时鉴权）。
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3406`（`SEC14-03`）；同域政策前伞单 `#1872`；不变量 `I-16`、`I-20`、`I-23`、`I-24`。
 - 基线锚点：全量收口 `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（§2.5 `Proposed State Model`、`Required Durability and Recovery Properties` 与 `UNRESOLVED — E/D/I Owner Decisions Required`）全部 7 项 `UNRESOLVED — E/D/I` 缺口。
@@ -69,13 +69,16 @@ document_metadata:
 | 永久终态（拒绝） | `ERR_SCHEMA_INVALID`、`ERR_AUTHZ_REVOKED` | 必须（MUST）直接迁移至 `RejectedSchemaInvalid` 或 `RejectedAuthzRevoked`；严禁（MUST NOT）重试且严禁（MUST NOT）进入 `DEAD_LETTERED`。 |
 | 可重试错误 | 瞬时锁冲突 / IO / 下游故障 | 必须（MUST）采用单层 Full Jitter 退避（`base = 1s`、`cap = 60s`、`max_attempts = 5`）并配合 10% 重试令牌桶预算；仅耗尽全部 5 次尝试后必须（MUST）进入 `DEAD_LETTERED`。 |
 
-## 4. `AtomicWriteUnitOfWork` 5 步原子提交（`$C_1..C_5$`）与 `$T_{forget}/T_{pub}$` 串行屏障
-所有权威发布与 Outbox 终态化必须（MUST）在单存储 `AtomicWriteUnitOfWork` 的单一独占写事务内执行，彻底消除 5 类崩溃窗口 `$C_1..C_5$`（栅栏校验前、围栏读取后、派生写入前、派生写入后/Outbox 标记前、提交前持久化日志刷盘）并禁止独立事务协调器。Owner D 的 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 最终发布事务必须（MUST）共享同一串行化/线性化边界（或等价跨边界线性化协议），确保 `$T_{forget}/T_{pub}$` 全序在围栏写方与发布方双边成立，使仅存在两类合法结果：发布在先（纳入围栏前屏障清单）或遗忘在先（拒绝发布）：
-1. 校验 `incoming.lease_fence_token == current_outbox.lease_fence_token` 且 `current_outbox.state == IN_FLIGHT`（阻断僵尸 Worker，守 `I-16`）。
-2. 在 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 共享的线性化边界内，读取最新持久化 `ForgetFence` 纪元以校验目标记录及祖先未被遗忘覆盖，并执行 `PublishDerivedIfFenceCurrent` 最终发布门禁，同步校验 Owner I 实时授权决策 / `PermissionEpoch`（严禁（MUST NOT）与 `ForgetFence` 纪元/代次做数值比较）以及持久化 `RegistrationReceipt` 与完整 `DependencyRegistrationReceipt` 必要依赖回执（守 `I-20`）；严禁（MUST NOT）以 §5 DLQ 重放前检查替代本最终发布门禁。
-3. 若被遗忘覆盖，则原子将 Outbox 状态置为 `SupersededByForget` 并 `COMMIT`，零派生写入；若 Owner I 授权已撤销/拒绝，则原子将 Outbox 状态置为 `RejectedAuthzRevoked` 并 `COMMIT`，零派生写入；若围栏状态、Owner I 授权/`PermissionEpoch` 或任一必需 `RegistrationReceipt`/`DependencyRegistrationReceipt` 为 `UNKNOWN`、不可用或不完整，发布必须（MUST）显式 fail-closed 且零派生可见性（保持暂存产物私有且未发布）。
-4. 否则原子写入权威派生版本及通过 JSON Schema Draft 2020-12 校验的 `PublicationCompletionEvidence`（`$schema: https://json-schema.org/draft/2020-12/schema`、`additionalProperties: false`，必填字段：`event_id`、`compile_intent_id`、`work_item_id`、`attempt_id`、`lease_fence_token`、`published_version_id`、`forget_fence_epoch`、`canonical_commit_cursor`、`committed_at_utc`）。
-5. 同一事务内将 Outbox 状态置为 `PUBLISHED` 并 `COMMIT`；任意 `$C_1..C_5$` 崩溃恢复必须（MUST）基于持久化预写事务日志状态幂等收敛，严禁（MUST NOT）依赖进程本地内存。
+## 4. `AtomicWriteUnitOfWork` 五步原子提交（`$C_1..C_5$`）、Rank 0 锁外鉴权与 `$T_{forget}/T_{pub}$` 屏障（Issue #4245）
+在 **Phase 1 Mode A**（基于 `SQLiteDurabilityProfile-V1` 的单库 `brain.sqlite`，见 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md`；Phase 2+ 跨库 Mode B / XA / COC 依据 `03-memory-brain/forget-fence-operation-and-publication-gate.md` §7.1 显式 `PHASE2_DEFERRED`）下，全部写路径 MUST 严格遵守 **Rank 0（锁外 I/O 铁律）**（`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §3）：**严禁在已开启的 SQLite `BEGIN IMMEDIATE` 排他写事务内发起同步外部 RPC 或远程 Owner I 授权等待**（违者快速失败 `ERR_LOCK_HOLD_VIOLATION`）。为同时保证零持锁 I/O 与 `$C_1..C_5$` 原子提交，发布流程拆分为由 Rank 0 锁外鉴权分隔的两段短 `BEGIN IMMEDIATE` 事务（`max_write_txn_ms = 50 ms`）：
+- **提交前阶段 A（Txn 1 — 准备隐藏意图，短 `BEGIN IMMEDIATE`）：** 以隐藏 `LEASED` 状态持久化/核验 `intent_id` 及单调 `lease_epoch` / `lease_fence_token` 并立即 `COMMIT`，严禁跨 I/O 持锁。
+- **提交前阶段 B（Rank 0 锁外 Owner I 授权）：** 在不持有任何 SQLite 锁与写事务的条件下，同步获取绑定到 `intent_id` 的 Owner I 实时签名授权证明 `permission_attestation`（`{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }`，见 `forget-fence-operation-and-publication-gate.md` §7.1）。
+- **最终提交阶段 C（Txn 2 — 单库 `AtomicWriteUnitOfWork` 短 `BEGIN IMMEDIATE`）：** 在单段短单库 `AtomicWriteUnitOfWork` 排他写事务内（零外部 RPC）执行全部权威发布与发件箱终态化，消除崩溃窗口 `$C_1..C_5$`（围栏检查前、围栏读取后、派生写入前、派生写入后/发件箱写入前、提交持久化落盘前）并禁止独立事务协调器。Owner D 的 `InstallForgetFence` 与该 `AtomicWriteUnitOfWork` 最终发布事务 MUST 共享同一 `brain.sqlite` 串行化/线性化边界，建立双边 `$T_{forget}/T_{pub}$` 全序，仅允许两种合法结果：先发布（被围栏前盘点捕获）或先围栏（发布被拒）：
+1. 核验 `incoming.lease_fence_token == current_outbox.lease_fence_token`（单调 `lease_epoch` CAS；陈旧持有者返回 `LEASE_EPOCH_STALE`）且 `current_outbox.state == IN_FLIGHT`（阻断僵尸工作节点，保持 `I-16`）。
+2. 在共享 `InstallForgetFence`/`AtomicWriteUnitOfWork` 线性化边界下，读取最新本地持久化 `ForgetFence` 纪元以核验目标记录与祖先未被遗忘覆盖，并通过**本地校验**预取的 Owner I `permission_attestation`（密码学签名、`valid_at_intent_id == intent_id` 及本地持久化 `PermissionEpoch` 连续性/高水位证明——**写锁内零同步外部 RPC**，且 MUST NOT 将 `PermissionEpoch` 与 `ForgetFence` 纪元/代次做数值比较）连同本地持久化 `RegistrationReceipt` 与完整 `DependencyRegistrationReceipt` 前置条件执行 `PublishDerivedIfFenceCurrent` 最终发布门禁（保持 `I-20`）；§5 DLQ 重放前检查 MUST NOT 替代本最终发布门禁。
+3. 若被遗忘覆盖，原子将发件箱置为 `SupersededByForget` 并 `COMMIT`（零派生写入）；若 Owner I `permission_attestation` 记录已吊销/拒绝，原子将发件箱置为 `RejectedAuthzRevoked` 并 `COMMIT`（零派生写入）；若本地持久化 `PermissionEpoch` 高水位已推进超过 `permission_attestation`（非终态拒绝），fail-closed 中止且零派生可见性（需回到 Rank 0 锁外重新获取）；若围栏状态、`permission_attestation` 或任意必需 `RegistrationReceipt`/`DependencyRegistrationReceipt` 为 `UNKNOWN`、不可用或不完整，发布 MUST fail-closed 且零派生可见性（暂存产物保持隐藏私有且未发布）。
+4. 否则原子写入权威派生版本、`PublicationGateCommitProof`（§7.1）以及通过 JSON Schema Draft 2020-12 校验的 `PublicationCompletionEvidence`（`$schema: https://json-schema.org/draft/2020-12/schema`，`additionalProperties: false`，必填字段：`event_id`、`compile_intent_id`、`work_item_id`、`attempt_id`、`lease_fence_token`、`published_version_id`、`forget_fence_epoch`、`canonical_commit_cursor`、`committed_at_utc`）。
+5. 在同一事务内将发件箱状态置为 `PUBLISHED` 并 `COMMIT`；任意 `$C_1..C_5$` 崩溃后的恢复 MUST 仅依赖持久化 WAL 事务日志幂等收敛，MUST NOT 依赖进程本地内存。
 
 ## 5. 权威 DLQ 重放（`CompileOutboxReplayOperator`）
 1. `CompileOutboxReplayOperator` 仅可（MAY）对 `DEAD_LETTERED` 条目发起重放，且必须（MUST）签发全新 UUIDv7 `AttemptId` 并保留 `origin_attempt_id` 及先前尝试失败证据。

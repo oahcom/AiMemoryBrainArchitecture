@@ -12,14 +12,17 @@ document_metadata:
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - "Issue #3118：Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏契约"
+        - "Issue #3472 (SR20-05)：已合并收敛至本唯一 Phase 1 Intent/Lease SSOT"
+        - "Issue #4245 (SSOT-4)：统一单调时钟 Intent/Lease SSOT、状态机与错误码"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Pure-architecture Phase 1 contract for Issue #3118; does not claim Tier 2 runtime crash/power-loss verification."
+      last_verification_note: "面向 Issue #3118、#3472 与 #4245 的 Phase 1 统一纯架构 SSOT 契约中文镜像；不主张 Tier 2 运行时崩溃/掉电验证。"
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -30,7 +33,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease fencing, authority boundary, and CMS §17 conflict resolution for Issue #3118"
+    canonical_scope: "Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 统一 SSOT 中文镜像（#3118、#3472、#4245）"
     canonical_scope_id: "consistency-recovery/sqlite-durability-profile-v1-intent-lease-fencing-contract"
     canonical_scope_keywords:
       - "sqlite"
@@ -38,55 +41,74 @@ document_metadata:
       - "intent-lease"
       - "fencing"
       - "storage-consistency"
+      - "monotonic-clock"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
   bilingual_counterpart:
     source: "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    en: "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    zh-CN: null
 ---
 
-# Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权威边界契约
+- 规范源：[Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
+- 源版本：0e5e02dc9c16dda74a767b3207d55005fe91e95d
 
-- 源规范：[10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：7e7af4ce9b1129f29855a94514aa71a6d783a84e
-- English mirror：[EN](../../en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 状态：**Draft Proposed Contract / Informative（拟议草案契约 / 待 Owner D/E 批准）**
-- 权威说明：本文为待 Owner D/E 批准的**拟议草案契约**（`normative_status: Informative`）。正文第 1–4 节中的 RFC 2119 关键词（`MUST`、`MUST NOT`）仅表达**拟议**契约要求，仅在获得正式 Owner 批准并升格为 `Normative` 后生效；本文不宣称现行规范效力或 Tier 2 运行时符合性。
+# Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权限边界契约（统一 SSOT）
 
+- 状态：**草案拟议契约 / 信息性说明（待 Owner D/E/G 批准）**
+- 权威与合并声明：本文档是依据 Issue `#4245`（`SSOT-4`）将 `#3118` 与 `#3472`（`SR20-05`）合并后的**唯一 Phase 1 Intent/Lease 与短事务单一真相源（SSOT）**。配套文档 `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`（`SR20-05`）作为非规范对齐垫片指向本文档。§§1–5 中的 RFC 2119 关键词（`MUST`、`MUST NOT`）仅表达**拟议**契约要求，须经 Owner 正式批准后方可生效；本文档不引入超出 `I-01`–`I-24` 的新顶层不变量，且不主张 Tier 2 运行时一致性验证。
 
-## 1. 权威边界与 CMS §17 冲突消解
+## 1. 权限边界、Mode A 范围与 CMS §17 冲突裁决
 
-Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的唯一逻辑权威。在 Phase 1 中，`10-storage-consistency` 严格作为物理持久性与原子性适配契约（`SQLiteDurabilityProfile-V1`），MUST NOT 作为独立逻辑权威运行。`03-memory-brain/canonical-memory-store.md` §17 中将 Forget Fence 归属 Owner I 的历史表述已被 `AID-2026-089` 与 `01-system-architecture/forget-fence-and-completion-contract.md` 权威替代，不允许任何双重权威语义。
+Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的唯一逻辑权威。在 **Phase 1（Mode A：单机 `brain.sqlite` 同库主存储，V3 OD-01）**下，`10-storage-consistency` 严格作为物理持久化与原子性适配契约（`SQLiteDurabilityProfile-V1`）运行，MUST NOT 充当独立逻辑权威。依据 `OPEN-STORAGE-01`，Owner G 的物理意图/可见性回执仅记录存储持久化状态，MUST NOT 推进 Owner D（规范/遗忘）、Owner E（编译器）或 Owner I（授权/擦除）语义状态机。`03-memory-brain/canonical-memory-store.md` §17 中将 Forget Fence 权威归属 Owner I 的历史措辞已被 `AID-2026-089` 与 `01-system-architecture/forget-fence-and-completion-contract.md` 取代；严禁双权威语义。本地 `lease_epoch` / `storage_fencing_clock` 令牌仅限于 Phase 1 `brain.sqlite` 内部，MUST NOT 与 Phase 2+ 分布式 `fencing_epoch` 或 `barrier_epoch` 混淆。
 
-## 2. 防脑裂 Intent/Lease 状态机
+## 2. 防脑裂 Intent/Lease 状态机与单调时钟不变量
 
-租约过期由 SQLite 持久化的单调逻辑租约截止时间及显式有界时钟偏移宽限窗口共同治理。每次提交 MUST 原子 CAS 校验严格单调的 `lease_epoch`，且 `commit_watermark` MUST 在单写者 `BEGIN IMMEDIATE` 提交点内无空洞地原子分配（`ABORTED` 与 `EXPIRED` 意图 MUST NOT 消耗或阻塞水位线）。
+**单调时钟与有界偏斜窗口（严禁挂钟判过期）：** 租约过期与孤儿回收 MUST 严格基于 SQLite 持久化的**单调逻辑租约截止时间**（`lease_deadline_mono_ms`）加显式有界时钟偏斜宽限窗口（`clock_skew_grace_ms`，与 `five-domain-physical-consistency-and-lock-order.md` §2.4 对齐）。**严禁**使用 UTC 挂钟比较（`now_utc > lease_expires_at_utc`）判定租约过期或触发孤儿清理，以彻底消除 NTP 校时或休眠唤醒跳变导致的活跃写者误杀与孤儿滞留漏洞。审计时间戳（`created_at_utc`、`updated_at_utc`）仅作信息性遥测用途。
 
-| 当前状态 | 触发事件 | 下一状态 | 规范不变量与错误码 |
+**逻辑存储表：**
+- `storage_fencing_clock(scope_key PK, highest_fencing_token)` — 按作用域严格单调递增的本地围栏计数器（`I-13`、`I-16`）。
+- `storage_write_intents(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)`。
+
+每次提交 MUST 原子执行 CAS 校验 `incoming.lease_epoch == current.lease_epoch`（严格单调），且 `commit_watermark` MUST 在单写者 `BEGIN IMMEDIATE` 提交点内无空洞原子分配（`ABORTED` 与 `EXPIRED` 意图 MUST NOT 消耗或阻塞水位线）。
+
+**常规读隔离（`v_visible_*`）：** 所有常规读查询 MUST 过滤 `state = 'COMMITTED'`（经由 `v_visible_*` 视图/谓词）。处于 `PENDING`、`LEASED`、`EXPIRED` 或 `ABORTED` 状态的意图与暂存载荷 MUST 对常规读者零可见（`I-13`、`I-20`）。
+
+| 当前状态 | 触发事件 | 下一状态 | 规范性不变量与统一错误码 |
 |---|---|---|---|
-| `PENDING` | 获取有效租约（`epoch + 1`） | `LEASED` | 单一活跃写者持有严格单调 `lease_epoch`。 |
-| `PENDING` | 孤儿崩溃恢复超时（可回收 TTL 过期） | `EXPIRED` | 未获租约的孤儿意图超时转为可回收状态；MUST NOT 消耗或阻塞 `commit_watermark`。 |
-| `PENDING` | 孤儿崩溃恢复（不可恢复/未获租约孤儿中止） | `ABORTED` | 终态隐藏；未获租约即 Fail-Closed 中止的孤儿意图 MUST NOT 消耗或阻塞 `commit_watermark`。 |
-| `PENDING` | 显式取消或校验拒绝 | `ABORTED` | 终态隐藏；零可见副作用；MUST NOT 消耗或阻塞 `commit_watermark`。 |
-| `LEASED` | 有效 CAS（`lease_epoch`）提交 | `COMMITTED` | 原子分配无空洞 `commit_watermark`；快照对外可见。 |
-| `LEASED` | 写者中止或 Fail-Closed 错误 | `ABORTED` | 终态隐藏；读端仅观测既有 `COMMITTED` 快照。 |
-| `LEASED` | 超出逻辑租约截止时间与宽限窗口 | `EXPIRED` | 过期写者丧失围栏权；后续提交返回 `LEASE_EPOCH_STALE`。 |
-| `EXPIRED` | 重新租约恢复（`epoch + 1`） | `LEASED` | 新写者递增 `lease_epoch`；旧持有者保持受围栏阻断。 |
-| `EXPIRED` | 恢复中止 | `ABORTED` | 终态隐藏；水位线不受影响。 |
-| `COMMITTED` | 同一意图的幂等崩溃重入 | `COMMITTED` | MUST 返回 `ALREADY_COMMITTED` 以支持确定性回执重建。 |
+| `PENDING` | 获取有效租约（`lease_epoch + 1`） | `LEASED` | 单活跃写者持有严格单调 `lease_epoch`；记录对 `v_visible_*` 保持隐藏。 |
+| `PENDING` | 孤儿崩溃恢复超时（单调截止时间 + 宽限过期；可回收） | `EXPIRED` | 未获租孤儿转入可回收隐藏态；MUST NOT 消耗或阻塞 `commit_watermark`。 |
+| `PENDING` | 孤儿崩溃恢复（不可恢复孤儿中止）或显式取消/校验拒绝 | `ABORTED` | 终态隐藏；零可见副作用；MUST NOT 消耗或阻塞 `commit_watermark`。 |
+| `LEASED` | 有效 CAS(`lease_epoch`) 可见性翻转提交 | `COMMITTED` | 原子分配无空洞 `commit_watermark`；载荷转为 `v_visible_*` 可见快照。 |
+| `LEASED` | 写者中止或 fail-closed 错误 | `ABORTED` | 终态隐藏；读者仅可见此前 `COMMITTED` 快照。 |
+| `LEASED` | 超过单调 `lease_deadline_mono_ms + clock_skew_grace_ms` | `EXPIRED` | 协调器推进 `storage_fencing_clock`（`T' > T`）；陈旧写者失去围栏权并收到 `LEASE_EPOCH_STALE`。 |
+| `EXPIRED` | 重租约恢复（`lease_epoch + 1`） | `LEASED` | 新写者递增 `lease_epoch`；旧持有者保持被围栏拦截（`LEASE_EPOCH_STALE`）。 |
+| `EXPIRED` | 恢复中止 / 隐藏行回收 | `ABORTED` | 终态隐藏；回收隐藏载荷行；不影响水位线。 |
+| `COMMITTED` | 同一 `(intent_id, idempotency_key)` 幂等崩溃重入 | `COMMITTED` | MUST 返回 `ALREADY_COMMITTED` 以支持确定性回执重建（`I-16`）。 |
 
-**孤儿崩溃恢复边界（`PENDING -> ABORTED | EXPIRED`）**：对未获租约的 `PENDING` 意图执行崩溃恢复时，若该意图不可恢复（如载荷不完整/损坏、作用域失效或策略禁止重试），恢复协调器 MUST 将其直接跃迁至 `ABORTED`；仅当意图结构有效但超过有界孤儿恢复超时且允许后续显式重新租约（`EXPIRED -> LEASED`）或延迟清理（`EXPIRED -> ABORTED`）时，才跃迁至 `EXPIRED`。无论进入 `ABORTED` 还是 `EXPIRED`，均须严格满足 Fail-Closed 水位线不变量：被中止或过期的意图 MUST NOT 分配、消耗、推进或阻塞 `commit_watermark`。
+**退役 `#3472` 别名映射（规范收敛）：** `#3472`（`SR20-05`）中的旧版 4 态名称已退役并统一映射至 5 态机：`PREPARED_HIDDEN` -> `PENDING` / `LEASED`（提交前隐藏）、`COMMIT_PENDING` -> `LEASED`（提交进行中）、`VISIBLE_COMMITTED` -> `COMMITTED`、`ABORTED_CLEANED` -> `ABORTED`。旧版错误码 `ERR_STALE_FENCING_TOKEN` 已由统一错误码 `LEASE_EPOCH_STALE` 取代。
 
+**孤儿崩溃恢复边界（`PENDING -> ABORTED | EXPIRED`）：** 针对未获租 `PENDING` 意图的崩溃恢复，当意图不可恢复（如载荷损坏、作用域失效、策略禁止重试）时，恢复协调器 MUST 直接转入 `ABORTED`；仅当意图结构有效且超过单调孤儿恢复超时加宽限窗口、具备显式重租（`EXPIRED -> LEASED`）或延迟清理（`EXPIRED -> ABORTED`）资格时，才转入 `EXPIRED`。两种路径均严格遵守 fail-closed 水位线不变量：`ABORTED` 与 `EXPIRED` MUST NOT 分配、消耗、推进或阻塞 `commit_watermark`。
 
-## 3. 短 `BEGIN IMMEDIATE` 事务不变量与持久性基线
+## 3. 短 `BEGIN IMMEDIATE` 不变量、Rank 0 锁外 I/O 与持久化基线
 
-在打开的 `BEGIN IMMEDIATE` 事务内部，实现 MUST 仅执行有界本地元数据与意图写入，且 MUST NOT 执行网络 I/O、外部回调、LLM 或推理调用或无界扫描。基线持久性要求 SQLite WAL 模式、同步持久刷盘语义与单写者串行化。发生锁竞争时，`SQLITE_BUSY` MUST 返回可重试的 `STORAGE_BUSY_RETRYABLE`，且 MUST NOT 静默降级持久性。
+每个 Phase 1 SQLite 写事务 MUST 以 `BEGIN IMMEDIATE` 开启，执行统一 `PRAGMA busy_timeout`（基线 5s），并遵守 `max_write_txn_ms`（默认 `50 ms`，`I-22`）。多步或需外部协调的写入 MUST 拆分为两段短 `BEGIN IMMEDIATE` 事务（Txn 1：持久化 `PENDING`/`LEASED` 隐藏意图并立即提交；Rank 0 锁外外部协调/鉴权；Txn 2：原子 CAS(`lease_epoch`) 翻转至 `COMMITTED`）。在开启的 `BEGIN IMMEDIATE` 事务内，实现 MUST 仅执行有界本地元数据与意图写入，MUST NOT 执行网络 I/O、外部回调、Owner I 远程 RPC、LLM/推理调用或无界扫描（Rank 0 锁外 I/O 铁律）；任何在写锁内发起禁止外部 I/O 的行为 MUST 快速失败并返回 `ERR_LOCK_HOLD_VIOLATION`。持久化基线要求 SQLite WAL 模式、`PRAGMA synchronous=FULL`、`PRAGMA foreign_keys=ON` 与单写者串行化。发生锁竞争时，`SQLITE_BUSY` MUST 返回可重试的 `STORAGE_BUSY_RETRYABLE`，MUST NOT 静默降级持久化级别。
 
-## 4. F8 两层门禁分离与 Fail-Closed 向量
+## 4. 统一规范错误码表
+
+| 统一规范错误码 | 取代的旧码 | 触发条件与 Fail-Closed 处置 |
+|---|---|---|
+| `LEASE_EPOCH_STALE` | `ERR_STALE_FENCING_TOKEN`（`#3472`） | CAS 提交时 `lease_epoch` / `storage_fencing_clock` 陈旧、不匹配或已被围栏拦截；fail-closed 中止且零可见性。 |
+| `ALREADY_COMMITTED` | — | 对已 `COMMITTED` 意图的幂等重放/崩溃重入；返回持久化回执且零重复可见性翻转（`I-16`）。 |
+| `STORAGE_BUSY_RETRYABLE` | — | SQLite `SQLITE_BUSY` / 5s 锁获取超时；干净中止，零部分写入且不降级持久化。 |
+| `ERR_LOCK_HOLD_VIOLATION` | — | 在活跃 `BEGIN IMMEDIATE` 写锁内尝试发起外部 RPC、外部鉴权等待或网络 I/O（违反 Rank 0）；快速失败。 |
+
+## 5. F8 两级门禁分离与 Fail-Closed 负向向量
 
 | 门禁层级 | 范围 | 验证边界 |
 |---|---|---|
-| Tier 1（拟议规范契约——待批准） | Phase 1 权威边界、Intent/Lease 状态机、短 `BEGIN IMMEDIATE` 不变量 | `10-storage-consistency` 中待 Owner D/E 批准的拟议纯架构契约；零 `crates/**` 修改。 |
-| Tier 2（运行时证据） | 崩溃、掉电与 `SQLITE_BUSY` 故障注入测试 | 下游运行时验证证据；本 Phase 1 设计契约不宣称已交付。 |
+| Tier 1（拟议规范契约——待批准） | 统一 Phase 1 权限边界、单调时钟 Intent/Lease 5 态机、短 `BEGIN IMMEDIATE` + Rank 0 锁外 I/O 不变量 | `10-storage-consistency` 中的拟议纯架构 SSOT 契约，待 Owner D/E/G 批准；零 `crates/**` 修改。 |
+| Tier 2（运行时实证） | 崩溃、掉电、NTP 挂钟跳变免疫与 `SQLITE_BUSY` 故障注入测试 | 下游运行时验证实证（`NOT RUN`）；本 Phase 1 设计契约不主张已达成。 |
 
-负向 Fail-Closed 向量：（1）过期 `lease_epoch` 提交 MUST 返回 `LEASE_EPOCH_STALE`；（2）对 `COMMITTED` 意图的重复提交 MUST 返回 `ALREADY_COMMITTED`；（3）锁竞争 MUST 返回 `STORAGE_BUSY_RETRYABLE`；（4）任何禁止的事务内 I/O 或外部等待 MUST Fail-Closed 拒绝，零部分写入或幽灵状态。
+Fail-Closed 负向向量：(1) 陈旧 `lease_epoch` 提交 MUST 以 `LEASE_EPOCH_STALE` 失败；(2) 对 `COMMITTED` 意图的重复提交 MUST 返回 `ALREADY_COMMITTED`；(3) 锁竞争 MUST 返回 `STORAGE_BUSY_RETRYABLE`；(4) 任何禁止的事务内 I/O 或外部等待 MUST 以 `ERR_LOCK_HOLD_VIOLATION` 快速失败且零部分写入；(5) NTP 挂钟向前或向后跳变 MUST NOT 触发过早租约过期或阻塞单调孤儿回收。

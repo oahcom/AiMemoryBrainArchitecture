@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 3cbac341425037219cb70411431d115b13212fea
+- Source revision: 74fee76201f1309342815a8733022241b45ff406
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -76,7 +76,9 @@ document_metadata:
 **步骤 2 — 跨进程原子披露提交协议（消除 TOCTOU，I/O 期间不持锁）。**耗时传输、分块接收、解码、哈希、校验和响应构建必须在私有暂存区内完成，不得持有准入锁或处于提交事务中。暂存分块不可变且不可见。为在不跨网络 I/O 持锁的前提下消除读检与字节发射之间的 TOCTOU 竞态，权威撤销/状态转换（D 域 `FenceGeneration`、I 域 `PermissionEpoch`、恢复阶段切换）与每次受保护读取的披露提交（首字节 Sink Emission 提交及每个分块边界提交）必须纳入同一个跨进程原子串行域，构成单一线性化全序；仅靠单进程内互斥锁不合规。该跨进程串行化权威必须签发持久化、严格单调递增的 `fencing_token`，协调者或进程重启后须从 `persisted_max + 1` 续接，严禁归零、复用或回退。在首字节提交及每个分块提交边界，披露提交门控必须在同一串行域内原子校验调用方持有的 `fencing_token` 等于权威最新代际且 `(SnapshotId, RestoreGatePhase, PermissionEpoch, FenceGeneration, Canonical Commit)` 严格一致；任何挂起后恢复的旧进程若携带旧 `fencing_token` 尝试发射，必须在提交前原子拒绝（零字节发射并记录防篡改审计）。若撤销线性化早于某响应单元的披露提交，则该单元必须零字节发射；若披露提交早于撤销，则仅允许该已提交单元完成，并阻断全部后续分块。协调者不可用、超时或状态不确定时，必须零字节 fail-closed。对于改变持久状态的操作，另行在暂存成功后执行短时有界原子版本/元数据切换以记录提交决策。任何情况下，均不得在网络 I/O 或流式传输期间持有准入锁、排他锁或存储事务。
 
 **权威 `brain.sqlite` `fencing_token` 串行边界与全局 `D4 -> D1 -> D2 -> D3 -> D5` 锁序集成。**
-- **Phase 1 `brain.sqlite` 串行边界（V3 OD-01）：** 在 Phase 1（本地优先单节点）中，`fencing_token` 签发、持久化（进程或协调者重启后按 `persisted_max + 1` 续接）以及原子披露提交校验的权威跨进程串行域为持久化单写者 `brain.sqlite` 主存储（`SQLiteDurabilityProfile-V1`，见 `10-storage-consistency/storage-physical-consistency-contract.md` §2.3；以及 `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` 中严格在短时 `BEGIN IMMEDIATE` 事务内更新且 I/O 期间零持锁的单调计数器 `storage_fencing_clock`）。在 Phase 2+ 中，同一串行域不变量绑定至复制共识租约权威（`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §2.5 的 `fencing_epoch` / `CoordinatorEpoch`）。
+- **Phase 1 Mode A（单库 `brain.sqlite` 原子事务）vs. Phase 2+ Mode B（跨库协议）隔离边界与流式读 Chunk 校验锁粒度（Issue `#4245`）：**
+  - **Mode A（Phase 1 本地优先单库 `brain.sqlite`，V3 OD-01）：** `D4`、`D1` 与 `D2` 共享同一同库 `brain.sqlite` WAL 数据库（`SQLiteDurabilityProfile-V1`，统一 Phase 1 Intent/Lease SSOT `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md`）。仅权威状态变更撤销、`ForgetFence` 推进、恢复阶段切换与 `storage_fencing_clock` 递增获取短单写者 `BEGIN IMMEDIATE` 写事务（`max_write_txn_ms = 50 ms`，I/O 期间零持锁）。**消除逐 Chunk 写锁竞争：** 受保护读准入、首字节披露提交校验与流式 chunk/批边界复核 MUST 通过**只读 WAL 快照（`BEGIN DEFERRED` / 只读快照查询）**读取已提交的 `(storage_fencing_clock.highest_fencing_token, RestoreGatePhase, 本地持久化 PermissionEpoch 高水位, FenceGeneration, canonical_commit)`——**读路径严禁在每个 chunk 边界开启 `BEGIN IMMEDIATE` 排他写事务**（避免 WAL 写锁饥饿雪崩，同时保持对已提交写者的严格可线性化）。首字节发射 MUST 始终复核；多 chunk 流式读 MUST 在**有界 chunk/批边界**执行复核（安全敏感流默认逐 chunk，或按 Owner I 策略配置有界批窗口 `<= max_unvalidated_chunk_batch` / `<= max_unvalidated_bytes` / `<= max_unvalidated_ms`，严格处于写锁外 / Rank 0）。
+  - **Mode B（Phase 2+ 跨库 D1/D4 分离协议）：** 当 `D1` 与 `D4` 分离部署时，披露提交线性化严格绑定至复制 $2F+1$ 共识租约权威（`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §2.5 与 `split-commit-fencing-epoch-and-compensation-recovery-contract.md` 的 `fencing_epoch` / `CoordinatorEpoch`）；严禁将 Mode A 单库 WAL 快照假设带入 Mode B。
 - **全局五域锁序集成（`10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` §3）：** 所有读路径准入、披露提交校验及交互的围栏/撤销转换必须严格遵守 **Rank 0（无锁 I/O 铁律）**——在持有任何 `D1`–`D5` 存储锁或活跃存储事务期间严禁发起网络 I/O、流式分块传输、Witness RPC 或远程权威调用——并遵守全局升序存储锁序 `Rank 1: D4 (Event Store) -> Rank 2: D1 (Primary Canonical: D1.a -> D1.b) -> Rank 3: D2 (Lexical Index) -> Rank 4: D3 (Vector Shard) -> Rank 5: D5 (External Carrier)`。跨越 `D1.a`（规范主表、`commit_watermark`、ForgetFence/屏障元数据）与 `D1.b`（`context_version_store`）的受保护读取必须在单一一致性快照内执行（严禁分裂快照读取及逆序获取 `D1.b -> D1.a` 或 `D2/D3 -> D1`）；锁获取超时（基准 5s）必须干净中止并 fail-closed 返回 `STORAGE_BUSY_RETRYABLE` 且零部分可见性。
 
 **冲突与重试语义。**对于改变持久状态的操作，稳定的事务/幂等键与负载摘要共同标识暂存操作。相同键和摘要的重复请求返回原提交结果；相同键搭配不同摘要属于冲突。这些返回原提交结果的幂等规则不适用于读取。读取 replay 必须视为一次新的受保护读取：必须依据当前权威重新执行完整的第 2 节准入顺序，绑定新的预期元组，并在发布前及后续每个流式分块前重新验证该元组。若预期版本、纪元、围栏代际、恢复投影或参与方集合已变化，则拒绝旧尝试、丢弃尚未发布的暂存内容，并要求基于新的权威快照重新尝试。权威未知、超时、租约丢失或状态不确定时必须 fail-closed。重试不得复用陈旧证据，也不得静默覆盖并发提交。
@@ -135,7 +137,7 @@ H -> I -> D -> 存储受保护读取路径上的每类内部阻断条件，都�
 | `T-RP-01` | `UNADMITTED` | 受保护读取（`MemoryListChanges` / `MemoryReadVersion` / `MemoryReadAggregate`） | 严格按第 2 节顺序执行 `H -> I -> D`；绑定 `(SnapshotId, RestoreGatePhase == RestoreActivated, PermissionEpoch, FenceGeneration)` | `ADMITTED_STAGING` | 开启单一只读 SQLite 快照；零明文字节发射 |
 | `T-RP-02` | `ADMITTED_STAGING` | 私有暂存组装完成 | 在 I/O 前关闭快照并释放共享准入（Rank 0）；获取 `brain.sqlite` `fencing_token` | `READY_FOR_DISCLOSURE` | 候选载荷暂存于私有内存；对外零可见性 |
 | `T-RP-03` | `READY_FOR_DISCLOSURE` | 首字节 Sink 发射提交 | 在跨进程串行域内原子校验 `fencing_token == persisted_max` 且绑定四元组一致 | `STREAMING_COMMITTED` | 仅在原子提交成功后发射首单元 |
-| `T-RP-04` | `STREAMING_COMMITTED` | 下一分块边界提交 | 发射前在同一串行域内重新校验当前 `fencing_token`、`PermissionEpoch`、`FenceGeneration` 与 `RestoreGatePhase` | `STREAMING_COMMITTED` | 仅当复核通过时发射该分块 |
+| `T-RP-04` | `STREAMING_COMMITTED` | 下一分块 / 有界批边界提交 | 发射前在 Mode A 通过只读 WAL 快照（读路径零 `BEGIN IMMEDIATE` 写锁）或在 Mode B 通过共识围栏重新校验当前 `fencing_token`、`PermissionEpoch`、`FenceGeneration` 与 `RestoreGatePhase` | `STREAMING_COMMITTED` | 仅当复核通过时发射该分块/批次 |
 | `T-RP-05` | `ADMITTED_STAGING` / `READY_FOR_DISCLOSURE` | 撤销或 `FenceGeneration` 推进先于首字节提交线性化 | 在串行域内执行 `abort-before-first-byte` | `ABORTED_ZERO_BYTE` | 零明文字节发射；记录防篡改审计 |
 | `T-RP-06` | `STREAMING_COMMITTED` | 分块 `k` 提交后发生撤销、`FenceGeneration` 推进或 `RESTORE_FENCED` | 在分块 `k+1` 前触发 `terminate-stream`；不宣称撤回已交付分块 `<= k` | `TERMINATED_FAIL_CLOSED` | 分块 `k+1..` 零字节发射；记录防篡改审计 |
 

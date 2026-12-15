@@ -5,11 +5,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "aa55ab3764ab0536e2b7f90729bc805fc604fbac8b170ba6eedf969dca3c9a17"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -46,9 +44,6 @@ document_metadata:
 
 # Context Versioning and Change Sets
 
-- Source: [Normative source specification](../../../06-memory-context/context-versioning.md)
-- Source revision: 0d5a87009f410439fc6d7c01baba962353b1f14e
-
 **Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  
 **Related:** INT-P1-01, INT-P1-05, C review P2-05/P2-06
@@ -57,8 +52,6 @@ Requirement IDs `CV-01`..`CV-48` are stable references for the 48 MUST
 occurrences in this document. They are labels only; the normative text is
 unchanged. Other documents SHOULD cite `CV-nn` rather than a section number,
 because section numbers drift.
-
-<!-- BILINGUAL-MIRROR-BOUNDARY: normative sections below align section-by-section with the root and zh-CN counterparts. -->
 
 ## 1. Guarantees
 
@@ -177,7 +170,7 @@ Recommended initial policy: serialize commits per Context, with CAS on Base Vers
 7. Atomically commit Change Set, immutable Version, audit and outbox.
 8. Advance head once; no partial commit.
 
-No automatic merge is assumed. Safe rebase is a new Change Set after re-reading canonical and policy state.
+No automatic or implicit merge is assumed. **SSOT-4 Concurrency Commit Ruling (Issue `#4245`):** **`STRICT_CAS_REJECT` (`max_retries = 0`) is the sole default and Phase 1 mandatory commit mode** — whenever current head differs from `Base Version`, the commit MUST fail closed immediately with `BASE_VERSION_MISMATCH` (provisional `#3116` family: `VERSION_CONFLICT` / `CAS_CONFLICT_ABORT`) and require caller re-read/re-plan. Bounded server-side disjoint three-way reconciliation (`EXPLICIT_DISJOINT_RECONCILE`, `max_retries > 0`, `RECONCILE_CONFLICT_RETRY` in `06-memory-context/context-version-contract-convergence.md` Commit 1 §4) is **strictly opt-in** (disabled by default; never an implicit merge or silent auto-rebase) and permitted ONLY when explicitly negotiated by policy and caller contract under formal slot disjointness `D_head ⊥ D_req`, unchanged `ForgetFence`, and zero `pinned_set`/budget conflict.
 
 ## 9. Delivery lifecycle and late acknowledgements
 
@@ -587,7 +580,7 @@ Applied is an immutable historical observation, not a permanent authorization le
 - ChangeSet idempotency is scoped by authenticated Principal + Context + operation family + key/retention window. Same key/same normalized payload hash returns the original outcome and TargetVersion; same key/different hash is IDEMPOTENCY_KEY_REUSE.
 - Delivery ACK idempotency is scoped by authenticated Adapter instance + DeliveryId + AttemptId + ACK identity. Same identity/same digest returns the prior outcome; same identity/different digest is a conflict/security signal.
 - Repeated ACKs do not create a new Applied record or alter the current pointer.
-- Context head advances once per successfully committed ChangeSet. A stale BaseVersion returns conflict and requires re-read/re-plan; no implicit merge.
+- Context head advances once per successfully committed ChangeSet. Under the default and Phase 1 mandatory **`STRICT_CAS_REJECT`** mode (`max_retries = 0`, Issue `#4245`), a stale `BaseVersion` returns `BASE_VERSION_MISMATCH` (`VERSION_CONFLICT`) immediately and requires caller re-read/re-plan with zero implicit merge; server-side bounded disjoint reconciliation (`EXPLICIT_DISJOINT_RECONCILE`, `max_retries > 0`, `RECONCILE_CONFLICT_RETRY` in `context-version-contract-convergence.md` Commit 1 §4) is strictly opt-in, disabled by default, and requires formal `D_head ⊥ D_req` disjointness plus unchanged `ForgetFence`.
 - The G head/version visibility transition for canonical-derived artifacts remains gated by D's dependency registration and PublishDerivedIfFenceCurrent semantics. **CV-48** — The physical transaction/recoverable realization is governed by §13.3 as a subordinate constraint: the ordering is normative and DECIDED, while the physical realization remains an implementation-conformance gate that D and Storage/Consistency MUST specify and independently prove before public visibility is enabled. Until that proof exists, stage privately and do not publish/send. §13.3 controls this relationship; this subsection does not restate it as an open normative choice.
 
 ### 14.6 ChangeSet admission vs. transactional integrity
@@ -628,7 +621,7 @@ This section defines the normative V1 snapshot canonicalization and digest contr
 
 **Supersession:** The legacy order-independent FNV-1a behavior is superseded as the normative target by the ordered, domain-separated SHA-256 V1 contract specified in this section. This supersession does not imply that the runtime implementation has already migrated.
 
-**Migration requirement:** Runtime migration is tracked by [`AID-2027-067`](../../../14-ai-development/work-items/AID-2027-067/manifest.yaml). This work item covers the canonical byte encoder, domain separation, exact committed Entry ordering, fixed V1 test vectors, compatibility handling, and replacement of tests that assert order independence. The work item tracks implementation and verification separately from this normative documentation decision. Its existence does not imply that runtime migration has started, passed verification, or been accepted.
+**Migration requirement:** Runtime migration is tracked by [`AID-2027-067`](../14-ai-development/work-items/AID-2027-067/manifest.yaml). This work item covers the canonical byte encoder, domain separation, exact committed Entry ordering, fixed V1 test vectors, compatibility handling, and replacement of tests that assert order independence. The work item tracks implementation and verification separately from this normative documentation decision. Its existence does not imply that runtime migration has started, passed verification, or been accepted.
 
 **Compatibility boundary:** Until that migration is implemented and verified, consumers MUST distinguish the existing legacy digest from the normative V1 digest. No compatibility or equivalence between the two digest formats is implied.
 
