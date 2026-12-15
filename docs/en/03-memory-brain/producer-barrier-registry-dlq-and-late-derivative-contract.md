@@ -47,7 +47,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
-- Source revision: 96a5b42c1176c2929fbc230f23ba838743bcc66f
+- Source revision: b430ae40aaadbef8ea8d0d6a90e4906e8b3f9163
 - Source: [Canonical root contract](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md).
 - Chinese counterpart: [生产者屏障注册表、DLQ 治理与迟到派生对账契约](../../zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` via a zero-collision Stage-1 standalone contract, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; introduces **no new canonical invariants** and **0** physical Rust/crate line bindings; no tenth Owner exists outside Owners A–I).
