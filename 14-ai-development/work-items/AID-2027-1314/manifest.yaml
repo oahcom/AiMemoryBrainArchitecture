@@ -88,7 +88,8 @@ scope:
     - "Claiming Tier 2 runtime conformance or Owner ratification."
   acceptance_criteria:
     - "Consolidate #3472 and #3118 into a single Phase 1 Intent/Lease SSOT enforcing monotonic lease_deadline_mono_ms + clock_skew_grace_ms (zero UTC wall-clock expiry), unified 5-state machine, and unified error codes (LEASE_EPOCH_STALE)."
-    - "Fix SEC14-03 §4 to remove synchronous external Owner I authz inside SQLite exclusive write transactions, aligning with Rank 0 lock-free I/O and Phase 1 Mode A Intent/Lease split."
+    - "Fix SEC14-03 §4, forget-fence-operation-and-publication-gate.md, and principal-actor-and-authorization-contract.md to remove synchronous external Owner I authz inside SQLite exclusive write transactions and close Phase 1 Mode A Txn 2 linearization via shared authz_revocation_fence atomic CAS (current_revocation_epoch <= attested_revocation_epoch and current_authz_fence_token == authz_fence_token, zero TOCTOU)."
+    - "Define persisted cross-restart monotonic clock-domain tuple (boot_id, clock_epoch) and Fail-Closed restart fencing/rebasing rules in sqlite-durability-profile-v1-intent-lease-fencing-contract.md (+ EN/ZH mirrors), prohibiting raw cross-restart monotonic deadline comparison."
     - "Upgrade phase-1-storage-trait-contract.md and phase-1-sqlite-adapter-contract.md to include Bug-03 Fact aggregate, aggregate_revision, fencing_generation, joint serializable read-set, and two-stage withdrawal propagation ports."
     - "Adjudicate 06 concurrency commit semantics (STRICT_CAS_REJECT default vs explicit opt-in disjoint reconcile), clarify 08 streaming read chunk revalidation lock granularity (Mode A vs Mode B), and fix SR19-05 D4->D1 lock order with Crash-Skip and authoritative-decision-only terminal abort."
     - "All modified/added files remain <1,000 lines with full EN/ZH parity and pass local GOV-DOC-001 and manifest/hygiene checks."
@@ -190,12 +191,16 @@ documentation:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Unified Phase 1 SQLite Intent/Lease SSOT (#3118/#3472), eliminated in-txn
-    Owner I RPCs in SEC14-03 §4, extended Phase 1 storage trait & SQLite adapter
-    contracts with Bug-03 Fact ports, adjudicated 06 concurrency commit modes,
-    clarified 08 streaming read chunk lock granularity (Mode A vs Mode B), fixed
-    SR19-05 D4->D1 takeover order & terminal abort authority, synced all EN/ZH
-    mirrors, and registered AID-2027-1314 for Issue #4245.
+    Unified Phase 1 SQLite Intent/Lease SSOT (#3118/#3472) with cross-restart
+    (boot_id, clock_epoch) clock-domain fencing/rebasing, closed Phase 1 Mode A
+    Owner I revocation vs Txn 2 visibility commit linearization via shared
+    authz_revocation_fence atomic CAS (CONTIGUOUS_WATERMARK and
+    SYNC_REVALIDATION_CREDENTIAL modes, zero TOCTOU), extended Phase 1 storage
+    trait & SQLite adapter contracts with Bug-03 Fact ports, adjudicated 06
+    concurrency commit modes, clarified 08 streaming read chunk lock granularity
+    (Mode A vs Mode B), fixed SR19-05 D4->D1 takeover order & terminal abort
+    authority, synced all EN/ZH mirrors and Source revision pointers, and
+    registered AID-2027-1314 for Issue #4245.
   files_changed:
     - "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
     - "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"

@@ -38,7 +38,8 @@ document_metadata:
     zh-CN: null
 ---
 
-> 语言：简体中文 | 源文件：`02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md` | 源版本：`9c9563142a788e04d7c5a946cc195e12e47d4465`
+- 源规范：[规范性原文](../../../02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md)
+- 源版本：9c9563142a788e04d7c5a946cc195e12e47d4465
 
 # Phase 1 存储 Trait 与 SQLite 适配器 Bug-03 Fact 聚合增补契约（`#4245`）
 

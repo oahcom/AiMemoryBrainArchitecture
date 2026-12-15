@@ -39,6 +39,9 @@ document_metadata:
     zh-CN: null
 ---
 
+- 源规范：[规范性原文](../../../06-memory-context/context-version-contract-convergence.md)
+- 源版本：d5e6531d424db715b36774e4e9686b57f37d0b26
+
 # Context Version 契约收敛
 
 **范围：** #1870、#961、#1120、#1121、#1142、#1143、#2621。

@@ -38,7 +38,8 @@ document_metadata:
     zh-CN: "docs/zh-CN/02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
 ---
 
-> Language: English | Source: `02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md` | Source revision: `9c9563142a788e04d7c5a946cc195e12e47d4465`
+- Source: [Normative source specification](../../../02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md)
+- Source revision: 9c9563142a788e04d7c5a946cc195e12e47d4465
 
 # Phase 1 Storage Trait & SQLite Adapter Bug-03 Fact Aggregate Addendum (`#4245`)
 

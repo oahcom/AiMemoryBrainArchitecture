@@ -54,7 +54,7 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：836c7671f1051a5a0ac4a221741debd245939668
+- 源文件版本：70e863f2343602da763aa2a0df8e470c11e2248a
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `836c7671f1051a5a0ac4a221741debd245939668`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
@@ -97,7 +97,7 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 | 字段 | 类型 / 枚举 | 规范性要求 |
 |---|---|---|
 | `fence_cursor` | `ForgetFenceCursor` | D 拥有的类型化元组 `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`；不得 (MUST NOT) 与 `permission_attestation` 共享数值命名空间 |
-| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, decision_ref, decision_nonce, valid_at_intent_id }` | I 拥有的当前授权证明，绑定至精确的 `intent_id`；不透明 epoch 不得 (MUST NOT) 与 `fence_generation` 进行数值比较 |
+| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, expires_at_mono_ms, attestation_mode }` | I 拥有的当前授权证明（`attestation_mode ∈ { CONTIGUOUS_WATERMARK, SYNC_REVALIDATION_CREDENTIAL }`），绑定至 `intent_id` 并在 Txn 2 中针对 `authz_revocation_fence` 执行原子 CAS 校验；不得 (MUST NOT) 与 `fence_generation` 进行数值比较 |
 | `intent_id` | 稳定不透明 UUID/ULID | 持久化 Phase 1 意图标识，在短物理事务中记录，等待 Owner I 时不持有数据库写锁 |
 | `fencing_lease_epoch` | `u64`（严格单调） | 拒绝租约替换后的陈旧 Worker 或重放提交 |
 | `intent_state` | `PREPARED_HIDDEN \| COMMITTED_VISIBLE \| ABORTED_HIDDEN` | 歧义/超时意图保持 `PREPARED_HIDDEN`（不可见），并保持所有重叠 Forget Barrier 开放，直至幂等对账解析 Owner I 的持久化裁决 |

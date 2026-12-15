@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - 源规范：[Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：45e0ee9ed6d5bd5d66b97869fc556bee96e09b29
+- 源版本：4770692a604f954de612c7a9dd97182209c0f98a
 
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权限边界契约（统一 SSOT）
 
@@ -67,9 +67,12 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 
 **单调时钟与有界偏斜窗口（严禁挂钟判过期）：** 租约过期与孤儿回收 MUST 严格基于 SQLite 持久化的**单调逻辑租约截止时间**（`lease_deadline_mono_ms`）加显式有界时钟偏斜宽限窗口（`clock_skew_grace_ms`，与 `five-domain-physical-consistency-and-lock-order.md` §2.4 对齐）。**严禁**使用 UTC 挂钟比较（`now_utc > lease_expires_at_utc`）判定租约过期或触发孤儿清理，以彻底消除 NTP 校时或休眠唤醒跳变导致的活跃写者误杀与孤儿滞留漏洞。审计时间戳（`created_at_utc`、`updated_at_utc`）仅作信息性遥测用途。
 
+**跨重启单调时钟域（`boot_id` / `clock_epoch`）、重启围栏与重新定基（Fail-Closed）：** 由于单调时钟在进程、容器、虚拟机或宿主机重启后会重置，裸 `lease_deadline_mono_ms` 仅在**同一 `(boot_id, clock_epoch)` 时钟域内**有效；**严禁**跨重启比较持久化 `lease_deadline_mono_ms` 与新时钟域下的实时单调时钟值（违者返回 `ERR_CLOCK_DOMAIN_MISMATCH`）。每次启动/恢复时，协调器 MUST 在短 `BEGIN IMMEDIATE` 事务内原子写入新的 `(current_boot_id, current_clock_epoch = prior.clock_epoch + 1)` 至 `storage_clock_domain`。凡非终态意图（`PENDING`、`LEASED` 或 `EXPIRED`）满足 `persisted.boot_id != current_boot_id` 或 `persisted.clock_epoch != current_clock_epoch`，MUST **立即视为已过期/可抢占（Fail-Closed）**，不得做跨重启裸单调期限比较：(1) 旧时钟域下的 `LEASED` 意图 MUST 立即迁移为 `LEASED -> EXPIRED` 并严格推进 `storage_fencing_clock.highest_fencing_token`（`T' > T`），确保任何残余僵尸写者均收到 `LEASE_EPOCH_STALE`；(2) 旧时钟域下的 `PENDING` 意图 MUST 立即进入孤儿崩溃恢复边界（不可恢复则 `PENDING -> ABORTED`，可回收则 `PENDING -> EXPIRED`）；(3) 显式重租（`EXPIRED -> LEASED`）MUST 将 `(boot_id, clock_epoch)` 重新定基为 `(current_boot_id, current_clock_epoch)`，递增 `lease_epoch`，并严格基于新时钟域计算全新 `lease_deadline_mono_ms`。
+
 **逻辑存储表：**
+- `storage_clock_domain(domain_key PK, current_boot_id, clock_epoch)` — 持久化单调时钟域标识与每次重启严格单调递增的化身计数器。
 - `storage_fencing_clock(scope_key PK, highest_fencing_token)` — 按作用域严格单调递增的本地围栏计数器（`I-13`、`I-16`）。
-- `storage_write_intents(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)`。
+- `storage_write_intents(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, boot_id, clock_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)`。
 
 每次提交 MUST 原子执行 CAS 校验 `incoming.lease_epoch == current.lease_epoch`（严格单调），且 `commit_watermark` MUST 在单写者 `BEGIN IMMEDIATE` 提交点内无空洞原子分配（`ABORTED` 与 `EXPIRED` 意图 MUST NOT 消耗或阻塞水位线）。
 
@@ -78,12 +81,12 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 | 当前状态 | 触发事件 | 下一状态 | 规范性不变量与统一错误码 |
 |---|---|---|---|
 | `PENDING` | 获取有效租约（`lease_epoch + 1`） | `LEASED` | 单活跃写者持有严格单调 `lease_epoch`；记录对 `v_visible_*` 保持隐藏。 |
-| `PENDING` | 孤儿崩溃恢复超时（单调截止时间 + 宽限过期；可回收） | `EXPIRED` | 未获租孤儿转入可回收隐藏态；MUST NOT 消耗或阻塞 `commit_watermark`。 |
+| `PENDING` | 孤儿崩溃恢复超时（同域单调截止时间 + 宽限过期，或跨重启 `boot_id`/`clock_epoch` 变更；可回收） | `EXPIRED` | 未获租孤儿转入可回收隐藏态；MUST NOT 消耗或阻塞 `commit_watermark`。 |
 | `PENDING` | 孤儿崩溃恢复（不可恢复孤儿中止）或显式取消/校验拒绝 | `ABORTED` | 终态隐藏；零可见副作用；MUST NOT 消耗或阻塞 `commit_watermark`。 |
 | `LEASED` | 有效 CAS(`lease_epoch`) 可见性翻转提交 | `COMMITTED` | 原子分配无空洞 `commit_watermark`；载荷转为 `v_visible_*` 可见快照。 |
 | `LEASED` | 写者中止或 fail-closed 错误 | `ABORTED` | 终态隐藏；读者仅可见此前 `COMMITTED` 快照。 |
-| `LEASED` | 超过单调 `lease_deadline_mono_ms + clock_skew_grace_ms` | `EXPIRED` | 协调器推进 `storage_fencing_clock`（`T' > T`）；陈旧写者失去围栏权并收到 `LEASE_EPOCH_STALE`。 |
-| `EXPIRED` | 重租约恢复（`lease_epoch + 1`） | `LEASED` | 新写者递增 `lease_epoch`；旧持有者保持被围栏拦截（`LEASE_EPOCH_STALE`）。 |
+| `LEASED` | 同域超过 `lease_deadline_mono_ms + clock_skew_grace_ms` 或跨重启 `boot_id`/`clock_epoch` 变更 | `EXPIRED` | 协调器立即推进 `storage_fencing_clock`（`T' > T`）且禁止跨重启比较裸单调值；陈旧写者失去围栏权并收到 `LEASE_EPOCH_STALE`。 |
+| `EXPIRED` | 重租约恢复（`lease_epoch + 1` 并重新定基至 `(current_boot_id, current_clock_epoch)`） | `LEASED` | 新写者递增 `lease_epoch` 并重新定基时钟域元组与 `lease_deadline_mono_ms`；旧持有者保持被围栏拦截（`LEASE_EPOCH_STALE`）。 |
 | `EXPIRED` | 恢复中止 / 隐藏行回收 | `ABORTED` | 终态隐藏；回收隐藏载荷行；不影响水位线。 |
 | `COMMITTED` | 同一 `(intent_id, idempotency_key)` 幂等崩溃重入 | `COMMITTED` | MUST 返回 `ALREADY_COMMITTED` 以支持确定性回执重建（`I-16`）。 |
 
@@ -107,6 +110,7 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 | `ALREADY_COMMITTED` | — | 对已 `COMMITTED` 意图的幂等重放/崩溃重入；返回持久化回执且零重复可见性翻转（`I-16`）。 |
 | `STORAGE_BUSY_RETRYABLE` | — | SQLite `SQLITE_BUSY` / 5s 锁获取超时；干净中止，零部分写入且不降级持久化。 |
 | `ERR_LOCK_HOLD_VIOLATION` | — | 在活跃 `BEGIN IMMEDIATE` 写锁内尝试发起外部 RPC、外部鉴权等待或网络 I/O（违反 Rank 0）；快速失败。 |
+| `ERR_CLOCK_DOMAIN_MISMATCH` | — | 在线期限评估时持久化 `(boot_id, clock_epoch)` 与当前 `storage_clock_domain` 不一致；fail-closed，严禁跨重启比较裸单调值，强制触发重启围栏恢复（`-> EXPIRED` 并推进 `storage_fencing_clock`）。 |
 
 ## 5. F8 两级门禁分离与 Fail-Closed 负向向量
 
@@ -115,4 +119,4 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 | Tier 1（拟议规范契约——待批准） | 统一 Phase 1 权限边界、单调时钟 Intent/Lease 5 态机、短 `BEGIN IMMEDIATE` + Rank 0 锁外 I/O 不变量 | `10-storage-consistency` 中的拟议纯架构 SSOT 契约，待 Owner D/E/G 批准；零 `crates/**` 修改。 |
 | Tier 2（运行时实证） | 崩溃、掉电、NTP 挂钟跳变免疫与 `SQLITE_BUSY` 故障注入测试 | 下游运行时验证实证（`NOT RUN`）；本 Phase 1 设计契约不主张已达成。 |
 
-Fail-Closed 负向向量：(1) 陈旧 `lease_epoch` 提交 MUST 以 `LEASE_EPOCH_STALE` 失败；(2) 对 `COMMITTED` 意图的重复提交 MUST 返回 `ALREADY_COMMITTED`；(3) 锁竞争 MUST 返回 `STORAGE_BUSY_RETRYABLE`；(4) 任何禁止的事务内 I/O 或外部等待 MUST 以 `ERR_LOCK_HOLD_VIOLATION` 快速失败且零部分写入；(5) NTP 挂钟向前或向后跳变 MUST NOT 触发过早租约过期或阻塞单调孤儿回收。
+Fail-Closed 负向向量：(1) 陈旧 `lease_epoch` 提交 MUST 以 `LEASE_EPOCH_STALE` 失败；(2) 对 `COMMITTED` 意图的重复提交 MUST 返回 `ALREADY_COMMITTED`；(3) 锁竞争 MUST 返回 `STORAGE_BUSY_RETRYABLE`；(4) 任何禁止的事务内 I/O 或外部等待 MUST 以 `ERR_LOCK_HOLD_VIOLATION` 快速失败且零部分写入；(5) NTP 挂钟向前或向后跳变 MUST NOT 触发过早租约过期或阻塞单调孤儿回收；(6) 进程/宿主机重启后（`boot_id` 或 `clock_epoch` 变更），旧时钟域下任何非终态意图 MUST 立即转为 `EXPIRED`/可抢占并推进 `storage_fencing_clock`（绝不允许通过跨重启裸 `lease_deadline_mono_ms` 比较继续存活），且重租 MUST 重新定基 `(boot_id, clock_epoch)` 后再计算新期限。

@@ -39,6 +39,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
 ---
 
+- Source: [Normative source specification](../../../06-memory-context/context-version-contract-convergence.md)
+- Source revision: d5e6531d424db715b36774e4e9686b57f37d0b26
+
 # Context Version Contract Convergence
 
 **Scope:** #1870, #961, #1120, #1121, #1142, #1143, #2621.
