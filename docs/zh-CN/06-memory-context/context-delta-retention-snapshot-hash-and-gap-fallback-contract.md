@@ -22,7 +22,7 @@ document_metadata:
 # 上下文增量留存、快照哈希与断层回退契约（CM18-05）
 
 - 源规范：[`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- 源版本： 18ddd64d73ade58bcf705448bfbd9383b7dea000
+- 源版本： ed70d4473109844632be1d920101ce74287de9b5
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3660`（`CM18-05`、`DF-03`、`MG-OPEN-04`，Owner G）。
 - **Stage 1 范围**：定义上下文增量留存窗口、断层触发全量快照回退、规范快照哈希毕业标准（`aimba-ctx-snap-sha256-jcs-v1`）以及持久化应用审计台账的独立规范契约。
@@ -49,6 +49,7 @@ document_metadata:
 ## 3. ContextSnapshotHashCanonicalizationGraduationV1
 1. **规范哈希算法（`aimba-ctx-snap-sha256-jcs-v1`）**：
    - `algorithm_id: "aimba-ctx-snap-sha256-jcs-v1"`；算法标识符属于版本化契约封套，不得依赖隐式实现默认值。
+   - **SSOT-2 分层职责分离裁决（`Issue #4243`）**：`aimba-ctx-snap-sha256-jcs-v1` 严格限定为 **跨运行时增量回退与遗忘围栏投影摘要（`CANDIDATE / NON-GRADUATED`，直至 `GRAD-01..05` 全部通过）**，仅用于 CM18-05 增量回退与 `applied_snapshot_hash` 台账围栏绑定。本算法不替代、不取代、亦不作为 Phase 1 冻结的 Local-First MVCC 快照完整性摘要 `ContextSnapshotCanonicalization-V1`（`06-memory-context/context-versioning.md` §14.7.1，31 槽位二进制帧、819 字节测试向量 `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`，其遗忘围栏由 `ContextReadFence.forget_fence_cursor` 独立承载）的别名。跨 profile 比较或替换必须（MUST）Fail-Closed 拒绝（`ERR_CTX_VER_CANONICAL_INVALID` / `UnknownProfile`），且规范摘要输入严禁隐式 Unicode 规范化（NFC/NFD/NFKC/NFKD）。
    - 哈希输入必须是 RFC 7493 I-JSON 投影经 RFC 8785 JCS 序列化所得的 UTF-8 字节；摘要算法必须为 SHA-256。投影 Schema 嵌入于 §8。
    - 精确包含集合：`schema_version`、`tenant_scope_id`、`context_scope_id`、`context_version`、`forget_fence_epoch`、`compiled_segments`、`active_tombstone_refs`、`policy_binding_digest`。其中 `forget_fence_epoch` 是作用域绑定元组（`fence_scope_key`、`generation`、`target_set_digest`）；只有作用域及目标集摘要完全相同时才可比较其代数。每个包含字段均具有语义意义，且必须影响规范字节。
    - 精确排除集合：`generated_at_utc`、`transport_trace_id`、`request_correlation_id`、`producer_node_id`、`transport_encoding_hint`、`local_cache_ttl_seconds`。排除字段不得影响摘要。
