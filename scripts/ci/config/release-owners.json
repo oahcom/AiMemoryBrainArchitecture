@@ -115,7 +115,9 @@
         "trusted-roots/",
         "14-ai-development/",
         "docs/en/14-ai-development/",
-        "docs/zh-CN/14-ai-development/"
+        "docs/zh-CN/14-ai-development/",
+        ".github/",
+        "scripts/"
       ],
       "bilateral_path_keywords": [
         "forget",
