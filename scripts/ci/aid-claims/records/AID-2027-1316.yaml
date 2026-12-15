@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1316
+status: CLAIMED
+
+claim:
+  principal: oahcom0831-design
+  actor: oahcom0831-design
+  issue_number: 4242
+  pull_request_number: 4256
+  source_branch: docs/issue-4242-ssot1-stage2-folding-arbitration
+  created_at: "2026-12-15T22:05:14Z"
+  expires_at: "2026-12-29T22:05:14Z"
+  nonce: "2afd1367a399249c28a98affabb4cee5"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1316/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1316
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
