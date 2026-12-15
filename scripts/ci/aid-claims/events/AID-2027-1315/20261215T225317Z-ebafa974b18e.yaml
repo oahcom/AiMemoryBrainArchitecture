@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261215T225317Z-ebafa974b18e
+work_item_id: AID-2027-1315
+actor: oahcom
+created_at: '2026-12-15T22:53:21Z'
+reason: 'Bind AID-2027-1315 claim to PR #4257 for Issue #4246 (SSOT-5)'
+related_pr: 4257
+claim_ref_sha: 2b98fb912bc50f3330daa811392cd473352c4c9a
+issue_number: 4246
+source_branch: docs/issue-4246-ssot5-read-chain-protocol-arbitration
+repository: oahcom/AiMemoryBrainArchitecture
