@@ -104,7 +104,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}
@@ -345,7 +344,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}

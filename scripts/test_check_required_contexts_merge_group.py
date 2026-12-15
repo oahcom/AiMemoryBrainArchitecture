@@ -820,5 +820,34 @@ jobs:
             [],
         )
 
+    def test_status_functions_always_and_not_cancelled_are_merge_group_safe(self) -> None:
+        from check_required_contexts_merge_group import (
+            is_constant_false_if,
+            is_merge_group_unsafe_if,
+        )
+
+        # always() and !cancelled() are provably true on a normal merge_group run.
+        self.assertFalse(is_constant_false_if("${{ !cancelled() }}"))
+        self.assertFalse(is_merge_group_unsafe_if("${{ !cancelled() }}"))
+        self.assertFalse(is_constant_false_if("${{ always() }}"))
+        self.assertFalse(is_merge_group_unsafe_if("${{ always() }}"))
+        self.assertFalse(
+            is_merge_group_unsafe_if(
+                "${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}"
+            )
+        )
+
+        # Negated always() is constant-false; bare cancelled() or PR-only/unprovable guards stay fail-closed.
+        self.assertTrue(is_constant_false_if("${{ !always() }}"))
+        self.assertTrue(is_merge_group_unsafe_if("${{ !always() }}"))
+        self.assertFalse(is_constant_false_if("${{ cancelled() }}"))
+        self.assertTrue(is_merge_group_unsafe_if("${{ cancelled() }}"))
+        self.assertTrue(
+            is_merge_group_unsafe_if("${{ !cancelled() && github.event_name == 'pull_request' }}")
+        )
+        self.assertTrue(
+            is_merge_group_unsafe_if("${{ !cancelled() && needs.setup.outputs.run == 'true' }}")
+        )
+
 if __name__ == "__main__":
     unittest.main()

@@ -756,6 +756,129 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertEqual(len(owner_gate_steps), 1)
         self.assertIn("_owner_gate_repo", owner_gate_steps[0]["run"])
 
+    def test_aggregate_bash_behavior_fast_pass_with_unverified_index_required(self) -> None:
+        import re
+        import yaml
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        agg_steps = [
+            s
+            for s in wf["jobs"]["test-reachability"]["steps"]
+            if str(s.get("name", "")).startswith("Aggregate ")
+        ]
+        self.assertEqual(len(agg_steps), 1)
+        template = agg_steps[0]["run"]
+
+        def run_aggregate(
+            *,
+            fast_pass: str,
+            event_name: str,
+            base_ref: str,
+            require_unverified_index: str,
+            step_outcomes: dict[str, str],
+            remediation_enforced: str = "false",
+        ) -> subprocess.CompletedProcess[str]:
+            def _replace(match: re.Match[str]) -> str:
+                expr = match.group(1).strip()
+                if expr == "github.event_name":
+                    return event_name
+                if expr == "vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'":
+                    return require_unverified_index or "0"
+                if expr == "steps.pr_issue_linkage.outputs.remediation_enforced || 'false'":
+                    return remediation_enforced or "false"
+                m_step = re.fullmatch(
+                    r"steps\.([A-Za-z0-9_-]+)\.outcome(?:\s*\|\|\s*'([^']*)')?",
+                    expr,
+                )
+                if m_step:
+                    step_id, default_val = m_step.group(1), m_step.group(2)
+                    val = step_outcomes.get(step_id, "")
+                    return val if val else (default_val or "")
+                raise AssertionError(f"Unexpected GHA expression in Aggregate step: {expr!r}")
+
+            rendered = re.sub(r"\$\{\{\s*(.*?)\s*\}\}", _replace, template)
+            self.assertNotIn("${{", rendered)
+            with tempfile.TemporaryDirectory() as tmp:
+                summary_file = Path(tmp) / "summary.md"
+                env = {
+                    **os.environ,
+                    "GITHUB_EVENT_NAME": event_name,
+                    "FAST_PASS": fast_pass,
+                    "PR_BASE_REF": base_ref,
+                    "GITHUB_STEP_SUMMARY": str(summary_file),
+                }
+                return subprocess.run(
+                    ["bash", "-c", rendered],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+
+        all_skipped_outcomes = {
+            "checkout_head": "skipped",
+            "test_reachability": "skipped",
+            "clean_merge_base_tests": "skipped",
+            "required_context_execution_tests": "skipped",
+            "release_boarding_preflight_tests": "skipped",
+            "release_boarding_preflight": "skipped",
+            "release_pr_owner_gate_tests": "skipped",
+            "release_pr_owner_gate": "skipped",
+            "test_pr_issue_lifecycle": "skipped",
+            "pr_issue_linkage": "skipped",
+            "pr_base_release_guard": "skipped",
+            "pr_issue_lifecycle_tests": "skipped",
+            "pr_issue_linkage_unit_tests": "skipped",
+            "setup_python": "success",
+            "python_deps": "success",
+            "pr_context": "skipped",
+            "branch_freshness": "skipped",
+            "required_context_drift": "skipped",
+            "checkout_base": "success",
+            "se_selftest": "skipped",
+            "se_validate": "skipped",
+            "se_bind": "skipped",
+            "session_identity_ratchet": "skipped",
+            "fast_track_owner_ack": "skipped",
+        }
+
+        # 1. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must PASS (no deadlock).
+        res_fp = run_aggregate(
+            fast_pass="true",
+            event_name="pull_request",
+            base_ref="release/2026-12-15",
+            require_unverified_index="1",
+            step_outcomes=all_skipped_outcomes,
+        )
+        self.assertEqual(res_fp.returncode, 0, msg=f"stdout={res_fp.stdout}\nstderr={res_fp.stderr}")
+        self.assertIn("Required hard gate Test reachability passed", res_fp.stdout)
+
+        # 2. FAST_PASS=false + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must FAIL closed.
+        non_fp_outcomes = {k: "success" for k in all_skipped_outcomes}
+        non_fp_outcomes["pr_issue_linkage"] = "skipped"
+        res_no_fp = run_aggregate(
+            fast_pass="false",
+            event_name="pull_request",
+            base_ref="release/2026-12-15",
+            require_unverified_index="1",
+            step_outcomes=non_fp_outcomes,
+        )
+        self.assertEqual(res_no_fp.returncode, 1, msg=f"stdout={res_no_fp.stdout}\nstderr={res_no_fp.stderr}")
+        self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX", res_no_fp.stdout + res_no_fp.stderr)
+
+        # 3. FAST_PASS=true + checkout_base=failure must still FAIL closed.
+        bad_base_outcomes = {**all_skipped_outcomes, "checkout_base": "failure"}
+        res_bad_base = run_aggregate(
+            fast_pass="true",
+            event_name="pull_request",
+            base_ref="release/2026-12-15",
+            require_unverified_index="1",
+            step_outcomes=bad_base_outcomes,
+        )
+        self.assertEqual(res_bad_base.returncode, 1, msg=f"stdout={res_bad_base.stdout}\nstderr={res_bad_base.stderr}")
+        self.assertIn("Trusted-base checkout required", res_bad_base.stdout + res_bad_base.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
