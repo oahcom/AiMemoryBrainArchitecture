@@ -22,7 +22,7 @@ prompt_file_commit_sha: "8a865b76026f8693ed9b1daa7e15ddc6009562c5"
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 scope:
-  objective: "Deliver replacement PR #3955 (Closes #3951, superseding #3952) restoring immutable gemini-l0-orchestrator-contract-v1 prompts, migrating updates to v2, and modularizing oversized check_bilingual_docs.py and check_document_management.py scripts with 1-to-1 AID-2027-1022 traceability."
+  objective: "Deliver replacement PR #3955 (Closes #3951, superseding #3952) restoring immutable gemini-l0-orchestrator-contract-v1 prompts, aligning v2 as the operational active contract, and modularizing oversized check_document_management.py (with check_bilingual_docs.py modularization already landed on base) with 1-to-1 AID-2027-1022 traceability."
   in_scope:
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"
@@ -70,10 +70,10 @@ documentation:
     relationship: design
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
     relationship: design
-    blob_sha: "9ae9e5a5adf14f8cf66698d2c44efc6d72c8a5a2"
+    blob_sha: "3852b0915e64920f5754b5489de6dc530b203e15"
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     relationship: design
-    blob_sha: "4149999533626236c831f7993605a37b689076a5"
+    blob_sha: "eaef6d375b251bf88571bdb15f4a62d082c17720"
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     relationship: design
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
@@ -88,7 +88,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
-    blob_sha: "162019c9fd5dc9e0ee738c1e5ac267b06f85e1f9"
+    blob_sha: "21b582d20ff9b766dfe7e4470d2c0f36bad147b9"
   - path: "scripts/check_document_management.py"
     relationship: design
   - path: "scripts/ci/run_gov_doc_001_step.sh"
@@ -120,7 +120,7 @@ documentation:
     blob_sha: "1c7239fd0f25d91bfdda408871984ea7e4195606"
 implementation:
   status: IMPLEMENTED
-  summary: "Restored immutable v1 prompts, migrated updates to v2, modularized >1000-line doc-gate scripts, and registered 1-to-1 AID-2027-1022 Work Item bundle for PR #3955 (Closes #3951)."
+  summary: "Restored immutable v1 prompts, aligned v2 as operational active contract, modularized >1000-line check_document_management.py, and registered 1-to-1 AID-2027-1022 Work Item bundle for PR #3955 (Closes #3951)."
   files_changed:
     - ".github/workflows/repository-hygiene.yml"
     - "00-governance/architecture-document-management-policy.md"

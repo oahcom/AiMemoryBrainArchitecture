@@ -50,7 +50,8 @@ document_metadata:
 
 - Prompt ID: GEMINI-L0-ORCHESTRATOR-002
 - Version: 2.0
-- Status: Under-Review (candidate v2 revision; does not supersede `gemini-l0-orchestrator-contract-v1.en.md` until Owner approval)
+- Operational Usage Status: ACTIVE (`usage_status: Active` per GOV-DOC-002 §4.3.1; operationally supersedes the immutable historical `gemini-l0-orchestrator-contract-v1.en.md` `prompt-snapshot.baseline` whose `target base: main` instruction is obsolete)
+- Approval Status: Under-Review (`decision_status: Under-Review`, `approval_applicability: Not-Applicable-To-Current-Version`; pending formal Owner ratification)
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 
 **中文对应文档 / Chinese counterpart:** [gemini-l0-orchestrator-contract-v2.zh-CN.md](gemini-l0-orchestrator-contract-v2.zh-CN.md)

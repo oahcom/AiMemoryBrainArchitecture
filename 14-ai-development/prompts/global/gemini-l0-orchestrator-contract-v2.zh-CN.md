@@ -50,7 +50,8 @@ document_metadata:
 
 - 提示词编号：GEMINI-L0-ORCHESTRATOR-002
 - 版本：2.0
-- 状态：Under-Review（v2 候选修订；未经 Owner 批准前不替代 `gemini-l0-orchestrator-contract-v1.zh-CN.md`）
+- 现行使用状态：ACTIVE（依据 GOV-DOC-002 §4.3.1 为 `usage_status: Active`；在运行层面替代不可变历史快照 `gemini-l0-orchestrator-contract-v1.zh-CN.md`（`prompt-snapshot.baseline`），其过时的 `target base: main` 指令已作废）
+- 审批状态：Under-Review（`decision_status: Under-Review`、`approval_applicability: Not-Applicable-To-Current-Version`；待 Owner 正式批准）
 - 仓库：`oahcom/AiMemoryBrainArchitecture`
 
 **English counterpart / 英文对应文档：** [gemini-l0-orchestrator-contract-v2.en.md](gemini-l0-orchestrator-contract-v2.en.md)
