@@ -352,6 +352,8 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         )
         parsed = yaml.safe_load(pr_gate)
         self.assertIsInstance(parsed, dict)
+        on_block = parsed.get("on", parsed.get(True, {}))
+        self.assertIn("develop", on_block["pull_request"]["branches"])
         steps = parsed["jobs"]["test-reachability"]["steps"]
         base_guard_step = next(s for s in steps if s.get("id") == "pr_base_release_guard")
         preflight_tests_step = next(s for s in steps if s.get("id") == "release_boarding_preflight_tests")
