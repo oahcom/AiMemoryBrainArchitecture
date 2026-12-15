@@ -49,7 +49,7 @@ AID-2027-1294 — Close the remaining Layer-12 testing & acceptance governance g
 
 ## Session role / use case
 
-Pure-architecture convergence worker for Issue `#3112` targeting `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`). Confirms zero open PRs claim `#3112`, restricts all modifications strictly to `12-testing-and-acceptance/**`, `docs/{en,zh-CN}/12-testing-and-acceptance/**`, and `14-ai-development/work-items/AID-2027-1294/**` (zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `08-bmcp-protocol/**`, `09-security-governance/**`, `04-memory-compiler/**`, or `.github/**`), registers `AID-2027-1294`, and runs local `GOV-DOC-001` and work-item/hygiene validators.
+Pure-architecture convergence worker for Issue `#3112` targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`). Confirms zero open PRs claim `#3112`, restricts all modifications strictly to `12-testing-and-acceptance/**`, `docs/{en,zh-CN}/12-testing-and-acceptance/**`, and `14-ai-development/work-items/AID-2027-1294/**` (zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `08-bmcp-protocol/**`, `09-security-governance/**`, `04-memory-compiler/**`, or `.github/**`), registers `AID-2027-1294`, and runs local `GOV-DOC-001` and work-item/hygiene validators.
 
 ## Session identity
 
