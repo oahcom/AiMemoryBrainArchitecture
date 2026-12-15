@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-15"
+      last_verified_date: "2026-12-16"
       last_verification_note: "Records worker-session provenance and local validator evidence for Issue #3112 Layer-12 testing & acceptance governance convergence under AID-2027-1294; not Owner ratification, independent acceptance, or merge authorization."
     usage_status: Active
     modification_status: Unchanged
@@ -45,11 +45,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1294 — Close the remaining Layer-12 testing & acceptance governance gaps for Issue `#3112` on `release/2026-12-15` by adding canonical root index `12-testing-and-acceptance/README.md` (`DOC-TEST-000`), upgrading `DOC-TEST-001` (`cross-module-conformance-guide.md`) with the unified Three-Axis Verdict State Machine and `rt_verdict_v2.schema.json` mapping, upgrading `DOC-TEST-002` (`invariant-coverage-matrix.md`) to fix the §5 `Non-Canonical` contradiction and add explicit cross-layer predicates, and aligning all `docs/{en,zh-CN}/12-testing-and-acceptance/` mirrors with exact 40-hex `Source revision` blob SHAs.
+AID-2027-1294 — Close the remaining Layer-12 testing & acceptance governance gaps for Issue `#3112` on `release/2026-12-16` by adding canonical root index `12-testing-and-acceptance/README.md` (`DOC-TEST-000`), upgrading `DOC-TEST-001` (`cross-module-conformance-guide.md`) with the unified Three-Axis Verdict State Machine and `rt_verdict_v2.schema.json` mapping, upgrading `DOC-TEST-002` (`invariant-coverage-matrix.md`) to fix the §5 `Non-Canonical` contradiction and add explicit cross-layer predicates, and aligning all `docs/{en,zh-CN}/12-testing-and-acceptance/` mirrors with exact 40-hex `Source revision` blob SHAs.
 
 ## Session role / use case
 
-Pure-architecture convergence worker for Issue `#3112` targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`). Confirms zero open PRs claim `#3112`, restricts all modifications strictly to `12-testing-and-acceptance/**`, `docs/{en,zh-CN}/12-testing-and-acceptance/**`, and `14-ai-development/work-items/AID-2027-1294/**` (zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `08-bmcp-protocol/**`, `09-security-governance/**`, `04-memory-compiler/**`, or `.github/**`), registers `AID-2027-1294`, and runs local `GOV-DOC-001` and work-item/hygiene validators.
+Pure-architecture convergence worker for Issue `#3112` targeting `release/2026-12-16` (`51365149f2b4e9611b53e854caf693699264a8a4`). Confirms zero open PRs claim `#3112`, restricts all modifications strictly to `12-testing-and-acceptance/**`, `docs/{en,zh-CN}/12-testing-and-acceptance/**`, and `14-ai-development/work-items/AID-2027-1294/**` (zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `08-bmcp-protocol/**`, `09-security-governance/**`, `04-memory-compiler/**`, or `.github/**`), registers `AID-2027-1294`, and runs local `GOV-DOC-001` and work-item/hygiene validators.
 
 ## Session identity
 
