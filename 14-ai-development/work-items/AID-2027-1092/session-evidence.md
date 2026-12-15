@@ -72,7 +72,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1092/prompt-v1.md` (
 ## AI-visible output
 
 - Historical drafting baseline: `release/2026-12-12` (`ecd1f4dfc662e389ddfdcc63393f2d8153d3b1ea`; initial pre-sync baseline `c72d25639571977d978ce85e9683b10e2ee5b4bd`).
-- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `10013baba64544bcd3022527d920121337a4f276`.
+- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `05b17c52822b870003ea651577dbf0200de4d79d`.
 - Claim: `AID-2027-1092` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3996` (`Refs #3958`).
 - Pinned changed files (3 files):
 - `.github/workflows/fast-track-owner-ack.yml` (blob `1cb63b5e38e7551fbd09ac3bf5c8c657551b149d`)
