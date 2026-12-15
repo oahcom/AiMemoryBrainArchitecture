@@ -13,7 +13,7 @@ import rfc8785
 from enum import Enum
 from typing import Any, Callable, Optional
 
-from canonical_validator import (
+from provider_outcome_validator import (
     AuthorityChecks,
     DuplicateJSONKey,
     parse_strict_json,

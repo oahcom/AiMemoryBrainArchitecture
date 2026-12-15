@@ -15,7 +15,7 @@ from typing import Any, Callable, Optional
 import rfc8785
 
 from envelope_auth_validator import ProtectedTransportContext
-from canonical_validator import (
+from provider_outcome_validator_1_2_15 import (
     AuthorityChecks,
     DuplicateJSONKey,
     parse_strict_json,
