@@ -79,9 +79,10 @@ jobs:
       # path_owner_resolver.py to declare itself ELIGIBLE; every PR change,
       # comment and review is read through the GitHub API instead.
       - name: Check out the base commit only
+        if: steps.pr_meta.outputs.base_sha != ''
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ steps.pr_meta.outputs.base_sha || github.sha }}
+          ref: ${{ steps.pr_meta.outputs.base_sha }}
           persist-credentials: false
 
       - name: Detect trusted validator availability on base commit

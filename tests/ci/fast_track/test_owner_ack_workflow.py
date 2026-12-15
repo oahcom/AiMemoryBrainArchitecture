@@ -56,9 +56,17 @@ class FastTrackOwnerAckWorkflowTests(unittest.TestCase):
                 path = str(with_cfg.get("path", ""))
                 self.assertNotIn("head_sha", ref)
                 self.assertNotIn("pull_request.head", ref)
+                self.assertNotIn("github.sha", ref)
                 self.assertNotIn("_pr_head_workflow_test", path)
                 self.assertNotIn("_bootstrap_head", path)
-                self.assertIn("base_sha", ref)
+                self.assertEqual(
+                    ref.strip(),
+                    "${{ steps.pr_meta.outputs.base_sha }}",
+                )
+                self.assertEqual(
+                    str(step.get("if", "")).strip(),
+                    "steps.pr_meta.outputs.base_sha != ''",
+                )
             wd = str(step.get("working-directory", ""))
             self.assertNotIn("_pr_head_workflow_test", wd)
             self.assertNotIn("_bootstrap_head", wd)
