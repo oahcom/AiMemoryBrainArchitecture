@@ -99,7 +99,7 @@ documentation:
     blob_sha: 27bb7c9c900bab115b9a4c73fcb8e9b206526ae1
   - path: 14-ai-development/work-items/AID-2027-950/session-evidence.md
     relationship: evidence
-    blob_sha: 029d216e3bbafd256439745645580733c253c165
+    blob_sha: 8d6909b6c33633b1943fdd5a7716897c0743a581
 implementation:
   status: IMPLEMENTED
   summary: 'fix(ci): verify merged release-branch claim ancestry on release/* -> main promotions plus 1-to-1 AID-2027-950 Work Item bundle.'

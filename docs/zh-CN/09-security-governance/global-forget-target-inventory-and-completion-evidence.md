@@ -393,3 +393,9 @@ D 单独创建/推进 Forget 操作及 Fence 字段。I 单独治理独立防回
 各域消费者在登记、投影、清理、恢复或报告目标时均保留公共信封。字段缺失、歧义、陈旧或不匹配时结果为 `Unknown`/阻断，不得为 `Confirmed`。FTS5 及所有搜索索引都是单向可丢弃投影，MUST NOT 裁决规范存在性、Forget 完成或恢复安全性。条目可查询前，重建必须校验当前 D Fence 与 I Anchor。
 
 共享锁键为 `(TenantId, PartitionId, ForgetTargetScopeDigest)`。租约到期/进程死亡不代表目标已关闭：接管必须使陈旧持有者失效，重新读取两个权威，协调已登记工作，并保持拒绝屏障，直到追平证明覆盖同一目标集摘要。证明绑定两个高水位引用、已应用操作、投影覆盖、零未解决目标、验证者及时间。I 控制面不可达/不可验证时，受影响目标保持 `Unknown`；读取、重建及 Restore 激活均 fail closed。
+## SSOT-6 仲裁增补——统一责任域拓扑与 Phase 1 防记忆投毒最小必选子集（Issue #4247）
+
+1. **统一 7 域运行拓扑与八方签收闭环**：`SEC13-04`（`forget-cross-domain-attestation-and-inventory-seal-contract.md`）与 `SEC12-02`（`global-forget-legal-hold-and-completion-envelope-v2-contract.md`）已与 `SEC20-05` 及本矩阵统一收敛至单一规范 `Owner A–I` 拓扑（`Owner I` 治理/验签 + 6 个执行域 `Owner C/D/E/F/G/H`，配合 `Owner A` 治理对等构成八方签收；孤立 `"Storage"` 收编至 `Owner G`，违者以 `ERR_SEC20_05_NON_CANONICAL_OWNER_ROLE` Fail-Closed 拒收）。
+2. **Phase 1 防记忆投毒最小必选模型冻结（`I-12`）**：为消解三套未映射污点模型（`SEC12-03` 一维五级 `taint_class`、`#3880` 二维 FIDES 格与 `SEC20-06` `T0..T4`），Phase 1 冻结**唯一最小必选子集**：
+   - **Phase 1 规范污点格**：采用 `SEC12-03` 一维全序五级 `taint_class`（`verified_internal < user_direct < tool_untrusted < external_untrusted < quarantined`），与 `SEC20-06` 建立 1 对 1 同构映射（`T0 = verified_internal`、`T1 = user_direct`、`T2 = tool_untrusted`、`T3 = external_untrusted`、`T4 = quarantined`），强制执行单调传播 `output.taint_class >= max_risk(inputs)`（`I-12a`）、压缩防洗白（`I-12b`）与推理边界 Spotlighting 隔离（`>= tool_untrusted` 严禁自动外部 URL/图片外泄，`I-12c`）。
+   - **剥离至 Phase 2（移出 Phase 1 关键路径）**：重型双 LLM 交叉核验、多路径共识分类器及二维 FIDES 机密性/完整性扩展（`#3880`，其 Phase 2 完整性轴 MUST 保持与 `taint_class` 同向单调映射，严禁偏序倒置）明确延后至 Phase 2。
