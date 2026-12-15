@@ -68,7 +68,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 ## AI-visible output
 
 - Historical authoring baseline: `origin/release/2026-12-15` (`a3dffbc7792b001b4d7f2f97be9fbf50d4b1666e`).
-- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `3f67df375b6047b7ad654dc041d0f4ebd957416f` (prior `c49af4bfafa3216387a992361f677c0c4aa250bc` `HISTORICAL_ONLY`).
+- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22` (prior `3f67df375b6047b7ad654dc041d0f4ebd957416f` `HISTORICAL_ONLY`).
 - Recorded the `#1167` Owner Decision across 3 canonical domain-model specifications and 6 EN/ZH-CN mirrors:
   - `02-domain-model/domain-model-overview.md`, `docs/en/02-domain-model/domain-model-overview.md`, `docs/zh-CN/02-domain-model/domain-model-overview.md`
   - `02-domain-model/core-entities.md`, `docs/en/02-domain-model/core-entities.md`, `docs/zh-CN/02-domain-model/core-entities.md`
