@@ -1,3 +1,43 @@
+---
+document_metadata:
+  steward: "Architecture Governance"
+  domain: memory-context
+  role: design-specification
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference: []
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: null
+      last_verification_note: null
+    usage_status: Active
+    modification_status: Pending-Reapproval
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_conflict_status: None
+    normative_status: Normative
+  bilingual_counterpart:
+    source: null
+    en: "docs/en/06-memory-context/context-reconciliation.md"
+    zh-CN: "docs/zh-CN/06-memory-context/context-reconciliation.md"
+---
+
 # Context Reconciliation
 
 **Status:** DECIDED safety ordering; CANDIDATE workflow implementation  
@@ -253,3 +293,5 @@ These are normative design fixtures, not executed test results. A PASS requires 
 ### 9.6 Conformance disposition
 
 Status: **CONTRACT SPECIFIED / IMPLEMENTATION AND EXECUTION NOT VERIFIED**. This update defines G-side state and evidence expectations. It does not prove Adapter behavior, D/Storage atomicity, C final-boundary observability, F suppression, I policy closure, physical erasure or global Forget completion.
+
+- **CM19-05 Normative Companion Contract (`#3765`)**: Field-level 11-class drift priority matrix, resumable CAS-rebase saga checkpoint envelope, `G-CON-01..07` linearization predicates, and `GATE-CM19-05-01..06` are specified in [context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md](context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md).

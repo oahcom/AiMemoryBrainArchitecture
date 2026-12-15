@@ -1,0 +1,118 @@
+work_item_id: AID-2027-1148
+title: 'fix(03-memory-brain): sync README mirror source revisions and calibrate Under-Review canonical_status (F2-A)'
+class: DOC
+risk: LOW
+risk_rationale: 'Pure-architecture documentation remediation for #1867 (U-03-10 F2-A) syncing 03-memory-brain README mirror source revisions and calibrating Under-Review canonical_status across 4 Layer-03 contracts and mirrors; zero edits to crates/**.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: 'Owner B (03-memory-brain)'
+acceptance_authority: 'aimba-release-train (release/2026-12-12)'
+attribution: 'Governance work-item registration AID-2027-1148 for PR #4029 (Refs #1867) targeting release/2026-12-12.'
+date: '2026-12-12'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-12
+base_commit_sha: "88607ad7c0adfec6c39dd7469d90a0118942f87e"
+scope:
+  objective: 'Sync 03-memory-brain README mirror source_revision pointers and calibrate Under-Review canonical_status metadata across 4 canonical Layer-03 contracts and mirrors under U-03-10 (#1867).'
+  in_scope:
+    - 03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md
+    - 03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md
+    - 03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md
+    - 03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md
+    - docs/en/03-memory-brain/README.md
+    - docs/en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md
+    - docs/en/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md
+    - docs/en/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md
+    - docs/en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md
+    - docs/zh-CN/03-memory-brain/README.md
+    - docs/zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md
+    - docs/zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md
+    - docs/zh-CN/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md
+    - docs/zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md
+    - 14-ai-development/work-items/AID-2027-1148/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1148/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1148/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or runtime Rust code.
+  acceptance_criteria:
+    - 'docs/en/03-memory-brain/README.md and docs/zh-CN/03-memory-brain/README.md source_revision pointers match canonical README.'
+    - 'All 4 Layer-03 canonical contracts and their bilingual mirrors have calibrated Under-Review canonical_status metadata.'
+    - 'AID-2027-1148 manifest, prompt snapshot, and session evidence pass manifest parse, schema, and hygiene gates.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1148/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1148/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1148/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md
+    relationship: normative
+  - path: 03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md
+    relationship: normative
+  - path: 03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md
+    relationship: normative
+  - path: 03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md
+    relationship: normative
+  - path: docs/en/03-memory-brain/README.md
+    relationship: normative
+  - path: docs/en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md
+    relationship: normative
+  - path: docs/en/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md
+    relationship: normative
+  - path: docs/en/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md
+    relationship: normative
+  - path: docs/en/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md
+    relationship: normative
+  - path: docs/zh-CN/03-memory-brain/README.md
+    relationship: normative
+  - path: docs/zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md
+    relationship: normative
+  - path: docs/zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md
+    relationship: normative
+  - path: docs/zh-CN/03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md
+    relationship: normative
+  - path: docs/zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-1148/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1148/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1148/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Sync 03-memory-brain README mirror source_revision pointers and calibrate Under-Review canonical_status metadata across 4 canonical Layer-03 contracts and mirrors under U-03-10 (#1867).'
+  files_changed: []
+  tests:
+    - python3 scripts/ci/check_manifest_parse.py
+    - python3 scripts/ci/check_repository_hygiene.py
+    - python3 scripts/ci/check_work_item_manifest_schema.py
+session_evidence:
+  - role: 'Governance work-item evidence registration for PR #4029 (F2-A Layer-03 mirror & canonical_status sync, Refs #1867).'
+    issue_refs:
+      - '#1867'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1148/prompt-v1.md
+    executed_prompt_sha256: e07a6990e8ee8019f14fcc167283a1824006055d0609599972ecf26228877fcb
+    executed_prompt_bytes: 777
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1148/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1148/prompt-v1.md
+prompt_sha256: e07a6990e8ee8019f14fcc167283a1824006055d0609599972ecf26228877fcb
+prompt_bytes: 777
+prompt_file_blob_sha: 10e761f86e05e793e7a28259e19c5f63061267c7
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: gemini-rmc-executor:oahcom0831-design
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs: []
+  blocker_reason: null
+  exception_ref: null

@@ -1,0 +1,84 @@
+work_item_id: AID-2027-514
+title: "Converge Runtime Attention-Cost Ledger & SufficiencyReport v2 (#3201 Part B)"
+class: DOC
+risk: LOW
+risk_rationale: "Pure-architecture documentation PR #3388 for Issue #3201; zero edits to crates/**, CI gates, INDEX.md, or baseline files."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "User-authorized Track L 1-to-1 work-item backfill for PR #3388 (Issue #3201)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8"
+pull_request: 3388
+scope:
+  objective: "Provide independent 1-to-1 AID work-item bundle for PR #3388 (Issue #3201 Part B: Runtime Attention-Cost Ledger and SufficiencyReport v2 trilingual contract)."
+  in_scope:
+    - "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
+    - "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
+    - "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
+    - "14-ai-development/work-items/AID-2027-514/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-514/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-514/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 14-ai-development/work-items/INDEX.md, or any existing baseline specification."
+  acceptance_criteria:
+    - "All 6 files pass GOV-DOC-002, bilingual pairing, work-item documentation links, and work-item manifest schema checks."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-514/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-514/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-514/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-514/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-514/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-514/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture trilingual contract and independent 1-to-1 work-item bundle AID-2027-514 for PR #3388."
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+session_evidence:
+  - role: "Track L work-item backfill session for PR #3388 / AID-2027-514."
+    issue_refs:
+      - "#3201"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-514/prompt-v1.md"
+    executed_prompt_sha256: "b9976cd5a54303e3d9380cefd973342e90e14f3e8d585918757d4b03d812db7d"
+    executed_prompt_bytes: 1021
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-514/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-514/prompt-v1.md"
+prompt_sha256: "b9976cd5a54303e3d9380cefd973342e90e14f3e8d585918757d4b03d812db7d"
+prompt_bytes: 1021
+prompt_file_blob_sha: "eec8a414f56c03d8e702d9b39c7ad871f5cd5eb9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-514/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-514/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "91d19c8e6079550307840e92325365db7cf2452f712ba706ae2c2ef55b25e79e"
+        value: "aa8211af42b56a23e8d454812b8efd08924e3639eade67318848db57e24b3b29"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -50,11 +50,14 @@ document_metadata:
 ---
 # Memory Activation Policy Engine（记忆激活策略引擎）
 
+> - 源文档：`05-memory-runtime/activation-policy-engine.md`
+> - 源版本：0432cec36f9acf87eee87075b3a0d6cbbe77f740
+
 - 文档 ID：F-ACTIVATION-001
 - 版本：1.0
 - Owner：Session F — MR-02
 - 源分支：session-f-memory-runtime
-- 源 Blob：b7f5d85468f5262e472769a1991b812ac4a64f5b
+- 源 Blob：0432cec36f9acf87eee87075b3a0d6cbbe77f740
 - 对应英文：[Memory Activation Policy Engine](../../en/05-memory-runtime/activation-policy-engine.md)
 - 状态：边界语义已 DECIDED；Policy Model 为 CANDIDATE；权重/阈值为 TO_VALIDATE
 
@@ -191,3 +194,21 @@ D Lifecycle/Claim/Conflict/Trust；E Freshness/Provenance Update Feed；G Contex
 OPEN：Policy Scope/Task Taxonomy、ConflictSet Shape、Evidence Rubric、G Context Sufficiency Signal。
 
 TO_VALIDATE：Weight、Threshold、Utility Calibration、Risk Trade-off 和 Activation Benefit。
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## 规范性引用：感知 Fence 的运行时收敛契约（#3121）
+
+- **权威契约**：[`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md)（[中文镜像](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md)）
+- **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/activation-policy-engine.md`（对应根文档 `05-memory-runtime/activation-policy-engine.md`）
+<!-- END:3121_NORMATIVE_POINTER -->
+
+<!-- BEGIN:3201_NORMATIVE_POINTER -->
+## 规范性引用：4×3 预检矩阵、Stage-0 门禁、注意力成本台账与 SufficiencyReport v2（#3201 / COG-20261209-05）
+
+- **权威运行时契约**：
+  - [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md) —— 正交 4×3 `(action_risk_class × adapter_tier)` 预检决策矩阵（`GATE-PF-01`）、`enforcement_guarantee`（`FULL_BOUNDARY` | `CONTROLLED_HOOK_ONLY` | `ADVISORY_ONLY` | `NONE`）、`Tier-3` 与被绕过 `Tier-2` 对 `Policy-Sensitive` / `Irreversible-External` 动作强制返回 `FAIL_CLOSED_UNSUPPORTED` / `NONE`、Stage-0 零 LLM 五类状态转换门禁，以及三层退避机制（`one_shot_retirement`、`rejection_backoff`、`slow_path_band`；`GATE-PF-02`）。
+  - [`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md) 与 [`01-system-architecture/ATTENTION-COST-001.zh-CN.md`](../../../01-system-architecture/ATTENTION-COST-001.zh-CN.md) §2.6 —— 运行时注意力成本台账（`attention_budget_units`、`ATTENTION_BUDGET_EXCEEDED`、`UNACCOUNTED_TRANSITION_REJECTED`；`GATE-AC-01`、`GATE-AC-02`）以及只读 `SufficiencyReport` v2（`GATE-MC-01`）。
+- **强制不变量**：`I-05`、`I-07`、`I-14`、`I-20`、`I-23`、`I-24`；未知风险/层级/能力禁止默认放行；`SufficiencyReport` v2 严格为只读建议，MUST NOT 变更 Claim 或授权外部动作。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/activation-policy-engine.md`（对应根文档 `05-memory-runtime/activation-policy-engine.md`）
+<!-- END:3201_NORMATIVE_POINTER -->

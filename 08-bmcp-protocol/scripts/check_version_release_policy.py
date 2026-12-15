@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import re
 import subprocess
@@ -9,53 +10,52 @@ import sys
 from pathlib import Path
 from typing import Any
 
-_SCRIPT_DIR = str(Path(__file__).resolve().parent)
-if _SCRIPT_DIR not in sys.path:
-    sys.path.insert(0, _SCRIPT_DIR)
 
-from version_release_policy_rules import (  # noqa: E402
-    ARTIFACT_IDENTITY_KEYS,
-    ARTIFACT_KEYS,
-    CANONICAL_CURRENT_KEYS,
-    CANONICAL_CURRENT_NOT_DECLARED,
-    CANONICAL_KEYS,
-    DECISION_REFERENCE_KEYS,
-    DECISION_REFERENCE_RE,
-    EXTERNAL_UNVERIFIED_PREFIX,
-    FAMILY_KEYS,
-    FILENAME_RE,
-    PHASE1_BASELINE_KEYS,
-    PHASE_1_KEYS,
-    PHASE_2_CANDIDATE_KEYS,
-    PHASE_SCOPE_KEYS,
-    POLICY_RELATIVE_PATH,
-    REQUIRED_ROLES,
-    ROOT_KEYS,
-    SCHEMAS_RELATIVE_PATH,
-    SHA256_RE,
-    SIGNATURE_REQUIREMENT_KEYS,
-    SIGNER_KEYS,
-    SUPERSESSION_KEYS,
-    VERIFICATION_CONTRACT_KEYS,
-    VERSION_ORDERING_KEYS,
-    VERSION_RE,
-    DuplicateKeyError,
-    _EXPLICIT_ANCHOR_RE,
-    _HEADING_RE,
-    _artifact_key,
-    _check_keys,
-    _heading_slug,
-    _is_object,
-    _load_policy,
-    _next_contiguous_version,
-    _parse_version,
-    _reject_duplicate_keys,
-    _resolve_anchor,
-    _validate_evidence_refs,
-    _validate_repository_ref as _rules_validate_repository_ref,
-    _validate_signers as _rules_validate_signers,
-    _valid_date,
-)
+def _load_rules_module():
+    rules_path = Path(__file__).resolve().with_name("version_release_policy_rules.py")
+    spec = importlib.util.spec_from_file_location(
+        "bmcp_version_release_policy_rules", rules_path
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"cannot load rules module from {rules_path}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+_rules = _load_rules_module()
+
+ARTIFACT_IDENTITY_KEYS = _rules.ARTIFACT_IDENTITY_KEYS
+ARTIFACT_KEYS = _rules.ARTIFACT_KEYS
+CANONICAL_CURRENT_KEYS = _rules.CANONICAL_CURRENT_KEYS
+CANONICAL_CURRENT_NOT_DECLARED = _rules.CANONICAL_CURRENT_NOT_DECLARED
+DECISION_REFERENCE_KEYS = _rules.DECISION_REFERENCE_KEYS
+DECISION_REFERENCE_RE = _rules.DECISION_REFERENCE_RE
+FAMILY_KEYS = _rules.FAMILY_KEYS
+FILENAME_RE = _rules.FILENAME_RE
+PHASE1_BASELINE_KEYS = _rules.PHASE1_BASELINE_KEYS
+PHASE_1_KEYS = _rules.PHASE_1_KEYS
+PHASE_2_CANDIDATE_KEYS = _rules.PHASE_2_CANDIDATE_KEYS
+PHASE_SCOPE_KEYS = _rules.PHASE_SCOPE_KEYS
+POLICY_RELATIVE_PATH = _rules.POLICY_RELATIVE_PATH
+REQUIRED_ROLES = _rules.REQUIRED_ROLES
+ROOT_KEYS = _rules.ROOT_KEYS
+SCHEMAS_RELATIVE_PATH = _rules.SCHEMAS_RELATIVE_PATH
+SHA256_RE = _rules.SHA256_RE
+SIGNATURE_REQUIREMENT_KEYS = _rules.SIGNATURE_REQUIREMENT_KEYS
+SUPERSESSION_KEYS = _rules.SUPERSESSION_KEYS
+VERIFICATION_CONTRACT_KEYS = _rules.VERIFICATION_CONTRACT_KEYS
+VERSION_ORDERING_KEYS = _rules.VERSION_ORDERING_KEYS
+_artifact_key = _rules._artifact_key
+_check_keys = _rules._check_keys
+_is_object = _rules._is_object
+_load_policy = _rules._load_policy
+_next_contiguous_version = _rules._next_contiguous_version
+_parse_version = _rules._parse_version
+_validate_evidence_refs = _rules._validate_evidence_refs
+_rules_validate_repository_ref = _rules._validate_repository_ref
+_rules_validate_signers = _rules._validate_signers
+_valid_date = _rules._valid_date
 
 
 def _head_file_text(root: Path, relative: str) -> str | None:

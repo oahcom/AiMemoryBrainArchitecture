@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: "content-hash"
-        value: "5aed6b3797ee0b660c756d6e6765e7c36c8dd91eae1907dcc114cbbe24cb1ee7"
+        value: "935f8f1c5c226e4146b25b8c0fdd9a23e6a4d6c5cdc92daeae7413f876aa4cab"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
@@ -24,9 +24,9 @@ document_metadata:
         - "no authoritative source; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "AUTHORED_INDEX; no authoritative source exists; this file is a newly authored navigation index. Owner review pending."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "05-memory-runtime 目录导航索引中文镜像已于 2026-12-09 按 Pure-Arch #3121 完成验证；元数据已与根 README 同步。"
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
@@ -38,7 +38,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "现有 Memory Runtime 候选文档的新建导航索引；不是恢复的源规范"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
@@ -54,6 +54,8 @@ document_metadata:
     zh-CN: null
 ---
 
+- 源规范：[05-memory-runtime/README.md](../../../05-memory-runtime/README.md)
+- 源版本：425c78931d519471936f13b8aef49ab7a95a05d5
 # Memory Runtime — 目录索引
 
 > 本页仅为索引。运行时规范根为 runtime-overview.md（AID-2026-113）。
@@ -62,15 +64,16 @@ document_metadata:
 
 ## 本目录现有文档
 
-以下五份设计文档的 front matter 均记录 `decision_status: Under-Review`、`normative_status: Normative`、`canonical_status: Non-Canonical` 和 `verification_status: Unverified`。其中 Runtime Overview 和 Retrieval Engine 的历史批准记录均不适用于当前版本，且二者的 `modification_status` 均为 `Pending-Reapproval`；其余三份保留适用于当前版本的历史批准记录，且 `modification_status` 均为 `Unchanged`。这些历史记录及 source-blob pins 仅用于溯源，不会恢复当前 Approved 状态。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。源 blob 固定和双语镜像仅证明来源与文件存在，不证明语义等价或实现符合性。
+根目录中以下五份规范设计文档的 front matter 均记录 `decision_status: Under-Review`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`、`normative_status: Normative`、`canonical_status: Canonical`（其 EN/ZH-CN 镜像记录 `canonical_status: Non-Canonical`）和 `verification_status: Unverified`。历史批准记录及 source-blob pins 仅用于溯源，不会恢复当前 Approved 状态。各文档内部仍可将具体策略、阈值或接口标记为 CANDIDATE、TO_VALIDATE 或 OPEN。`runtime-scheduling.md` 与 `working-set-and-cache.md` 已纳入 `SR15-04` 端侧低功耗运行时、三档 CoDel 硬件画像、四态电源/温控/内存 FSM、抗扫描淘汰（`S3-FIFO`/`W-TinyLFU`）、抗击穿协议（`XFetch` + 按 `tenant+key` 隔离的 Single-Flight）及正式 `Cache Fill Publication Gate` 契约。F Owner 对精确版本的验收及双语语义等价审查仍是单独的待办事项。 Phase 3.8.1-R 收敛契约记录为 `Approved / Canonical / Normative / Verified`（英文主文档；中文镜像 `Approved / Non-Canonical / Informative / Verified`，Architecture Governance 2026-12-09，Pure-Arch #3121），下游代码实现与运行时测试验收仍待完成。
 
-| 文档 | 状态与待审事项 | 源 blob |
-|---|---|---|
-| [Runtime Overview](runtime-overview.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified | `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` |
-| [Activation Policy Engine](activation-policy-engine.md) | 已记录批准适用于当前版本；Unchanged；Unverified；F Owner 验收及 watermark 证据待完成 | `b7f5d85468f5262e472769a1991b812ac4a64f5b` |
-| [Retrieval Engine](retrieval-engine.md) | 已记录批准不适用于当前版本；Pending-Reapproval；Unverified；逐版本语义审查及 F Owner 验收待完成 | `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` |
-| [Runtime Scheduling](runtime-scheduling.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `ca35d8cddd012c1ff067328ee22177f57c40ae36` |
-| [Working Set and Cache](working-set-and-cache.md) | 已记录批准适用于当前版本；Unchanged；Unverified；逐版本语义审查及 F Owner 验收待完成 | `a934491950c876701e8ac592a0e6aaea983b44e3` |
+| 文档 | 当前处置 | 源证据 | 双语镜像 |
+|---|---|---|---|
+| [Runtime Overview](runtime-overview.md) | Under-Review；Pending-Reapproval；Unverified；语义等价与 F Owner 验收待完成 | `session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`；历史源 blob `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` | [EN](../../en/05-memory-runtime/runtime-overview.md) · [ZH-CN](runtime-overview.md) |
+| [Activation Policy Engine](activation-policy-engine.md) | Under-Review；Pending-Reapproval；Unverified；F Owner 验收及 watermark 证据待完成 | 历史源 blob `b7f5d85468f5262e472769a1991b812ac4a64f5b` | [EN](../../en/05-memory-runtime/activation-policy-engine.md) · [ZH-CN](activation-policy-engine.md) |
+| [Retrieval Engine](retrieval-engine.md) | Under-Review；Pending-Reapproval；Unverified；逐版本语义审查及 F Owner 验收待完成 | 历史源 blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` | [EN](../../en/05-memory-runtime/retrieval-engine.md) · [ZH-CN](retrieval-engine.md) |
+| [Runtime Scheduling](runtime-scheduling.md) | Under-Review；Pending-Reapproval；Unverified；含 SR15-04 CoDel 画像与四态电源/温控 FSM；F Owner 验收待完成 | 历史源 blob `ca35d8cddd012c1ff067328ee22177f57c40ae36` | [EN](../../en/05-memory-runtime/runtime-scheduling.md) · [ZH-CN](runtime-scheduling.md) |
+| [Working Set and Cache](working-set-and-cache.md) | Under-Review；Pending-Reapproval；Unverified；含 SR15-04 S3-FIFO/W-TinyLFU、XFetch/Single-Flight 与正式发布门；F Owner 验收待完成 | 历史源 blob `a934491950c876701e8ac592a0e6aaea983b44e3` | [EN](../../en/05-memory-runtime/working-set-and-cache.md) · [ZH-CN](working-set-and-cache.md) |
+| [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) | Approved / Verified（Architecture Governance 2026-12-09，Pure-Arch #3121）；架构文档规范已核验（英文 Canonical / Normative，中文 Non-Canonical / Informative）；下游实现与运行时测试验收待完成 | 规范运行时修订（Owner F/R 2026-12-02；Pure-Arch #3121 已核验 2026-12-09） | [EN](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) · [ZH-CN](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) |
 
 ## 治理说明
 
@@ -84,16 +87,28 @@ document_metadata:
 ## 缺失来源与剩余工作
 
 - 未找到权威根目录 README 源 blob；本索引为新建文件。
-- F 清单 15 项中仍有 10 项缺少现存 EN/ZH-CN 配对，继续阻塞。
+- 全部 10 份未恢复的历史源分支候选文档（`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`，未纳入当前 `HEAD` 目录树）已按 Pure-Arch #3121 完成逐文件审计，并在此统一登记为 `Non-Normative` Phase 1 双语豁免（残留未收敛规范条款为 0；`phase-3.5` 与 `phase-3.7` 中的相关约束已全部由 `phase-3.8.1-r` 及五份核心规范吸纳）：
+
+| 历史候选路径（未恢复） | 源 blob（`1908ce4d`） | 规范条款审计结论 | 处置状态 |
+|---|---|---|---|
+| `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda31` | 0 条 RFC 2119 条款；仅基线红线记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 1 条 RFC 2119 条款（L35 不透明游标类型），已由 `retrieval-engine.md` 与 `phase-3.8.1-r` 吸纳 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd6` | 0 条 RFC 2119 条款；历史变更日志 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace` | 0 条 RFC 2119 条款；参考模型说明 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc` | 0 条 RFC 2119 条款；历史阶段记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.6.4-f-prepared-participant-gid-index-boundary-acceptance.md` | `67e77f783a27` | 0 条 RFC 2119 条款；边界验收记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.6.5-f-restore-reconciliation-consumer-acceptance.md` | `d630933a2aa7` | 0 条 RFC 2119 条款；消费侧验收记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.7-f-local-lifecycle-producer-derivative-queue-recall-context-restore.md` | `29e9504c75d7` | 4 条 RFC 2119 条款（L93–95、L104），已由 `phase-3.8.1-r` §2.5 / §3 / §4 吸纳 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.8.5-f-storage-logical-serialization-topology-impact-review.md` | `9dae404993d3` | 0 条 RFC 2119 条款；影响评审记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.8.6-f-review-storage-serialization-anchor.md` | `122238146830` | 0 条 RFC 2119 条款；序列化锚点评审 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
 - F watermark / scanned-through 证据及逐版本 Owner 验收仍未完成。
-| Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence | 设计阶段已批准 | 尚未验证；§1.3 闭合条件待完成 |
 
 ## 实现映射
 
 | Runtime 职责 | 来源 / 实现 | 证据 | 状态 |
 |---|---|---|---|
 | Runtime 目录索引 | `05-memory-runtime/README.md` | 目录清单 | DOCUMENTED |
-| Fence-aware 激活与检索 | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) — 仅设计；§1.3 闭合条件与实现仍未验证 | Pillar A 设计提交 `8b85ab6de2` | DOCUMENTED（仅设计，不构成实现证据） |
+| Fence-aware 激活与检索 | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) — 架构规范已批准并核验（#3121）；下游实现与运行时测试仍未验证 | Pillar A 设计提交 `8b85ab6de2`；Pure-Arch #3121 核验 2026-12-09 | DOCUMENTED（仅架构规范，不构成实现证据） |
 | Runtime 激活实现 | `crates/memory-runtime/src/activation_policy.rs`；`crates/memory-runtime/src/forget_fence_activation.rs` | 确定性策略评估器和初始 fail-closed Fence 门禁已存在；完整 Runtime 编排/符合性尚未确立 | PARTIAL |
 | 检索实现 | `crates/memory-runtime/src/lib.rs`；`crates/memory-runtime/src/verified_read.rs` | Scope 候选过滤、抑制检查点和 verified-read 准入已存在；完整多通道检索/融合尚未确立 | PARTIAL |
 | Forget Fence 消费 | `crates/memory-runtime/src/forget_fence_activation.rs`；`crates/memory-runtime/src/verified_read.rs` | Owner-issued Fence Binding/Currentness 门禁及 Read/抑制检查已存在；完整 BMCP 1.2.17 proof/currentness 闭合尚未确立 | PARTIAL |
@@ -129,4 +144,4 @@ document_metadata:
 
 ## BMCP 协议版本生命周期兼容义务
 
-Runtime 准入、激活与检索必须执行[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)，并以[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)为准。必须区分 Phase 1 Baseline 与 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时仍接受有效 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 版本仍禁止运行时执行。本义务不扩展或重新定义 ForgetFence。这是文档义务，不代表实现已经完成。
+Runtime 准入、激活与检索 MUST 执行[生命周期状态机](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)，并以[机器登记簿](../../../08-bmcp-protocol/version-release-policy.yaml)为准。必须区分 Phase 1 Baseline 与 Canonical Current；当 Canonical Current 为 NOT_DECLARED 时仍接受有效 Baseline。当前针对 `Deprecated` 版本的所有新请求 MUST 严格 Fail-closed（拒绝）：目前尚无获批的 `legacy_compat_grant` schema、独立 validator 或运行时执行路径。只有在 grant schema、验证规则及运行时执行路径均获正式批准并启用后，方可在受控兼容窗口内按授权放行 `Deprecated` 新请求。Candidate、Superseded、Archived 版本仍禁止运行时执行。本义务不扩展或重新定义 ForgetFence。这是文档义务，不代表实现已经完成。

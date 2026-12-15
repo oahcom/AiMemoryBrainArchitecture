@@ -619,9 +619,10 @@ class ReleaseApprovalContractAndOwnersTestCase(unittest.TestCase):
                 any(p.startswith(pref) for pref in all_prefixes),
                 f"Did not expect prefix match for boundary path {p}",
             )
-            module_owners, chief = ra.resolve_impacted_owners([p], self.config)
-            self.assertEqual(chief, "A")
-            self.assertEqual(module_owners, [])
+            with self.assertRaisesRegex(
+                ValueError, "Unmapped changed path has no owner coverage"
+            ):
+                ra.resolve_impacted_owners([p], self.config)
         module_owners, chief = ra.resolve_impacted_owners([], self.config)
         self.assertEqual(chief, "A")
         self.assertEqual(module_owners, [])

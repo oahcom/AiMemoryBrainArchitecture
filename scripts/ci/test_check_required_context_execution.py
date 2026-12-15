@@ -991,5 +991,120 @@ class PaginationTests(AuditTestCase):
         self.assertIn("exceeded", str(ctx.exception))
 
 
+class WorkflowSecurityHardeningTests(unittest.TestCase):
+    REPO_ROOT = Path(__file__).resolve().parents[2]
+    WORKFLOWS_DIR = REPO_ROOT / ".github" / "workflows"
+
+    def test_required_context_execution_permissions_and_no_input_injection(self):
+        wf = (self.WORKFLOWS_DIR / "required-context-execution.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("\npermissions:\n", wf)
+        self.assertIn("  contents: read\n", wf)
+        self.assertIn("  pull-requests: read\n", wf)
+        self.assertIn("  checks: read\n", wf)
+        self.assertNotIn(": write", wf)
+        self.assertIn("INPUT_PR: ${{ inputs.pr }}", wf)
+        # Ensure inputs.pr is never interpolated directly inside run: blocks.
+        in_run = False
+        run_indent = 0
+        for line in wf.splitlines():
+            stripped = line.lstrip()
+            indent = len(line) - len(stripped)
+            if stripped.startswith("run:"):
+                self.assertNotIn("${{ inputs.pr }}", stripped)
+                in_run = stripped.endswith("|") or stripped.endswith(">")
+                run_indent = indent
+                continue
+            if in_run:
+                if stripped and indent <= run_indent:
+                    in_run = False
+                else:
+                    self.assertNotIn("${{ inputs.pr }}", line)
+
+    def test_required_context_execution_pr_guard_positive_and_adversarial(self):
+        import os
+        import subprocess
+
+        wf = (self.WORKFLOWS_DIR / "required-context-execution.yml").read_text(
+            encoding="utf-8"
+        )
+        guard_line = next(
+            (
+                line.strip()
+                for line in wf.splitlines()
+                if '[[ "$INPUT_PR" =~' in line
+            ),
+            None,
+        )
+        self.assertIsNotNone(guard_line, "INPUT_PR regex guard missing")
+
+        # Positive case
+        env = dict(os.environ, INPUT_PR="4158")
+        ok = subprocess.run(
+            ["bash", "-euo", "pipefail", "-c", guard_line],
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(ok.returncode, 0, msg=ok.stdout + ok.stderr)
+
+        # Adversarial / injection negative cases
+        for payload in (
+            "4158; echo INJECTED",
+            "$(id)",
+            "`id`",
+            "4158 && echo INJECTED",
+            "0",
+            "-42",
+            "",
+            "abc",
+            "4158\n123",
+        ):
+            with self.subTest(payload=payload):
+                env = dict(os.environ, INPUT_PR=payload)
+                res = subprocess.run(
+                    ["bash", "-euo", "pipefail", "-c", guard_line],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(res.returncode, 2)
+                self.assertNotIn("INJECTED", res.stdout + res.stderr)
+
+    def test_active_workflows_pin_persist_credentials_false(self):
+        expected_false_workflows = (
+            "abr-forget-cross-owner-model.yml",
+            "base-branch-health.yml",
+            "fast-track-train-verify.yml",
+            "issue-closure-audit.yml",
+            "main-audits-and-models.yml",
+            "protection-fingerprint.yml",
+            "red-required-merges.yml",
+            "required-context-audit.yml",
+            "required-context-drift.yml",
+            "required-context-execution.yml",
+            "runner-admission-policy.yml",
+        )
+        for name in expected_false_workflows:
+            lines = (self.WORKFLOWS_DIR / name).read_text(encoding="utf-8").splitlines()
+            checkout_indices = [
+                i for i, line in enumerate(lines) if "uses: actions/checkout@" in line
+            ]
+            self.assertGreater(len(checkout_indices), 0, f"no checkout found in {name}")
+            for idx in checkout_indices:
+                window = "\n".join(lines[idx : idx + 8])
+                self.assertIn(
+                    "persist-credentials: false",
+                    window,
+                    f"{name}:{idx + 1} must set persist-credentials: false",
+                )
+
+        baseline = (self.WORKFLOWS_DIR / "baseline-digest.yml").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("persist-credentials: true", baseline)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -40,12 +40,13 @@ document_metadata:
     en: "docs/en/01-system-architecture/data-flows.md"
     zh-CN: null
 ---
+
 # 系统数据流
 
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 6a7d913a56de59efacb65499748f91ca49023483
+- 源版本： 9ef4b0a1571a0ac9bcc6814e6be97246d85beaf4
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -138,7 +139,7 @@ sequenceDiagram
   participant A as Agent
   participant AD as Agent Adapter
   participant G as BMCP Gateway
-  participant O as Memory Observer
+  participant O as Memory Observer (Owner F)
   participant R as Retrieval Engine
   participant P as Activation Policy
   participant M as MCM
@@ -163,7 +164,7 @@ sequenceDiagram
 
 ### 4.1 Telemetry 到 Context 的语义
 
-Telemetry 是关于 Agent 所报告状态的证据，不是 Brain 对 Agent 的直接内省。Brain 可以更新任务/环境模型并评估记忆需求，但不能仅凭 Plan 或 Pending Action 字段推断意图中的动作已经发生。
+Telemetry 是关于 Agent 所报告状态的证据，不是 Brain 对 Agent 的直接内省。Brain 可以更新任务/环境模型并评估记忆需求，但不能仅凭 Plan 或 Pending Action 字段推断意图中的动作已经发生。`Memory Observer` 是 Owner F（`Memory Runtime`，D-9 / Issue `#1181`）的命名子组件而非独立 Owner：瞬时交互期信号仅留在 F/G 内且不持久化为 Event，会改变权威记忆的持久化观察则通过正常入口路由至 Owner E 的 Event Ingress。Memory Observer 仅发射有界信号，不得（MUST NOT）自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 `ContextVersion` 或签发投递（`observer_emits_no_canonical_write`）。
 
 **CANDIDATE：** 普通任务进展期间异步预激活；对声明的高影响/高风险状态转换进行同步 Preflight Recall。阈值和触发类别仍需验证，本文不固定评分权重。
 
@@ -188,7 +189,7 @@ Applied 只是协议层证据；不能证明模型关注、理解或遵循了该
 - 如果 Adapter 报告未来版本或冲突的 Context 身份，停止增量应用并显式协调。
 - 如果旧 Delivery 已不再是当前目标，则标记为 Superseded 并发送当前状态。
 
-**DECIDED：** 版本缺口绝不能静默推进 Applied。**OPEN：** Delta 历史的精确保留期限和 Full Snapshot 回退阈值。
+**DECIDED：** 版本缺口绝不能静默推进 Applied。确定性 Delta 回退 Full Snapshot 与保留窗规范绑定至 `06-memory-context/context-versioning.md` §7.1（Issue #3200）：满足六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` 即强制回退 Full Snapshot；Delta 保留受三维保留窗约束（**100 条**、**24 小时**、**`max(4 * full_snapshot_bytes, 16 MiB)`**，先到者生效）；任何相交的 `ForgetFence` 立即截断受影响 Delta，严禁跨 Fence Delta。
 
 ## 5. Forget / Retention 数据流
 
@@ -306,16 +307,16 @@ flowchart TD
 11. 尝试未授权 Recall/Forget；不得泄露受保护数据或产生副作用。
 12. 提交陈旧 Environment Observation；新鲜度/有效时间处理必须防止其静默覆盖较新状态。
 
-## 12. 开放问题
+## 12. 决策与开放问题登记表
 
 | ID | 状态 | 问题 |
 |---|---|---|
 | DF-01 | OPEN | 定义每个来源的精确事件顺序保证，以及乱序观察的处理行为。 |
 | DF-02 | CANDIDATE | 物理隔离 Ingress 和 Recall 队列；通过竞争/故障测试验证。 |
-| DF-03 | OPEN | 定义 Delta 保留窗口和 Snapshot 压缩策略。 |
+| DF-03 | DECIDED | 六条件 Delta-to-Full-Snapshot 回退及三维 Delta 保留规则已在 `06-memory-context/context-versioning.md` §7.1 定义（Issue #3200）。 |
 | DF-04 | OPEN | 定义离线副本和不可变备份的 Forget 完成语义。 |
 | DF-05 | TO_VALIDATE | 为接收、Recall、Sync 和 Forget 制定 p50/p95/p99 预算。 |
-| DF-06 | OPEN | 定义哪些风险类别要求同步 Preflight Recall。 |
+| DF-06 | DECIDED | 正交 4×3（`action_risk_class` × `adapter_tier`）预检决策矩阵、零 LLM 的 Stage-0 五类状态转换门禁与三层退避（`one_shot_retirement`、`rejection_backoff`、`slow_path_band`）、`ATTENTION-COST-001` §2.6 运行时台账以及只读 `SufficiencyReport` v2 已冻结于 `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` 与 `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`（`#3201` / `COG-20261209-05` / `GATE-AC-02`）；`Irreversible-External` 与 `Policy-Sensitive` 动作在 `Tier-3` 或绕过的 `Tier-2` 上必须 fail-closed 返回 `FAIL_CLOSED_UNSUPPORTED`（`enforcement_guarantee = NONE`）。 |
 
 ## 13. 决策摘要
 

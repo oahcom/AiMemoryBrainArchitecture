@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry. This document is maintained as a non-canonical informative mirror and is not asserted to be approved."
+      last_verification_note: "The previous Approved metadata stamp has no matching approval-record entry; the canonical root document is Under-Review pending human Owner approval, and this non-canonical informative mirror is not asserted to be approved."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -41,6 +41,8 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
+- Source: [Normative source specification](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- Source revision: 269b1c3601c3f408d739acbe7c9a9129cbcd2cff
 - Document role: informative bilingual architecture mirror.
 - Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
 
@@ -283,7 +285,7 @@ A response is bound to the exact action, resource, Scope tuple, audience and epo
 
 It is not transferable to another resource, purpose, Scope or recipient.
 
-Decision-cache entries MUST use all bound dimensions and MUST expire no later than the validity of the decision, credential, delegation or policy.
+`CANDIDATE (Phase 2)` (prohibited in Phase 1 per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`, Issue `#3229`): Decision-cache entries MUST use all bound dimensions and MUST expire no later than the validity of the decision, credential, delegation or policy.
 
 ### 5.1 Decision evaluation order
 
@@ -307,7 +309,7 @@ Decision-cache entries MUST use all bound dimensions and MUST expire no later th
 - Unavailable, expired, revoked or over-depth delegation chain: DENY.
 - Unverifiable resource ownership or lifecycle: DENY or return a disclosure-safe unavailable result.
 - Independently unverifiable Evidence/Provenance target authorization: do not dereference.
-- A previous ALLOW is not a perpetual capability. Leases must be short-lived and revocable.
+- A previous ALLOW is not a perpetual capability. In Phase 1 cross-request decision reuse and leases are prohibited (`CANDIDATE (Phase 2)` per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`); Phase 2+ leases must be short-lived and revocable.
 - Non-sensitive public metadata may use a separately declared availability policy. That policy MUST NOT weaken protected-content checks.
 
 ## 6. Permission epochs and linearization
@@ -375,7 +377,7 @@ H owns wire-level error encoding.
 
 The following status distinctions are controlling:
 
-- **DECIDED INT-P0-02 (Phase 1):** Typed ActorRef/ScopeRef, authenticated Principal binding and their authorization semantics are decided. Their established strong-type implementation baseline remains authoritative.
+- **DECIDED INT-P0-02 (Phase 1):** Typed ActorRef/ScopeRef, authenticated Principal binding and their authorization semantics are decided. Their normative specification baseline in `02-domain-model/` and `09-security-governance/` remains authoritative (`crates/**` reference code carries zero architecture authority).
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/Storage must finalize durable Accepted receipt semantics and the applicable retention horizon.
 - **CANDIDATE (Phase 2):** Automated key-rotation orchestration and KMS scheduling, external issuer federation, credential formats, epoch partitioning, cross-domain trust and consistency SLAs require security engineering and deployment threat assessment. Registered key/algorithm version validation and bounded old-key grace/revocation remain DECIDED Phase 1 requirements, not Phase 2 candidates. They MUST NOT block the Phase 1 baseline.

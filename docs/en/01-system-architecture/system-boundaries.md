@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-BOUNDARIES-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-boundaries.md)
-- Source revision: 4a08c1877947ba431dd99c73f20ccd8b431e1fd2
+- Source revision: 59d9a5030ef4aa93794160a7387ef16700fd4ae5
 - Chinese counterpart: [系统边界](../../zh-CN/01-system-architecture/system-boundaries.md)
 - Status: DECIDED where explicitly identified; CANDIDATE/OPEN items remain non-normative
 
@@ -380,3 +380,4 @@ Owner F is a read-only consumer of immutable watermark-advancement events. Upstr
 ### 16.6 Explicit downstream ownership boundary
 
 Bug-02 defines architecture-level budgets, owner allocation, and dependency direction only. Bug-04 owns concrete multi-partition cursor protocol details; Bug-07 owns concrete Forget control-plane protocol; Bug-08 owns concrete cross-authority transaction and crash-recovery protocol. This allocation does not modify or supersede the §15.8 non-goals, including the exclusion of Prepare-Hidden/Bug-08 changes. This section does not specify their implementation schemas, algorithms, database parameters, or code.
+For environment ingress taint boundaries, telemetry drop accounting, and the non-normative AC8 attention-cost ledger, see `01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md`.

@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录。本文件作为非规范性双语镜像维护，不主张已经获得批准。"
+      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录；规范性根目录源文档已回退为 Under-Review 等待人类 Owner 签批，本非规范性双语镜像不主张已经获得批准。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -41,6 +41,8 @@ document_metadata:
 # Principal、ActorRef 与授权契约
 
 - Owner：Session I
+- 源规范：[规范性原文](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- 源版本：269b1c3601c3f408d739acbe7c9a9129cbcd2cff
 - 文档角色：Informative 双语架构镜像。
 - Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
 
@@ -283,7 +285,7 @@ PolicyDecision {
 
 响应不得转移到其他资源、目的、Scope 或接收方使用。
 
-决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
+`CANDIDATE (Phase 2)`（依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与 Issue `#3229`，Phase 1 严禁启用）：决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
 
 ### 5.1 决策评估顺序
 
@@ -307,7 +309,7 @@ PolicyDecision {
 - 委派链不可用、过期、已撤销或超过深度限制：DENY。
 - 无法确认资源所有权或当前生命周期：DENY，或返回不泄露信息的 unavailable 结果。
 - 无法独立确认 Evidence/Provenance 目标授权：不得解引用。
-- 先前的 ALLOW 不是永久能力。租约必须短期有效并且可以撤销。
+- 先前的 ALLOW 不是永久能力。Phase 1 严禁跨请求复用或启用租约（`CANDIDATE (Phase 2)`，见 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`）；Phase 2+ 租约必须短期有效并且可以撤销。
 - 非敏感公开元数据可以采用单独声明的可用性政策，但不得削弱受保护内容检查。
 
 ## 6. PermissionEpoch 与线性化
@@ -375,7 +377,7 @@ H 负责线上的错误编码。
 
 以下状态区分具有约束力：
 
-- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。既有强类型实现基线继续具有权威性。
+- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。`02-domain-model/` 与 `09-security-governance/` 中定义的规范基线继续具有权威性（`crates/**` 参考代码不具备架构权威）。
 - **OPEN INT-P1-03：** C 的生产者/事件身份与环境语义仍需要 H/I 绑定和 E Ingestion 符合性。
 - **OPEN INT-P1-04：** E/H/I/Storage 必须确定 durable Accepted 回执语义及适用的保留期限。
 - **CANDIDATE（Phase 2）：** 自动密钥轮换编排与 KMS 调度、外部 Issuer 联邦、凭证格式、Epoch 分区、跨域信任以及一致性 SLA 仍需要安全工程和部署威胁评估。Phase 1 的已注册密钥/算法版本校验及有界旧密钥宽限/撤销仍为 DECIDED，不得被误列为 Phase 2，也不得阻塞 Phase 1 基线。

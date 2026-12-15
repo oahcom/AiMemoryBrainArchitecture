@@ -6,11 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "d461da87654a5d8fe16b3f5fe9e7de329ece029b6283881b4548e74b6745fb3b"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -46,6 +44,8 @@ document_metadata:
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
+- Historical Phase-2 Retirement (DM-14): `02-domain-model/phase-2-domain-extension.md` and `02-domain-model/phase-2-domain-extension.zh-CN.md` are retired DM-14 content-frozen `historical-archive` records formally superseded by `02-domain-model/domain-extension-boundary.md` and its companion Phase-2 contracts; do not edit or treat them as active normative rules.
+
 ## 1. Decision
 Phase 1 uses these canonical domain objects:
 
@@ -202,7 +202,7 @@ Co-occurrence alone does not create a Relation. If an association has its own ro
 ### 3.7 Evidence
 Evidence is source material or an observation that supports, refutes, or qualifies a Claim.
 
-Required semantics: evidence_id, scope, source_ref, captured_at, evidence_role, integrity/reference metadata.
+Required semantics: evidence_id, scope, source_ref, captured_at, integrity/reference metadata.
 
 Evidence may have stricter access controls than a derived Memory. Evidence is never replaced by a confidence score.
 
@@ -421,6 +421,40 @@ For each FactRevision, enumerate:
 Dependency enumeration MUST be complete before declaring the relevant Forget operation complete.
 
 Unknown or incomplete dependency sets remain blocked.
+
+**SYNC-03 — Dependency closure and Forget terminal states**
+
+Dependency closure completeness is a mandatory
+precondition for every Forget terminal state.
+
+- An incomplete, unknown, or unverified dependency
+  closure MUST prevent declaration of every terminal
+  state, including Failed and Cancelled. The operation
+  MUST remain non-terminal until the authoritative
+  dependency inventory and required dispositions
+  are resolved.
+- Completed MUST be declared only when the complete
+  direct and transitive dependency closure is established
+  and every registered dependency and every applicable
+  logical component satisfies its Completed disposition.
+- CompletedWithPolicyException MUST identify every
+  component and dependency covered by an exception,
+  every approved residual state, the approving I
+  governance authority, and the supporting evidence.
+  An exception MUST NOT substitute for dependency
+  enumeration or authorize an otherwise forbidden
+  visibility transition.
+- Failed and Cancelled MUST provide an auditable
+  completion, suppression, cancellation, or quarantine
+  disposition for every dependency in the registered
+  closure. Disposition of the initiating object alone
+  MUST NOT establish either terminal state.
+- Every terminal declaration MUST be supported by
+  authoritative evidence sufficient to reconcile the
+  complete dependency closure with the corresponding
+  terminal-state component dispositions.
+- UNKNOWN MUST remain non-final. Missing or conflicting
+  dependency evidence MUST fail closed.
 
 #### 3. Shared Fact visibility
 

@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -138,11 +138,14 @@ CandidateEnvelope {
   extraction_method: MethodRef
   uncertainty: UncertaintyRecord[]
   unresolved_questions: String[]
+  preserved_unknown_metadata?: JsonObject // 可选序列化层前向兼容扩展袋（默认 {}）；见 CM15-04
   schema_status: "candidate-unfrozen"
 }
 ~~~
 
 CandidateProposition 继续作为中立的 Pre-canonical Extraction IR，记录命题结构、Modality、Polarity、Subject/Object 假设、Evidence 指针、来源 Epistemic Basis 和限定条件。Owner 已批准 Option A + I1 语义方向（Fact 独立 Attestation；ClaimRef 稳定且 ClaimRevisionRef 不可变），但 E 不实例化 Canonical Identity，也不执行 Mapping。精确 B/D/I/Storage/H 消费者契约及 Schema/Compatibility Gate 仍为 OPEN；不冻结 Canonical Output Schema。
+
+`CandidateEnvelope` 的序列化层确定性规则——包含不可变前向兼容扩展袋 `preserved_unknown_metadata`、双轨文本保真（`surface_form_raw` 与 `normalized_form_versioned`）以及 `@order: canonical-set` / `@order: preserved` 集合排序——由 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（`aimba.cm.candidate-ser.v1.jcs`，CM15-04 / `#3420`，`I-05`/`I-16`；当前为 `Draft / Unverified`，待审批）起草定义。
 
 ### 6.3 Stage Receipt
 
@@ -316,6 +319,8 @@ Compiler 可以返回有原因的结果，例如 NO_CANDIDATE、PARTIAL、REVIEW
 
 错误类别包括：EMPTY_INPUT；MALFORMED_SOURCE；UNSUPPORTED_CONTENT_TYPE/SCHEMA_VERSION；MISSING_REQUIRED_FIELD；DIGEST_OR_SPAN_MISMATCH；INVALID_TYPED_REFERENCE；SCOPE_MISMATCH；AMBIGUOUS_OR_UNRESOLVED；MISSING_EVIDENCE_OR_PROVENANCE；IDEMPOTENCY_CONFLICT；STALE_PERMISSION_EPOCH；FORGET_FENCE_BLOCKED；CANONICAL_VERSION_CONFLICT；ADR_MAPPING_BLOCKED；SERIALIZATION_PROFILE_UNSUPPORTED；RETRYABLE_DEPENDENCY_UNAVAILABLE。错误详情不得向无权调用者泄露受保护内容或对象是否存在。
 
+严格绑定上述 16 个规范顶层错误大类（零平行顶层错误码）的草案 `ValidationReport` 契约——包含 6 种拟议处置态（`ACCEPTED | ACCEPTED_WITH_WARNINGS | REJECTED_PERMANENT | REJECTED_RETRYABLE | QUARANTINED | DEFERRED`）、归属 `MALFORMED_SOURCE` 与 `SERIALIZATION_PROFILE_UNSUPPORTED` 下的序列化/Unicode/嵌套深度子原因，以及零回显调用方域隔离脱敏（`redacted_for_caller_scope: true`、`scfp1:` HMAC-SHA-256 `digest_fingerprint`，`I-12`/`I-13`）——详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§3，CM15-04 / `#3420`；当前为 `Draft / Unverified`，待审批）。
+
 ## 21. Canonical Schema 边界与权威归属
 
 Canonical Schema 由已批准的领域模型和相应领域 Owner 契约定义，而不是由 Candidate IR 字段名、E 的提案、Storage Adapter 或 Serializer 定义。相关来源契约包括 D 的 Canonical Memory Store 和 Memory Versioning、B 的 Fact/Claim 决策记录、I 的 Authorization/Retention/Forget Policy，以及 H 独立拥有的 Wire Serialization 规则。
@@ -408,7 +413,7 @@ Pipeline 摘要：Durable Accepted Boundary → Ingestion → Extraction → Nor
 ### validate
 
 - **输入：**CandidateEnvelope/ExtractionIR、精确 Source/Evidence Reference，以及在受保护读取或边界检查时携带不透明 Owner 当前 Authorization/Fence Evidence 的 Validation Context。
-- **输出：**ValidationReport，Disposition 为 VALID、PARTIAL、INVALID、UNSUPPORTED、STALE_AUTHORITY 或 BLOCKED_BY_OWNER_CONTRACTS，并为每项 Finding 提供稳定 Error Code + Field/Path/Reference。
+- **输出：**ValidationReport，Disposition 取自 6 种拟议处置态（`ACCEPTED`、`ACCEPTED_WITH_WARNINGS`、`REJECTED_PERMANENT`、`REJECTED_RETRYABLE`、`QUARANTINED` 或 `DEFERRED`；拟取代 CM15-04 之前的非正式结果标签 `VALID | PARTIAL | INVALID | UNSUPPORTED | STALE_AUTHORITY | BLOCKED_BY_OWNER_CONTRACTS`），并为每项 Finding 提供稳定 Error Code + Field/Path/Reference；完整的 6 种处置态、16 类嵌套子原因及零回显调用方域隔离脱敏（`redacted_for_caller_scope: true`、`scfp1:` HMAC）草案报告契约详见 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§3，CM15-04 / `#3420`；当前为 `Draft / Unverified`，待审批）。
 - **错误：**Required Field/Type/Range Violation、Digest/Span Mismatch、Unresolved Required Reference、Scope Mismatch、Missing Provenance、Invalid Modality/Time/Metadata、Stale Permission/Fence、Identity/Lifecycle Conflict 和 ADR Block。
 - **不变量：**Validation 不得提升 Epistemic Status、Canonical Lifecycle、Identity、Permission 或 Truth；它校验 Candidate Semantics，并报告外部权威结果，不得自行签发。
 - **副作用：**不得执行 Canonical Mutation、Permission Grant、Fence Update 或删除 Candidate Field；任何 Diagnostic/Audit Write 都必须独立标识并具备幂等性。
@@ -425,7 +430,7 @@ Pipeline 摘要：Durable Accepted Boundary → Ingestion → Extraction → Nor
 - **权限/幂等：**Serialization 可确定性重复执行；受保护内容只有在 Recipient/Scope 获得授权且符合 I Retention/Handling Policy 时才能序列化。
 - **依赖模块：**E Candidate Schema/Profile；B Domain Semantics；I Data Handling/Retention；仅在另行请求外部 Wire Mapping 时依赖 H；Canonical Persistence Encoding 依赖 D/Storage。
 
-**Serialization Profile 状态：**内部 Candidate Format 和 Canonicalization Profile 为 CANDIDATE，尚未冻结。选定 Profile 必须定义 UTF-8 处理、对象 Key 确定性排序、稳定 Enum Token、Numeric/Time Encoding、Optional Field 表达、Collection Ordering、Extension Handling 和 Schema Version Compatibility。Unicode Code Point 与原始 Surface Form 必须保留；Normalization 必须显式且带版本，禁止隐式有损改写。任何 Serializer 均不得静默省略未知或不支持的 Source Metadata。H Wire Encoding 和 D/Storage Canonical Persistence 是独立契约。
+**Serialization Profile 状态：**内部 `CandidateEnvelope` 领域 Schema 仍处于 `CANDIDATE` 状态（`schema_status: "candidate-unfrozen"`，尚未冻结），且其拟议的确定性序列化与规范化配置（`aimba.cm.candidate-ser.v1.jcs`）当前处于 `Draft / Unverified` 状态（待审批，尚未冻结）。选定 Profile 必须定义 UTF-8 处理、对象 Key 确定性排序、稳定 Enum Token、Numeric/Time Encoding、Optional Field 表达、Collection Ordering、Extension Handling 和 Schema Version Compatibility。Unicode Code Point 与原始 Surface Form 必须保留；Normalization 必须显式且带版本，禁止隐式有损改写。任何 Serializer 均不得静默省略未知或不支持的 Source Metadata。草案 v1 候选序列化配置 `aimba.cm.candidate-ser.v1.jcs`（RFC 8785 JCS + RFC 7493 I-JSON、无 BOM UTF-8、孤立代理项/重复键/非有限数/超范围整数/嵌套深度 `>32` 硬拒绝、锚定 Unicode `15.1.0` NFC + UTS #39 双轨文本保真、规范集合排序及 `preserved_unknown_metadata` 摘要纳入）起草于 [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md)（§2，CM15-04 / `#3420`，`I-05`/`I-16`；当前为 `Draft / Unverified`，待审批）。H Wire Encoding 和 D/Storage Canonical Persistence 是独立契约。
 
 ## 25. Runtime 验收计划——架构测试矩阵
 
@@ -526,7 +531,7 @@ PR #459 合并时的验证记录报告 31 个 Compiler Tests 和 141 个 Workspa
 | §12 要求在 ingress、每次 lease、source 解引用、canonical write 和 replay 时进行授权；缓存键必须绑定 scope、epoch 和 source version。 | 授权决策验证和发布 fence 抑制已有测试，但尚未证明所有边界均完整满足授权契约。 | PARTIAL | `crates/memory-compiler/tests/authorization_authority.rs`；`crates/memory-compiler/tests/authoritative_fence_suppression.rs` |
 | §14 要求完整的运行指标族，并禁止将原始内容放入指标标签。 | 提供的实现证据尚未确立所要求的指标及标签安全行为。 | PARTIAL | NOT VERIFIED |
 | §20.2 要求候选 IR 满足九项有效性条件，包括摘要/跨度绑定、显式 unknown，以及与源证据关联的 provenance。 | 已存在证据附加和规范化接口，但尚未确立对全部九项条件的符合性。 | PARTIAL | `crates/memory-compiler/src/evidence.rs`；`crates/memory-compiler/src/lib.rs` |
-| §25 要求提供消费者验收证据；MC-AT-19 和 MC-AT-20 仍为 PLANNED_NOT_RUN。 | 验收矩阵尚未证明这两项受消费者映射阻塞的行已完成执行。 | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
+| §25 要求提供消费者验收证据；MC-AT-09 和 MC-AT-10 仍为 PLANNED_NOT_RUN。 | 验收矩阵尚未证明这两项受消费者映射阻塞的行已完成执行。 | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
 
 ## 未实现项
 
@@ -538,7 +543,7 @@ PR #459 合并时的验证记录报告 31 个 Compiler Tests 和 141 个 Workspa
 | 任意阶段恢复 | `resume` 接受已经提供的 `NormalizedIR`，仅运行 Staging 至 PublicationGate；它不会重建 NormalizedIR，也不会持久化 publication receipt。 | CRATES/Compiler | MO-2 |
 | 持久化 lease provider | 本地准入账本尚未确立生产级持久化 lease 获取、所有权及恢复能力。 | CRATES/Compiler | MO-3 |
 | 跨服务发布原子性 | 所需服务之间的原子发布以及持久化 canonical 可见性边界仍未实现。 | Architecture Owner | MO-3 |
-| MC-AT-19 和 MC-AT-20 消费者验收 | 由于消费者映射受阻，两项验收仍为 PLANNED_NOT_RUN。 | CRATES/Context | MO-3 |
+| MC-AT-09 和 MC-AT-10 消费者验收 | 由于消费者映射受阻，两项验收仍为 PLANNED_NOT_RUN。 | CRATES/Context | MO-3 |
 | 七项生产 Runtime 集成前置条件 | §26 将参考编译器界定为非生产 Runtime 集成；Issue #7 已关闭（not_planned），并标记为 DEFERRED_TO_ENGINEERING_PHASE，七项生产前置条件尚未获授权。 | Architecture Owner | MO-3 |
 | §13 队列分道与量化预算 | 所要求的队列分离、背压策略和数值性能预算尚未通过提供的实现证据得到确立。 | CRATES/Runtime | MO-2 |
 | §14 完整可观测性指标族 | backlog、各阶段延迟、DLQ 率、commit lag、watermark lag 和 Forget-fence 取消指标尚未作为完整实现得到确立。 | CRATES/Runtime | MO-2 |

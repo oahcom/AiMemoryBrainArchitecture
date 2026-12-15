@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: "content-hash"
-        value: "4b5e4b2734122bedc39302b0e0a1ed3a2c1452f3f6751d2230389d9b2a68e2dd"
+        value: "cb92263198ee29b6b669b8a6807ef46b692e08cb817cc4e8a66f5842f2662207"
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
@@ -24,9 +24,9 @@ document_metadata:
         - "authoritative README source blob: NOT_FOUND; this file is a newly authored index"
       revocation: null
     evidence_verification:
-      verification_status: "Unverified"
-      last_verified_date: null
-      last_verification_note: "Created under delegated documentation-only authority; independent review and domain Owner acceptance remain pending."
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Directory navigation index verified under Pure-Arch #3121 on 2026-12-09; metadata synchronized with approved 05-memory-runtime specifications."
     usage_status: "Active"
     modification_status: "Pending-Reapproval"
     supersession:
@@ -38,7 +38,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Canonical"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
@@ -62,16 +62,16 @@ document_metadata:
 
 ## Documents present in this directory
 
-All five design documents carry `decision_status: Under-Review`, `normative_status: Normative`, `canonical_status: Non-Canonical`, and `verification_status: Unverified` in their front matter. Historical approval fields and source-blob pins are retained as provenance; they do not reinstate an Approved decision. Their source blobs are pinned to the F Owner branch; bilingual EN/ZH-CN mirrors are present. Exact-version semantic review, F Owner acceptance, and watermark/scanned-through evidence remain pending.
+All five canonical design documents in this root directory carry `decision_status: Under-Review`, `approval_applicability: Not-Applicable-To-Current-Version`, `modification_status: Pending-Reapproval`, `normative_status: Normative`, `canonical_status: Canonical` (their EN/ZH-CN mirrors carry `canonical_status: Non-Canonical`), and `verification_status: Unverified` in their front matter. Historical approval fields and source-blob pins are retained as provenance only; they do not reinstate an Approved decision. Individual sections may still mark specific policies, thresholds, or interfaces as CANDIDATE, TO_VALIDATE, or OPEN. `runtime-scheduling.md` and `working-set-and-cache.md` incorporate the `SR15-04` edge low-power runtime, three-tier CoDel hardware profile, four-state power/thermal/memory FSM, scan-resistant eviction (`S3-FIFO`/`W-TinyLFU`), stampede prevention (`XFetch` + `tenant+key` Single-Flight), and formal `Cache Fill Publication Gate` contracts. Exact-version semantic review, F Owner acceptance, and watermark/scanned-through evidence remain pending. The Phase 3.8.1-R convergence contract carries `Approved / Canonical / Normative / Verified` (English primary; Chinese sidecar `Approved / Non-Canonical / Informative / Verified`, Architecture Governance 2026-12-09, Pure-Arch #3121), while downstream code implementation and runtime test acceptance remain incomplete.
 
 | Document | Current disposition | Source evidence | Bilingual mirrors |
 |---|---|---|---|
-| [Runtime Overview](runtime-overview.md) | Candidate; semantic parity and F Owner acceptance pending | `session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`; source blob `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` | [EN](../docs/en/05-memory-runtime/runtime-overview.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/runtime-overview.md) |
-| [Activation Policy Engine](activation-policy-engine.md) | Candidate; F Owner acceptance and watermark proof pending | source blob `b7f5d85468f5262e472769a1991b812ac4a64f5b` | [EN](../docs/en/05-memory-runtime/activation-policy-engine.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/activation-policy-engine.md) |
-| [Retrieval Engine](retrieval-engine.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` | [EN](../docs/en/05-memory-runtime/retrieval-engine.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/retrieval-engine.md) |
-| [Runtime Scheduling](runtime-scheduling.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `ca35d8cddd012c1ff067328ee22177f57c40ae36` | [EN](../docs/en/05-memory-runtime/runtime-scheduling.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/runtime-scheduling.md) |
-| [Working Set and Cache](working-set-and-cache.md) | Candidate; exact-version semantic review and F Owner acceptance pending | source blob `a934491950c876701e8ac592a0e6aaea983b44e3` | [EN](../docs/en/05-memory-runtime/working-set-and-cache.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/working-set-and-cache.md) |
-| [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) | Approved (Design Only) / Unverified; §1.3 closure conditions pending | Normative runtime amendment (Owner F/R 2026-12-02) | [EN](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) · [ZH-CN](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) |
+| [Runtime Overview](runtime-overview.md) | Under-Review; Pending-Reapproval; Unverified; semantic parity and F Owner acceptance pending | `session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`; historical source blob `b7a948f014c3ad882a35a18bfc8ce025b26ab85a` | [EN](../docs/en/05-memory-runtime/runtime-overview.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/runtime-overview.md) |
+| [Activation Policy Engine](activation-policy-engine.md) | Under-Review; Pending-Reapproval; Unverified; F Owner acceptance and watermark proof pending | historical source blob `b7f5d85468f5262e472769a1991b812ac4a64f5b` | [EN](../docs/en/05-memory-runtime/activation-policy-engine.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/activation-policy-engine.md) |
+| [Retrieval Engine](retrieval-engine.md) | Under-Review; Pending-Reapproval; Unverified; exact-version semantic review and F Owner acceptance pending | historical source blob `1fbfc0ff07b66c0ff68c3cea5271261c9d7fc0af` | [EN](../docs/en/05-memory-runtime/retrieval-engine.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/retrieval-engine.md) |
+| [Runtime Scheduling](runtime-scheduling.md) | Under-Review; Pending-Reapproval; Unverified; includes SR15-04 CoDel profiles & four-state power/thermal FSM; F Owner acceptance pending | historical source blob `ca35d8cddd012c1ff067328ee22177f57c40ae36` | [EN](../docs/en/05-memory-runtime/runtime-scheduling.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/runtime-scheduling.md) |
+| [Working Set and Cache](working-set-and-cache.md) | Under-Review; Pending-Reapproval; Unverified; includes SR15-04 S3-FIFO/W-TinyLFU, XFetch/Single-Flight & formal Publication Gate; F Owner acceptance pending | historical source blob `a934491950c876701e8ac592a0e6aaea983b44e3` | [EN](../docs/en/05-memory-runtime/working-set-and-cache.md) · [ZH-CN](../docs/zh-CN/05-memory-runtime/working-set-and-cache.md) |
+| [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) | Approved / Canonical / Verified (Architecture Governance 2026-12-09, Pure-Arch #3121); downstream implementation & runtime tests pending | Normative runtime amendment (Owner F/R 2026-12-02; Pure-Arch #3121 verified 2026-12-09) | [EN](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) · [ZH-CN](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md) |
 
 ## Governance and use
 
@@ -85,7 +85,20 @@ All five design documents carry `decision_status: Under-Review`, `normative_stat
 ## Missing source and remaining work
 
 - No authoritative root README source blob was found; this file is newly authored as an index.
-- F inventory remains **5/15** source-backed root candidates represented in this batch; the other ten lack an existing bilingual pair in the inspected tree and remain blocked.
+- All ten unrestored historical source-branch records (`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`, not present in `HEAD`) have been audited per file under Pure-Arch #3121 and are registered below as `Non-Normative` Phase 1 bilingual exemptions (0 residual uncaptured normative clauses; any normative rules in `phase-3.5` and `phase-3.7` are already subsumed by `phase-3.8.1-r` and the five core specifications):
+
+| Historical candidate path (unrestored) | Source blob (`1908ce4d`) | Normative clause audit | Disposition |
+|---|---|---|---|
+| `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda31` | 0 RFC 2119 clauses; baseline redlines only | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 1 RFC 2119 clause (L35 opaque cursor typing), subsumed by `retrieval-engine.md` & `phase-3.8.1-r` | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd6` | 0 RFC 2119 clauses; historical change log | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace` | 0 RFC 2119 clauses; reference model note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc` | 0 RFC 2119 clauses; historical phase record | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6.4-f-prepared-participant-gid-index-boundary-acceptance.md` | `67e77f783a27` | 0 RFC 2119 clauses; boundary acceptance note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.6.5-f-restore-reconciliation-consumer-acceptance.md` | `d630933a2aa7` | 0 RFC 2119 clauses; consumer acceptance note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.7-f-local-lifecycle-producer-derivative-queue-recall-context-restore.md` | `29e9504c75d7` | 4 RFC 2119 clauses (L93–95, L104), subsumed by `phase-3.8.1-r` §2.5 / §3 / §4 | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.8.5-f-storage-logical-serialization-topology-impact-review.md` | `9dae404993d3` | 0 RFC 2119 clauses; impact review note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.8.6-f-review-storage-serialization-anchor.md` | `122238146830` | 0 RFC 2119 clauses; serialization anchor review | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
 - Watermark/scanned-through proof and exact-version Owner acceptance remain open.
 
 ## Implementation Mapping
@@ -93,17 +106,17 @@ All five design documents carry `decision_status: Under-Review`, `normative_stat
 | Runtime responsibility | Source / implementation | Evidence | Status |
 |---|---|---|---|
 | Runtime directory index | `05-memory-runtime/README.md` | Directory inventory | DOCUMENTED |
-| Fence-aware activation and retrieval | `phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` | Pillar A commit `8b85ab6de2` | DOCUMENTED |
-| Runtime activation implementation | UNKNOWN | Requires source mapping and tests | UNKNOWN |
-| Retrieval implementation | UNKNOWN | Requires source mapping and tests | UNKNOWN |
-| Forget Fence consumption | UNKNOWN | Requires currentness and anti-rollback tests | UNKNOWN |
+| Fence-aware activation and retrieval | [Phase 3.8.1 R-1.2.17 Fence-Aware Activation and Retrieval Convergence](phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) — design-only; §1.3 closure and implementation remain unverified | Pillar A design commit `8b85ab6de2` | DOCUMENTED (design only; not implementation evidence) |
+| Runtime activation implementation | `crates/memory-runtime/src/activation_policy.rs`; `crates/memory-runtime/src/forget_fence_activation.rs` | Deterministic policy evaluator and initial fail-closed Fence gate exist; full Runtime orchestration/conformance not established | PARTIAL |
+| Retrieval implementation | `crates/memory-runtime/src/lib.rs`; `crates/memory-runtime/src/verified_read.rs` | Scoped candidate filtering, suppression checkpoints, and verified-read admission exist; full multi-channel retrieval/fusion not established | PARTIAL |
+| Forget Fence consumption | `crates/memory-runtime/src/forget_fence_activation.rs`; `crates/memory-runtime/src/verified_read.rs` | Owner-issued Fence binding/currentness gate and read/suppression checks exist; full BMCP 1.2.17 proof/currentness closure not established | PARTIAL |
 | Runtime/compiler interface | UNKNOWN | Requires interface and integration evidence | UNKNOWN |
 
 ## Deviation Register
 
 | ID | Requirement | Current evidence | Status |
 |---|---|---|---|
-| MR-DEV-01 | Runtime activation must respect applicable Forget Fence state | Convergence document exists; code evidence not supplied | NOT ESTABLISHED |
+| MR-DEV-01 | Runtime activation must respect applicable Forget Fence state | Initial fail-closed Fence gate exists; end-to-end Runtime orchestration and conformance are not established | NOT ESTABLISHED |
 | MR-DEV-02 | Retrieval must respect fence-aware currentness | Convergence document exists; executable evidence not supplied | NOT ESTABLISHED |
 | MR-DEV-03 | Runtime behavior must conform to compiler output contracts | Not supplied | NOT ESTABLISHED |
 
@@ -111,7 +124,7 @@ All five design documents carry `decision_status: Under-Review`, `normative_stat
 
 | ID | Item | Status | Closure condition |
 |---|---|---|---|
-| MR-OPEN-01 | Runtime module-to-source mapping | UNKNOWN | Source inspection |
+| MR-OPEN-01 | Runtime module-to-source mapping | PARTIAL | Complete mapping for the remaining Runtime/Compiler interfaces |
 | MR-OPEN-02 | Fence-aware activation executable verification | UNKNOWN | Positive and negative tests |
 | MR-OPEN-03 | Fence-aware retrieval executable verification | UNKNOWN | Currentness and stale-data tests |
 | MR-OPEN-04 | Compiler/Runtime integration verification | UNKNOWN | End-to-end integration tests |

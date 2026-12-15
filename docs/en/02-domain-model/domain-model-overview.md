@@ -6,11 +6,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "aa83e11202a62d48adcedb17d73dc0e787b80f38dd85d37f5d10fb17a5abe826"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -47,6 +45,9 @@ document_metadata:
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
+- Historical Phase-2 Retirement (DM-14): `02-domain-model/phase-2-domain-extension.md` and `02-domain-model/phase-2-domain-extension.zh-CN.md` are retired DM-14 content-frozen `historical-archive` records formally superseded by `02-domain-model/domain-extension-boundary.md` and its companion Phase-2 contracts; do not edit or treat them as active normative rules.
+- Source: [`02-domain-model/domain-model-overview.md`](../../../02-domain-model/domain-model-overview.md)
+- Source revision: 1e8657465fd06b675816ebffb724fd74a1eff47d
 
 ## 1. Decision
 
@@ -205,7 +206,7 @@ Co-occurrence alone does not create a Relation. If an association has its own ro
 ### 3.7 Evidence
 Evidence is source material or an observation that supports, refutes, or qualifies a Claim.
 
-Required semantics: evidence_id, scope, source_ref, captured_at, evidence_role, integrity/reference metadata.
+Required semantics: evidence_id, scope, source_ref, captured_at, integrity/reference metadata.
 
 Evidence may have stricter access controls than a derived Memory. Evidence is never replaced by a confidence score.
 

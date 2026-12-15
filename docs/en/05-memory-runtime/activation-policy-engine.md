@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "8e3c83a4644866887217fa92a1ab0056b99c41373a81bce3b03a3a5489fc0f58"
+        value: "2537ae5f36f434929148a55ef58e9e5a96df5893a2e5df65b68722f2cd9ced7e"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -49,6 +49,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
 ---
 # Memory Activation Policy Engine
+
+> - Source document: `05-memory-runtime/activation-policy-engine.md`
+> - Source revision: 0432cec36f9acf87eee87075b3a0d6cbbe77f740
 
 **Owner:** Session F — MR-02  
 **Status:** DECIDED boundary semantics; CANDIDATE policy model; TO_VALIDATE weights/thresholds.
@@ -142,3 +145,21 @@ Exists but irrelevant; relevant but expired; valid but disputed; suitable but no
 
 ## 18. Dependencies and Open Questions
 D lifecycle/Claim/Conflict/Trust; E freshness/Provenance update feed; G Context summary/budget/acceptance; I risk/sensitivity policy and revocation; H trusted request envelope. OPEN: policy scope/task taxonomy, Conflict Set shape, Evidence rubric, G context sufficiency signal. TO_VALIDATE: weights, thresholds, utility calibration, risk trade-offs and activation benefit.
+
+<!-- BEGIN:3121_NORMATIVE_POINTER -->
+## Normative Reference: Fence-Aware Runtime Convergence (#3121)
+
+- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([Chinese Mirror](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
+- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
+- **Applies To**: `docs/en/05-memory-runtime/activation-policy-engine.md` (mirror of `05-memory-runtime/activation-policy-engine.md`)
+<!-- END:3121_NORMATIVE_POINTER -->
+
+<!-- BEGIN:3201_NORMATIVE_POINTER -->
+## Normative Reference: 4×3 Preflight, Stage-0 Gate, Attention-Cost Ledger & SufficiencyReport v2 (#3201 / COG-20261209-05)
+
+- **Authoritative Runtime Contracts**:
+  - [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](../../../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md) — Orthogonal 4×3 `(action_risk_class × adapter_tier)` preflight decision matrix (`GATE-PF-01`), `enforcement_guarantee` (`FULL_BOUNDARY` | `CONTROLLED_HOOK_ONLY` | `ADVISORY_ONLY` | `NONE`), mandatory `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Tier-3` and bypassed `Tier-2` on `Policy-Sensitive` and `Irreversible-External`, Stage-0 zero-LLM 5-class transition gate, and 3 backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`; `GATE-PF-02`).
+  - [`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`](../../../05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md) and [`01-system-architecture/ATTENTION-COST-001.en.md`](../../../01-system-architecture/ATTENTION-COST-001.en.md) §2.6 — Runtime attention-cost ledger (`attention_budget_units`, `ATTENTION_BUDGET_EXCEEDED`, `UNACCOUNTED_TRANSITION_REJECTED`; `GATE-AC-01`, `GATE-AC-02`) and read-only `SufficiencyReport` v2 (`GATE-MC-01`).
+- **Mandatory Invariants**: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`; zero default-allow on unknown risk/tier/capability; `SufficiencyReport` v2 is strictly read-only/advisory and MUST NOT mutate Claims or authorize external actions.
+- **Applies To**: `docs/en/05-memory-runtime/activation-policy-engine.md (mirror of 05-memory-runtime/activation-policy-engine.md)`
+<!-- END:3201_NORMATIVE_POINTER -->

@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -49,13 +49,10 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：41b0127fb2ac0a62d67c0a083e05c6a66d55a527
-- 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
+- 源版本：b3a027b756544f50e04b5fde9d7cbc10c9162753
+- 状态：**DECIDED（Phase 1）：** 撤销语义、单调递增的 `PermissionEpoch` 推进与传播、按边界区分的重新授权矩阵，以及禁止静默恢复。外部接收方证明与端到端强制执行证据仍为 **OPEN**；这些证据缺口不改变也不降级已裁定的 DECIDED Phase 1 语义。
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
-- Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
-- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
-- 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE（Phase 2）**，不阻塞 Phase 1。
 - Related：INT-P0-02、INT-P1-03、INT-X-03、INT-X-04。
 
 ## 1. Scope 是领域边界，不是授权
@@ -152,9 +149,11 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 **按策略域隔离降级与恢复。** 重新同步状态、重试预算、降级和恢复必须按 `(policy_domain, issuer)` 独立分区。单一域截止期限届满不得触发全局断路器、使健康域失效，或阻止所需策略域仍然新鲜的操作。若某操作依赖多个域，只要其中任一必需域处于降级状态，该操作就必须被拒绝；仅依赖健康域的无关操作可以继续。只有在该域自身的权威响应确认 Epoch 新鲜、事件视图截至权威高水位完整连续且受影响 Fence 状态已完成协调后，该域才可恢复健康。不得根据其他域的 Epoch、重连信号、缓存 TTL 或全局健康标志推断恢复。
 
 不得仅因缓存 TTL 尚未过期就使用陈旧缓存条目。TTL 是最长生命周期，不是撤销证明。
-### 4.2 租约
+### 4.2 租约（`CANDIDATE (Phase 2)` —— Phase 1 禁止）
 
-决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
+> **Phase 1 裁决（`#3229`）：** 依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与第 14 节（`Phase 1 Stateless Authorization Gate (DECIDED)`），决策租约、跨请求授权缓存与离线有界陈旧模式统一降格为 `CANDIDATE (Phase 2)`，**Phase 1 严禁启用**。
+
+在 Phase 2+（`CANDIDATE (Phase 2)`）中，决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
 
 ### 4.3 撤销后的重新授权/恢复
 
@@ -303,7 +302,7 @@ ActorRef / ScopeRef 的稳定类型及引用语义以 Owner B 域引用契约为
 
 ### 12. Epoch 高水位与强制复查点
 
-每个消费者必须针对精确策略域+Issuer 维护独立的、连续已应用 PermissionEpoch 最大高水位。它表示所有前置必需事件均已认证、完整并按序应用的最大 Epoch，而不是仅仅观察或接收过的最大 Epoch。消费者必须在以下八个位置复查适用高水位及连续性：准入（接受/启动受保护工作前）；规范提交（提交线性化前）；披露/最终推理（受保护内容、Evidence、Provenance 或受管 Memory 越过披露/最终请求点前）；缓存读/写（读取缓存 ALLOW/受保护结果前，以及发布/更新受保护条目前）；租约复用（每次受保护复用前）；Adapter 应用/重连（应用受管区域前及重连恢复前）；导出（每次受保护导出/交付披露前）；备份/恢复（恢复内容进入服务状态或可访问前）。
+每个消费者必须针对精确策略域+Issuer 维护独立的、连续已应用 PermissionEpoch 最大高水位。它表示所有前置必需事件均已认证、完整并按序应用的最大 Epoch，而不是仅仅观察或接收过的最大 Epoch。消费者必须在以下八个位置复查适用高水位及连续性：准入（接受/启动受保护工作前）；规范提交（提交线性化前）；披露/最终推理（受保护内容、Evidence、Provenance 或受管 Memory 越过披露/最终请求点前）；缓存读/写（跨请求授权决策缓存为 `CANDIDATE (Phase 2)`，Phase 1 按 §14 禁止；读取缓存 ALLOW/受保护结果前及发布/更新受保护条目前）；租约复用（`CANDIDATE (Phase 2)`，Phase 1 按 §14 禁止；每次受保护复用前）；Adapter 应用/重连（应用受管区域前及重连恢复前）；导出（每次受保护导出/交付披露前）；备份/恢复（恢复内容进入服务状态或可访问前）。
 
 事件缺失/不完整、序号缺口、Issuer 不匹配、域映射未知或撤销状态离线，必须使受影响域+Issuer 的高水位进入 `uncertain`。`uncertain` 无论缓存决策、租约或凭据年龄如何，都必须阻断所有受保护操作。不确定期间，消费者必须停止受保护读、写、提交、披露、导出、交付、缓存复用和 Adapter 应用；获取权威事件流及策略状态，认证并对账缺失事件，使受影响决策/缓存/租约失效，并在恢复前建立连续高水位。超时或假设“没有发生撤销”不得清除不确定状态。只有当权威 Issuer 为精确域确立当前决策及适用 Epoch 时，同步重新验证才算有效；无法确立 Issuer 身份或事件完整性必须 Fail-closed。PermissionEpoch、ForgetFence 和 Adapter 能力 Epoch 必须保持独立强类型命名空间，不得合并为标量、跨命名空间比较或互相替代。
 
@@ -325,7 +324,7 @@ ActorRef / ScopeRef 的稳定类型及引用语义以 Owner B 域引用契约为
 
 ### 15. 能力传播与 Break-glass 边界
 
-撤销必须通过三条独立路径传播：(1) Adapter 能力注册撤销必须推进 H 适用能力 Epoch，并立即隔离受影响受管区域；H 不得在该能力下应用/重新应用快照，复用要求已认证 AdapterIdentity、当前能力 Epoch、当前 PermissionEpoch、当前 ForgetFence 和区域协调；不得因为快照或租约仍可用而接受旧能力 Epoch。(2) 授权 grant、撤销或策略变更必须在其策略域+Issuer 下推进受影响 PermissionEpoch，使绑定旧 Epoch 的决策和租约失效，并要求在每个受保护提交/披露点重新授权。(3) 缓存条目必须绑定 PermissionEpoch 和 ForgetFence 版本；适用撤销事件或绑定 Epoch 前进必须立即使受影响条目失效，不得因 TTL 尚在而继续受保护命中。能力 Epoch、PermissionEpoch 和 ForgetFence 必须独立；验证或推进其中一个不得证明另一个有效。
+撤销必须通过三条独立路径传播：(1) Adapter 能力注册撤销必须推进 H 适用能力 Epoch，并立即隔离受影响受管区域；H 不得在该能力下应用/重新应用快照，复用要求已认证 AdapterIdentity、当前能力 Epoch、当前 PermissionEpoch、当前 ForgetFence 和区域协调；不得因为快照或租约仍可用而接受旧能力 Epoch。(2) 授权 grant、撤销或策略变更必须在其策略域+Issuer 下推进受影响 PermissionEpoch，使绑定旧 Epoch 的决策和租约失效，并要求在每个受保护提交/披露点重新授权。(3) 缓存条目（跨请求授权决策缓存与租约为 `CANDIDATE (Phase 2)`，Phase 1 按 §14 禁止）必须绑定 PermissionEpoch 和 ForgetFence 版本；适用撤销事件或绑定 Epoch 前进必须立即使受影响条目失效，不得因 TTL 尚在而继续受保护命中。能力 Epoch、PermissionEpoch 和 ForgetFence 必须独立；验证或推进其中一个不得证明另一个有效。
 
 Break-glass 是独立、短期的人类/管理员路径，不得视为隐式超级用户访问或 Fail-closed 要求的豁免。每次授权必须满足七项条件：自记录激活起最长 15 分钟；非空理由码；可验证审批证据；激活、使用、到期和终止记录可审计；明确限制操作、资源、所有权/适用性 Scope 和受众；激活时记录适用 PermissionEpoch 并在每次受保护操作检查其当前有效性；在最长时限或任何更早的凭据、策略、Session 或 Scope 到期时自动失效。
 
@@ -463,9 +462,11 @@ Each policy domain publishes an ordered epoch/invalidation stream. Consumers sto
 **Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
 
 A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
-### 4.2 Leases
+### 4.2 Leases (`CANDIDATE (Phase 2)` — Prohibited in Phase 1)
 
-A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
+> **Phase 1 Ruling (`#3229`):** Decision leases, cross-request decision caching, and offline bounded-staleness mode are `CANDIDATE (Phase 2)` and **prohibited in Phase 1** per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` and §14 (`Phase 1 Stateless Authorization Gate (DECIDED)`).
+
+In Phase 2+ (`CANDIDATE (Phase 2)`), a decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
 
 ### 4.3 Reinstatement after revocation
 
@@ -618,7 +619,7 @@ Every in-flight protected operation MUST carry authorization context identifying
 
 ### 12. Epoch high-water mark and mandatory recheck points
 
-Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible.
+Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write (`CANDIDATE (Phase 2)` for authorization decision caching — prohibited in Phase 1 per §14) before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse (`CANDIDATE (Phase 2)` — prohibited in Phase 1 per §14) before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible.
 
 A missing or incomplete event, sequence gap, issuer mismatch, unknown domain mapping or offline revocation state MUST put the affected domain+issuer high-water mark into `uncertain`. `uncertain` MUST block every protected operation regardless of cached decision, lease or credential age. While uncertain, consumers MUST stop protected reads, writes, commits, disclosure, export, delivery, cache reuse and Adapter application; obtain authoritative stream and policy state, authenticate and reconcile missing events, invalidate affected decisions/caches/leases and establish a continuous high-water mark before resuming. Timeout or an assumption that no revocation occurred MUST NOT clear uncertainty. Synchronous revalidation counts only when the authoritative issuer establishes the current decision and applicable epoch for the exact domain; inability to establish issuer identity or event completeness MUST fail closed. PermissionEpoch, ForgetFence and Adapter capability epoch MUST remain separate typed namespaces and MUST NOT be combined into a scalar, compared across namespaces or substituted for one another.
 
@@ -640,7 +641,7 @@ Cache reads MUST establish that the bound PermissionEpoch remains current and it
 
 ### 15. Capability propagation and Break-glass boundary
 
-Revocation MUST propagate through three independent paths: (1) Adapter capability registration revocation MUST advance H's applicable capability epoch and immediately quarantine the affected managed region; H MUST NOT apply/reapply snapshots under that capability, and reuse requires authenticated AdapterIdentity, current capability epoch, current PermissionEpoch, current ForgetFence and region reconciliation; an old capability epoch MUST NOT be accepted because a snapshot or lease remains available. (2) Authorization grant, revoke or policy change MUST advance the affected PermissionEpoch under its policy domain+issuer, invalidate decisions and leases bound to the prior epoch, and require reauthorization at each protected commit/disclosure point. (3) Cache entries MUST bind PermissionEpoch and ForgetFence version; an applicable revocation event or bound epoch advancement MUST immediately invalidate affected entries, and a protected hit MUST NOT continue because TTL remains. Capability epoch, PermissionEpoch and ForgetFence MUST remain independent; verification or advancement of one MUST NOT establish another's validity.
+Revocation MUST propagate through three independent paths: (1) Adapter capability registration revocation MUST advance H's applicable capability epoch and immediately quarantine the affected managed region; H MUST NOT apply/reapply snapshots under that capability, and reuse requires authenticated AdapterIdentity, current capability epoch, current PermissionEpoch, current ForgetFence and region reconciliation; an old capability epoch MUST NOT be accepted because a snapshot or lease remains available. (2) Authorization grant, revoke or policy change MUST advance the affected PermissionEpoch under its policy domain+issuer, invalidate decisions and leases bound to the prior epoch, and require reauthorization at each protected commit/disclosure point. (3) Cache entries (`CANDIDATE (Phase 2)` for cross-request authorization decision caching and leases — prohibited in Phase 1 per §14) MUST bind PermissionEpoch and ForgetFence version; an applicable revocation event or bound epoch advancement MUST immediately invalidate affected entries, and a protected hit MUST NOT continue because TTL remains. Capability epoch, PermissionEpoch and ForgetFence MUST remain independent; verification or advancement of one MUST NOT establish another's validity.
 
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 

@@ -55,6 +55,20 @@ except ImportError:
 # disagree about which directories are governed. Duplicating the list is
 # how 08-protocols silently stopped existing.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from doc_mgmt_archive import (  # noqa: E402
+    _DECISION_STATUS_BASE_RE,
+    _DECISION_STATUS_HEAD_RE,
+    _MACHINE_APPROVERS,
+    historical_archive_change_errors as _archive_change_errors,
+    historical_archive_members as _archive_members,
+    is_machine_approval_retirement as _archive_is_machine_approval_retirement,
+)
+from doc_mgmt_bilingual_v4 import (  # noqa: E402
+    PAIRING_MODES as _PAIRING_MODES,
+    resolve_counterpart_targets_v4,
+    validate_bilingual_v4_entry,
+    validate_group_pairing_mode_v4,
+)
 from check_bilingual_docs import (  # noqa: E402
     GitOutputDecodeError,
     NORMATIVE_ROOTS as _BILINGUAL_ROOTS,
@@ -120,7 +134,7 @@ EVIDENCE_ENTRY_KEYS = {
 # in policy section 2 with a reason, not by borrowing another gate's constant.
 GOVERNED_ENTRY = "document_metadata"
 SCHEMA_FILE = "00-governance/architecture-document-metadata.schema.yaml"
-SCHEMA_VERSION = "3"
+SCHEMA_VERSION = "4"
 # The scope registry publishes a version; publishing one and never reading
 # it is the defect this gate keeps finding. A registry written for a
 # different shape must not be interpreted as if it were current.
@@ -292,6 +306,7 @@ APPLICABILITY = {
 # `Full-document` and the narrowing existed only in the reader's assumption.
 SCOPE_TYPES = {"Full-document"}
 VERSION_SCHEMES = {"git", "content-hash"}
+PAIRING_MODES = set(_PAIRING_MODES)
 
 # Unknown keys are errors. A misspelled governance field is otherwise invisible.
 TOP_KEYS = {"domain", "role", "lifecycle", "authority", "bilingual_counterpart", "steward"}
@@ -333,6 +348,8 @@ RESOLUTION_KEYS = {
     "resolution_evidence",
 }
 BILINGUAL_KEYS = {
+    "pairing_mode",
+    "exempt_reason",
     "source",
     "source_absence_reason",
     "en",
@@ -1114,6 +1131,13 @@ def check_document(path: Path, text: str, root: Path | None = None) -> tuple[lis
             meta["bilingual_counterpart"], "bilingual_counterpart", errors
         )
         errors += unknown_keys(counterpart_node, BILINGUAL_KEYS, "bilingual_counterpart")
+        if "pairing_mode" in counterpart_node:
+            _enum(
+                errors,
+                counterpart_node.get("pairing_mode"),
+                PAIRING_MODES,
+                "bilingual_counterpart.pairing_mode",
+            )
 
     # DM-02 closed enumerations.
     domain, role = meta.get("domain"), meta.get("role")
@@ -1613,99 +1637,9 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
         return node.get("source_absence_reason")
 
     def counterpart_targets(meta: dict, rel: str) -> list[str]:
-        """Resolve all declared mirror targets, failing closed on bad shape."""
-        node = meta.get("bilingual_counterpart")
-        if not isinstance(node, dict):
-            return []
-
-        targets: list[str] = []
-        seen: set[str] = set()
-
-        def add_target(field: str, value, expected_prefix: str | None) -> None:
-            if value is None:
-                return
-
-            target_rel = rel_path(
-                value,
-                f"{rel}: bilingual_counterpart.{field}",
-                errors,
-            )
-            if target_rel is None:
-                return
-
-            if target_rel == rel:
-                errors.append(
-                    f"DM-12 {rel}: bilingual_counterpart.{field} points to itself"
-                )
-                return
-
-            if target_rel in seen:
-                errors.append(
-                    f"DM-12 {rel}: counterpart {target_rel} is declared more "
-                    "than once"
-                )
-                return
-            seen.add(target_rel)
-
-            if expected_prefix is not None:
-                if not target_rel.startswith(expected_prefix):
-                    errors.append(
-                        f"DM-12 {rel}: bilingual_counterpart.{field} must point "
-                        f"under {expected_prefix}, got {target_rel}"
-                    )
-            elif not target_rel.startswith(mirror_prefixes):
-                errors.append(
-                    f"DM-12 {rel}: bilingual_counterpart.mirrors entry must "
-                    f"point under docs/en/ or docs/zh-CN/, got {target_rel}"
-                )
-
-            target_path = root / target_rel
-            if target_path.is_symlink() or not target_path.is_file():
-                errors.append(
-                    f"DM-12 {rel}: counterpart {target_rel} is not a regular "
-                    "repository file"
-                )
-                return
-
-            # Do not let a file reached through a symlinked parent become a
-            # classified mirror by following the link.
-            parent = target_path.parent
-            unsafe_parent = False
-            while parent != root and root in parent.parents:
-                if parent.is_symlink():
-                    unsafe_parent = True
-                    break
-                parent = parent.parent
-            if unsafe_parent:
-                errors.append(
-                    f"DM-12 {rel}: counterpart {target_rel} is reached through "
-                    "a symlinked parent"
-                )
-                return
-
-            other = docs.get(target_rel)
-            if other is None:
-                errors.append(
-                    f"DM-12 {rel}: counterpart {target_rel} exists but carries "
-                    "no document_metadata, so parity cannot be verified"
-                )
-                return
-
-            targets.append(target_rel)
-
-        for lang, expected_prefix in lang_prefix.items():
-            add_target(lang, node.get(lang), expected_prefix)
-
-        mirrors = node.get("mirrors", [])
-        if not isinstance(mirrors, list):
-            errors.append(
-                f"DM-12 {rel}: bilingual_counterpart.mirrors must be a list"
-            )
-        else:
-            for index, value in enumerate(mirrors):
-                add_target(f"mirrors[{index}]", value, None)
-
-        return targets
+        return resolve_counterpart_targets_v4(
+            root, docs, meta, rel, lang_prefix, mirror_prefixes, rel_path, errors
+        )
 
     # Resolve every outgoing counterpart declaration once. The same resolved
     # set is used for pairwise validation, reverse closure, and source-less
@@ -1721,6 +1655,9 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
 
         own_source = source_of(meta, rel)
         absence_reason = absence_reason_of(meta)
+        validate_bilingual_v4_entry(
+            rel, counterpart, mirror_prefixes, own_source, errors
+        )
 
         if own_source == NO_AUTHORITATIVE_SOURCE:
             if not isinstance(absence_reason, str) or not absence_reason.strip():
@@ -1804,6 +1741,14 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
                         f"with {target_rel} ({theirs!r})"
                     )
 
+            validate_group_pairing_mode_v4(
+                rel,
+                counterpart,
+                target_rel,
+                other.get("bilingual_counterpart"),
+                errors,
+            )
+
             # Only one carrier of canonical authority; a mirror is a copy.
             if (
                 dig(other, "authority", "canonical_status") == "Canonical"
@@ -1835,6 +1780,14 @@ def check_scope_and_relations(root: Path, docs: dict[str, dict]) -> list[str]:
                 "is not a classified governed document"
             )
             continue
+
+        validate_group_pairing_mode_v4(
+            rel,
+            meta.get("bilingual_counterpart"),
+            source_rel,
+            docs[source_rel].get("bilingual_counterpart"),
+            errors,
+        )
 
         if rel not in listed_by_source[source_rel]:
             errors.append(
@@ -3002,174 +2955,20 @@ def historical_archive_path(rel: str) -> bool:
 def historical_archive_members(
     root: Path, targets: list[Path] | None = None,
 ) -> tuple[set[str], list[str]]:
-    """Return validated historical-archive members for the DM-01 decision.
-
-    The returned set is empty unless the complete historical-archive registry
-    declaration is valid. Passing the already collected targets avoids a
-    second governed-tree walk in main().
-    """
-    errors: list[str] = []
-    where = f"{CATEGORIZED_KEY} {HISTORICAL_ARCHIVE_SCOPE!r}"
-
-    try:
-        loaded = registry(root)
-    except SystemExit as exc:
-        return set(), [f"DM-14 cannot validate {where}: {exc}"]
-
-    if not isinstance(loaded, dict):
-        return set(), [
-            f"DM-14 scope registry must be a mapping to validate {where}"
-        ]
-
-    scopes = loaded.get(CATEGORIZED_KEY)
-    if scopes is None:
-        return set(), []
-    if not isinstance(scopes, dict):
-        return set(), [
-            f"DM-14 {CATEGORIZED_KEY} must be a mapping to validate {where}"
-        ]
-
-    node = scopes.get(HISTORICAL_ARCHIVE_SCOPE)
-    if node is None:
-        return set(), []
-    if not isinstance(node, dict):
-        return set(), [f"DM-14 {where} must be a mapping"]
-
-    for key in sorted(node):
-        if key not in SCOPE_FIELDS:
-            errors.append(
-                f"DM-14 {where}: unknown key {key!r} (allowed: "
-                f"{', '.join(sorted(SCOPE_FIELDS))})"
-            )
-
-    recorded = scope_baseline(node)
-    if recorded is None:
-        errors.append(
-            f"DM-14 {where} must declare a valid predicate/version "
-            f"`baseline`, got {node.get('baseline')!r}"
-        )
-        baseline_kind = None
-        baseline_value = None
-    else:
-        baseline_kind, baseline_value = recorded
-        if baseline_kind != "predicate":
-            errors.append(
-                f"DM-14 {where} baseline must be a predicate mapping, "
-                f"not an enumerated path list"
-            )
-
-    include = node.get("include")
-    exclude = node.get("exclude")
-    if exclude is None:
-        exclude = []
-
-    if not isinstance(include, list) or not include:
-        errors.append(
-            f"DM-14 {where} must declare a non-empty `include` sequence"
-        )
-        include = []
-    if not isinstance(exclude, list):
-        errors.append(f"DM-14 {where} `exclude` must be a sequence")
-        exclude = []
-
-    patterns = [str(p) for p in list(include) + list(exclude)]
-    if any(p.startswith("/") or ".." in p.split("/") for p in patterns):
-        errors.append(
-            f"DM-14 {where} patterns must be repository-relative POSIX "
-            f"globs: {patterns}"
-        )
-
-    if any(
-        str(p).startswith(("docs/en/", "docs/zh-CN/"))
-        for p in include
-    ):
-        errors.append(
-            f"DM-14 {where} include must not name a bilingual mirror; "
-            f"mirrors stay governed and uncategorized"
-        )
-
-    for field in ("reason", "reason_zh"):
-        prose = str(node.get(field) or "").strip()
-        if not prose:
-            errors.append(f"DM-14 {where} has no {field}")
-        said = COUNT_CLAIM_RE.findall(prose)
-        if said:
-            errors.append(
-                f"DM-14 {where} {field} restates a document count {said}; "
-                f"a scope declares no count, so the prose cannot disagree "
-                f"with one"
-            )
-
-    implementation = None
-    predicate = None
-    version = None
-    if baseline_kind == "predicate":
-        predicate = baseline_value.get("predicate")
-        version = baseline_value.get("version")
-        definition = SCOPE_PREDICATES.get(predicate)
-        if definition is None:
-            errors.append(
-                f"DM-14 {where} declares unknown predicate {predicate!r}"
-            )
-        else:
-            implementation = definition.get(version)
-            if implementation is None:
-                errors.append(
-                    f"DM-14 {where} declares unsupported predicate version "
-                    f"{predicate!r}@{version}; update the gate implementation "
-                    f"before adopting this version"
-                )
-
-        if predicate != HISTORICAL_ARCHIVE_SCOPE:
-            errors.append(
-                f"DM-14 {where} predicate identifier is not the registered "
-                f"historical-archive predicate"
-            )
-
-    if implementation is not None:
-        if list(include) != list(implementation["include"]):
-            errors.append(
-                f"DM-14 {where} include differs from predicate "
-                f"{predicate}@{version}"
-            )
-        if list(exclude) != list(implementation["exclude"]):
-            errors.append(
-                f"DM-14 {where} exclude differs from predicate "
-                f"{predicate}@{version}"
-            )
-
-    # Fail closed: no partially validated declaration may exempt DM-01.
-    if errors:
-        return set(), errors
-
-    if targets is None:
-        targets, _ = collect_governed(root)
-
-    members: set[str] = set()
-    for path in targets:
-        try:
-            rel = path.relative_to(root).as_posix()
-        except ValueError:
-            continue
-        if (
-            path.is_file()
-            and historical_archive_path(rel)
-            and not any(fnmatchcase(rel, str(p)) for p in exclude)
-            and not rel.startswith(("docs/en/", "docs/zh-CN/"))
-        ):
-            members.add(rel)
-
-    return members, []
-
-
-_MACHINE_APPROVERS = frozenset({
-    "architecture governance",
-    "user-principal-delegated",
-    "user-authorized operator (delegated by account owner)",
-})
-
-_DECISION_STATUS_BASE_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: Approved\Z")
-_DECISION_STATUS_HEAD_RE = re.compile(r"^(?P<indent>[ \t]*)decision_status: (?:Under-Review|Draft)\Z")
+    """Return validated historical-archive members for the DM-01 decision."""
+    return _archive_members(
+        root,
+        targets,
+        categorized_key=CATEGORIZED_KEY,
+        historical_archive_scope=HISTORICAL_ARCHIVE_SCOPE,
+        scope_fields=SCOPE_FIELDS,
+        count_claim_re=COUNT_CLAIM_RE,
+        scope_predicates=SCOPE_PREDICATES,
+        registry_fn=registry,
+        scope_baseline_fn=scope_baseline,
+        collect_governed_fn=collect_governed,
+        historical_archive_path_fn=historical_archive_path,
+    )
 
 
 def _git_tree_mode(root: Path, rev: str, rel: str) -> str | None:
@@ -3183,48 +2982,14 @@ def _git_tree_mode(root: Path, rev: str, rel: str) -> str | None:
 
 def _is_machine_approval_retirement(root: Path, merge_base: str, rel: str) -> bool:
     """Allow retiring a machine-stamped Approved status on an already-classified
-    historical-archive document when tree mode and every other byte/line ending
-    in the file are identical."""
-    base_mode = _git_tree_mode(root, merge_base, rel)
-    head_mode = _git_tree_mode(root, "HEAD", rel)
-    if base_mode is None or head_mode is None or base_mode != head_mode:
-        return False
-    base_text = git(root, "show", f"{merge_base}:{rel}", raw=True)
-    head_text = git(root, "show", f"HEAD:{rel}", raw=True)
-    if base_text is None or head_text is None:
-        return False
-    schema_root = root if (root / SCHEMA_FILE).is_file() else None
-    base_errors, base_meta = check_document(root / rel, base_text, schema_root)
-    head_errors, head_meta = check_document(root / rel, head_text, schema_root)
-    if base_meta is None or head_meta is None or base_errors or head_errors:
-        return False
-    base_app = base_meta.get("lifecycle", {}).get("approval", {})
-    head_app = head_meta.get("lifecycle", {}).get("approval", {})
-    if (
-        base_app.get("decision_status") != "Approved"
-        or str(base_app.get("approver") or "").strip().lower() not in _MACHINE_APPROVERS
-        or head_app.get("decision_status") not in ("Under-Review", "Draft")
-    ):
-        return False
-    base_lines = base_text.split("\n")
-    head_lines = head_text.split("\n")
-    if len(base_lines) != len(head_lines):
-        return False
-    diffs = [(b, h) for b, h in zip(base_lines, head_lines) if b != h]
-    if len(diffs) != 1:
-        return False
-    base_line, head_line = diffs[0]
-    base_has_cr, head_has_cr = base_line.endswith("\r"), head_line.endswith("\r")
-    if base_has_cr != head_has_cr:
-        return False
-    if base_has_cr:
-        base_line, head_line = base_line[:-1], head_line[:-1]
-    base_match = _DECISION_STATUS_BASE_RE.fullmatch(base_line)
-    head_match = _DECISION_STATUS_HEAD_RE.fullmatch(head_line)
-    return (
-        base_match is not None
-        and head_match is not None
-        and base_match.group("indent") == head_match.group("indent")
+    historical-archive document when tree mode and every other byte are identical."""
+    return _archive_is_machine_approval_retirement(
+        root,
+        merge_base,
+        rel,
+        schema_file=SCHEMA_FILE,
+        git_fn=git,
+        check_document_fn=check_document,
     )
 
 
@@ -3246,86 +3011,17 @@ def _is_metadata_only_repair(root: Path, merge_base: str, rel: str) -> bool:
 
 
 def historical_archive_change_errors(root: Path, base_ref: str) -> list[str]:
-    """DM-14 content integrity for historical-archive.
-
-    Existing archive records cannot be edited, removed, renamed or have their
-    file type changed in an increment. New records are allowed.
-
-    The three-dot diff compares the PR's merge-base tree with its final HEAD
-    tree, so merge commits do not hide changes made on either side. A rename is
-    judged by its *old* path: moving a frozen record out of the archive would
-    otherwise be an edit that never names the file it edited.
-    """
-    base = git(
+    """DM-14 content integrity for historical-archive."""
+    return _archive_change_errors(
         root,
-        "rev-parse", "--verify", "--end-of-options",
-        f"{base_ref}^{{commit}}",
+        base_ref,
+        generated_work_item_index=GENERATED_WORK_ITEM_INDEX,
+        schema_file=SCHEMA_FILE,
+        git_fn=git,
+        historical_archive_path_fn=historical_archive_path,
+        check_document_fn=check_document,
+        check_scope_and_relations_fn=check_scope_and_relations,
     )
-    if base is None:
-        raise ValueError(
-            f"cannot resolve historical-archive base {base_ref!r}"
-        )
-    merge_base = git(root, "merge-base", base, "HEAD")
-    if merge_base is None:
-        raise ValueError(
-            f"cannot compute merge-base for historical-archive: {base_ref}"
-        )
-    raw = git(
-        root,
-        "diff", "--name-status", "-z", "-M",
-        f"{merge_base}...HEAD",
-        nul=True,
-    )
-    if raw is None:
-        raise ValueError(
-            "cannot compute historical-archive content diff; "
-            "refusing an unverifiable freeze check"
-        )
-    fields = raw.split("\0")
-    if fields and fields[-1] == "":
-        fields.pop()
-    errors = []
-    index = 0
-    while index < len(fields):
-        status = fields[index]
-        index += 1
-        if status.startswith(("R", "C")):
-            if index + 1 >= len(fields):
-                raise ValueError(
-                    "malformed NUL-delimited historical-archive rename diff"
-                )
-            old_path, new_path = fields[index:index + 2]
-            index += 2
-            # A copy does not modify the source. A rename does.
-            if status.startswith("R") and historical_archive_path(old_path):
-                errors.append(
-                    "DM-14 historical-archive content is frozen: "
-                    f"{old_path} was renamed to {new_path}"
-                )
-            continue
-        if index >= len(fields):
-            raise ValueError(
-                "malformed NUL-delimited historical-archive diff"
-            )
-        rel = fields[index]
-        index += 1
-        if status.startswith(("M", "D", "T")):
-            if rel == GENERATED_WORK_ITEM_INDEX and status.startswith("M"):
-                # Rendered content; its consistency is the required
-                # `render_work_item_index.py --check` step above, and the
-                # membership relation is enforced by repository hygiene.
-                continue
-            if historical_archive_path(rel):
-                if status.startswith("M") and (
-                    _is_machine_approval_retirement(root, merge_base, rel)
-                    or _is_metadata_only_repair(root, merge_base, rel)
-                ):
-                    continue
-                errors.append(
-                    "DM-14 historical-archive content is frozen: "
-                    f"{rel} has Git status {status}"
-                )
-    return errors
 
 
 def changed_paths(root: Path, ref: str) -> tuple[set[str], set[str]]:

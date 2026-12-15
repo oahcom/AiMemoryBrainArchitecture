@@ -52,9 +52,9 @@ document_metadata:
 - Document ID: D-LIFECYCLE-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: DEREFERENCED — historical source blob `8b972035b449e1eab546aedc9cc5b30581600c65` retained; no current normative source path exists.
+- Source revision: cef63deb05ae8a0baa4a214fddfb13a403577733
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
-- Source: DEREFERENCED — original normative path `03-memory-brain/memory-lifecycle-manager.md` is absent from the current main tree; alternative: [surviving Chinese counterpart](../../zh-CN/03-memory-brain/memory-lifecycle-manager.md) (blob `6710e51561da3a7d10b7937fbdd461f95d9869de`; translation only, not an authoritative substitute).
+- Source: [03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Memory Lifecycle Manager](../../zh-CN/03-memory-brain/memory-lifecycle-manager.md)
 - Status: State separation and canonical authority DECIDED; detailed policy thresholds and some transitions OPEN
 - Related: INT-P0-02/03/04, INT-P1-02/06; DM-004/007/008/011
@@ -91,7 +91,7 @@ No Event ingestion, extraction, retrieval ranking, context planning, global perm
 
 ## 6. Data model
 
-Memory lifecycle vocabulary: Candidate, Consolidated, Active, Superseded, Archived, Forgotten. A Forget request first creates an operation and suppression fence; Forgotten is the terminal logical state after required in-scope targets meet policy completion criteria. Temporary Forgetting state belongs to ForgetOperation, not a permanent Memory lifecycle state.
+Memory lifecycle vocabulary: Candidate, Consolidated, Active, Superseded, Archived, Forgotten. A Forget request first creates an operation and suppression fence; Forgotten is the terminal logical state after required in-scope targets meet policy completion criteria. Temporary Forgetting state belongs to ForgetOperation, not a permanent Memory lifecycle state. `MemoryLifecycle` and `ForgetOperation` remain strictly orthogonal axes (aligned with `#3198` and `#3222`): D-domain `ForgetOperation` operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1, where D-domain `Blocked` is an operational phase rather than a `MemoryLifecycle` state or an I-domain global terminal state.
 
 Keep independent dimensions:
 - Epistemic status: Observed, Reported, Inferred, Verified, Disputed, Retracted.
@@ -205,7 +205,8 @@ ForgetOperation has its own durable state machine, independent of Memory lifecyc
 | BarrierDraining | All pre-fence registered work must reach a terminal fenced outcome; no unregistered producer may bypass admission |
 | TargetReconciliation | Per-target suppression/cleanup acknowledgements are collected; unknown/failed targets remain explicit |
 | CanonicalSuppressionComplete | D's closed producer barrier and canonical-domain suppression proof are durable; does not assert global policy completion or physical erasure |
-| Blocked / Failed | Coverage, authorization, dependency or target evidence is insufficient; resumable where safe |
+| Blocked | Coverage, authorization, dependency or target evidence is insufficient or temporarily unavailable; safely resumable/reopenable upon reconciliation |
+| Failed | Terminal failure disposition (not resumable in place); active fence suppression remains enforced while requiring explicit superseding operation or governance disposition |
 
 There is no generic D-owned Complete state meaning the whole system has forgotten data. I may attach a separate governance completion attestation. D records its reference but does not manufacture it.
 

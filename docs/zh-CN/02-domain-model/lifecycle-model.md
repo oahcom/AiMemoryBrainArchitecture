@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： fdc9e8ff359bcb5976086f94df6c8a5cd0828f50
+- 源版本： b70e188b3670d007fc320a956533c7d1374e6313
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -214,6 +214,7 @@ Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。�
 - **DECIDED（Phase 1 / `COG-20261209-02`）：** `Rejected` 冻结为被拒绝 Candidate 的终态；`Rejected -> Forgotten` 是唯一允许的出边转换。
 - **DECIDED（Phase 1 / `COG-20261209-02`）：** `Consolidated` 冻结为持久化阶段（Persisted Stage：持久存储、崩溃可恢复、对默认 Runtime 读取不可见、恢复无效/不完整时 Fail-Closed，且为非终态）。
 - **DECIDED（Phase 1）：** Archived 恢复是追加携带新 provenance 的新 Revision；禁止静默恢复已撤销、已关闭或已遗忘的对象。
+- **DECIDED（CM11-05 / `#3288`）：** 衰减与保留治理硬优先级为 `Cognitive Decay (DSR) < Legal Hold < Governed Forget / Max TTL`（详见 `02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`）；DSR 认知衰减 MUST NOT 覆盖生效中的 `Legal Hold`，且 MUST 立即让位于 `Governed Forget` 或硬 `Max TTL` 过期。
 - **OPEN：** 物理删除和备份过期保证。
 - **TO_VALIDATE：** 依赖遍历和 Forget 传播容量。
 - Compiler 确认 Candidate 交接契约。

@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -137,11 +137,14 @@ CandidateEnvelope {
   extraction_method: MethodRef
   uncertainty: UncertaintyRecord[]
   unresolved_questions: String[]
+  preserved_unknown_metadata?: JsonObject // optional serialization-layer extension bag (default {}); see CM15-04
   schema_status: "candidate-unfrozen"
 }
 ~~~
 
 CandidateProposition remains neutral pre-canonical extraction IR. It records proposition structure, modality, polarity, subject/object hypotheses, evidence pointers, source epistemic basis and qualifications. The Owner-approved semantic direction is Option A + I1 (separate Fact attestation; stable ClaimRef with immutable ClaimRevisionRef), but E does not instantiate canonical identities or implement the mapping. Exact B/D/I/Storage/H consumer contracts and schema/compatibility gates remain open; no canonical output schema is frozen.
+
+Serialization-layer determinism for `CandidateEnvelope` — including the immutable forward-compatible extension bag `preserved_unknown_metadata`, dual-track text fidelity (`surface_form_raw` vs. `normalized_form_versioned`), and `@order: canonical-set` / `@order: preserved` collection ordering — is drafted in [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (`aimba.cm.candidate-ser.v1.jcs`, CM15-04 / `#3420`, `I-05`/`I-16`; currently `Draft / Unverified`, pending approval).
 
 ### 6.3 Stage receipt
 
@@ -315,6 +318,8 @@ The compiler may return a reasoned outcome such as NO_CANDIDATE, PARTIAL, REVIEW
 
 Error classes include: EMPTY_INPUT; MALFORMED_SOURCE; UNSUPPORTED_CONTENT_TYPE/SCHEMA_VERSION; MISSING_REQUIRED_FIELD; DIGEST_OR_SPAN_MISMATCH; INVALID_TYPED_REFERENCE; SCOPE_MISMATCH; AMBIGUOUS_OR_UNRESOLVED; MISSING_EVIDENCE_OR_PROVENANCE; IDEMPOTENCY_CONFLICT; STALE_PERMISSION_EPOCH; FORGET_FENCE_BLOCKED; CANONICAL_VERSION_CONFLICT; ADR_MAPPING_BLOCKED; SERIALIZATION_PROFILE_UNSUPPORTED; and RETRYABLE_DEPENDENCY_UNAVAILABLE. Error details must not disclose protected content or object existence beyond the caller's authority.
 
+For the draft `ValidationReport` contract strictly bound to these 16 canonical top-level error classes (zero parallel top-level error codes), including the 6 proposed dispositions (`ACCEPTED | ACCEPTED_WITH_WARNINGS | REJECTED_PERMANENT | REJECTED_RETRYABLE | QUARANTINED | DEFERRED`), nested serialization/Unicode/depth sub-reasons under `MALFORMED_SOURCE` and `SERIALIZATION_PROFILE_UNSUPPORTED`, and zero-echo caller-scoped redaction (`redacted_for_caller_scope: true`, `scfp1:` HMAC-SHA-256 `digest_fingerprint`, `I-12`/`I-13`), see [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (§3, CM15-04 / `#3420`; currently `Draft / Unverified`, pending approval).
+
 ## 21. Canonical Schema boundary and authority
 
 Canonical Schema is defined by the approved domain model and the accountable domain Owner contracts, not by Candidate IR field names, an E proposal, a storage adapter, or a serializer. The relevant source contracts include the D Canonical Memory Store and Memory Versioning contracts, B's Fact/Claim decision record, I's authorization/retention/Forget policy, and H's separately owned wire serialization rules.
@@ -407,7 +412,7 @@ This is real reference code and test evidence, not production integration or aut
 ### validate
 
 - **Input:** CandidateEnvelope/ExtractionIR plus the exact source/evidence references and a validation context carrying opaque, current owner-issued authorization/fence evidence where protected reads or boundary checks are required.
-- **Output:** ValidationReport with VALID, PARTIAL, INVALID, UNSUPPORTED, STALE_AUTHORITY or BLOCKED_BY_OWNER_CONTRACTS disposition and stable error code + field/path/reference for each finding.
+- **Output:** ValidationReport with one of the 6 proposed dispositions (`ACCEPTED`, `ACCEPTED_WITH_WARNINGS`, `REJECTED_PERMANENT`, `REJECTED_RETRYABLE`, `QUARANTINED`, or `DEFERRED`; proposed to supersede the pre-CM15-04 informal outcome labels `VALID | PARTIAL | INVALID | UNSUPPORTED | STALE_AUTHORITY | BLOCKED_BY_OWNER_CONTRACTS`) and stable error code + field/path/reference for each finding; for the full 6-disposition, 16-class nested sub-reason, and zero-echo caller-scoped redacted (`redacted_for_caller_scope: true`, `scfp1:` HMAC) draft report contract, see [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (§3, CM15-04 / `#3420`; currently `Draft / Unverified`, pending approval).
 - **Errors:** required field/type/range violations, digest/span mismatch, unresolved required reference, scope mismatch, missing provenance, invalid modality/time/metadata, stale permission/fence, identity/lifecycle conflict and ADR block.
 - **Invariants:** validation never upgrades epistemic status, canonical lifecycle, identity, permission or truth; it validates candidate semantics and reports external authority outcomes without minting them.
 - **Side effects:** no canonical mutation, no permission grant, no fence update and no candidate-field deletion; any diagnostic/audit write is separately identified and idempotent.
@@ -424,7 +429,7 @@ This is real reference code and test evidence, not production integration or aut
 - **Permission/idempotency:** serialization is deterministic and safe to repeat; protected content may only be serialized for an authorized recipient/scope and in accordance with I retention/handling policy.
 - **Dependencies:** E candidate schema/profile; B domain semantics; I data handling/retention; H only if an external wire mapping is separately requested; D/Storage only for canonical persistence encoding.
 
-**Serialization profile status:** the internal candidate format and canonicalization profile are CANDIDATE, not frozen. The selected profile must specify UTF-8 handling, deterministic object-key ordering, stable enum tokens, numeric/time encoding, optional-field representation, collection ordering, extension handling and schema-version compatibility. Unicode code points and original surface forms are preserved; normalization must be explicit and versioned, never an implicit lossy rewrite. No serializer may silently omit unknown or unsupported source metadata. H wire encoding and D/Storage canonical persistence remain separate contracts.
+**Serialization profile status:** the internal `CandidateEnvelope` domain schema remains `CANDIDATE` (`schema_status: "candidate-unfrozen"`, not frozen), and its proposed deterministic serialization and canonicalization profile (`aimba.cm.candidate-ser.v1.jcs`) is currently `Draft / Unverified` (pending approval, not yet frozen). The selected profile must specify UTF-8 handling, deterministic object-key ordering, stable enum tokens, numeric/time encoding, optional-field representation, collection ordering, extension handling and schema-version compatibility. Unicode code points and original surface forms are preserved; normalization must be explicit and versioned, never an implicit lossy rewrite. No serializer may silently omit unknown or unsupported source metadata. The draft v1 candidate serialization profile `aimba.cm.candidate-ser.v1.jcs` (RFC 8785 JCS + RFC 7493 I-JSON, BOM-free UTF-8, lone-surrogate/duplicate-key/non-finite/unsafe-integer/depth-`>32` hard-rejection, pinned Unicode `15.1.0` NFC + UTS #39 dual-track text fidelity, canonical collection ordering, and `preserved_unknown_metadata` digest inclusion) is drafted in [`candidate-serialization-profile-and-validation-report-contract.md`](./candidate-serialization-profile-and-validation-report-contract.md) (§2, CM15-04 / `#3420`, `I-05`/`I-16`; currently `Draft / Unverified`, pending approval). H wire encoding and D/Storage canonical persistence remain separate contracts.
 
 ## 25. Runtime acceptance plan — architecture test matrix
 
@@ -525,7 +530,7 @@ PR #459's merged verification reported 31 compiler tests and 141 workspace tests
 | §12 requires authorization at ingress, every lease, source dereference, canonical write and replay; cache keys must bind scope, epoch and source version. | Authorization decision validation and publication-fence suppression have tests, but the complete boundary-by-boundary authorization contract is not demonstrated. | PARTIAL | `crates/memory-compiler/tests/authorization_authority.rs`; `crates/memory-compiler/tests/authoritative_fence_suppression.rs` |
 | §14 requires the complete operational metric family and prohibits raw content in metric labels. | The supplied implementation evidence does not establish the required metrics or label-safety behavior. | PARTIAL | NOT VERIFIED |
 | §20.2 requires nine candidate IR validity conditions, including digest/span binding, explicit unknowns and source-linked provenance. | Evidence attachment and normalization interfaces exist; conformance to all nine conditions is not established. | PARTIAL | `crates/memory-compiler/src/evidence.rs`; `crates/memory-compiler/src/lib.rs` |
-| §25 requires consumer acceptance evidence; MC-AT-19 and MC-AT-20 remain PLANNED_NOT_RUN. | The acceptance matrix does not establish completed execution of these two consumer-mapping-blocked rows. | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
+| §25 requires consumer acceptance evidence; MC-AT-09 and MC-AT-10 remain PLANNED_NOT_RUN. | The acceptance matrix does not establish completed execution of these two consumer-mapping-blocked rows. | PARTIAL | `crates/memory-compiler/tests/feature_matrix.rs` |
 
 ## Unimplemented items
 
@@ -537,7 +542,7 @@ PR #459's merged verification reported 31 compiler tests and 141 workspace tests
 | Arbitrary-stage recovery | `resume` accepts an already supplied `NormalizedIR` and runs only Staging through PublicationGate; it does not reconstruct NormalizedIR or persist a publication receipt. | CRATES/Compiler | MO-2 |
 | Durable lease provider | Production durable lease acquisition, ownership and recovery are not established by the local admission ledger. | CRATES/Compiler | MO-3 |
 | Cross-service publication atomicity | Atomic publication across the required services and durable canonical visibility boundary remains unimplemented. | Architecture Owner | MO-3 |
-| MC-AT-19 and MC-AT-20 consumer acceptance | Both acceptance rows remain PLANNED_NOT_RUN because consumer mapping is blocked. | CRATES/Context | MO-3 |
+| MC-AT-09 and MC-AT-10 consumer acceptance | Both acceptance rows remain PLANNED_NOT_RUN because consumer mapping is blocked. | CRATES/Context | MO-3 |
 | Seven production Runtime integration prerequisites | §26 identifies the reference compiler as non-production Runtime integration; Issue #7 is CLOSED (not_planned) and DEFERRED_TO_ENGINEERING_PHASE, with the seven production prerequisites not authorized. | Architecture Owner | MO-3 |
 | §13 queue partitioning and quantitative budgets | Required queue separation, backpressure policy and numerical performance budgets are not established by the supplied implementation evidence. | CRATES/Runtime | MO-2 |
 | §14 complete observability metric family | Backlog, per-stage latency, DLQ rate, commit lag, watermark lag and Forget-fence cancellation metrics are not established as a complete implementation. | CRATES/Runtime | MO-2 |

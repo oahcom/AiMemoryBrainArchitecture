@@ -73,13 +73,13 @@ Staged Artifact 必须 Private 且不可查询。Queue Membership、Accepted Rec
 | D-owned 契约 | D 当前语义决议 | E 的消费/边界 |
 |---|---|---|
 | ForgetOperation Identity | 持久化 Operation ID；幂等 Request Key + 规范化 Digest；准确 Typed Target 和 Target Set Digest | E 保存/传播 D 签发的 Operation/Fence Ref；不得自行发明 Forget ID 或目标匹配 |
-| ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest)；单调 D Generation，独立于 Commit Cursor/Permission Epoch | 每个 Worker/Attempt 记录观察到的 Typed Fence；受保护读取和最终 Visibility Boundary 刷新最新适用 Fence |
+| ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)；单调 D Generation，独立于 Commit Cursor/Permission Epoch | 每个 Worker/Attempt 记录观察到的 Typed Fence；受保护读取和最终 Visibility Boundary 刷新最新适用 Fence |
 | Producer Registry | 封闭世界 Producer Class/Registration Ledger；每个 Work Item 执行前都必须登记稳定 Producer/Work ID、Class、Source Ref/Revision、Scope、Operation/Correlation ID、Admission CanonicalCommitCursor、Observed Fence 和 Lease/Attempt Identity | E 在 Queue/Lease/Run 前登记；Queue Insert 不等于 Admission；Registration Outcome 未知时按稳定 Work ID 查询，不能假定成功 |
 | Producer Barrier | Fence Installation 原子捕获 Producer Registration High-water；所有 Fence 前登记的 Work 必须达到持久化 Terminal Disposition | E 在 Retry、DLQ、Replay 和迟到结果处理中保持 Registration 开放；Lease 过期或 Queue 删除都不能使 Item 消失 |
 | Fence 后 Admission | 引用已 Fence Target/Lineage 的新 Work 被拒绝、隔离，或仅作为 Suppression/Cleanup Work 接纳 | Requeue/Recompile 不能通过新 Attempt 或当前 Generation 获得合法性；D 重新评估 Source Ancestry |
 | Register-before-visible | Derivative Record + Dependency Edge 原子提交，或使用等价 Durable Prepare/Commit；最终 Gate 在 Visibility 前重新检查最新 Fence | E 先持久化 Private Staged Output，登记所有 Dependency，再请求 Final Gate；禁止本地 Check-then-publish |
 | Target ACK | 针对具体 Target 的 Suppression/Cleanup/Unknown/Exception Evidence；Unknown 不等于成功 | E 只报告 E Producer/Job/Derivative 范围；D/I 拥有汇总和 Global Completion |
-| Canonical Commit Cursor | 每个 Canonical Memory Authority 一个全局 Sequence；AggregateRevision 和 Per-Memory LifecycleEventCursor 独立 | E 原样保存 D 返回的 CanonicalCommitCursor，并分别保存 Aggregate/Lifecycle 引用 |
+| Canonical Commit Cursor | 按 Tenant/Shard Partition 独立的分区作用域序列 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（跨 Partition、Authority 或 Epoch 不可比较）；AggregateRevision 和 Per-Memory LifecycleEventCursor 独立 | E 原样保存 D 返回的 CanonicalCommitCursor，并分别保存 Aggregate/Lifecycle 引用 |
 | Transaction Visibility | Canonical Write、Aggregate Head CAS、LifecycleEvent Append、CanonicalCommit Record 和 Outbox Intent 在同一个原子/可恢复 D Transaction 中；Cursor 只在持久化 Commit 后可见 | E 不伪造 Commit Evidence/Cursor；结果未知时按稳定 Operation Key 查询 |
 
 **重要精确性：** D 定义的是语义义务，不是已存在的可调用 API 名称、Request/Response Schema 或已证明的 Storage 实现。以下 E 侧名称只表示必需 Operation 语义，不表示 D API 已经存在。
@@ -178,7 +178,7 @@ E 内部管理：Accepted、Queued、Running、Staged、Retry Schedule、DLQ Res
 | 类型 | Owner / Namespace | E 的用法 | 绝不能替代 |
 |---|---|---|---|
 | SourceEventCursor | E；一个声明的 Ingress Partition | Durable Source Acceptance Position；Replay/Resume | CanonicalCommitCursor、AggregateRevision、IndexWatermark |
-| CanonicalCommitCursor | D；每个 Brain Authority 一个全局有序序列 | 保存 D 返回的准确 Cursor，用于 Canonical Commit/As-of Ref | Source Offset、AggregateRevision、LifecycleEventCursor、IndexWatermark |
+| CanonicalCommitCursor | D；按 Tenant/Shard Partition 独立的分区作用域序列（跨 Partition、Authority 或 Epoch 不可比较） | 保存 D 返回的准确 Cursor，用于 Canonical Commit/As-of Ref | Source Offset、AggregateRevision、LifecycleEventCursor、IndexWatermark、跨分区 Cursor |
 | AggregateRevision | D；每个 Aggregate | 保存准确不可变 Memory/Entity/Relation Revision Identity/Sequence | Global Canonical Cursor |
 | LifecycleEventCursor | D；每个 Memory Lifecycle Stream | 保存准确 Lifecycle Event Position，并单独保存所属 Canonical Cursor | CanonicalCommitCursor 或 AggregateRevision |
 | IndexWatermark | F；Index/Channel/Partition，applied-through CanonicalCommitCursor | 只消费 F 的类型化 ACK | D Cursor 本身或 Forget Proof |
@@ -257,6 +257,6 @@ H Message Envelope 文档和 I Principal/ActorRef Contract 仍是 CANDIDATE 输�
 12. Transitive Ancestor Forget 必须抑制 Derivative-of-derivative。
 13. 跨 Scope Lineage 不得扩大授权。
 14. Restore/Replay 在可查询前重新应用当前 Fence。
-15. Canonical Cursor 在每个 Brain Authority 内全局有序；Aggregate Revision/Lifecycle Cursor 独立；F IndexWatermark 不得由 E 改写。
+15. CanonicalCommitCursor 按 Tenant/Shard Partition 独立排序（跨 Partition、Authority 或 Epoch 不可比较）；Aggregate Revision/Lifecycle Cursor 独立；F IndexWatermark 不得由 E 改写。
 
 **验收：** 仅记录设计要求。不声称存在 Runtime 实现、Storage Atomicity、Conformance Test 或 Production Safety 结果。

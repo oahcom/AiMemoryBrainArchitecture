@@ -1,0 +1,99 @@
+work_item_id: AID-2027-120
+title: "docs(storage): freeze four-axis authoritative watermark and version-level fence contract (#3222)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture bilingual contract for Issue #3222 under 10-storage-consistency/
+  plus AID-2027-120 Session Evidence bundle. Zero changes to crates/**, *.rs, Cargo.*,
+  14-ai-development/work-items/INDEX.md, or branch protection.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-120/prompt-v1.md"
+prompt_sha256: "d040be2aeb16c9c0d0e5461a7c91110a327f510f43f382fabf14d269b8fcb679"
+prompt_bytes: 1742
+prompt_file_blob_sha: "a5e3615ed3d89f797b389bf9ede4fe46827893a7"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+scope:
+  objective: >-
+    Freeze the four-axis authoritative monotonic watermark (IndexWatermark),
+    adapter-local isolation (VectorWatermark, IndexAuthoritySnapshot),
+    non-proof invariant preservation (IndexWatermark is not Forget proof),
+    D/I/F domain ownership decomposition, Version-level ForgetFence alignment,
+    and machine-checkable negative verification matrix for Issue #3222 across
+    bilingual pure-architecture documentation and register AID-2027-120 session evidence.
+  in_scope:
+    - "10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
+    - "docs/en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
+    - "docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
+    - "14-ai-development/work-items/AID-2027-120/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-120/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-120/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-120 is claimed in A authority and projected in B ledger for PR #3372."
+    - "All 3 bilingual contract files satisfy GOV-DOC-001/002 parity and source revision pointers."
+    - "Session Evidence, Work Item claim/registry, Pure-Arch Guard, and required CI gates pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-120/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-120/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-120/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-120/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-120/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-120/session-evidence.md"
+    relationship: evidence
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#3222"
+    implementing_ai_session: "cb7d8b24-6c31-46bc-a1f3-44aeced70265"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-120/prompt-v1.md"
+    executed_prompt_sha256: "d040be2aeb16c9c0d0e5461a7c91110a327f510f43f382fabf14d269b8fcb679"
+    executed_prompt_bytes: 1742
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-120/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Added the standalone four-axis authoritative watermark and version-level
+    fence alignment contract for Issue #3222 with synchronized EN/zh-CN mirrors
+    and registered AID-2027-120 session evidence for PR #3372.
+  files_changed: []
+  tests:
+    - "Local governance validators: validate.py, check_work_item_manifest_schema.py, check_manifest_blob_pins.py, check_session_identity.py, check_bilingual_docs.py, check_source_revision_pointers.py, check_markdown_link_integrity.py."
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "cb7d8b24-6c31-46bc-a1f3-44aeced70265"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-120/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-120/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: null

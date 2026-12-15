@@ -102,8 +102,8 @@ jobs:
           git add -A
           git reset -q -- .ai-worker/task.json .ai-worker/final-message.txt
           git diff --cached --check
-          if git diff --cached --summary | grep -q "create mode 120000"; then
-            echo "::error::symlink changes are not allowed in the pilot"
+          if ! git diff --cached --raw --no-renames | awk 'BEGIN { bad=0 } { old=$1; sub(/^:/, "", old); new=$2; if ((old != "000000" && old != "100644" && old != "100755") || (new != "000000" && new != "100644" && new != "100755")) { print "Disallowed staged mode:", $0 > "/dev/stderr"; bad=1 } } END { exit bad }'; then
+            echo "::error::disallowed staged file mode: symlink changes are not allowed in the pilot (only 000000/100644/100755 permitted)"
             exit 3
           fi
           changed="$(git diff --cached --name-only)"
@@ -157,6 +157,7 @@ jobs:
         with:
           ref: ${{ needs.codex.outputs.base_sha }}
           fetch-depth: 0
+          persist-credentials: true # git push requires checkout credentials
 
       - name: Download proposed patch
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
@@ -176,13 +177,32 @@ jobs:
           set -euo pipefail
           git apply --index /tmp/ai-owner-worker/ai-owner-worker.patch
           git diff --cached --check
-          test -n "$(git diff --cached --name-only)"
+          if ! git diff --cached --raw --no-renames | awk 'BEGIN { bad=0 } { old=$1; sub(/^:/, "", old); new=$2; if ((old != "000000" && old != "100644" && old != "100755") || (new != "000000" && new != "100644" && new != "100755")) { print "Disallowed staged mode:", $0 > "/dev/stderr"; bad=1 } } END { exit bad }'; then
+            echo "::error::disallowed staged file mode: symlink changes are not allowed in the pilot (only 000000/100644/100755 permitted)"
+            exit 3
+          fi
+          changed="$(git -c core.quotePath=false diff --cached --name-only --no-renames)"
+          if [ -z "$changed" ]; then
+            echo "::error::proposed patch produced no staged changes"
+            exit 3
+          fi
+          while IFS= read -r path; do
+            case "$path" in
+              *.md) ;;
+              *) echo "::error::non-Markdown change blocked: $path"; exit 3 ;;
+            esac
+            case "$path" in
+              .github/*|14-ai-development/*|scripts/ai_worker/*|reviews/ai-run-003/*)
+                echo "::error::protected path change blocked: $path"; exit 3 ;;
+            esac
+          done <<< "$changed"
           branch="ai/owner-${OWNER,,}/issue-${ISSUE_NUMBER}/run-${GITHUB_RUN_ID}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git commit -m "ai(owner-${OWNER,,}): address issue #${ISSUE_NUMBER}"
           git push origin "HEAD:refs/heads/$branch"
           pr_url="$(gh pr create \
+            --draft \
             --repo "$GITHUB_REPOSITORY" \
             --base "${{ github.event.repository.default_branch }}" \
             --head "$branch" \
