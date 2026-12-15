@@ -229,6 +229,7 @@ pid5=$!
     python3 scripts/ci/test_bind_claim_to_pull_request.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness.py
+    python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness_edge.py
     python3 scripts/ci/test_work_item_claims.py
     python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
   '
