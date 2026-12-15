@@ -1,0 +1,22 @@
+schema_version: 1
+work_item_id: AID-2027-1299
+status: CLAIMED
+
+claim:
+  principal: oahcom
+  actor: oahcom
+  issue_number: 4244
+  pull_request_number: null
+  source_branch: docs/issue-4244-ssot3-contract-arbitration
+  created_at: "2026-12-15T09:02:05Z"
+  expires_at: "2026-12-29T09:02:05Z"
+  nonce: "a06b70673f0b1b1ad8c2a21eb3da2ad1"
+
+target:
+  manifest_path: 14-ai-development/work-items/AID-2027-1299/manifest.yaml
+
+provenance:
+  kind: live_claim
+  claim_ref: refs/heads/aid-claims/AID-2027-1299
+  claim_commit: SELF
+  claim_commit_derivation: ref_object_sha
