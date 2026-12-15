@@ -1,5 +1,6 @@
 ---
 document_metadata:
+  steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
   role: guide
   lifecycle:
@@ -40,6 +41,8 @@ document_metadata:
     en: null
     zh-CN: null
 ---
+- Source: [Normative source specification](../../../14-ai-development/AI-EXEC-ROLLOUT-001.md)
+- Source revision: 414ecd852030a22c1d2ab83e5bc33c16dd349e13
 # AI-EXEC-ROLLOUT-001 — AI Development Ecosystem Loop Rollout Plan
 # AI Development Ecosystem Loop Pilot Plan — Close the Loop First, Then Harden
 

@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: reference
-  steward: "H Owner / Architecture Governance (delegated authoring)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -36,7 +36,7 @@ document_metadata:
 - **受 DM-14 冻结的历史归档源：** [`phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md`](../../../08-bmcp-protocol/phase-3.8-h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
 - **拆分溯源：** Issue `#3122`（1 对 1 零丢失拆分；原 §8、§10、§11、§12 完整原样保留）。
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md](../../../08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md)
-- 源版本：7021a46293760be983d410696db9a4da1db23428
+- 源版本：629ba1af449950004121792d5e49b66150f2ec7f
 
 ## 8. Validator 合一（方案 C、修改清单、版本化契约）
 
