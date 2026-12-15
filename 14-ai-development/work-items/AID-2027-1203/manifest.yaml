@@ -12,7 +12,7 @@ attribution: 'Batch-246 Work Item registration for Issue #3875 remaining PR-scop
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "99934ba7b5397c8587d80422bfd3ff682cf2bb68"
+base_commit_sha: "7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22"
 scope:
   objective: 'Complete Issue #3875 per-PR concurrency cancellation by updating .github/workflows/document-management.yml from literal cancel-in-progress: false to cancel-in-progress: ${{ github.event_name == ''pull_request'' }} and aligning workflow-shape checks and unit tests.'
   in_scope:

@@ -39,7 +39,7 @@ document_metadata:
   bilingual_counterpart:
     source: null
     en: "docs/en/14-ai-development/AI-EXEC-001.md"
-    zh-CN: null
+    zh-CN: "docs/zh-CN/14-ai-development/AI-EXEC-001.md"
 ---
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI 开发流程执行细则
