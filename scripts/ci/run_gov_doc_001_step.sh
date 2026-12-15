@@ -18,8 +18,14 @@ run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
 run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
 run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
 run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
+run_check "test_bind_gov_doc_001_live_capture" python3 -m unittest -v scripts/ci/test_bind_gov_doc_001_live_capture.py
+run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_pins_batch.py
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
   run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
+fi
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/gov-doc-001-pr-body.txt" ]; then
+  IFS= read -r -d '' PR_BODY < "$RUNNER_TEMP/gov-doc-001-pr-body.txt" || true
+  export PR_BODY
 fi
 if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
   run_check "check_bilingual_docs_merge_group" bash -euo pipefail -c '
