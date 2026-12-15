@@ -70,7 +70,7 @@ document_metadata:
 
 **CANDIDATE:** Equality means equality of the canonical declaration, not similarity of intent or equality of selected fields. The proposed comparison is deterministic canonical serialization followed by exact byte equality, or equality of a collision-resistant digest backed by the canonical declaration. Serialization rules, field encoding, normalization, digest algorithm, and schema version remain **OPEN / UNVERIFIED** pending owner definition. Implementations MUST NOT silently choose different normalization rules.
 
-**CANDIDATE:** The idempotency identity is the tuple `(authority, tenant/scope, operation_kind, key_profile, key)`. All five dimensions participate in identity comparison. Equality requires exact equality of each dimension under its owner-defined canonical representation. Agent and Session are request/authorization attributes, not implicit identity dimensions.
+**DECIDED (`#3324` / `#4244` 6-Tuple SSOT):** The canonical idempotency identity is the 6-tuple `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` §3.5 & `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` §3.1). All six dimensions participate in identity comparison under their owner-defined canonical representations. `key_profile` is a Stage-2 validation profile (not a tuple dimension), and Agent and Session remain request/authorization attributes rather than implicit identity dimensions.
 
 **CANDIDATE:** For an equal identity and equal declaration, `DUPLICATE` is the single proposed replay disposition: return a receipt identifying the original operation and its original outcome, without repeating its side effect. It MUST NOT create a second logical operation. Whether the receipt contains the original result inline or only an immutable result reference is **OPEN**.
 
@@ -78,7 +78,7 @@ document_metadata:
 
 **OPEN / UNVERIFIED:** The authoritative basis and exact applicability of H rules, including any H-specific receipt requirements and correlation-reuse rejection rules, have not been established here. H rules MUST be identified by an approved source and version before implementation or normative adoption. They MUST NOT be inferred from branch behavior.
 
-**CANDIDATE:** A correlation ID associates a request with its response or receipt. It is not an idempotency key and MUST NOT replace the five-dimensional identity. Reuse across different identities is not, by itself, proof of duplicate submission.
+**CANDIDATE:** A correlation ID associates a request with its response or receipt. It is not an idempotency key and MUST NOT replace the canonical 6-tuple `HIdempotencyIdentity`. Reuse across different identities is not, by itself, proof of duplicate submission.
 
 ## 3. Delivery-side ForgetFence currentness carrier
 

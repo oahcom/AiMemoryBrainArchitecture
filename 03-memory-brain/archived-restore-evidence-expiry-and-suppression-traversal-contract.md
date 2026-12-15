@@ -58,7 +58,7 @@ document_metadata:
   1. **Provenance Integrity (`I-05`)**: Verify `provenance_parent_ids` chain completeness; corruption MUST fail with `ERR_RESTORE_PROVENANCE_UNVERIFIABLE`.
   2. **Live Scope & Epoch Check (`I-13`)**: Evaluate live `caller_scope_id` and `current_permission_epoch` (ignoring stale archived ACLs); denial MUST return `ERR_RESTORE_SCOPE_OR_EPOCH_DENIED`.
   3. **Transitive ForgetFence Check (`I-20`)**: Verify target and all transitive ancestors against `evaluated_forget_fence_gen`; any forgotten/revoked ancestor MUST set `EvidenceExpiryStatus = FORGOTTEN_OR_REVOKED_BLOCKED` and reject with `ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE` (preventing Zombie-Restore).
-  4. **Evidence Expiry & Atomic CAS (`I-06`, `I-16`)**: `EXPIRED_REQUIRES_REVALIDATION` MUST transition only to non-authoritative `RESTORED_NEEDS_REVALIDATION` with an `Owner E` `revalidation_ticket_id` (excluded from verified fact retrieval). Only `VALID_CURRENT` permits atomic CAS `Archived -> Active`; concurrent fence/epoch races return `ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`.
+  4. **Evidence Expiry & Atomic CAS (`I-06`, `I-16`)**: `EXPIRED_REQUIRES_REVALIDATION` MUST set the orthogonal restore quarantine disposition `RestoreDisposition = RESTORED_NEEDS_REVALIDATION` with an `Owner E` `revalidation_ticket_id` while keeping `MemoryLifecycle = Archived` (excluded from verified fact retrieval; `RESTORED_NEEDS_REVALIDATION` is strictly a `RestoreDisposition` / quarantine status and MUST NOT be modeled as an 8th `MemoryLifecycle` state). Only `VALID_CURRENT` permits atomic CAS `Archived -> Active`; concurrent fence/epoch races return `ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`.
 
 ## 2. `BoundedSuppressionTraversalContract` (`I-16`, `I-20`, `I-22`)
 
@@ -72,7 +72,7 @@ document_metadata:
 ## 3. Falsifiable Acceptance Gates (`GATE-SR21-05-01`..`06`)
 
 - `GATE-SR21-05-01`: Zombie-restore blocked when a 3-hop transitive ancestor is forgotten (`ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE`, `I-05`/`I-20`).
-- `GATE-SR21-05-02`: Expired-evidence restore quarantined in `RESTORED_NEEDS_REVALIDATION` and excluded from verified fact retrieval (`I-06`).
+- `GATE-SR21-05-02`: Expired-evidence restore sets `RestoreDisposition = RESTORED_NEEDS_REVALIDATION` while preserving `MemoryLifecycle = Archived` (never creating an 8th lifecycle state) and is excluded from verified fact retrieval (`I-06`).
 - `GATE-SR21-05-03`: Stale `PermissionEpoch` rejected and concurrent `Forget`/restore CAS races preserve idempotent replay (`I-13`/`I-16`/`I-20`).
 - `GATE-SR21-05-04`: Self-loop and 3-cycle dependency graphs terminate deterministically under cycle-safe BFS with zero nondeterminism (`I-20`/`I-22`).
 - `GATE-SR21-05-05`: Depth, node, and wall-clock overflows all enter `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` while blocking deep-descendant reads/restores (`I-20`).

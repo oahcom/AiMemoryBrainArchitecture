@@ -44,7 +44,7 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner A / Owner D / Owner I 签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- 源版本：b32f30569845c288eef9a4ff167e7df7fcef50b0
+- 源版本：79cca2709aaaf26e5325a5b889bb6642f420a962
 - 关联追踪：#3341（CM13-01）、B-ADR-FACT-CLAIM-001、B-DEC-006、B-P2-XO-05；不变量 `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - 范围：独立逻辑本体契约增补；避开 `core-entities.md` 与 `phase-2-domain-extension.md` 的并行修改零碰撞；不定义物理存储 DDL 或实现宣称。
 
@@ -60,7 +60,7 @@ document_metadata:
 - **统一收口状态**：`B-ADR-FACT-CLAIM-001` 收敛为 `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`。
 - **废止历史直连**：正式废除 `FactRevision -> EvidenceRef` 直连与 `Evidence.role` 字段；所有 `FactRevision` 证据谱系必须经由精确 `ClaimRevisionRef` 绑定继承。
 - **确定性撤回状态映射**：当支撑 `ClaimRevision` 转入 `Retracted` 时：
-  - 若剩余独立有效支撑 `ClaimRevision == 0`：原子追加 `FactOutcome::Revoked` 并将 `Fact` 聚合置为 `INVALIDATED`。
+  - 若剩余独立有效支撑 `ClaimRevision == 0`：原子退出 `ACTIVE` 可见性并将可变 `Fact` 聚合置为 `UNSUPPORTED`（不可见；与 `phase-1-domain-model-freeze.md` §Bug-03 及 `ADR-001` 对齐）；仅单独、显式授权的治理撤回/失效决策可将 `UNSUPPORTED` 转为终态 `INVALIDATED` 并追加 `FactOutcome::Revoked`。
   - 若仍存其他独立有效支撑：将 `Fact` 聚合置为 `REASSESSMENT_REQUIRED`（对外不可见），等待 Owner I/B 授权重评估。
 
 ## 3. 五轴时间语义与选择性双时态（`B-DEC-006`）
@@ -87,5 +87,5 @@ document_metadata:
 ## 5. 可证伪 CI 验证门禁
 
 - **Gate-CM13-01-A**：未注册或格式非法 `MemoryKind`（`ERR_UNREGISTERED_MEMORY_KIND`）、命题记忆空 `claims[]`、任何将 `GOAL`（`ext.owner-b.goal`）直接晋升为 `Verified` `Fact` 的尝试（`I-06`），或 `PROCEDURAL_DESCRIPTION` 缺 `executable: false` / `DATA_ONLY_NON_EXECUTABLE`（`I-12`）必须 100% fail-closed。
-- **Gate-CM13-01-B**：跨文档校验 `B-ADR-FACT-CLAIM-001` 一致性（0 处 `Evidence.role` 残留）与 `INVALIDATED` / `REASSESSMENT_REQUIRED` 确定性撤回迁移。
+- **Gate-CM13-01-B**：跨文档校验 `B-ADR-FACT-CLAIM-001` 一致性（0 处 `Evidence.role` 残留）与 `UNSUPPORTED`（归零不可见，需显式治理撤回方转 `INVALIDATED` + `FactOutcome::Revoked`）/ `REASSESSMENT_REQUIRED` 确定性撤回迁移。
 - **Gate-CM13-01-C**：四类双时态查询在 `[t2, t3)` 撤回-重立窗内 0 复活、`ConflictSet` 严禁静默覆盖或空成员，且负向门禁必须验证对未知 `lifecycle_state`、非法或终态出向转换、未授权主体、缺有效 `resolution_refs[]` 进入 `RESOLVED`、缺完整 `scope_refs`/`environment_scope_id` 进入 `COEXISTENT_SCOPED` 及不满足合法条件进入 `DISSOLVED` 的 100% `fail-closed` 拒绝（`ERR_CONFLICTSET_INVALID_TRANSITION`）。
