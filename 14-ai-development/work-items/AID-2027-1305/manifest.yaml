@@ -11,7 +11,7 @@ risk_rationale: >-
   canonicalization hard conflicts with fail-closed boundaries, exact canonical
   blob SHA source-revision pins, < 1,000 lines per file, and strictly 0
   crates/**, 0 benchmarks/**, 0 *.rs, and 0 Cargo.* changes.
-status: IMPLEMENTED
+status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
@@ -159,7 +159,7 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-1305/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: >-
     Arbitrated all four SSOT-2 hard conflicts for Issue #4243 across 11
     canonical contracts in 06-memory-context, 07-agent-integration, and
