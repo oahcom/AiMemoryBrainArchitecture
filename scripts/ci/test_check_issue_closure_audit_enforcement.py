@@ -17,8 +17,10 @@ from check_issue_closure_audit import (
     FixtureClient,
     GitHubClient,
     PermanentAuditError,
+    RetryableAuditError,
     audit_issue,
 )
+import issue_closure_evidence
 
 
 class ActiveEnforcementTestCase(unittest.TestCase):
@@ -738,6 +740,182 @@ class ActiveEnforcementTestCase(unittest.TestCase):
             / "issue-closure-audit.yml"
         ).read_text(encoding="utf-8")
         self.assertIn("pull-requests: read", wf_text)
+
+    def test_enforce_aborts_reopen_when_generation_changes_after_evidence_check(self):
+        """A generation change occurring during cross-network evidence checks must abort reopen."""
+        fixture = self._base_fixture(
+            pull_requests={
+                "3940": {
+                    "number": 3940,
+                    "state": "closed",
+                    "merged_at": "2026-12-12T01:00:00Z",
+                    "base": {"ref": "release/2026-12-12"},
+                    "merge_commit_sha": "relsha123456",
+                }
+            },
+            compare_statuses={"relsha123456": "behind"},
+            timeline_pages=[
+                [
+                    {
+                        "event": "cross-referenced",
+                        "source": {
+                            "issue": {
+                                "number": 3940,
+                                "state": "closed",
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/3940",
+                                    "merged_at": "2026-12-12T01:00:00Z",
+                                },
+                            }
+                        },
+                    },
+                    {
+                        "id": 777001,
+                        "event": "closed",
+                        "created_at": "2026-12-04T06:00:00Z",
+                        "actor": {"id": 42},
+                    },
+                ]
+            ],
+        )
+        client = FixtureClient(fixture)
+        orig_get_issue = client.get_issue
+        orig_get_timeline = client.get_timeline
+        get_issue_calls = {"count": 0}
+
+        def racing_get_issue(repo, issue_number):
+            get_issue_calls["count"] += 1
+            data = orig_get_issue(repo, issue_number)
+            if get_issue_calls["count"] >= 4:
+                data["closed_at"] = "2026-12-15T06:30:00Z"
+            return data
+
+        def racing_get_timeline(repo, issue_number):
+            ev = orig_get_timeline(repo, issue_number)
+            if get_issue_calls["count"] >= 4:
+                ev.events.append(
+                    {
+                        "id": 777999,
+                        "event": "closed",
+                        "created_at": "2026-12-15T06:30:00Z",
+                        "actor": {"id": 99},
+                    }
+                )
+            return ev
+
+        with patch.object(client, "get_issue", side_effect=racing_get_issue), patch.object(
+            client, "get_timeline", side_effect=racing_get_timeline
+        ):
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+
+        self.assertEqual(result.verdict, "STALE_GENERATION")
+        self.assertTrue(result.stale_generation)
+        self.assertEqual(result.enforcement_action, "ABORTED_STALE_BEFORE_WRITE")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+        self.assertEqual(client.added_labels, [])
+
+    def test_enforce_skips_reopen_when_waiver_added_after_evidence_check(self):
+        """Adding closure-waived during cross-network evidence checks must skip reopen."""
+        client = FixtureClient(self._base_fixture())
+        orig_get_issue = client.get_issue
+        get_issue_calls = {"count": 0}
+
+        def racing_get_issue(repo, issue_number):
+            get_issue_calls["count"] += 1
+            data = orig_get_issue(repo, issue_number)
+            if get_issue_calls["count"] >= 4:
+                data["labels"] = [{"name": "closure-waived"}]
+            return data
+
+        with patch.object(client, "get_issue", side_effect=racing_get_issue):
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(result.enforcement_action, "SKIPPED_WAIVED_BEFORE_WRITE")
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+        self.assertEqual(client.added_labels, [])
+
+    def test_enforce_retries_transient_create_comment_failure_after_reopen(self):
+        """A transient create_comment failure after reopen should retry and succeed."""
+        client = FixtureClient(self._base_fixture())
+        orig_create_comment = client.create_comment
+        attempts = {"count": 0}
+
+        def flaky_create_comment(repo, issue_number, body):
+            attempts["count"] += 1
+            if attempts["count"] == 1:
+                raise RetryableAuditError("GitHub API HTTP 503: transient")
+            return orig_create_comment(repo, issue_number, body)
+
+        with patch.object(client, "create_comment", side_effect=flaky_create_comment), self.assertLogs(
+            issue_closure_evidence.logger.name, level="WARNING"
+        ) as logs:
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+
+        self.assertEqual(attempts["count"], 2)
+        self.assertEqual(result.verdict, "ENFORCED_REOPENED")
+        self.assertEqual(result.enforcement_action, "REOPENED_MISSING_EVIDENCE")
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertEqual(len(client.comments), 1)
+        self.assertIn("aimba-closure-audit:gen=777001", client.comments[0]["body"])
+        self.assertEqual(client.added_labels, [(2692, ["closure-audit-reopened"])])
+        self.assertTrue(any("create_comment retry 1/2 failed" in msg for msg in logs.output))
+
+    def test_enforce_fails_closed_with_alert_when_create_comment_exhausts_retries(self):
+        """Exhausting create_comment retries after reopen must fail closed and emit alert."""
+        client = FixtureClient(self._base_fixture())
+        attempts = {"count": 0}
+
+        def failing_create_comment(repo, issue_number, body):
+            attempts["count"] += 1
+            raise RetryableAuditError("GitHub API HTTP 503: still down")
+
+        with patch.object(
+            client, "create_comment", side_effect=failing_create_comment
+        ), self.assertLogs(issue_closure_evidence.logger.name, level="WARNING") as logs:
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+
+        self.assertEqual(attempts["count"], 2)
+        self.assertEqual(result.verdict, "RETRYABLE_FAILURE")
+        self.assertIn("reopened without audit marker comment", result.error or "")
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertEqual(client.comments, [])
+        self.assertEqual(client.added_labels, [])
+        self.assertTrue(any("COMPENSATION_ALERT:" in msg for msg in logs.output))
+
+    def test_enforce_fails_closed_when_create_comment_raises_permanent_error(self):
+        """Non-retryable create_comment failure after reopen must fail closed without retrying."""
+        client = FixtureClient(self._base_fixture())
+        attempts = {"count": 0}
+
+        def permanent_fail(repo, issue_number, body):
+            attempts["count"] += 1
+            raise PermanentAuditError("GitHub API HTTP 403: forbidden")
+
+        with patch.object(
+            client, "create_comment", side_effect=permanent_fail
+        ), self.assertLogs(issue_closure_evidence.logger.name, level="WARNING") as logs:
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+
+        self.assertEqual(attempts["count"], 1)
+        self.assertEqual(result.verdict, "PERMANENT_FAILURE")
+        self.assertIn("reopened without audit marker comment", result.error or "")
+        self.assertEqual(client.reopened_issues, [2692])
+        self.assertEqual(client.comments, [])
+        self.assertEqual(client.added_labels, [])
+        self.assertTrue(any("COMPENSATION_ALERT:" in msg for msg in logs.output))
 
 
 if __name__ == "__main__":

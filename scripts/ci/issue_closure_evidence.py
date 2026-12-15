@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import re
 import urllib.parse
 from dataclasses import dataclass, field
@@ -29,6 +30,8 @@ WAIVER_LABELS = frozenset({
     "wontfix",
 })
 WAIVER_STATE_REASONS = frozenset({"not_planned", "duplicate"})
+
+logger = logging.getLogger(__name__)
 
 
 class AuditState(str, Enum):
@@ -836,9 +839,77 @@ def _enforce_missing_evidence(
         f"- Promote the linked PR/commit into `main` via the daily release train, **or**\n"
         f"- Close with reason `not_planned`/`duplicate`, or add label `closure-waived`.\n"
     )
+
+    # 2c. Immediate pre-reopen re-verification after cross-network evidence checks
+    # to minimize the TOCTOU window before mutating Issue state.
+    confirm_issue = client.get_issue(repo, issue_number)
+    if has_marker and confirm_issue.get("state") != "closed":
+        return "SKIPPED_ALREADY_ENFORCED"
+    confirm_waived, _ = _has_closure_evidence(confirm_issue, ())
+    if confirm_waived:
+        return "SKIPPED_WAIVED_BEFORE_WRITE"
+    _issue_generation(confirm_issue)
+    confirm_timeline = client.get_timeline(repo, issue_number)
+    confirm_generation = _generation_from_observation(confirm_issue, confirm_timeline.events)
+    if (
+        confirm_generation.get("issue_closed_at") != expected_generation.get("issue_closed_at")
+        or confirm_generation.get("latest_closed_event_id")
+        != expected_generation.get("latest_closed_event_id")
+        or confirm_generation.get("actor_id") != expected_generation.get("actor_id")
+    ):
+        raise StaleGenerationError(
+            "Issue closure generation changed immediately before enforcement write"
+        )
+
     client.reopen_issue(repo, issue_number)
     if not has_marker:
-        client.create_comment(repo, issue_number, comment_body)
+        comment_error: Exception | None = None
+        max_attempts = 2
+        for attempt in range(1, max_attempts + 1):
+            try:
+                client.create_comment(repo, issue_number, comment_body)
+                comment_error = None
+                break
+            except RetryableAuditError as exc:
+                comment_error = exc
+                logger.warning(
+                    "create_comment retry %d/%d failed after reopen on %s#%d: %s",
+                    attempt,
+                    max_attempts,
+                    repo,
+                    issue_number,
+                    exc,
+                )
+            except Exception as exc:
+                comment_error = exc
+                logger.warning(
+                    "create_comment failed non-retryably after reopen on %s#%d: %s",
+                    repo,
+                    issue_number,
+                    exc,
+                )
+                break
+        if comment_error is not None:
+            logger.error(
+                "COMPENSATION_ALERT: Issue %s#%d was reopened (event=%d) but audit marker comment could not be posted: %s",
+                repo,
+                issue_number,
+                event_id,
+                comment_error,
+            )
+            if isinstance(comment_error, RetryableAuditError):
+                raise RetryableAuditError(
+                    f"Issue #{issue_number} reopened without audit marker comment: "
+                    f"create_comment failed after {max_attempts} attempts: {comment_error}"
+                ) from comment_error
+            if isinstance(comment_error, PermanentAuditError):
+                raise PermanentAuditError(
+                    f"Issue #{issue_number} reopened without audit marker comment: {comment_error}"
+                ) from comment_error
+            raise PermanentAuditError(
+                f"Issue #{issue_number} reopened without audit marker comment: "
+                f"unexpected create_comment failure: {comment_error}"
+            ) from comment_error
 
     try:
         client.add_labels(repo, issue_number, [REOPEN_LABEL])
