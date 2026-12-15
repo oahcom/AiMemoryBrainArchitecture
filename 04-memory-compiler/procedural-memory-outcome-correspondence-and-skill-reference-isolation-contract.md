@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-compiler
   role: design-specification
-  steward: "Owner E (Primary, Memory Compiler); Owner A/B/C/D/I (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

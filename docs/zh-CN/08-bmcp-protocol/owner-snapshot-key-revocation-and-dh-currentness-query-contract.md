@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner H"
+  steward: "Architecture Governance"
   domain: protocol
   role: normative-standard
   lifecycle:
@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md`](../../../08-bmcp-protocol/owner-snapshot-key-revocation-and-dh-currentness-query-contract.md)
-- 源版本：49b71e47cc08181e9433d0a4f8a4d5632978ae34
+- 源版本：823695489b4c7008d7b3d28a358bc87045b29995
 
 # Owner 快照密钥吊销与 D–H 最新性查询契约（PG5-04）
 

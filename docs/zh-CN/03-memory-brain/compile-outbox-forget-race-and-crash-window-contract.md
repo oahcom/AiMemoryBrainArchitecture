@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: "Owner D（主责）；Owner E（编译 Outbox）；Owner I（最终发布与 DLQ 实时鉴权）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Compile Outbox 与 Forget Fence 竞态、5 崩溃窗口原子提交与权威 DLQ 重放契约
 
 - 源规范：[规范性原文](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
-- 源版本：21b73ade36a311872f0d5f7beed29210be1a36c7
+- 源版本：ee97561eea7c8e5da83f0b0cf9547c7de6afeac4
 - 责任人：Owner D（主责：权威发布与原子事务边界）；Owner E（编译 Outbox 租约与退避）；Owner I（最终发布与 DLQ 实时鉴权）。
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3406`（`SEC14-03`）；同域政策前伞单 `#1872`；不变量 `I-16`、`I-20`、`I-23`、`I-24`。
 - 基线锚点：全量收口 `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（§2.5 `Proposed State Model`、`Required Durability and Recovery Properties` 与 `UNRESOLVED — E/D/I Owner Decisions Required`）全部 7 项 `UNRESOLVED — E/D/I` 缺口。

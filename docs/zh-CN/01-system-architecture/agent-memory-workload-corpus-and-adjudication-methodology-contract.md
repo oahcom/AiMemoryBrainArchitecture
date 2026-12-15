@@ -44,13 +44,13 @@ document_metadata:
     source: "01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md"
     en: "docs/en/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：系统架构）、Owner F（记忆运行时）、Owner G（存储与上下文）、Owner E（记忆编译器）、Owner B（领域模型）"
+  steward: "Architecture Governance"
 ---
 
 # 分层智能体记忆工作负载语料、配对基线消融与标注裁决方法学契约（`CM16-06`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md)
-- 源文件版本：7a456d57068a22cb1782fc3b978054caadaba22a
+- 源文件版本：c294f8d69e8512d30b2be0fc4288c9ed16bcb3cb
 - 英文对应：[Stratified Agent-Memory Workload Corpus, Paired Baseline Ablation, and Label Adjudication Methodology Contract](../../en/01-system-architecture/agent-memory-workload-corpus-and-adjudication-methodology-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3495` / `CM16-06`、闭合 `QA-01`、`QA-04`、`QA-06` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-06`、`I-13`、`I-14`、`I-15`、`I-20`、`I-22`、`I-23`、`I-24`，严格限于 24 条规范不变量 `I-01`–`I-24`）。
 

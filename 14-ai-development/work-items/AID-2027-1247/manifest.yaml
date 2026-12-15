@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted authoring of pure-architecture Umbrella #1871 convergence ledger, zh-CN guide parity fix, and AID-2027-1247 provenance bundle."
 date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-13
-base_commit_sha: "858b0ca823d97bb715ff71c214cf31b658b41359"
+base_branch: release/2026-12-15
+base_commit_sha: "05b17c52822b870003ea651577dbf0200de4d79d"
 pull_request: 4077
 scope:
   objective: "Deliver bilingual Umbrella #1871 (U-07-AGENT) convergence and Layer-B exit ledger for 07-agent-integration and restore §13 source-pin parity in docs/zh-CN/07-agent-integration/agent-integration-guide.md."

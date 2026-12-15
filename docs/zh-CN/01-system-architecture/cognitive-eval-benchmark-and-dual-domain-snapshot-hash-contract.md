@@ -5,7 +5,7 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
@@ -23,10 +23,10 @@ document_metadata:
 # 认知记忆六维评测基准门禁、双域快照哈希与质量权威规范收口契约（CM13-06）
 
 - 源规范：[源规范原文](../../../01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
-- Source revision: d66c7419b8361e1e069e672c296558aa0a6bf729
+- Source revision: fcb0bca8ab3837355948c462e2386da86748d4bb
 - 对应英文：[Cognitive Memory Six-Dimension Evaluation Benchmark, Dual-Domain Snapshot Hash, and Quality Authority Closure Contract](../../en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md)
 
-- **范围与非声明**：针对 Issue `#3346`（`CM13-06`，基线 `release/2026-12-11`，归属 `01-system-architecture` 伞形议题 `#1865` 下的 Stage 1 独立契约）的候选纯架构规范（`Draft`）。覆盖认知记忆评测基准、双域快照哈希规范化及顶层质量/权威收口规则。原 Rust 实现与评测代码已迁移至 `oahcom/AiMemoryBrain#25`；本规范不得（MUST NOT）修改运行时代码目录或 CI 脚本，亦不宣称已获 Owner 批准。
+- **范围与非声明**：针对 Issue `#3346`（`CM13-06`，基线 `release/2026-12-11`，归属 `01-system-architecture` 伞形议题 `#1865` 下的 Stage 1 独立契约）的候选纯架构规范（`Under-Review`）。覆盖认知记忆评测基准、双域快照哈希规范化及顶层质量/权威收口规则。原 Rust 实现与评测代码已迁移至 `oahcom/AiMemoryBrain#25`；本规范不得（MUST NOT）修改运行时代码目录或 CI 脚本，亦不宣称已获 Owner 批准。
 - **权威 Owner 与不变量**：主责 `Owner A`（系统架构、质量属性与治理），协责 `Owner F`（六维评测 Runner）、`Owner G`（`AID-2027-067` V1 哈希与草案归档）及 `META_GOV`（双语与元数据）。锚定 `I-05`、`I-06`、`I-08`、`I-14`、`I-15`、`I-19`、`I-20`、`I-22`、`I-23` 与 `I-24`。与 `PG1-06`（`#3328`）和 `SR15-05`（`#3339`，交叉引用 `QA-02` 延迟 SLO）零重叠；消费 `[CM13-04]` 的 `AbstentionEnvelope` 作为拒答评测目标。
 
 ## 1. 外部一手基准与统计协议

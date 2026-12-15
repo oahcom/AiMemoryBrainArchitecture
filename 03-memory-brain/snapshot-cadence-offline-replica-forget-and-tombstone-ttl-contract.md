@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md"
-  steward: "Owner D (Primary: Memory Brain / Governance / ForgetFence), Owner I, Owner G, Owner A"
+  steward: "Architecture Governance"
 ---
 
 # Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Disposition Contract (`SR19-02` / `DF-04`)
@@ -54,7 +54,7 @@ document_metadata:
 
 ## 1. Proposed Joint D/I Anti-Resurrection Tombstone TTL Invariant (`I-20`)
 
-- **Proposed Hard Retention Inequality (Pending Joint Owner D/I Ratification)**: `tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`, where `safety_margin >= 7d [TO_VALIDATE]` (default `30d + 7d = 37d [TO_VALIDATE]`). Configurations violating this bound MUST be statically rejected at admission.
+- **Proposed Hard Retention Inequality (Pending Joint Owner D/I Ratification; unified with `09-security-governance/forget-anti-rollback-recovery-addendum.md` §3 `AntiResurrectionRetentionAttestation` & `AID-2026-001` §4)**: `tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms` (closing offline witness-lease resurrection windows under `I-20`) and `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms`. Separately, as non-binding operational guidance outside the binding inequality, deployments are recommended to provision an additional `7d [TO_VALIDATE]` operational buffer above the minimum bound. This joint inequality remains **Pending Joint Owner D/I Ratification** (non-binding until explicitly ratified by both Owners D and I); upon bilateral ratification, configurations violating either bound MUST be statically rejected fail-closed at admission.
 - **Owner I Unknown/Unbounded Backup Quarantine**: Preserving Owner I anti-rollback policy, any unknown, unbounded, non-positive, or unattested `max_backup_retention_ttl` ceiling MUST fail closed and enter quarantine (`QUARANTINE_FAIL_STOP` / `RestoreFenced`); restore activation MUST remain blocked until an attested finite positive bound is verified.
 - **Restore Fence Filtering (`RESTORE_FENCE_FILTERING`)**: Any backup snapshot whose timestamp precedes `now_utc - tombstone_retention_ttl` MUST be `FAIL_CLOSED` rejected from direct mounting so forgotten records can never resurrect.
 - **No Early Tombstone Garbage Collection (`NO_EARLY_TOMBSTONE_GC`)**: `ttl_expires_at_utc` is measured in UTC seconds from `erased_at_utc` (`ttl_expires_at_utc = erased_at_utc + tombstone_retention_ttl`). A canonical `Tombstone` or its required restore-fence / `MinimalAuditTombstone` projection MUST NOT be garbage-collected while `now_utc < ttl_expires_at_utc` or while any retained backup snapshot or un-converged offline replica replay path could still reintroduce the forgotten record; attempted early GC MUST fail closed (`ERR_TOMBSTONE_TTL_ACTIVE`).
@@ -79,7 +79,7 @@ document_metadata:
 
 ## 5. Falsifiable Acceptance Gates (`GATE-SR19-02-01`..`07`)
 
-1. **`GATE-SR19-02-01`**: Any configuration with `tombstone_retention_ttl < max_backup_retention_ttl + 7d [TO_VALIDATE]` or unknown/unbounded/non-positive `max_backup_retention_ttl` is statically rejected or quarantined fail-closed.
+1. **`GATE-SR19-02-01`**: Any configuration violating `tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms` or `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms` (upon joint D/I ratification; the recommended `7d [TO_VALIDATE]` operational buffer remains separate non-binding operational guidance), or presenting an unknown/unbounded/non-positive/unattested `max_backup_retention_ttl_ms` ceiling, is statically rejected or quarantined fail-closed (`I-20`).
 2. **`GATE-SR19-02-02`**: Restoring an expired backup triggers `FAIL_CLOSED`; restoring an in-window backup achieves forgotten-ID resurrection rate `= 0`.
 3. **`GATE-SR19-02-03`**: Reconnecting offline replicas with `local_applied_fence_generation < authoritative_forget_fence_generation` return `ERR_FENCE_GENERATION_STALE` 100% of the time, and `OFFLINE_LEASE_EXPIRED_FENCED` never advances Global Forget Completion.
 4. **`GATE-SR19-02-04`**: Serialization scan of `MinimalAuditTombstone` confirms zero plaintext PII, content, summaries, or vector embeddings while preserving canonical §9 `Tombstone` compatibility.

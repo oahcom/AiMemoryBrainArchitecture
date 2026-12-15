@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-compiler
   role: design-specification
-  steward: "Owner E（主责，Memory Compiler）；Owner A/B/C/D/I（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -49,7 +49,7 @@ document_metadata:
 # 程序性记忆与技能隔离及阶段 I 结果对应契约
 
 - 源规范：[规范性原文](../../../04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md)
-- 源版本：4cc439166d8c51b54f43f31f9b452a82a1290e82
+- 源版本：892d987e39b5b17c5d0d3dac2db63d901fd6554d
 - 责任人：Owner E（主责，Memory Compiler）；Owner A/B/C/D/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3764`（`CM19-04`）；关联不变量 `I-04`、`I-05`、`I-06`、`I-12`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`04-memory-compiler/extraction-and-normalization.md`、`01-system-architecture/system-boundaries.md`。

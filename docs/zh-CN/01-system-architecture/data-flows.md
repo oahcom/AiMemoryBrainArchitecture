@@ -46,7 +46,7 @@ document_metadata:
 - 文档 ID：SYS-DATA-FLOWS-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/data-flows.md)
-- 源版本： 2e1d5c21113fe14d9044e5452898e95cafd5bea7
+- 源版本： 9ef4b0a1571a0ac9bcc6814e6be97246d85beaf4
 - 对应英文：[System Data Flows](../../en/01-system-architecture/data-flows.md)
 - 状态：所有权和语义边界为 DECIDED；调度/传输选择为 CANDIDATE；量化目标为 TO_VALIDATE
 
@@ -139,7 +139,7 @@ sequenceDiagram
   participant A as Agent
   participant AD as Agent Adapter
   participant G as BMCP Gateway
-  participant O as Memory Observer
+  participant O as Memory Observer (Owner F)
   participant R as Retrieval Engine
   participant P as Activation Policy
   participant M as MCM
@@ -164,7 +164,7 @@ sequenceDiagram
 
 ### 4.1 Telemetry 到 Context 的语义
 
-Telemetry 是关于 Agent 所报告状态的证据，不是 Brain 对 Agent 的直接内省。Brain 可以更新任务/环境模型并评估记忆需求，但不能仅凭 Plan 或 Pending Action 字段推断意图中的动作已经发生。
+Telemetry 是关于 Agent 所报告状态的证据，不是 Brain 对 Agent 的直接内省。Brain 可以更新任务/环境模型并评估记忆需求，但不能仅凭 Plan 或 Pending Action 字段推断意图中的动作已经发生。`Memory Observer` 是 Owner F（`Memory Runtime`，D-9 / Issue `#1181`）的命名子组件而非独立 Owner：瞬时交互期信号仅留在 F/G 内且不持久化为 Event，会改变权威记忆的持久化观察则通过正常入口路由至 Owner E 的 Event Ingress。Memory Observer 仅发射有界信号，不得（MUST NOT）自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 `ContextVersion` 或签发投递（`observer_emits_no_canonical_write`）。
 
 **CANDIDATE：** 普通任务进展期间异步预激活；对声明的高影响/高风险状态转换进行同步 Preflight Recall。阈值和触发类别仍需验证，本文不固定评分权重。
 
@@ -316,7 +316,7 @@ flowchart TD
 | DF-03 | DECIDED | 六条件 Delta-to-Full-Snapshot 回退及三维 Delta 保留规则已在 `06-memory-context/context-versioning.md` §7.1 定义（Issue #3200）。 |
 | DF-04 | OPEN | 定义离线副本和不可变备份的 Forget 完成语义。 |
 | DF-05 | TO_VALIDATE | 为接收、Recall、Sync 和 Forget 制定 p50/p95/p99 预算。 |
-| DF-06 | OPEN | 定义哪些风险类别要求同步 Preflight Recall。 |
+| DF-06 | DECIDED | 正交 4×3（`action_risk_class` × `adapter_tier`）预检决策矩阵、零 LLM 的 Stage-0 五类状态转换门禁与三层退避（`one_shot_retirement`、`rejection_backoff`、`slow_path_band`）、`ATTENTION-COST-001` §2.6 运行时台账以及只读 `SufficiencyReport` v2 已冻结于 `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` 与 `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`（`#3201` / `COG-20261209-05` / `GATE-AC-02`）；`Irreversible-External` 与 `Policy-Sensitive` 动作在 `Tier-3` 或绕过的 `Tier-2` 上必须 fail-closed 返回 `FAIL_CLOSED_UNSUPPORTED`（`enforcement_guarantee = NONE`）。 |
 
 ## 13. 决策摘要
 

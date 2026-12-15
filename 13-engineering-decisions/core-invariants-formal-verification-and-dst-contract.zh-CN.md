@@ -26,7 +26,7 @@ document_metadata:
 
 - **关联 Issue / 工作项**：`#3369`（`PG2-06`，`0 crates/**`，仅含 `scripts/ci/check_repository_hygiene.py` 单路径白名单放行 `00-governance/schemas/verification-evidence-envelope.schema.yaml`）｜`Draft` / `Non-Canonical` / `Normative`（不宣称任何不变量当前已达 `PROVEN`）
 - **治理总入口**：[`layer-12-testing-and-acceptance-governance.md`](layer-12-testing-and-acceptance-governance.md)｜**证据信封 Schema**：[`verification-evidence-envelope.schema.yaml`](../00-governance/schemas/verification-evidence-envelope.schema.yaml)
-- **英文对等件**：[`core-invariants-formal-verification-and-dst-contract.md`](core-invariants-formal-verification-and-dst-contract.md)
+- **英文对等件**：[`core-invariants-formal-verification-and-dst-contract.md`](core-invariants-formal-verification-and-dst-contract.md)｜**双语镜像**：[`docs/en`](../docs/en/13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md) / [`docs/zh-CN`](../docs/zh-CN/13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md)
 - **不变量范围边界**：严格限定在 [`00-governance/architecture-invariants.md`](../00-governance/architecture-invariants.md) 已批准的 24 条架构不变量（`I-01`..`I-24`）内，不新增任何不变量编号。
 
 ## 1. 目标与双钥匙（Dual-Key）`PROVEN` 裁决规则

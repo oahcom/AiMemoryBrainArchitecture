@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-13"
+      last_verified_date: "2026-12-15"
       last_verification_note: "Records 1-to-1 Work Item AID-2027-1247 provenance for PR #4077 (Issue #1871); not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
@@ -72,6 +72,7 @@ The exact executed task prompt is archived verbatim in `14-ai-development/work-i
   - `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md`
 - Restored 3 missing §13 source-pin entries in `docs/zh-CN/07-agent-integration/agent-integration-guide.md` and added `#1871` ledger pointers across Root, EN, and zh-CN `agent-integration-guide.md`.
 - Repaired `AID-2027-1247` `work-item-claims` B projection and refreshed `manifest.yaml` `documentation[].blob_sha` values.
+- Synced PR `#4077` onto `origin/release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`) and refreshed `AID-2027-1247` baseline pointers (`base_branch`, `base_commit_sha`) with verified `documentation[].blob_sha` values.
 - Preserved strict boundary: 0 changes to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary

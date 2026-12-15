@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   bilingual_counterpart:
@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md](../../../00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md)
-- Source revision: c803e36cc5fa546e9866a72dd212b64b42aef378
+- Source revision: 89f4ddd1b050a6ad0055874feed2b7b63f2215c1
 
 - Contract ID: GOV-APR-001 (tracks Issue `#3423` / `PG4-01`)
 - Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT** (`canonical_status: Non-Canonical` pending Stage-2 owner ratification)

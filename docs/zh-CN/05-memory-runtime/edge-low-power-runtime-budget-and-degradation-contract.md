@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md](../../../05-memory-runtime/edge-low-power-runtime-budget-and-degradation-contract.md)
-- Source revision: f002600272edf7bc12f3bff790c61725a7395f38
+- Source revision: bd70f52f88f294d015116667f6f7d6e6f1f552ba
 
 ## 1. 范围与规范性权威
 

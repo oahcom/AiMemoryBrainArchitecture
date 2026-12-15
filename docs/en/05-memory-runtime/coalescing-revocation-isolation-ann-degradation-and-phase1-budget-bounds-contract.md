@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md](../../../05-memory-runtime/coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md)
-- Source revision: b931d3296f66177882da5b82eecff98dc769cc61
+- Source revision: 08fb51d9a7e41e26cb5b6d6a5c83c877e38bfe2c
 
 ## 1. Scope and Normative Authority
 

@@ -44,13 +44,13 @@ document_metadata:
     source: "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner F (Memory Runtime), Owner C (Agent Integration), Owner G (Storage / Context), Owner I (Security)"
+  steward: "Architecture Governance"
 ---
 
 # Proactive Pre-Activation, Sync Preflight Risk-Class Taxonomy, and Metacognitive Decision Envelope Contract (`CM16-05`)
 
 - Source: [Canonical root contract](../../../01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md)
-- Source revision: 45853939eba34119c23057e8bb843282a1ebffb9
+- Source revision: d86bd4f201f1d5f8a6e15817a6012edd2d4cb657
 - Chinese counterpart: [主动预激活、同步预检风险分级与元认知决策信封契约](../../zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3494` / `CM16-05`, closing `DF-06`; binds to `I-06`, `I-10`, `I-12`, `I-14`, `I-22`, `I-23`, `I-24`; strictly within canonical `I-01`–`I-24`).
 

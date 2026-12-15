@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: Architecture Governance (candidate security contract; Owner F/G/C/A adjudication pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

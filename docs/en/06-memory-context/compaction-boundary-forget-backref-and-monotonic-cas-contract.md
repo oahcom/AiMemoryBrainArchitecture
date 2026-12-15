@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "G — Memory Context"
+  steward: "Architecture Governance"
   domain: memory-context
   role: design-specification
   lifecycle:
@@ -25,7 +25,7 @@ document_metadata:
 - Status: `DRAFT / CANDIDATE` (Issue `#3099`; pending independent Owner review)
 - Owner: G — Memory Context (coordinated with C, D, I)
 - Source: [06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md](../../../06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md)
-- Source revision: 40a16901116d129fd8d23b5650de9b05480d9c54
+- Source revision: e907ac6ad7db17684db0231f9d0cc404ecc1b8c1
 - Chinese counterpart: [上下文压缩注册边界、遗忘回溯与单调读 CAS 契约](../../zh-CN/06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md)
 
 ## 1. Scope, Invariants, and Upstream Folding Registry

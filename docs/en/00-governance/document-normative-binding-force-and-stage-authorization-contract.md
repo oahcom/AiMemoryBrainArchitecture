@@ -44,13 +44,13 @@ document_metadata:
     source: "00-governance/document-normative-binding-force-and-stage-authorization-contract.md"
     en: null
     zh-CN: "docs/zh-CN/00-governance/document-normative-binding-force-and-stage-authorization-contract.md"
-  steward: "Owner A (Primary: Release Governance), Owner B-I"
+  steward: "Architecture Governance"
 ---
 
 # Document Normative Binding-Force Firewall (`DEC-19 -> DEC-20`), 5-Axis Authority-Inflation Prevention, and Engineering-Handoff Authorization Gate Contract (`PG7-06`)
 
 - Source: [Canonical root contract](../../../00-governance/document-normative-binding-force-and-stage-authorization-contract.md)
-- Source revision: e97e4b4f320ad7666103ffadcf168b20c70c6194
+- Source revision: a9a6a038405bb7c3616a4cf9781f540cc3ff8202
 - Chinese counterpart: [文档规范绑定力防火墙（DEC-19 -> DEC-20）、5 轴权威膨胀防控与工程交接授权门禁契约](../../zh-CN/00-governance/document-normative-binding-force-and-stage-authorization-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3729` / `PG7-06`; binds to `I-05`, `I-14`, `I-21`, `I-22`, `I-23`, `I-24`; MUST NOT introduce any invariant beyond `I-01..I-24`).
 

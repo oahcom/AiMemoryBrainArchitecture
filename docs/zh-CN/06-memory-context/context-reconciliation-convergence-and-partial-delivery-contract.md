@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-context
   role: design-specification
-  steward: Architecture Governance（CM14-05 候选零碰撞契约；待 Owner G/D/F/C/H 裁决；不声称运行时实现）
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # 上下文对账收敛、多分区水位向量与部分交付隔离契约（`CM14-05`）
 - 源规范：[06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md](../../../06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md)
-- 源版本：d54c901225360285123ba94265549525bc8dc456
+- 源版本：e1a56e08527d836c0bc3c2ddc6d559e6b433232b
 > **追踪 Issue：** `#3394`（`CM14-05`，收口 `MG-OPEN-02`、`G-CF-08`、`G35-O-06`、`G35-O-10`） > **基线修订：** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **不变量锚点：** `I-09`、`I-10`、`I-11`、`I-17`、`I-18`、`I-20`、`I-23`、`I-24`（严格保留 24 条冻结不变量；不新增任何不变量）
 ## 1. 目的、Owner 边界与零碰撞后置说明
 本规范定义推失效与有界水位巡检的规范化收敛状态机（`MG-OPEN-02`）、断连重连四阶段收敛协议（`G-CF-08`）、贯彻“索引缺失非删除（Absence-Is-Not-Deletion）”原则的多分区 `IndexWatermarkVector`（`G35-O-06`），以及原子全量与显式部分交付的严格隔离契约（`G35-O-10`）。

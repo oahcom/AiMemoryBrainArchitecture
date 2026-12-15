@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: normative-standard
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md)
-- Source revision: d51dc8b1182f0a0a19d5ff75089598deed460949
+- Source revision: 081f81166646521f1a39931768d103e81998457c
 
 # 部分作用域投影防预言机安全与对抗符合性测试集契约（SEC17-05）
 

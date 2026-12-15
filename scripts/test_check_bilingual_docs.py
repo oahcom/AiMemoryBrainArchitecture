@@ -287,6 +287,102 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertEqual(code, 1, combined)
         self.assertIn("requires all counterparts changed", combined)
 
+    def test_push_verified_empty_diff_merge_commit_passes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_repo(root)
+            default_branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+            git(root, "checkout", "-q", "-b", "main-sync")
+            commit_file(root, "src/shared.txt")
+            git(root, "commit", "--amend", "-q", "-m", "main-sync shared change")
+            git(root, "checkout", "-q", default_branch)
+            base = commit_file(root, "src/shared.txt")
+            git(root, "merge", "--no-ff", "-q", "-m", "chore(release-train): merge main", "main-sync")
+            head = git(root, "rev-parse", "HEAD")
+            self.assertNotEqual(base, head)
+            self.assertEqual(git(root, "diff", "--name-only", f"{base}...{head}"), "")
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 0, combined)
+        self.assertIn("PASS (0 changed paths inspected)", combined)
+        self.assertNotIn("::error::", combined)
+
+    def test_push_same_head_still_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = make_repo(root)
+            code, combined = run_gate(root, head, head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_push_force_push_rollback_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            older = make_repo(root)
+            newer = commit_file(root, "docs/en/00-governance/rollback-fixture.md")
+            # Force-push rollback: HEAD (older) is an ancestor of BASE (newer),
+            # so three-dot BASE...HEAD is empty while two-dot BASE..HEAD is not.
+            self.assertEqual(
+                git(root, "diff", "--name-only", f"{newer}...{older}"),
+                "",
+            )
+            self.assertEqual(
+                git(root, "diff", "--name-only", f"{newer}..{older}"),
+                "docs/en/00-governance/rollback-fixture.md",
+            )
+            code, combined = run_gate(root, newer, older, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_push_non_merge_allow_empty_commit_fails_closed_not_applicable(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = make_repo(root)
+            git(root, "commit", "--allow-empty", "-q", "-m", "empty non-merge")
+            head = git(root, "rev-parse", "HEAD")
+            self.assertNotEqual(base, head)
+            self.assertEqual(
+                len(git(root, "rev-list", "--parents", "-n", "1", head).split()),
+                2,
+            )
+            self.assertEqual(git(root, "diff", "--name-only", base, head), "")
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_pull_request_empty_diff_merge_fails_closed_not_applicable(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            make_repo(root)
+            default_branch = git(root, "rev-parse", "--abbrev-ref", "HEAD")
+            git(root, "checkout", "-q", "-b", "main-sync")
+            commit_file(root, "src/shared.txt")
+            git(root, "commit", "--amend", "-q", "-m", "main-sync shared change")
+            git(root, "checkout", "-q", default_branch)
+            base = commit_file(root, "src/shared.txt")
+            git(
+                root,
+                "merge",
+                "--no-ff",
+                "-q",
+                "-m",
+                "chore(release-train): merge main",
+                "main-sync",
+            )
+            head = git(root, "rev-parse", "HEAD")
+            self.assertNotEqual(base, head)
+            self.assertEqual(git(root, "diff", "--name-only", base, head), "")
+            code, combined = run_gate(root, base, head, event="pull_request")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
 
 class BaselineCopyConsistencyTests(unittest.TestCase):
     """The two frozen inventories must hold the same entry set."""

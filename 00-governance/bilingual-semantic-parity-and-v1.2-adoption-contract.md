@@ -1,11 +1,11 @@
 ---
 document_metadata:
-  steward: "Owner A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -50,7 +50,7 @@ document_metadata:
 # Bilingual Semantic Parity and `GOV-DOC-001` v1.2 Adoption Contract
 - Contract ID: GOV-BILINGUAL-PARITY-001
 - Version: 1.2.0
-- Status: Draft / Candidate (Pure-Arch specification for `#3396` / PG3-01; pending Owner A ratification)
+- Status: Under-Review / Candidate (Pure-Arch specification for `#3396` / PG3-01; pending Owner A ratification)
 - Owner: Owner A (Principal Integration / Architecture Governance)
 - Linked Invariants: `I-23`, `I-24` (strictly preserves the 24 canonical invariants `I-01`–`I-24`; zero new invariants beyond `I-24` are introduced)
 ## 1. Purpose, Scope, and Zero-Collision Boundaries

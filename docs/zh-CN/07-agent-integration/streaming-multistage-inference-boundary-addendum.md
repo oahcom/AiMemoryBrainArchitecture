@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: "Architecture Governance（PG2-02 候选零碰撞增补契约；待 Owner C/H/I 裁决；不声称运行时实现）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

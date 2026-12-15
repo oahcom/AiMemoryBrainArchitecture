@@ -68,7 +68,6 @@ flowchart TB
   end
   subgraph Integration["Integration boundary"]
     GW[Protocol Gateway / BMCP]
-    OBS[Memory Observer]
   end
   subgraph Compiler["Memory Compiler"]
     ING[Event Ingestion]
@@ -83,6 +82,7 @@ flowchart TB
     ENT[Entity & Relation Manager]
   end
   subgraph Runtime["Memory Runtime"]
+    OBS[Memory Observer (Owner F)]
     RET[Retrieval]
     ACT[Activation Policy]
     MCM[Memory Context Manager]
@@ -109,6 +109,7 @@ flowchart TB
   INF <--> STORE
   INF <--> RET
   OBS --> ACT
+  OBS -. durable observation route .-> ING
   RET --> ACT --> MCM --> SYNC --> GW
   SYNC <--> AA
   SK <--> AG
@@ -132,7 +133,6 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 |---|---|---|---|---|
 | Protocol Gateway / BMCP | Authenticated messages, capability profile, protocol version | Validated normalized request, protocol error, negotiated capability | Protocol session/negotiation state if specified | Interpret semantic truth or own memory |
 | Event Ingestion | Authorized event envelope, scope, source, idempotency key | Durable receipt, Event reference, processing status | Acceptance/idempotency record and ingress state | Wait for LLM compilation before durable acceptance |
-| Memory Observer | Structured telemetry, stream sequence, freshness | Normalized task/environment signals and observation events | Observer cursor/derived state only | Inspect private Agent internals or infer outcomes from plans |
 | Extraction & Normalization | Accepted Event/source reference | Candidate Memory/Claim proposals and extraction metadata | Processing checkpoint, not canonical truth | Directly bypass canonical lifecycle |
 | Evidence & Provenance | Candidate claims, source spans/references, derivation steps | Evidence links, provenance graph/records | Evidence/provenance records under Brain contract | Invent unsupported evidence |
 | Consolidation & Conflict | Candidate claims, canonical candidates, evidence | Consolidation proposal, conflict set, resolution proposal | Work-item state; not final canonical authority unless delegated explicitly | Silently overwrite conflicting claims |
@@ -311,7 +311,7 @@ Each cross-boundary workflow should carry correlation and causation IDs, actor/p
 - **OPEN:** Canonical protocol message and error schemas (Session H).
 - **OPEN:** Principal identity, authentication, key rotation, and audit redaction details (Session I).
 - **CANDIDATE:** Durable outbox for event and canonical change publication; compare against equivalent recoverable mechanisms.
-- **TO_VALIDATE:** Whether high-impact Recall requires a synchronous Agent-side preflight in each Adapter tier.
+- **DECIDED (`#3201` / `COG-20261209-05` / `GATE-AC-02`):** High-impact preflight admission follows the orthogonal 4×3 (`action_risk_class` × `adapter_tier`) matrix, Stage-0 zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 frozen in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, and `07-agent-integration/adapter-capability-tiers.md`; `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`.
 - **OPEN:** Cross-component audit availability requirements during observability subsystem outage.
 
 ## 13. Decision summary
@@ -321,3 +321,9 @@ Each cross-boundary workflow should carry correlation and causation IDs, actor/p
 - **DECIDED:** Retrieval returns candidates; Activation proposes; MCM commits context; Sync delivers; Adapter applies and acknowledges.
 - **DECIDED:** All external and cross-subsystem calls carry explicit scope, permission, version, correlation, and idempotency semantics as applicable.
 - **OPEN:** Exact protocol, identity, and storage mechanisms remain with the assigned sessions.
+
+## 14. Memory Observer (Owner F subcomponent, D-9 / `#1181`) input/output contract
+
+| Component | Inputs | Outputs | Authoritative state owned | Must not |
+|---|---|---|---|---|
+| Memory Observer (subcomponent of Memory Runtime / Owner F) | Normalized telemetry, observed state changes, retrieval/activation triggers, freshness and uncertainty signals | Bounded signals to F activation/ranking (transient) and E normal Event ingress route (durable memory-producing observations); never canonical writes | Observer cursor/derived state only (no canonical Memory, Event, or ContextVersion authority) | Persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, issue deliveries (`observer_emits_no_canonical_write`), inspect private Agent internals, or infer outcomes from plans |

@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: Architecture Governance (candidate security contract; Owner I joint sign-off pending)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # Cross-Domain Forget Attestation and InventorySeal Contract (7-Domain DSSE & Fail-Closed Barrier)
 - Source: [Normative source specification](../../../09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md)
-- Source revision: 69ca9e3ef13bd04567df4818394fdf192f5f21dd
+- Source revision: 73191741fed9515f4fc40dda75bcef722fcd1264
 > **Contract status:** `Draft / Candidate` (pending Owner I adjudication and joint sign-off with Owners D, E, F, G, and H). This standalone zero-collision addendum does not supersede existing canonical contracts, grant runtime authority, or assert implementation conformance.
 ## 1. Scope, Zero-Collision Positioning, and Authority Boundary
 This specification resolves the cross-domain Forget attestation gaps tracked by Issue `#3383` (`SEC13-04`) as a standalone zero-collision addendum to `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (currently modified by in-flight PR `#3054`): - **Strict Orthogonality**: Orthogonal to `#3330` (`SEC12-02`: KV-Cache / `compile_outbox` / Legal Hold execution mechanics) and `#3376` (`SR16-04`: D–E admission boundary); references `#3330` only at interface handoff points. ; **No Unapproved Invariants**: Does not introduce any new system invariant beyond existing `I-01..I-24`; aligns with `I-03` (replayability/auditability) and `I-19` (fail-safe closure). ; **Non-Self-Attestation Rule**: Governance domain **I** MUST NOT forge, proxy-sign, or substitute execution receipts on behalf of execution domains (`D/E/F/G/H/Storage`), and no execution domain MUST unilaterally declare global Forget completion.

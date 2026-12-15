@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "NOT_ASSIGNED"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   lifecycle:
@@ -45,7 +45,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../09-security-governance/forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md)
-- Source revision: a82ec79e7e06a90ae3dda2b13e0a2e80736e7c54
+- Source revision: 5ad05abe2dc06b6c2398166357c11a6c948fb0a3
 
 # 遗忘与法律保留双轨分态隔离、反僵尸排空与零 PII 披露契约（SEC15-06）
 

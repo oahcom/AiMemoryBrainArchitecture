@@ -18,8 +18,8 @@ document_metadata:
     normative_status: Normative
   bilingual_counterpart:
     source: null
-    en: null
-    zh-CN: null
+    en: "docs/en/13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md"
+    zh-CN: "docs/zh-CN/13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md"
 ---
 
 # Core Invariants Formal Verification and Deterministic Simulation Testing (DST) Contract

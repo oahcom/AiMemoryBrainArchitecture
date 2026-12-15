@@ -2,7 +2,7 @@
 document_metadata:
   domain: domain-model
   role: design-specification
-  steward: "Owner B (Primary, Domain Model); Owner D/E/F/G/I (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -49,7 +49,7 @@ document_metadata:
 # Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract
 
 - Source: [Normative source specification](../../../02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md)
-- Source revision: 1676b0a648d0d8c7fb2cab078f82a036954ee419
+- Source revision: 34647c1d48c303c962d44add60992ee0996709c5
 - Owner: Owner B (Primary, Domain Model); Owner D/E/F/G/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3762` (`CM19-02`); invariants `I-04`, `I-05`, `I-13`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `02-domain-model/domain-model-overview.md`, `02-domain-model/phase-2-domain-extension.md`, `02-domain-model/core-entities.md`.

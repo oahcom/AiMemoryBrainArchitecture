@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
-  steward: "Owner I (Lead Security Governance), Owner D (D1/D4/D5 & Litestream Client Envelope Encryption), Owner F (L2/L3 Retrieval & TEE Node Integration)"
+  steward: "Architecture Governance"
 ---
 
 # Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract (`SEC12-05`)
@@ -58,7 +58,7 @@ To maintain zero file collision with concurrent release-train PRs, this standalo
 
 ## 2. Unified Anti-Resurrection Inequality and Trust Root (`AIMBA-TRUST-CHAIN`)
 
-1. **Four-Term TTL Inequality (unified with `SEC12-01`)**: Every deployment MUST enforce `tombstone_retention_ttl > max_backup_retention_ttl + max_offline_witness_sync_lease_ms` and `max_backup_retention_ttl >= dek_rup_grace_ttl`. Any configuration violating either bound is fail-closed rejected at admission.
+1. **Four-Term TTL Inequality (unified with `SEC12-01`; `Pending Joint D/I Ratification`)**: Per `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 and `09-security-governance/forget-anti-rollback-recovery-addendum.md` §3, the proposed joint D/I anti-resurrection retention inequality (`tombstone_retention_ttl > max_backup_retention_ttl + max_offline_witness_sync_lease_ms` and `max_backup_retention_ttl >= dek_rup_grace_ttl`) remains **Pending Joint D/I Ratification** (not an approved normative requirement until both Owners D and I explicitly ratify it); upon bilateral ratification, any configuration violating either bound is fail-closed rejected at admission.
 2. **Single Runtime Signing Root**: All encryption, key-destruction, and attestation control-plane artifacts MUST reuse `AIMBA-TRUST-CHAIN`: RFC 8785 JCS canonicalization plus `Ed25519` or `EcdsaP256Fixed` fixed 64-byte raw `(r || s)` signatures. ASN.1 DER signatures are strictly forbidden (`NON_CANONICAL_SIGNATURE_ENCODING`).
 
 ## 3. Three-Tier Envelope Encryption Hierarchy (NIST SP 800-57 Rev. 5 §5.2)

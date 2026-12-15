@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md"
     en: null
     zh-CN: "docs/zh-CN/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md"
-  steward: "Owner G (Primary: Storage / Context), Owner D (Memory Brain), Owner E (Memory Compiler), Owner F (Memory Runtime), Owner I (Security), Owner A (System Architecture)"
+  steward: "Architecture Governance"
 ---
 
 # Physical Consistency Cross-Owner Acceptance, FTS5 Promotion Gate, and `DF-05` End-to-End Latency Budget Contract (`SR21-06`)
 
 - Source: [Canonical root contract](../../../10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
-- Source revision: 3dd089ad6c60466d4349b709e303330279c71299
+- Source revision: aa426ce6c4b0ff374f84090ae84f748a5076bd95
 - Chinese counterpart: [物理一致性跨 Owner 验收映射、FTS5 晋升三条件门禁与 DF-05 端到端延迟预算协议](../../zh-CN/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3519` / `SR21-06`, closing `DF-05`; binds to `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; no new invariant beyond `I-24`).
 

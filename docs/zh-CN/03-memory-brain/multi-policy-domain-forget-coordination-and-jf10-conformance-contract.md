@@ -45,19 +45,19 @@ document_metadata:
     source: "03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md"
     en: "docs/en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md"
     zh-CN: null
-  steward: "Owner D（主责：记忆大脑）、Owner A、Owner E、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 多 PolicyDomain 遗忘协调与 `D36` / `JF10-01..13` 声明式一致性契约（`SR22-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
-- 源文件版本：438727c8c4536ee33c6fc7d6a15ba9a22386223c
+- 源文件版本：eb755f4ac35f30cb21aba4e38c5259732a2bba46
 - 英文对应：[Multi-PolicyDomain Forget Coordination and D36 / JF10-01..13 Conformance Contract](../../en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3525` / `SR22-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变）。
 
 ## 1. 非原子两阶段协调器与 `CrossDomainForgetReceipt`
 
-- 明文包含 Non-Atomicity Honesty Clause，严禁跨 `PolicyDomain` XA/2PC 假设（`I-13`）；强制 `PHASE_1_ALL_DOMAINS_FENCE_INSTALLED -> PHASE_2_PER_DOMAIN_BARRIER_DRAIN` 与 `CrossDomainForgetReceipt`（含四态 `composite_disposition` 与标 `[TO_VALIDATE]` 的 `bounds_profile`）。
+- 与 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§7.1 与 Phase 3.6.2）对齐，本契约作为 **Phase 1 唯一规范跨 `PolicyDomain` 遗忘协调契约**，明文包含 Non-Atomicity Honesty Clause，严禁跨 `PolicyDomain` XA/2PC 假设（`I-13`）；强制 `PHASE_1_ALL_DOMAINS_FENCE_INSTALLED -> PHASE_2_PER_DOMAIN_BARRIER_DRAIN` 与 `CrossDomainForgetReceipt`（含四态 `composite_disposition` 与标 `[TO_VALIDATE]` 的 `bounds_profile`）。`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`（`SR17-01`）中的跨域分布式原子性与 `POSTGRES_NATIVE_2PC` 严格属于 **`PHASE2_DEFERRED`（Phase 1 `BLOCKED / NOT ACCEPTED`）**，Phase 1 不得依赖。
 - 任一域未完成或 `PARTIAL_DOMAIN_FAILED_QUARANTINED` 时，跨域读/Join 必返 `ERR_CROSS_DOMAIN_FORGET_QUARANTINE`，同时保障健康单域本地读可用性（`I-13`）。
 
 ## 2. `D36` / `JF10-01..13` 向量矩阵与门禁（`GATE-SR22-02-01`..`06`）
