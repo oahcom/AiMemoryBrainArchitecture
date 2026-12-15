@@ -173,6 +173,7 @@ jobs:
           TASK_TITLE: ${{ needs.codex.outputs.task_title }}
           BASE_SHA: ${{ needs.codex.outputs.base_sha }}
           PROMPT_SHA256: ${{ needs.codex.outputs.prompt_sha256 }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
           git apply --index /tmp/ai-owner-worker/ai-owner-worker.patch
@@ -204,7 +205,7 @@ jobs:
           pr_url="$(gh pr create \
             --draft \
             --repo "$GITHUB_REPOSITORY" \
-            --base "${{ github.event.repository.default_branch }}" \
+            --base "$DEFAULT_BRANCH" \
             --head "$branch" \
             --title "AI proposal (Owner ${OWNER}) for #${ISSUE_NUMBER}: ${TASK_TITLE}" \
             --body "Automated bounded Owner proposal for #${ISSUE_NUMBER}.\n\n- Owner: ${OWNER}\n- Base SHA: ${BASE_SHA}\n- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n- This PR is a proposal only. No automated merge or acceptance.\n- Review the complete diff and verify all evidence before approval.")"
