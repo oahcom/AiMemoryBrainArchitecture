@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob cac167bdd096795e7871a5678a28490688b11387（待正式核验）。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob de9d930b35e5ee15f026f5440afa0a80830ae997（待正式核验）。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # BMCP 操作注册表、身份映射与结构化错误契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- 源版本: cac167bdd096795e7871a5678a28490688b11387
+- 源版本: de9d930b35e5ee15f026f5440afa0a80830ae997
 - 英文镜像：[BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract](../../en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. 目的、范围与权属
@@ -117,7 +117,7 @@ document_metadata:
 | Owner H（三元组） | `message_id` | 单条物理 BMCP 消息/信封全局唯一；**每次物理线缆传输轮换** | 归属 H；每次物理线缆消息均唯一，并在诊断日志中记录关联的 `AgentAttemptId` |
 | Owner H（三元组） | `correlation_id` | 端到端逻辑工作流/事务链标识；跨跳不可变 | 在多跳请求/响应/回调链中保持不变；MUST NOT 覆盖 `causation_id` |
 | Owner H（三元组） | `causation_id` | 直接触发当前消息的前驱 `message_id`（或源事件 ID） | 构成严格因果 DAG；MUST 指向直接前驱，严禁泛化为根 `correlation_id` |
-| Owner H / E（幂等） | `Operation Idempotency Identity` -> `HIdempotencyIdentity` | 查找元组 `(protocol_domain, authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key)` **绑定至**不可变 `canonical_payload_sha256` | 无损绑定 `h-idempotency-namespace-and-replay-boundary-contract.md` §3.1（该文档当前仍为 `Draft/Candidate/Informative`，本契约不单方面批准 H 线缆冻结；`protocol_domain="bmcp"`、`operation_kind=bmcp.<family>.<action>.v<N>`）。默认去重作用域为 `(authority_ref, tenant_or_scope_ref, operation_kind)`；`principal_id` 为 I 归属授权输入（`R-ID-04`），非经专门评审的 profile 声明稳定 `agent_authority_ref` 不作为默认去重维度。相同查找元组搭配不同 `canonical_payload_sha256` MUST 以 `-32031` fail-closed（`I-16`） |
+| Owner H / E（幂等） | `Operation Idempotency Identity` -> `HIdempotencyIdentity` | 规范 6 元组 `(tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` **绑定至**不可变 `canonical_payload_sha256`（`#3324` / `#4244` SSOT；`key_profile` 为 Stage-2 校验配置档，非元组维度） | 无损绑定 `h-idempotency-namespace-and-replay-boundary-contract.md` §3.5（该文档当前仍为 `Draft/Candidate/Informative`，本契约不单方面批准 H 线缆冻结；`namespace` 承载协议/作用域命名空间如 `bmcp`、`operation_type=bmcp.<family>.<action>`、`schema_major=v<N>`）。`principal_id`/Agent/Session 为 I 归属授权属性（`R-ID-04`），不作为隐式元组维度。相同 6 元组搭配不同 `canonical_payload_sha256` MUST 以 `-32031` fail-closed（`I-16`） |
 | 可观测性（`C-DEC-006`） | `traceparent` | W3C Trace Context（`version-trace_id-parent_id-trace_flags`） | 仅用于遥测与可观测性关联；严格非权威、非幂等 |
 
 ### 3.2 五条身份铁律（`R-ID-01` 至 `R-ID-05`）

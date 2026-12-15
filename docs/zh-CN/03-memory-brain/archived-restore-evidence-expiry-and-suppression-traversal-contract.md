@@ -50,13 +50,13 @@ document_metadata:
 # 归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约（`SR21-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- 源文件版本：82fe00be6e4d1e27f7aaa65067bdde03662e62ea
+- 源文件版本：2450ec7b2bf775479522643636d594a2ecbc5a6d
 - 英文对应：[Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3518` / `SR21-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-06`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变）。
 
 ## 1. 归档恢复前置校验与证据过期隔离
 
-- 严格 Fail-Closed 顺序：(1) `provenance_parent_ids` 溯源完整性（`ERR_RESTORE_PROVENANCE_UNVERIFIABLE`）；(2) 实时 `caller_scope_id` + `current_permission_epoch`（`ERR_RESTORE_SCOPE_OR_EPOCH_DENIED`）；(3) 传递祖先 `evaluated_forget_fence_gen`（`FORGOTTEN_OR_REVOKED_BLOCKED` / `ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE`）；(4) `EXPIRED_REQUIRES_REVALIDATION -> RESTORED_NEEDS_REVALIDATION`（派发 `Owner E` `revalidation_ticket_id`，`I-06`）；仅 `VALID_CURRENT` 允许原子 CAS `Archived -> Active`（并发冲突返 `ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`）。
+- 严格 Fail-Closed 顺序：(1) `provenance_parent_ids` 溯源完整性（`ERR_RESTORE_PROVENANCE_UNVERIFIABLE`）；(2) 实时 `caller_scope_id` + `current_permission_epoch`（`ERR_RESTORE_SCOPE_OR_EPOCH_DENIED`）；(3) 传递祖先 `evaluated_forget_fence_gen`（`FORGOTTEN_OR_REVOKED_BLOCKED` / `ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE`）；(4) `EXPIRED_REQUIRES_REVALIDATION` 仅置正交恢复隔离态 `RestoreDisposition = RESTORED_NEEDS_REVALIDATION` 并派发 `Owner E` `revalidation_ticket_id`（此时 `MemoryLifecycle` 保持 `Archived`，严禁作为第 8 项 `MemoryLifecycle` 状态，`I-06`）；仅 `VALID_CURRENT` 允许原子 CAS `Archived -> Active`（并发冲突返 `ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`）。
 
 ## 2. 有界抑制依赖图遍历与门禁（`GATE-SR21-05-01`..`06`）
 

@@ -97,7 +97,14 @@ from traceability_helpers import (
 # under 09-security-governance/approval-records/.
 # The rule admits only direct APR-YYYY-NNNN.yaml files and does not
 # introduce a general YAML admission exception.
-CHECK_VERSION = "2026-12-04.1"
+#
+# Version 2026-12-13.1:
+# Admit only trusted-roots/approval-signers.json, the exact offline KMS
+# signer registry consumed by check_approval_dsse.py and named by the APR
+# preapproval contract. This does not admit sibling or nested trusted-root
+# files and does not grant directory-wide JSON admission.
+CHECK_VERSION = "2026-12-13.1"
+DERUST_CUTOFF_COMMIT = "858b0ca823d97bb715ff71c214cf31b658b41359"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -342,6 +349,11 @@ APPROVAL_RECORD_ADMISSION_RE = re.compile(
     r"^09-security-governance/approval-records/APR-[0-9]{4}-[0-9]{4}\.yaml$"
 )
 
+# Exact trust-root registry consumed by the APR-v2 DSSE verifier. Do not
+# generalize this to trusted-roots/**/*.json: the directory is security
+# sensitive and each future trust-root artifact requires separate review.
+TRUSTED_ROOT_SIGNERS_PATH = "trusted-roots/approval-signers.json"
+
 
 def error(message):
     print(f"::error::{message}", file=sys.stderr)
@@ -395,8 +407,13 @@ def resolve_commit(root, sha, label):
     return resolved
 
 
-def tree_paths(root, commit):
-    """Return UTF-8 repository-relative paths from a committed Git tree."""
+def tree_entries(root, commit):
+    """Return committed UTF-8 paths and their Git tree modes.
+
+    Keep the raw ls-tree records: --name-only discards the mode needed to
+    distinguish regular files from symlinks and gitlinks in security-sensitive
+    admission paths. Malformed records fail closed.
+    """
     raw = run_git([
         "-C",
         root,
@@ -404,23 +421,60 @@ def tree_paths(root, commit):
         "-r",
         "-z",
         "--full-tree",
-        "--name-only",
         commit,
     ])
 
-    paths = set()
-    for entry in raw.split(b"\0"):
-        if not entry:
+    entries = {}
+    for record in raw.split(b"\0"):
+        if not record:
             continue
+        metadata, separator, raw_path = record.partition(b"\t")
+        fields = metadata.split(b" ")
+        if not separator or len(fields) != 3:
+            raise RuntimeError(
+                "git ls-tree returned a malformed entry; "
+                "cannot apply the admission policy safely"
+            )
+        raw_mode, raw_type, raw_object = fields
+        if (
+            not re.fullmatch(rb"[0-7]{6}", raw_mode)
+            or raw_type not in {b"blob", b"commit"}
+            or not re.fullmatch(rb"(?:[0-9a-f]{40}|[0-9a-f]{64})", raw_object)
+        ):
+            raise RuntimeError(
+                "git ls-tree returned invalid entry metadata; "
+                "cannot apply the admission policy safely"
+            )
         try:
-            paths.add(entry.decode("utf-8", errors="strict"))
+            path = raw_path.decode("utf-8", errors="strict")
+            mode = raw_mode.decode("ascii", errors="strict")
         except UnicodeDecodeError as exc:
             raise RuntimeError(
-                "tree contains a path that is not valid UTF-8; "
+                "tree contains a path or mode that is not valid UTF-8/ASCII; "
                 "cannot apply the admission policy safely"
             ) from exc
+        if path in entries:
+            raise RuntimeError(
+                f"git ls-tree returned duplicate path '{path}'; "
+                "cannot apply the admission policy safely"
+            )
+        entries[path] = mode
 
-    return paths
+    return entries
+
+
+def tree_paths(root, commit):
+    """Return UTF-8 repository-relative paths from a committed Git tree."""
+    return set(tree_entries(root, commit))
+
+
+def _is_trusted_roots_namespace_path(path):
+    """Recognize trust-root path components across case, separator, and leading/trailing whitespace or dot aliases."""
+    components = path.replace("\\", "/").split("/")
+    return any(
+        re.sub(r"^[\s.]+|[\s.]+$", "", component).casefold() == "trusted-roots"
+        for component in components
+    )
 
 
 def is_allowed_new_path(path):
@@ -428,6 +482,11 @@ def is_allowed_new_path(path):
     pure = PurePosixPath(path)
     name = pure.name
     suffix = pure.suffix.lower()
+
+    # Fence every spelling of the trust-root namespace before generic suffix
+    # rules. Only the exact canonical POSIX path may be introduced.
+    if _is_trusted_roots_namespace_path(path):
+        return path == TRUSTED_ROOT_SIGNERS_PATH
 
     if suffix in ALLOWED_DOCUMENT_SUFFIXES:
         return True
@@ -528,6 +587,9 @@ def is_allowed_new_path(path):
     if APPROVAL_RECORD_ADMISSION_RE.fullmatch(path):
         return True
 
+    if path == TRUSTED_ROOT_SIGNERS_PATH:
+        return True
+
     return False
 
 
@@ -574,10 +636,21 @@ def check_new_paths(root, base_sha, head_sha):
         raise RuntimeError("git merge-base returned an invalid commit SHA")
 
     baseline_paths = tree_paths(root, merge_base)
-    head_paths = tree_paths(root, head)
+    head_entries = tree_entries(root, head)
+    head_paths = set(head_entries)
     new_paths = sorted(head_paths - baseline_paths)
 
     rejected = []
+    for path, mode in sorted(head_entries.items()):
+        if (
+            _is_trusted_roots_namespace_path(path)
+            and mode not in {"100644", "100755"}
+        ):
+            rejected.append((
+                path,
+                f"'{path}' has non-regular Git tree mode '{mode}' under "
+                "trusted-roots/; expected 100644 or 100755",
+            ))
     for path in new_paths:
         if is_root_scratch_path(path):
             rejected.append((
@@ -608,1575 +681,63 @@ def check_new_paths(root, base_sha, head_sha):
     return 0
 
 
-WORK_ITEMS_DIR = "14-ai-development/work-items"
-WORK_ITEMS_INDEX = "14-ai-development/work-items/INDEX.md"
-MANIFEST_SCHEMA_REGISTRY = (
-    "14-ai-development/work-items/manifest-schema-registry.yaml"
+
+from ci.hygiene_work_items import (  # noqa: E402, F401
+    COMMENT_RE,
+    FENCE_RE,
+    LOCAL_LINK_RE,
+    MANIFEST_SCHEMA_REGISTRY,
+    SCHEMA_REGISTRY_DISPOSITION,
+    SCHEMA_REGISTRY_FIELDS,
+    SCHEMA_REGISTRY_VERSION,
+    WORK_ITEMS_DIR,
+    WORK_ITEMS_INDEX,
+    _implementation_mapping,
+    _manifest_identity_is_valid,
+    _mapping_scalar,
+    _strip_yaml_scalar,
+    _top_level_manifest_scalar,
+    check_index_membership,
+    check_work_item_manifest_consistency,
+    index_entry_directories,
+    load_manifest_schema_registry,
+    work_item_directories,
 )
-SCHEMA_REGISTRY_VERSION = "1"
-SCHEMA_REGISTRY_DISPOSITION = "EXCLUDED_FROM_MANIFEST_CONSISTENCY_GATE"
-SCHEMA_REGISTRY_FIELDS = frozenset(
-    {"path", "record_type", "disposition", "rationale"}
+from ci.hygiene_review_parser import (  # noqa: E402, F401
+    REVIEW_BASELINE_HEADER,
+    REVIEW_BASELINE_PATH,
+    REVIEW_BASELINE_VERSION,
+    REVIEW_CONTRACT_ENFORCED_BY,
+    REVIEW_CONTRACT_FIELDS,
+    REVIEW_CONTRACT_FREEZE_COMMIT,
+    REVIEW_CONTRACT_FROZEN_FINDING_COUNT,
+    REVIEW_CONTRACT_STATUSES,
+    REVIEW_EVIDENCE_URL_RE,
+    REVIEW_IDENTITY_SENTINELS,
+    REVIEW_INVALID,
+    REVIEW_INVALID_IDENTITIES,
+    REVIEW_MISSING_OBJECT,
+    REVIEW_RETIRED_IDENTITY_LITERALS,
+    REVIEW_SHA_RE,
+    REVIEW_VIOLATION_CODES,
+    _extract_manifest_iso_date,
+    _is_git_ancestor,
+    _is_pre_derust_review_fallback_allowed,
+    _parse_review_node,
+    _review_node,
+    _review_scalar,
+    _review_violation_codes,
 )
-LOCAL_LINK_RE = re.compile(r"\]\(([^)#?\s]+)")
-FENCE_RE = re.compile(r"^\s{0,3}(`{3,}|~{3,})")
-COMMENT_RE = re.compile(r"<!--.*?-->", re.DOTALL)
-
-def work_item_directories(head_paths):
-    """Names of the directories directly under work-items/, from the tree."""
-    names = set()
-    for path in head_paths:
-        if not path.startswith(WORK_ITEMS_DIR + "/"):
-            continue
-        name, sep, _ = path[len(WORK_ITEMS_DIR) + 1:].partition("/")
-        if sep and name:
-            names.add(name)
-    return names
-
-def index_entry_directories(text):
-    """First path segment of every repository-relative link in a table row.
-
-    Only a table row registers: a line whose first non-space character is `|`,
-    after HTML comment spans are removed and outside a fenced code block. A
-    link in prose, in an `<!-- -->` comment or in a fence is not a registry
-    entry and registers nothing. Before this rule any link anywhere in the
-    file counted, so a row commented out kept the check green while the row
-    was gone from the table (#944).
-
-    What this deliberately does NOT verify: that the row is in the work-item
-    registry table, or that any cell in it says something true. A row in the
-    file's other, unrelated table counts the same, and cell contents are not
-    read at all. Two ceilings are accepted rather than handled: an `<!--` with
-    no `-->` removes nothing, so the text after it is still read, and an
-    unbalanced fence inverts the in-fence test for the rest of the file.
-    """
-    names = set()
-    in_fence = False
-    # A comment span is removed before lines are read, so a commented-out row
-    # is not a row. Newlines inside the span are kept, so removing a comment
-    # cannot splice the lines on either side into one.
-    uncommented = COMMENT_RE.sub(
-        lambda match: "\n" * match.group(0).count("\n"), text
-    )
-    for line in uncommented.splitlines():
-        if FENCE_RE.match(line):
-            in_fence = not in_fence
-            continue
-        if in_fence or not line.lstrip().startswith("|"):
-            continue
-        for target in LOCAL_LINK_RE.findall(line):
-            if target.startswith(("http://", "https://", "mailto:")):
-                continue
-            name, sep, _ = target.partition("/")
-            if sep and name not in {".", ".."}:
-                names.add(name)
-    return names
-
-
-def _manifest_identity_is_valid(text, aid):
-    """Compatibility facade for the shared minimum registration predicate."""
-    return manifest_identity_is_valid(text, aid)
-
-
-def check_index_membership(root, commit, head_paths):
-    """Thin CLI adapter for the shared Work Item membership policy."""
-    return check_work_item_index_membership(
-        root, commit, head_paths, run_git, CHECK_VERSION,
-        WORK_ITEMS_DIR, WORK_ITEMS_INDEX, index_entry_directories,
-    )
-
-def _mapping_scalar(lines, key, indent):
-    """Return a scalar only when key is a direct child at the exact indent."""
-    pattern = re.compile(
-        rf"^{{0}}{re.escape(key)}\s*:\s*(.*?)\s*$".format(" " * indent)
-    )
-
-    for line in lines:
-        match = pattern.match(line)
-        if match:
-            return _strip_yaml_scalar(match.group(1))
-
-    return None
-
-
-def _strip_yaml_scalar(value):
-    """Strip a simple YAML comment and matching scalar quotes."""
-    value = value.strip()
-
-    if not value:
-        return None
-
-    if value.startswith("'") and value.endswith("'") and len(value) >= 2:
-        return value[1:-1]
-
-    if value.startswith('"') and value.endswith('"') and len(value) >= 2:
-        return value[1:-1]
-
-    # Comments are only recognized when preceded by whitespace.
-    value = re.split(r"\s+#", value, maxsplit=1)[0].strip()
-    return value or None
-
-
-def _implementation_mapping(lines):
-    """Return direct scalar children of the top-level implementation mapping."""
-    implementation_indent = 0
-    implementation_line = None
-
-    for index, line in enumerate(lines):
-        if re.match(r"^implementation\s*:\s*(?:#.*)?$", line):
-            implementation_line = index
-            break
-
-    if implementation_line is None:
-        return None
-
-    block = []
-    for line in lines[implementation_line + 1:]:
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-
-        indent = len(line) - len(line.lstrip(" "))
-        if indent <= implementation_indent:
-            break
-
-        block.append((indent, line))
-
-    if not block:
-        return {}
-
-    # Direct children use the minimum indentation in this mapping.
-    child_indent = min(indent for indent, _ in block)
-
-    direct_lines = [
-        line[child_indent:]
-        for indent, line in block
-        if indent == child_indent
-    ]
-
-    return {
-        "status": _mapping_scalar(direct_lines, "status", 0),
-        "pull_request": _mapping_scalar(direct_lines, "pull_request", 0),
-        "merge_commit_sha": _mapping_scalar(
-            direct_lines, "merge_commit_sha", 0
-        ),
-    }
-
-
-def _top_level_manifest_scalar(lines, key):
-    """Read a scalar from a top-level YAML mapping key only."""
-    return _mapping_scalar(lines, key, 0)
-
-
-def load_manifest_schema_registry(root, commit):
-    """Return {path: record_type} of records explicitly excluded from the gate.
-
-    Exact pairs only. A record_type on its own excludes nothing: otherwise a
-    future manifest could opt out of the gate simply by declaring a type, and
-    the registry would become a naming convention rather than a decision.
-    Wildcards, directory-level exemptions and filename prefixes are not
-    implemented, for the same reason.
-
-    The registry is read from the same committed tree as the manifests, so a
-    working-copy edit cannot widen the exclusion set.
-
-    A missing or malformed registry is an error, not an empty registry. "No
-    policy declared" and "policy unreadable" must not produce the same output:
-    only one of them means the gate legitimately has nothing to exclude.
-    """
-    try:
-        raw = run_git(
-            ["-C", root, "show", f"{commit}:{MANIFEST_SCHEMA_REGISTRY}"]
-        )
-    except RuntimeError as exc:
-        raise RuntimeError(
-            f"cannot read '{MANIFEST_SCHEMA_REGISTRY}': {exc}"
-        ) from exc
-
-    try:
-        text = raw.decode("utf-8", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise RuntimeError(
-            f"'{MANIFEST_SCHEMA_REGISTRY}' is not valid UTF-8"
-        ) from exc
-
-    version = None
-    entries = []
-    current = None
-    in_records = False
-    dash_indent = None
-
-    for lineno, line in enumerate(text.splitlines(), 1):
-        if not line.strip() or line.lstrip().startswith("#"):
-            continue
-
-        where = f"'{MANIFEST_SCHEMA_REGISTRY}' line {lineno}"
-
-        if not line[0].isspace():
-            key, _, value = line.partition(":")
-            key = key.strip()
-            value = value.strip()
-            current = None
-            if key == "schema_registry_version":
-                version = _strip_yaml_scalar(value)
-                in_records = False
-                continue
-            if key == "excluded_records":
-                if value:
-                    raise RuntimeError(
-                        f"{where}: 'excluded_records' must be a block "
-                        "sequence, not an inline value"
-                    )
-                in_records = True
-                continue
-            raise RuntimeError(
-                f"{where}: unexpected top-level key '{key}'"
-            )
-
-        if not in_records:
-            raise RuntimeError(
-                f"{where}: indented content outside 'excluded_records'"
-            )
-
-        stripped = line.lstrip()
-        indent = len(line) - len(stripped)
-
-        if stripped.startswith("- "):
-            dash_indent = indent
-            current = {}
-            entries.append(current)
-            stripped = stripped[2:].strip()
-            if not stripped:
-                continue
-        elif current is None or dash_indent is None or indent <= dash_indent:
-            raise RuntimeError(
-                f"{where}: entry field is not indented under a list item"
-            )
-
-        key, _, value = stripped.partition(":")
-        key = key.strip()
-        if key not in SCHEMA_REGISTRY_FIELDS:
-            raise RuntimeError(f"{where}: unexpected entry field '{key}'")
-        if key in current:
-            raise RuntimeError(f"{where}: duplicate entry field '{key}'")
-        current[key] = _strip_yaml_scalar(value)
-
-    if version != SCHEMA_REGISTRY_VERSION:
-        raise RuntimeError(
-            f"'{MANIFEST_SCHEMA_REGISTRY}': schema_registry_version must be "
-            f"'{SCHEMA_REGISTRY_VERSION}', found {version!r}"
-        )
-
-    if not in_records:
-        raise RuntimeError(
-            f"'{MANIFEST_SCHEMA_REGISTRY}': 'excluded_records' is missing"
-        )
-
-    exclusions = {}
-    for entry in entries:
-        path = entry.get("path")
-        record_type = entry.get("record_type")
-        disposition = entry.get("disposition")
-
-        if not path or not record_type or not disposition:
-            raise RuntimeError(
-                f"'{MANIFEST_SCHEMA_REGISTRY}': every entry needs path, "
-                "record_type and disposition"
-            )
-
-        if disposition != SCHEMA_REGISTRY_DISPOSITION:
-            raise RuntimeError(
-                f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' has disposition "
-                f"'{disposition}', which this gate does not implement"
-            )
-
-        if not WORK_ITEM_MANIFEST_RE.fullmatch(path):
-            raise RuntimeError(
-                f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is not a path this "
-                "gate inspects, so excluding it would have no effect"
-            )
-
-        if path in exclusions:
-            if exclusions[path] == record_type:
-                raise RuntimeError(
-                    f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is registered "
-                    "twice with the same record_type"
-                )
-            raise RuntimeError(
-                f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is registered with "
-                f"two different record_type values ('{exclusions[path]}' and "
-                f"'{record_type}'); a record has one type"
-            )
-
-        exclusions[path] = record_type
-
-    return exclusions
-
-
-def check_work_item_manifest_consistency(root, commit, head_paths):
-    """Check internal lifecycle consistency in committed work-item manifests.
-
-    This is deliberately a static, repository-local check. It does not verify
-    that a PR exists, that a SHA exists in Git, or that a SHA is reachable
-    from a target branch.
-
-    Reading is scoped, not global: the top-level `status` is taken only from
-    an unindented key, and `status` / `pull_request` / `merge_commit_sha` are
-    taken only from direct children of the top-level `implementation` mapping.
-    A first-match-wins scan over the whole file would let a nested cell such
-    as `status: "FROZEN"` impersonate the lifecycle status; two manifests in
-    this repository have exactly that shape.
-
-    Each manifest lands in exactly one of three buckets. `in_scope` items are
-    checked. `excluded_by_record_type` items match a registered path and
-    record_type pair exactly, and are a different record type living at a
-    manifest path, not a manifest with missing fields. `unrecognized` items
-    are neither, and are reported by path: not a pass, just not read.
-
-    What this deliberately does NOT check, and why: a full SHA in
-    `implementation.merge_commit_sha` is not by itself evidence that
-    `implementation.status` must be MERGED. From the manifest alone the same
-    pair of fields cannot distinguish an implementation merge from a merged
-    registration or measurement package, and at least one work item records
-    the latter under `implementation.merge_commit_sha` with an Owner-
-    authorised revision entry behind it. Rejecting NOT_STARTED solely because
-    a SHA is present would therefore reject a recorded fact, so that rule is
-    withdrawn rather than narrowed. A replacement needs an independently
-    established field contract, not a stronger guess.
-    """
-    manifest_paths = sorted(
-        path for path in head_paths
-        if WORK_ITEM_MANIFEST_RE.fullmatch(path)
-    )
-
-    exclusions = load_manifest_schema_registry(root, commit)
-
-    stale = sorted(set(exclusions) - set(manifest_paths))
-    if stale:
-        raise RuntimeError(
-            f"'{MANIFEST_SCHEMA_REGISTRY}' excludes "
-            f"{len(stale)} path(s) absent from this commit: "
-            + ", ".join(stale)
-        )
-
-    violations = []
-    in_scope = 0
-    excluded = 0
-    unrecognized = []
-
-    for path in manifest_paths:
-        try:
-            raw = run_git(["-C", root, "show", f"{commit}:{path}"])
-            text = raw.decode("utf-8", errors="strict")
-        except UnicodeDecodeError as exc:
-            raise RuntimeError(
-                f"'{path}' is not valid UTF-8"
-            ) from exc
-        except RuntimeError as exc:
-            raise RuntimeError(
-                f"cannot read '{path}': {exc}"
-            ) from exc
-
-        lines = text.splitlines()
-
-        record_type = _top_level_manifest_scalar(lines, "record_type")
-        registered = exclusions.get(path)
-        if registered is not None and registered == record_type:
-            excluded += 1
-            continue
-
-        top_status = _top_level_manifest_scalar(lines, "status")
-        implementation = _implementation_mapping(lines) or {}
-        implementation_status = implementation.get("status")
-        implementation_pull_request = implementation.get("pull_request")
-        implementation_merge_commit_sha = implementation.get(
-            "merge_commit_sha"
-        )
-
-        if top_status is None and implementation_status is None:
-            unrecognized.append(path)
-            continue
-
-        in_scope += 1
-
-        # R20-01: either PR_OPEN lifecycle field requires a positive,
-        # unquoted YAML integer in implementation.pull_request.
-        if (
-            top_status == "PR_OPEN"
-            or implementation_status == "PR_OPEN"
-        ):
-            if (
-                implementation_pull_request is None
-                or not re.fullmatch(
-                    r"[1-9][0-9]*", implementation_pull_request
-                )
-            ):
-                violations.append(
-                    "manifest consistency violation: "
-                    f"'{path}': PR_OPEN requires pull_request to be "
-                    "a positive integer"
-                )
-
-        # R20-02: NOT_MERGED cannot coexist with a lifecycle state that
-        # asserts implementation has already merged or been verified.
-        if implementation_merge_commit_sha == "NOT_MERGED":
-            if (
-                top_status in {"MERGED", "VERIFIED"}
-                or implementation_status == "MERGED"
-            ):
-                violations.append(
-                    "manifest consistency violation: "
-                    f"'{path}': merge_commit_sha is NOT_MERGED while "
-                    "the lifecycle status asserts merged implementation"
-                )
-
-        # R20-03 is withdrawn, not narrowed. See the docstring: a full SHA
-        # in implementation.merge_commit_sha does not prove that
-        # implementation.status must be MERGED, and this check must not
-        # reject NOT_STARTED on the strength of that field alone.
-
-    if len(manifest_paths) != in_scope + excluded + len(unrecognized):
-        raise RuntimeError(
-            "manifest consistency accounting is broken: "
-            f"{len(manifest_paths)} manifests but "
-            f"in_scope={in_scope} excluded={excluded} "
-            f"unrecognized={len(unrecognized)}"
-        )
-
-    print(
-        "Work-item manifest consistency "
-        f"version={CHECK_VERSION} "
-        f"manifests={len(manifest_paths)} "
-        f"in_scope={in_scope} "
-        f"excluded_by_record_type={excluded} "
-        f"unrecognized={len(unrecognized)} "
-        f"violations={len(violations)}"
-    )
-
-    for path in unrecognized:
-        print(
-            "Work-item manifest consistency unrecognized shape: "
-            f"{path}",
-            file=sys.stderr,
-        )
-
-    return violations
-
-
-REVIEW_BASELINE_PATH = "scripts/ci/baselines/review-contract.txt"
-REVIEW_BASELINE_VERSION = 1
-# The AC4 manifest-schema grandfather report
-# (`14-ai-development/reports/work-item-manifest-ac4-baseline.json`) is an
-# independent schema-gate input. It is not a review-contract baseline, is not
-# parsed by the review-contract ratchet, and its presence or absence does not
-# determine review-contract bootstrap mode. The two files share a word and
-# nothing else: a name does not decide a file's duty, its consumers and their
-# data contract do.
-REVIEW_CONTRACT_ENFORCED_BY = "Repository hygiene (hard gate)"
-# The debt boundary is a moment, not a moving branch. Bootstrap compares the
-# inventory with the findings of this immutable snapshot; a violation that
-# lands on main afterwards is a regression, not newly discovered history.
-# The snapshot is scanned with this checker's nine-key taxonomy, and the
-# recorded size is the drift sentinel: any taxonomy change that alters the
-# frozen count stops bootstrap as INCOMPLETE instead of silently redefining
-# history. Neither the count nor the baseline is ever updated automatically.
-REVIEW_CONTRACT_FREEZE_COMMIT = (
-    "9d60851cdb3edb0dbff8ec9c92a6c1792223d0f5"
+from ci.hygiene_review_contract import (  # noqa: E402, F401
+    _parse_review_baseline,
+    _read_review_baseline,
+    _review_findings,
+    _review_scan_summary,
+    _serialize_review_baseline,
+    check_review_contract,
+    evaluate_review_ratchet,
+    write_review_baseline,
 )
-REVIEW_CONTRACT_FROZEN_FINDING_COUNT = 1137
-REVIEW_CONTRACT_FIELDS = frozenset({
-    "required",
-    "status",
-    "implementation_identity",
-    "reviewer_identity",
-    "evidence_refs",
-    "blocker_reason",
-    "exception_ref",
-    "reviewed_base_sha",
-    "reviewed_head_sha",
-})
-REVIEW_CONTRACT_STATUSES = frozenset({
-    "NOT_REQUIRED",
-    "PENDING",
-    "BLOCKED",
-    "PASSED",
-})
-REVIEW_SHA_RE = re.compile(r"[0-9a-f]{40}\Z")
-REVIEW_INVALID = object()
-
-# An absent identity is a statement, and each field owns exactly one statement.
-# `NOT_RECORDED` is not a statement the contract recognises: it says "we do not
-# know whether anyone was assigned", which is neither "nobody was assigned" nor
-# "the identity is unobtainable". Tolerating it let a `PASSED` review name a
-# reviewer the gate had never been told about, so it is rejected outright
-# rather than promoted to a fourth state.
-REVIEW_IDENTITY_SENTINELS = {
-    "reviewer_identity": "NOT_ASSIGNED",
-    "implementation_identity": "NOT_AVAILABLE",
-}
-REVIEW_RETIRED_IDENTITY_LITERALS = frozenset({"NOT_RECORDED"})
-# At PASSED both identities must be real; every sentinel and the invalid
-# marker are equally disqualified there.
-REVIEW_INVALID_IDENTITIES = frozenset({
-    "NOT_AVAILABLE",
-    "NOT_ASSIGNED",
-    "NOT_RECORDED",
-})
-# External evidence is allowed only as a link to this repository's own PR,
-# issue or commit. Anything else is prose wearing a URL, or a foreign source
-# the gate cannot verify.
-REVIEW_EVIDENCE_URL_RE = re.compile(
-    r"https://github\.com/oahcom/AiMemoryBrainArchitecture/"
-    r"(?:pull|issues|commit)/[A-Za-z0-9._-]+"
-    r"(?:#issuecomment-[0-9]+)?\Z"
-)
-# `git cat-file --batch-check` prints this token instead of an object type when
-# the object does not exist.
-REVIEW_MISSING_OBJECT = "missing"
-
-# The violation-code taxonomy is part of the baseline identity protocol. A code
-# is a stable name: renaming one silently re-admits debt, so a semantic change
-# needs a version migration, and a code that did not exist before is a new
-# violation that no recorded baseline can cover.
-REVIEW_VIOLATION_CODES = frozenset({
-    "REVIEW_NODE_MISSING",
-    "REVIEW_NODE_NOT_MAPPING",
-    "REVIEW_STRUCTURE_INVALID",
-    "REVIEW_FIELD_UNKNOWN",
-    "REVIEW_FIELD_DUPLICATE",
-    "REVIEW_REQUIRED_INVALID",
-    "REVIEW_STATUS_INVALID",
-    "REVIEW_EVIDENCE_REFS_INVALID",
-    "REVIEW_IDENTITY_INVALID",
-    "REVIEW_SHA_INVALID",
-    "REVIEW_STATE_INVARIANT",
-}) | frozenset(
-    f"REVIEW_FIELD_MISSING_{field.upper()}"
-    for field in REVIEW_CONTRACT_FIELDS
-)
-
-# The baseline is a machine input, not a document: one fixed header, one
-# identity per line, nothing else. Every line is `<manifest-path>\t<code>`.
-REVIEW_BASELINE_HEADER = (
-    "# Review Contract Baseline v1",
-    "# Generated by: scripts/ci/check_repository_hygiene.py "
-    "--write-review-baseline --bootstrap-review-baseline --base-ref REF",
-    "# Ratchet rule: baseline may only shrink; "
-    "grandfathered violations are not accepted.",
-    "# Gate input: base-tree baseline intersect base-tree findings.",
-    "# Identity: <manifest-path><TAB><violation-code>",
-    "# Encoding: UTF-8; line endings: LF; final newline required.",
-)
-
-
-def _review_scalar(raw, *, allow_empty=False):
-    """Parse one deliberately small YAML scalar subset; reject other shapes."""
-    value = raw.strip()
-    if not value:
-        return None if allow_empty else REVIEW_INVALID
-
-    # Recognize comments only outside quotes. In YAML, a plain-scalar '#'
-    # starts a comment only when separated from the preceding text.
-    quote = None
-    index = 0
-    while index < len(value):
-        char = value[index]
-
-        if quote == "'":
-            if char == "'":
-                if index + 1 < len(value) and value[index + 1] == "'":
-                    index += 2
-                    continue
-                quote = None
-            index += 1
-            continue
-
-        if quote == '"':
-            if char == "\\":
-                if index + 1 >= len(value):
-                    return REVIEW_INVALID
-                index += 2
-                continue
-            if char == '"':
-                quote = None
-            index += 1
-            continue
-
-        if index == 0 and char == "'":
-            quote = "'"
-            index += 1
-            continue
-
-        if index == 0 and char == '"':
-            quote = '"'
-            index += 1
-            continue
-
-        if char == "#" and (
-            index == 0 or value[index - 1].isspace()
-        ):
-            value = value[:index].rstrip()
-            break
-
-        index += 1
-
-    if quote is not None:
-        return REVIEW_INVALID
-
-    if not value:
-        return None if allow_empty else REVIEW_INVALID
-
-    if value == "[]":
-        return []
-
-    if value in {"null", "Null", "NULL", "~"}:
-        return None
-    if value in {"true", "True", "TRUE"}:
-        return True
-    if value in {"false", "False", "FALSE"}:
-        return False
-
-    if value.startswith("'"):
-        if len(value) < 2 or not value.endswith("'"):
-            return REVIEW_INVALID
-
-        decoded = []
-        index = 1
-        end = len(value) - 1
-
-        while index < end:
-            char = value[index]
-            if char == "'":
-                if index + 1 >= end or value[index + 1] != "'":
-                    return REVIEW_INVALID
-                decoded.append("'")
-                index += 2
-                continue
-            decoded.append(char)
-            index += 1
-
-        return "".join(decoded)
-
-    if value.startswith('"'):
-        if len(value) < 2 or not value.endswith('"'):
-            return REVIEW_INVALID
-
-        # This contract supports only the two escapes needed to represent
-        # a quote or backslash. Reject other JSON/YAML escape forms rather
-        # than silently broadening the accepted scalar language.
-        index = 1
-        end = len(value) - 1
-        while index < end:
-            char = value[index]
-
-            if char == "\\":
-                if index + 1 >= end or value[index + 1] not in {'"', "\\"}:
-                    return REVIEW_INVALID
-                index += 2
-                continue
-
-            if char == '"':
-                return REVIEW_INVALID
-
-            index += 1
-
-        try:
-            decoded = json.loads(value)
-        except (TypeError, ValueError):
-            return REVIEW_INVALID
-
-        return decoded if isinstance(decoded, str) else REVIEW_INVALID
-
-    if value.startswith(("[", "{", "|", ">", "&", "*", "!")):
-        return REVIEW_INVALID
-
-    if re.fullmatch(r"[-+]?[0-9]+(?:\.[0-9]+)?", value):
-        return REVIEW_INVALID
-
-    return value
-
-def _review_node(text):
-    """Return `(violation codes, parsed values)` for one manifest's review node."""
-    if text.startswith("\ufeff"):
-        text = text[1:]
-
-    lines = text.splitlines()
-
-    # A malformed separator such as `review:PENDING` still declares the node,
-    # so it cannot be read as absent.
-    review_lines = [
-        index for index, line in enumerate(lines)
-        if re.match(r"^review[ \t]*:", line)
-    ]
-    if not review_lines:
-        return frozenset({"REVIEW_NODE_MISSING"}), {}
-    if len(review_lines) > 1:
-        return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
-
-    start = review_lines[0]
-    first = re.fullmatch(r"review:(?: +(.*))?", lines[start])
-    if first is None:
-        return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
-
-    first_value = _review_scalar(first.group(1) or "", allow_empty=True)
-    if first_value is REVIEW_INVALID or first_value is not None:
-        return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
-
-    block = []
-    for line in lines[start + 1:]:
-        if "\t" in line:
-            return frozenset({"REVIEW_STRUCTURE_INVALID"}), {}
-        if not line.strip() or line.lstrip().startswith("#"):
-            block.append(line)
-            continue
-        if len(line) == len(line.lstrip(" ")):
-            break
-        block.append(line)
-
-    meaningful = [
-        line for line in block
-        if line.strip() and not line.lstrip().startswith("#")
-    ]
-    if not meaningful:
-        return frozenset({"REVIEW_STRUCTURE_INVALID"}), {}
-
-    codes = set()
-    values = {}
-    evidence = False
-    evidence_block_sequence = False
-    evidence_item_count = 0
-
-    for line in meaningful:
-        indent = len(line) - len(line.lstrip(" "))
-        stripped = line.lstrip(" ")
-
-        if indent == 2:
-            match = re.fullmatch(
-                r"([A-Za-z_][A-Za-z0-9_]*):(?: +(.*))?",
-                stripped,
-            )
-            if match is None:
-                codes.add("REVIEW_STRUCTURE_INVALID")
-                evidence = False
-                continue
-
-            key = match.group(1)
-            raw_value = match.group(2) or ""
-            evidence = False
-
-            if key not in REVIEW_CONTRACT_FIELDS:
-                codes.add("REVIEW_FIELD_UNKNOWN")
-                continue
-            if key in values:
-                codes.add("REVIEW_FIELD_DUPLICATE")
-                continue
-
-            if key == "evidence_refs":
-                parsed = _review_scalar(raw_value, allow_empty=True)
-                if parsed is REVIEW_INVALID or parsed not in ([], None):
-                    codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-                    values[key] = REVIEW_INVALID
-                    continue
-                if parsed == []:
-                    values[key] = []
-                    continue
-                raw_evidence_value = raw_value.strip()
-                if raw_evidence_value and not raw_evidence_value.startswith("#"):
-                    codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-                    values[key] = REVIEW_INVALID
-                    continue
-                values[key] = []
-                evidence = True
-                evidence_block_sequence = True
-                continue
-
-            if key in {
-                "blocker_reason",
-                "exception_ref",
-                "reviewed_base_sha",
-                "reviewed_head_sha",
-            }:
-                parsed = _review_scalar(raw_value, allow_empty=True)
-                if parsed is REVIEW_INVALID:
-                    codes.add(
-                        "REVIEW_SHA_INVALID"
-                        if key.endswith("_sha")
-                        else "REVIEW_STATE_INVARIANT"
-                    )
-                    values[key] = REVIEW_INVALID
-                    continue
-                values[key] = parsed
-                continue
-
-            parsed = _review_scalar(raw_value)
-            if parsed is REVIEW_INVALID:
-                if key == "status":
-                    codes.add("REVIEW_STATUS_INVALID")
-                elif key == "required":
-                    codes.add("REVIEW_REQUIRED_INVALID")
-                else:
-                    codes.add("REVIEW_IDENTITY_INVALID")
-                values[key] = REVIEW_INVALID
-                continue
-            values[key] = parsed
-            continue
-
-        if indent == 4 and evidence and stripped.startswith("- "):
-            item = _review_scalar(stripped[2:])
-            if not isinstance(item, str) or not item:
-                codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-                continue
-            values["evidence_refs"].append(item)
-            evidence_item_count += 1
-            continue
-
-        codes.add("REVIEW_STRUCTURE_INVALID")
-        evidence = False
-
-    if evidence_block_sequence and evidence_item_count == 0:
-        # An empty block sequence is YAML null, not an empty list. `[]` is the
-        # only accepted spelling of "no evidence".
-        codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-        values["evidence_refs"] = REVIEW_INVALID
-
-    for field in REVIEW_CONTRACT_FIELDS:
-        if field not in values:
-            codes.add(f"REVIEW_FIELD_MISSING_{field.upper()}")
-
-    required = values.get("required")
-    status = values.get("status")
-    implementation = values.get("implementation_identity")
-    reviewer = values.get("reviewer_identity")
-    evidence_refs = values.get("evidence_refs")
-    blocker_reason = values.get("blocker_reason")
-    exception_ref = values.get("exception_ref")
-    reviewed_base = values.get("reviewed_base_sha")
-    reviewed_head = values.get("reviewed_head_sha")
-
-    if "required" in values and not isinstance(required, bool):
-        codes.add("REVIEW_REQUIRED_INVALID")
-        required = REVIEW_INVALID
-    if "status" in values and (
-        not isinstance(status, str) or status not in REVIEW_CONTRACT_STATUSES
-    ):
-        codes.add("REVIEW_STATUS_INVALID")
-        status = REVIEW_INVALID
-
-    for key, value in (
-        ("implementation_identity", implementation),
-        ("reviewer_identity", reviewer),
-    ):
-        if key in values and (not isinstance(value, str) or not value):
-            codes.add("REVIEW_IDENTITY_INVALID")
-            values[key] = REVIEW_INVALID
-    implementation = values.get("implementation_identity")
-    reviewer = values.get("reviewer_identity")
-
-    # An identity field accepts a real identity string or its own sentinel and
-    # nothing else. The retired literal and the other field's sentinel are both
-    # "an absent identity wearing a name" and are rejected here, in every
-    # status, so the same manifest cannot pass one status and fail another
-    # purely because the gate stopped reading the field.
-    for key, own_sentinel in REVIEW_IDENTITY_SENTINELS.items():
-        value = values.get(key)
-        if not isinstance(value, str):
-            continue
-        if value in REVIEW_RETIRED_IDENTITY_LITERALS:
-            codes.add("REVIEW_IDENTITY_INVALID")
-        elif (
-            value in REVIEW_IDENTITY_SENTINELS.values()
-            and value != own_sentinel
-        ):
-            codes.add("REVIEW_IDENTITY_INVALID")
-
-    if "evidence_refs" in values and not isinstance(evidence_refs, list):
-        codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-        evidence_refs = REVIEW_INVALID
-    if isinstance(evidence_refs, list) and any(
-        not isinstance(item, str) or not item for item in evidence_refs
-    ):
-        codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-        evidence_refs = REVIEW_INVALID
-
-    for key in ("blocker_reason", "exception_ref"):
-        value = values.get(key)
-        if key in values and value is not None and (
-            not isinstance(value, str) or not value
-        ):
-            codes.add("REVIEW_STATE_INVARIANT")
-            values[key] = REVIEW_INVALID
-    blocker_reason = values.get("blocker_reason")
-    exception_ref = values.get("exception_ref")
-
-    for key in ("reviewed_base_sha", "reviewed_head_sha"):
-        value = values.get(key)
-        if key in values and value is not None and (
-            not isinstance(value, str)
-            or REVIEW_SHA_RE.fullmatch(value) is None
-        ):
-            codes.add("REVIEW_SHA_INVALID")
-            values[key] = REVIEW_INVALID
-    reviewed_base = values.get("reviewed_base_sha")
-    reviewed_head = values.get("reviewed_head_sha")
-
-    # State invariants are only judged when the fields they depend on are
-    # readable; a missing field is already its own code and must not be
-    # reported twice under a second name.
-    if isinstance(status, str) and isinstance(required, bool):
-        if status == "NOT_REQUIRED":
-            if required is not False:
-                codes.add("REVIEW_STATE_INVARIANT")
-        elif required is not True:
-            codes.add("REVIEW_STATE_INVARIANT")
-        elif status == "BLOCKED":
-            if not (
-                isinstance(blocker_reason, str)
-                and blocker_reason
-                and isinstance(exception_ref, str)
-                and exception_ref
-            ):
-                codes.add("REVIEW_STATE_INVARIANT")
-        elif status == "PASSED":
-            if (
-                implementation in (REVIEW_INVALID, None)
-                or reviewer in (REVIEW_INVALID, None)
-                or (
-                    isinstance(implementation, str)
-                    and implementation in REVIEW_INVALID_IDENTITIES
-                )
-                or (
-                    isinstance(reviewer, str)
-                    and reviewer in REVIEW_INVALID_IDENTITIES
-                )
-                or implementation == reviewer
-                or evidence_refs is REVIEW_INVALID
-                or not evidence_refs
-                or not isinstance(reviewed_base, str)
-                or not isinstance(reviewed_head, str)
-            ):
-                codes.add("REVIEW_STATE_INVARIANT")
-
-    return frozenset(codes), values
-
-
-def _review_violation_codes(text):
-    """Return the violation codes one manifest's `review:` node carries.
-
-    Codes, not prose: each code is one baseline identity, so the ratchet can
-    tell "the same debt" from "debt that changed shape". A manifest may carry
-    several codes at once and the same code is reported once. The nine-key
-    mapping is the only compliant form -- the bare scalar `review: PENDING`
-    that used to be accepted is `REVIEW_NODE_NOT_MAPPING`.
-    """
-    return _review_node(text)[0]
-
-
-def _parse_review_node(text):
-    """True only when the manifest carries no review-contract violation."""
-    return not _review_violation_codes(text)
-
-
-DERUST_CUTOFF_DATE = "2026-12-13"
-DERUST_CUTOFF_COMMIT = "858b0ca823d97bb715ff71c214cf31b658b41359"
-_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_MANIFEST_DATE_LINE_RE = re.compile(
-    r"^date:\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s#]+))\s*(?:#.*)?$"
-)
-
-
-def _extract_manifest_iso_date(text):
-    """Return the top-level manifest date only when it is a strict YYYY-MM-DD."""
-    for line in text.splitlines():
-        match = _MANIFEST_DATE_LINE_RE.fullmatch(line)
-        if match:
-            raw = next((g for g in match.groups() if g is not None), "")
-            return raw if _ISO_DATE_RE.fullmatch(raw) else None
-    return None
-
-
-def _is_git_ancestor(root, ancestor_sha, descendant_sha, cache):
-    """True iff ancestor_sha is a Git ancestor of descendant_sha (fail-closed)."""
-    key = (ancestor_sha, descendant_sha)
-    if key not in cache:
-        try:
-            res = subprocess.run(
-                [
-                    "git", "-C", root, "merge-base", "--is-ancestor",
-                    ancestor_sha, descendant_sha,
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-            )
-            cache[key] = res.returncode == 0
-        except OSError:
-            cache[key] = False
-    return cache[key]
-
-
-def _is_pre_derust_review_fallback_allowed(root, reviewed_head, text, ancestor_cache):
-    """Allow reviewed_head_sha fallback only for pre-De-Rust historical manifests."""
-    if _is_git_ancestor(root, reviewed_head, DERUST_CUTOFF_COMMIT, ancestor_cache):
-        return True
-    manifest_date = _extract_manifest_iso_date(text)
-    return manifest_date is not None and manifest_date < DERUST_CUTOFF_DATE
-
-
-def _review_findings(root, commit, paths):
-    """Return finding identities, not prose, for one committed tree.
-
-    All manifest blobs are read in one cat-file batch. The input is derived
-    only from committed tree paths; no working-tree content is consulted.
-    """
-    pure_arch = (
-        "Cargo.toml" not in paths
-        and not (Path(root) / "Cargo.toml").exists()
-    )
-    ancestor_cache = {}
-    manifest_paths = sorted(
-        path for path in paths
-        if WORK_ITEM_MANIFEST_RE.fullmatch(path)
-    )
-    if not manifest_paths:
-        return set()
-
-    request = "".join(
-        f"{commit}:{path}\n"
-        for path in manifest_paths
-    ).encode("utf-8")
-
-    try:
-        result = subprocess.run(
-            ["git", "-C", root, "cat-file", "--batch"],
-            input=request,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=False,
-        )
-    except OSError as exc:
-        raise RuntimeError(
-            f"cannot start git cat-file --batch: {exc}"
-        ) from exc
-
-    if result.returncode != 0:
-        detail = result.stderr.decode("utf-8", errors="replace").strip()
-        raise RuntimeError(
-            "git cat-file --batch failed while reading review manifests"
-            + (f": {detail}" if detail else "")
-        )
-
-    output = result.stdout
-    offset = 0
-    findings = set()
-    lookups = []
-    lookup_meta = []
-
-    for path in manifest_paths:
-        header_end = output.find(b"\n", offset)
-        if header_end < 0:
-            raise RuntimeError(
-                f"git cat-file --batch returned a truncated header for '{path}'"
-            )
-
-        header = output[offset:header_end].split()
-        offset = header_end + 1
-
-        if len(header) != 3 or header[1] != b"blob":
-            raise RuntimeError(
-                f"git cat-file --batch could not resolve review manifest '{path}'"
-            )
-
-        try:
-            size = int(header[2])
-        except ValueError as exc:
-            raise RuntimeError(
-                f"git cat-file --batch returned an invalid blob size for '{path}'"
-            ) from exc
-
-        if size < 0 or offset + size >= len(output):
-            raise RuntimeError(
-                f"git cat-file --batch returned a truncated blob for '{path}'"
-            )
-
-        raw = output[offset:offset + size]
-        offset += size
-
-        if output[offset:offset + 1] != b"\n":
-            raise RuntimeError(
-                f"git cat-file --batch returned an invalid blob boundary for '{path}'"
-            )
-        offset += 1
-
-        try:
-            text = raw.decode("utf-8", errors="strict")
-        except UnicodeDecodeError as exc:
-            raise RuntimeError(
-                f"'{path}' is not valid UTF-8; review contract cannot be read"
-            ) from exc
-
-        codes, values = _review_node(text)
-        for code in codes:
-            findings.add((path, code))
-
-        # A string is not evidence and a 40-hex string is not a commit. Both
-        # are resolved against the same committed tree the codes came from, so
-        # "the reference exists" means "the reference exists in what is being
-        # reviewed", not "the author's working copy once contained it".
-        refs = values.get("evidence_refs")
-        if isinstance(refs, list):
-            for ref in refs:
-                if not isinstance(ref, str) or not ref:
-                    continue
-                if ref.startswith(("http://", "https://")):
-                    if REVIEW_EVIDENCE_URL_RE.fullmatch(ref) is None:
-                        findings.add((path, "REVIEW_EVIDENCE_REFS_INVALID"))
-                    continue
-                if ref.startswith("/") or "\\" in ref or ".." in ref.split("/"):
-                    findings.add((path, "REVIEW_EVIDENCE_REFS_INVALID"))
-                    continue
-                # Repository-relative is the canonical spelling; a manifest may
-                # also name evidence beside itself. Both resolve against the
-                # reviewed tree, so neither can pass on a working-copy file.
-                group = ("evidence", path, len(lookups))
-                lookups.append(f"{commit}:{ref}")
-                lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
-                lookups.append(f"{commit}:{path.rsplit('/', 1)[0]}/{ref}")
-                lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
-                reviewed_head = values.get("reviewed_head_sha")
-                if (
-                    pure_arch
-                    and isinstance(reviewed_head, str)
-                    and len(reviewed_head) == 40
-                    and all(c in "0123456789abcdefABCDEF" for c in reviewed_head)
-                    and ref.startswith(("crates/", "benchmarks/"))
-                    and _is_pre_derust_review_fallback_allowed(
-                        root, reviewed_head, text, ancestor_cache
-                    )
-                ):
-                    lookups.append(f"{reviewed_head}:{ref}")
-                    lookup_meta.append((path, "REVIEW_EVIDENCE_REFS_INVALID", group))
-
-        for key in ("reviewed_base_sha", "reviewed_head_sha"):
-            value = values.get(key)
-            if not isinstance(value, str):
-                continue
-            group = ("sha", path, len(lookups))
-            lookups.append(f"{value}^{{commit}}")
-            lookup_meta.append((path, "REVIEW_SHA_INVALID", group))
-
-    if offset != len(output):
-        raise RuntimeError(
-            "git cat-file --batch returned unexpected trailing output"
-        )
-
-    if lookups:
-        request = "".join(f"{spec}\n" for spec in lookups).encode("utf-8")
-        try:
-            checked = subprocess.run(
-                ["git", "-C", root, "cat-file", "--batch-check"],
-                input=request,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                check=False,
-            )
-        except OSError as exc:
-            raise RuntimeError(
-                "cannot start git cat-file --batch-check: "
-                f"{exc}"
-            ) from exc
-        if checked.returncode != 0:
-            detail = checked.stderr.decode("utf-8", errors="replace").strip()
-            raise RuntimeError(
-                "git cat-file --batch-check failed while resolving review "
-                "evidence and SHAs"
-                + (f": {detail}" if detail else "")
-            )
-        resolved = checked.stdout.decode("utf-8", errors="replace").splitlines()
-        if len(resolved) != len(lookups):
-            raise RuntimeError(
-                "git cat-file --batch-check returned "
-                f"{len(resolved)} lines for {len(lookups)} references"
-            )
-        missing = []
-        present = set()
-        for (path, code, group), line in zip(lookup_meta, resolved):
-            if line.rstrip().endswith(f" {REVIEW_MISSING_OBJECT}"):
-                missing.append((path, code, group))
-            else:
-                present.add(group)
-        for path, code, group in missing:
-            if group not in present:
-                findings.add((path, code))
-
-    return findings
-
-
-def _parse_review_baseline(text):
-    """Parse the baseline, or raise: an unreadable baseline is never empty."""
-    if text.startswith("\ufeff"):
-        raise RuntimeError(
-            "review contract baseline must not start with a BOM"
-        )
-    if "\r" in text:
-        raise RuntimeError(
-            "review contract baseline must use LF line endings"
-        )
-    if not text.endswith("\n"):
-        raise RuntimeError(
-            "review contract baseline must end with a newline"
-        )
-
-    lines = text.split("\n")[:-1]
-    header_length = len(REVIEW_BASELINE_HEADER)
-    if len(lines) < header_length:
-        raise RuntimeError(
-            "review contract baseline is missing its fixed header"
-        )
-    if tuple(lines[:header_length]) != REVIEW_BASELINE_HEADER:
-        raise RuntimeError(
-            "review contract baseline header does not match the fixed "
-            f"{header_length} lines"
-        )
-
-    entries = []
-    for number, line in enumerate(lines[header_length:], start=header_length + 1):
-        parts = line.split("\t")
-        if len(parts) != 2:
-            raise RuntimeError(
-                f"review contract baseline line {number} must contain exactly "
-                "one TAB"
-            )
-        path, code = parts
-        if code != code.rstrip():
-            raise RuntimeError(
-                f"review contract baseline line {number} has trailing whitespace"
-            )
-        if not path:
-            raise RuntimeError(
-                f"review contract baseline line {number} has an empty path"
-            )
-        if not code:
-            raise RuntimeError(
-                f"review contract baseline line {number} has an empty code"
-            )
-        if code not in REVIEW_VIOLATION_CODES:
-            raise RuntimeError(
-                f"review contract baseline line {number} names an unknown "
-                f"violation code '{code}'"
-            )
-        if WORK_ITEM_MANIFEST_RE.fullmatch(path) is None:
-            raise RuntimeError(
-                f"review contract baseline line {number} path '{path}' is not "
-                "a work-item manifest path"
-            )
-        entries.append((path, code))
-
-    if entries != sorted(entries):
-        raise RuntimeError(
-            "review contract baseline entries are not sorted by identity"
-        )
-    if len(set(entries)) != len(entries):
-        raise RuntimeError(
-            "review contract baseline contains a duplicate identity"
-        )
-    return frozenset(entries)
-
-
-def _serialize_review_baseline(findings):
-    lines = list(REVIEW_BASELINE_HEADER)
-    lines.extend(f"{path}\t{code}" for path, code in sorted(findings))
-    return "\n".join(lines) + "\n"
-
-
-def evaluate_review_ratchet(
-    baseline_base,
-    baseline_head,
-    findings_base,
-    findings_head,
-):
-    """Return the set relations of the review ratchet; no Git, no I/O."""
-    baseline_base = frozenset(baseline_base)
-    baseline_head = frozenset(baseline_head)
-    findings_base = frozenset(findings_base)
-    findings_head = frozenset(findings_head)
-
-    effective_baseline = baseline_base & findings_base
-    new_findings = findings_head - effective_baseline
-    baseline_growth = baseline_head - baseline_base
-
-    return {
-        "effective_baseline": effective_baseline,
-        "new_findings": new_findings,
-        "baseline_growth": baseline_growth,
-        "stale_baseline": baseline_base - findings_base,
-        "passed": not new_findings and not baseline_growth,
-    }
-
-
-def _read_review_baseline(root, commit, paths):
-    """Read the baseline from one committed tree; None when it is absent."""
-    if REVIEW_BASELINE_PATH not in paths:
-        return None
-    try:
-        raw = run_git([
-            "-C",
-            root,
-            "show",
-            f"{commit}:{REVIEW_BASELINE_PATH}",
-        ])
-    except RuntimeError as exc:
-        raise RuntimeError(
-            f"cannot read '{REVIEW_BASELINE_PATH}': {exc}"
-        ) from exc
-    try:
-        text = raw.decode("utf-8", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise RuntimeError(
-            f"'{REVIEW_BASELINE_PATH}' is not valid UTF-8"
-        ) from exc
-    return _parse_review_baseline(text)
-
-
-def _review_scan_summary(
-    merge_base,
-    event_base_commit,
-    head_commit,
-    baseline_base,
-    findings_base,
-    findings_head,
-    result,
-):
-    print(f"review_contract_baseline_version={REVIEW_BASELINE_VERSION}")
-    print(f"review_contract_base={merge_base}")
-    print(f"review_contract_event_base={event_base_commit}")
-    print(f"review_contract_head={head_commit}")
-    print(f"review_contract_baseline_entries={len(baseline_base)}")
-    print(f"review_contract_base_findings={len(findings_base)}")
-    print(
-        "review_contract_effective_baseline_entries="
-        f"{len(result['effective_baseline'])}"
-    )
-    print(
-        "review_contract_stale_baseline_entries="
-        f"{len(result['stale_baseline'])}"
-    )
-    print(f"review_contract_head_findings={len(findings_head)}")
-    print(f"review_contract_new_findings={len(result['new_findings'])}")
-    print(f"review_contract_baseline_growth={len(result['baseline_growth'])}")
-    print("review_contract_scan_complete=true")
-
-
-def check_review_contract(root, base_commit, head_commit, head_paths):
-    """Enforce the review contract against its recorded historical debt.
-
-    The base tree's baseline is the only recorded authority; the base tree's
-    findings decide which recorded entries still exempt anything; the head
-    tree is the candidate. The baseline file may shrink but never grow, and no
-    manifest is skipped because it appears in it.
-    """
-    merge_base = run_git([
-        "-C",
-        root,
-        "merge-base",
-        base_commit,
-        head_commit,
-    ]).decode("ascii").strip()
-
-    if not FULL_SHA_RE.fullmatch(merge_base):
-        raise RuntimeError("git merge-base returned an invalid commit SHA")
-
-    base_paths = tree_paths(root, merge_base)
-
-    baseline_base = _read_review_baseline(root, merge_base, base_paths)
-    baseline_head = _read_review_baseline(root, head_commit, head_paths)
-
-    findings_base = _review_findings(root, merge_base, base_paths)
-    findings_head = _review_findings(root, head_commit, head_paths)
-
-    if baseline_base is None and baseline_head is None:
-        raise RuntimeError(
-            f"'{REVIEW_BASELINE_PATH}' is absent from both the base tree and "
-            "the head tree; the review contract has no recorded baseline"
-        )
-
-    violations = []
-
-    if baseline_base is None:
-        # One-time bootstrap transition. The debt boundary is the immutable
-        # freeze commit, never the moving base branch: deriving history from
-        # today's main would silently grandfather every violation that landed
-        # after the freeze. A snapshot that cannot be scanned or does not
-        # reproduce its recorded size is INCOMPLETE (exit 2) -- there is no
-        # fallback to base-tree findings. The AC4 schema grandfather report is
-        # an independent gate input and neither helps nor blocks bootstrap.
-        #
-        # Four conditions, all required:
-        #   B_head == F_C            the file is exactly the frozen inventory
-        #   F_base subset of F_C     the base tree carries no post-freeze debt
-        #   F_head subset of B_head & F_base
-        #                            the head neither introduces a violation nor
-        #                            resurrects one the base tree repaired
-        freeze_commit = resolve_commit(
-            root,
-            REVIEW_CONTRACT_FREEZE_COMMIT,
-            "review contract freeze commit",
-        )
-        freeze_findings = _review_findings(
-            root,
-            freeze_commit,
-            tree_paths(root, freeze_commit),
-        )
-        if len(freeze_findings) != REVIEW_CONTRACT_FROZEN_FINDING_COUNT:
-            raise RuntimeError(
-                "review-contract freeze snapshot is incomplete: "
-                f"{freeze_commit} yields {len(freeze_findings)} findings, "
-                f"expected {REVIEW_CONTRACT_FROZEN_FINDING_COUNT}"
-            )
-
-        for path, code in sorted(freeze_findings - baseline_head):
-            violations.append(
-                f"review baseline bootstrap: '{path}': {code} was left out "
-                "of the baseline"
-            )
-        for path, code in sorted(baseline_head - freeze_findings):
-            violations.append(
-                f"review baseline bootstrap: '{path}': {code} is not in the "
-                "frozen debt snapshot"
-            )
-        for path, code in sorted(findings_base - freeze_findings):
-            violations.append(
-                f"review baseline bootstrap: '{path}': {code} is a "
-                "post-freeze violation on the base tree, not historical debt"
-            )
-        for path, code in sorted(
-            findings_head - (baseline_head & findings_base)
-        ):
-            if (path, code) in baseline_head:
-                reason = (
-                    "is absent from the base tree; a repaired violation "
-                    "cannot reappear"
-                )
-            else:
-                reason = (
-                    "appeared after the freeze commit and is not historical "
-                    "debt"
-                )
-            violations.append(
-                f"review baseline bootstrap: '{path}': {code} {reason}"
-            )
-
-        print(f"review_contract_baseline_version={REVIEW_BASELINE_VERSION}")
-        print(f"review_contract_base={merge_base}")
-        print(f"review_contract_event_base={base_commit}")
-        print(f"review_contract_head={head_commit}")
-        print(f"review_contract_freeze={freeze_commit}")
-        print(f"review_contract_bootstrap_entries={len(baseline_head)}")
-        print(f"review_contract_freeze_findings={len(freeze_findings)}")
-        print(f"review_contract_base_findings={len(findings_base)}")
-        print(f"review_contract_head_findings={len(findings_head)}")
-        print("review_contract_scan_complete=true")
-
-        for message in violations:
-            error(message)
-        return violations
-
-    if baseline_head is None:
-        raise RuntimeError(
-            f"'{REVIEW_BASELINE_PATH}' was deleted; a baseline may only "
-            "shrink and must never be removed"
-        )
-
-    result = evaluate_review_ratchet(
-        baseline_base,
-        baseline_head,
-        findings_base,
-        findings_head,
-    )
-    _review_scan_summary(
-        merge_base,
-        base_commit,
-        head_commit,
-        baseline_base,
-        findings_base,
-        findings_head,
-        result,
-    )
-
-    for path, code in sorted(result["baseline_growth"]):
-        message = f"review baseline growth: '{path}': {code}"
-        violations.append(message)
-        error(message)
-
-    for path, code in sorted(result["new_findings"]):
-        message = f"review contract regression: '{path}': {code}"
-        violations.append(message)
-        error(message)
-
-    try:
-        with open(__file__, "rb") as checker_file:
-            validator_sha256 = hashlib.sha256(
-                checker_file.read()
-            ).hexdigest()
-    except OSError as exc:
-        raise RuntimeError(
-            f"cannot hash review validator source: {exc}"
-        ) from exc
-
-    print(
-        "Review contract "
-        f"review_contract_enforced_by={REVIEW_CONTRACT_ENFORCED_BY!r} "
-        f"review_contract_head_sha={head_commit} "
-        f"review_validator_sha256={validator_sha256} "
-        f"review_contract_violation_count={len(violations)} "
-        "baseline_source=base "
-        "baseline_policy=base_inventory_intersect_base_findings"
-    )
-
-    return violations
-
-
-def write_review_baseline(root, base_ref):
-    """Create the review baseline once, from one explicit commit."""
-    commit = resolve_commit(root, base_ref, "bootstrap base ref")
-    paths = tree_paths(root, commit)
-
-    if REVIEW_BASELINE_PATH in paths:
-        raise RuntimeError(
-            f"'{REVIEW_BASELINE_PATH}' already exists at {commit}; bootstrap "
-            "must not overwrite an existing baseline"
-        )
-    target = Path(root) / REVIEW_BASELINE_PATH
-    if target.exists():
-        raise RuntimeError(
-            f"'{REVIEW_BASELINE_PATH}' already exists in the working tree; "
-            "the baseline is created once"
-        )
-
-    findings = _review_findings(root, commit, paths)
-    text = _serialize_review_baseline(findings)
-    if _parse_review_baseline(text) != frozenset(findings):
-        raise RuntimeError(
-            "review baseline serialization did not round-trip; refusing to "
-            "write it"
-        )
-
-    manifest_paths = [
-        path for path in paths if WORK_ITEM_MANIFEST_RE.fullmatch(path)
-    ]
-    indebted = {path for path, _ in findings}
-
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(text.encode("utf-8"))
-
-    print(f"review_baseline_bootstrap_ref={commit}")
-    print(f"review_baseline_manifest_count={len(manifest_paths)}")
-    print(
-        "review_baseline_compliant_count="
-        f"{len(manifest_paths) - len(indebted)}"
-    )
-    print(f"review_baseline_debt_count={len(findings)}")
-    print("review_baseline_serialization_verified=true")
-    return 0
-
 
 def parse_args():
     parser = argparse.ArgumentParser()

@@ -215,7 +215,7 @@ Acceptance:
 ## 12. Interfaces and open decisions
 
 - **Session H:** Negotiation schema, message IDs, acknowledgements, and conformance handshake.
-  - **CANDIDATE:** `message_id` is a correlation ID, not an idempotency key. The idempotency identity is the H-defined five-dimensional namespace `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`; a message ID MUST NOT substitute for any namespace dimension or for the namespace identity.
+  - **CANDIDATE:** `message_id` is a correlation ID, not an idempotency key. The idempotency identity is the H-defined canonical 6-tuple `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`#3324` / `#4244` SSOT; `key_profile` is a Stage-2 validation profile, not a tuple dimension); a message ID MUST NOT substitute for any dimension or for the idempotency identity.
   - **CANDIDATE:** Replay disposition MUST use the H receipt state `DUPLICATE`. The negotiation layer MUST NOT classify a repeated `message_id` by itself as a protocol error. A repeated ID associated with the same declaration is handled through the receipt state; only binding the same ID to a different declaration is a conflict.
   - **CANDIDATE:** "Agent and Session are request/authorization attributes, not implicit namespace dimensions". Agent identity and Session identity MUST NOT be added as implicit dimensions of the H idempotency namespace.
   - **DECIDED:** BMCP 1.2.17 is the sole Phase 1 DECIDED protocol baseline; this document defines Adapter integration boundaries only and does not declare implementation conformance or approve BMCP 1.3.0.

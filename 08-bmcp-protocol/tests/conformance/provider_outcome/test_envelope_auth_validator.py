@@ -1,4 +1,5 @@
 import json
+import copy
 import sys
 import unittest
 from pathlib import Path
@@ -330,6 +331,81 @@ class OuterEnvelopeAuthenticationTests(unittest.TestCase):
         result = authenticate_outer_envelope(self.raw(), gateway_context, self.checks())
         self.assertEqual(result["status"], "INVALID", result)
         self.assertIn("authenticated C origin principal", result["errors"][0])
+
+    def test_29_active_1_2_17_outer_envelope_authenticates_and_validates_end_to_end(self):
+        h_schema_1_2_17 = json.loads(
+            (H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.17.schema.json").read_text(encoding="utf-8")
+        )
+        c_schema = json.loads(
+            (ROOT.parent / "fixtures" / "c-submit-outcome-1.0.1.schema.json").read_text(encoding="utf-8")
+        )
+        fixture = json.loads(
+            (ROOT.parent / "fixtures" / "h-full-provider-outcome-positive-1.0.1.json").read_text(encoding="utf-8")
+        )
+        c_object = copy.deepcopy(fixture["c_submit_outcome"])
+        envelope = copy.deepcopy(fixture["envelope"])
+        envelope.update({
+            "schema_id": "bmcp.coc-jf10-unified",
+            "schema_artifact_revision": "1.2.17",
+            "schema_version": "1.3.0",
+            "issuer_ref": self.context.issuer_ref,
+            "sender_authority_ref": self.context.authority_ref,
+            "sender_subject_ref": self.context.subject_ref,
+            "subject_ref": self.context.subject_ref,
+            "audience": self.context.audience,
+            "channel_binding_proof_ref": self.context.channel_binding_proof_ref,
+            "signature_profile_id": "AIMBA-C-BMCP-ENVELOPE-CRYPTO-1.0",
+            "canonicalization_profile_id": "RFC8785-JCS-1.0",
+            "digest_algorithm": "SHA-256",
+            "integrity_proof_ref": "C/integrity-proof/test",
+            "key_id_ref": "C/key/test-only",
+            "key_version": "test-v1",
+            "owner_authority": "C",
+            "owner_record_ref": c_object["record_ref"],
+            "origin_transport_context_ref": "C/origin-receipt/1",
+            "origin_transport_context_digest": "d" * 64,
+            "origin_received_bytes_digest": "e" * 64,
+            "origin_issuer_ref": self.context.issuer_ref,
+            "origin_sender_authority_ref": self.context.authority_ref,
+            "origin_sender_subject_ref": self.context.subject_ref,
+            "origin_authentication_context_ref": self.context.authentication_context_ref,
+            "origin_channel_binding_proof_ref": self.context.channel_binding_proof_ref,
+            "origin_received_at": "2026-11-17T08:00:00Z",
+            "signing_sequence_namespace_ref": "C/signing-sequence/1",
+            "signing_record_sequence": "17",
+        })
+        envelope["payload_digest"] = outer_envelope_digest_and_preimage(envelope)[0]
+        raw_env = json.dumps(envelope, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        raw_c = json.dumps(c_object, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        owner_checks = AuthorityChecks(
+            verify_profile_registration=lambda obj: True,
+            verify_key_status=lambda obj: True,
+            verify_c_signature=lambda obj, preimage: True,
+            verify_provider_evidence=lambda env, obj: True,
+            verify_owner_ledger=lambda env, obj: True,
+            verify_coc_join=lambda env, obj: True,
+            verify_currentness=lambda env, obj: True,
+            verify_i_terminal_decision=lambda env, obj: True,
+            verify_d_clearance=lambda env, obj: True,
+            verify_storage_resolution_proof=lambda env, obj: True,
+        )
+        result = validate_authenticated_provider_outcome(
+            raw_env, raw_c, self.context, self.checks(), h_schema_1_2_17, c_schema, owner_checks
+        )
+        self.assertEqual(result["status"], "VALID", result)
+        self.assertTrue(result["outer_envelope_authenticated"])
+
+    def test_30_unsupported_schema_revision_or_wire_version_is_rejected(self):
+        self.envelope["schema_artifact_revision"] = "1.2.99"
+        result = authenticate_outer_envelope(self.raw(refresh_digest=False), self.context, self.checks())
+        self.assertEqual(result["status"], "INVALID", result)
+        self.assertTrue(any("schema identity/revision" in e for e in result["errors"]))
+
+        self.setUp()
+        self.envelope["schema_version"] = "1.2.0"
+        result = authenticate_outer_envelope(self.raw(refresh_digest=False), self.context, self.checks())
+        self.assertEqual(result["status"], "INVALID", result)
+        self.assertTrue(any("schema identity/revision" in e for e in result["errors"]))
 
 
 if __name__ == "__main__":

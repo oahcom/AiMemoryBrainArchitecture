@@ -134,6 +134,21 @@ Building on the self-contained request metadata (§2.2.1) and handshake-free exe
 4. **CIMD Authentication**: External client registration and auth discovery MUST use Client ID Metadata Document (CIMD) in place of deprecated DCR; unverified metadata, TLS, or signature failures MUST fail closed.
 5. **OpenTelemetry `_meta` (SEP-414)**: W3C `traceparent` and `tracestate` in `_meta` MUST propagate to audit logs and MUST NOT influence authorization or tenant routing.
 
+### 2.2.3 Streamable HTTP Origin/Host Validation, stdio Allowlist, and OAuth/Config Drift Hardening (SEC12-06 / Issue #3334)
+
+1. **Origin/Host & DNS Rebinding Defense (`CVE-2025-49596`)**:
+   - **Endpoint Bind & `Host` Allowlist**: Local Streamable HTTP endpoints MUST bind strictly to loopback interfaces (`127.0.0.1` / `::1`) and enforce an exact loopback `Host` allowlist (`127.0.0.1`, `[::1]`, `localhost`, with explicit or normalized default port). Gateway Streamable HTTP endpoints MUST enforce an explicit deployment-configured exact `Host` allowlist. Wildcard entries (`*`), suffix/subdomain matching, empty/missing `Host`, and duplicate `Host` headers are prohibited.
+   - **`Origin` Allowlist**: When an `Origin` header is present, endpoints MUST match the canonical `(scheme, host, port)` tuple against an explicit exact `Origin` allowlist (wildcards `*`, `null` origin, and prefix/suffix matching are prohibited). Requests without an `Origin` header MAY be admitted only for non-browser clients when explicitly permitted by endpoint policy; otherwise they MUST be rejected fail-closed.
+   - **Streamable HTTP Failure Semantics**: Missing, malformed, or duplicate `Host` headers MUST fail closed with HTTP `400 Bad Request`; allowlist mismatches (cross-origin, unauthorized `Host`, or DNS rebinding attempts) MUST fail closed with HTTP `403 Forbidden`. Rejected requests MUST NOT execute MCP handlers, establish sessions, or leak allowlist configuration, and MUST emit a security audit event.
+   - **stdio Transport Command Allowlist & Failure Semantics**: stdio transport MUST restrict child-process launch to an explicit allowlist of canonicalized absolute executable paths (resolved after symlink canonicalization) with explicit argument-vector (`argv`) validation and MUST NOT invoke a shell wrapper (`sh -c`, `cmd.exe /c`, or equivalent). Any unlisted executable, symlink escape, or invalid argument vector MUST fail closed with zero child-process spawn, returning a structured rejection error and emitting a security audit event.
+2. **External OAuth Metadata & CIMD URL Constraints (`CVE-2025-6514`)**:
+   - **Scheme, RFC 3986 Syntax & No-Shell Execution**: CIMD and external OAuth metadata discovery URLs MUST use `https://` only and MUST parse strictly as valid RFC 3986 absolute URIs with a non-empty host. Valid RFC 3986 query/path syntax (including `?`, `&`, `=`, `%XX` percent-encoding, and unreserved/sub-delim characters) MUST be accepted rather than rejected by blanket shell-metacharacter filters. Control characters (`0x00–0x1F`, `0x7F`), ASCII whitespace (`CR`/`LF`/`TAB`/space), embedded NUL bytes, malformed percent-encoding, and `userinfo` (`user:pass@`) components MUST be rejected. Discovery and auth flows MUST pass parsed URLs directly to structured HTTP client APIs and MUST NEVER pass or interpolate URLs through a command shell.
+   - **Allowlist, Anti-SSRF & Failure Semantics**: Resolved target hosts MUST match the configured OAuth/CIMD issuer host allowlist (exact host or explicitly configured domain policy; no `*` wildcard) and MUST NOT resolve to loopback, link-local, RFC 1918/ULA private, or unspecified IP ranges (including across HTTP redirects). Any URL validation failure, non-allowlisted host, SSRF hit, TLS/signature failure, or disallowed redirect MUST fail closed immediately—aborting metadata discovery and token issuance without caching unverified metadata—and emit a security audit event.
+3. **Workspace Config Drift Blocking (`CVE-2025-54135` / `54136` / `61590`)**:
+   - **Manifest Digest Verification & Failure Semantics**: Prior to tool/server registration or reload, the runtime MUST compute the SHA-256 digest of `.mcp.json` and managed workspace tool configuration files and verify exact equality against the signed/approved manifest. Any missing approved manifest, unreadable/malformed config file, or SHA-256 mismatch MUST fail closed—blocking tool/server loading without falling back to unverified or stale configuration—and emit a security audit event.
+
+   > **Validation Boundary (Contract Pre-Gate)**: This repository does not yet contain a BMCP Rust/production transport runtime implementation (no `crates/` implementation exists); `scripts/ci/test_bmcp_transport_security_controls.py` is strictly a `SPEC-DEFINED` contract reference guard and bilingual parity unit test, not a substitute for a production runtime, and actual production endpoint enforcement depends on subsequent Rust/runtime implementation.
+
 ### 2.3 Initialization Notifications and Version Scope
 
 For MCP protocol versions `2025-11-25` and earlier, after a successful `initialize` exchange, `notifications/initialized` is a JSON-RPC notification used to signal completion of initialization.
@@ -241,6 +256,40 @@ The server MUST NOT:
 
 A valid Notification Object MUST retain notification no-response semantics; the optional HTTP error payload without an `id` permitted by Section 2.2.1 when a modern Streamable HTTP notification POST is rejected does not constitute a JSON-RPC response to the notification.
 
+## 3.6 `UnsupportedProtocolVersionError` Protocol-Version Negotiation Contract
+
+Version negotiation MUST keep the three independent version axes defined in `08-bmcp-protocol/protocol-index.md` (`BMCP-1.2.17-BASELINE-STATUS-01`) and `08-bmcp-protocol/version-release-policy.yaml` strictly separate:
+
+1. **MCP Wire `protocol_version` (`MCP-Protocol-Version`)**: Negotiated on the northbound MCP transport (`2026-07-28` / `2025-11-25` per Section 2.2.1). Unsupported MCP wire versions MUST fail closed (`-32022` `UnsupportedProtocolVersionError` on MCP `2026-07-28`; `initialize` / `-32602` on MCP `2025-11-25`).
+2. **BMCP Schema Artifact Revision (`schema_artifact_revision`)**: Governed by `08-bmcp-protocol/version-release-policy.yaml`. Only `DECIDED` artifacts in `ACTIVE` lifecycle state that accept new requests (the sole Phase-1 `DECIDED` baseline `bmcp.coc-jf10-unified-1.2.17`, `schema_artifact_revision = "1.2.17"`, `lifecycle_state: ACTIVE`) are eligible; `DRAFT`, `CANDIDATE` (including Phase-2 `1.3.0` feature candidates), `DEPRECATED` without an approved grant, `RETIRED`, and `SUPERSEDED` artifact revisions MUST fail closed and return `UnsupportedProtocolVersionError`. `canonical_current_declaration.status = UNDECLARED` (`NOT DECLARED`) MUST NOT be treated as invalidating the `ACTIVE` Phase-1 baseline `"1.2.17"`.
+3. **BMCP Envelope Wire-Family Grammar (`schema_version`)**: `schema_version = "1.3.0"` (`WIRE_SCHEMA_VERSION = "1.3.0"` in `08-bmcp-protocol/validators/canonical_validator.py`) identifies the envelope wire-family grammar version only and MUST NOT be conflated with Phase-2 `1.3.0` `CANDIDATE` protocol features or rejected when paired with `schema_artifact_revision = "1.2.17"`.
+
+When a client requests an unsupported version on the negotiated axis (or an ineligible BMCP artifact revision in a non-active lifecycle state), the gateway and server MUST fail closed and return a structured `UnsupportedProtocolVersionError` payload:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error_code", "requested_version", "supported_versions", "negotiation_hint"],
+  "properties": {
+    "error_code": { "const": "UNSUPPORTED_PROTOCOL_VERSION" },
+    "requested_version": { "type": "string", "minLength": 1 },
+    "supported_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "negotiation_hint": { "type": "string", "minLength": 1 }
+  }
+}
+```
+
+- `error_code` MUST be `"UNSUPPORTED_PROTOCOL_VERSION"`.
+- `requested_version` MUST echo the exact version identifier requested by the client on the negotiated axis.
+- `supported_versions` MUST list only versions currently accepting new requests on that same negotiated axis (supported MCP wire versions for MCP transport negotiation, or `ACTIVE` BMCP `schema_artifact_revision` values such as `"1.2.17"` for BMCP artifact negotiation—never mixing axes, never including `CANDIDATE` / Phase-2 `1.3.0` / `DEPRECATED` / `RETIRED` / `SUPERSEDED` entries, and without claiming `canonical_current_declaration` is declared).
+- `negotiation_hint` MUST provide a non-empty negotiation hint and MUST NOT disclose unapproved internal topology or key status.
+
 ## 4. MemoryReadPort Authenticated-Read Boundary
 
 ### 4.1 Identity Source
@@ -300,6 +349,7 @@ Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2
 1. **`contextId` Isolation Ban**: `contextId` is a conversational-context grouping and correlation identifier (per A2A v1.0.0) and MUST NOT substitute for principal authentication, tenant isolation, resource ownership, or Scope authorization; requests relying on `contextId` alone MUST be rejected fail-closed at the gateway before storage/runtime access.
 2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
 3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
+   - **PG1-04 Delegation-Token Cryptographic Anchor**: When verifying an externally governed delegation token at ingress, the gateway MUST accept only `Ed25519` or `EcdsaP256Fixed` signatures over payloads canonicalized with `RFC 8785` (JSON Canonicalization Scheme, JCS), and MUST fail closed on undeclared algorithms, algorithm downgrades, or JCS canonicalization mismatches.
 
 ### 4.5 MemoryReadPort Non-Canonical Partial-Scope Projection Response Isolation (#1191 Option C / Issue #3101)
 
