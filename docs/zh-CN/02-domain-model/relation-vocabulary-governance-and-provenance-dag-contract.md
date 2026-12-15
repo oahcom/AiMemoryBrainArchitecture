@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner B"
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
@@ -46,7 +46,7 @@ document_metadata:
 # 关系词表治理与溯源 DAG 契约（CM18-01）
 
 - 源规范：[`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- 源版本：7ae94fcb5e192fe17562af99f56b6c7315d16b20
+- 源版本：b18c8451691032abc05dadd310ecdc4f2239dc04
 
 ## 1. 范围、非重叠边界与不变量
 - **关联 Issue / 赛道**：`#3655`（`CM18-01`、`INT-P1-06`，Owner B）。

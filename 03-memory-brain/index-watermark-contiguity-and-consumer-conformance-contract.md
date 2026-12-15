@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
-  steward: "Owner D (Primary: Memory Brain / Governance / ForgetFence), Owner F (Memory Runtime), Owner E (Memory Compiler), Owner G (Storage / Context)"
+  steward: "Architecture Governance"
 ---
 
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)

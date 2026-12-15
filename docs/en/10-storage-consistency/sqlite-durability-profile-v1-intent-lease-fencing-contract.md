@@ -2,7 +2,7 @@
 document_metadata:
   domain: consistency-recovery
   role: design-specification
-  steward: "Owner D (co-sign Owner E)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract
 
 - Source: [10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: fec9f15e3d22fbd70098d24a0bb06e4200311235
+- Source revision: 7e7af4ce9b1129f29855a94514aa71a6d783a84e
 - Status: **Draft Proposed Contract / Informative (Pending Owner D/E Ratification)**
 - Authority note: This document is a **Draft Proposed Contract** (`normative_status: Informative`) pending Owner D/E ratification. RFC 2119 keywords (`MUST`, `MUST NOT`) in §§1–4 express **proposed** contract requirements that become binding only upon formal Owner ratification and promotion to `Normative`; this document does not claim current normative authority or Tier 2 runtime conformance.
 

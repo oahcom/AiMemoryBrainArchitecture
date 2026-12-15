@@ -2,7 +2,7 @@
 document_metadata:
   domain: consistency-recovery
   role: design-specification
-  steward: "Architecture Governance (Owner G primary; Owner D, Owner I, Owner A co-sign; candidate contract pending Owner ratification)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

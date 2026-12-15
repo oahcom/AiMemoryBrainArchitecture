@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner G (Storage / Context) / Owner D (Memory Brain) / Owner A (Architecture Governance)"
+  steward: "Architecture Governance"
   domain: consistency-recovery
   role: design-specification
   lifecycle:

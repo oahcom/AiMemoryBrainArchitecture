@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: 'Owner I (Primary: Security/Isolation), Owner F (Memory Runtime), Owner D (Memory Brain), Owner C (Agent Integration)'
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/inference-provider-cache-isolation-and-external-forget-escalation-contract.md)
-- Source revision: cfaca00b741059d0d4c3451cde6992ba232e878c
+- Source revision: 3ce955e8e5cdba2507083784eaa633cc40d36ee9
 
 # Inference Provider KV-Cache Partitioning, ZDR Admission & External Forget Escalation Contract (SEC15-05)
 

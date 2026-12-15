@@ -44,13 +44,13 @@ document_metadata:
     source: "02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
     en: null
     zh-CN: "docs/zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner D (Memory Brain / ForgetFence)"
+  steward: "Architecture Governance"
 ---
 
 # `Rejected` / `Consolidated` Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract (`COG-20261209-02`)
 
 - Source: [Canonical root contract](../../../02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
-- Source revision: 80360fb5988193ccb957a7b880d3e6adb973cf57
+- Source revision: 1aa395bbc9e5fda81908bbdddeadb273db1c0163
 - Chinese counterpart: [Rejected 与 Consolidated 生命周期、双层关系词表与精确血缘压缩契约](../../zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3198` / `COG-20261209-02`; binds to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, `A2-4` within `I-01..I-24`).
 

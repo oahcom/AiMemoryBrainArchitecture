@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H"
+  steward: "Architecture Governance"
   bilingual_counterpart:
     source: "08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md"
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/mcp-streamable-http-security-and-memory-read-isolation-contract.md)
-- Source revision: 74add6bfd3939ea6e22fe1915bc0bd0448bbf16d
+- Source revision: 3f17b338109ec19af6de6727158b70a0c32e3a36
 
 # MCP Streamable HTTP 安全与多代理 MemoryReadPort 隔离契约（PG5-01）
 

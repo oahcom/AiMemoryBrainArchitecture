@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: testing-acceptance
   role: normative-standard
   bilingual_counterpart:
@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md](../../../13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md)
-- Source revision: b54a10f50e60f2d3bbeb1bd9e06c6c6656b59083
+- Source revision: ab1eaefbec81295995d57e751e798232e15da57c
 
 - Contract ID: GOV-ACC-001 (tracks Issue `#3428` / `PG4-06`)
 - Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT**

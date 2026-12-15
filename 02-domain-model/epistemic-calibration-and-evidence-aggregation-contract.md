@@ -17,7 +17,7 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (informative companion; Owner B primary; no tenth Owner exists outside Owners A-I)
+  steward: "Architecture Governance"
 ---
 # Epistemic Calibration, Ancestry-Deduplicated Evidence Aggregation, and Source Trust Contract
 - Document ID: DOMAIN-EPISTEMIC-CAL-001 ; Version: 1.0 ; Status: Draft (Pure-Arch contract for `#3390` / CM14-02; pending Owner review) ; Owners: Owner B (primary: Domain Model); Owner E (compile-time calibration & extraction); Owner D (canonical provenance & conflict persistence); Owner F (read-only retrieval/ranking consumer) ; Linked Invariants: `I-05`, `I-06`, `I-14`, `I-23`, `I-24` (strictly preserves the 24 canonical invariants `I-01`–`I-24`; no new invariant is introduced) ; Companion Specifications: `02-domain-model/epistemic-and-temporal-semantics.md`

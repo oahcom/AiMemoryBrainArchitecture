@@ -44,13 +44,13 @@ document_metadata:
     source: "03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md"
-  steward: "Owner D (Primary: Memory Brain), Owner A, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract (`SR23-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- Source revision: 2aed19833f724058f209c46e895f9acd0146005b
+- Source revision: d1f577dbc06f00e79722f5d9582e7d92e0e24f31
 - Chinese counterpart: [权威读快照租约、围栏前进中止与有界抑制传播图遍历契约](../../zh-CN/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3604` / `SR23-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`).
 

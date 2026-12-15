@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "NOT_ASSIGNED"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   lifecycle:

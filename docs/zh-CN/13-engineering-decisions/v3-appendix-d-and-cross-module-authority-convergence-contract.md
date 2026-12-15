@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -27,7 +27,7 @@ document_metadata:
 - Owner：A — Architecture Authority + 跨模块治理
 - 锚定发布基线：`origin/release/2026-12-10`（`acf223d174a5894b200f029751b61f0e90e15177`）
 - 源规范：[13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md](../../../13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
-- 源版本：702618f1e60e48761b0174f07571b0d78b47fd3b
+- 源版本：cc12dfd8944ce2f9b5b31a2f156b8a8a4880b87b
 - 对应英文：[V3 Appendix D 16-Item Disposition & Cross-Module Authority Convergence Contract (#2621)](../../en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
 
 ## 1. 范围与零碰撞边界

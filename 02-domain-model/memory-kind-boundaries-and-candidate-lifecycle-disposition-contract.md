@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md"
     zh-CN: "docs/zh-CN/02-domain-model/memory-kind-boundaries-and-candidate-lifecycle-disposition-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner D (Memory Brain), Owner E (Memory Compiler), Owner F (Memory Runtime)"
+  steward: "Architecture Governance"
 ---
 
 # Memory Kind Boundaries, Candidate Rejection Disposition, and Consolidated Stage Contract (`CM16-01`)

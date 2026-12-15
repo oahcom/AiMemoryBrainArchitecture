@@ -44,13 +44,13 @@ document_metadata:
     source: "03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md"
     en: "docs/en/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md"
     zh-CN: null
-  steward: "Owner D（主责：记忆大脑）、Owner A、Owner E、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 权威读快照租约、围栏前进中止与有界抑制传播图遍历契约（`SR23-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- 源文件版本：2aed19833f724058f209c46e895f9acd0146005b
+- 源文件版本：d1f577dbc06f00e79722f5d9582e7d92e0e24f31
 - 英文对应：[Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3604` / `SR23-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`）。
 

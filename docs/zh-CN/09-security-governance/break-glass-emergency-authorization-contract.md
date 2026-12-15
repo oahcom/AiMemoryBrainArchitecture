@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security & Governance); Co-sign: Owner B (Domain Model)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 # Break-Glass 紧急授权契约
 
 - 源规范：[根目录 Break-Glass 紧急授权契约](../../../09-security-governance/break-glass-emergency-authorization-contract.md)
-- 源版本：b3c0db5ee7cc34ad46d022a73d4614c9ceefddb8
+- 源版本：811a5a2ae5d2317eee307c4f1d5c137e5476154b
 - **追踪：** `#3247`（自 `#3251` 原子拆包；与 `#3259` 在 `scope-and-revocation-policy.md` 零重叠）
 - **范围边界：** 零重叠前置独立规范纯架构契约（`0` 改动 `crates/**`、`scripts/ci/**`、`.github/workflows/**`、`INDEX.md`）；对既有 `scope-and-revocation-policy.md` §15、`principal-actor-and-authorization-contract.md` 及 `09-security-governance/README.md` 的挂载同步明确拆分为 `#3259` 合入后的下游独立 PR。
 

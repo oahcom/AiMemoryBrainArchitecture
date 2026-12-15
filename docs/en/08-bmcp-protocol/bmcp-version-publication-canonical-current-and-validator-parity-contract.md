@@ -44,7 +44,7 @@ document_metadata:
     source: "08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md"
     en: null
     zh-CN: "docs/zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md"
-  steward: "Owner H (Primary: BMCP Protocol), Owner A, Owner C, Owner D, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 # BMCP Version Publication, `CANONICAL_CURRENT` Declaration, and `1.2.17` Validator Parity Contract (`PG6-01`)
 - Source: [Normative source specification](../../../08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md); Source revision: 0b3f9f6bf1735df5f48cdb0c4b84d83382edbc79; Chinese counterpart: [BMCP 版本发布、CANONICAL_CURRENT 唯一宣告与 1.2.17 校验器对齐契约](../../zh-CN/08-bmcp-protocol/bmcp-version-publication-canonical-current-and-validator-parity-contract.md); Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3628` / `PG6-01`; Primary Owner `Owner H`, cross-layer co-signers `Owner A, C, D, G, I`; binds to `I-16`, `I-22`, `I-23`, `I-24`; touches **zero** files under `crates/**`).

@@ -44,14 +44,14 @@ document_metadata:
     source: "01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-  steward: "Owner G (Primary: Storage / Context), Owner D (Memory Brain / ForgetFence), Owner F (Memory Runtime), Owner C (Agent Integration)"
+  steward: "Architecture Governance"
 ---
 
 # Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract (`SR21-02`)
 
 - Source: [Canonical root contract](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Source: [01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- Source revision: e39c916a5a1a731338c78201394aa4fcd050855d
+- Source revision: c5f895f5b88ee17eedf7e3cf36423986f2faa141
 - Chinese counterpart: [增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约](../../zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3515` / `SR21-02`, closing `DF-03`; complements `01-system-architecture/data-flows.md` §4.3/§12 and `07-agent-integration/applied-evidence-contract.md` `AE-02-03`; binds to `I-10`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; does **not** introduce any new invariant beyond `I-01..I-24`).
 

@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Owner H (BMCP Protocol) / Owner I (Security Governance) / Owner D (Canonical Memory) / Owner A (Architecture Governance)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/namespace-canonicalization-security-and-conformance-vectors-contract.md)
-- Source revision: e3cfb3470ab524486169be43606fd70b1e4355b3
+- Source revision: a374b7ba93436ab28cf3de84c387171ce0f3a5cf
 
 # BMCP 1.3.0 命名空间规范化安全流水线与一致性向量契约（`BMCP-NS-CANON-v2`）
 

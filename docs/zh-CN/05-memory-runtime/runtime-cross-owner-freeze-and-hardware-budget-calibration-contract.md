@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md](../../../05-memory-runtime/runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md)
-- 源版本：ea5bfe5bba5bba41536557a43d04073b22edf2ac
+- 源版本：58503d4258ab44df9b25c4de0f7b67bf9abc1b54
 
 ## 1. 范围与规范性权威
 

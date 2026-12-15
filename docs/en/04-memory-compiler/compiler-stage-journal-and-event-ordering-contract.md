@@ -33,11 +33,11 @@ document_metadata:
     source: "04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md"
     en: null
     zh-CN: "docs/zh-CN/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md"
-  steward: "Owner E (Primary: Memory Compiler), Owner A, Owner D, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 # Compiler Stage Journal and Event Ordering Contract (CM18-04)
 - Source: [Normative Root Specification](../../../04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md)
-- Source revision: dc7700073ec3994ef861daf817404875727be596
+- Source revision: 4a570e52646381b18006f8500a4a6dd602925163
 - Chinese counterpart: [编译器阶段日志与事件定序契约](../../zh-CN/04-memory-compiler/compiler-stage-journal-and-event-ordering-contract.md)
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Ownership**: `#3659` (`CM18-04`, closing `DF-01`, `E-OPEN-02`, `E-OPEN-07`, `OPEN-REC-01`); Primary `Owner E`, co-signers `Owner A, D, F, G, I`. Stage 1 standalone contract; `0 crates/**`, no new global invariants. Stage 2 deferred backlinks: `04-memory-compiler/README.md` (`E-OPEN-02`, `E-OPEN-07`), `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` (`OPEN-REC-01`), `04-memory-compiler/compiler-overview.md`, `01-system-architecture/data-flows.md` (`DF-01`).

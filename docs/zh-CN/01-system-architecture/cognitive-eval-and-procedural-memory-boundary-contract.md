@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   bilingual_counterpart:
@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md](../../../01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md)
-- Source revision: 2b4b4967953f1cb8c0afa5d2725f4781a4f7c55f
+- Source revision: 84019679d73f9b12df93cb2d60aeb32b4cda4eef
 
 - 契约编号：ARCH-COG-001（对应 Issue `#3289` / `CM11-06`；第一阶段纯架构契约——在第二阶段上游折叠与可执行 `TC-13` 运行器落地前不关闭 Issue `#3289`）
 - 状态：**规范性——零碰撞第一阶段契约**
