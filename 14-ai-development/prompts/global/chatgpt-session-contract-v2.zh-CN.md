@@ -84,6 +84,7 @@ document_metadata:
    - `REJECT`：坐实真实工程缺陷（破坏架构边界或上下游契约、并发竞态/死锁/状态损坏、静默降级/数据丢失/不可回滚、核心进程/信号/状态迁移仅以纯 mock 自证），必须在 `summary` 给出 `文件:行号` 与故障触发机制，并在 `rejected_prs` 列出精确 PR 编号。
    - `UNKNOWN`（Fail-Closed）：关键契约、Issue 或 diff 不可达，或只读查询受限致无法闭环验证时，显式输出 `verdict: UNKNOWN`、`rejected_prs: none` 并在 `summary` 指明缺失证据，绝不猜测放行。
 
-## 4. 极简纯文本输出契约
+## 4. 极简纯文本输出与独立 PR 审查证据契约
 
-发布审批回复末尾必须顶格输出原始纯文本 `AIMBA_RELEASE_APPROVAL:` 键值块（不含代码块围栏、`>` 引用或任何装饰标签），包含 `owner`、`release_sha`、`verdict`（`APPROVE` | `REJECT` | `UNKNOWN`）、`rejected_prs` 与 `summary`（2–4 句紧凑结论：首句概括业务意图与全貌，随后给出核心裁决依据或缺失证据）。省略 `session_id`，由可信调度器自动绑定，严禁伪造 UUID。
+- **独立 PR 审查（连续 2 次冷启动门禁）**：每条 PR 须完成连续 2 次独立冷启动 6 维度 `APPROVE` 审查并绑定精确 40 位 `head_sha`，且 `worker_session`、`reviewer_1`、`reviewer_2` 须为 `so-mcp` 中互不相同的会话（两名审查员均经全新冷启动 `session.create` 创建）。每名审查员在普通正文末尾单独输出一行 `Final Verdict: APPROVE` 或 `Final Verdict: REJECT`（不得放入代码块/引用块；批准时不得写非 `APPROVE` 的 `Status:`/`Conclusion:`/`Decision:`/`结论:` 键值行，也不得出现 `cannot approve`/`不予批准` 等否定短语）。两名独立审查员均批准后，仅由协调方在 PR 评论（`pr.comments`）写入 `<!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"<40-char-sha>","worker_session":"<uuid>","reviewer_1":"<uuid>","reviewer_2":"<uuid>","verdict":"APPROVE_2X"} -->`，严禁写入 PR 正文。
+- **发布审批（`AIMBA_RELEASE_APPROVAL`）**：发布审批回复末尾必须顶格输出原始纯文本 `AIMBA_RELEASE_APPROVAL:` 键值块（不含代码块围栏、`>` 引用或任何装饰标签），包含 `owner`、`release_sha`、`verdict`（`APPROVE` | `REJECT` | `UNKNOWN`）、`rejected_prs` 与 `summary`（2–4 句紧凑结论：首句概括业务意图与全貌，随后给出核心裁决依据或缺失证据）。省略 `session_id`，由可信调度器自动绑定，严禁伪造 UUID。
