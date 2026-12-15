@@ -215,22 +215,29 @@ def _load_trusted_roots(path: Path | None) -> dict[str, dict[str, Any]]:
 
 
 def _is_apr_artifact_path(rel: str) -> bool:
-    name = Path(rel).name
-    return name.startswith("APR-") and (rel.endswith(".yaml") or rel.endswith(".sigstore.json"))
+    norm = rel.replace("\\", "/").lstrip("./")
+    if not norm.startswith(f"{RECORDS_DIR}/"):
+        return False
+    name = Path(norm).name
+    return name.startswith("APR-") and (norm.endswith(".yaml") or norm.endswith(".sigstore.json"))
 
 
 def _has_candidate_apr_changes(root: Path, base_ref: str) -> tuple[bool, str | None]:
     """Return True if candidate working tree adds/modifies any APR record relative to base_ref."""
     diff_res = subprocess.run(
-        ["git", "-C", str(root), "diff", "--name-only", base_ref, "--", RECORDS_DIR],
+        ["git", "-C", str(root), "-c", "core.quotePath=false", "diff", "--name-status", "-M", base_ref],
         capture_output=True,
         text=True,
         check=False,
     )
     if diff_res.returncode != 0:
         return False, f"git diff against {base_ref!r} failed while checking APR co-mutation: {diff_res.stderr.strip()}"
-    if any(_is_apr_artifact_path(line.strip()) for line in diff_res.stdout.splitlines() if line.strip()):
-        return True, None
+    for line in diff_res.stdout.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("\t")
+        if len(parts) >= 2 and any(_is_apr_artifact_path(p.strip()) for p in parts[1:] if p.strip()):
+            return True, None
 
     untracked_res = subprocess.run(
         ["git", "-C", str(root), "ls-files", "--others", "--exclude-standard", "--", RECORDS_DIR],

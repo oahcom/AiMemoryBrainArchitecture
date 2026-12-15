@@ -573,6 +573,8 @@ def _verify_fulcio_bundle(
 
     valid_signer_ids: set[str] = set()
     valid_registry_key_ids: set[str] = set()
+    valid_spki_hashes: set[str] = set()
+    used_sig_indices: set[int] = set()
     valid_roles: set[str] = set()
     valid_logins: set[str] = set()
     primary_matched = False
@@ -680,19 +682,23 @@ def _verify_fulcio_bundle(
             elif isinstance(reg_role, str) and reg_role.strip():
                 pinned_role = reg_role.strip()
 
-        # 4. Verify DSSE PAE signature against this Fulcio certificate's public key.
-        sig_verified = False
+        # 4. Verify DSSE PAE signature against this Fulcio certificate's public key (1:1 binding).
+        matched_sig_idx: int | None = None
         for idx, sig_entry in enumerate(signatures):
-            if not isinstance(sig_entry, dict):
+            if idx in used_sig_indices or not isinstance(sig_entry, dict):
                 continue
+            sig_keyid = sig_entry.get("keyid")
+            if isinstance(sig_keyid, str) and sig_keyid.strip():
+                if matched_key_id is not None and sig_keyid.strip() != matched_key_id:
+                    continue
             try:
                 sig_bytes = _strict_b64decode(sig_entry.get("sig"), f"signatures[{idx}].sig")
                 _verify_crypto_sig(leaf_cert.public_key(), sig_bytes, pae)
-                sig_verified = True
+                matched_sig_idx = idx
                 break
             except Exception:
                 continue
-        if not sig_verified:
+        if matched_sig_idx is None:
             signer_errs.append("DSSE PAE cryptographic signature verification failed against Fulcio certificate")
 
         if signer_errs:
@@ -708,7 +714,15 @@ def _verify_fulcio_bundle(
                 f"duplicate Fulcio signature from registered signer {matched_key_id!r} is not counted toward quorum"
             )
             continue
+        spki_sha256 = rekor_log_id_from_public_key(leaf_cert.public_key())
+        if spki_sha256 in valid_spki_hashes:
+            errors.append(
+                f"duplicate Fulcio signer public key (SPKI sha256 {spki_sha256[:16]}...) is not counted toward quorum"
+            )
+            continue
         valid_signer_ids.add(cert_fp)
+        valid_spki_hashes.add(spki_sha256)
+        used_sig_indices.add(matched_sig_idx)
         if matched_key_id is not None:
             valid_registry_key_ids.add(matched_key_id)
         if pinned_login is not None:
@@ -758,6 +772,7 @@ def _verify_kms_bundle(
     exp_subject = expected_identity.get("subject_uri")
     exp_login = expected_identity.get("github_login")
     valid_key_ids: set[str] = set()
+    valid_spki_hashes: set[str] = set()
     valid_roles: set[str] = set()
     primary_matched = False
 
@@ -808,6 +823,13 @@ def _verify_kms_bundle(
             errors.append(f"DSSE PAE signature verification failed for keyid {keyid!r}: {exc}")
             continue
 
+        spki_sha256 = rekor_log_id_from_public_key(pub)
+        if spki_sha256 in valid_spki_hashes:
+            errors.append(
+                f"duplicate public key (SPKI sha256 {spki_sha256[:16]}...) for keyid {keyid!r} is not counted toward quorum"
+            )
+            continue
+        valid_spki_hashes.add(spki_sha256)
         valid_key_ids.add(keyid)
         if isinstance(role, str) and role.strip():
             valid_roles.add(role.strip())

@@ -798,5 +798,190 @@ class TestCheckApprovalDSSE(ApprovalDSSETestBase, unittest.TestCase):
                 f"Expected ECDSA-as-Ed25519 mismatch error, got: {rep.errors}",
             )
 
+    def test_kms_duplicate_spki_across_distinct_key_ids_rejected(self) -> None:
+        """R2-P1-01: Two distinct KMS key_ids sharing the same SPKI public key must not satisfy quorum."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(
+                root,
+                required_v2_signatures=2,
+                distinct_roles_required=True,
+                signers=[
+                    {
+                        "key_id": "kms-ed-role-a",
+                        "role": "Owner-I",
+                        "github_login": "oahcom",
+                        "oidc_issuer": "https://github.com/login/oauth",
+                        "subject_uri": "https://github.com/oahcom",
+                        "algorithm": "Ed25519",
+                        "status": "ACTIVE",
+                        "public_key_pem": self.ed_pub_pem,
+                    },
+                    {
+                        "key_id": "kms-ed-role-b",
+                        "role": "Architecture-Governance",
+                        "github_login": "arch-reviewer",
+                        "oidc_issuer": "https://github.com/login/oauth",
+                        "subject_uri": "https://github.com/arch-reviewer",
+                        "algorithm": "Ed25519",
+                        "status": "ACTIVE",
+                        "public_key_pem": self.ed_pub_pem,
+                    },
+                ],
+            )
+            dsse._build_signed_v2_fixture(
+                root,
+                self.ed_priv,
+                "kms-ed-role-a",
+                "APR-2026-9904",
+                "09-security-governance/demo.md",
+                self.sample_doc,
+                extra_signers=[(self.ed_priv, "kms-ed-role-b")],
+            )
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(
+                any("duplicate public key (SPKI sha256" in e for e in rep.errors),
+                f"Expected SPKI deduplication error, got: {rep.errors}",
+            )
+
+    def test_fulcio_duplicate_spki_and_1to1_signature_binding_rejected(self) -> None:
+        """R2-P1-01: Fulcio must deduplicate by SPKI DER SHA-256 and bind each signer 1:1 to a signature."""
+        now = dt.datetime.now(dt.timezone.utc)
+        ca_priv = ec.generate_private_key(ec.SECP256R1())
+        ca_cert = _make_fulcio_root_ca(ca_priv, now - dt.timedelta(days=1), now + dt.timedelta(days=1))
+        ca_pem = ca_cert.public_bytes(serialization.Encoding.PEM).decode("utf-8")
+        rekor_priv = ec.generate_private_key(ec.SECP256R1())
+        rekor_pub_pem = rekor_priv.public_key().public_bytes(
+            serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo
+        ).decode("utf-8")
+        shared_leaf_priv = ec.generate_private_key(ec.SECP256R1())
+        cert1_der = _make_fulcio_leaf_cert(
+            shared_leaf_priv, ca_priv, ca_cert,
+            oidc_issuer="https://github.com/login/oauth",
+            subject_uri="https://github.com/oahcom",
+            not_before=now - dt.timedelta(minutes=5),
+            not_after=now + dt.timedelta(minutes=5),
+            cn="fulcio-leaf-a",
+        )
+        cert2_der = _make_fulcio_leaf_cert(
+            shared_leaf_priv, ca_priv, ca_cert,
+            oidc_issuer="https://github.com/login/oauth",
+            subject_uri="https://github.com/arch-reviewer",
+            not_before=now - dt.timedelta(minutes=5),
+            not_after=now + dt.timedelta(minutes=5),
+            cn="fulcio-leaf-b",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(
+                root,
+                fulcio_root_cas=[ca_pem],
+                rekor_public_keys=[rekor_pub_pem],
+                signers=[
+                    {
+                        "key_id": "fulcio-owner-shared",
+                        "role": "Owner-I",
+                        "github_login": "oahcom",
+                        "oidc_issuer": "https://github.com/login/oauth",
+                        "subject_uri": "https://github.com/oahcom",
+                        "algorithm": "ECDSA-P256-SHA256",
+                        "status": "ACTIVE",
+                    },
+                    {
+                        "key_id": "fulcio-gov-shared",
+                        "role": "Architecture-Governance",
+                        "github_login": "arch-reviewer",
+                        "oidc_issuer": "https://github.com/login/oauth",
+                        "subject_uri": "https://github.com/arch-reviewer",
+                        "algorithm": "ECDSA-P256-SHA256",
+                        "status": "ACTIVE",
+                    },
+                ],
+            )
+            doc_rel = "09-security-governance/oidc-spki.md"
+            doc_path = root / doc_rel
+            doc_path.parent.mkdir(parents=True, exist_ok=True)
+            doc_path.write_text(self.sample_doc, encoding="utf-8")
+            doc_bytes = doc_path.read_bytes()
+            rec_dir = root / dsse.RECORDS_DIR
+            rec_dir.mkdir(parents=True, exist_ok=True)
+            yaml_path = rec_dir / "APR-2026-9905.yaml"
+            yaml_path.write_text(
+                'schema_version: 2\nrecord_id: "APR-2026-9905"\n'
+                f'document_path: "{doc_rel}"\ndecision: "APPROVED"\n'
+                'approver: "oahcom"\nchange_type: "INITIAL"\n',
+                encoding="utf-8",
+            )
+            stmt = {
+                "_type": dsse.INTOTO_STATEMENT_TYPE,
+                "subject": [{
+                    "name": doc_rel,
+                    "digest": {
+                        "sha256": dsse.raw_sha256(doc_bytes),
+                        "aimba_canonical_body_sha256": dsse.canonical_body_sha256(self.sample_doc),
+                        "gitBlob": dsse.git_blob_sha1(doc_bytes),
+                    },
+                }],
+                "predicateType": dsse.APR_V2_PREDICATE_TYPE,
+                "predicate": {
+                    "record_id": "APR-2026-9905",
+                    "document_path": doc_rel,
+                    "decision": "APPROVED",
+                    "change_type": "INITIAL",
+                    "supersedes": None,
+                    "approver_identity": {
+                        "oidc_issuer": "https://github.com/login/oauth",
+                        "subject_uri": "https://github.com/oahcom",
+                        "github_login": "oahcom",
+                    },
+                },
+            }
+            payload = json.dumps(stmt, sort_keys=True, separators=(",", ":")).encode("utf-8")
+            pae = dsse.dsse_pae(dsse.DSSE_PAYLOAD_TYPE, payload)
+            sig = shared_leaf_priv.sign(pae, ec.ECDSA(hashes.SHA256()))
+            integrated_ts = int(now.timestamp())
+            bundle = {
+                "verificationMaterial": {
+                    "signers": [
+                        {
+                            "certificate": {"rawBytes": base64.b64encode(cert1_der).decode("ascii")},
+                            "tlogEntries": [_make_rekor_tlog_entry(rekor_priv, payload, integrated_ts, log_index=51)],
+                        },
+                        {
+                            "certificate": {"rawBytes": base64.b64encode(cert2_der).decode("ascii")},
+                            "tlogEntries": [_make_rekor_tlog_entry(rekor_priv, payload, integrated_ts, log_index=52)],
+                        },
+                    ],
+                },
+                "dsseEnvelope": {
+                    "payloadType": dsse.DSSE_PAYLOAD_TYPE,
+                    "payload": base64.b64encode(payload).decode("ascii"),
+                    "signatures": [
+                        {"keyid": "", "sig": base64.b64encode(sig).decode("ascii")},
+                        {"keyid": "", "sig": base64.b64encode(sig).decode("ascii")},
+                    ],
+                },
+            }
+            yaml_path.with_suffix(".sigstore.json").write_text(json.dumps(bundle), encoding="utf-8")
+            rep = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(
+                any("duplicate Fulcio signer public key (SPKI sha256" in e for e in rep.errors),
+                f"Expected Fulcio SPKI deduplication error, got: {rep.errors}",
+            )
+
+            # Also verify 1:1 binding: a single signature entry cannot satisfy two signers.
+            bundle["dsseEnvelope"]["signatures"] = [
+                {"keyid": "", "sig": base64.b64encode(sig).decode("ascii")},
+            ]
+            yaml_path.with_suffix(".sigstore.json").write_text(json.dumps(bundle), encoding="utf-8")
+            rep_one_sig = dsse.validate_repository(root, mode="strict", trusted_roots_path=roots)
+            self.assertFalse(rep_one_sig.ok)
+            self.assertTrue(
+                any("cryptographic signature verification failed" in e for e in rep_one_sig.errors),
+                f"Expected 1:1 signature binding failure, got: {rep_one_sig.errors}",
+            )
+
 if __name__ == "__main__":
     unittest.main()

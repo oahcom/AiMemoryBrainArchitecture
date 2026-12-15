@@ -108,13 +108,13 @@ documentation:
     blob_sha: "c4ec9b4d0f9ae9a0cf6812abba9a4f2f1f67681c"
   - path: "scripts/ci/approval_dsse_crypto.py"
     relationship: code
-    blob_sha: "f4949c995beddb49e0409f5ce3c654560b0a9698"
+    blob_sha: "b26d050e05f20702f22a2cee094c20270bbac34e"
   - path: "scripts/ci/approval_dsse_selftest.py"
     relationship: code
     blob_sha: "99dda3346d8e89e87fe904dac966d062582285f1"
   - path: "scripts/ci/approval_dsse_trust_roots.py"
     relationship: code
-    blob_sha: "5accaee6abf6b7a2a6904d71b33cd1f281b6dd5b"
+    blob_sha: "2f8113454fbace86fcc71684b8a6089054fdf054"
   - path: "scripts/ci/check_approval_dsse.py"
     relationship: code
     blob_sha: "37d7bbefdbf0815dbde532bd8435318267d9b5a5"
@@ -129,7 +129,7 @@ documentation:
     blob_sha: "1c743e83740e1564ffe68ccc6887a73e83c657d3"
   - path: "scripts/ci/test_check_approval_dsse.py"
     relationship: code
-    blob_sha: "df3ee221947b8ed293faab9ca3eb5fbb6d36f1c4"
+    blob_sha: "12bc9e2ba8ebcab705bdb5ad82a516fa0cf95e07"
   - path: "scripts/test_check_repository_hygiene.py"
     relationship: code
     blob_sha: "49a77e272b68a76378539c226266d61696c63638"

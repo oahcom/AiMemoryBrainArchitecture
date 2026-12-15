@@ -858,6 +858,50 @@ class StrictJsonDuplicateKeyTests(ApprovalDSSETestBase, unittest.TestCase):
             self.assertFalse(rep_bad.ok)
             self.assertTrue(any("un-committed bootstrap" in e for e in rep_bad.errors), rep_bad.errors)
 
+    def test_candidate_pr_cannot_bypass_apr_comutation_via_git_rename(self) -> None:
+        """R2-P1-02: Renaming a file into/out of approval-records while editing trusted-roots must fail closed."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            # Seed a staged YAML outside approval-records in the base commit.
+            staged = root / "docs" / "staged-apr.yaml"
+            staged.parent.mkdir(parents=True, exist_ok=True)
+            staged.write_text(
+                'schema_version: 2\nrecord_id: "APR-2026-0048"\n'
+                'document_path: "09-security-governance/demo.md"\ndecision: "APPROVED"\n'
+                'approver: "oahcom"\nchange_type: "INITIAL"\n',
+                encoding="utf-8",
+            )
+            base_sha = self._init_git_repo_with_base(root, include_trusted_roots=True)
+
+            # Candidate PR mutates trusted-roots and uses `git mv` to rename docs/staged-apr.yaml into RECORDS_DIR.
+            roots = root / dsse.DEFAULT_TRUSTED_ROOTS
+            data = json.loads(roots.read_text(encoding="utf-8"))
+            data["signers"].append(
+                {
+                    "key_id": "rogue-signer",
+                    "role": "Security-Auditor",
+                    "github_login": "rogue",
+                    "oidc_issuer": "https://github.com/login/oauth",
+                    "subject_uri": "https://github.com/rogue",
+                    "algorithm": "Ed25519",
+                    "status": "ACTIVE",
+                    "public_key_pem": self.ed_same_role_pub_pem,
+                }
+            )
+            roots.write_text(json.dumps(data, indent=2), encoding="utf-8")
+            dst = root / dsse.RECORDS_DIR / "APR-2026-0048.yaml"
+            subprocess.run(
+                ["git", "-C", str(root), "mv", "docs/staged-apr.yaml", str(dst.relative_to(root))],
+                check=True,
+                capture_output=True,
+            )
+
+            _, _, root_errs = dsse.resolve_trusted_root_for_repo(root, None, base_sha)
+            self.assertTrue(
+                any("self-authorization vector blocked" in e for e in root_errs),
+                f"Expected rename co-mutation block, got: {root_errs}",
+            )
+
 
 if __name__ == "__main__":
     unittest.main()
