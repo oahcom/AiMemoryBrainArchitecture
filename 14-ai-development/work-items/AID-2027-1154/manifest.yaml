@@ -13,7 +13,7 @@ date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4002
 base_branch: release/2026-12-15
-base_commit_sha: c49af4bfafa3216387a992361f677c0c4aa250bc
+base_commit_sha: 3f67df375b6047b7ad654dc041d0f4ebd957416f
 scope:
   objective: 'Record Owner Decision defining Entity identity status transitions, serving semantics, redirect-without-rewrite merge/split resolution, and no-reinstatement rules across 02-domain-model and EN/ZH-CN mirrors (#1167).'
   in_scope:
