@@ -39,7 +39,7 @@ rm -f "$seg_dir"/seg{4,5,6}.{log,rc,summary.md}
 REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
 
 (
-  set -uo pipefail
+  set +e; set -uo pipefail
   export GITHUB_STEP_SUMMARY="$seg_dir/seg4.summary.md"
   export PR_BASE_SHA="$SEG4_PR_BASE_SHA"
   export PR_HEAD_SHA="$SEG4_PR_HEAD_SHA"
@@ -161,7 +161,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
 pid4=$!
 
 (
-  set -uo pipefail
+  set +e; set -uo pipefail
   export GITHUB_STEP_SUMMARY="$seg_dir/seg5.summary.md"
   source scripts/ci/ci_segment_lib.sh
   init_segment "Work Item manifest schema"
@@ -215,7 +215,7 @@ pid4=$!
 pid5=$!
 
 (
-  set -uo pipefail
+  set +e; set -uo pipefail
   export GITHUB_STEP_SUMMARY="$seg_dir/seg6.summary.md"
   source scripts/ci/ci_segment_lib.sh
   init_segment "GOV-DOC-002"
@@ -242,10 +242,10 @@ pid5=$!
     if [ "$EVENT_NAME" = "pull_request" ]; then
       test -n "$BASE_REF" && test -n "$CANDIDATE_SHA" && test -n "${PR_NUMBER:-}" && test -n "$PR_HEAD_REF" || exit 2
       git rev-parse --verify -q "refs/remotes/origin/${BASE_REF}^{commit}" >/dev/null || exit 2
-      python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
+      python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --pull-request-base-ref "$BASE_REF" --pull-request-head-repo "$PR_HEAD_REPO" --pull-request-head-sha "$PR_HEAD_SHA" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
     elif [ "$EVENT_NAME" = "merge_group" ]; then
       [[ "$MG_BASE" =~ ^[0-9a-fA-F]{40}$ ]] && [[ "$MG_HEAD" =~ ^[0-9a-fA-F]{40}$ ]] && test -n "$MG_HEAD_REF" && test -n "${PR_NUMBER:-}" && test -n "${PR_HEAD_REF:-}" || exit 2
-      python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "${PR_HEAD_REF}" --repository "$REPOSITORY"
+      python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "${PR_HEAD_REF}" --repository "$REPOSITORY" --resolve-promotion-from-pr
     elif [ "$EVENT_NAME" = "push" ]; then
       [[ "$PUSH_BEFORE" =~ ^[0-9a-fA-F]{40}$ ]] || exit 2
       python3 scripts/ci/check_work_item_uniqueness.py --base "$PUSH_BEFORE" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin

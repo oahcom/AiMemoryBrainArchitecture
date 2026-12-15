@@ -173,6 +173,7 @@ jobs:
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_EVENT_ACTION: ${{ github.event.action || '' }}
           GITHUB_EVENT_BASE_CHANGED: ${{ github.event.changes.base != null }}
@@ -191,6 +192,8 @@ jobs:
           GITHUB_EVENT_BEFORE: ${{ steps.push_before.outputs.before_sha }}
           GITHUB_EVENT_MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha || '' }}
           BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
@@ -245,6 +248,8 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           EVENT_PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
@@ -254,21 +259,31 @@ jobs:
           set -uo pipefail
           source scripts/ci/ci_segment_lib.sh
           init_segment "work-item-id-claim"
-          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py scripts/ci/test_rollup_fetch_open_pr_work_items.py
+          run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN PYTHONPATH=scripts/ci python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py scripts/ci/test_release_promotion_work_item_claims.py scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py scripts/ci/test_rollup_fetch_open_pr_work_items.py
           run_check "verify_work_item_id_claims" bash -euo pipefail -c '
             git fetch origin "+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*" || { echo "::error::cannot fetch refs/heads/aid-claims/*; verdict is INCOMPLETE"; exit 2; }
             test -n "${CANDIDATE_SHA}" && test -n "${PR_NUMBER:-}" || exit 2
+            RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"
+            PROMOTION_ARGS=()
             case "${EVENT_NAME}" in
-              pull_request) test -n "${PR_BASE_REF}" || exit 2; git fetch origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}"; BASE="refs/remotes/origin/${PR_BASE_REF}" ;;
-              merge_group) [[ "${MERGE_GROUP_BASE_SHA}" =~ ^[0-9a-fA-F]{40}$ ]] && [ "${MERGE_GROUP_BASE_SHA}" != "0000000000000000000000000000000000000000" ] || exit 2; BASE="${MERGE_GROUP_BASE_SHA}" ;;
+              pull_request)
+                test -n "${PR_BASE_REF}" || exit 2
+                git fetch origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}"
+                BASE="refs/remotes/origin/${PR_BASE_REF}"
+                PROMOTION_ARGS+=(--base-branch "${PR_BASE_REF}" --head-branch "${RESOLVED_PR_HEAD_REF}" --pr-head-sha "${PR_HEAD_SHA}" --head-repository "${PR_HEAD_REPO}")
+                ;;
+              merge_group)
+                [[ "${MERGE_GROUP_BASE_SHA}" =~ ^[0-9a-fA-F]{40}$ ]] && [ "${MERGE_GROUP_BASE_SHA}" != "0000000000000000000000000000000000000000" ] || exit 2
+                BASE="${MERGE_GROUP_BASE_SHA}"
+                PROMOTION_ARGS+=(--resolve-promotion-from-pr)
+                ;;
               *) exit 2 ;;
             esac
-            RESOLVED_PR_HEAD_REF="${PR_HEAD_REF:-${EVENT_PR_HEAD_REF:-}}"
             HEAD_REF_ARGS=()
             if [ -n "${RESOLVED_PR_HEAD_REF}" ]; then
               HEAD_REF_ARGS=(--pull-request-head-ref "${RESOLVED_PR_HEAD_REF}")
             fi
-            python3 scripts/ci/check_work_item_claims.py --base-ref "${BASE}" --head-ref "${CANDIDATE_SHA}" --pull-request "${PR_NUMBER}" "${HEAD_REF_ARGS[@]}" --repository "${REPOSITORY}"
+            python3 scripts/ci/check_work_item_claims.py --base-ref "${BASE}" --head-ref "${CANDIDATE_SHA}" --pull-request "${PR_NUMBER}" "${HEAD_REF_ARGS[@]}" --repository "${REPOSITORY}" "${PROMOTION_ARGS[@]}"
           '
           finish_segment
 

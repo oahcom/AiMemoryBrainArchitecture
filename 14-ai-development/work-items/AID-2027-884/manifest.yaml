@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3929
 base_branch: release/2026-12-15
-base_commit_sha: "a02dfde8796e92546d8e16ad57d27529399dde22"
+base_commit_sha: "99934ba7b5397c8587d80422bfd3ff682cf2bb68"
 scope:
   objective: 'Deliver PR #3929 (fix(ci): fail-closed rollup PR work-item claim inheritance) with 1-to-1 Work Item AID-2027-884 traceability.'
   in_scope:

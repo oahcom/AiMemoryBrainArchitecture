@@ -66,7 +66,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`a02dfde8796e92546d8e16ad57d27529399dde22`):
+- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`99934ba7b5397c8587d80422bfd3ff682cf2bb68`):
 - `.github/workflows/pr-gate.yml`
 - `.github/workflows/work-item-id-claim.yml`
 - `scripts/ci/check_work_item_claims.py`

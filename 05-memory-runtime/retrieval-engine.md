@@ -181,3 +181,16 @@ D canonical schema/lifecycle, canonical commit authority and sole ForgetFence is
 - **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
 - **Applies To**: `05-memory-runtime/retrieval-engine.md`
 <!-- END:3121_NORMATIVE_POINTER -->
+<!-- BEGIN:3880_ZERO_TRUST_POINTER -->
+## Cross-Reference: Zero-Trust Memory Write & Retrieval Side-Channel Contract (#3880)
+
+- **Status**: `Draft` / `Unverified` / `Non-Canonical` / `Informative` (documentation cross-reference only; does not claim runtime implementation or alter Owner authority).
+- **Referenced Contract**: [`09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md`](../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md) ([EN](../docs/en/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md) | [zh-CN](../docs/zh-CN/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md))
+- **Write Pipeline & Retrieval Side-Channel Defenses (Section 4 Wiring)**:
+  - **Write Pipeline (`L1–L5`)**: CaMeL control/data isolation (`L1`), FIDES taint tracking (`L2`), Nous provenance capping & quarantine decay (`L3`), HAIMEDA neuro-symbolic pre-commit gate (`L4`), and DriftGuard causal rollback (`L5`).
+  - **R1 (HMAC Dual-Generation Request Coalescing)**: In-flight retrieval deduplication MUST bind both Owner I's complete `PermissionEpoch` (`permission_epoch_ref`, `permission_policy_domain_issuer`, `acl_epoch`) and Owner D's authoritative `ForgetFenceCursor` (`fence_scope_key`, `forget_operation_id`, `fence_generation`, `target_set_digest`), enforce independent per-waiter stateless authorization, and recheck both axes before disclosure (`COALESCING_*` fail-closed).
+  - **R2 (Strict `Scope-before-Candidate` & Constant-Budget Fallback)**: Apply scope pre-filtering before candidate scoring/ranking; exact-scan fallback MUST depend solely on the caller's own authorized set cardinality under a fixed budget (`SCOPE_FILTER_BYPASS_FORBIDDEN`).
+  - **R3 (Cryptographic Erasure of HNSW Ghost Vectors)**: Combine `vector_key_epoch` rotation with Owner D-authorized ECDSA erasure proofs bound to `ForgetFenceCursor` (`GHOST_VECTOR_ERASED` / `ERASURE_PROOF_*`), without conflating Owner D Forget proof issuers with Owner I authorization issuers.
+- **Negative Verification Matrix (`NOT RUN`)**: `ZT-WRITE-NEG-01..05` and `ZT-RET-NEG-06..16` (also wired as `ADV-14` in `09-security-governance/threat-model-and-adversarial-test-plan.md`).
+- **Applies To**: `05-memory-runtime/retrieval-engine.md`
+<!-- END:3880_ZERO_TRUST_POINTER -->
