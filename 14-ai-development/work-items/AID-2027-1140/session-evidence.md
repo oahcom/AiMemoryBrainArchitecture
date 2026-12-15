@@ -53,13 +53,13 @@ document_metadata:
 - Related issue(s): `#1872`
 - Source split: Lossless extraction of 12 orthogonal implementation/documentation files (15 total including 3 Work Item files; evolved from initial 10 orthogonal files) from PR `#3941` (`AID-2027-1008`)
 - Historical split base branch: `release/2026-12-12` (`f94672bc821368861de3e97bbacef293c9b67efd`)
-- Current target release branch: `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`)
+- Current target release branch: `release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`)
 - Head branch: `fix/ci-issue-closure-reconcile-and-bmcp-refs`
 - AI-assisted work: `YES`
 
 ## Session role / use case
 
-Worker session for `AID-2027-1140` follow-up PR `#4020` split from PR `#3941` (`AID-2027-1008`), delivering issue-closure reconcile enforcement and BMCP version-lifecycle reference updates targeting `release/2026-12-15` (historically split on `release/2026-12-12`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+Worker session for `AID-2027-1140` follow-up PR `#4020` split from PR `#3941` (`AID-2027-1008`), delivering issue-closure reconcile enforcement and BMCP version-lifecycle reference updates targeting `release/2026-12-16` (historically split on `release/2026-12-12`, previously targeted `release/2026-12-15`). This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -76,18 +76,18 @@ implementing_ai_session: 8dac2fbf-12f8-4a35-a0d9-5ae124f99537
 ## Scope evolution / supersession note
 
 - `14-ai-development/work-items/AID-2027-1140/prompt-v1.md` is preserved immutably as the original executed prompt snapshot (`sha256: 20fcdd59c6ec31caf365f083ca56b945a3986ed3801d662dbb4727614da9eb3a`, blob `ca29186d23f18bcc99add4366cc9afa5ebb018a6`), which originally referenced 10 orthogonal implementation/documentation files (13 total including 3 Work Item files) on `release/2026-12-12`.
-- During modularization of the issue-closure enforcement helpers within the same PR `#4020` scope, `scripts/ci/issue_closure_evidence.py` was extracted from `scripts/ci/check_issue_closure_audit.py` as a dedicated helper module, evolving the delivered orthogonal file count from 10 to 11 and the total changed file count from 13 to 14 (1-to-1 with `manifest.yaml` and `git diff origin/release/2026-12-15...HEAD`, with `0` edits to `crates/**`).
-- To keep every modified file under the `< 1,000`-line limit, `HttpClientContractTestCase` was extracted from `scripts/ci/test_check_issue_closure_audit.py` (1,291 -> 822 lines) into `scripts/ci/test_issue_closure_audit_clients.py` (500 lines) and wired into `.github/workflows/issue-closure-audit.yml`, evolving the delivered orthogonal file count from 11 to 12 and the total changed file count from 14 to 15 (1-to-1 with `manifest.yaml` and `git diff origin/release/2026-12-15...HEAD`, with `0` edits to `crates/**`).
-- Target release branch advanced from historical `release/2026-12-12` to active `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`).
+- During modularization of the issue-closure enforcement helpers within the same PR `#4020` scope, `scripts/ci/issue_closure_evidence.py` was extracted from `scripts/ci/check_issue_closure_audit.py` as a dedicated helper module, evolving the delivered orthogonal file count from 10 to 11 and the total changed file count from 13 to 14 (1-to-1 with `manifest.yaml` and `git diff origin/release/2026-12-16...HEAD`, with `0` edits to `crates/**`).
+- To keep every modified file under the `< 1,000`-line limit, `HttpClientContractTestCase` was extracted from `scripts/ci/test_check_issue_closure_audit.py` (1,291 -> 822 lines) into `scripts/ci/test_issue_closure_audit_clients.py` (500 lines) and wired into `.github/workflows/issue-closure-audit.yml`, evolving the delivered orthogonal file count from 11 to 12 and the total changed file count from 14 to 15 (1-to-1 with `manifest.yaml` and `git diff origin/release/2026-12-16...HEAD`, with `0` edits to `crates/**`).
+- Target release branch advanced from historical `release/2026-12-12` / `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`) to active `release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`).
 
 ## Actual AI input
 
 - Prompt snapshot file: `14-ai-development/work-items/AID-2027-1140/prompt-v1.md` (`sha256: 20fcdd59c6ec31caf365f083ca56b945a3986ed3801d662dbb4727614da9eb3a`, `1614` bytes, blob `ca29186d23f18bcc99add4366cc9afa5ebb018a6`).
-- Target repository and base branch: `oahcom/AiMemoryBrainArchitecture` targeting `release/2026-12-15` (historically split on `release/2026-12-12`).
+- Target repository and base branch: `oahcom/AiMemoryBrainArchitecture` targeting `release/2026-12-16` (historically split on `release/2026-12-12`, previously targeted `release/2026-12-15`).
 
 ## AI-visible output
 
-- Issue-closure reconcile enforcement workflow, scripts, unit tests, BMCP version-lifecycle doc references, and Work Item `AID-2027-1140` bundle (15 files total, 1-to-1 with PR `#4020` diff against `origin/release/2026-12-15`):
+- Issue-closure reconcile enforcement workflow, scripts, unit tests, BMCP version-lifecycle doc references, and Work Item `AID-2027-1140` bundle (15 files total, 1-to-1 with PR `#4020` diff against `origin/release/2026-12-16`):
   - `.github/workflows/issue-closure-audit.yml`
   - `08-bmcp-protocol/version-lifecycle-state-machine.md`
   - `docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md`
@@ -114,4 +114,4 @@ Independent cold-start review and Owner acceptance are NOT claimed by this recor
 
 ## Final disposition
 
-Submitted via PR `#4020` (`fix/ci-issue-closure-reconcile-and-bmcp-refs` -> `release/2026-12-15`) for CI verification and independent cold-start review.
+Submitted via PR `#4020` (`fix/ci-issue-closure-reconcile-and-bmcp-refs` -> `release/2026-12-16`) for CI verification and independent cold-start review.

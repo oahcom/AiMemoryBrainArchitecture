@@ -8,12 +8,12 @@ id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: NOT_ASSIGNED
 acceptance_authority: NOT_ASSIGNED
-attribution: 'Lossless split of 12 orthogonal issue-closure-reconcile and BMCP version-lifecycle doc files (15 total including 3 Work Item files; evolved from initial 10 orthogonal files via scripts/ci/issue_closure_evidence.py and scripts/ci/test_issue_closure_audit_clients.py modularization) from PR #3941 targeting release/2026-12-15.'
+attribution: 'Lossless split of 12 orthogonal issue-closure-reconcile and BMCP version-lifecycle doc files (15 total including 3 Work Item files; evolved from initial 10 orthogonal files via scripts/ci/issue_closure_evidence.py and scripts/ci/test_issue_closure_audit_clients.py modularization) from PR #3941 targeting release/2026-12-16.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4020
-base_branch: release/2026-12-15
-base_commit_sha: 32e6c275459daf3321349069499c881928f256cd
+base_branch: release/2026-12-16
+base_commit_sha: e2cd91d1ce05f711bf53331c5aec23bdcd14e73e
 scope:
   objective: 'Deliver the 12 orthogonal issue-closure-reconcile, audit client, evidence helper, workflow, and BMCP version-lifecycle documentation changes (15 total files including 3 Work Item files) split from PR #3941 under AID-2027-1140.'
   in_scope:
