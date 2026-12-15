@@ -92,7 +92,7 @@ documentation:
     blob_sha: "e22a389857ec27440a819a25907ec100b0be6ae6"
   - path: "14-ai-development/work-items/AID-2027-1080/session-evidence.md"
     relationship: evidence
-    blob_sha: "0f457a883b870773b2842ab482355781f1469766"
+    blob_sha: "4b763c1621e5262ef830babb8f828798c9793fb8"
   - path: "scripts/ci/prepare_pinned_python_deps.sh"
     relationship: code
     blob_sha: "b3174ef2bba9816a9a957e4a4b149bf4898a8ee7"
