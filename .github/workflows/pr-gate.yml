@@ -204,6 +204,10 @@ jobs:
           REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: bash scripts/ci/run_pr_gate_segments_456.sh
 
+      - name: Self-check repository hygiene split
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        run: python3 scripts/test_hygiene_review_split.py
+
       - name: Upload immutable prompt-commit-trace snapshot artifacts
         id: upload_pct_snapshots
         if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
