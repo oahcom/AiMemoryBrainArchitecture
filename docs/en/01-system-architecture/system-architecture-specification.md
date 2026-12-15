@@ -43,7 +43,7 @@ document_metadata:
 - Document ID: SYS-ARCH-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/system-architecture-specification.md)
-- Source revision: 61b5502fa3b08bc9bb9e87fa5b6bc8b897765b9c
+- Source revision: 69d0a770c9a3d5e13805649359e9727687002d78
 - Chinese counterpart: [系统架构规范](../../zh-CN/01-system-architecture/system-architecture-specification.md)
 - Status: DECIDED baseline with explicitly marked candidates and validation items
 
@@ -218,7 +218,7 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 | Active | Under-Review | Canonical | Normative / Informative | LEGAL (Pending-Reapproval) | Prior approved canonical baseline under revision; normative canonical specs MUST declare `Normative` (reverse `Canonical + Informative` on normative specs is calibrated to `Normative` per `#4242`) |
 | Active | Approved | Canonical | Normative / Informative | LEGAL | Ratified canonical normative spec or canonical informative reference |
 | Active | Approved | Non-Canonical | Informative | LEGAL | Standalone informative spec or non-normative mirror |
-| Active | Approved | Non-Canonical | Normative | LEGAL (DM-12 Mirror or Approved Companion, #4242) | `docs/{en,zh-CN}/` mirror inheriting root `normative_status`, or approved companion normative contract anchored to a domain canonical root |
+| Active | Approved | Non-Canonical | Normative | LEGAL (DM-12 Mirror or Approved Companion, #4242) | `docs/{en,zh-CN}/` mirror (machine-verifiable non-null `bilingual_counterpart.source`) inheriting root `normative_status`, or approved companion normative contract (machine-verifiable non-empty `lifecycle.approval.evidence_reference` + `canonical_scope_id` anchor) |
 | Active | Draft / Approved | Illegal combos (`Draft+Canonical`, `Approved+Candidate`) | Any | ILLEGAL | Fail-Closed -> demote `Draft+Canonical` to `Candidate` (non-canonical) or `Non-Normative` (`Informative`) until ratified |
 | Active | Deprecated / Rejected | Any | Any | ILLEGAL | Fail-Closed -> `Non-Normative` (`Informative`) (`Active` conflicts with `Deprecated`/`Rejected`) |
 | Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | Archived superseded stub; any other `Superseded` tuple is ILLEGAL (Fail-Closed -> `Informative`) |

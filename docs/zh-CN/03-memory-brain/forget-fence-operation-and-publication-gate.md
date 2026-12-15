@@ -56,7 +56,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
+- 源文件版本：8869dba5baf0f1ebdf2d33ec0d913f923d1668e3
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：Phase 1 纯架构规范契约已收敛（`SQLiteDurabilityProfile-V1`、统一状态机与 `PublicationGateCommitProof`）；多域 XA/COC 显式标记为 `PHASE2_DEFERRED`；运行时实现与故障注入执行仍为 `NOT RUN / RUNTIME_UNVERIFIED`。

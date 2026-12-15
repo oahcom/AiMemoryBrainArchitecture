@@ -24,7 +24,7 @@ attribution: >-
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22"
+base_commit_sha: "43b500941fe155a86f46465fc9dc05131a0f5d68"
 branch: docs/issue-4242-ssot1-stage2-folding-arbitration
 scope:
   objective: >-
@@ -34,6 +34,7 @@ scope:
     and cleaning De-Rust paths, refreshing 01/03/05/09/10 README indexes with a
     Stage-2 folding completion ledger, and registering AID-2027-1306.
   in_scope:
+    - "00-governance/schemas/verification-evidence-envelope.schema.yaml"
     - "01-system-architecture/README.md"
     - "01-system-architecture/forget-fence-and-completion-contract.md"
     - "01-system-architecture/system-architecture-specification.md"
@@ -68,6 +69,14 @@ scope:
     - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
     - "docs/zh-CN/03-memory-brain/README.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/zh-CN/05-memory-runtime/README.md"
     - "docs/zh-CN/09-security-governance/README.md"
     - "docs/zh-CN/10-storage-consistency/README.md"
@@ -90,6 +99,8 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-1306/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
+  - path: "00-governance/schemas/verification-evidence-envelope.schema.yaml"
+    relationship: design
   - path: "01-system-architecture/README.md"
     relationship: design
   - path: "01-system-architecture/forget-fence-and-completion-contract.md"
@@ -159,6 +170,22 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
   - path: "docs/zh-CN/05-memory-runtime/README.md"
     relationship: design
   - path: "docs/zh-CN/09-security-governance/README.md"
@@ -181,6 +208,7 @@ implementation:
     evidence envelope, De-Rust path cleanup, and 01/03/05/09/10 README Stage-2
     folding with full EN/ZH parity and AID-2027-1306 registration.
   files_changed:
+    - "00-governance/schemas/verification-evidence-envelope.schema.yaml"
     - "01-system-architecture/README.md"
     - "01-system-architecture/forget-fence-and-completion-contract.md"
     - "01-system-architecture/system-architecture-specification.md"
@@ -215,6 +243,14 @@ implementation:
     - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
     - "docs/zh-CN/03-memory-brain/README.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/zh-CN/05-memory-runtime/README.md"
     - "docs/zh-CN/09-security-governance/README.md"
     - "docs/zh-CN/10-storage-consistency/README.md"

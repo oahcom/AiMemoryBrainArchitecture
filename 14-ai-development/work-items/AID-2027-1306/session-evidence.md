@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-15"
-      last_verification_note: "Records worker-session provenance, 6-Question Engineering Gate, and local validator evidence for Issue #4242 (SSOT-1) under AID-2027-1306; not Owner ratification, independent acceptance, or merge authorization."
+      last_verification_note: "Records worker-session provenance, 6-Question Engineering Gate, R1/R2 independent review remediation, and local validator evidence for Issue #4242 (SSOT-1) under AID-2027-1306; not Owner ratification, independent acceptance on the updated head, or merge authorization."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -49,19 +49,27 @@ document_metadata:
 - **Work Item**: `AID-2027-1306` (claimed atomically via `refs/heads/aid-claims/AID-2027-1306`)
 - **Issue**: `#4242` (`[P0][Pure-Arch][SSOT-1] 全仓 Stage-2 规范折叠与宪法级治理冲突仲裁`)
 - **Target Base Branch**: `release/2026-12-15`
-- **Exact Base SHA**: `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`
+- **Exact Base SHA**: `43b500941fe155a86f46465fc9dc05131a0f5d68` (synced from `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`)
 - **Feature Branch**: `docs/issue-4242-ssot1-stage2-folding-arbitration`
-- **Execution Mode**: Pure RMC delivery worker on `vm-43-ubuntu` (zero ChatGPT invocation, zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`).
+- **Execution Mode**: Pure RMC delivery & remediation worker on `vm-43-ubuntu` (zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`, zero `.github/**`).
+
+## Independent Cold-Start Review Remediation (Prior Head `da6adc0249f754ad5b9ad1160ab090d88f7c2b9e`)
+
+- **R1 (`conversation:6b1fc817-e6a8-83ec-b35a-eccde7d1050d`, `reply_sha256: cb9e28de5737723a260e0ca3a597f24e64634f216db2ebec6010709bbbbaba96`)**: `REQUEST_CHANGES` (`0 P0 / 1 P1 / 2 P2`).
+- **R2 (`conversation:6b1ef85f-56b0-83ee-a8f9-35a3cbbc5d51`, `reply_sha256: 60bcff61db3038ee65178e36c60c340cac67e7f5209f886aec0ffa35a2be35d7`)**: `REQUEST_CHANGES` (`0 P0 / 2 P1 / 1 P2`).
+- **Remediations Applied in This Update**:
+  1. **P1-01 (R1 & R2)**: Eliminated the conflicting 3rd axis (`Evidence Freshness`) and legacy 24-state truth table from `13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md` (`GOV-ACC-001`) and both `docs/en/` and `docs/zh-CN/` mirrors; aligned `PG2-06` (`Axis 3 = Proof Depth`) as sole Normative 3-axis state machine, folded Freshness `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}` into `AV-01..AV-06` / `rt_verdict_v2` `{FRESH, STALE}` with a 1-to-1 mapping table, unified unique release-pass state to `(DESIGN_FROZEN, PASS, PROVEN)` + `EVIDENCE_FRESH_VERIFIED`, aligned `VP-1..VP-3` and `GATE-GOV-ACC-01..06`, and refreshed `Source revision` blob SHAs (`5e46e29e72ad3cdb65820e7f38e32cb7cd436c6f`).
+  2. **P1-02 (R2)**: Added machine-verifiable `statement.predicate.layer12_evidence.acceptance_envelope` (`aimba.acceptance-envelope.v1`) to `00-governance/schemas/verification-evidence-envelope.schema.yaml` with `additionalProperties: false`, mandatory `I-22` `hardware_workload_profile`, 40-hex `subject_commit_sha`, non-empty `evaluated_artifact_digests`, `case_counts`, `envelope_id`, `gate_id`, `verifier_identity`, and `issued_at_utc`, enforced as required when `axis_2_execution_integrity == PASS` (`executed >= 1`, `failed == 0`, `skipped == 0`); verified with 2 positive + 9 negative Draft 2020-12 JSON Schema test cases.
+  3. **P2 (R1 & R2)**: Added machine-verifiable anchor requirements (`bilingual_counterpart.source` / `lifecycle.approval.evidence_reference` + `canonical_scope_id`) for `Active + Approved + Non-Canonical + Normative` in `01-system-architecture/system-architecture-specification.md` (+ EN/ZH mirrors, `Source revision: 69d0a770c9a3d5e13805649359e9727687002d78`), synced `manifest.yaml` and PR `#4256` body (`Related issue(s)`, `AI-assisted work`, `Session evidence reference(s)`), and recorded exact local verification exit codes below.
 
 ## 6-Question Engineering Gate Self-Check
 
-1. **Scope & Redlines**: Strictly scoped to constitutional SSOT-1 arbitration across `01-system-architecture`, `03-memory-brain`, `05-memory-runtime`, `09-security-governance`, `10-storage-consistency`, `12-testing-and-acceptance`, `13-engineering-decisions`, their `docs/{en,zh-CN}/` bilingual mirrors, and `14-ai-development/work-items/AID-2027-1306/`. Zero modifications to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `.github/**`.
-2. **Root-Cause Closure**:
-   - **Error Registry**: Stratified `#3116` into 32 Tier-1 Core + 26 Tier-2 Domain-Scoped Normative Codes + 7 Alias Consolidations (`ERR_STALE_FORGET_FENCE`/`ERR_CTX_VER_FENCE_STALE` -> `STALE_FENCE`, `ERR_IDEMPOTENCY_PAYLOAD_CONFLICT` -> `IDEMPOTENCY_CONFLICT`), preventing fail-closed misclassification of backpressure/isolation codes as `INVALID_REQUEST_SYNTAX`.
-   - **Metadata Matrix**: Calibrated `#3116` compatibility matrix so Stage-1/Under-Review provisional normative root docs remain `LEGAL` (`Normative`, non-canonical until `APR`) while keeping `Draft + DECIDED` and `Draft + Canonical` strictly `ILLEGAL`; resolved `Canonical + Informative` reverse contradictions on `forget-fence-and-completion-contract.md` and `forget-fence-operation-and-publication-gate.md` (+ EN/ZH mirrors).
-   - **Layer-12 Arbitration**: Established `PG2-06` (`layer-12-testing-and-acceptance-governance.{md,en.md}`) as sole Normative Layer-12 entry (`Axis 3 = Proof Depth`), folded `GOV-ACC-001` freshness & `VP-1..3` into `AV-01..06` release-promotion guards, folded `aimba.acceptance-envelope.v1` as inner predicate of `verification-evidence-envelope.schema.yaml`, and replaced all stale `#4131` De-Rust `rt_contract.json`/`rt_gates.json`/`check_rt_gates.py` refs with `rt_verdict_v2.py`, `rt_verdict_v2.schema.json`, and `rt_gates_provenance.py`.
-   - **Stage-2 Indexes**: Created `01-system-architecture/README.md` (+ EN/ZH mirrors) with the Stage-2 folding completion ledger and refreshed `03`/`05`/`09`/`10` `README.md` (+ EN/ZH mirrors) to 100% file coverage.
-3. **Invariant & Fail-Closed Preservation**: Preserves `I-01..I-24`, 3-level external error masking (`AUTH_FAILED` -> `NOT_FOUND_OR_DENIED` -> business code), `AV-01..AV-06` anti-vacuous gates, and `Draft + DECIDED` rejection without relaxing any security or governance invariant.
-4. **Bilingual Parity & Line Cap**: Every modified and added specification and index is synchronized across root, `docs/en/`, and `docs/zh-CN/` with exact `Source revision` blob SHAs, and every touched file is strictly `< 1,000` lines.
-5. **Local Verification**: Verified locally with `scripts/ci/run_gov_doc_001_step.sh`, `check_work_item_manifest_schema.py`, `check_work_item_registry.py`, `check_manifest_blob_pins.py`, `check_manifest_base_pointers.py`, `check_prompt_commit_trace.py`, `check_bilingual_docs.py`, `check_approved_status_provenance.py`, and `check_repository_hygiene.py`.
-6. **Non-Claims & Remaining Gates**: This PR does not claim human Owner ratification (`APR`), independent cold-start review completion, or release-train merge authorization; remote `app_id=15368` CI and Owner review remain required prior to promotion.
+1. **Scope & Redlines**: Strictly scoped to 42 documentation/schema/work-item files (0 `crates/**`, 0 `benchmarks/**`, 0 `*.rs`, 0 `Cargo.*`, 0 `.github/**`), max file length `642` lines (`< 1,000`).
+2. **Root-Cause Closure**: Stratifies `#3116` error registry (32 Tier-1 + 26 Tier-2 + 7 aliases), calibrates `#3116` metadata matrix & `forget-fence` `normative_status`, completes `PG2-06` vs `GOV-ACC-001` Layer-12 arbitration + `verification-evidence-envelope.schema.yaml` alignment + `#4131` De-Rust path cleanup, refreshes `01/03/05/09/10` README indexes with EN/ZH parity, and registers `AID-2027-1306`.
+3. **Invariant & Fail-Closed Preservation**: Preserves `I-01..I-24`, 3-level external error masking, `AV-01..AV-06` + `VP-1..3` anti-vacuous gates, `additionalProperties: false` schema enforcement, and `Draft + DECIDED` rejection.
+4. **Bilingual Parity & Line Cap**: Every modified/added spec and index is synchronized across root, `docs/en/`, and `docs/zh-CN/` with exact `Source revision` blob SHAs; every touched file is `< 1,000` lines.
+5. **Local Verification (Reproducible Commands & Results)**:
+   - `python3 /var/tmp/amba_pr4256_conv_3703270/verify_schema.py` -> `exit 0` (`SCHEMA_TESTS_ALL_PASS: 2 positive + 9 negative`)
+   - `bash scripts/ci/run_gov_doc_001_step.sh` -> verified `exit 0` on committed HEAD
+   - `check_work_item_manifest_schema.py`, `check_work_item_registry.py`, `check_manifest_blob_pins.py`, `check_manifest_base_pointers.py`, `check_prompt_commit_trace.py`, `check_bilingual_docs.py`, `check_approved_status_provenance.py`, `check_repository_hygiene.py`, `test_hygiene_schema_rules.py` -> all verified `exit 0` on committed HEAD
+6. **Non-Claims & Remaining Gates**: This PR does not claim human Owner ratification (`APR`), fresh independent cold-start review approval on the updated head SHA, or release-train merge authorization; remote `app_id=15368` CI, fresh independent re-review on the new head SHA, and Owner review remain required prior to promotion.

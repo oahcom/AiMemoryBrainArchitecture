@@ -43,7 +43,7 @@ document_metadata:
 - 文档 ID：SYS-ARCH-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../01-system-architecture/system-architecture-specification.md)
-- 源版本：61b5502fa3b08bc9bb9e87fa5b6bc8b897765b9c
+- 源版本：69d0a770c9a3d5e13805649359e9727687002d78
 - 对应英文：[System Architecture Specification](../../en/01-system-architecture/system-architecture-specification.md)
 - 状态：DECIDED（已决议基线），其中明确标记的候选项和验证项除外
 
@@ -218,7 +218,7 @@ Scope 与 Permission 相互独立：
 | Active | Under-Review | Canonical | Normative / Informative | LEGAL (Pending-Reapproval) | 既有已批准规范基线修订过渡；规范性标准正文 MUST 声明 `Normative`（`Canonical + Informative` 反向矛盾依 `#4242` 校准为 `Normative`） |
 | Active | Approved | Canonical | Normative / Informative | LEGAL | 已批准规范性标准文档或规范参考文档 |
 | Active | Approved | Non-Canonical | Informative | LEGAL | 独立信息性文档或非规范镜像 |
-| Active | Approved | Non-Canonical | Normative | LEGAL（DM-12 镜像或已批准伴随规范，#4242） | `docs/{en,zh-CN}/` 镜像继承根文档 `normative_status`，或锚定于域规范根文档的已批准伴随规范契约 |
+| Active | Approved | Non-Canonical | Normative | LEGAL（DM-12 镜像或已批准配套规范，#4242） | 继承根文档 `normative_status` 的 `docs/{en,zh-CN}/` 镜像（机检非空 `bilingual_counterpart.source`），或锚定领域权威根文档的已批准配套规范（机检非空 `lifecycle.approval.evidence_reference` + `canonical_scope_id`） |
 | Active | Draft / Approved | 非法组合（`Draft+Canonical`、`Approved+Candidate`） | Any | ILLEGAL | Fail-Closed -> 将 `Draft+Canonical` 降级为 `Candidate`（非规范权威）或 `Non-Normative`（`Informative`）直至批准 |
 | Active | Deprecated / Rejected | Any | Any | ILLEGAL | Fail-Closed -> `Non-Normative`（`Informative`）（`Active` 与 `Deprecated`/`Rejected` 冲突） |
 | Superseded | Approved / Deprecated | Non-Canonical | Informative | LEGAL | 已替代归档存根；其余 `Superseded` 组合均 ILLEGAL（Fail-Closed -> `Informative`） |

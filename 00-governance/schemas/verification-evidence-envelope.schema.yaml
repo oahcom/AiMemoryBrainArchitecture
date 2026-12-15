@@ -13,6 +13,8 @@ governance_anchor:
   work_item: "PG2-06"
   contract: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
   formal_dst_contract: "13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md"
+  folded_companion_contract: "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+  arbitration_issue: "#4242"
   signing_profile_reuse: "PG2-03 (DSSE-v1 + RFC 8785 JCS + Ed25519)"
 type: object
 additionalProperties: false
@@ -351,6 +353,105 @@ properties:
                   reachability_witness_count:
                     type: integer
                     minimum: 1
+              acceptance_envelope:
+                type:
+                  - object
+                  - "null"
+                description: >-
+                  Folded GOV-ACC-001 AcceptanceEvidenceEnvelope v1
+                  (aimba.acceptance-envelope.v1) inner predicate profile.
+                  Mandatory whenever axis_2_execution_integrity == PASS
+                  (EVIDENCE_FRESH_VERIFIED); enforces GATE-GOV-ACC-04 and I-22
+                  hardware_workload_profile provenance.
+                additionalProperties: false
+                required:
+                  - schema_version
+                  - envelope_id
+                  - gate_id
+                  - subject_commit_sha
+                  - evaluated_artifact_digests
+                  - case_counts
+                  - hardware_workload_profile
+                  - verifier_identity
+                  - issued_at_utc
+                properties:
+                  schema_version:
+                    type: string
+                    const: "aimba.acceptance-envelope.v1"
+                  envelope_id:
+                    type: string
+                    pattern: "^ENV-[0-9]{8}-[0-9a-f]{8}$"
+                  gate_id:
+                    type: string
+                    minLength: 1
+                  subject_commit_sha:
+                    type: string
+                    pattern: "^[0-9a-f]{40}$"
+                  evaluated_artifact_digests:
+                    type: array
+                    minItems: 1
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - path
+                        - sha256
+                      properties:
+                        path:
+                          type: string
+                          minLength: 1
+                        sha256:
+                          type: string
+                          pattern: "^[0-9a-f]{64}$"
+                  case_counts:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - total
+                      - executed
+                      - passed
+                      - failed
+                      - skipped
+                    properties:
+                      total:
+                        type: integer
+                        minimum: 0
+                      executed:
+                        type: integer
+                        minimum: 0
+                      passed:
+                        type: integer
+                        minimum: 0
+                      failed:
+                        type: integer
+                        minimum: 0
+                      skipped:
+                        type: integer
+                        minimum: 0
+                  hardware_workload_profile:
+                    type: object
+                    description: "Mandatory I-22 benchmark/hardware provenance descriptor."
+                    additionalProperties: false
+                    required:
+                      - profile_id
+                      - hardware_spec
+                      - workload_spec
+                    properties:
+                      profile_id:
+                        type: string
+                        minLength: 1
+                      hardware_spec:
+                        type: string
+                        minLength: 1
+                      workload_spec:
+                        type: string
+                        minLength: 1
+                  verifier_identity:
+                    type: string
+                    minLength: 1
+                  issued_at_utc:
+                    type: string
+                    format: date-time
               redaction_verified:
                 type: boolean
                 const: true
@@ -363,7 +464,20 @@ properties:
                         axis_2_execution_integrity:
                           const: PASS
                 then:
+                  required:
+                    - acceptance_envelope
                   properties:
+                    acceptance_envelope:
+                      type: object
+                      properties:
+                        case_counts:
+                          properties:
+                            executed:
+                              minimum: 1
+                            failed:
+                              const: 0
+                            skipped:
+                              const: 0
                     anti_vacuous_checks:
                       properties:
                         AV-01_nonzero_executed_tests:
