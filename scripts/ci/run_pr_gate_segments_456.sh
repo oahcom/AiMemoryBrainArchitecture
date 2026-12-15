@@ -39,7 +39,7 @@ rm -f "$seg_dir"/seg{4,5,6}.{log,rc,summary.md}
 REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
 
 (
-  set -uo pipefail
+  set +e; set -uo pipefail
   export GITHUB_STEP_SUMMARY="$seg_dir/seg4.summary.md"
   export PR_BASE_SHA="$SEG4_PR_BASE_SHA"
   export PR_HEAD_SHA="$SEG4_PR_HEAD_SHA"
@@ -161,7 +161,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
 pid4=$!
 
 (
-  set -uo pipefail
+  set +e; set -uo pipefail
   export GITHUB_STEP_SUMMARY="$seg_dir/seg5.summary.md"
   source scripts/ci/ci_segment_lib.sh
   init_segment "Work Item manifest schema"
@@ -215,7 +215,7 @@ pid4=$!
 pid5=$!
 
 (
-  set -uo pipefail
+  set +e; set -uo pipefail
   export GITHUB_STEP_SUMMARY="$seg_dir/seg6.summary.md"
   source scripts/ci/ci_segment_lib.sh
   init_segment "GOV-DOC-002"

@@ -396,6 +396,28 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
             self.assertEqual(env_wd.get("BASE_SHA"), main_sha)
             self.assertEqual(env_wd.get("HEAD_SHA"), head_sha)
 
+    def test_pr_gate_segments_456_subshells_clear_inherited_errexit(self) -> None:
+        seg_script = self.PR_GATE_WORKFLOW_PATH.parents[2] / "scripts" / "ci" / "run_pr_gate_segments_456.sh"
+        syntax = subprocess.run(
+            ["bash", "-n", str(seg_script)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(syntax.returncode, 0, syntax.stdout + syntax.stderr)
+        content = seg_script.read_text(encoding="utf-8")
+        self.assertEqual(content.count("set +e; set -uo pipefail"), 3)
+        # Verify in bash that `set +e; set -uo pipefail` inside a subshell clears
+        # `-e` inherited from the parent shell so `finish_segment` still runs.
+        probe = subprocess.run(
+            ["bash", "-c", 'set -euo pipefail; ( set +e; set -uo pipefail; false; echo "REACHED_FINISH" )'],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(probe.returncode, 0, probe.stdout + probe.stderr)
+        self.assertIn("REACHED_FINISH", probe.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
