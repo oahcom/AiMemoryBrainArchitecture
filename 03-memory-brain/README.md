@@ -113,7 +113,7 @@ No document in this set is declared `Approved` or `Normative` by this PR. D Owne
 
 ## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
 
-- **Authority & Retired Drafts**: Primary Canonical Specs: `memory-lifecycle.md`, `commit-cursor-semantics.md`, `forget-fence-operation-and-publication-gate.md`, `canonical-storage-model.md`. Cross-domain Stage-2 back-pointers apply to `04-memory-compiler/`, `05-memory-runtime/`, and `10-storage-consistency/`. Superseded/deprecated root stubs: none active (all 24 root specs active; `#1869`/`#1870` closed umbrella `DEFERRED` clauses tracked in Stage-2 backlog).
+- **Authority & Retired Drafts**: Primary Root Specs: `memory-lifecycle-manager.md`, `commit-cursor-semantics.md`, `forget-fence-operation-and-publication-gate.md`, `canonical-memory-store.md`, `memory-brain-overview.md`, `memory-brain-guide.md`. Cross-domain Stage-2 back-pointers apply to `04-memory-compiler/`, `05-memory-runtime/`, and `10-storage-consistency/`. Superseded/deprecated root stubs: none active (all 24 root specs active; `#1869`/`#1870` closed umbrella `DEFERRED` clauses tracked in Stage-2 backlog).
 - **Newly Indexed Active Companion Contracts (18 added; 24/24 total indexed)**:
   - `archived-restore-evidence-expiry-and-suppression-traversal-contract.md` (`Candidate` / `Normative`)
   - `canonical-delta-api-and-snapshot-replay-contract.md` (`Candidate` / `Normative`)

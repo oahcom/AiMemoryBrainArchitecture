@@ -152,7 +152,7 @@ Changes to the inventory or its authority boundaries require corresponding updat
 
 ## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
 
-- **Authority & Retired Drafts**: Primary Canonical Specs: `storage-architecture.md`, `consistency-and-durability.md`, `transactional-boundaries.md`, `storage-recovery-and-compaction.md`. Superseded/deprecated root stubs: none active (all 24 root specs active).
+- **Authority & Retired Drafts**: Primary Root Specs: `storage-physical-consistency-contract.md`, `five-domain-physical-consistency-and-lock-order.md`, `storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`, `unified-forget-restore-fenced-witness-contract.md` (Canonical companions: `fts5-physical-erasure-tokenization-and-conformance-contract.md`, `global-admission-barrier-cas-linearizability-and-failover-contract.md`, `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`). Superseded/deprecated root stubs: none active (all 24 root specs active).
 - **Newly Indexed Active Companion Contracts (20 added; 24/24 total indexed)**:
   - `authoritative-four-axis-watermark-and-version-fence-contract.md` (`Non-Canonical` / `Normative`)
   - `content-addressed-blob-gc-and-schema-migration-contract.md` (`Candidate` / `Normative`)

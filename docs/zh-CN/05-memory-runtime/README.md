@@ -55,7 +55,7 @@ document_metadata:
 ---
 
 - 源规范：[05-memory-runtime/README.md](../../../05-memory-runtime/README.md)
-- 源版本：cf610382e169b15f91daa333ae0c7ea8c04d9eca
+- 源版本：afa38c440236f783f64162aee78d88bdd305a992
 # Memory Runtime — 目录索引
 
 > 本页仅为索引。运行时规范根为 runtime-overview.md（AID-2026-113）。
@@ -87,12 +87,12 @@ document_metadata:
 ## 缺失来源与剩余工作
 
 - 未找到权威根目录 README 源 blob；本索引为新建文件。
-- 全部 10 份未恢复的历史源分支候选文档（`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`，未纳入当前 `HEAD` 目录树）已按 Pure-Arch #3121 完成逐文件审计，并在此统一登记为 `Non-Normative` Phase 1 双语豁免（残留未收敛规范条款为 0；`phase-3.5` 与 `phase-3.7` 中的相关约束已全部由 `phase-3.8.1-r` 及五份核心规范吸纳）：
+- 10 份历史源分支候选文档（`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`）已按 Pure-Arch #3121 完成逐文件审计；其中 9 份仍未恢复（不在当前 `HEAD` 中）并保持 `Non-Normative` Phase 1 双语豁免，`05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` 已恢复至 `HEAD` 并纳入下方 Stage-2 索引（残留未收敛规范条款为 0）：
 
 | 历史候选路径（未恢复） | 源 blob（`1908ce4d`） | 规范条款审计结论 | 处置状态 |
 |---|---|---|---|
 | `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda31` | 0 条 RFC 2119 条款；仅基线红线记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
-| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 1 条 RFC 2119 条款（L35 不透明游标类型），已由 `retrieval-engine.md` 与 `phase-3.8.1-r` 吸纳 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
+| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 已恢复至 `HEAD`（`Canonical` / `Normative`），并纳入下方 Stage-2 索引 | 已恢复至 `HEAD`（原 `#3121` 豁免） |
 | `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd6` | 0 条 RFC 2119 条款；历史变更日志 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
 | `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace` | 0 条 RFC 2119 条款；参考模型说明 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
 | `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc` | 0 条 RFC 2119 条款；历史阶段记录 | `Non-Normative` 豁免（`HISTORICAL_PHASE_RECORD`，#3121 已闭合） |
@@ -148,8 +148,8 @@ Runtime 准入、激活与检索 MUST 执行[生命周期状态机](../../../08-
 
 ## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
 
-- **主规范权威与废弃旧稿清单**：唯一主规范：`runtime-overview.md`、`retrieval-and-ranking.md`、`runtime-scheduling.md`、`working-set-and-cache.md`、`runtime-memory-activation.md`。废弃旧稿清单：当前无废弃根目录存根（全部 41 份根目录规范均为 Active）。
-- **本次补全建索的生效伴随契约（新增 34 份；总计 41/41 全量建索）**：
+- **主规范权威与废弃旧稿清单**：核心根目录规范：`runtime-overview.md`、`retrieval-engine.md`、`runtime-scheduling.md`、`working-set-and-cache.md`、`activation-policy-engine.md`。废弃旧稿清单：`index-healing-authority-refresh-and-cutover-contract.md`（`usage_status: Superseded`，由 `index-healing-authority-refresh-and-bounded-cutover-contract.md` 替代；41 份 Active + 1 份 Superseded = 42/42 全量建索）。
+- **本次补全建索的伴随契约（新增 35 份；总计 42/42 全量建索——41 份 Active + 1 份 Superseded）**：
   - `activation-feature-calibration-conflict-preservation-and-sufficiency-signal-contract.md`（`Canonical` / `Normative`）
   - `activation-two-stage-decision-and-conflict-preservation-contract.md`（`Candidate` / `Normative`）
   - `attention-cost-ledger-and-sufficiency-v2-contract.md`（`Candidate` / `Normative`）
@@ -169,7 +169,8 @@ Runtime 准入、激活与检索 MUST 执行[生命周期状态机](../../../08-
   - `hybrid-index-tombstone-compaction-and-zero-leak-vacuum-contract.md`（`Candidate` / `Normative`）
   - `hybrid-index-tombstone-reclamation-and-vector-migration-contract.md`（`Non-Canonical` / `Normative`）
   - `index-healing-authority-refresh-and-bounded-cutover-contract.md`（`Canonical` / `Normative`）
-  - `index-healing-authority-refresh-and-cutover-contract.md`（`Non-Canonical` / `Informative`）
+  - `index-healing-authority-refresh-and-cutover-contract.md`（`Superseded` / `Non-Canonical` / `Informative`）
+  - `phase-3.5-forget-suppression-and-cursor-consumption.md`（`Canonical` / `Normative`）
   - `post-rag-tiered-adaptive-runtime-and-three-plane-storage-contract.md`（`Candidate` / `Normative`）
   - `pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md`（`Canonical` / `Normative`）
   - `preflight-matrix-and-stage0-transition-gate-contract.md`（`Candidate` / `Normative`）

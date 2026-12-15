@@ -85,12 +85,12 @@ All five canonical design documents in this root directory carry `decision_statu
 ## Missing source and remaining work
 
 - No authoritative root README source blob was found; this file is newly authored as an index.
-- All ten unrestored historical source-branch records (`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`, not present in `HEAD`) have been audited per file under Pure-Arch #3121 and are registered below as `Non-Normative` Phase 1 bilingual exemptions (0 residual uncaptured normative clauses; any normative rules in `phase-3.5` and `phase-3.7` are already subsumed by `phase-3.8.1-r` and the five core specifications):
+- Ten historical source-branch records (`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`) were audited per file under Pure-Arch #3121; nine remain unrestored (not present in `HEAD`) as `Non-Normative` Phase 1 bilingual exemptions, while `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` has since been restored in `HEAD` (indexed in the Stage-2 list below; 0 residual uncaptured normative clauses):
 
 | Historical candidate path (unrestored) | Source blob (`1908ce4d`) | Normative clause audit | Disposition |
 |---|---|---|---|
 | `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda31` | 0 RFC 2119 clauses; baseline redlines only | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
-| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 1 RFC 2119 clause (L35 opaque cursor typing), subsumed by `retrieval-engine.md` & `phase-3.8.1-r` | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | Restored in `HEAD` (`Canonical` / `Normative`); indexed in Stage-2 section below | Restored in `HEAD` (formerly `#3121` exemption) |
 | `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd6` | 0 RFC 2119 clauses; historical change log | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
 | `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace` | 0 RFC 2119 clauses; reference model note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
 | `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc` | 0 RFC 2119 clauses; historical phase record | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
@@ -146,8 +146,8 @@ Runtime admission, activation, and retrieval MUST apply [`08-bmcp-protocol/versi
 
 ## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
 
-- **Authority & Retired Drafts**: Primary Canonical Specs: `runtime-overview.md`, `retrieval-and-ranking.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `runtime-memory-activation.md`. Superseded/deprecated root stubs: none active (all 41 root specs active).
-- **Newly Indexed Active Companion Contracts (34 added; 41/41 total indexed)**:
+- **Authority & Retired Drafts**: Primary Root Specs: `runtime-overview.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `activation-policy-engine.md`. Superseded/deprecated root stubs: `index-healing-authority-refresh-and-cutover-contract.md` (`usage_status: Superseded`, superseded by `index-healing-authority-refresh-and-bounded-cutover-contract.md`; 41 Active + 1 Superseded = 42/42 root specs indexed).
+- **Newly Indexed Companion Contracts (35 added; 42/42 total indexed — 41 Active + 1 Superseded)**:
   - `activation-feature-calibration-conflict-preservation-and-sufficiency-signal-contract.md` (`Canonical` / `Normative`)
   - `activation-two-stage-decision-and-conflict-preservation-contract.md` (`Candidate` / `Normative`)
   - `attention-cost-ledger-and-sufficiency-v2-contract.md` (`Candidate` / `Normative`)
@@ -167,7 +167,8 @@ Runtime admission, activation, and retrieval MUST apply [`08-bmcp-protocol/versi
   - `hybrid-index-tombstone-compaction-and-zero-leak-vacuum-contract.md` (`Candidate` / `Normative`)
   - `hybrid-index-tombstone-reclamation-and-vector-migration-contract.md` (`Non-Canonical` / `Normative`)
   - `index-healing-authority-refresh-and-bounded-cutover-contract.md` (`Canonical` / `Normative`)
-  - `index-healing-authority-refresh-and-cutover-contract.md` (`Non-Canonical` / `Informative`)
+  - `index-healing-authority-refresh-and-cutover-contract.md` (`Superseded` / `Non-Canonical` / `Informative`)
+  - `phase-3.5-forget-suppression-and-cursor-consumption.md` (`Canonical` / `Normative`)
   - `post-rag-tiered-adaptive-runtime-and-three-plane-storage-contract.md` (`Candidate` / `Normative`)
   - `pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md` (`Canonical` / `Normative`)
   - `preflight-matrix-and-stage0-transition-gate-contract.md` (`Candidate` / `Normative`)

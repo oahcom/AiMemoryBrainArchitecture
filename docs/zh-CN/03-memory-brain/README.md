@@ -47,7 +47,7 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`0264075615368a1d254c01b1f8789377a2add6c0`
+> 源版本：`2bde43ec7395caf16c6e8ed59d9526e38dac23eb`
 
 # Memory Brain — 阅读指南
 
@@ -115,7 +115,7 @@ D 拥有 Canonical Memory Identity/Version、Lifecycle 语义、Canonical Cursor
 
 ## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
 
-- **主规范权威与废弃旧稿清单**：唯一主规范：`memory-lifecycle.md`、`commit-cursor-semantics.md`、`forget-fence-operation-and-publication-gate.md`、`canonical-storage-model.md`。跨层 Stage-2 回链覆盖 `04-memory-compiler/`、`05-memory-runtime/` 与 `10-storage-consistency/`。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active；`#1869`/`#1870` 已关闭伞状单遗留 `DEFERRED` 条款纳入 Stage-2 收口追踪）。
+- **主规范权威与废弃旧稿清单**：核心根目录规范：`memory-lifecycle-manager.md`、`commit-cursor-semantics.md`、`forget-fence-operation-and-publication-gate.md`、`canonical-memory-store.md`、`memory-brain-overview.md`、`memory-brain-guide.md`。跨层 Stage-2 回链覆盖 `04-memory-compiler/`、`05-memory-runtime/` 与 `10-storage-consistency/`。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active；`#1869`/`#1870` 已关闭伞状单遗留 `DEFERRED` 条款纳入 Stage-2 收口追踪）。
 - **本次补全建索的生效伴随契约（新增 18 份；总计 24/24 全量建索）**：
   - `archived-restore-evidence-expiry-and-suppression-traversal-contract.md`（`Candidate` / `Normative`）
   - `canonical-delta-api-and-snapshot-replay-contract.md`（`Candidate` / `Normative`）

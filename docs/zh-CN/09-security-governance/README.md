@@ -186,7 +186,7 @@ DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动�
 
 ## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
 
-- **主规范权威与废弃旧稿清单**：唯一主规范：`security-model.md`、`authorization-and-scope-policy.md`、`forget-and-erasure-policy.md`、`audit-and-exception-governance.md`、`cryptographic-and-key-management.md`。废弃旧稿清单：当前无废弃根目录存根（全部 64 份根目录规范均为 Active）。
+- **主规范权威与废弃旧稿清单**：核心主规范：`security-and-identity-overview.md`、`principal-actor-and-authorization-contract.md`、`scope-and-revocation-policy.md`、`forget-retention-backup-and-erasure-policy.md`、`threat-model-and-adversarial-test-plan.md`、`global-forget-target-inventory-and-completion-evidence.md`。废弃旧稿清单：`partial-scope-projection-addendum.md`（`usage_status: Superseded`；63 份 Active + 1 份 Superseded = 64/64 全量建索）。
 - **本次补全建索的生效伴随契约（新增 56 份；总计 64/64 全量建索）**：
   - `anti-replay-nonce-window-and-pre-commit-recheck-contract.md`（`Non-Canonical` / `Normative`）
   - `audit-and-exception-governance.md`（`Non-Canonical` / `Informative`）

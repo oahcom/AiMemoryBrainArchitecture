@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-15"
+      last_verified_date: "2026-12-16"
       last_verification_note: "Records worker-session provenance, 6-Question Engineering Gate, R1/R2 independent review remediation, and local validator evidence for Issue #4242 (SSOT-1) under AID-2027-1306; not Owner ratification, independent acceptance on the updated head, or merge authorization."
     usage_status: Active
     modification_status: Unchanged
@@ -48,8 +48,8 @@ document_metadata:
 
 - **Work Item**: `AID-2027-1306` (claimed atomically via `refs/heads/aid-claims/AID-2027-1306`)
 - **Issue**: `#4242` (`[P0][Pure-Arch][SSOT-1] 全仓 Stage-2 规范折叠与宪法级治理冲突仲裁`)
-- **Target Base Branch**: `release/2026-12-15`
-- **Exact Base SHA**: `32e6c275459daf3321349069499c881928f256cd` (synced from `43b500941fe155a86f46465fc9dc05131a0f5d68`)
+- **Target Base Branch**: `release/2026-12-16`
+- **Exact Base SHA**: `e2cd91d1ce05f711bf53331c5aec23bdcd14e73e` (synced from `32e6c275459daf3321349069499c881928f256cd`)
 - **Feature Branch**: `docs/issue-4242-ssot1-stage2-folding-arbitration`
 - **Execution Mode**: Pure RMC delivery & remediation worker on `vm-43-ubuntu` (zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`, zero `.github/**`).
 
@@ -60,7 +60,8 @@ document_metadata:
 - **Remediations Applied in This Update**:
   1. **P1-01 (R1 & R2)**: Eliminated the conflicting 3rd axis (`Evidence Freshness`) and legacy 24-state truth table from `13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md` (`GOV-ACC-001`) and both `docs/en/` and `docs/zh-CN/` mirrors; aligned `PG2-06` (`Axis 3 = Proof Depth`) as sole Normative 3-axis state machine, folded Freshness `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}` into `AV-01..AV-06` / `rt_verdict_v2` `{FRESH, STALE}` with a 1-to-1 mapping table, unified unique release-pass state to `(DESIGN_FROZEN, PASS, PROVEN)` + `EVIDENCE_FRESH_VERIFIED`, aligned `VP-1..VP-3` and `GATE-GOV-ACC-01..06`, and refreshed `Source revision` blob SHAs (`5e46e29e72ad3cdb65820e7f38e32cb7cd436c6f`).
   2. **P1-02 (R2)**: Added machine-verifiable `statement.predicate.layer12_evidence.acceptance_envelope` (`aimba.acceptance-envelope.v1`) to `00-governance/schemas/verification-evidence-envelope.schema.yaml` with `additionalProperties: false`, mandatory `I-22` `hardware_workload_profile`, 40-hex `subject_commit_sha`, non-empty `evaluated_artifact_digests`, `case_counts`, `envelope_id`, `gate_id`, `verifier_identity`, and `issued_at_utc`, enforced as required when `axis_2_execution_integrity == PASS` (`executed >= 1`, `failed == 0`, `skipped == 0`); verified with 2 positive + 9 negative Draft 2020-12 JSON Schema test cases.
-  3. **P2 (R1 & R2)**: Added machine-verifiable anchor requirements (`bilingual_counterpart.source` / `lifecycle.approval.evidence_reference` + `canonical_scope_id`) for `Active + Approved + Non-Canonical + Normative` in `01-system-architecture/system-architecture-specification.md` (+ EN/ZH mirrors, `Source revision: 69d0a770c9a3d5e13805649359e9727687002d78`), synced `manifest.yaml` and PR `#4256` body (`Related issue(s)`, `AI-assisted work`, `Session evidence reference(s)`), and recorded exact local verification exit codes below.
+  3. **Owner Gate Run 1/2 (`owner_D` & `owner_F`) README Remediation & `release/2026-12-16` Sync**: Replaced fabricated Primary Canonical Spec filenames across `03-memory-brain`, `05-memory-runtime`, `09-security-governance`, and `10-storage-consistency` `README.md` (+ `docs/{en,zh-CN}/` mirrors) with verified repository filenames; marked `index-healing-authority-refresh-and-cutover-contract.md` and `partial-scope-projection-addendum.md` accurately as `Superseded`; reconciled `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` as restored in `HEAD` (`42/42` indexed); refreshed `Source revision` blob SHAs; and synced `origin/release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`).
+  4. **P2 (R1 & R2)**: Added machine-verifiable anchor requirements (`bilingual_counterpart.source` / `lifecycle.approval.evidence_reference` + `canonical_scope_id`) for `Active + Approved + Non-Canonical + Normative` in `01-system-architecture/system-architecture-specification.md` (+ EN/ZH mirrors, `Source revision: 69d0a770c9a3d5e13805649359e9727687002d78`), synced `manifest.yaml` and PR `#4256` body (`Related issue(s)`, `AI-assisted work`, `Session evidence reference(s)`), and recorded exact local verification exit codes below.
 
 ## 6-Question Engineering Gate Self-Check
 

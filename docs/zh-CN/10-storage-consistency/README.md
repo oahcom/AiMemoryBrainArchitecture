@@ -152,7 +152,7 @@ Phase 1 是一致性契约所述的单节点 Local-first 嵌入式配置。不�
 
 ## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
 
-- **主规范权威与废弃旧稿清单**：唯一主规范：`storage-architecture.md`、`consistency-and-durability.md`、`transactional-boundaries.md`、`storage-recovery-and-compaction.md`。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active）。
+- **主规范权威与废弃旧稿清单**：核心根目录规范：`storage-physical-consistency-contract.md`、`five-domain-physical-consistency-and-lock-order.md`、`storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`、`unified-forget-restore-fenced-witness-contract.md`（Canonical 伴随契约：`fts5-physical-erasure-tokenization-and-conformance-contract.md`、`global-admission-barrier-cas-linearizability-and-failover-contract.md`、`phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`）。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active）。
 - **本次补全建索的生效伴随契约（新增 20 份；总计 24/24 全量建索）**：
   - `authoritative-four-axis-watermark-and-version-fence-contract.md`（`Non-Canonical` / `Normative`）
   - `content-addressed-blob-gc-and-schema-migration-contract.md`（`Candidate` / `Normative`）

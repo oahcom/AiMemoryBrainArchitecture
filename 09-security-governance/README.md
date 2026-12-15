@@ -144,7 +144,7 @@ The following pure-architecture design specification sits alongside the five AID
 
 ## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
 
-- **Authority & Retired Drafts**: Primary Canonical Specs: `security-model.md`, `authorization-and-scope-policy.md`, `forget-and-erasure-policy.md`, `audit-and-exception-governance.md`, `cryptographic-and-key-management.md`. Superseded/deprecated root stubs: none active (all 64 root specs active).
+- **Authority & Retired Drafts**: Primary Canonical Specs: `security-and-identity-overview.md`, `principal-actor-and-authorization-contract.md`, `scope-and-revocation-policy.md`, `forget-retention-backup-and-erasure-policy.md`, `threat-model-and-adversarial-test-plan.md`, `global-forget-target-inventory-and-completion-evidence.md`. Superseded/deprecated root stubs: `partial-scope-projection-addendum.md` (`usage_status: Superseded`; 63 Active + 1 Superseded = 64/64 root specs indexed).
 - **Newly Indexed Active Companion Contracts (56 added; 64/64 total indexed)**:
   - `anti-replay-nonce-window-and-pre-commit-recheck-contract.md` (`Non-Canonical` / `Normative`)
   - `audit-and-exception-governance.md` (`Non-Canonical` / `Informative`)

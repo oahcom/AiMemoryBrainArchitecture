@@ -5,7 +5,7 @@ class: DOC
 risk: R1
 risk_rationale: >-
   Pure-architecture SSOT-1 constitutional arbitration and Stage-2 folding for
-  Issue #4242 targeting release/2026-12-15: stratifies the #3116 canonical error
+  Issue #4242 targeting release/2026-12-16: stratifies the #3116 canonical error
   registry (32 Tier-1 + 26 Tier-2 + 7 alias consolidations), calibrates the
   #3116 metadata compatibility matrix and forget-fence normative_status,
   arbitrates PG2-06 and GOV-ACC-001 Layer-12 three-axis acceptance and evidence
@@ -19,16 +19,16 @@ accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
 attribution: >-
   Pure-architecture SSOT-1 convergence for Issue #4242 targeting
-  release/2026-12-15, reconciling constitutional governance conflicts and
+  release/2026-12-16, reconciling constitutional governance conflicts and
   completing Stage-2 domain index folding across EN/ZH mirrors.
-date: "2026-12-15"
+date: "2026-12-16"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-15
-base_commit_sha: "32e6c275459daf3321349069499c881928f256cd"
+base_branch: release/2026-12-16
+base_commit_sha: "e2cd91d1ce05f711bf53331c5aec23bdcd14e73e"
 branch: docs/issue-4242-ssot1-stage2-folding-arbitration
 scope:
   objective: >-
-    Close Issue #4242 cleanly on release/2026-12-15 by stratifying the canonical
+    Close Issue #4242 cleanly on release/2026-12-16 by stratifying the canonical
     error code registry, calibrating the #3116 metadata compatibility matrix and
     forget-fence metadata, arbitrating PG2-06 vs GOV-ACC-001 Layer-12 acceptance
     and cleaning De-Rust paths, refreshing 01/03/05/09/10 README indexes with a
@@ -262,11 +262,11 @@ implementation:
     - "bash scripts/ci/run_gov_doc_001_step.sh"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
-    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-16"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
     - "python3 scripts/ci/check_prompt_commit_trace.py"
     - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-16"
     - "python3 scripts/ci/check_repository_hygiene.py"
 session_evidence:
   - role: "Pure-architecture RMC delivery worker for Issue #4242 (SSOT-1) Stage-2 specification folding and constitutional governance conflict arbitration."
