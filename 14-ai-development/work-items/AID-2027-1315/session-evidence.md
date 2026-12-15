@@ -46,7 +46,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1315 — Arbitrate P0 pure-architecture Issue `#4246` (`[P0][Pure-Arch][SSOT-5] 端到端读链路与协议门控断链及安全反转冲突仲裁`) on `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) across 22 canonical root specifications and their 44 `docs/en/` and `docs/zh-CN/` mirrors.
+AID-2027-1315 — Arbitrate P0 pure-architecture Issue `#4246` (`[P0][Pure-Arch][SSOT-5] 端到端读链路与协议门控断链及安全反转冲突仲裁`) on `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`) across 22 canonical root specifications and their 44 `docs/en/` and `docs/zh-CN/` mirrors.
 
 ## 6-Question Engineering Gate (Pure-Arch Convergence)
 
@@ -59,7 +59,7 @@ AID-2027-1315 — Arbitrate P0 pure-architecture Issue `#4246` (`[P0][Pure-Arch]
 
 ## Session role / use case
 
-Pure-RMC delivery worker for Issue `#4246` targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`).
+Pure-RMC delivery worker for Issue `#4246` targeting `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`).
 
 ## Session identity
 
@@ -81,6 +81,7 @@ Deliver pure-architecture P0 Issue #4246 ([P0][Pure-Arch][SSOT-5] End-to-End Rea
 - Arbitrated all 5 SSOT-5 conflict areas across 22 root specifications and 44 `docs/en/` and `docs/zh-CN/` mirrors (66 specification files total), synced all 37 mirror `Source revision` / `源版本` git blob SHAs, verified max file length `759 < 1,000` lines and `0 crates/**`.
 - Claimed `AID-2027-1315` via `refs/heads/aid-claims/AID-2027-1315` and created `14-ai-development/work-items/AID-2027-1315/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
 - Merged latest `origin/release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) and resolved all source-verified findings from independent reviews R1 (`0 P0 / 4 P1 / 4 P2`) and R2 (`0 P0 / 0 P1 / 1 P2`, overlapping R1 P2-03) across 11 root specifications and their 22 `docs/en/` and `docs/zh-CN/` mirrors: unified 12-tuple pre-decision feature/score cache key (`SR17-04` / `activation-policy-engine.md` §12), `SR21-02` `>=` 70% boundary + exact `0.70` gate, `SR19-01` default `DF-03` ceiling vs HA extended-floor precedence + `99/100` & `127/128` gate, `SB-03` `CM19-06` vs isolated `ac8_health_summary_pull` endpoint separation, stateless MCP `isolation_envelope.session_id` separation, late ACK raw audit vs `CV-47` causal evidence distinction, `AP-08` `G Delivered` -> `G Dispatched`, `SUPPRESS_AND_REPLAN` fresh `CanonicalReadSnapshotHandleV1` re-acquisition, `agent-integration-architecture-completion.md` Delivery Lifecycle unification to `06-memory-context/context-versioning.md` §14.2 (retiring legacy `Delivered` in favor of `Dispatched` across root/EN/ZH), `docs/zh-CN/.../delta-retention-horizon-and-snapshot-fallback-compaction-contract.md` `源文件版本` blob SHA alignment, and `GATE-SR19-01-03` `100` vs `101` boundary pruning coverage.
+- Synced baseline cleanly with latest `origin/release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`, including `#4254`, `#4249`, `#4253`) with zero conflicts, updated `base_commit_sha` / provenance pointers, and re-verified all local governance/doc/source-revision/hygiene validators and `< 1,000`-line & `0 crates/**` boundaries.
 
 ## Verification boundary
 
