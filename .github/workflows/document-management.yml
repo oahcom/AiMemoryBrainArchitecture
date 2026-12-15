@@ -41,7 +41,11 @@ jobs:
       - name: Run v65 isolation and fail-closed unit tests
         run: PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
       - name: Self-test work-item uniqueness gate
-        run: python3 scripts/ci/test_work_item_uniqueness.py
+        run: |
+          python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+          python3 scripts/ci/test_work_item_uniqueness_authority.py
+          python3 scripts/ci/test_work_item_uniqueness_baselines.py
 
       - name: Self-test merge-base manifest ownership helper
         run: python3 scripts/ci/test_work_item_manifest_ownership.py
@@ -294,7 +298,11 @@ jobs:
           fetch-depth: 0
 
       - name: Self-test work-item uniqueness gate
-        run: python3 scripts/ci/test_work_item_uniqueness.py
+        run: |
+          python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+          python3 scripts/ci/test_work_item_uniqueness_authority.py
+          python3 scripts/ci/test_work_item_uniqueness_baselines.py
 
       - name: Self-test merge-base manifest ownership helper
         run: python3 scripts/ci/test_work_item_manifest_ownership.py

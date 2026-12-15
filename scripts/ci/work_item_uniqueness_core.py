@@ -7,11 +7,13 @@ import sys
 from pathlib import Path
 
 try:
+    from scripts.ci.in_tree_ledger_guard import reject_candidate_in_tree_ledger
     from scripts.ci.work_item_manifest_ownership import resolve_merge_base
 except ImportError:
     _SCRIPT_DIR = str(Path(__file__).resolve().parent)
     if _SCRIPT_DIR not in sys.path:
         sys.path.append(_SCRIPT_DIR)
+    from in_tree_ledger_guard import reject_candidate_in_tree_ledger  # type: ignore[no-redef]
     from work_item_manifest_ownership import resolve_merge_base  # type: ignore[no-redef]
 
 ROOT = "14-ai-development/work-items"
@@ -426,12 +428,7 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
     text = blob_at(base, registry)
     source = f"base {base}"
     if text is None:
-        if blob_at(head, registry) is not None:
-            raise Incomplete(
-                f"registry {registry} is absent from the target tree {base} "
-                "but present in the candidate; a candidate-supplied ledger is "
-                "not authoritative and bootstrap requires explicit authorization"
-            )
+        reject_candidate_in_tree_ledger(base, head, registry, blob_at, Incomplete)
         return [], "absent (no ledger in either tree)"
     try:
         data = load_yaml(text.encode("utf-8"))
@@ -441,7 +438,8 @@ def load_claims(base: str, head: str, registry: str) -> tuple[list[dict], str]:
         ) from exc
     if not isinstance(data, dict):
         raise Incomplete(f"registry {registry} is not a mapping")
-    if type(data.get("schema_version")) is not int or data.get("schema_version") != 1:
+    schema_version = data.get("schema_version")
+    if type(schema_version) is not int or schema_version != 1:
         raise Incomplete(f"registry {registry} does not declare schema_version: 1")
     claims = data.get("claims")
     if not isinstance(claims, list):
