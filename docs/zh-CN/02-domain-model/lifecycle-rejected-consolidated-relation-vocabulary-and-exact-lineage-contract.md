@@ -50,7 +50,7 @@ document_metadata:
 # `Rejected` 与 `Consolidated` 生命周期、双层关系词表与精确血缘压缩契约（`COG-20261209-02`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
-- 源文件版本：1aa395bbc9e5fda81908bbdddeadb273db1c0163
+- 源文件版本：a3bd23665688e25b613d892fa5eab3d21b887258
 - 英文对应：[Rejected / Consolidated Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract](../../en/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3198` / `COG-20261209-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-01`、`I-05`、`I-16`、`I-20`、`I-23`、`I-24`、`A2-4`，严格遵守 `I-01..I-24`）。
 
@@ -65,7 +65,7 @@ document_metadata:
 1. **核心内核（`aimba.core.rel/*`）**：受 SemVer 治理的规范关系谓词。
 2. **受控扩展注册表（`ext.<org>.<pack>/*`）**：已注册扩展包须声明 `(registry_id, pack_semver, compatibility_range, schema_digest_sha256)` 并支持确定性查询。
 - **Fail-Closed 写入门禁**：未知、未注册、版本不兼容或未授权的扩展关系 MUST Fail-Closed（`I-16`）。
-- **GRADE 与 `A2-4` 正交性**：`EvidenceStrengthTier` 保持精确的 4 级 GRADE 枚举（`HIGH | MODERATE | LOW | VERY_LOW`），且与 `A2-4` 严格正交。
+- **GRADE 与 `A2-4` 正交性**：`EvidenceStrengthTier` 保持精确的 4 级 GRADE 枚举（`HIGH | MODERATE | LOW | INSUFFICIENT`（禁用别名，与 `02-domain-model/epistemic-and-temporal-semantics.md` §4.1 对齐）），且与 `A2-4` 严格正交。
 
 ## 3. 精确非概率血缘压缩（`LineageCompactionCheckpoint`）
 

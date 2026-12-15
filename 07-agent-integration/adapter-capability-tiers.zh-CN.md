@@ -235,7 +235,7 @@ Tier 1／2 的插入操作仅限于受管理区域；Tier 3 的结果属于不�
 ## 12. 接口与待决事项
 
 - **Session H：** 协商 Schema、消息 ID、确认机制和符合性握手。
-  - **CANDIDATE：** `message_id` 是关联 ID，不是幂等键。幂等身份是由 H 定义的五维命名空间 `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`；不得使用消息 ID 替代任何命名空间维度，也不得替代整个命名空间身份。
+  - **CANDIDATE：** `message_id` 是关联 ID，不是幂等键。幂等身份是由 H 定义的规范 6 元组 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3324` / `#4244` SSOT；`key_profile` 为 Stage-2 校验配置档，非元组维度）；不得使用消息 ID 替代任何维度或整个幂等身份。
   - **CANDIDATE：** 重放处置必须使用 H 的回执状态 `DUPLICATE`。协商层不得仅因 `message_id` 重复就将其判定为协议错误。重复 ID 关联相同声明时，应通过该回执状态处置；只有同一 ID 被绑定到不同声明时，才构成冲突。
   - **CANDIDATE：** "Agent and Session are request/authorization attributes, not implicit namespace dimensions"。不得将 Agent 身份或 Session 身份隐式添加为 H 幂等命名空间的维度。
   - **DECIDED：** BMCP 1.2.17 是 Phase 1 唯一已决定的协议基线；本文仅定义 Adapter 集成边界，不声明实现符合性，也不批准 BMCP 1.3.0。

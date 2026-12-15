@@ -49,7 +49,7 @@ document_metadata:
 # 交付、重放与现时性契约（中文镜像）
 
 - Source: [07-agent-integration/delivery-replay-and-currentness.md](./delivery-replay-and-currentness.md)
-- Source revision: 077ad4e131a8b4105e573e9b41eae746ffcc4ae6
+- Source revision: 0fa561e8eb9df077188afee815fc8725b345920a
 
 ## 1. 范围与非声明
 
@@ -75,13 +75,7 @@ document_metadata:
 
 **OPEN / UNVERIFIED：** canonical serialization 的精确规则尚未确定，包括字段编码、字符串规范化、数值表示、集合排序、缺省值处理、digest 算法和 Schema version。上述规则必须由 owner 明确规定，并形成可验证的统一定义。在这些定义获得确认之前，不同实现不得自行选择不同的规范化方式，也不得把不同编码得到的结果直接视为相等。
 
-**CANDIDATE：** idempotency identity 是以下五个维度共同构成的命名空间元组：
-
-`(authority, tenant/scope, operation_kind, key_profile, key)`
-
-五个维度全部参与身份比较。只有五个维度分别按照其 owner 定义的 canonical representation 相等时，才能认定 idempotency identity 相同。不能只比较 key，也不能仅凭 operation kind 或 tenant/scope 相同就认定两个请求属于同一幂等身份。
-
-**CANDIDATE：** Agent 和 Session 是请求属性及授权属性，不是默认的幂等命名空间维度。除非另有经过批准的契约明确规定，否则不得因为请求携带了 Agent 或 Session，就自动将其加入上述五维 identity。反过来，也不得通过忽略已经属于五维 identity 的 authority 或 tenant/scope 来扩大去重范围。
+**DECIDED（`#3324` / `#4244` 6 元组 SSOT）：** 规范幂等身份为 6 元组 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（见 `08-bmcp-protocol/h-idempotency-namespace-and-replay-boundary-contract.md` §3.5 与 `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` §3.1）。全部六个维度均按各自 owner 定义的规范表示参与身份比较；`key_profile` 属于 Stage-2 校验配置档而非元组维度，Agent 和 Session 仍为请求/授权属性而非隐式幂等维度。
 
 **CANDIDATE：** 对于 identity 相同且 canonical declaration 相同的提交，唯一的候选重放处置是返回 `DUPLICATE` receipt。该 receipt 必须能够关联到原始 operation，并能够指明原始 operation 的结果。重复提交不得创建新的逻辑 operation，不得重新执行副作用，也不得被作为普通的新提交再次应用。
 
@@ -93,7 +87,7 @@ document_metadata:
 
 **OPEN / UNVERIFIED：** H 规则的权威依据、具体版本、适用范围以及是否规定额外 receipt 要求，目前尚未在本文中得到确认。H 规则必须能够追溯到明确的 Approved 来源及其版本，之后才能作为实现依据或规范性采纳依据。不得从某个分支的行为、测试结果或未批准设计推断 H 已经规定了某项规则。
 
-**CANDIDATE：** correlation ID 的职责仅是将请求与其响应或 receipt 关联起来。它不是 idempotency key，不是 idempotency identity，也不能替代上述五维命名空间。不同幂等身份使用相同 correlation ID，本身不能证明发生了重复提交。是否对 correlation ID 冲突采取拒绝措施，仍须有独立、明确的规则依据。
+**CANDIDATE：** correlation ID 的职责仅是将请求与其响应或 receipt 关联起来。它不是 idempotency key，不是 idempotency identity，也不能替代规范 6 元组 `HIdempotencyIdentity`。不同幂等身份使用相同 correlation ID，本身不能证明发生了重复提交。是否对 correlation ID 冲突采取拒绝措施，仍须有独立、明确的规则依据。
 
 ## 3. Delivery-side ForgetFence currentness carrier
 

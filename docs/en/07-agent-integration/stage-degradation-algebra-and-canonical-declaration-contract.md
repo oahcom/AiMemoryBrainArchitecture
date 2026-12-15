@@ -43,7 +43,7 @@ document_metadata:
 # Stage 0-3 Degradation Algebra, CanonicalDeclarationDigest, and ForgetFence Carrier Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
-- Source revision: 85be53c1c4a804303d6aa00b3ba820d0df340c49
+- Source revision: 1ad4375f9b43d6755f46b4063e91622c3718e3ad
 - Chinese counterpart: [Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约](../../zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
 
 **Authority & Scope:** Agent Integration contract under `07-agent-integration/` tracking Issue #3400 (related: #1871). **Owner C (Agent Integration)** owns integration delivery, cache tiering, and `CanonicalDeclarationDigest`; **Owner G (Memory Context)** owns `WorkingContextView` Stage 0–3 projection degradation (`I-07`/`I-08`/`I-19`); **Owner H (BMCP Protocol)** owns idempotency wire status codes (`I-16`); **Owner D (Canonical Memory / Forget Fence Authority)** and **Owner I (Security Governance)** own atomic advancement and issuance of `ForgetFenceCurrentnessCarrier` (`I-20`). This file is standalone and zero-collision with `context-staging-and-cache-policy.md` and `delivery-replay-and-currentness.md`.
@@ -64,7 +64,7 @@ To close the `OPEN / UNVERIFIED` specification in `delivery-replay-and-currentne
 5. **Domain Separation:** Prepend the exact ASCII prefix `aimba:canonical-decl:v1\n`.
 6. **SHA-256 Digest:** Output `sha256:<64-hex>`.
 
-Using the composite idempotency key `(tenant_id, principal_id, operation_type, idempotency_key)`, handlers MUST classify requests deterministically as `NEW_EXECUTION`, `409 IN_FLIGHT_CONFLICT`, `422 IDENTITY_CONFLICT` (digest mismatch), or `DUPLICATE` (`I-16`).
+Using the canonical 6-tuple idempotency identity `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`#3324` / `#4244` SSOT; `principal_id` is verified via Owner I authorization rather than collapsing `owner_id`/`namespace`/`schema_major`), handlers MUST classify requests deterministically as `NEW_EXECUTION`, `409 IN_FLIGHT_CONFLICT`, `422 IDENTITY_CONFLICT` (digest mismatch), or `DUPLICATE` (`I-16`).
 
 ## 3. Four-Field `ForgetFenceCurrentnessCarrier` & No-Resurrection Rule
 
