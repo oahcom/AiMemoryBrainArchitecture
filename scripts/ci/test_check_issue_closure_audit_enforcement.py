@@ -728,6 +728,7 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(
             result.enforcement_action, "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE"
         )
+        self.assertEqual(result.evidence_status, "EVIDENCE_PR_MERGED_TO_MAIN:#4100")
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.comments, [])
         self.assertEqual(client.added_labels, [])
@@ -837,6 +838,7 @@ class ActiveEnforcementTestCase(unittest.TestCase):
 
         self.assertEqual(result.verdict, "VERIFIED")
         self.assertEqual(result.enforcement_action, "SKIPPED_WAIVED_BEFORE_WRITE")
+        self.assertEqual(result.evidence_status, "WAIVED_LABEL:closure-waived")
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.comments, [])
         self.assertEqual(client.added_labels, [])
@@ -860,7 +862,7 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         def racing_get_timeline(repo, issue_number):
             timeline_calls["count"] += 1
             ev = orig_get_timeline(repo, issue_number)
-            if timeline_calls["count"] >= 3:
+            if timeline_calls["count"] >= 4:
                 ev.events.insert(
                     0,
                     {
@@ -884,11 +886,12 @@ class ActiveEnforcementTestCase(unittest.TestCase):
                 client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
             )
 
-        self.assertGreaterEqual(timeline_calls["count"], 3)
+        self.assertEqual(timeline_calls["count"], 4)
         self.assertEqual(result.verdict, "VERIFIED")
         self.assertEqual(
             result.enforcement_action, "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE"
         )
+        self.assertEqual(result.evidence_status, "EVIDENCE_PR_MERGED_TO_MAIN:#4100")
         self.assertEqual(client.reopened_issues, [])
         self.assertEqual(client.comments, [])
         self.assertEqual(client.added_labels, [])

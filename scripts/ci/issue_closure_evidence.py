@@ -770,7 +770,7 @@ def _enforce_missing_evidence(
     issue_number: int,
     expected_generation: Mapping[str, Any],
     evidence_status: str = "MISSING_CLOSURE_EVIDENCE",
-) -> str:
+) -> tuple[str, str]:
     """Enforce closure gate with idempotency, pre-write recheck, and fail-closed reopen-first ordering."""
     event_id = int(expected_generation["latest_closed_event_id"])
     marker = _generation_marker(event_id)
@@ -783,7 +783,7 @@ def _enforce_missing_evidence(
     # 2. Pre-write live state & full generation recheck immediately before mutating.
     latest_issue = client.get_issue(repo, issue_number)
     if has_marker and latest_issue.get("state") != "closed":
-        return "SKIPPED_ALREADY_ENFORCED"
+        return "SKIPPED_ALREADY_ENFORCED", evidence_status
     _issue_generation(latest_issue)
     latest_timeline = client.get_timeline(repo, issue_number)
     latest_generation = _generation_from_observation(latest_issue, latest_timeline.events)
@@ -806,9 +806,41 @@ def _enforce_missing_evidence(
     )
     if latest_has_evidence:
         if latest_evidence_status.startswith("WAIVED_"):
-            return "SKIPPED_WAIVED_BEFORE_WRITE"
-        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE"
+            return "SKIPPED_WAIVED_BEFORE_WRITE", latest_evidence_status
+        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE", latest_evidence_status
     evidence_status = latest_evidence_status
+
+    # 2c. Immediate pre-reopen re-verification after cross-network evidence checks
+    # to minimize the TOCTOU window before mutating Issue state.
+    confirm_issue = client.get_issue(repo, issue_number)
+    if has_marker and confirm_issue.get("state") != "closed":
+        return "SKIPPED_ALREADY_ENFORCED", evidence_status
+    confirm_waived, confirm_waiver_status = _has_closure_evidence(confirm_issue, ())
+    if confirm_waived:
+        return "SKIPPED_WAIVED_BEFORE_WRITE", confirm_waiver_status
+    _issue_generation(confirm_issue)
+    confirm_timeline = client.get_timeline(repo, issue_number)
+    confirm_generation = _generation_from_observation(confirm_issue, confirm_timeline.events)
+    if (
+        confirm_generation.get("issue_closed_at") != expected_generation.get("issue_closed_at")
+        or confirm_generation.get("latest_closed_event_id")
+        != expected_generation.get("latest_closed_event_id")
+        or confirm_generation.get("actor_id") != expected_generation.get("actor_id")
+    ):
+        raise StaleGenerationError(
+            "Issue closure generation changed immediately before enforcement write"
+        )
+    confirm_has_evidence, confirm_evidence_status = _has_closure_evidence(
+        confirm_issue,
+        confirm_timeline.events,
+        client=client,
+        repo=repo,
+    )
+    if confirm_has_evidence:
+        if confirm_evidence_status.startswith("WAIVED_"):
+            return "SKIPPED_WAIVED_BEFORE_WRITE", confirm_evidence_status
+        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE", confirm_evidence_status
+    evidence_status = confirm_evidence_status
 
     # 3. Reopen Issue first -> write completion marker comment (if absent) -> label.
     if evidence_status.startswith("PR_MERGED_TO_NON_MAIN_ONLY:") or evidence_status.startswith(
@@ -839,37 +871,6 @@ def _enforce_missing_evidence(
         f"- Promote the linked PR/commit into `main` via the daily release train, **or**\n"
         f"- Close with reason `not_planned`/`duplicate`, or add label `closure-waived`.\n"
     )
-
-    # 2c. Immediate pre-reopen re-verification after cross-network evidence checks
-    # to minimize the TOCTOU window before mutating Issue state.
-    confirm_issue = client.get_issue(repo, issue_number)
-    if has_marker and confirm_issue.get("state") != "closed":
-        return "SKIPPED_ALREADY_ENFORCED"
-    confirm_waived, _ = _has_closure_evidence(confirm_issue, ())
-    if confirm_waived:
-        return "SKIPPED_WAIVED_BEFORE_WRITE"
-    _issue_generation(confirm_issue)
-    confirm_timeline = client.get_timeline(repo, issue_number)
-    confirm_generation = _generation_from_observation(confirm_issue, confirm_timeline.events)
-    if (
-        confirm_generation.get("issue_closed_at") != expected_generation.get("issue_closed_at")
-        or confirm_generation.get("latest_closed_event_id")
-        != expected_generation.get("latest_closed_event_id")
-        or confirm_generation.get("actor_id") != expected_generation.get("actor_id")
-    ):
-        raise StaleGenerationError(
-            "Issue closure generation changed immediately before enforcement write"
-        )
-    confirm_has_evidence, confirm_evidence_status = _has_closure_evidence(
-        confirm_issue,
-        confirm_timeline.events,
-        client=client,
-        repo=repo,
-    )
-    if confirm_has_evidence:
-        if confirm_evidence_status.startswith("WAIVED_"):
-            return "SKIPPED_WAIVED_BEFORE_WRITE"
-        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE"
 
     client.reopen_issue(repo, issue_number)
     if not has_marker:
@@ -926,6 +927,6 @@ def _enforce_missing_evidence(
     except Exception:
         # Reopen already succeeded; label addition is best-effort.
         pass
-    return "REOPENED_MISSING_EVIDENCE"
+    return "REOPENED_MISSING_EVIDENCE", evidence_status
 
 

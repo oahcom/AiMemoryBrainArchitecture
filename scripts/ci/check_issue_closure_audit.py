@@ -251,7 +251,7 @@ def audit_issue(
                     else "ENFORCE_EVIDENCE_OK"
                 )
             else:
-                enforcement_action = _enforce_missing_evidence(
+                enforcement_action, evidence_status = _enforce_missing_evidence(
                     client,
                     repo,
                     issue_number,
