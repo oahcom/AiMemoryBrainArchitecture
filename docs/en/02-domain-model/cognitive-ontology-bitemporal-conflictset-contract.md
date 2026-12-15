@@ -44,7 +44,7 @@ document_metadata:
 - Status: Draft (Pending Owner B / Owner A / Owner D / Owner I sign-off)
 - Owner: Memory Domain Model (Owner B)
 - Source: [02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- Source revision: b32f30569845c288eef9a4ff167e7df7fcef50b0
+- Source revision: 79cca2709aaaf26e5325a5b889bb6642f420a962
 - Tracks: #3341 (CM13-01), B-ADR-FACT-CLAIM-001, B-DEC-006, B-P2-XO-05; Invariants `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - Scope: Standalone logical ontology contract; avoids collisions with active edits on `core-entities.md` and `phase-2-domain-extension.md`; defines zero physical storage DDL or implementation claims.
 
@@ -57,10 +57,10 @@ document_metadata:
 
 ## 2. `B-ADR-FACT-CLAIM-001` Convergence & `Fact` Revocation State Machine
 
-- **Unified Status**: `B-ADR-FACT-CLAIM-001` converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
+- **Unified Status**: `B-ADR-FACT-CLAIM-001` (`02-domain-model/adr/ADR-001-fact-claim-canonical-model.md`) converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
 - **Deprecated Legacy Links**: Direct `FactRevision -> EvidenceRef` links and `Evidence.role` are formally deprecated; all `FactRevision` evidence lineage MUST traverse exact `ClaimRevisionRef` bindings.
 - **Deterministic Revocation Mapping**: When a supporting `ClaimRevision` transitions to `Retracted`:
-  - If remaining independent valid supporting `ClaimRevision` count equals `0`: atomically append `FactOutcome::Revoked` and transition the `Fact` aggregate to `INVALIDATED`.
+  - If remaining independent valid supporting `ClaimRevision` count equals `0`: atomically exit `ACTIVE` visibility and transition the mutable `Fact` aggregate to `UNSUPPORTED` (non-visible; aligned with `phase-1-domain-model-freeze.md` §Bug-03). Only a separate, explicit authorized governance revocation/invalidation decision may transition `UNSUPPORTED -> INVALIDATED` (terminal) and append `FactOutcome::Revoked`.
   - If at least one independent valid supporting `ClaimRevision` remains: transition the `Fact` aggregate to `REASSESSMENT_REQUIRED` (non-visible to external readers) pending authorized Owner I/B reassessment.
 
 ## 3. Five-Axis Temporal Semantics & Selective Bi-Temporality (`B-DEC-006`)
@@ -87,5 +87,5 @@ document_metadata:
 ## 5. Falsifiable Verification Gates
 
 - **Gate-CM13-01-A**: Fail-closed rejection (`ERR_UNREGISTERED_MEMORY_KIND`) of unregistered/malformed `MemoryKind`, empty `claims[]` on propositional kinds, any direct promotion of `GOAL` (`ext.owner-b.goal`) to `Verified` `Fact` (`I-06`), or `PROCEDURAL_DESCRIPTION` missing `executable: false` / `DATA_ONLY_NON_EXECUTABLE` (`I-12`).
-- **Gate-CM13-01-B**: Cross-document consistency on `B-ADR-FACT-CLAIM-001` (`0` `Evidence.role` residue) and deterministic `INVALIDATED` vs. `REASSESSMENT_REQUIRED` revocation transitions.
+- **Gate-CM13-01-B**: Cross-document consistency on `B-ADR-FACT-CLAIM-001` (`0` `Evidence.role` residue) and deterministic `UNSUPPORTED` (zero support, requiring explicit governance revocation for `INVALIDATED` + `FactOutcome::Revoked`) vs. `REASSESSMENT_REQUIRED` revocation transitions.
 - **Gate-CM13-01-C**: Zero resurrection across `[t2, t3)` retract/re-assert windows under all four bi-temporal predicates, strict `ConflictSet` non-empty/non-overwrite checks, and negative fail-closed rejection (`ERR_CONFLICTSET_INVALID_TRANSITION`) of unknown `lifecycle_state` values, disallowed or terminal-outbound transitions, unauthorized actors, `RESOLVED` without non-empty valid `resolution_refs[]`, `COEXISTENT_SCOPED` with incomplete `scope_refs`/`environment_scope_id`, and `DISSOLVED` without lawful dissolution conditions.

@@ -59,10 +59,12 @@ from ci.hygiene_path_admission import (
     REMOTE_WORKER_INVENTORY_RE,
     REQUIREMENTS_FILE_RE,
     ROOT_SCRATCH_PREFIXES,
+    TRUSTED_ROOT_SIGNERS_PATH,
     WORK_ITEM_MANIFEST_RE,
     WORK_ITEM_MANIFEST_SCHEMA_RE,
     WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE,
     WORK_ITEM_REGISTRY_SCHEMA_RE,
+    _is_trusted_roots_namespace_path,
     check_new_paths,
     check_prohibited_head_paths,
     error,
@@ -71,6 +73,7 @@ from ci.hygiene_path_admission import (
     repository_root,
     resolve_commit,
     run_git,
+    tree_entries,
     tree_paths,
 )
 from ci.hygiene_review_parser import (

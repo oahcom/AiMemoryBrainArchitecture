@@ -92,7 +92,13 @@ from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
 # under 09-security-governance/approval-records/.
 # The rule admits only direct APR-YYYY-NNNN.yaml files and does not
 # introduce a general YAML admission exception.
-CHECK_VERSION = "2026-12-04.1"
+#
+# Version 2026-12-13.1:
+# Admit only trusted-roots/approval-signers.json, the exact offline KMS
+# signer registry consumed by check_approval_dsse.py and named by the APR
+# preapproval contract. This does not admit sibling or nested trusted-root
+# files and does not grant directory-wide JSON admission.
+CHECK_VERSION = "2026-12-13.1"
 
 # Repository-root-relative paths, written with a leading slash.
 PROHIBITED_PATHS = (
@@ -179,8 +185,6 @@ ALLOWED_DATA_PATHS = frozenset({
     # AID-2027-1083: admit the V3 freeze SSOT index consumed by
     # scripts/check_v3_freeze_ssot.py. Exact path; no directory-wide YAML allowance.
     "13-engineering-decisions/v3-freeze-ssot-index.yaml",
-    # Issue #3334 (SEC12-06): trust-root signer registry JSON (exact path only).
-    "trusted-roots/approval-signers.json",
 })
 
 # AID-2026-345: admit only the carrier data file required by this work item.
@@ -335,6 +339,11 @@ APPROVAL_RECORD_ADMISSION_RE = re.compile(
     r"^09-security-governance/approval-records/APR-[0-9]{4}-[0-9]{4}\.yaml$"
 )
 
+# Exact trust-root registry consumed by the APR-v2 DSSE verifier. Do not
+# generalize this to trusted-roots/**/*.json: the directory is security
+# sensitive and each future trust-root artifact requires separate review.
+TRUSTED_ROOT_SIGNERS_PATH = "trusted-roots/approval-signers.json"
+
 
 def error(message):
     print(f"::error::{message}", file=sys.stderr)
@@ -388,8 +397,13 @@ def resolve_commit(root, sha, label):
     return resolved
 
 
-def tree_paths(root, commit):
-    """Return UTF-8 repository-relative paths from a committed Git tree."""
+def tree_entries(root, commit):
+    """Return committed UTF-8 paths and their Git tree modes.
+
+    Keep the raw ls-tree records: --name-only discards the mode needed to
+    distinguish regular files from symlinks and gitlinks in security-sensitive
+    admission paths. Malformed records fail closed.
+    """
     raw = run_git([
         "-C",
         root,
@@ -397,23 +411,60 @@ def tree_paths(root, commit):
         "-r",
         "-z",
         "--full-tree",
-        "--name-only",
         commit,
     ])
 
-    paths = set()
-    for entry in raw.split(b"\0"):
-        if not entry:
+    entries = {}
+    for record in raw.split(b"\0"):
+        if not record:
             continue
+        metadata, separator, raw_path = record.partition(b"\t")
+        fields = metadata.split(b" ")
+        if not separator or len(fields) != 3:
+            raise RuntimeError(
+                "git ls-tree returned a malformed entry; "
+                "cannot apply the admission policy safely"
+            )
+        raw_mode, raw_type, raw_object = fields
+        if (
+            not re.fullmatch(rb"[0-7]{6}", raw_mode)
+            or raw_type not in {b"blob", b"commit"}
+            or not re.fullmatch(rb"(?:[0-9a-f]{40}|[0-9a-f]{64})", raw_object)
+        ):
+            raise RuntimeError(
+                "git ls-tree returned invalid entry metadata; "
+                "cannot apply the admission policy safely"
+            )
         try:
-            paths.add(entry.decode("utf-8", errors="strict"))
+            path = raw_path.decode("utf-8", errors="strict")
+            mode = raw_mode.decode("ascii", errors="strict")
         except UnicodeDecodeError as exc:
             raise RuntimeError(
-                "tree contains a path that is not valid UTF-8; "
+                "tree contains a path or mode that is not valid UTF-8/ASCII; "
                 "cannot apply the admission policy safely"
             ) from exc
+        if path in entries:
+            raise RuntimeError(
+                f"git ls-tree returned duplicate path '{path}'; "
+                "cannot apply the admission policy safely"
+            )
+        entries[path] = mode
 
-    return paths
+    return entries
+
+
+def tree_paths(root, commit):
+    """Return UTF-8 repository-relative paths from a committed Git tree."""
+    return set(tree_entries(root, commit))
+
+
+def _is_trusted_roots_namespace_path(path):
+    """Recognize trust-root path components across case, separator, and leading/trailing whitespace or dot aliases."""
+    components = path.replace("\\", "/").split("/")
+    return any(
+        re.sub(r"^[\s.]+|[\s.]+$", "", component).casefold() == "trusted-roots"
+        for component in components
+    )
 
 
 def is_allowed_new_path(path):
@@ -421,6 +472,11 @@ def is_allowed_new_path(path):
     pure = PurePosixPath(path)
     name = pure.name
     suffix = pure.suffix.lower()
+
+    # Fence every spelling of the trust-root namespace before generic suffix
+    # rules. Only the exact canonical POSIX path may be introduced.
+    if _is_trusted_roots_namespace_path(path):
+        return path == TRUSTED_ROOT_SIGNERS_PATH
 
     if suffix in ALLOWED_DOCUMENT_SUFFIXES:
         return True
@@ -521,6 +577,9 @@ def is_allowed_new_path(path):
     if APPROVAL_RECORD_ADMISSION_RE.fullmatch(path):
         return True
 
+    if path == TRUSTED_ROOT_SIGNERS_PATH:
+        return True
+
     return False
 
 
@@ -567,10 +626,21 @@ def check_new_paths(root, base_sha, head_sha):
         raise RuntimeError("git merge-base returned an invalid commit SHA")
 
     baseline_paths = tree_paths(root, merge_base)
-    head_paths = tree_paths(root, head)
+    head_entries = tree_entries(root, head)
+    head_paths = set(head_entries)
     new_paths = sorted(head_paths - baseline_paths)
 
     rejected = []
+    for path, mode in sorted(head_entries.items()):
+        if (
+            _is_trusted_roots_namespace_path(path)
+            and mode not in {"100644", "100755"}
+        ):
+            rejected.append((
+                path,
+                f"'{path}' has non-regular Git tree mode '{mode}' under "
+                "trusted-roots/; expected 100644 or 100755",
+            ))
     for path in new_paths:
         if is_root_scratch_path(path):
             rejected.append((

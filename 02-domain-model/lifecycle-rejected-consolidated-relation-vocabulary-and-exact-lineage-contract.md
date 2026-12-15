@@ -63,7 +63,7 @@ document_metadata:
 1. **Core Kernel (`aimba.core.rel/*`)**: SemVer-governed canonical relation predicates.
 2. **Controlled Extension Registry (`ext.<org>.<pack>/*`)**: Registered extension packs declaring `(registry_id, pack_semver, compatibility_range, schema_digest_sha256)` with deterministic lookup.
 - **Fail-Closed Write Gate**: Unknown, unregistered, version-incompatible, or unauthorized extension relations MUST fail closed (`I-16`).
-- **GRADE vs. `A2-4` Orthogonality**: `EvidenceStrengthTier` stays the exact 4-tier GRADE enum (`HIGH | MODERATE | LOW | VERY_LOW`) and strictly orthogonal to `A2-4`.
+- **GRADE vs. `A2-4` Orthogonality**: `EvidenceStrengthTier` stays the exact 4-tier GRADE enum (`HIGH | MODERATE | LOW | INSUFFICIENT` (no aliases, aligned with `02-domain-model/epistemic-and-temporal-semantics.md` §4.1)) and strictly orthogonal to `A2-4`.
 
 ## 3. Exact Non-Probabilistic Lineage Compaction (`LineageCompactionCheckpoint`)
 
