@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner G (Storage / Context) / Owner D (Memory Brain) / Owner A (Architecture Governance)"
+  steward: "Architecture Governance"
   domain: consistency-recovery
   role: design-specification
   lifecycle:
@@ -50,7 +50,7 @@ document_metadata:
 # SQLiteDurabilityProfile-V1, fsync EIO Zero-Retry Quarantine, WAL Bound, and 6-Point Power-Loss Recovery Contract (F8 Closure)
 - Document ID: STR-DURABILITY-V1-001
 - Source: [Normative source specification](../../../10-storage-consistency/sqlite-durability-profile-v1-crash-recovery-and-wal-bound-contract.md)
-- Source revision: 87979ccc17ac501cac266c6277030e0996707394
+- Source revision: 6e6bed1de14850429005d811dc795890d2427993
 - Chinese counterpart: [SQLiteDurabilityProfile-V1、fsync EIO 零重试隔离、WAL 有界与 6 点断电恢复契约（F8 闭环）](../../zh-CN/10-storage-consistency/sqlite-durability-profile-v1-crash-recovery-and-wal-bound-contract.md)
 - Related Issue: `#3442` (`SR18-04`; orthogonal to `#3373` and `#3375`)
 - Verified Baseline Commit: `origin/release/2026-12-10` (`f57ed70c859b0d061adc09b797e630a065c19847`)

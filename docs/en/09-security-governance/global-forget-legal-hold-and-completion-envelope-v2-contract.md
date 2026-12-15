@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary); Owner D/E/F/G/H (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -37,7 +37,7 @@ document_metadata:
 ---
 # Global Forget Derived-Target Inventory, Legal Hold Partial-Completion, and `GlobalCompletionEnvelope_v2` Contract
 - Source: [Normative source specification](../../../09-security-governance/global-forget-legal-hold-and-completion-envelope-v2-contract.md)
-- Source revision: 839d164dac8649a8f83c01cb70111ce95cf635ea
+- Source revision: 4abdd34b247ccae5bab8e97e9047abc90a03ae91
 - Owner: Owner I (Primary); Owner D (Event/Storage `compile_outbox`); Owner E/F/G/H (Compiler/Index/Context/Adapter receipts); Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3330` (`SEC12-02`); umbrella `#1872`; invariants `I-05`, `I-20`, `I-23`, `I-24`; decisions `B-DEC-010`, `C-DEC-010`, `C-DEC-011`, `CR-P1-05`, `INT-P0-03`.; Baseline anchors: `09-security-governance/global-forget-target-inventory-and-completion-evidence.md`, `09-security-governance/forget-retention-backup-and-erasure-policy.md`.
 ## 1. Scope, Baseline Anchors, and Deferred Upstream Consolidation
 - This companion contract closes the `SEC12-02` normative gaps for Issue `#3330` (pre-policy parent umbrella `#1872`, invariants `I-05`, `I-20`, `I-23`, `I-24`, decisions `B-DEC-010`, `C-DEC-010`, `C-DEC-011`, `CR-P1-05`, and `INT-P0-03`). It defines pure-architecture obligations for derived-replica Forget coverage, `GlobalCompletionEnvelope_v2`, Legal Hold partial-completion semantics, statutory SLAs, dual-principal `PolicyException` authorization, canonical module ownership, and complete Bug-07 anti-rollback rules. It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) and does not modify runtime code (`rust-impl-out-of-scope`). Cryptographic erasure `KeyDestructionReceipt` obligations in `forget-retention-backup-and-erasure-policy.md` (§8/§10/§17) remain coordinated with `SEC12-05`.; To preserve zero file collision with concurrent open PRs (including PR `#3054` and active `decision-register.md` updates), direct edits to the following upstream files are explicitly deferred for mechanical folding after those PRs land:; `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (and `docs/{en,zh-CN}/` mirrors): remediation of E/F/G/I ownership inversion (L361–L366), derived-target gaps (§3.1), and completion envelope anti-forgery rules.; `09-security-governance/forget-retention-backup-and-erasure-policy.md` (and `docs/{en,zh-CN}/` mirrors): remediation of duplicate §12 numbering (L223/L239), Legal Hold partial-completion semantics (§7), statutory SLAs (§11), and restoration of the 4 Bug-07 anti-rollback rules omitted from `docs/zh-CN` (L461–L466) alongside frontmatter/body `Normative` alignment.; `13-engineering-decisions/decision-register.md` (and `.en.md`): `B-DEC-010` global completion and physical-proof status update.

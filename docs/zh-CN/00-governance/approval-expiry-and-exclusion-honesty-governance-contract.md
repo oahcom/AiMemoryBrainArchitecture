@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   bilingual_counterpart:
@@ -47,7 +47,7 @@ document_metadata:
 # 审批过期、排除诚实性与人类批准分离治理契约
 
 - 源规范：[00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md](../../../00-governance/approval-expiry-and-exclusion-honesty-governance-contract.md)
-- 源版本：c803e36cc5fa546e9866a72dd212b64b42aef378
+- 源版本：89f4ddd1b050a6ad0055874feed2b7b63f2215c1
 
 - 契约编号：GOV-APR-001（对应 Issue `#3423` / `PG4-01`）
 - 状态：**规范性——零碰撞第一阶段契约**（`canonical_status: Non-Canonical`，待第二阶段负责人批准）

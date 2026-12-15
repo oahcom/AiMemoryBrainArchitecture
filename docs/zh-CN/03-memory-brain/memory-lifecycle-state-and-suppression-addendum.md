@@ -16,11 +16,11 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance（候选生命周期增补契约；待 Owner D/B/I 裁决；不声称运行时实现）
+  steward: "Architecture Governance"
 ---
 # 记忆生命周期状态与离线抑制栅栏增补契约（SR16-05）
 - 源规范：[03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md](../../../03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md)
-- 源版本: 53db9e63605e8a0dedd41bd32dc323fa0de453c2
+- 源版本: 067412a1ec7328445f1b862b19794c4707a18169
 **状态：** Draft / Candidate（Issue `#3377` 零碰撞独立增补；`03-memory-brain/memory-lifecycle-manager.md` 中的交叉引用后置于在途 PR `#3361` 与 `#3371` 合入）。 **责任人：** Owner D（Memory Brain 与权威生命周期执行），与 Owner B（`02-domain-model/lifecycle-model.md`，PR `#3209` / `COG-20261209-02`）及 Owner I（遗忘授权、密钥吊销与合规策略）保持严格跨层一致。 **关联既有不变量：** `I-01`、`I-05`、`I-16`、`I-20`、`I-23`、`I-24`（零新增顶层不变量；不新增 `I-01`–`I-24` 之外的不变量）。
 ## 1. 目的、范围与跨层对齐
 本独立增补规范在不触碰任何在途 PR 锁定文件的前提下，闭合 `03-memory-brain/memory-lifecycle-manager.md`（L53、L115、L167、L177–L178）中的 `OPEN` 执行缺口： 1. **`MLM-ADD-01`（`Rejected` 终态执行语义）：** 使 Memory Lifecycle Manager 与 Owner B 的 `02-domain-model/lifecycle-model.md`（`PR #3209` / `COG-20261209-02`）保持 100% 跨层一致，将 `Rejected` 冻结为独立生命周期终态，而非折叠为 `Candidate` 子属性或 `Archived`。 2. **`MLM-ADD-02`（`Consolidated` 持久化阶段崩溃恢复语义）：** 将 `Consolidated` 冻结为可持久化、可崩溃恢复、非终态且对默认 Runtime 读不可见的阶段，并强制实施 Fail-Closed 恢复完整性校验。 3. **`MLM-ADD-03`（离线/断连抑制栅栏）：** 闭合 L167 `OPEN`，为离线适配器、缓存与副本定义在线有界抑制确认、持久化 `SUPPRESSION_PENDING` 状态，以及重连强制 Fail-Closed `QUARANTINED` 围栏。 本文件为纯架构规范文档，不声称任何 Rust、SQL 或运行时实现，且不引入 `I-01..I-24` 之外的任何顶层不变量。

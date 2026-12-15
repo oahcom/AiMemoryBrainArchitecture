@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-runtime
   role: normative-standard
-  steward: "Owner F"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review
@@ -25,7 +25,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../05-memory-runtime/embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md)
-- Source revision: 64e4357103964789cae377dcad2662754a3e9b92
+- Source revision: afea1b16a02a5e374764c11027ecdf1ccc6629ff
 
 # Embedding Space Migration, Dual-Space Deduplication, Tombstone Compaction & Roadmap Parity Contract (SR11-04)
 

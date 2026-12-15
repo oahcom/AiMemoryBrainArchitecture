@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: design-specification
-  steward: "Owner I (Security & Policy); Owner H (BMCP Protocol)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

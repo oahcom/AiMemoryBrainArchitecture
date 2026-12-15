@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/retrieval-fanout-graph-budget-and-fusion-calibration-contract.md](../../../05-memory-runtime/retrieval-fanout-graph-budget-and-fusion-calibration-contract.md)
-- Source revision: b54018e185b290a9f3379b94e5f9cc6346633da7
+- Source revision: 7125f56e634d850af5ff8dbcf1cf16ef57ec235c
 
 ## 1. Scope and Normative Authority
 

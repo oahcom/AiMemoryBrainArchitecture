@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Architecture Governance (draft; no Owner approval asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md)
-- Source revision: ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f
+- Source revision: c82fee1693d015353be7841c607f697b33d50c52
 
 # BMCP 恢复截断（1.0.5）与统一族（1.2.17）跨族等价及预备参与者验证器契约
 

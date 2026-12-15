@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration"
+  steward: "Architecture Governance"
   domain: testing-acceptance
   role: design-specification
   lifecycle:

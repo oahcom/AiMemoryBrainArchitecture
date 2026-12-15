@@ -16,12 +16,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance (informative companion; Owner B primary; no tenth Owner exists outside Owners A-I)
+  steward: "Architecture Governance"
 ---
 # Fact Retraction Propagation, Relation Vocabulary Registry, and Entity Redirect Chain Contract
 - Document ID: DOMAIN-RETRACTION-REGISTRY-001 ; Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md)
-- Source revision: 998942c52bfd0ca066f7a728f9cef7d7e00af348
+- Source revision: 473f6e20a1a0e0fae01b5c1c3efa78c3d08d2ec0
 - Chinese counterpart: [事实撤回传播、关系词表注册表与实体重定向链契约](../../zh-CN/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md) ; Status: Draft (Pure-Arch contract for `#3389` / CM14-01; pending Owner review) ; Owners: Owner B (primary: Domain Model, Fact/Claim & Provenance Contracts); Owner D (entity merge/split, canonical memory & storage fence); Owner I (endorser authorization & typed reference authority) ; Linked Invariants: `I-04`, `I-05`, `I-13`, `I-14`, `I-23`, `I-24` (strictly preserves the 24 canonical invariants `I-01`–`I-24`; no new invariant is introduced) ; Companion Specifications: `02-domain-model/phase-2-domain-extension.md`, `02-domain-model/epistemic-and-temporal-semantics.md`
 ## 1. Purpose, Scope, and Zero-Collision Boundaries
 This specification defines the Phase-2 domain-model contracts for fact retraction propagation (`B-P2-RET`), the versioned relation vocabulary registry (`B-P2-CDZ-01`), entity redirect chains and split disambiguation (`B-P2-XO-03`), and cross-layer typed references (`B-P2-XO-01`) requested in Issue `#3389`. 1. **Ownership Partition**: Owner B governs the domain-model state machines, retraction policies, and relation algebra; Owner D governs canonical entity merge/split persistence, redirect DAGs, and physical storage fences; Owner I governs endorser identity and authorization registries. No tenth Owner exists outside Owners A–I. 2. **Invariant Preservation**: All contracts in this document operate strictly within `I-01`–`I-24`. No new architecture invariant is created (`I-04`, `I-05`, `I-13`, `I-14`, `I-23`, `I-24`). 3. **Zero-Collision Companion Scope**: Existing overview documents (`02-domain-model/phase-2-domain-extension.md`, `02-domain-model/epistemic-and-temporal-semantics.md`) are not modified in this change; their in-place cross-link updates are tracked in Section 7.

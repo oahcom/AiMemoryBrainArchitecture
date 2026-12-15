@@ -45,7 +45,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md"
-  steward: "Owner D (Primary: Memory Brain), Owner A, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Multi-PolicyDomain Forget Coordination and `D36` / `JF10-01..13` Conformance Contract (`SR22-02`)

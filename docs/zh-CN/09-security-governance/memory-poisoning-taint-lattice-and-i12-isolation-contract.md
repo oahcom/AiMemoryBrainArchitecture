@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: Architecture Governance（候选安全契约；待 Owner F/G/C/A 裁决；不声称运行时实现）
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

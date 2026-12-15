@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/fts5-physical-erasure-tokenization-and-conformance-contract.md"
-  steward: "Owner G (Primary: Storage / Consistency), Owner F (Memory Runtime), Owner D (Memory Brain / ForgetFence), Owner I (Security / Governance)"
+  steward: "Architecture Governance"
 ---
 
 # FTS5 Physical Erasure, Tokenization Version Lock, and Conformance Contract (`SR19-06`)

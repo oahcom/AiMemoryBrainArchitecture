@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责）；Owner H（BMCP 认证头联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 静态签名密钥注册表、算法绑定、7 步验签前序与不可逆宽限吊销契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-key-algorithm-versioning-and-grace-revocation-contract.md)
-- 源版本：edb2e657db9a1e50d998f09bd051a208a6b2bb75
+- 源版本：f085b74e679e39a6b57b8e38f24e95a57b2f6777
 - 责任人：Owner I（主责）；Owner H（BMCP 认证头联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3404`（`SEC14-01`）；同域政策前伞单 `#1872`；不变量 `I-13`、`I-16`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/principal-actor-and-authorization-contract.md`（第 58、274、343、353 行）。

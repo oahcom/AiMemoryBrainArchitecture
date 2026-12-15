@@ -31,7 +31,7 @@ document_metadata:
 
 - **Document ID：** `PHASE-3.8-H-RJ-HW-01-TYPED-WATERMARK-AND-FENCE-BINDING-CONTRACT`
 - 源规范：[h-rj-hw-01-typed-watermark-and-fence-binding-contract.md](./h-rj-hw-01-typed-watermark-and-fence-binding-contract.md)
-- 源版本：f702fb74c4324734a8fcacca442290598bf5ccf9
+- 源版本：ab871f6d113aad50844bdf144cb7b4f37026f681
 - **状态：** `CANDIDATE DESIGN RECORD; IMPLEMENTATION NOT VERIFIED; EXACT-HEAD CI NOT RUN`
 - **范围：** H-RJ-HW-01、ProducerRegistrationHighWater、ForgetFenceGeneration、Owner Snapshot Validator Contract、RecoveryJoin schema 与 runtime 一致性。
 - **上游权威依据：** Issue #25，已登记的修复设计评论 `7006145800`，源自派发 `REMEDIATE-HRJHW01-001`（会话 `6afecafc`）。

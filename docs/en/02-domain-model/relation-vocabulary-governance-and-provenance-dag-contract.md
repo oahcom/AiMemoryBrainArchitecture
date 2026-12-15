@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner B"
+  steward: "Architecture Governance"
   domain: domain-model
   role: design-specification
   lifecycle:
@@ -46,7 +46,7 @@ document_metadata:
 # Relation Vocabulary Governance and Provenance DAG Contract (CM18-01)
 
 - Source: [`02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md`](../../../02-domain-model/relation-vocabulary-governance-and-provenance-dag-contract.md)
-- Source revision: 7ae94fcb5e192fe17562af99f56b6c7315d16b20
+- Source revision: b18c8451691032abc05dadd310ecdc4f2239dc04
 
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3655` (`CM18-01`, `INT-P1-06`, Owner B).

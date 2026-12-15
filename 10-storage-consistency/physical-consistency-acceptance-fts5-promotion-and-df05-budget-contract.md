@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md"
     zh-CN: "docs/zh-CN/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md"
-  steward: "Owner G (Primary: Storage / Context), Owner D (Memory Brain), Owner E (Memory Compiler), Owner F (Memory Runtime), Owner I (Security), Owner A (System Architecture)"
+  steward: "Architecture Governance"
 ---
 
 # Physical Consistency Cross-Owner Acceptance, FTS5 Promotion Gate, and `DF-05` End-to-End Latency Budget Contract (`SR21-06`)

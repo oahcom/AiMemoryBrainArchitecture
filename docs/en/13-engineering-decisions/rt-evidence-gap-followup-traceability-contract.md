@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -26,7 +26,7 @@ document_metadata:
 - Owner: A — Architecture Authority + Layer-12 Verification Governance
 - Pinned release baseline: `origin/release/2026-12-10` (`919f5a4d8dec095c9116619367aca8551ef5342f`)
 - Source: [13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md](../../../13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
-- Source revision: 919f5a4d8dec095c9116619367aca8551ef5342f
+- Source revision: 2543e07f21a45e000bd1c4ec12e690a2fcd5d98f
 - Chinese counterpart: [RT-01–RT-20 非 PROVEN 缺口后续追踪契约（#2620）](../../zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
 
 ## 1. Purpose and Zero-Collision Boundary

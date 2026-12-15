@@ -44,13 +44,13 @@ document_metadata:
     source: "03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md"
-  steward: "Owner D (Primary: Memory Brain / Governance / ForgetFence), Owner I, Owner G, Owner A"
+  steward: "Architecture Governance"
 ---
 
 # Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Disposition Contract (`SR19-02` / `DF-04`)
 
 - Source: [Root contract](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
-- Source revision: 6c7aeea5ced5f9368670480515941b24ebec1f48
+- Source revision: 520bd8eebe04f8ba7e277c538d9918e5fc79560c
 - Chinese counterpart: [快照节奏、防复活 Tombstone TTL 与离线副本遗忘处置契约](../../zh-CN/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - Status: `Draft` / `Non-Canonical` / `Unverified` (Pure-Architecture Stage-1 Companion Contract for Issue `#3456` / `SR19-02`; pending joint Owner D / Owner I ratification)
 - Authority & Boundaries: Proposes closure for the four explicit `OPEN` / `PENDING` items across `03-memory-brain/canonical-memory-store.md`, `03-memory-brain/memory-lifecycle-manager.md`, and `01-system-architecture/data-flows.md` (`DF-04`) via a zero-collision Stage-1 companion contract (deferred Stage-2 back-links; zero touch on `#3254`). Exports the monotonic 64-bit `authoritative_forget_fence_generation` to `SR19-01`/`SR19-03`/`SR19-06` and explicitly inherits `I-16` idempotency keyed by `ForgetOperation ID` with monotonic fence installation. Strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce new top-level invariants beyond `I-24`.

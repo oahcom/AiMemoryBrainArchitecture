@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-compiler
   role: design-specification
-  steward: "Owner E (Primary, Memory Compiler); Owner D/G/H/I (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Compiler ProducerClass Registration (OPEN-D-CLASS-01), EventRef-Only Admission, and Publication Fencing Contract
 - Source: [Normative Source](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- Source revision: 384b90bde11717993497c7717a4f15d2103f65aa
+- Source revision: 5fe687aca38060a96b5dd7428e8c921aed350eb3
 - Owner: Owner E (Primary, Memory Compiler); Owner D/G/H/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3763` (`CM19-03`); invariants `I-05`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `04-memory-compiler/compiler-state-and-producer-admission.md`, `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.

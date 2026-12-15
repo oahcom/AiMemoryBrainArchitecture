@@ -44,13 +44,13 @@ document_metadata:
     source: "02-domain-model/formal-scope-composition-algebra-contract.md"
     en: "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
     zh-CN: null
-  steward: "Owner B（主责：领域模型）、Owner I、Owner D、Owner E、Owner F、Owner G、Owner H"
+  steward: "Architecture Governance"
 ---
 
 # 形式化 Scope 组合半格代数与共享作用域 `I-20` 隔离契约（`CM17-03`）
 
 - 源规范：[根级完整规范文档](../../../02-domain-model/formal-scope-composition-algebra-contract.md)
-- 源文件版本：22bac8c438d5e5f5bcef90951fe20c40ec817a90
+- 源文件版本：add40f141361b8831b084699eabf4cb9d32a0373
 - 英文对应：[Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope I-20 Quarantine Contract](../../en/02-domain-model/formal-scope-composition-algebra-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3539` / `CM17-03` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-20`、`I-22`、`I-23`、`I-24`，不引入新不变量）。
 

@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (candidate Pure-Arch companion contract; Owner adjudication pending; no runtime implementation asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Confidential Runtime TEE Remote Attestation, Anti-Forking Witness Binding, and Encrypted Retrieval Leakage Profile Contract (SEC15-04, Phase 2 Readiness)
 - Source: [Normative source specification](../../../09-security-governance/confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md)
-- Source revision: 2c455a1f17f8a15c0e204d13b6b39be673374c84
+- Source revision: eff1cf0126f3257105ba1454d60e90f23e8b7c67
 > **Candidate Pure-Arch Companion Contract (`PHASE_2_READINESS`)**: Pending Owner adjudication. Strictly non-blocking for Phase 1 local baseline freeze. Strictly preserves frozen invariants `I-01`–`I-24`; modifies zero `crates/**` or CI scripts.
 ## 1. Scope, Phase 2 Readiness Boundary, and Baseline Anchors
 This Pure-Arch companion contract closes Issue `#3449` (`SEC15-04`, Parent Umbrella `#1872`) by formalizing Data-in-Use security controls for cloud and hybrid AIMBA deployments: IETF RATS RFC 9334 remote attestation-gated key release, anti-forking `CloudExternalWitness` CAS binding, and an `I-22`-bound encrypted retrieval leakage profile governance table.

@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Architecture Governance (draft; no Owner approval asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md)
-- Source revision: ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f
+- Source revision: c82fee1693d015353be7841c607f697b33d50c52
 
 # BMCP Recovery-Cutoff (1.0.5) <-> Unified (1.2.17) Cross-Family Equivalence and Prepared-Participant Validator Contract
 

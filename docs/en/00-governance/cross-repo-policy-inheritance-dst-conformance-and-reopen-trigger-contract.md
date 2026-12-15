@@ -44,11 +44,11 @@ document_metadata:
     source: "00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md"
     en: null
     zh-CN: "docs/zh-CN/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md"
-  steward: "Owner A (Primary: Release Governance), Owner C, Owner D, Owner F, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 # Cross-Repo Policy Inheritance SHA Pinning, `LIMITATION` Reopen Triggers, and Formal/DST Conformance Baseline Contract (`PG6-06`)
 - Source: [Normative Root Specification](../../../00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
-- Source revision: d5116f8efd74c2a08e6dc3299f70138c3c3a437e
+- Source revision: 1530e05c4c583a75ecb14714fcc0a4ffa548f552
 - Chinese counterpart: [跨仓策略继承 SHA 锚定、`LIMITATION` 重开触发器与形式化/DST 一致性基线契约](../../zh-CN/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md)
 > **Status**: `Under-Review` / `Unverified` (Issue `#3634` / `PG6-06`); Primary `Owner A`, Co-signers `Owner C, D, F, G, H, I`; Binds `I-16, I-20, I-22, I-23, I-24` (strictly `I-01..I-24`, `0 crates/**`).
 ## 1. Authority, Scope, and Two-Stage Integration Boundaries

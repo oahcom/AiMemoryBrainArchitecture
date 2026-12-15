@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner H"
+  steward: "Architecture Governance"
   domain: protocol
   role: normative-standard
   lifecycle:

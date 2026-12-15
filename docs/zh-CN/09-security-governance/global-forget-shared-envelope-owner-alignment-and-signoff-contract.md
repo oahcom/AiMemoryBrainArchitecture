@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责，Security/Auth/Isolation）；Owner A/C/D/E/F/G/H（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -46,7 +46,7 @@ document_metadata:
     en: "docs/en/09-security-governance/global-forget-shared-envelope-owner-alignment-and-signoff-contract.md"
 ---
 - 源规范：[09-security-governance/global-forget-shared-envelope-owner-alignment-and-signoff-contract.md](../../../09-security-governance/global-forget-shared-envelope-owner-alignment-and-signoff-contract.md)
-- 源版本：111dd53ab64395497ac7e83ec6b9566d2ade3fd2
+- 源版本：045993034be88e6b95ea642e57e6c98342538dd1
 # 全局遗忘共享信封、十族规范 Owner 对齐与精确版本签核凭据契约
 - **Owner / 状态 / 基线锚点**：Owner I（主责，安全、身份与治理）+ Owner A、C、D、E、F、G、H（必需跨域签核方）。**CANDIDATE（纯架构契约）**，闭环 Issue `#3772`（`SEC20-05`），严格锚定规范不变量 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`、`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`（L357–394；Bug-07、`DG-OPEN-04`、`DG-OPEN-05`）与 `09-security-governance/forget-retention-backup-and-erasure-policy.md`。零 `crates/**` 修改。
 ## 1. 范围、非重叠边界与已闭环基线矛盾
