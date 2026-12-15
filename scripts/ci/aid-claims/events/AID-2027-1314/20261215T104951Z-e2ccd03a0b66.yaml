@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261215T104951Z-e2ccd03a0b66
+work_item_id: AID-2027-1314
+actor: oahcom
+created_at: '2026-12-15T10:50:49Z'
+reason: 'Bind AID-2027-1314 to PR #4258 for Issue #4245'
+related_pr: 4258
+claim_ref_sha: dc138b630f64f56b603509218615ba782f595ddd
+issue_number: 4245
+source_branch: arch/iss-4245-phase1-sqlite-intent-lease-ssot4
+repository: oahcom/AiMemoryBrainArchitecture
