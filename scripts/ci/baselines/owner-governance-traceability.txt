@@ -32,8 +32,6 @@ STEWARD_UNAUTHORIZED	04-memory-compiler/event-store-contract.md
 STEWARD_UNAUTHORIZED	04-memory-compiler/phase-1-event-store-contract-zh-CN.md
 STEWARD_UNAUTHORIZED	04-memory-compiler/phase-1-event-store-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/engineering-memory-data-contract.md
-STEWARD_UNAUTHORIZED	08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md
-STEWARD_UNAUTHORIZED	08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/mcp-transport-and-memory-read-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/protocol-index.md
