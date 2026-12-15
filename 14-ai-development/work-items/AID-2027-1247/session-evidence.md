@@ -52,14 +52,14 @@ AID-2027-1247 — docs(07-agent-integration): add Umbrella #1871 ledger & fix zh
 
 ## Session role / use case
 
-AI-assisted worker session authoring the pure-architecture Umbrella `#1871` (`U-07-AGENT`, `07-agent-integration`) convergence & Layer-B exit ledger pair, restoring 3 missing §13 source-pin entries in `docs/zh-CN/07-agent-integration/agent-integration-guide.md`, and maintaining the `AID-2027-1247` Work Item bundle. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+Authoring the pure-architecture Umbrella `#1871` (`U-07-AGENT`) convergence & Layer-B exit ledger pair, restoring 3 missing §13 source-pin entries in zh-CN `agent-integration-guide.md`, and maintaining `AID-2027-1247`. Does not claim independent review or Owner ratification.
 
 ## Session identity
 
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
 - `session_reference_status`: `NOT_RECORDED`.
-- Platform conversation identifier is not a repository-supported UUID/conv_/ses_ identifier; no unrelated UUID is substituted.
+- Platform session ID is not exposed; no synthetic UUID is substituted.
 
 ## Actual AI input
 
@@ -70,14 +70,13 @@ The exact executed task prompt is archived verbatim in `14-ai-development/work-i
 - Added bilingual sibling `#1871` convergence & Layer-B exit ledger:
   - `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md`
   - `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md`
-- Restored 3 missing §13 source-pin entries in `docs/zh-CN/07-agent-integration/agent-integration-guide.md` and added `#1871` ledger pointers across Root, EN, and zh-CN `agent-integration-guide.md`.
-- Repaired `AID-2027-1247` `work-item-claims` B projection and refreshed `manifest.yaml` `documentation[].blob_sha` values.
-- Synced PR `#4077` onto `origin/release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`) and refreshed `AID-2027-1247` baseline pointers (`base_branch`, `base_commit_sha`) with verified `documentation[].blob_sha` values.
-- Preserved strict boundary: 0 changes to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `14-ai-development/work-items/INDEX.md`.
+- Restored 3 missing §13 source-pin entries in `docs/zh-CN/07-agent-integration/agent-integration-guide.md` and added `#1871` ledger pointers across Root/EN/zh-CN guides.
+- Synced PR `#4077` onto `origin/release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`) and refreshed `AID-2027-1247` baseline & `documentation[].blob_sha` pins.
+- Boundary: 0 changes to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, or `INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 5 documentation paths and the 3 `AID-2027-1247` Work Item files (8 files total). It does not modify `crates/**`, CI workflows, or `14-ai-development/work-items/INDEX.md`.
+Covers 5 documentation paths and 3 `AID-2027-1247` files (8 total); excludes `crates/**`, CI workflows, and `INDEX.md`.
 
 ## Acceptance and authority
 
