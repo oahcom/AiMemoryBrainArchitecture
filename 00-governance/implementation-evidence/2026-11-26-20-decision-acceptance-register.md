@@ -1,11 +1,11 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: work-record
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null

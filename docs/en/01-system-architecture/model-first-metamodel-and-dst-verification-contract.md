@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: normative-standard
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review

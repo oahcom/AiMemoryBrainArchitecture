@@ -48,7 +48,7 @@ document_metadata:
 # 上下文版本与变更集
 
 - 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
-- 源版本： a9a8b761ea8456a6fc73bbadf27ce49ab7bca47c
+- 源版本： 0d5a87009f410439fc6d7c01baba962353b1f14e
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
@@ -587,7 +587,7 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 `ContextSnapshotCanonicalization-V1` 是**规范级 Canonicalization Profile**，不是传输格式。每个摘要 MUST 持久化 Profile 标识。**Transport/Wire Encoding**（JSON、CBOR、protobuf 等）仍是实现级 `CANDIDATE`；解码器 MUST 构造下述精确类型模型，不同传输表示 MUST 产生完全相同的规范字节。不得直接哈希传输字节或序列化器输出。
 
-**权威源类型模型。** 下表依据 `crates/memory-context/src/lib.rs` 中的 `ContextVersion`、`ContextEntryVersion`、`CanonicalWatermark`、`ContextBudgetSummary`、`ContextTier`、`EntryState`、`ContextVersionId`、`ChangeSetId`，以及 `crates/memory-domain/src/lib.rs` 中的 `OpaqueId`、`ActorRef`、`TimeValue`、`TemporalRef` 核对。规范 Snapshot 是一个摘要投影：为避免自引用，排除 `ContextVersion.snapshot_ref` 与 `ContextVersion.snapshot_hash`，并将已提交的 `entries` Vec 作为最后一个字段。因此投影共 15 个字段。Rust `ContextEntryVersion` **实际只有 16 个字段，而不是 28 个**；旧 28 名称设计投影不再代表 Rust 类型（具体名称对照见下文）。
+**权威架构类型模型。** 本纯架构规范是规范快照字段模型（`ContextVersion`、`ContextEntryVersion`、`CanonicalWatermark`、`ContextBudgetSummary`、`ContextTier`、`EntryState`、`ContextVersionId`、`ChangeSetId`、`OpaqueId`、`ActorRef`、`TimeValue`、`TemporalRef`）的唯一规范权威；任何下游实现（含 `crates/memory-context` 与 `crates/memory-domain` 中的历史 Rust 原型）均须遵循本规范，不得反向作为规范权威。规范 Snapshot 是一个摘要投影：为避免自引用，排除 `ContextVersion.snapshot_ref` 与 `ContextVersion.snapshot_hash`，并将已提交的 `entries` Vec 作为最后一个字段。因此投影共 15 个字段。Rust `ContextEntryVersion` **实际只有 16 个字段，而不是 28 个**；旧 28 名称设计投影不再代表 Rust 类型（具体名称对照见下文）。
 
 字节流必须以精确 ASCII 域分离前缀 `ContextSnapshotCanonicalization-V1` 开始，随后恰好一个 LF 字节（`0x0a`）；禁止 BOM、NUL、CR 或额外前缀。该摘要域与 `agent-integration/managed-region/v1+sha-256` 和 `agent-integration/applied-attestation/v1` 不同；不得跨域替换或拼接前缀/摘要。摘要为此前缀与 Snapshot 对象字节的 SHA-256。存储格式必须严格为 `sha256:` 加 64 位小写十六进制。摘要不能替代可信签发方、签名、授权、提交回执或 currentness 验证。
 

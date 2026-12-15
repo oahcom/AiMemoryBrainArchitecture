@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "G — Memory Context"
+  steward: "Architecture Governance"
   domain: memory-context
   role: design-specification
   lifecycle:
@@ -25,7 +25,7 @@ document_metadata:
 - 状态：`DRAFT / CANDIDATE`（Issue `#3099`；待独立 Owner 评审）
 - Owner：G — Memory Context（协同 C、D、I）
 - 源规范：[06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md](../../../06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md)
-- 源版本：40a16901116d129fd8d23b5650de9b05480d9c54
+- 源版本：e907ac6ad7db17684db0231f9d0cc404ecc1b8c1
 - 对应英文：[Context Compaction Boundary, Forget Back-Reference, and MonotonicReads CAS Contract](../../en/06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md)
 
 ## 1. 范围、不变量与上游折回登记

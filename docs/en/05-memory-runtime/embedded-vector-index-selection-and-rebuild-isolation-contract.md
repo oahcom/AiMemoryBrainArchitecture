@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -37,7 +37,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/embedded-vector-index-selection-and-rebuild-isolation-contract.md](../../../05-memory-runtime/embedded-vector-index-selection-and-rebuild-isolation-contract.md)
-- Source revision: e9be1d0ea9dd5e51d4d0fb05d38feed804da89ed
+- Source revision: 60a146d0261a2e0850e59440687c906d8b53a31e
 
 ## 1. Scope and Non-Overlap Authority
 

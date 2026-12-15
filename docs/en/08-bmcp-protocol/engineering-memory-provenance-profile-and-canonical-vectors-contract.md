@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner H"
+  steward: "Architecture Governance"
   domain: protocol
   role: normative-standard
   lifecycle:
@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/08-bmcp-protocol/engineering-memory-provenance-profile-and-canonical-vectors-contract.md"
 ---
 - Source: [`08-bmcp-protocol/engineering-memory-provenance-profile-and-canonical-vectors-contract.md`](../../../08-bmcp-protocol/engineering-memory-provenance-profile-and-canonical-vectors-contract.md)
-- Source revision: 5f8cde5b0353632807f0a9ec2c6ecc018bd74e02
+- Source revision: 1c4796e465e04681ff45dab5eeea94986baf20a0
 
 # Engineering Memory Provenance Profile & Canonical Vectors Contract (PG5-05)
 

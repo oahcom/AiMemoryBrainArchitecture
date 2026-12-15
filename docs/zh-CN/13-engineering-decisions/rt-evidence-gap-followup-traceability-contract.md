@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -26,7 +26,7 @@ document_metadata:
 - Owner：A — Architecture Authority + Layer-12 验证治理
 - 锚定发布基线：`origin/release/2026-12-10`（`919f5a4d8dec095c9116619367aca8551ef5342f`）
 - 源规范：[13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md](../../../13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
-- 源版本：919f5a4d8dec095c9116619367aca8551ef5342f
+- 源版本：2543e07f21a45e000bd1c4ec12e690a2fcd5d98f
 - 对应英文：[RT-01–RT-20 Non-PROVEN Gap Follow-Up Traceability Contract (#2620)](../../en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
 
 ## 1. 目标与零碰撞边界

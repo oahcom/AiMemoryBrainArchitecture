@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Security Governance) with Owner B, Owner F, and Owner G"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -51,7 +51,7 @@ document_metadata:
 # Partial-Scope Projection Digest, Stateless AEAD Cursor, and Side-Channel Defense Contract (SEC14-04)
 
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md)
-- Source revision: bebeb43990f3dec3abce515551d3fafb61f8a274
+- Source revision: 548c739c036da7df53ee4e5d388a5b7801fc5596
 
 ## 1. Scope, Anchors, and Non-Goals
 

@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   bilingual_counterpart:
@@ -46,7 +46,7 @@ document_metadata:
 # Registry Adjudication, Verification Lifecycle, and Calibration Gate Contract
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md](../../../00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md)
-- Source revision: f1d6e29c3e2d9a261b892260098b41729e55bf54
+- Source revision: d1c8331f62d2080f4e46974fd1b255a99488aaac
 - Contract ID: GOV-PG5-06 (tracks Issue `#3480` / `PG5-06`)
 - Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT**
 - Owner: A — Principal Integration / Architecture Governance

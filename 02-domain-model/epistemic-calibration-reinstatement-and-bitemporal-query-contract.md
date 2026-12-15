@@ -33,7 +33,7 @@ document_metadata:
     source: null
     en: "docs/en/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
     zh-CN: "docs/zh-CN/02-domain-model/epistemic-calibration-reinstatement-and-bitemporal-query-contract.md"
-  steward: "Owner B (Primary: Domain Model), Owner A, Owner D, Owner E, Owner F, Owner G, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Epistemic Calibration, Reinstatement, and Bitemporal Query Contract (CM18-02)

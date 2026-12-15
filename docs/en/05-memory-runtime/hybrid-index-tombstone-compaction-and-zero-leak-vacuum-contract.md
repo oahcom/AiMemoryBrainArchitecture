@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/hybrid-index-tombstone-compaction-and-zero-leak-vacuum-contract.md](../../../05-memory-runtime/hybrid-index-tombstone-compaction-and-zero-leak-vacuum-contract.md)
-- Source revision: e61fce0785692c56de6a6c01db55416f54fe2750
+- Source revision: 84ce99b0ae38874876a2674464abb7c917c27e78
 
 ## 1. Scope and Normative Authority
 

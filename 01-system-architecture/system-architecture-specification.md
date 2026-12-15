@@ -139,7 +139,7 @@ Agent / Environment → Event Ingress → Durable Event Log → Memory Compiler 
 
 ### 5.2 Memory-to-inference-context path
 
-Agent Telemetry → Protocol Gateway → Memory Observer → Activation & Retrieval → Context Planner / Editor → Versioned Change Set → Adapter → Next Inference Boundary → Acknowledgement
+Agent Telemetry → Protocol Gateway → Memory Observer (Owner F subcomponent) → Activation & Retrieval → Context Planner / Editor → Versioned Change Set → Adapter → Next Inference Boundary → Acknowledgement
 
 ### 5.3 Governance path
 
@@ -161,7 +161,7 @@ The Brain uses structured telemetry as evidence of task state and likely memory 
 
 Canonical telemetry may include task state, intent, plan summary, active entities, pending actions, observations, outcomes, uncertainty, risk signals, and environment-state deltas.
 
-Intent and plan fields are prospective state, not proof of outcomes. The Brain owns activation policy; Adapters translate Agent-native signals into the canonical schema.
+Intent and plan fields are prospective state, not proof of outcomes. The Brain owns activation policy; Adapters translate Agent-native signals into the canonical schema. Per Owner D-9 (`#1181`), **Memory Observer** is a named subcomponent of **Owner F (Memory Runtime)**—neither an independent owner nor diagram-only shorthand—consuming normalized telemetry, observed state changes, retrieval/activation triggers, and freshness/uncertainty signals and emitting only bounded signals to F's ranking/activation path (transient) and E's normal Event ingress route (durable memory-producing observations); it MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (`observer_emits_no_canonical_write`).
 
 **CANDIDATE:** combine asynchronous pre-activation during Agent work with synchronous checks before high-impact or irreversible actions. Trigger thresholds and scoring weights require validation.
 
@@ -248,3 +248,7 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 2. **`Draft + DECIDED` Conflict:** Combining `decision_status: Draft` with prose `Status: DECIDED` MUST fail closed as `Non-Normative` and cannot be promoted to `Canonical`.
 3. **`Non-Canonical + Normative` Conflict:** Any non-mirror document (outside `docs/{en,zh-CN}/` `DM-12` mirrors) declaring `Non-Canonical` + `Normative` MUST fail closed as `Non-Normative`.
 <!-- END PURE-ARCH-3116-C1:ERROR-REGISTRY -->
+
+## Umbrella #3908 Convergence Ledger Pointer (Informative)
+
+- `01-system-architecture` Umbrella `#3908` (`release/2026-12-11` -> `release/2026-12-13`) 20-PR / 24-sub-issue traceability & promotion-gate ledger: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.md` (zh-CN sibling: `01-system-architecture/system-architecture-umbrella-3908-convergence-and-promotion-ledger.zh-CN.md`).

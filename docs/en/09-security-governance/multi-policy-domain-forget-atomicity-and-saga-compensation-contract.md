@@ -45,13 +45,13 @@ document_metadata:
     source: "09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md"
     en: null
     zh-CN: "docs/zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md"
-  steward: "Owner I (Primary: Security/Auth), Owner D, Owner E, Owner F, Owner G, Owner H, Owner A"
+  steward: "Architecture Governance"
 ---
 
 # Multi-PolicyDomain Forget Trust-Root Signatures and Forward-Only Saga Compensation Contract (`SEC19-01`)
 
 - Source: [09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md](../../../09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
-- Source revision: cf5927896e573721ed9ebeb9d45a59705c22d9a7
+- Source revision: 0f4e51e2f45168fdc29c78ae2fdc8ece8c00ef45
 - Chinese counterpart: [多 PolicyDomain 遗忘信任根签名与前滚无复活 Saga 补偿安全契约](../../zh-CN/09-security-governance/multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3581` / `SEC19-01`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`).
 

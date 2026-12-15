@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob dddb3acded5f3390e116545f765ff473128c8eab）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob cd9a9c071d8819e4c132e47d3136fdfaacc75dcf）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,7 +47,7 @@ document_metadata:
     en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - 源规范：[`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- 源版本：9442ac80f9e477dd01548115eec124959217aaef
+- 源版本：65340b2c2719421cb83ae02473faf99b3e45e77c
 
 # 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
 
@@ -56,7 +56,7 @@ document_metadata:
 
 ## 1. 范围与权责边界
 
-本契约收口跨 `PolicyDomain` 的 `JF-10` 遗忘栅栏原子协议与 `Storage` Prepared-XID 崩溃恢复边界，且不跨越 `PolicyDomain` 边界持有分布式物理数据库锁。本规范约束协议状态机、恢复台账模式、确定性 Fail-Closed 反例断言及验收门禁（`GATE-SR-MPD-01`..`06`）。运行时实现细节、`crates/**` 目录结构及 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的 Stage 2 反向指针不在 Stage 1 范围内。
+**阶段分级（Phase 1 明确为 `PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`）**：与 `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§7.1 与 Phase 3.6.2）严格对齐，本规范定义的跨 `PolicyDomain` 分布式原子协议、`BarrierDecisionProof(SEALED_COMMIT)` 跨域法定人数封口及可选 `POSTGRES_NATIVE_2PC`（`pg_prepared_xacts.gid`）恢复路径均严格归类为 **`PHASE2_DEFERRED`（Phase 1 `BLOCKED / NOT ACCEPTED`）**。在 Phase 1（`SQLiteDurabilityProfile-V1`）阶段，多 `PolicyDomain` 遗忘协调 MUST 采用 `03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md`（`SR22-02`，零跨 `PolicyDomain` XA/2PC 依赖）的非原子两阶段 Fail-Closed 协调器。本 Phase 2 延后规范仅面向未来经 Owner D 与 Owner I 联合验收、并由 Storage 在其治理下提供物理执行与一致性证据（严禁在 Owners A-I 之外引入第十 Owner）后的跨域 `JF-10` 非阻塞原子协议与 `Storage` Prepared-XID 崩溃恢复边界，且不跨越 `PolicyDomain` 边界持有分布式物理数据库锁。本规范约束协议状态机、恢复台账模式、确定性 Fail-Closed 反例断言及验收门禁（`GATE-SR-MPD-01`..`06`）。运行时实现细节、`crates/**` 目录结构及 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的 Stage 2 反向指针不在 Stage 1 范围内。
 
 - **Owner D** MUST 作为唯一权威分配单调递增 `fence_epoch`、签发 `global_op_id` 并原子封口 `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`）。
 - **Owner I** MUST 强制执行严格 `PolicyDomain` 隔离，确保单个目标域挂起或失败 MUST NOT 通过物理锁阻塞无关域。
@@ -68,7 +68,7 @@ document_metadata:
 
 1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、跨参与域共享的 `global_op_id` 以及规范长度前缀与域分离编码的分域标识 `xid_i = lowercase_hex(SHA256("aimba:jf10:xid:v1" || u64_be(fence_epoch) || u32_be(len(policy_domain_id_i)) || utf8(policy_domain_id_i) || u32_be(len(intent_digest)) || ascii(intent_digest))[0..16])`（先截取原始 SHA-256 摘要的前 16 字节 / 128 位，再执行小写十六进制编码为精确 32 个 ASCII 十六进制字符即 32 字节，`<= 64` 字节；持久化为各域的 `xid_id`；同时消除拼接前缀碰撞与摘要字节/十六进制字符长度歧义）。
 2. **`DOMAIN_FENCED_PREPARED`**：在接受目标域的准备意图之前，各参与 `PolicyDomain` MUST 针对该精确 `policy_domain_id` 依据 Owner I 的权威 `PermissionEpoch` 校验调用方 `Scope` 与权限授权（`I-13`）；任何未授权、跨作用域或无法核验的准备意图 MUST 在写入台账或激活逻辑栅栏前 Fail-Closed 拒绝。通过分域 `Scope` 与权限校验后，各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
-3. **`BARRIER_QUORUM_SEALED`**：全部参与域通过 Owner I 的封口前分域 `Scope`、权限、撤销与 `PermissionEpoch` 新鲜度门控并确认 `DOMAIN_FENCED_PREPARED`（`PrepareIntentAck`）后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为跨 `PolicyDomain` 的逻辑原子提交点与可见性提交点（`I-20`）。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、Owner I 封口前授权/撤销/纪元新鲜度校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。Owner I 的 Fail-Closed `PolicyDomain` 授权、撤销与 `PermissionEpoch` 门控严格在封口前强制执行（`I-13`）；Owner D 对 `BarrierDecisionProof` 的全局封口 MUST 显式绑定 Owner I 排序器的持久化终态决策（`COMMIT` 或 `ABORT`）及规范权威库（Canonical Authority DB）回执消费证据，以及各参与域的 `PrepareIntentAck`（依据 `forget-fence-operation-and-publication-gate.md` §Phase 3.6.2 与 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` §B），不取代 Owner I 对排序器与回执消费的权责边界，并保留多 PolicyDomain 原子性在架构阶段的 `BLOCKED / NOT ACCEPTED` 边界，直至由 Owners D、I 与 Storage 独立实证验收。一旦 Owner D 持久化 `BarrierDecisionProof(SEALED_COMMIT)`，该已封口决策在全部参与域间不可变且不持有物理数据库锁。
+3. **`BARRIER_QUORUM_SEALED`**：全部参与域通过 Owner I 的封口前分域 `Scope`、权限、撤销与 `PermissionEpoch` 新鲜度门控并确认 `DOMAIN_FENCED_PREPARED`（`PrepareIntentAck`）后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为跨 `PolicyDomain` 的逻辑原子提交点与可见性提交点（`I-20`）。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、Owner I 封口前授权/撤销/纪元新鲜度校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。Owner I 的 Fail-Closed `PolicyDomain` 授权、撤销与 `PermissionEpoch` 门控严格在封口前强制执行（`I-13`）；Owner D 对 `BarrierDecisionProof` 的全局封口 MUST 显式绑定 Owner I 排序器的持久化终态决策（`COMMIT` 或 `ABORT`）及规范权威库（Canonical Authority DB）回执消费证据，以及各参与域的 `PrepareIntentAck`（依据 `forget-fence-operation-and-publication-gate.md` §Phase 3.6.2 与 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` §B），不取代 Owner I 对排序器与回执消费的权责边界，并保留多 PolicyDomain 原子性在架构阶段的 `BLOCKED / NOT ACCEPTED` 边界，直至由 Storage 在其治理下提供独立执行与一致性实证并经 Owner D 与 Owner I 联合验收。一旦 Owner D 持久化 `BarrierDecisionProof(SEALED_COMMIT)`，该已封口决策在全部参与域间不可变且不持有物理数据库锁。
 4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：校验 Owner D 的不可变 `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`）后，各参与域 MUST 幂等收敛至 `COMMITTED` 或 `ABORTED` 并清理残留后端句柄（`I-16`、`I-20`）；封口后的 Owner I 撤销或 `PermissionEpoch` 变更 MUST NOT 在 Phase 4 传播阶段否决或回退已封口的 `BarrierDecisionProof(SEALED_COMMIT)`（Owner I 授权与撤销门控均已在封口前完成）。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) 显式绑定 Owner I 排序器持久化终态决策（`COMMIT` 或 `ABORT`）、回执消费证据及封口前分域 `PermissionEpoch` 授权的已验证 Owner D `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 按共享 `global_op_id` 及各参与域确定性分域 `xid_i`（`xid_id = xid_i`）关联的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。单 PolicyDomain JF-10 v2 架构验收不解除多 PolicyDomain 原子性的 `BLOCKED / NOT ACCEPTED` 边界。
 5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。若已隔离或超时域后续收到经校验的迟到 `BarrierDecisionProof(SEALED_COMMIT)`，其 MUST 安全幂等收敛至 `COMMITTED` 且不得推翻已封口决策。
 
@@ -90,7 +90,7 @@ document_metadata:
 | `in_doubt_quarantine_reason` | `TEXT NULL` | 进入 `IN_DOUBT_QUARANTINED` 时必填非空诊断原因 |
 
 - `SQLITE_WAL` 与 `SQLITE_JOURNAL` 后端 MUST 采用台账驱动的本地 ACID 事务且令 `backend_tx_handle = NULL`，MUST NOT 依赖 XA/2PC 原语。
-- `POSTGRES_LEDGER` MUST 走纯台账路径；`POSTGRES_NATIVE_2PC` MAY 将 `backend_tx_handle` 绑定至 `pg_prepared_xacts.gid`（`< 200` 字节），且 MUST 在 Owner D 恢复后的 `<= 1` 个恢复周期内对账清理 `pg_prepared_xacts`，解除 `xmin` 水位与 `VACUUM` 阻塞。
+- `POSTGRES_LEDGER` MUST 走纯台账路径；`POSTGRES_NATIVE_2PC` 严格属于 **`PHASE2_DEFERRED`**（依据 `SR22-02` `GATE-SR22-02-01` 与 `forget-fence-operation-and-publication-gate.md` §7.1，严禁作为 Phase 1 依赖），仅在未来 Phase 2 多 `PolicyDomain` 原子性获联合批准后 MAY 将 `backend_tx_handle` 绑定至 `pg_prepared_xacts.gid`（`< 200` 字节），且 MUST 在 Owner D 恢复后的 `<= 1` 个恢复周期内对账清理 `pg_prepared_xacts`，解除 `xmin` 水位与 `VACUUM` 阻塞。
 
 ## 4. 确定性 Fail-Closed 反例断言
 

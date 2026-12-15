@@ -33,7 +33,7 @@ document_metadata:
     source: null
     en: "docs/en/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
     zh-CN: "docs/zh-CN/09-security-governance/cryptographic-erasure-key-hierarchy-and-media-proof-contract.md"
-  steward: "Owner I (Primary: Security/Auth), Owner D, Owner G, Owner F, Owner A"
+  steward: "Architecture Governance"
 ---
 
 # Cryptographic Erasure 3-Tier Key Hierarchy, Non-Derived Subject DEK & Media Proof Contract (SEC15-01)

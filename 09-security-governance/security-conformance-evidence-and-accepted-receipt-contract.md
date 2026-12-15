@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary); Owner C / E / H / A / D (co-review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

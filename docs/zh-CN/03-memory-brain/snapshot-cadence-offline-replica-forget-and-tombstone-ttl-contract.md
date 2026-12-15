@@ -44,20 +44,20 @@ document_metadata:
     source: "03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md"
     en: "docs/en/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md"
     zh-CN: null
-  steward: "Owner D（主责：Memory Brain / Governance / ForgetFence）、Owner I、Owner G、Owner A"
+  steward: "Architecture Governance"
 ---
 
 # 快照节奏、防复活 Tombstone TTL 与离线副本遗忘处置契约（`SR19-02` / `DF-04`）
 
 - 源规范：[根级规范文档](../../../03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
-- 源文件版本：fc1975e73e43d3b648282302517fca2fd2995be7
+- 源文件版本：520bd8eebe04f8ba7e277c538d9918e5fc79560c
 - 英文对应：[Snapshot Cadence, Anti-Resurrection Tombstone TTL, and Offline Replica Forget Disposition Contract](../../en/03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md)
 - 状态：`Draft` / `Non-Canonical` / `Unverified`（面向 Issue `#3456` / `SR19-02` 的 Pure-Architecture Stage-1 伴随契约；待 Owner D / Owner I 联合批准）
 - 权威与边界：通过零冲突 Stage-1 伴随契约拟议收口 `03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 与 `01-system-architecture/data-flows.md`（`DF-04`）中的 4 处显式 `OPEN` / `PENDING` 未决项（Stage-2 最小反链延后；零触碰 `#3254`）。向 `SR19-01`/`SR19-03`/`SR19-06` 导出单调 64-bit `authoritative_forget_fence_generation`，并显式继承按 `ForgetOperation ID` 幂等且单调安装围栏的 `I-16` 语义。严格绑定规范不变量 `I-16`、`I-20`、`I-22` 与 `GOV-DOC-001`/`GOV-DOC-002`；**不**引入超越 `I-24` 的顶层不变量。
 
 ## 1. 拟议 D/I 联合防复活 Tombstone TTL 不变量（`I-20`）
 
-- **拟议硬保留不等式（待 Owner D/I 联合批准）**：`tombstone_retention_ttl >= max_backup_retention_ttl + safety_margin`，其中 `safety_margin >= 7d [TO_VALIDATE]`（默认 `30d + 7d = 37d [TO_VALIDATE]`）。违反该下界的配置 MUST 在准入阶段静态拒绝。
+- **拟议硬保留不等式（待 Owner D/I 联合批准；与 `09-security-governance/forget-anti-rollback-recovery-addendum.md` §3 `AntiResurrectionRetentionAttestation` 及 `AID-2026-001` §4 统一）**：`tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms`（在 `I-20` 下封闭离线见证租约窗口内的复活风险）且 `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms`。另作为约束性不等式之外的非约束性运维建议，推荐部署在最低下界之上额外预留 `7d [TO_VALIDATE]` 运维安全余量。该联合不等式仍处于 **Pending Joint Owner D/I Ratification**（在 Owner D 与 Owner I 显式联合批准前不构成已批准规范要求）；获双方批准后，违反任一边界的配置 MUST 在准入阶段 fail-closed 静态拒绝。
 - **Owner I 未知/无界备份隔离**：沿用 Owner I 防回滚策略，任何未知、无界、非正或未经证明的 `max_backup_retention_ttl` 上限 MUST 失败封闭并进入隔离态（`QUARANTINE_FAIL_STOP` / `RestoreFenced`）；在经证明的有限正上限验证通过前，恢复激活 MUST 保持阻断。
 - **恢复围栏过滤（`RESTORE_FENCE_FILTERING`）**：任何时间戳早于 `now_utc - tombstone_retention_ttl` 的备份快照 MUST 以 `FAIL_CLOSED` 拒绝直接挂载，以确保已遗忘记录永不复活。
 - **禁止 Tombstone 提前垃圾回收（`NO_EARLY_TOMBSTONE_GC`）**：`ttl_expires_at_utc` 自 `erased_at_utc` 起按 UTC 秒计（`ttl_expires_at_utc = erased_at_utc + tombstone_retention_ttl`）。在 `now_utc < ttl_expires_at_utc` 期间，或当任何仍保留的备份快照或尚未收敛的离线副本回放路径仍可能重新引入已遗忘记录时，规范 `Tombstone` 或其必需的恢复围栏 / `MinimalAuditTombstone` 投影 MUST NOT 被垃圾回收；任何提前 GC 尝试 MUST 失败封闭（`ERR_TOMBSTONE_TTL_ACTIVE`）。
@@ -82,7 +82,7 @@ document_metadata:
 
 ## 5. 可证伪验收门禁（`GATE-SR19-02-01`..`07`）
 
-1. **`GATE-SR19-02-01`**：任何满足 `tombstone_retention_ttl < max_backup_retention_ttl + 7d [TO_VALIDATE]` 或未知/无界/非正 `max_backup_retention_ttl` 的配置均静态拒绝或失败封闭隔离。
+1. **`GATE-SR19-02-01`**：任何（在 D/I 联合批准后）违反 `tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms` 或 `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms`（推荐的 `7d [TO_VALIDATE]` 运维安全余量作为独立非约束性运维建议与硬不等式分离），或存在未知/无界/非正/未经证明 `max_backup_retention_ttl_ms` 上限的配置，均静态拒绝或失败封闭隔离（`I-20`）。
 2. **`GATE-SR19-02-02`**：超龄备份恢复触发 `FAIL_CLOSED`；合规期备份恢复后已遗忘 ID 复活率 `= 0`。
 3. **`GATE-SR19-02-03`**：离线副本重连且 `local_applied_fence_generation < authoritative_forget_fence_generation` 时 100% 返回 `ERR_FENCE_GENERATION_STALE`，且 `OFFLINE_LEASE_EXPIRED_FENCED` 绝不推进全局遗忘完成。
 4. **`GATE-SR19-02-04`**：`MinimalAuditTombstone` 序列化扫描确认零明文 PII、内容、摘要或向量嵌入泄露，同时保持与规范 §9 `Tombstone` 的兼容性。

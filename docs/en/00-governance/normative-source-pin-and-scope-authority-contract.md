@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -23,7 +23,7 @@ document_metadata:
 - Status: `DRAFT / CANDIDATE` (Issue `#3397`, Wave `PG3-02`; pending independent Owner review)
 - Owner: A — Architecture Authority + `META_GOV`
 - Source: [00-governance/normative-source-pin-and-scope-authority-contract.md](../../../00-governance/normative-source-pin-and-scope-authority-contract.md)
-- Source revision: ae33f6f704248063494a0ec2e69ab6d95a65e3dc
+- Source revision: c5b9be2be1d81b37949c11b3e45ab58f1e539702
 - Chinese counterpart: [规范源锚定、隔离 Schema 与作用域权威契约](../../zh-CN/00-governance/normative-source-pin-and-scope-authority-contract.md)
 ## 1. Scope, Authoritative Standards, and Upstream Mounting Registry
 This normative contract closes `PG3-02` (Issue `#3397`) for open governance decisions `DEC-14`, `DEC-16`, `DEC-17`, and `DEC-18` under Owner A (`Architecture Authority`) and `META_GOV` (`Governance & Registry Compliance`). It aligns with IETF RFC 8126 (BCP 26) / `draft-ietf-ianabis-rfc8126bis`, JSON Schema Draft 2020-12 (Core & Validation), ISO/IEC/IEEE 42010, TOGAF Architecture Governance, CNCF Governance, Git content-addressed objects, and SLSA v1.0 Provenance.

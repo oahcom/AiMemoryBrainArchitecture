@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance（Owner I 主责；Owner D、Owner F、Owner G 会签；候选契约待 Owner 裁决）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 2 分片 PermissionEpoch、高扇出撤销传播与脑裂隔离/单调重连契约（SEC16-05）
 > **契约状态：** 候选 / 待 Owner 裁决（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）。本规范在 Pure-Arch 边界下定义 Issue #3488（`SEC16-05`）的 Phase 2 `PermissionEpoch` 分片拓扑、高扇出撤销传播与脑裂隔离/单调重连架构，不声称任何运行时实现，且严守既有规范不变量集合 `I-01`–`I-24`。
 - 源规范：[规范性原文](../../../09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md)
-- 源版本: a9b6def6897664476bd953e43e2853033ca3b059
+- 源版本: 7479b6502710b47dfa8561e5498e16c0aa63e257
 ## 1. 范围、锚点对齐与去重边界
 本契约收敛以下既有锚点中留作 Phase 2 候选的缺口：
 - `09-security-governance/principal-actor-and-authorization-contract.md`（第 267 行：`epoch partitioning` 与 `consistency SLAs` 留作 `CANDIDATE (Phase 2)`）

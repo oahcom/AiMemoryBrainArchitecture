@@ -48,6 +48,8 @@ document_metadata:
 
 # Layer-11 候选契约：可观测性、SLO、降级与迁移
 
+- **双语镜像**：[`docs/en`](../docs/en/13-engineering-decisions/layer-11-observability-slo-and-migration-contract.md) / [`docs/zh-CN`](../docs/zh-CN/13-engineering-decisions/layer-11-observability-slo-and-migration-contract.md)
+
 - **Issue**：#3111 · **状态**：Draft / Non-Canonical / Informative。
 - **内容权威源**：本组契约仅以英文文件为内容权威源；中文文件是结构等价的翻译，不构成第二份规范。
 - **治理边界**：Owner A 负责系统就绪协调；领域决策仍由 Owners B–I 按 `01-system-architecture/system-boundaries.md` §§16.3–16.4 裁决。本文件不宣称已获批准或已有运行时实现。
