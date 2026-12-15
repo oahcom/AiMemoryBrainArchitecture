@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - 源规范：[Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：0e5e02dc9c16dda74a767b3207d55005fe91e95d
+- 源版本：45e0ee9ed6d5bd5d66b97869fc556bee96e09b29
 
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权限边界契约（统一 SSOT）
 
@@ -87,7 +87,11 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 | `EXPIRED` | 恢复中止 / 隐藏行回收 | `ABORTED` | 终态隐藏；回收隐藏载荷行；不影响水位线。 |
 | `COMMITTED` | 同一 `(intent_id, idempotency_key)` 幂等崩溃重入 | `COMMITTED` | MUST 返回 `ALREADY_COMMITTED` 以支持确定性回执重建（`I-16`）。 |
 
-**退役 `#3472` 别名映射（规范收敛）：** `#3472`（`SR20-05`）中的旧版 4 态名称已退役并统一映射至 5 态机：`PREPARED_HIDDEN` -> `PENDING` / `LEASED`（提交前隐藏）、`COMMIT_PENDING` -> `LEASED`（提交进行中）、`VISIBLE_COMMITTED` -> `COMMITTED`、`ABORTED_CLEANED` -> `ABORTED`。旧版错误码 `ERR_STALE_FENCING_TOKEN` 已由统一错误码 `LEASE_EPOCH_STALE` 取代。
+**发布门禁可见性投影标签（`PREPARED_HIDDEN` / `COMMITTED_VISIBLE` / `ABORTED_HIDDEN`）与退役 `#3472` 完整无歧义映射（唯一全函数）：** `03-memory-brain/forget-fence-operation-and-publication-gate.md`（§7.1 `PublicationGateCommitProof.intent_state`、Phase 3.6 §3.2 与 Phase 1 解耦裁决）中的 `PREPARED_HIDDEN`、`COMMITTED_VISIBLE`、`ABORTED_HIDDEN` 属于**派生的发布门禁可见性投影标签**——既不是独立于存储层的第二套状态机，也不是可混用的自由别名。物理持久化与 CAS 转换 MUST 严格且唯一地运行在 5 态枚举 `storage_write_intents.state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}` 上，`PublicationGateCommitProof.intent_state` 由以下确定性全函数唯一投影得出：
+- `PREPARED_HIDDEN` ← 物理非终态隐藏集合 `{PENDING, LEASED, EXPIRED}` 的唯一投影（对 `v_visible_*` 零可见；歧义/超时意图保持 `PREPARED_HIDDEN` 并维持重叠 Forget 屏障开启直至对账完成）。旧版 `#3472`（`SR20-05`）向物理态迁移时：未获租 `PREPARED_HIDDEN` -> `PENDING`，已持租 `PREPARED_HIDDEN` -> `LEASED`，`COMMIT_PENDING` -> `LEASED`。
+- `COMMITTED_VISIBLE` ← 物理终态 `COMMITTED` 的唯一 1:1 投影（同时取代旧版 `#3472` `VISIBLE_COMMITTED`；带无空洞 `commit_watermark` 原子进入 `v_visible_*` 可见）。
+- `ABORTED_HIDDEN` ← 物理终态 `ABORTED` 的唯一 1:1 投影（同时取代旧版 `#3472` `ABORTED_CLEANED`；永久隐藏、零可见、不影响水位线）。
+- **唯一投影转换规则：** 可见性投影仅允许 `PREPARED_HIDDEN -> COMMITTED_VISIBLE`（唯一由有效 CAS(`lease_epoch`) 下的物理 `LEASED -> COMMITTED` 触发）与 `PREPARED_HIDDEN -> ABORTED_HIDDEN`（唯一由物理 `{PENDING, LEASED, EXPIRED} -> ABORTED` 触发）；`COMMITTED_VISIBLE` 与 `ABORTED_HIDDEN` 均为不可逆终态投影。旧版错误码 `ERR_STALE_FENCING_TOKEN` 已由统一错误码 `LEASE_EPOCH_STALE` 取代。
 
 **孤儿崩溃恢复边界（`PENDING -> ABORTED | EXPIRED`）：** 针对未获租 `PENDING` 意图的崩溃恢复，当意图不可恢复（如载荷损坏、作用域失效、策略禁止重试）时，恢复协调器 MUST 直接转入 `ABORTED`；仅当意图结构有效且超过单调孤儿恢复超时加宽限窗口、具备显式重租（`EXPIRED -> LEASED`）或延迟清理（`EXPIRED -> ABORTED`）资格时，才转入 `EXPIRED`。两种路径均严格遵守 fail-closed 水位线不变量：`ABORTED` 与 `EXPIRED` MUST NOT 分配、消耗、推进或阻塞 `commit_watermark`。
 

@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - Source: [Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: 0e5e02dc9c16dda74a767b3207d55005fe91e95d
+- Source revision: 45e0ee9ed6d5bd5d66b97869fc556bee96e09b29
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract (Unified SSOT)
 
 - Status: **Draft Proposed Contract / Informative (Pending Owner D/E/G Ratification)**
@@ -86,7 +86,11 @@ Every commit MUST atomically CAS-verify `incoming.lease_epoch == current.lease_e
 | `EXPIRED` | Recovery abort / hidden row reclamation | `ABORTED` | Terminal hidden state; hidden payload rows reclaimed; watermark unaffected. |
 | `COMMITTED` | Idempotent crash-reentry on same `(intent_id, idempotency_key)` | `COMMITTED` | MUST return `ALREADY_COMMITTED` for deterministic receipt reconstruction (`I-16`). |
 
-**Retired `#3472` Alias Mapping (Normative Convergence):** Legacy 4-state labels from `#3472` (`SR20-05`) are retired into the unified 5-state machine: `PREPARED_HIDDEN` -> `PENDING` / `LEASED` (pre-commit hidden), `COMMIT_PENDING` -> `LEASED` (commit-in-progress), `VISIBLE_COMMITTED` -> `COMMITTED`, `ABORTED_CLEANED` -> `ABORTED`. Legacy error code `ERR_STALE_FENCING_TOKEN` is superseded by canonical `LEASE_EPOCH_STALE`.
+**Publication-Gate Visibility-Projection Labels (`PREPARED_HIDDEN` / `COMMITTED_VISIBLE` / `ABORTED_HIDDEN`) & Retired `#3472` Mapping (Unambiguous Total Function):** The three labels `PREPARED_HIDDEN`, `COMMITTED_VISIBLE`, and `ABORTED_HIDDEN` used in `03-memory-brain/forget-fence-operation-and-publication-gate.md` (§7.1 `PublicationGateCommitProof.intent_state`, Phase 3.6 §3.2, and Phase 1 Decoupling) are **derived publication-gate visibility-projection labels**—NOT an independent second storage state machine and NOT free-form aliases. Physical persistence and CAS transitions MUST execute exclusively on the sole 5-state enum `storage_write_intents.state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}`, and `PublicationGateCommitProof.intent_state` is uniquely derived by the following deterministic total projection:
+- `PREPARED_HIDDEN` ← unique projection of physical non-terminal hidden states `{PENDING, LEASED, EXPIRED}` (zero visibility in `v_visible_*`; ambiguous/timed-out intents remain `PREPARED_HIDDEN` and keep overlapping Forget barriers open until reconciled). When migrating legacy `#3472` (`SR20-05`) labels to physical storage state: unleased pre-lease `PREPARED_HIDDEN` -> `PENDING`, active leased `PREPARED_HIDDEN` -> `LEASED`, and `COMMIT_PENDING` -> `LEASED`.
+- `COMMITTED_VISIBLE` ← unique 1-to-1 projection of physical terminal state `COMMITTED` (supersedes legacy `#3472` `VISIBLE_COMMITTED`; atomically visible in `v_visible_*` with gap-free `commit_watermark`).
+- `ABORTED_HIDDEN` ← unique 1-to-1 projection of physical terminal state `ABORTED` (supersedes legacy `#3472` `ABORTED_CLEANED`; permanently hidden, zero visibility, watermark unaffected).
+- **Unique Projection Transition Rule:** Only `PREPARED_HIDDEN -> COMMITTED_VISIBLE` (realized solely by physical `LEASED -> COMMITTED` under valid CAS(`lease_epoch`)) and `PREPARED_HIDDEN -> ABORTED_HIDDEN` (realized solely by physical `{PENDING, LEASED, EXPIRED} -> ABORTED`) are legal visibility-projection transitions; `COMMITTED_VISIBLE` and `ABORTED_HIDDEN` are irreversible terminal projections. Legacy error code `ERR_STALE_FENCING_TOKEN` is superseded by canonical `LEASE_EPOCH_STALE`.
 
 **Orphan Crash Recovery Boundary (`PENDING -> ABORTED | EXPIRED`):** During crash recovery of an unleased `PENDING` intent, the recovery coordinator MUST transition the intent directly to `ABORTED` when unrecoverable (e.g., corrupt payload, invalidated scope, policy-disallowed retry) and to `EXPIRED` only when structurally valid past its monotonic orphan recovery timeout + grace window and eligible for explicit re-lease (`EXPIRED -> LEASED`) or deferred cleanup (`EXPIRED -> ABORTED`). Under both outcomes, `ABORTED` and `EXPIRED` MUST NOT allocate, consume, advance, or stall `commit_watermark`.
 

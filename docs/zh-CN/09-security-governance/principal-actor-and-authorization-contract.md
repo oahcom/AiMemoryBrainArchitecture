@@ -42,7 +42,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- 源版本：269b1c3601c3f408d739acbe7c9a9129cbcd2cff
+- 源版本：49e71f9153bd97f557481e01dac94bd309d3c6c1
 - 文档角色：Informative 双语架构镜像。
 - Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
 
@@ -334,6 +334,8 @@ PermissionEpoch 是作用于某个策略域的单调递增代次。
 
 如果操作已经越过定义的披露/提交点，已披露的字节无法被追溯撤回。必须停止后续工作并记录该竞态。
 
+**Phase 1 分段事务（`Txn 1 -> Rank 0 -> Txn 2`）授权新鲜度与消费契约（Issue #4245）：** 在 Rank 0（锁外 I/O 铁律）禁止于 SQLite 短 `BEGIN IMMEDIATE` 最终提交事务（Txn 2）内发起同步外部 RPC 的场景下，严禁仅凭本地缓存或复制的 `PermissionEpoch` 高水位即宣称已证明 Owner I 的最新权威状态。要使授权结果在 Txn 2 可用于提交，绑定至 `intent_id` 的 Owner I 签名 `permission_attestation` 必须附带可验证的授权新鲜度证明：即 (a) 来自 Owner I 权威失效流且在 Owner I 有界新鲜度窗口内经核验有效的无缺口连续撤销顺序/纪元事件水位（`revocation_seq_watermark`），或 (b) 当本地流连续性存在任何缺口、延迟、断连或过期时，紧邻 Txn 2 之前在 Rank 0 执行的显式同步权威重验。Txn 2 必须本地校验签名、`intent_id` 绑定、连续撤销流水位（零缺口/零延迟/未过期）及本地持久化纪元未被超越；凡无法可验证地证明 Owner I 最新权威状态时，Txn 2 必须 fail-closed 并保持暂存产物与意图处于隐藏状态（不可见；严禁发布）。
+
 ## 7. Ingress、Accepted 与幂等性
 
 E 的 Accepted 回执表示已持久接管，不表示永久授权，也不表示以后可以不经重新验证就执行编译。
@@ -479,7 +481,7 @@ Forget 请求必须使用当前 PermissionEpoch 单独授权。
 
 敏感信息披露和不可逆变更必须在最终线性化点重新检查。
 
-身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。
+身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。 在 Phase 1 分段事务发布（Txn 1 -> Rank 0 -> Txn 2）下，仅靠本地 `PermissionEpoch` 高水位绝不足以在 Txn 2 证明最新权威状态；必须提供可验证的连续撤销顺序新鲜度证明或 Rank 0 同步权威重验，任何无法证明最新授权的状态必须保持隐藏（fail-closed；严禁发布）。
 
 ### 10.5 B 兼容性边界
 

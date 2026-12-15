@@ -27,7 +27,7 @@ attribution: >-
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-16
-base_commit_sha: "e2cd91d1ce05f711bf53331c5aec23bdcd14e73e"
+base_commit_sha: "769f3729220cf515cbfcede7e0375395c79b7a28"
 branch: arch/iss-4245-phase1-sqlite-intent-lease-ssot4
 scope:
   objective: >-
@@ -54,6 +54,20 @@ scope:
     - "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     - "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     - "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     - "06-memory-context/context-versioning.md"
     - "docs/en/06-memory-context/context-versioning.md"
     - "docs/zh-CN/06-memory-context/context-versioning.md"
@@ -107,6 +121,34 @@ documentation:
   - path: "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: design
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: design
   - path: "02-domain-model/phase-1-storage-trait-contract.md"
     relationship: design
@@ -170,6 +212,20 @@ implementation:
     - "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     - "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
     - "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     - "06-memory-context/context-versioning.md"
     - "docs/en/06-memory-context/context-versioning.md"
     - "docs/zh-CN/06-memory-context/context-versioning.md"

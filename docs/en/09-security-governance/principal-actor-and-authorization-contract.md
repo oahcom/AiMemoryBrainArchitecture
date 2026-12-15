@@ -42,7 +42,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- Source revision: 269b1c3601c3f408d739acbe7c9a9129cbcd2cff
+- Source revision: 49e71f9153bd97f557481e01dac94bd309d3c6c1
 - Document role: informative bilingual architecture mirror.
 - Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
 
@@ -334,6 +334,8 @@ In-flight operations carry a cancellation/revocation token and MUST be checked i
 
 If an operation has already crossed the defined disclosure/commit point, disclosed bytes cannot be retroactively withdrawn. Subsequent work MUST stop and the race MUST be recorded.
 
+**Phase 1 Split-Transaction (`Txn 1 -> Rank 0 -> Txn 2`) Authorization Freshness & Consumption Contract (Issue #4245):** Where Rank 0 (Lock-Free I/O Iron Law) prohibits synchronous external RPCs inside a short SQLite `BEGIN IMMEDIATE` final commit transaction (Txn 2), a locally cached or replicated `PermissionEpoch` high-water mark alone MUST NOT be treated as proof of Owner I's latest authoritative state. To be commit-usable in Txn 2, Owner I's signed `permission_attestation` (bound to `intent_id`) MUST be paired with verifiable authorization freshness evidence: either (a) a contiguous, gap-free revocation-order / epoch-event watermark (`revocation_seq_watermark`) from Owner I's authoritative invalidation stream verified current within Owner I's bounded freshness window, or (b) an explicit synchronous authoritative revalidation against Owner I at Rank 0 immediately preceding Txn 2 whenever local stream continuity has any gap, lag, disconnect, or expiry. Txn 2 MUST locally verify the signature, `intent_id` binding, contiguous revocation-stream watermark (zero gap/lag/expiry), and non-superseded local durable epoch; whenever Owner I's latest authoritative state cannot be verifiably proven, Txn 2 MUST fail closed and keep the staged artifact and intent hidden (non-visible; MUST NOT publish).
+
 ## 7. Ingress, Accepted and idempotency
 
 E's Accepted receipt means durable custody. It does not mean permanent authorization or permission to compile later.
@@ -479,7 +481,7 @@ Every protected boundary reauthorizes:
 
 Sensitive disclosure and irreversible mutation recheck at their final linearization point.
 
-Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed.
+Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed. Under Phase 1 split-transaction publication (Txn 1 -> Rank 0 -> Txn 2), local `PermissionEpoch` high-water alone never proves latest authoritative state at Txn 2; verifiable contiguous revocation-order freshness evidence or Rank 0 synchronous authoritative revalidation is mandatory, and any unverifiable state MUST remain hidden (fail-closed; MUST NOT publish).
 
 ### 10.5 B compatibility guard
 

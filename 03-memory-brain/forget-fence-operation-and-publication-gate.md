@@ -381,6 +381,8 @@ A linearization point is the single durable event that determines the externally
 
 **Permission race qualification:** D does not own I's PermissionEpoch or revocation ordering. D requires I to supply an authoritative, current, commit-usable decision. A stale cached ALLOW, caller-supplied epoch or numeric comparison is never sufficient. Until I and Storage specify and prove how revocation freshness is bound to the final visibility commit, that part of CR-P1-01 remains OPEN and the implementation must fail closed.
 
+**Phase 1 Txn 2 Authorization Freshness Consumption Contract (Issue #4245):** Under Phase 1 `SQLiteDurabilityProfile-V1` (Txn 1 prepare hidden intent -> Rank 0 lock-free Owner I authorization -> Txn 2 atomic visibility commit with zero outbound RPCs inside `BEGIN IMMEDIATE`), a local `PermissionEpoch` high-water mark alone MUST NOT be treated as proof of Owner I's latest authoritative state at Txn 2 commit. Txn 2 MUST consume an Owner I signed `permission_attestation` bound to `intent_id` accompanied by verifiable freshness evidence—either (a) a gap-free contiguous revocation-order / epoch-event watermark (`revocation_seq_watermark`) from Owner I's authoritative invalidation stream verified current within Owner I's bounded freshness window, or (b) an explicit Rank 0 synchronous authoritative revalidation immediately preceding Txn 2 whenever stream continuity has any gap, lag, disconnect, or expiry. Whenever Owner I's latest authoritative authorization state cannot be verifiably proven at Txn 2, publication MUST fail closed and keep the staged artifact and intent hidden (non-visible; MUST NOT publish).
+
 ## 3. Producer Work State Machine
 
 ### 3.1 States
@@ -428,7 +430,7 @@ FenceGeneration and PermissionEpoch are independent typed namespaces owned by di
 Before the final visibility commit, all of the following must be true:
 
 1. **Current Fence:** D establishes the latest applicable ForgetFence for the artifact, every source ancestor and the exact target/version family. Unknown or unavailable fence means deny.
-2. **Current Permission:** I establishes the current PermissionEpoch and authorization decision under its policy-domain semantics. Stale, revoked, unknown or unavailable decision means deny.
+2. **Current Permission:** I establishes the current PermissionEpoch and authorization decision under its policy-domain semantics, backed at Phase 1 Txn 2 final commit by verifiable freshness evidence (gap-free contiguous revocation-order watermark within I's bounded freshness window, or Rank 0 synchronous authoritative revalidation immediately preceding Txn 2); a local `PermissionEpoch` high-water mark alone is insufficient. Stale, revoked, unverified-freshness, unknown or unavailable decision means deny and keep the artifact hidden (fail-closed; MUST NOT publish).
 3. **Principal binding:** the authenticated Principal/ProducerIdentity is validated by I/H trust mechanisms; payload identity is not proof.
 4. **Scope authorization:** every source and target ScopeRef is valid and authorized for the authenticated Principal and producer operation. Scope mismatch or missing binding means deny.
 5. **Work state:** the WorkItemId is durably registered, nonterminal, in the correct Forget barrier disposition, and its producer class is enabled for the operation.
@@ -443,6 +445,7 @@ Forbidden:
 - treating a D fence receipt as I permission;
 - treating an I permission decision as exemption from a D fence;
 - accepting an old single-use token without revalidating the current fence and permission at visibility commit;
+- relying on a local `PermissionEpoch` high-water mark alone at Txn 2 commit without verifiable contiguous revocation-order freshness proof or Rank 0 synchronous authoritative revalidation;
 - exposing an artifact while any required check is unknown.
 
 ## 5. Storage Semantic Requirements (implementation-neutral)

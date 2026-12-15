@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：ae13901b8906f19fb42bb7cdfeb1fe6476be52d9
+- 源文件版本：836c7671f1051a5a0ac4a221741debd245939668
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `ae13901b8906f19fb42bb7cdfeb1fe6476be52d9`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `836c7671f1051a5a0ac4a221741debd245939668`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 
@@ -123,6 +123,8 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 
 **Permission 竞争限定：** D 不拥有 I 的 PermissionEpoch 或 Revocation Ordering。D 要求 I 提供权威、当前、可用于 Commit 的 Decision。陈旧缓存 ALLOW、调用方自报 Epoch 或数值比较永远不够。在 I 与 Storage 明确规定并证明 Revocation Freshness 如何绑定最终 Visibility Commit 之前，该部分 CR-P1-01 仍为 OPEN，实现必须 Fail-closed。
 
+**Phase 1 Txn 2 授权新鲜度消费契约（Issue #4245）：** 在 Phase 1 `SQLiteDurabilityProfile-V1`（Txn 1 准备隐藏意图 -> Rank 0 锁外 Owner I 授权 -> Txn 2 原子可见性提交，且 `BEGIN IMMEDIATE` 内零外部 RPC）下，严禁仅靠本地 `PermissionEpoch` 高水位证明 Owner I 在 Txn 2 提交点的最新权威状态。Txn 2 必须消费绑定到 `intent_id` 的 Owner I 签名 `permission_attestation` 及其可验证新鲜度证明——即 (a) 来自 Owner I 权威失效流且在 Owner I 有界新鲜度窗口内经核验有效的无缺口连续撤销顺序/纪元事件水位（`revocation_seq_watermark`），或 (b) 当流连续性存在任何缺口、延迟、断连或过期时，紧邻 Txn 2 之前在 Rank 0 执行的显式同步权威重验。一旦 Txn 2 无法可验证地证明 Owner I 最新权威授权状态，发布必须 fail-closed 并保持暂存产物与意图处于隐藏状态（不可见；严禁发布）。
+
 ## 3. Producer Work 状态机
 
 ### 3.1 状态
@@ -170,7 +172,7 @@ FenceGeneration 和 PermissionEpoch 是由不同 Authority 拥有的独立类型
 最终 Visibility Commit 前，以下条件必须全部成立：
 
 1. **Current Fence：** D 为 Artifact、每个 Source Ancestor 和准确 Target/Version Family 确定最新适用 ForgetFence。Fence Unknown/不可用即拒绝。
-2. **Current Permission：** I 根据自己的 Policy Domain 语义确定当前 PermissionEpoch 和 Authorization Decision。陈旧、已撤销、Unknown 或不可用即拒绝。
+2. **Current Permission：** I 根据自己的 Policy Domain 语义确定当前 PermissionEpoch 和 Authorization Decision，且在 Phase 1 Txn 2 最终提交时必须附带可验证的新鲜度证明（Owner I 有界新鲜度窗口内的无缺口连续撤销顺序水位，或紧邻 Txn 2 之前的 Rank 0 同步权威重验）；仅靠本地 `PermissionEpoch` 高水位不足以证明最新状态。陈旧、已撤销、新鲜度无法验证、Unknown 或不可用即拒绝并保持产物隐藏（fail-closed；严禁发布）。
 3. **Principal Binding：** 认证 Principal/ProducerIdentity 由 I/H Trust Mechanism 验证；Payload Identity 不是证明。
 4. **Scope Authorization：** 每个 Source/Target ScopeRef 都有效，并且已针对认证 Principal 和 Producer Operation 授权。Scope 不匹配或 Binding 缺失即拒绝。
 5. **Work State：** WorkItemId 已持久登记、未终结、具有正确 Forget Barrier Disposition，且 Producer Class 已获准执行该操作。
@@ -185,6 +187,7 @@ FenceGeneration 和 PermissionEpoch 是由不同 Authority 拥有的独立类型
 - 把 D Fence Receipt 当作 I Permission；
 - 把 I Permission Decision 当作 D Fence 豁免；
 - 在 Visibility Commit 时不重新验证当前 Fence/Permission，仍接受旧的一次性 Token；
+- 在 Txn 2 提交时仅凭本地 `PermissionEpoch` 高水位而缺乏可验证的连续撤销顺序新鲜度证明或 Rank 0 同步权威重验；
 - 任何必需检查 Unknown 时暴露 Artifact。
 
 ## 5. Storage 语义要求（与实现无关）
