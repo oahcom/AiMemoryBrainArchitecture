@@ -242,10 +242,10 @@ pid5=$!
     if [ "$EVENT_NAME" = "pull_request" ]; then
       test -n "$BASE_REF" && test -n "$CANDIDATE_SHA" && test -n "${PR_NUMBER:-}" && test -n "$PR_HEAD_REF" || exit 2
       git rev-parse --verify -q "refs/remotes/origin/${BASE_REF}^{commit}" >/dev/null || exit 2
-      python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
+      python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --pull-request-base-ref "$BASE_REF" --pull-request-head-repo "$PR_HEAD_REPO" --pull-request-head-sha "$PR_HEAD_SHA" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
     elif [ "$EVENT_NAME" = "merge_group" ]; then
       [[ "$MG_BASE" =~ ^[0-9a-fA-F]{40}$ ]] && [[ "$MG_HEAD" =~ ^[0-9a-fA-F]{40}$ ]] && test -n "$MG_HEAD_REF" && test -n "${PR_NUMBER:-}" || exit 2
-      python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "${MG_HEAD_REF#refs/heads/}" --repository "$REPOSITORY"
+      python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "${MG_HEAD_REF#refs/heads/}" --repository "$REPOSITORY" --resolve-promotion-from-pr
     elif [ "$EVENT_NAME" = "push" ]; then
       [[ "$PUSH_BEFORE" =~ ^[0-9a-fA-F]{40}$ ]] || exit 2
       python3 scripts/ci/check_work_item_uniqueness.py --base "$PUSH_BEFORE" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin
