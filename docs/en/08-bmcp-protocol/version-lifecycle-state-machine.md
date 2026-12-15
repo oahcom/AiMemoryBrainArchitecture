@@ -36,7 +36,7 @@ document_metadata:
 # BMCP Protocol Version Lifecycle State Machine and Request Disposition
 
 - Source: [08-bmcp-protocol/version-lifecycle-state-machine.md](../../../08-bmcp-protocol/version-lifecycle-state-machine.md)
-- Source revision: 541ee674ba4e22705b63cd7769b2dcd573eeb1fa
+- Source revision: 5f2578897b82b091f0aed6cd57846c200f077aa1
 
 ## 1. Authority, scope, and machine-validation boundary
 
@@ -44,7 +44,7 @@ This specification and `08-bmcp-protocol/version-release-policy.yaml` together a
 
 This specification governs BMCP protocol versions only. It does not govern ContextVersion, change wire/schema codecs, alter ForgetFence, or close the cryptographic-signature loop.
 
-**Conformance schema boundary (important):** `08-bmcp-protocol/scripts/check_version_release_policy.py` currently validates the YAML with closed top-level and nested key sets and a closed artifact-status registry. The top-level keys are exactly `policy_version`, `policy_status`, `format`, `version_ordering`, `artifact_identity`, `default_artifact_status`, `allowed_artifact_statuses`, `required_signatories`, `signature_requirements`, `decision_references`, `phase1_baseline_declaration`, `canonical_current_declaration`, `supersession_records`, `equivalence_required_families`, `phase_scope`, and `families`; unknown keys fail. Current artifact registry statuses are `CANDIDATE`, `DECIDED`, `SUPERSEDED`, and `ARCHIVED`. `DECIDED` is the signed-decision registry status, not a synonym for Baseline or Canonical Current in this lifecycle model. Therefore this change adds no unknown YAML keys, does not overload the artifact-status enum with six lifecycle labels, and does not change the checker/schema. This document defines lifecycle semantics while existing YAML fields continue to carry the machine-supported facts. Do not claim that the current script machine-verifies every transition rule in this document.
+**Machine-Readable SSOT and Validation Boundary (Issue #3323 / `policy_version: 1.1.0`):** `08-bmcp-protocol/version-release-policy.yaml` (`1.1.0`) is the sole machine-readable SSOT for the six BMCP protocol artifact lifecycle states (`allowed_lifecycle_states`: `DRAFT`, `CANDIDATE`, `ACTIVE`, `DEPRECATED`, `RETIRED`, `SUPERSEDED`), per-artifact `sha256` digests, `frozen_at_utc` freeze timestamps, `Phase 1 Baseline` / `Canonical Current` slots (currently `UNDECLARED`), and `supersession_records` triple evidence (`compatibility_diff_ref`, `migration_guide_ref`, `conformance_vector_ref`). `08-bmcp-protocol/scripts/check_version_release_policy.py` and `version_release_policy_rules.py` enforce closed top-level/nested key validation, per-artifact on-disk `sha256` consistency (failing closed with `FROZEN_ARTIFACT_SHA256_MISMATCH` on mismatch for frozen states), and `supersession_records` triple-evidence validation.
 
 ## 2. Six independent lifecycle states
 
@@ -223,6 +223,6 @@ These are minimum downstream-consumer obligations, not claims that code or runti
 
 ## 8. Verification and non-goals
 
-This documentation change does not modify `scripts/ci/**`, `crates/**`, Rust protocol codecs, or the BMCP checker. The actual workflow is named `BMCP conformance canary` (`.github/workflows/bmcp-conformance.yml`), and its job is named `BMCP conformance suite (canary)`; it invokes `08-bmcp-protocol/scripts/check_version_release_policy.py`, `08-bmcp-protocol/tests/test_version_release_policy.py`, and `python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance`. The policy checker strictly parses JSON-compatible YAML, rejects duplicate keys, enforces closed top-level/nested key sets, checks registry-to-disk schema alignment, dual signatures, evidence references, SHA-256, and supersession structure. This change preserves the existing YAML fields and value shapes. Whether the full suite passes must be established by actual CI results.
+This specification change does not modify `crates/**` or Rust protocol codecs. CI gates are enforced by `.github/workflows/bmcp-conformance.yml` (`BMCP conformance suite (canary)`, including `push` on `main` and `release/*`) and `.github/workflows/gates.yml` (`BMCP conformance suite (hard gate)`), invoking `08-bmcp-protocol/scripts/check_version_release_policy.py`, `08-bmcp-protocol/validators/canonical_validator.py --verify-coverage`, `08-bmcp-protocol/tests/test_version_release_policy.py`, and the zero-skip `08-bmcp-protocol/tests/conformance` suite.
 
 Non-goals: do not declare a Canonical Current; do not decide the specific retirement relationships for `1.2.0–1.2.16`; do not touch ForgetFence Bug-07, cryptographic-signature closure Bug-09, or ContextVersion Bug-05; do not claim production implementation, host production exercise, or cryptographic verification.

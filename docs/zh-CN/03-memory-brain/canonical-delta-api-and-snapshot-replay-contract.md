@@ -50,7 +50,7 @@ document_metadata:
 # Canonical Delta API、一致快照基线握手与 IndexWatermark 空洞自愈契约
 
 - 版本：1.0.0-draft | 状态：**Draft / Candidate**（Owner D、F、E 验收前非最终 SSOT）| Issue：`#3411`（`SR17-02`）
-- 源规范：[规范性原文](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | 源版本：f295bc7b12fedf4d132a37e249c191de21773660
+- 源规范：[规范性原文](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | 源版本：fde3889bdf9cd0593031e901d1d8db2e64d622b2
 - 阶段 1 边界：仅新增本独立契约及 EN/ZH-CN 镜像；阶段 2 交叉引用更新（`commit-cursor-semantics.md` L54, L65–72, L83–95；`retrieval-engine.md` §11, L125–132, L166）延后。与 `SR15-01`（`#3335`）及 `CM14-05`（`#3394`）正交。零修改 `crates/**` 或 `INDEX.md`。
 
 ## 1. 目标、不变量与所有权边界
@@ -84,9 +84,9 @@ document_metadata:
 4. **`ExclusiveDeltaReplay`**：消费端以 `after_cursor = base_cursor` 恢复 `CanonicalDeltaRead`（`sequence > base_cursor.sequence`）；任何阶段 MUST NOT 允许 `reset to latest`。
 
 ## 4. 六元组 `IndexWatermark`、空洞自愈与读穿策略
-Owner F MUST 按 `(index_id, partition_id)` 维护 `IndexWatermark = (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version: u64, schema_version: u32, gap_state: HEALTHY | LAGGING | GAP_HEALING | BOOTSTRAPPING | DEGRADED_STALE)`。它 MUST NOT 跨分区比较或视为 Forget 完成证明。
-- **`HEALTHY` / `LAGGING` / `BOOTSTRAPPING` / `DEGRADED_STALE`**：SLO 内连续 / 连续追赶 / 握手中暂停 / 超 SLO 并显式透传调用方。
-- **`GAP_HEALING`**：缺 `k` 见 `k + 1` 时，消费端 MUST 将 `applied_through` 钉在 `k - 1`，在有界重排缓冲暂存 `k + 1..` 并经 `GAP_HEALER` 补拉；失败、超时、命中 `HISTORY_COMPACTED` 或缓冲溢出时，消费端 MUST 升级至 `BOOTSTRAPPING` 且 MUST NOT 跳过空洞或墓碑。
+Owner F MUST 按 `(index_id, partition_id)` 维护 `IndexWatermark = (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version: u64, schema_version: u32, watermark_health: HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING)`（与 `SR18-02` 共享的唯一 5 态 `watermark_health` 状态机；`DEGRADED_STALE` 严格为正交读响应 `freshness_status`，非 `watermark_health` 状态）。它 MUST NOT 跨分区比较或视为 Forget 完成证明。
+- **`HEALTHY` / `LAGGING` / `STALLED_GAP` / `REBUILDING`**：SLO 内连续 / 连续追赶 / 空洞等待预算耗尽且冻结 `applied_through` / 快照自举全量或区间重建（`SnapshotBootstrapHandshake` 的 `BOOTSTRAPPING` 阶段直接映射至 `REBUILDING`）。
+- **`GAP_HEALING`**：缺 `k` 见 `k + 1` 时，消费端 MUST 将 `applied_through` 钉在 `k - 1`，在有界重排缓冲暂存 `k + 1..` 并经 `GAP_HEALER` 补拉；失败、超时、命中 `HISTORY_COMPACTED` 或缓冲溢出时，消费端 MUST 转入 `STALLED_GAP` 并升级至 `REBUILDING`（`SnapshotBootstrapHandshake`），且 MUST NOT 跳过空洞或墓碑。
 - **读穿**：`STRICT_CONSISTENT` 下，Runtime MAY 执行有界 `RETRIEVAL_READ_THROUGH` 且 MUST 应用 `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` 遮蔽（`I-20`），超预算则闭环返回 `INDEX_STALE_RETRYABLE`。`BOUNDED_STALE_ALLOWED` 下，Runtime MAY 仅在填充 `freshness_status = DEGRADED_STALE`、`served_cursor = applied_through` 与 `lag_commits` 时返回滞后结果；滞后索引 MUST NOT 伪装为 `FRESH`。
 
 ## 5. 可证伪验收门禁（`GATE-SR-DELTA-01`..`06`，`SPECIFIED / NOT RUN`）

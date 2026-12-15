@@ -60,7 +60,7 @@ To close the `OPEN / UNVERIFIED` specification in `delivery-replay-and-currentne
 5. **Domain Separation:** Prepend the exact ASCII prefix `aimba:canonical-decl:v1\n`.
 6. **SHA-256 Digest:** Output `sha256:<64-hex>`.
 
-Using the composite idempotency key `(tenant_id, principal_id, operation_type, idempotency_key)`, handlers MUST classify requests deterministically as `NEW_EXECUTION`, `409 IN_FLIGHT_CONFLICT`, `422 IDENTITY_CONFLICT` (digest mismatch), or `DUPLICATE` (`I-16`).
+Using the canonical 6-tuple idempotency identity `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`#3324` / `#4244` SSOT; `principal_id` is verified via Owner I authorization rather than collapsing `owner_id`/`namespace`/`schema_major`), handlers MUST classify requests deterministically as `NEW_EXECUTION`, `409 IN_FLIGHT_CONFLICT`, `422 IDENTITY_CONFLICT` (digest mismatch), or `DUPLICATE` (`I-16`).
 
 ## 3. Four-Field `ForgetFenceCurrentnessCarrier` & No-Resurrection Rule
 

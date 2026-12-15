@@ -55,10 +55,10 @@ document_metadata:
 
 ## 2. `B-ADR-FACT-CLAIM-001` Convergence & `Fact` Revocation State Machine
 
-- **Unified Status**: `B-ADR-FACT-CLAIM-001` converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
+- **Unified Status**: `B-ADR-FACT-CLAIM-001` (`02-domain-model/adr/ADR-001-fact-claim-canonical-model.md`) converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
 - **Deprecated Legacy Links**: Direct `FactRevision -> EvidenceRef` links and `Evidence.role` are formally deprecated; all `FactRevision` evidence lineage MUST traverse exact `ClaimRevisionRef` bindings.
 - **Deterministic Revocation Mapping**: When a supporting `ClaimRevision` transitions to `Retracted`:
-  - If remaining independent valid supporting `ClaimRevision` count equals `0`: atomically append `FactOutcome::Revoked` and transition the `Fact` aggregate to `INVALIDATED`.
+  - If remaining independent valid supporting `ClaimRevision` count equals `0`: atomically exit `ACTIVE` visibility and transition the mutable `Fact` aggregate to `UNSUPPORTED` (non-visible; aligned with `phase-1-domain-model-freeze.md` §Bug-03). Only a separate, explicit authorized governance revocation/invalidation decision may transition `UNSUPPORTED -> INVALIDATED` (terminal) and append `FactOutcome::Revoked`.
   - If at least one independent valid supporting `ClaimRevision` remains: transition the `Fact` aggregate to `REASSESSMENT_REQUIRED` (non-visible to external readers) pending authorized Owner I/B reassessment.
 
 ## 3. Five-Axis Temporal Semantics & Selective Bi-Temporality (`B-DEC-006`)
@@ -85,5 +85,5 @@ document_metadata:
 ## 5. Falsifiable Verification Gates
 
 - **Gate-CM13-01-A**: Fail-closed rejection (`ERR_UNREGISTERED_MEMORY_KIND`) of unregistered/malformed `MemoryKind`, empty `claims[]` on propositional kinds, any direct promotion of `GOAL` (`ext.owner-b.goal`) to `Verified` `Fact` (`I-06`), or `PROCEDURAL_DESCRIPTION` missing `executable: false` / `DATA_ONLY_NON_EXECUTABLE` (`I-12`).
-- **Gate-CM13-01-B**: Cross-document consistency on `B-ADR-FACT-CLAIM-001` (`0` `Evidence.role` residue) and deterministic `INVALIDATED` vs. `REASSESSMENT_REQUIRED` revocation transitions.
+- **Gate-CM13-01-B**: Cross-document consistency on `B-ADR-FACT-CLAIM-001` (`0` `Evidence.role` residue) and deterministic `UNSUPPORTED` (zero support, requiring explicit governance revocation for `INVALIDATED` + `FactOutcome::Revoked`) vs. `REASSESSMENT_REQUIRED` revocation transitions.
 - **Gate-CM13-01-C**: Zero resurrection across `[t2, t3)` retract/re-assert windows under all four bi-temporal predicates, strict `ConflictSet` non-empty/non-overwrite checks, and negative fail-closed rejection (`ERR_CONFLICTSET_INVALID_TRANSITION`) of unknown `lifecycle_state` values, disallowed or terminal-outbound transitions, unauthorized actors, `RESOLVED` without non-empty valid `resolution_refs[]`, `COEXISTENT_SCOPED` with incomplete `scope_refs`/`environment_scope_id`, and `DISSOLVED` without lawful dissolution conditions.

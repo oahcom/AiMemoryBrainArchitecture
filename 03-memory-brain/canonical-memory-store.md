@@ -93,7 +93,7 @@ No independent truth adjudication, extraction, embedding generation, retrieval r
 
 All records have typed IDs, schema_version, ownership ScopeRef, applicable ScopeRefs, actor/time metadata and content digest where content-bearing. A version snapshot stores canonical object references as typed references, not free-form IDs. Sensitive Evidence content may be stored separately behind stricter authorization; the MemoryVersion stores only authorized ContentRefs and integrity digests.
 
-Claim and Fact persistence is explicitly **ADR-BLOCKED** under INT-P0-01. Until approved, this document permits only a neutral PropositionRef/opaque proposal envelope in non-frozen interfaces; do not generate DDL, public schema, stable cross-module wire fields, or immutable Fact/Claim object identities from either alternative. Candidate revision model: stable Claim identity plus immutable ClaimRevision IDs, each revision tied to one or more MemoryVersions; this remains CANDIDATE under INT-P1-02.
+The semantic model for Claim and Fact is converged by landed `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` (Option A + I1: `Claim` vs `Fact` separation with stable identity, mutable aggregate `aggregate_revision`, and immutable `ClaimRevision`/`FactRevision` linked to `MemoryVersion`s). Physical DDL, storage table layout, and cross-module wire encoding remain **OPEN** until physical schema ratification; until then, non-frozen interfaces continue using the neutral `PropositionRef`/opaque proposal envelope (`03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md`, `SR22-01`) with zero premature DDL or wire freeze.
 
 ## 7. State Machine
 

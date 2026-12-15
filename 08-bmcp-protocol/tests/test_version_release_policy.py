@@ -74,11 +74,16 @@ def _artifact(
     version: str,
     status: str = "CANDIDATE",
 ) -> dict[str, Any]:
+    fname = _filename(family, version)
     item: dict[str, Any] = {
         "version": version,
-        "filename": _filename(family, version),
+        "filename": fname,
+        "artifact_path": f"08-bmcp-protocol/schemas/{fname}",
         "schema_id": _schema_id(family, version),
         "status": status,
+        "lifecycle_state": "ACTIVE" if status == "DECIDED" else "CANDIDATE",
+        "sha256": "0" * 64,
+        "frozen_at_utc": "2026-12-01T00:00:00Z" if status == "DECIDED" else None,
     }
     if status == "DECIDED":
         item["decision_reference"] = "OWNER_RULING_20261201#2"
@@ -102,7 +107,7 @@ def _make_policy(
     canonical_id = f"{family}-{versions[-1]}"
 
     return {
-        "policy_version": "1.0.0",
+        "policy_version": "1.1.0",
         "policy_status": "DECIDED_BASELINE_RULE_DRAFT",
         "format": "restricted-json-compatible-yaml",
         "version_ordering": {
@@ -133,6 +138,14 @@ def _make_policy(
             "SUPERSEDED",
             "ARCHIVED",
         ],
+        "allowed_lifecycle_states": [
+            "DRAFT",
+            "CANDIDATE",
+            "ACTIVE",
+            "DEPRECATED",
+            "RETIRED",
+            "SUPERSEDED",
+        ],
         "required_signatories": ["H_OWNER", "ARCHITECTURE_OWNER"],
         "signature_requirements": {
             "require_distinct_signer_records": True,
@@ -141,7 +154,7 @@ def _make_policy(
             "require_signature_evidence_reference": True,
             "require_decision_evidence_reference": True,
             "require_record_signature": True,
-            "cryptographic_verification": "NOT_IMPLEMENTED",
+            "cryptographic_verification": "SPECIFIED_PENDING_RUNTIME",
             "verification_contract": {
                 "trust_root": "CONFIGURED_ACTIVE_ANCHOR_REQUIRED",
                 "identity_binding": "AUTHENTICATED_SIGNER_MUST_MATCH_REQUIRED_SIGNATORY",
@@ -152,7 +165,7 @@ def _make_policy(
                 "anti_replay": "UNIQUE_UNEXPIRED_NONCE_OR_REQUEST_ID_REQUIRED",
                 "verification_service_unavailable": "DENY",
                 "indeterminate_result": "DENY",
-                "runtime_implementation_status": "NOT_IMPLEMENTED",
+                "runtime_implementation_status": "SPECIFIED_PENDING_RUNTIME",
             },
         },
         "decision_references": [
@@ -181,7 +194,7 @@ def _make_policy(
             "signers": copy.deepcopy(SIGNERS),
         },
         "canonical_current_declaration": {
-            "status": "NOT_DECLARED",
+            "status": "UNDECLARED",
             "artifact": None,
             "decision_reference": None,
         },
@@ -243,7 +256,6 @@ class VersionReleasePolicyTests(unittest.TestCase):
 
     def _write_all_schemas(self) -> None:
         for family_record in self.policy["families"]:
-            family = family_record["family"]
             for artifact in family_record["artifacts"]:
                 schema = {
                     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -251,10 +263,9 @@ class VersionReleasePolicyTests(unittest.TestCase):
                     "type": "object",
                 }
                 path = self.schemas_dir / artifact["filename"]
-                path.write_text(
-                    json.dumps(schema, ensure_ascii=False) + "\n",
-                    encoding="utf-8",
-                )
+                raw = (json.dumps(schema, ensure_ascii=False) + "\n").encode("utf-8")
+                path.write_bytes(raw)
+                artifact["sha256"] = hashlib.sha256(raw).hexdigest()
 
     def _write_policy(self) -> None:
         self.policy_path.write_text(
@@ -292,7 +303,7 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self.assertEqual(result["decided"], 1)
         self.assertEqual(result["phase1_baseline"], "bmcp.sample-1.2.10")
         self.assertEqual(result["phase1_baseline_status"], "DECIDED")
-        self.assertEqual(result["canonical_current"], "NOT DECLARED")
+        self.assertEqual(result["canonical_current"], "UNDECLARED")
 
     def test_verification_contract_denies_when_service_is_unavailable(self) -> None:
         contract = self.policy["signature_requirements"]["verification_contract"]
@@ -475,6 +486,9 @@ class VersionReleasePolicyTests(unittest.TestCase):
                 "content_summary": "Replacement",
                 "superseded_sha256": "0" * 64,
                 "successor_sha256": "1" * 64,
+                "compatibility_diff_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "conformance_vector_ref": f"{ADR_PATH}#ruling-2-baseline",
                 "record_signature": "",
                 "signers": [copy.deepcopy(SIGNERS[0])],
             }
@@ -496,6 +510,9 @@ class VersionReleasePolicyTests(unittest.TestCase):
                 "content_summary": "Replacement",
                 "superseded_sha256": "0" * 64,
                 "successor_sha256": "1" * 64,
+                "compatibility_diff_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "conformance_vector_ref": f"{ADR_PATH}#ruling-2-baseline",
                 "record_signature": "signature-evidence",
                 "signers": copy.deepcopy(SIGNERS),
             }
@@ -514,6 +531,9 @@ class VersionReleasePolicyTests(unittest.TestCase):
                 "content_summary": "Invalid self replacement",
                 "superseded_sha256": "0" * 64,
                 "successor_sha256": "0" * 64,
+                "compatibility_diff_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
+                "conformance_vector_ref": f"{ADR_PATH}#ruling-2-baseline",
                 "record_signature": "signature-evidence",
                 "signers": copy.deepcopy(SIGNERS),
             }
@@ -569,6 +589,36 @@ class VersionReleasePolicyTests(unittest.TestCase):
         self._write_policy()
         self._assert_error("families must be an array")
 
+
+    def test_frozen_artifact_sha256_mismatch_fails(self) -> None:
+        frozen_path = self.schemas_dir / "bmcp.sample-1.2.10.schema.json"
+        content = frozen_path.read_text(encoding="utf-8")
+        frozen_path.write_text(content + " ", encoding="utf-8")
+        self._assert_error("FROZEN_ARTIFACT_SHA256_MISMATCH")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            exit_code = checker.main(["--root", str(self.root)])
+        self.assertEqual(exit_code, 1)
+        self.assertIn("FROZEN_ARTIFACT_SHA256_MISMATCH", output.getvalue())
+
+    def test_supersession_missing_triple_evidence_fails(self) -> None:
+        self.policy["supersession_records"] = [
+            {
+                "record_id": "sup-missing-triple",
+                "artifact": "bmcp.sample-1.2.9",
+                "successor": "bmcp.sample-1.2.10",
+                "signed_on": "2026-12-01",
+                "evidence_refs": ["decision-evidence"],
+                "content_summary": "Replacement",
+                "superseded_sha256": self._find_artifact("1.2.9")["sha256"],
+                "successor_sha256": self._find_artifact("1.2.10")["sha256"],
+                "record_signature": "signature-evidence",
+                "signers": copy.deepcopy(SIGNERS),
+            }
+        ]
+        self._write_policy()
+        self._assert_error("compatibility_diff_ref")
+
     def test_main_returns_failure_exit_code_for_invalid_policy(self) -> None:
         self.policy["phase_scope"]["phase_2_candidates"][0][
             "phase_1_blocking"
@@ -579,6 +629,34 @@ class VersionReleasePolicyTests(unittest.TestCase):
             exit_code = checker.main(["--root", str(self.root)])
         self.assertEqual(exit_code, 1)
         self.assertIn("FAIL", output.getvalue())
+
+
+    def test_artifact_missing_artifact_path_fails(self) -> None:
+        self._find_artifact("1.2.10").pop("artifact_path")
+        self._write_policy()
+        self._assert_error("missing required key: artifact_path")
+
+    def test_artifact_mismatched_artifact_path_fails(self) -> None:
+        self._find_artifact("1.2.10")["artifact_path"] = (
+            "08-bmcp-protocol/schemas/bmcp.sample-1.2.9.schema.json"
+        )
+        self._write_policy()
+        self._assert_error("artifact_path must match 08-bmcp-protocol/schemas/bmcp.sample-1.2.10.schema.json")
+
+    def test_artifact_path_traversal_fails(self) -> None:
+        self._find_artifact("1.2.10")["artifact_path"] = (
+            "../08-bmcp-protocol/schemas/bmcp.sample-1.2.10.schema.json"
+        )
+        self._write_policy()
+        self._assert_error("artifact_path must be a safe repository-relative path")
+
+    def test_artifact_absolute_path_fails(self) -> None:
+        self._find_artifact("1.2.10")["artifact_path"] = (
+            "/08-bmcp-protocol/schemas/bmcp.sample-1.2.10.schema.json"
+        )
+        self._write_policy()
+        self._assert_error("artifact_path must be a safe repository-relative path")
+
 
 
 class BaselineCanonicalSplitTests(unittest.TestCase):
@@ -611,10 +689,10 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
                     "$id": artifact["schema_id"],
                     "type": "object",
                 }
-                (self.schemas_dir / artifact["filename"]).write_text(
-                    json.dumps(schema, ensure_ascii=False) + "\n",
-                    encoding="utf-8",
-                )
+                path = self.schemas_dir / artifact["filename"]
+                raw = (json.dumps(schema, ensure_ascii=False) + "\n").encode("utf-8")
+                path.write_bytes(raw)
+                artifact["sha256"] = hashlib.sha256(raw).hexdigest()
 
     def _write_policy(self) -> None:
         self.policy_path.write_text(
@@ -637,17 +715,22 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         self.assertEqual(result["errors"], [])
         self.assertEqual(result["decided"], 1)
         self.assertEqual(result["phase1_baseline_status"], "DECIDED")
-        self.assertEqual(result["canonical_current"], "NOT DECLARED")
+        self.assertEqual(result["canonical_current"], "UNDECLARED")
 
-    def test_canonical_current_cannot_be_declared(self) -> None:
+    def test_canonical_current_invalid_status_fails(self) -> None:
+        self.policy["canonical_current_declaration"]["status"] = "INVALID_STATUS"
+        self._write_policy()
+        self._assert_error("canonical_current_declaration.status must be one of:")
+
+    def test_canonical_current_declared_requires_artifact_and_decision_ref(self) -> None:
         self.policy["canonical_current_declaration"]["status"] = "DECLARED"
         self._write_policy()
-        self._assert_error("canonical_current_declaration.status must be NOT_DECLARED")
+        self._assert_error("canonical_current_declaration.artifact is not registered in families")
 
     def test_canonical_current_cannot_name_an_artifact(self) -> None:
         self.policy["canonical_current_declaration"]["artifact"] = "bmcp.sample-1.2.10"
         self._write_policy()
-        self._assert_error("canonical_current_declaration.artifact must be null")
+        self._assert_error("canonical_current_declaration.artifact must be null while status is UNDECLARED")
 
     def test_canonical_current_cannot_name_a_decision_reference(self) -> None:
         self.policy["canonical_current_declaration"]["decision_reference"] = (
@@ -655,7 +738,7 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
         )
         self._write_policy()
         self._assert_error(
-            "canonical_current_declaration.decision_reference must be null"
+            "canonical_current_declaration.decision_reference must be null while status is UNDECLARED"
         )
 
     def test_baseline_status_must_stay_decided(self) -> None:
@@ -778,6 +861,124 @@ class BaselineCanonicalSplitTests(unittest.TestCase):
                 check=False,
             )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+
+    def test_deprecated_artifact_rejected_as_canonical_current(self) -> None:
+        fam = self.policy["families"][0]
+        decided = fam["artifacts"][-1]
+        decided["lifecycle_state"] = "DEPRECATED"
+        self.policy["canonical_current_declaration"] = {
+            "status": "DECLARED",
+            "artifact": f"{fam['family']}-{decided['version']}",
+            "decision_reference": self.policy["phase1_baseline_declaration"]["decision_reference"],
+        }
+        self._write_policy()
+        self._assert_error("canonical_current_declaration.artifact lifecycle_state must be ACTIVE")
+
+    def test_supersession_rejects_non_superseded_old_artifact(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "DECIDED"
+        old_art["lifecycle_state"] = "ACTIVE"
+        new_art["lifecycle_state"] = "ACTIVE"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-OLD",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "migration_guide_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "conformance_vector_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": [],
+        }]
+        self._write_policy()
+        self._assert_error("must have status SUPERSEDED and lifecycle_state SUPERSEDED")
+
+    def test_supersession_rejects_non_active_successor_artifact(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "SUPERSEDED"
+        old_art["lifecycle_state"] = "SUPERSEDED"
+        new_art["lifecycle_state"] = "DEPRECATED"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-NEW",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "migration_guide_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "conformance_vector_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": [],
+        }]
+        self._write_policy()
+        self._assert_error("successor must have lifecycle_state ACTIVE")
+
+    def test_supersession_rejects_external_unverified_triple_evidence(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "SUPERSEDED"
+        old_art["lifecycle_state"] = "SUPERSEDED"
+        new_art["lifecycle_state"] = "ACTIVE"
+        self.policy["supersession_records"] = [{
+            "record_id": "SUP-NEG-EXT",
+            "artifact": f"{fam['family']}-{old_art['version']}",
+            "successor": f"{fam['family']}-{new_art['version']}",
+            "signed_on": "2026-12-12",
+            "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+            "compatibility_diff_ref": "EXTERNAL_UNVERIFIED:diff-1",
+            "migration_guide_ref": f"{ADR_PATH}#ruling-2-baseline",
+            "conformance_vector_ref": "08-bmcp-protocol/version-release-policy.yaml",
+            "content_summary": "test",
+            "record_signature": "sig-test",
+            "superseded_sha256": old_art["sha256"],
+            "successor_sha256": new_art["sha256"],
+            "signers": copy.deepcopy(SIGNERS),
+        }]
+        self._write_policy()
+        self._assert_error("EXTERNAL_UNVERIFIED is not permitted")
+
+    def test_supersession_rejects_duplicate_triple_evidence_refs(self) -> None:
+        fam = self.policy["families"][0]
+        arts = fam["artifacts"]
+        old_art, new_art = arts[-2], arts[-1]
+        old_art["status"] = "SUPERSEDED"
+        old_art["lifecycle_state"] = "SUPERSEDED"
+        new_art["lifecycle_state"] = "ACTIVE"
+        for refs in (
+            (f"{ADR_PATH}#ruling-2-baseline", f"{ADR_PATH}#ruling-2-baseline", f"{ADR_PATH}#ruling-2-baseline"),
+            (f"{ADR_PATH}#ruling-2-baseline", f"{ADR_PATH}#ruling-1", f"./{ADR_PATH}#ruling-3"),
+        ):
+            self.policy["supersession_records"] = [{
+                "record_id": "SUP-NEG-DUP",
+                "artifact": f"{fam['family']}-{old_art['version']}",
+                "successor": f"{fam['family']}-{new_art['version']}",
+                "signed_on": "2026-12-12",
+                "evidence_refs": ["08-bmcp-protocol/version-release-policy.yaml"],
+                "compatibility_diff_ref": refs[0],
+                "migration_guide_ref": refs[1],
+                "conformance_vector_ref": refs[2],
+                "content_summary": "test",
+                "record_signature": "sig-test",
+                "superseded_sha256": old_art["sha256"],
+                "successor_sha256": new_art["sha256"],
+                "signers": copy.deepcopy(SIGNERS),
+            }]
+            self._write_policy()
+            self._assert_error("must reference distinct repository artifacts")
 
 
 if __name__ == "__main__":
