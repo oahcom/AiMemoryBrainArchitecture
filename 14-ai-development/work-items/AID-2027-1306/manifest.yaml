@@ -24,7 +24,7 @@ attribution: >-
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "43b500941fe155a86f46465fc9dc05131a0f5d68"
+base_commit_sha: "32e6c275459daf3321349069499c881928f256cd"
 branch: docs/issue-4242-ssot1-stage2-folding-arbitration
 scope:
   objective: >-

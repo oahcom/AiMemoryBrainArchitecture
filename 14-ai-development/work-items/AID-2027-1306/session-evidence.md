@@ -49,7 +49,7 @@ document_metadata:
 - **Work Item**: `AID-2027-1306` (claimed atomically via `refs/heads/aid-claims/AID-2027-1306`)
 - **Issue**: `#4242` (`[P0][Pure-Arch][SSOT-1] 全仓 Stage-2 规范折叠与宪法级治理冲突仲裁`)
 - **Target Base Branch**: `release/2026-12-15`
-- **Exact Base SHA**: `43b500941fe155a86f46465fc9dc05131a0f5d68` (synced from `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`)
+- **Exact Base SHA**: `32e6c275459daf3321349069499c881928f256cd` (synced from `43b500941fe155a86f46465fc9dc05131a0f5d68`)
 - **Feature Branch**: `docs/issue-4242-ssot1-stage2-folding-arbitration`
 - **Execution Mode**: Pure RMC delivery & remediation worker on `vm-43-ubuntu` (zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`, zero `.github/**`).
 
@@ -64,7 +64,7 @@ document_metadata:
 
 ## 6-Question Engineering Gate Self-Check
 
-1. **Scope & Redlines**: Strictly scoped to 42 documentation/schema/work-item files (0 `crates/**`, 0 `benchmarks/**`, 0 `*.rs`, 0 `Cargo.*`, 0 `.github/**`), max file length `642` lines (`< 1,000`).
+1. **Scope & Redlines**: Strictly scoped to 50 documentation/schema/work-item files (0 `crates/**`, 0 `benchmarks/**`, 0 `*.rs`, 0 `Cargo.*`, 0 `.github/**`), max file length `642` lines (`< 1,000`).
 2. **Root-Cause Closure**: Stratifies `#3116` error registry (32 Tier-1 + 26 Tier-2 + 7 aliases), calibrates `#3116` metadata matrix & `forget-fence` `normative_status`, completes `PG2-06` vs `GOV-ACC-001` Layer-12 arbitration + `verification-evidence-envelope.schema.yaml` alignment + `#4131` De-Rust path cleanup, refreshes `01/03/05/09/10` README indexes with EN/ZH parity, and registers `AID-2027-1306`.
 3. **Invariant & Fail-Closed Preservation**: Preserves `I-01..I-24`, 3-level external error masking, `AV-01..AV-06` + `VP-1..3` anti-vacuous gates, `additionalProperties: false` schema enforcement, and `Draft + DECIDED` rejection.
 4. **Bilingual Parity & Line Cap**: Every modified/added spec and index is synchronized across root, `docs/en/`, and `docs/zh-CN/` with exact `Source revision` blob SHAs; every touched file is `< 1,000` lines.
