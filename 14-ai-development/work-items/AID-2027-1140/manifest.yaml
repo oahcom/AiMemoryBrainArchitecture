@@ -81,6 +81,9 @@ implementation:
   files_changed:
     - .github/workflows/issue-closure-audit.yml
     - 08-bmcp-protocol/version-lifecycle-state-machine.md
+    - "14-ai-development/work-items/AID-2027-1140/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1140/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1140/session-evidence.md"
     - docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md
     - docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md
     - scripts/ci/check_issue_closure_audit.py
