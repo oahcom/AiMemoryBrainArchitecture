@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (candidate Pure-Arch companion contract; Owner adjudication pending; no runtime implementation asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -49,7 +49,7 @@ document_metadata:
 # Closed-World Producer Inventory, SPIFFE Proof-of-Possession Ghost-Writer Defense, and Quarantine Recovery Contract (SEC14-06)
 
 - Source: [Normative source specification](../../../09-security-governance/closed-world-producer-inventory-and-ghost-writer-defense-contract.md)
-- Source revision: e323313ebc68de535062b5b4299f5c18592f3a8f
+- Source revision: dcc5999b1620f9123f834c9e44795ebc4933b4ca
 
 > **Candidate Pure-Arch Companion Contract**: Pending Owner adjudication. Preserves invariants `I-01`–`I-24` (strictly within `I-01`–`I-24`, zero `crates/**`).
 

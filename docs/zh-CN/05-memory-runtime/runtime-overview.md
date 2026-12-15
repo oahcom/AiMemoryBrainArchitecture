@@ -55,7 +55,7 @@ document_metadata:
 - 版本：1.0
 - Owner：Session F — Memory Runtime
 - 源规范：[05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- 源版本：c772671a0ccf75ad1355764786f12eb44d46d44e
+- 源版本：944142e187912cca794d02d57f6d749dbcf3a490
 - 对应英文：[Memory Runtime Overview](../../en/05-memory-runtime/runtime-overview.md)
 - 状态：权威/安全边界已 DECIDED；拓扑为 CANDIDATE；数值预算为 TO_VALIDATE
 - 基线：main at e443b23f8a179ad12c163722ad93bc646fd3a80a
@@ -69,7 +69,7 @@ Memory Runtime 是 Brain 有界的在线读取/激活执行层。它解释 Recal
 
 ## 2. 范围
 
-拥有 Runtime Session Lifecycle、请求级执行状态、Query Interpretation/Routing、Scope-filtered Retrieval、Candidate Fusion/Dedup/Ranking、Completeness/Freshness Semantics、Activation Recommendation、有界 Working Set/Cache、Scheduling/Admission/Cancellation 和 Read-path Freshness Check。
+拥有 Runtime Session Lifecycle、请求级执行状态、命名子组件 **Memory Observer**（D-9 / Issue `#1181`）、Query Interpretation/Routing、Scope-filtered Retrieval、Candidate Fusion/Dedup/Ranking、Completeness/Freshness Semantics、Activation Recommendation、有界 Working Set/Cache、Scheduling/Admission/Cancellation 和 Read-path Freshness Check。Memory Observer 消费规范化遥测、观察到的状态变更、检索/激活触发及新鲜度/不确定性信号，仅向 F 的排序/激活路径（留在 F/G 内的瞬时交互期信号）以及 E 的正常 Event 入口（会改变权威记忆的持久化观察）发射有界信号；其不得（MUST NOT）自行持久化 Event、推断事实、铸造规范 ID、提交 Canonical Memory、修改 `ContextVersion` 或签发投递（红线用例：`observer_emits_no_canonical_write`）。
 
 不拥有 Canonical Memory/Claim/Entity/Relation Identity、Version、Lifecycle 或权威 Forget State（D）；Compilation 与 Derived-index Projection/Publication（E）；Canonical Commit Authority 与权威 Forget State（D）；ContextEntry Mutation 或 Context Version（G）；Permission Policy/Global Retention/Audit（I）；Agent Planning、Action Selection、Tool Authorization 或 Prompt Policy。
 
@@ -205,7 +205,7 @@ Reprocessing Source Heads：D da8e5882d0b238d765d00b2225b79eea45a483b1；E c2f14
 
 ## Phase 3 合同冻结补充条款——候选跨 Owner 合同（2026-11-30）
 
-**状态：DECIDED (Phase 1, scope-limited)。** 业主裁决仅将以下条款确定为 Phase 1 的 `DECIDED`：BMCP `1.2.17` 是 Phase 1 唯一协议基线；`crates/memory-domain` 和 `crates/memory-authorization` 中已合入的强类型 `ActorRef`、`ScopeRef` 和单调 `Epoch`，是权威的身份、Scope 和 Epoch 基线；撤销后 MUST NOT 静默恢复。任何允许的恢复 MUST 表示为携带新 provenance 的新 append-only Revision/Claim。这些决定仅限于所述基线及安全/身份语义；它们不表示任何实现、集成或测试已经完成。
+**状态：DECIDED (Phase 1, scope-limited)。** 业主裁决仅将以下条款确定为 Phase 1 的 `DECIDED`：BMCP `1.2.17` 是 Phase 1 唯一协议基线；强类型 `ActorRef` / `ScopeRef` 语义（`02-domain-model/`）与单调 `PermissionEpoch` / 授权语义（`09-security-governance/`）是权威的身份、Scope 和 Epoch 基线（依据 `01-system-architecture/system-boundaries.md` §3.5，`crates/memory-domain` 和 `crates/memory-authorization` 仅为非规范参考实现，不具备架构权威）；撤销后 MUST NOT 静默恢复。任何允许的恢复 MUST 表示为携带新 provenance 的新 append-only Revision/Claim。这些决定仅限于所述基线及安全/身份语义；它们不表示任何实现、集成或测试已经完成。
 
 **剩余状态：CANDIDATE (Phase-2)。** 超出 BMCP `1.2.17` 范围的特性，包括 BMCP `1.3.0` 新增内容，以及跨 Owner 联邦细节，仍为 `CANDIDATE (Phase-2)`，且不是 Phase 1 冻结或集成的前置条件。外部联邦和密钥轮换细节同样推迟至 Phase 2。本次范围限定的决定不会提升这些剩余提案的状态，也不表示其 Schema 或操作流程已获接受。本文件实际 front matter 记录的是 `decision_status: Under-Review`、`approval_applicability: Not-Applicable-To-Current-Version`、`modification_status: Pending-Reapproval`、`verification_status: Unverified` 和 `normative_status: Normative`；因此，历史批准不适用于当前版本。本段不声称任何实现或测试已经完成。
 

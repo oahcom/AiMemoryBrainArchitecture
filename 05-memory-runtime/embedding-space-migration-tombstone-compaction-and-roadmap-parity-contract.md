@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-runtime
   role: normative-standard
-  steward: "Owner F"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Under-Review

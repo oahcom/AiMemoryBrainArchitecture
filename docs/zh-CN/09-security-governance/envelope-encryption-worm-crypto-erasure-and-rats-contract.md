@@ -44,13 +44,13 @@ document_metadata:
     source: "09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
     en: "docs/en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md"
     zh-CN: null
-  steward: "Owner I（安全治理主责）、Owner D（D1/D4/D5 与 Litestream 客户端信封加密）、Owner F（L2/L3 检索与 TEE 节点集成）"
+  steward: "Architecture Governance"
 ---
 
 # 三层信封加密、WORM/Litestream 密码学擦除、L0–L3 密态检索与 TEE RATS 远程证明契约（`SEC12-05`）
 
 - 源规范：[根级完整规范文档](../../../09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
-- 源文件版本：00ca2f5ece9974d8e0d21a63d11eb2b456a46742
+- 源文件版本：c09ab58fdc0b77e84b7cd4e91398535987ace0e0
 - 英文对应：[Three-Tier Envelope Encryption, WORM/Litestream Cryptographic Erasure, L0–L3 Encrypted Retrieval, and TEE RATS Attestation Contract](../../en/09-security-governance/envelope-encryption-worm-crypto-erasure-and-rats-contract.md)
 
 > **状态**：`Under-Review` / `Unverified`（面向 Issue `#3333` / `SEC12-05` 的纯架构规范契约）

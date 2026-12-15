@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: "Owner D (Primary); Owner E (Compile Outbox); Owner I (Final Publish & DLQ Real-Time Authz)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

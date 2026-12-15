@@ -44,7 +44,7 @@ document_metadata:
     source: "07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
     en: "docs/en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
     zh-CN: null
-  steward: "Owner C（主责：Agent 集成）、Owner A、Owner E、Owner F、Owner G、Owner H、Owner I"
+  steward: "Architecture Governance"
 ---
 # Phase-1 只读操作白名单、`C -> H` 身份映射与 MCP `2026-07-28` 协商契约（`PG6-02`）
 - 源规范：[根级完整规范文档](../../../07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)；源文件版本：b51d0feb0c8958a1b854535368d3aa0ac9803824；英文对应：[Phase-1 Read-Only Operation Allowlist, C -> H Identity Crosswalk, and MCP 2026-07-28 Negotiation Contract](../../en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md)；状态：`Under-Review` / `Unverified`（面向 Issue `#3629` / `PG6-02` 的 Stage-1 纯架构规范契约；运行时一致性为 `[TO_VALIDATE]`）。

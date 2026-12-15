@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: "Owner C (Primary); Owner G/H/D/I (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Adapter Reconnect Fence-First Reconciliation, Restart Integrity Bootstrap, Inference-Boundary Retry Provenance, and Partial-Application Rejection Contract
 - Source: [Normative source specification](../../../07-agent-integration/adapter-reconnect-fence-first-and-retry-provenance-contract.md)
-- Source revision: 74df560c10de70cefaf78d7e562b95d5d6d2b635
+- Source revision: 13accade6512f6636590d444734360795df44406
 - Owner: Owner C (Primary, Agent Integration); Owner G / H / D / I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3723` (`Wave PG7-01`); umbrella `#1873`; invariants `I-09`, `I-10`, `I-11`, `I-13`, `I-17`, `I-18`, `I-20`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `07-agent-integration/inference-boundary-model.md` (L152, L209, L211–240), `07-agent-integration/applied-evidence-contract.md` (L55–125), `07-agent-integration/agent-integration-overview.md` (L291–292, L408, L530–533), `07-agent-integration/delivery-replay-and-currentness.md`.

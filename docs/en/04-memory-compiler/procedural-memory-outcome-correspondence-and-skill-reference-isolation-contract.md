@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-compiler
   role: design-specification
-  steward: "Owner E (Primary, Memory Compiler); Owner A/B/C/D/I (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -49,7 +49,7 @@ document_metadata:
 # Procedural Memory vs Skill Isolation and Stage I Outcome Correspondence Contract
 
 - Source: [Normative source specification](../../../04-memory-compiler/procedural-memory-outcome-correspondence-and-skill-reference-isolation-contract.md)
-- Source revision: 4cc439166d8c51b54f43f31f9b452a82a1290e82
+- Source revision: 892d987e39b5b17c5d0d3dac2db63d901fd6554d
 - Owner: Owner E (Primary, Memory Compiler); Owner A/B/C/D/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3764` (`CM19-04`); invariants `I-04`, `I-05`, `I-06`, `I-12`, `I-14`, `I-15`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `04-memory-compiler/extraction-and-normalization.md`, `01-system-architecture/system-boundaries.md`.

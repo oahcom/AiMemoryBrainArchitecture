@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: design-specification
-  steward: "Architecture Governance（PG2-04 候选零碰撞契约；待 Owner H/C/G/D/B 裁决；不声称运行时实现）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

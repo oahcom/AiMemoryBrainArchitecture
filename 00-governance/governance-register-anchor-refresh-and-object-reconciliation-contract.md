@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: normative-standard
-  steward: "Owner A (System Architecture / Release Governance)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

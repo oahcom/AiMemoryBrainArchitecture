@@ -45,7 +45,7 @@ document_metadata:
     source: null
     en: "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     zh-CN: "docs/zh-CN/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
-  steward: "Owner F (Primary: Memory Runtime), Owner A, Owner C, Owner D, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract (`SR23-04` / `DF-06`)

@@ -44,13 +44,13 @@ document_metadata:
     source: "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     en: "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：系统架构）、Owner F（记忆运行时）、Owner C（智能体集成）、Owner G（存储与上下文）、Owner I（安全）"
+  steward: "Architecture Governance"
 ---
 
 # 主动预激活、同步预检风险分级与元认知决策信封契约（`CM16-05`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md)
-- 源文件版本：45853939eba34119c23057e8bb843282a1ebffb9
+- 源文件版本：d86bd4f201f1d5f8a6e15817a6012edd2d4cb657
 - 英文对应：[Proactive Pre-Activation, Sync Preflight Risk-Class Taxonomy, and Metacognitive Decision Envelope Contract](../../en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3494` / `CM16-05`、闭合 `DF-06` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-06`、`I-10`、`I-12`、`I-14`、`I-22`、`I-23`、`I-24`，严格限于 24 条规范不变量 `I-01`–`I-24`）。
 

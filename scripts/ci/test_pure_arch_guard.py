@@ -279,9 +279,17 @@ class PureArchGuardTests(unittest.TestCase):
             or ("branches: [main, 'release/**', 'hotfix/**']" in pr_gate and "pure_arch_guard.py" in pr_gate),
             "pure-arch-guard must cover main and release/* via pure-arch-guard.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
-        checkout = workflow.split("- uses: actions/checkout@v4", 1)[1].split("- name:", 1)[0]
-        self.assertIn("ref: ${{ github.event.pull_request.base.sha }}", checkout)
-        self.assertNotIn("pull_request.head.sha", checkout)
+        checkout_steps = self._extract_checkout_steps(workflow)
+        self.assertGreaterEqual(
+            len(checkout_steps),
+            1,
+            "pure-arch-guard.yml must declare at least one actions/checkout step",
+        )
+        first_with = checkout_steps[0]["with"]
+        self.assertIsInstance(first_with, dict, "first actions/checkout step must declare with: mapping")
+        first_ref = str(first_with.get("ref", ""))
+        self.assertEqual(first_ref, "${{ github.event.pull_request.base.sha }}")
+        self.assertNotIn("pull_request.head.sha", first_ref)
 
     @staticmethod
     def _extract_checkout_steps(workflow_text: str) -> list[dict[str, object]]:

@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-brain
   role: design-specification
-  steward: "Owner D (Primary); Owner E (Compile Outbox); Owner I (Final Publish & DLQ Real-Time Authz)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Compile Outbox vs. Forget Fence Race, 5 Crash-Window Atomic Commit, and Authoritative DLQ Replay Contract
 
 - Source: [Normative source specification](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
-- Source revision: 21b73ade36a311872f0d5f7beed29210be1a36c7
+- Source revision: ee97561eea7c8e5da83f0b0cf9547c7de6afeac4
 - Owner: Owner D (Primary: authoritative publication & atomic transaction boundary); Owner E (Compile Outbox lease & backoff); Owner I (final publication & DLQ real-time authorization).
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3406` (`SEC14-03`); umbrella `#1872`; invariants `I-16`, `I-20`, `I-23`, `I-24`.
 - Baseline anchor: closes all 7 `UNRESOLVED — E/D/I` gaps in `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (§2.5 `Proposed State Model`, `Required Durability and Recovery Properties`, and `UNRESOLVED — E/D/I Owner Decisions Required`).

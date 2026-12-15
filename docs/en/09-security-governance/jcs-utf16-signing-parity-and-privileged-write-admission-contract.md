@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary, Security/Auth/Isolation); Owner D/E/H (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Cross-Runtime JCS UTF-16 Signing Parity, Privileged Write Admission, and Provenance Trust-Ceiling Contract
 - Source: [Normative source specification](../../../09-security-governance/jcs-utf16-signing-parity-and-privileged-write-admission-contract.md)
-- Source revision: 56f19cdc9ddc9bea0e1462067f29f7ea71708391
+- Source revision: 3fe3684a6fb9afd23aabdc385f9e74e89ed4f1d0
 - Owner: Owner I (Primary, Security/Auth/Isolation); Owner D/E/H (Cross-Domain Co-Review); Status: **CANDIDATE (Architecture Contract)** — Closes Issue `#3773` (`SEC20-06`); invariants `I-13`, `I-16`, `I-22`, `I-23`, `I-24`.; Baseline anchors: `origin/release/2026-12-11 @ 88ec0983d` (Issue `#3773` anchor `origin/release/2026-12-10 @ acf223d17`); [Threat Model and Adversarial Test Plan](./threat-model-and-adversarial-test-plan.md), [Principal, Actor, and Authorization Contract](./principal-actor-and-authorization-contract.md), [Audit and Exception Governance](./audit-and-exception-governance.md), [Candidate Serialization Profile Contract](../04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md).
 ## 1. Scope, Non-Overlap Boundary, and Baseline Anchors
 - This pure-architecture contract closes the `SEC20-06` normative gaps for Issue `#3773` across invariants `I-13` (scope and authorization isolation), `I-16` (retry idempotency), `I-22` (reproducible quantification / `[TO_VALIDATE]`), and `I-23`/`I-24` (bilingual specification parity). It strictly preserves the 24 canonical invariants (`I-01`–`I-24`) without introducing any new invariant ID and does not modify runtime code (`rust-impl-out-of-scope`).; **Non-overlap boundary**:; Does not duplicate `SEC20-02` (`TrustedKey` lifecycle, `algorithm_allowlist`, `revocation_status`, and verifier `UNKNOWN` fail-closed rules in `threat-model-and-adversarial-test-plan.md` §3) or `SEC20-04` (policy-domain `PermissionEpoch` monotonic ledger and exact-match verifier).; Harmonizes with `CM15-04` (`04-memory-compiler/candidate-serialization-profile-and-validation-report-contract.md`, `aimba.cm.candidate-ser.v1.jcs`) on BOM-free UTF-8, lone-surrogate rejection, duplicate-key rejection, non-finite number rejection, and IEEE-754 safe integer bounds `[-(2^53 - 1), 2^53 - 1]`, while establishing the security-governance cross-runtime signing surface, Single-Parse Invariance, 5-stage privileged write admission pipeline, and provenance-capped `T0..T4` trust ceilings.

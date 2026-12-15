@@ -16,12 +16,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: Architecture Governance（信息性伴生文件；Owner B 主责；Owner A–I 之外不存在第十 Owner）
+  steward: "Architecture Governance"
 ---
 # 事实撤回传播、关系词表注册表与实体重定向链契约
 - 文档 ID：DOMAIN-RETRACTION-REGISTRY-001 ; 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md)
-- 源版本：998942c52bfd0ca066f7a728f9cef7d7e00af348
+- 源版本：473f6e20a1a0e0fae01b5c1c3efa78c3d08d2ec0
 - 对应英文：[Fact Retraction Propagation, Relation Vocabulary Registry, and Entity Redirect Chain Contract](../../en/02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md) ; 状态：Draft（`#3389` / CM14-01 纯架构契约；待 Owner 评审） ; Owner：Owner B（主责：领域模型、事实/声明与溯源契约）；Owner D（实体合并/拆分、规范记忆与存储栅栏）；Owner I（背书者授权与类型化引用权威） ; 关联不变量：`I-04`、`I-05`、`I-13`、`I-14`、`I-23`、`I-24`（严格保持 24 条规范不变量 `I-01`–`I-24`；不新增任何不变量） ; 伴生规范：`02-domain-model/phase-2-domain-extension.md`、`02-domain-model/epistemic-and-temporal-semantics.md`
 ## 1. 目的、范围与零碰撞边界
 本规范定义 Issue `#3389` 所要求的 Phase-2 领域模型契约，涵盖事实撤回传播（`B-P2-RET`）、版本化关系词表注册表（`B-P2-CDZ-01`）、实体重定向链与拆分消歧（`B-P2-XO-03`）以及跨层类型化引用（`B-P2-XO-01`）。 1. **职责划分**：Owner B 治理领域模型状态机、撤回策略与关系代数；Owner D 治理规范实体合并/拆分持久化、重定向 DAG 与物理存储栅栏；Owner I 治理背书者身份与授权注册表。Owner A–I 之外不存在第十 Owner。 2. **不变量守恒**：本文档所有契约均严格运行于 `I-01`–`I-24` 之内，不创建任何新架构不变量（`I-04`、`I-05`、`I-13`、`I-14`、`I-23`、`I-24`）。 3. **零碰撞伴生范围**：本次变更不修改既有总览文档（`02-domain-model/phase-2-domain-extension.md`、`02-domain-model/epistemic-and-temporal-semantics.md`）；其原位交叉链接更新记录于第 7 节待办清单。

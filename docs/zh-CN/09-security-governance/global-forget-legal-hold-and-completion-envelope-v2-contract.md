@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责）；Owner D/E/F/G/H（跨域联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -37,7 +37,7 @@ document_metadata:
 ---
 # 全局遗忘衍生目标清单、Legal Hold 部分完成语义与 `GlobalCompletionEnvelope_v2` 契约
 - 源规范：[规范性原文](../../../09-security-governance/global-forget-legal-hold-and-completion-envelope-v2-contract.md)
-- 源版本：839d164dac8649a8f83c01cb70111ce95cf635ea
+- 源版本：4abdd34b247ccae5bab8e97e9047abc90a03ae91
 - 责任人：Owner I（主责）；Owner D（Event/Storage `compile_outbox`）；Owner E/F/G/H（编译/索引/上下文/适配器回执）；状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3330`（`SEC12-02`）；同域政策前伞单 `#1872`；不变量 `I-05`、`I-20`、`I-23`、`I-24`；关联决策 `B-DEC-010`、`C-DEC-010`、`C-DEC-011`、`CR-P1-05`、`INT-P0-03`。；基线锚点：`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`、`09-security-governance/forget-retention-backup-and-erasure-policy.md`。
 ## 1. 范围、基线锚点与延后上游合入清单
 - 本配套契约收口 Issue `#3330`（`SEC12-02`，同域政策前伞单 `#1872`，关联不变量 `I-05`、`I-20`、`I-23`、`I-24`，关联决策 `B-DEC-010`、`C-DEC-010`、`C-DEC-011`、`CR-P1-05`、`INT-P0-03`）的全部规范层缺口。本契约定义衍生副本遗忘全覆盖、`GlobalCompletionEnvelope_v2`、Legal Hold 部分完成语义、法定 SLA、双人独立签名 `PolicyException` 授权、规范模块权责矩阵以及完整 Bug-07 防回滚规则的纯架构义务。本契约严格保留 24 条核心架构不变量（`I-01`–`I-24`），不修改任何运行时代码（`rust-impl-out-of-scope`）。`forget-retention-backup-and-erasure-policy.md`（§8/§10/§17）中的密码学擦除 `KeyDestructionReceipt` 义务由 `SEC12-05` 协同落盘。；为保证与当前并发打开的 PR（含 PR `#3054` 及活跃的 `decision-register.md` 更新）保持 100% 零文件碰撞，对下列上游文件的直接修改明确延后至前述 PR 合并后再机械折入：；`09-security-governance/global-forget-target-inventory-and-completion-evidence.md`（及 `docs/{en,zh-CN}/` 镜像）：修复 E/F/G/I 权责倒挂（L361–L366）、衍生目标盲区（§3.1）及完成举证信封防伪造规则。；`09-security-governance/forget-retention-backup-and-erasure-policy.md`（及 `docs/{en,zh-CN}/` 镜像）：修复 §12 重复节号（L223/L239）、补齐 Legal Hold 部分完成语义（§7）与法定 SLA（§11），并在 `docs/zh-CN`（L461–L466）完整还原被漏译的 4 条 Bug-07 防回滚规则及 frontmatter/正文 `Normative` 状态对齐。；`13-engineering-decisions/decision-register.md`（及 `.en.md`）：更新 `B-DEC-010` 全局完成与物理证明状态。

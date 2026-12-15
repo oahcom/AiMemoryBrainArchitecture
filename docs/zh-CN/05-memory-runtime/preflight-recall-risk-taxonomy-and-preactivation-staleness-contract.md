@@ -45,13 +45,13 @@ document_metadata:
     source: "05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     en: "docs/en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md"
     zh-CN: null
-  steward: "Owner F（主责：记忆运行时）、Owner A、Owner C、Owner D、Owner G、Owner H、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 预检召回风险分级与异步预激活陈旧度围栏契约（`SR23-04` / `DF-06`）
 
 - 源规范：[根级完整规范文档](../../../05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
-- 源文件版本：172c79ed74a6697505950397c1acfb24e8871176
+- 源文件版本：2d65e473e643f726014bbb5f965c51ef878661df
 - 英文对应：[Preflight Recall Risk Taxonomy and Async Preactivation Staleness Contract](../../en/05-memory-runtime/preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3603` / `SR23-04`、同步闭环 `01-system-architecture/data-flows.md` 中 `DF-06` 的 Stage-1 Pure-Arch 规范契约；`CanonicalCommitCursor` 严格绑定 `03-memory-brain/commit-cursor-semantics.md`；绑定 `I-06`、`I-13`、`I-20`、`I-22`、`I-23`、`I-24`，严禁在 `I-24` 之外新增不变量）。
 
