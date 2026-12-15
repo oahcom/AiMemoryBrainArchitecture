@@ -5,7 +5,7 @@ class: DOC
 risk: R1
 risk_rationale: >-
   Pure-architecture arbitration for P0 Issue #4246 (SSOT-5) targeting
-  release/2026-12-15 across 22 canonical specifications and 44 docs/en and
+  release/2026-12-16 across 22 canonical specifications and 44 docs/en and
   docs/zh-CN mirrors covering cache-key security, snapshot/fence unification,
   Tier capability direction & delivery lifecycle alignment, DF-03/DF-06/SB-03
   SSOT arbitration, and MCP 2026-07-28 / legacy_compat_grant / -32020 /
@@ -18,17 +18,17 @@ accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
 attribution: >-
   Pure-architecture SSOT-5 conflict arbitration for Issue #4246 targeting
-  release/2026-12-15 across 01-system-architecture, 05-memory-runtime,
+  release/2026-12-16 across 01-system-architecture, 05-memory-runtime,
   06-memory-context, 07-agent-integration, and 08-bmcp-protocol with full
   EN/ZH mirror parity.
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-15
-base_commit_sha: "32e6c275459daf3321349069499c881928f256cd"
+base_branch: release/2026-12-16
+base_commit_sha: "e2cd91d1ce05f711bf53331c5aec23bdcd14e73e"
 branch: docs/issue-4246-ssot5-read-chain-protocol-arbitration
 scope:
   objective: >-
-    Close P0 pure-architecture Issue #4246 (SSOT-5) on release/2026-12-15 by
+    Close P0 pure-architecture Issue #4246 (SSOT-5) on release/2026-12-16 by
     arbitrating all five cross-layer read-chain, protocol-gate, and
     security-inversion conflict areas across canonical root specifications and
     their docs/en and docs/zh-CN mirrors, and registering AID-2027-1315.
@@ -335,11 +335,11 @@ implementation:
     - "bash scripts/ci/run_gov_doc_001_step.sh"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
-    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-16"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
     - "python3 scripts/ci/check_prompt_commit_trace.py"
     - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-16"
     - "python3 scripts/ci/check_repository_hygiene.py"
 session_evidence:
   - role: "Pure-RMC architecture convergence worker for Issue #4246 (SSOT-5)."

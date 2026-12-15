@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-15"
+      last_verified_date: "2026-12-16"
       last_verification_note: "Records worker-session provenance, 6-question engineering gate, and local validator evidence for Issue #4246 (SSOT-5) under AID-2027-1315; not Owner ratification, independent acceptance, or merge authorization."
     usage_status: Active
     modification_status: Unchanged
@@ -46,7 +46,7 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1315 — Arbitrate P0 pure-architecture Issue `#4246` (`[P0][Pure-Arch][SSOT-5] 端到端读链路与协议门控断链及安全反转冲突仲裁`) on `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`) across 22 canonical root specifications and their 44 `docs/en/` and `docs/zh-CN/` mirrors.
+AID-2027-1315 — Arbitrate P0 pure-architecture Issue `#4246` (`[P0][Pure-Arch][SSOT-5] 端到端读链路与协议门控断链及安全反转冲突仲裁`) on `release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`) across 22 canonical root specifications and their 44 `docs/en/` and `docs/zh-CN/` mirrors.
 
 ## 6-Question Engineering Gate (Pure-Arch Convergence)
 
@@ -59,7 +59,7 @@ AID-2027-1315 — Arbitrate P0 pure-architecture Issue `#4246` (`[P0][Pure-Arch]
 
 ## Session role / use case
 
-Pure-RMC delivery worker for Issue `#4246` targeting `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`).
+Pure-RMC delivery worker for Issue `#4246` targeting `release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`).
 
 ## Session identity
 
@@ -82,10 +82,11 @@ Deliver pure-architecture P0 Issue #4246 ([P0][Pure-Arch][SSOT-5] End-to-End Rea
 - Claimed `AID-2027-1315` via `refs/heads/aid-claims/AID-2027-1315` and created `14-ai-development/work-items/AID-2027-1315/{manifest.yaml,prompt-v1.md,session-evidence.md}`.
 - Merged latest `origin/release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) and resolved all source-verified findings from independent reviews R1 (`0 P0 / 4 P1 / 4 P2`) and R2 (`0 P0 / 0 P1 / 1 P2`, overlapping R1 P2-03) across 11 root specifications and their 22 `docs/en/` and `docs/zh-CN/` mirrors: unified 12-tuple pre-decision feature/score cache key (`SR17-04` / `activation-policy-engine.md` §12), `SR21-02` `>=` 70% boundary + exact `0.70` gate, `SR19-01` default `DF-03` ceiling vs HA extended-floor precedence + `99/100` & `127/128` gate, `SB-03` `CM19-06` vs isolated `ac8_health_summary_pull` endpoint separation, stateless MCP `isolation_envelope.session_id` separation, late ACK raw audit vs `CV-47` causal evidence distinction, `AP-08` `G Delivered` -> `G Dispatched`, `SUPPRESS_AND_REPLAN` fresh `CanonicalReadSnapshotHandleV1` re-acquisition, `agent-integration-architecture-completion.md` Delivery Lifecycle unification to `06-memory-context/context-versioning.md` §14.2 (retiring legacy `Delivered` in favor of `Dispatched` across root/EN/ZH), `docs/zh-CN/.../delta-retention-horizon-and-snapshot-fallback-compaction-contract.md` `源文件版本` blob SHA alignment, and `GATE-SR19-01-03` `100` vs `101` boundary pruning coverage.
 - Synced baseline cleanly with latest `origin/release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`, including `#4254`, `#4249`, `#4253`) with zero conflicts, updated `base_commit_sha` / provenance pointers, and re-verified all local governance/doc/source-revision/hygiene validators and `< 1,000`-line & `0 crates/**` boundaries.
+- Synced baseline cleanly with latest `origin/release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`, including `#4225`) with zero conflicts, updated `base_branch` / `base_commit_sha` / provenance pointers, and aligned PR body Session Evidence fields.
 
 ## Verification boundary
 
-Covers the 22 arbitrated canonical specifications across `01-system-architecture/`, `05-memory-runtime/`, `06-memory-context/`, `07-agent-integration/`, and `08-bmcp-protocol/`, their 44 `docs/en/` and `docs/zh-CN/` mirrors, and the `AID-2027-1315` work-item package targeting `release/2026-12-15`. Zero changes to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `main`, or `oahcom/aimba-release-train`.
+Covers the 22 arbitrated canonical specifications across `01-system-architecture/`, `05-memory-runtime/`, `06-memory-context/`, `07-agent-integration/`, and `08-bmcp-protocol/`, their 44 `docs/en/` and `docs/zh-CN/` mirrors, and the `AID-2027-1315` work-item package targeting `release/2026-12-16`. Zero changes to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `main`, or `oahcom/aimba-release-train`.
 
 ## Acceptance and authority
 
