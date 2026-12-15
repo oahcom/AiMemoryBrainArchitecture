@@ -47,6 +47,7 @@ scope:
     - "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "03-memory-brain/memory-lifecycle-manager.md"
     - "03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    - "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     - "04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     - "04-memory-compiler/event-store-contract.md"
     - "04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md"
@@ -71,6 +72,7 @@ scope:
     - "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     - "docs/en/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    - "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     - "docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     - "docs/en/04-memory-compiler/event-store-contract.md"
     - "docs/en/04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md"
@@ -91,6 +93,7 @@ scope:
     - "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     - "docs/zh-CN/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    - "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     - "docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     - "docs/zh-CN/04-memory-compiler/event-store-contract.md"
     - "docs/zh-CN/04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md"
@@ -143,6 +146,8 @@ documentation:
     relationship: design
   - path: "03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
     relationship: design
+  - path: "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: design
   - path: "04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     relationship: design
   - path: "04-memory-compiler/event-store-contract.md"
@@ -191,6 +196,8 @@ documentation:
     relationship: design
   - path: "docs/en/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
     relationship: design
+  - path: "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
+    relationship: design
   - path: "docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     relationship: design
   - path: "docs/en/04-memory-compiler/event-store-contract.md"
@@ -230,6 +237,8 @@ documentation:
   - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     relationship: design
   - path: "docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     relationship: design
@@ -273,6 +282,7 @@ implementation:
     - "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "03-memory-brain/memory-lifecycle-manager.md"
     - "03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    - "04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     - "04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     - "04-memory-compiler/event-store-contract.md"
     - "04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md"
@@ -297,6 +307,7 @@ implementation:
     - "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     - "docs/en/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    - "docs/en/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     - "docs/en/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     - "docs/en/04-memory-compiler/event-store-contract.md"
     - "docs/en/04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md"
@@ -317,6 +328,7 @@ implementation:
     - "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     - "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     - "docs/zh-CN/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
+    - "docs/zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md"
     - "docs/zh-CN/04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md"
     - "docs/zh-CN/04-memory-compiler/event-store-contract.md"
     - "docs/zh-CN/04-memory-compiler/eventref-preregistration-private-staging-and-recompile-identity-contract.md"

@@ -59,7 +59,7 @@ document_metadata:
 ## 3. `CompilerOutcomeDispositionMatrix`
 
 - **Strict Non-Conflation**: None of the 6 compiler outcomes (`NO_CANDIDATE`, `PARTIAL`, `REVIEW_REQUIRED`, `DEFERRED`, `REJECTED`, `QUARANTINED`) may ever enter `Owner D`'s `MemoryLifecycleState`.
-- **Side-Effect & Re-Admission Rules**: Only validated subsets of `PARTIAL` commit to `Owner D` via the `CM15-05` barrier; `NO_CANDIDATE`, `REVIEW_REQUIRED`, `DEFERRED`, `REJECTED`, and `QUARANTINED` emit zero `Owner D` writes. `REVIEW_REQUIRED` and `QUARANTINED` hold encrypted `Owner I` staging refs with bounded TTL (`[TO_VALIDATE]`) and immediate `ForgetFence` shredding. All re-admissions mint a distinct child `ProducerWorkItemId`, except `FORGET_FENCE_TOMBSTONED`, which is permanently non-re-admissible.
+- **Side-Effect & Re-Admission Rules**: Only validated subsets of `PARTIAL` commit to `Owner D` via the `CM15-05` barrier; `NO_CANDIDATE`, `REVIEW_REQUIRED`, `DEFERRED`, `REJECTED`, and `QUARANTINED` emit zero `Owner D` writes. `REVIEW_REQUIRED` and `QUARANTINED` hold encrypted `Owner I` staging refs with bounded TTL (`[TO_VALIDATE]`) and immediate `ForgetFence` shredding. All re-admissions from a `Terminal` parent work item mint a distinct immutable child `ProducerWorkItemId` (whereas non-terminal retries and DLQ replays reuse the active `ProducerWorkItemId` with a rotated `AttemptId`/`LeaseId` per §1 and `CM15-05` §2), except `FORGET_FENCE_TOMBSTONED`, which is permanently non-re-admissible.
 
 ## 4. Falsifiable Conformance Gates (`GATE-CM16-03-01`..`06`)
 

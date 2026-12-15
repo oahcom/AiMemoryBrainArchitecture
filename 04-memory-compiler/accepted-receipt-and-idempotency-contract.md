@@ -194,7 +194,7 @@ Candidate-only compilation may complete without CanonicalCommitReceipt or Public
 | Field | Correct type / owner | E rule |
 |---|---|---|
 | Source ingress position | SourceEventCursor / E | Per declared source/ingress partition; only for acceptance replay |
-| Canonical transaction position | CanonicalCommitCursor / D | One globally ordered sequence per Canonical Memory authority; store only D-returned value |
+| Canonical transaction position | CanonicalCommitCursor / D | Partition-scoped 5-tuple `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` ordered monotonically within one tenant/shard partition (cross-partition incomparable); store only the exact D-returned 5-tuple (bare scalar handoff forbidden) |
 | Object revision | AggregateRevision / D | Independent monotonic revision per aggregate; not globally comparable |
 | Lifecycle transition position | LifecycleEventCursor / D | Per Memory lifecycle stream; store separately from commit cursor |
 | Projection progress | IndexWatermark / F | Per index/channel/partition, applied-through CanonicalCommitCursor; E never allocates it |
@@ -202,7 +202,7 @@ Candidate-only compilation may complete without CanonicalCommitReceipt or Public
 | Authorization freshness | PermissionEpoch / I | Independent policy/principal/security namespace; recheck at protected boundaries |
 | Context state | ContextVersion / G | Opaque downstream dependency; E does not create or increment it |
 
-A SourceEventCursor, outbox dispatch offset, AttemptId, AggregateRevision, LifecycleEventCursor, IndexWatermark, ForgetFenceCursor, PermissionEpoch or ContextVersion MUST NOT be copied into CanonicalCommitCursor. A CanonicalCommitCursor is assigned only at D's successful canonical transaction commit. D's contract states committed positions are contiguous within one Brain authority; rejected/aborted transactions receive no cursor.
+A SourceEventCursor, outbox dispatch offset, AttemptId, AggregateRevision, LifecycleEventCursor, IndexWatermark, ForgetFenceCursor, PermissionEpoch or ContextVersion MUST NOT be copied into CanonicalCommitCursor. A CanonicalCommitCursor is assigned only at D's successful canonical transaction commit as a partition-scoped 5-tuple `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`. D's contract states committed positions are contiguous only within the same `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition (cross-partition incomparable); rejected/aborted transactions receive no cursor.
 
 ## 6. Retry, replay and unknown outcomes
 
@@ -230,7 +230,7 @@ H/I/B packages are CANDIDATE; this document consumes their semantics without fre
 3. Lost acceptance ACK returns original receipt; no duplicate work.
 4. Accepted does not imply D Producer Registration or Compiler Completion.
 5. Compiler completion without canonical commit has no CanonicalCommitCursor.
-6. D canonical commit receipt has one D-issued global-per-authority CanonicalCommitCursor and independent AggregateRevision/LifecycleEventCursor.
+6. D canonical commit receipt has one D-issued partition-scoped 5-tuple CanonicalCommitCursor and independent AggregateRevision/LifecycleEventCursor.
 7. F IndexWatermark is only recorded after F acknowledgement.
 8. ACK loss for D registration, canonical commit, dependency registration or publication is recovered by stable operation lookup.
 9. Revoked permission or advanced ForgetFence blocks retry/replay/recompile and late result.
@@ -297,7 +297,7 @@ A process crash at any boundary must recover from durable intent + stable operat
 
 ### 5. Cursor namespace reaffirmation
 
-E persists the D-issued CanonicalCommitCursor unchanged as one global sequence per Canonical Memory authority. AggregateRevision remains independently scoped per aggregate; LifecycleEventCursor remains per Memory lifecycle stream; IndexWatermark remains F-owned per index/channel partition; ForgetFenceGeneration remains a D fencing namespace; PermissionEpoch remains I authorization freshness. No numeric comparison, coercion or cursor substitution is permitted across these namespaces.
+E persists the D-issued 5-tuple CanonicalCommitCursor `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` unchanged as a partition-scoped sequence within its tenant/shard partition (cross-partition incomparable; no cross-tenant global total order, bare scalar handoff forbidden). AggregateRevision remains independently scoped per aggregate; LifecycleEventCursor remains per Memory lifecycle stream; IndexWatermark remains F-owned per index/channel partition; ForgetFenceGeneration remains a D fencing namespace; PermissionEpoch remains I authorization freshness. No numeric comparison, coercion or cursor substitution is permitted across these namespaces.
 
 ### 6. OPEN receipt decisions
 
@@ -374,7 +374,7 @@ Canonical digest profile (`aimba:idempotency-request-digest:v1`), 6-field typed 
 
 | Token | Owner and scope | E treatment |
 |---|---|---|
-| CanonicalCommitCursor | D; one globally ordered sequence per Canonical Memory authority | Store the exact D-issued value only after successful canonical commit. |
+| CanonicalCommitCursor | D; partition-scoped 5-tuple `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` within one tenant/shard partition (cross-partition incomparable) | Store the exact D-issued 5-tuple only after successful canonical commit; never substitute a bare scalar. |
 | AggregateRevision | D; independent sequence per aggregate | Store separately with its aggregate identity; never use as global commit order. |
 | LifecycleEventCursor | D; independent append-only stream per Memory | Store only when a lifecycle event exists; preserve its Memory scope. |
 | IndexWatermark | F; per index/channel partition, applied-through CanonicalCommitCursor | E supplies source/outbox events but never allocates or advances it. |

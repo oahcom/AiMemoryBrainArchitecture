@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `78febcaf24700c3fd0e26daef2bafa8063cf7b93`）
-- 源版本：7ba25043aa378db4abb7696fa1e55a451885949f
+- 源版本：cc207a527685aa875f8753062532dd7939e6f9d1
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -201,7 +201,7 @@ Candidate-only Compilation 可以没有 CanonicalCommitReceipt 或 PublicationRe
 | 字段 | 正确类型/Owner | E 的规则 |
 |---|---|---|
 | Source Ingress Position | SourceEventCursor / E | 每个声明的 Source/Ingress Partition；仅用于 Acceptance Replay |
-| Canonical Transaction Position | CanonicalCommitCursor / D | 每个 Canonical Memory Authority 一个全局有序序列；只能存储 D 返回值 |
+| Canonical Transaction Position | CanonicalCommitCursor / D | 分区级 5 元组 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`，仅在单个租户/分片分区内单调有序（跨分区不可比较）；仅原样保存 D 返回的 5 元组（禁止裸标量移交） |
 | Object Revision | AggregateRevision / D | 每个 Aggregate 独立单调递增；不可全局比较 |
 | Lifecycle Transition Position | LifecycleEventCursor / D | 每个 Memory Lifecycle Stream；与 Commit Cursor 分开存储 |
 | Projection Progress | IndexWatermark / F | 每个 Index/Channel/Partition；applied-through 为 CanonicalCommitCursor；E 不分配 |
@@ -209,7 +209,7 @@ Candidate-only Compilation 可以没有 CanonicalCommitReceipt 或 PublicationRe
 | Authorization Freshness | PermissionEpoch / I | 独立 Policy/Principal/Security Namespace；在受保护边界重新检查 |
 | Context State | ContextVersion / G | 不透明下游依赖；E 不创建或递增 |
 
-SourceEventCursor、Outbox Dispatch Offset、AttemptId、AggregateRevision、LifecycleEventCursor、IndexWatermark、ForgetFenceCursor、PermissionEpoch 或 ContextVersion **MUST NOT** 复制到 CanonicalCommitCursor。CanonicalCommitCursor 只能在 D 成功 Canonical Transaction Commit 时分配。D 契约规定单个 Brain Authority 内的已提交位置连续；被拒绝/中止的事务不获得 Cursor。
+SourceEventCursor、Outbox Dispatch Offset、AttemptId、AggregateRevision、LifecycleEventCursor、IndexWatermark、ForgetFenceCursor、PermissionEpoch 或 ContextVersion **MUST NOT** 复制到 CanonicalCommitCursor。CanonicalCommitCursor 只能在 D 成功 Canonical Transaction Commit 时作为分区级 5 元组 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` 分配。D 契约规定已提交位置仅在同一 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内连续（跨分区不可比较）；被拒绝/中止的事务不获得 Cursor。
 
 ## 6. Retry、Replay 与未知结果
 
@@ -237,7 +237,7 @@ H/I/B 套件仍为 CANDIDATE；本文消费其语义，但不冻结 Wire Field �
 3. Acceptance ACK 丢失后返回原 Receipt，不产生重复 Work。
 4. Accepted 不代表 D Producer Registration 或 Compiler Completion。
 5. 没有 Canonical Commit 的 Compiler Completion 不得具有 CanonicalCommitCursor。
-6. D Canonical Commit Receipt 必须包含 D 签发的、每个 Authority 全局有序的 CanonicalCommitCursor，以及独立 AggregateRevision/LifecycleEventCursor。
+6. D Canonical Commit Receipt 必须包含 D 签发的分区级 5 元组 CanonicalCommitCursor，以及独立 AggregateRevision/LifecycleEventCursor。
 7. 只有 F ACK 后才记录 F IndexWatermark。
 8. D Registration/Canonical Commit/Dependency Registration/Publication ACK 丢失时，通过稳定 Operation Lookup 恢复。
 9. Permission 被撤销或 ForgetFence 推进后，Retry/Replay/Recompile 和迟到结果都必须被阻止。
@@ -301,7 +301,7 @@ Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存
 
 ### 5. Cursor Namespace 再确认
 
-E 原样保存 D 签发的 CanonicalCommitCursor：每个 Canonical Memory Authority 一个全局有序序列。AggregateRevision 仍独立限定于每个 Aggregate；LifecycleEventCursor 仍是每个 Memory 的 Lifecycle Stream；IndexWatermark 仍由 F 按 Index/Channel Partition 拥有；ForgetFenceGeneration 仍是 D 的 Fence Namespace；PermissionEpoch 仍是 I 的授权新鲜度。禁止跨 Namespace 数值比较、转换或替代。
+E 原样保存 D 签发的 5 元组 CanonicalCommitCursor `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`，其仅在所属租户/分片分区内单调有序（跨分区不可比较；无跨租户全局全序，禁止裸标量移交）。AggregateRevision 仍独立限定于每个 Aggregate；LifecycleEventCursor 仍是每个 Memory 的 Lifecycle Stream；IndexWatermark 仍由 F 按 Index/Channel Partition 拥有；ForgetFenceGeneration 仍是 D 的 Fence Namespace；PermissionEpoch 仍是 I 的授权新鲜度。禁止跨 Namespace 数值比较、转换或替代。
 
 ### 6. OPEN Receipt 决策
 
@@ -368,7 +368,7 @@ Canonical Digest Profile（`aimba:idempotency-request-digest:v1`）、六字段�
 
 | Token | Owner/范围 | E 的处理方式 |
 |---|---|---|
-| CanonicalCommitCursor | D；每个 Canonical Memory Authority 一个全局有序序列 | 仅在成功 Canonical Commit 后原样保存 D 签发值。 |
+| CanonicalCommitCursor | D；单个租户/分片分区内的分区级 5 元组 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（跨分区不可比较） | 仅在成功 Canonical Commit 后原样保存 D 签发的 5 元组；严禁以裸标量替代。 |
 | AggregateRevision | D；每个 Aggregate 独立序列 | 与 Aggregate Identity 分开保存；绝不能用作全局 Commit 顺序。 |
 | LifecycleEventCursor | D；每个 Memory 独立追加流 | 只有存在 Lifecycle Event 时才保存；保留 Memory Scope。 |
 | IndexWatermark | F；每个 Index/Channel Partition，applied-through CanonicalCommitCursor | E 提供来源/Outbox Event，但不分配或推进它。 |

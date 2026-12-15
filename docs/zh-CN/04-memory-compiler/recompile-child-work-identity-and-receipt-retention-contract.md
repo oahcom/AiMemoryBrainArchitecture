@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md`](../../../04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md)
-- 源版本：a5765e0112a354041f1a673c0639d7b44786e5e1
+- 源版本：3560b7ef6cc07719c40858e1abd8a58a1e0e991c
 
 # 重编译子工作项身份、联合 E/I 入口回执保留与编译器结果处置契约（`CM16-03`）
 
@@ -62,7 +62,7 @@ document_metadata:
 ## 3. `CompilerOutcomeDispositionMatrix`
 
 - **严格不混同**：6 类编译器结果（`NO_CANDIDATE`、`PARTIAL`、`REVIEW_REQUIRED`、`DEFERRED`、`REJECTED`、`QUARANTINED`）均严禁进入 `Owner D` 的 `MemoryLifecycleState`。
-- **副作用与再准入规则**：仅 `PARTIAL` 中通过校验的子集经 `CM15-05` 屏障提交 `Owner D`；其余 5 类结果对 `Owner D` 零写入。`REVIEW_REQUIRED` 与 `QUARANTINED` 仅持有 `Owner I` 加密暂存引用，具受限 TTL（`[TO_VALIDATE]`）并响应 `ForgetFence` 立即粉碎。所有再准入均须铸造新子 `ProducerWorkItemId`，但 `FORGET_FENCE_TOMBSTONED` 永久不可再准入。
+- **副作用与再准入规则**：仅 `PARTIAL` 中通过校验的子集经 `CM15-05` 屏障提交 `Owner D`；其余 5 类结果对 `Owner D` 零写入。`REVIEW_REQUIRED` 与 `QUARANTINED` 仅持有 `Owner I` 加密暂存引用，具受限 TTL（`[TO_VALIDATE]`）并响应 `ForgetFence` 立即粉碎。所有基于 `Terminal` 父工作项的再准入均须铸造独立不可变的新子 `ProducerWorkItemId`（而非终态重试与 DLQ 重放按 §1 与 `CM15-05` §2 复用活跃 `ProducerWorkItemId` 并轮换 `AttemptId`/`LeaseId`），但 `FORGET_FENCE_TOMBSTONED` 永久不可再准入。
 
 ## 4. 可证伪符合性门禁（`GATE-CM16-03-01`..`06`）
 

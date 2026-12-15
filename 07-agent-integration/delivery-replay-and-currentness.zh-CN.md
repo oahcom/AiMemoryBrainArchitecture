@@ -49,7 +49,7 @@ document_metadata:
 # 交付、重放与现时性契约（中文镜像）
 
 - Source: [07-agent-integration/delivery-replay-and-currentness.md](./delivery-replay-and-currentness.md)
-- Source revision: 077ad4e131a8b4105e573e9b41eae746ffcc4ae6
+- Source revision: 0fa561e8eb9df077188afee815fc8725b345920a
 
 ## 1. 范围与非声明
 

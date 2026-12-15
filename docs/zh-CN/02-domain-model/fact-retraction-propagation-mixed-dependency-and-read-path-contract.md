@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：DOMAIN-CM19-01
 - 状态：Draft / Candidate（Issue #3761 的 Stage 1 独立规范）
 - 源规范: [02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md](../../../02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
-- 源版本: bc8cf93bc259ab457105de1fed3e4e298e216f33
+- 源版本: 27c9831c59c250174d144d446413e244add20957
 - 对应英文：[FactRevision Retraction Propagation, Mixed-Dependency Semantics & Read-Path Behavior Contract (Wave CM19-01)](../../en/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md)
 - 主责 Owner：Owner B（Domain Model）
 - 协同 Owner：Owner D（Memory Brain / Governance / ForgetFence）、Owner F（Memory Runtime）、Owner G（Storage / Context）、Owner I（Security / Auth / Isolation）
@@ -81,9 +81,10 @@ document_metadata:
   - `surviving_dependency_subset_refs`
 - 若交集非空或并集不等于原 `pinned_claim_revision_refs`，必须（MUST）Fail-Closed 拒绝（`ERR_FACT_REV_SUBSET_PARTITION_INVALID`）。
 ### 3.2 处置策略
-1. `ANY_PINNED_RETRACTED`（默认 Fail-Closed）：任一固定 `ClaimRevisionRef` 撤回必须（MUST）将可变 `Fact` 聚合退出 `ACTIVE` 可见性并转入 `UNSUPPORTED`（不可见）；随后仅经显式授权的治理撤回决策可将 `UNSUPPORTED -> INVALIDATED` 并追加 `FactOutcome::Revoked`。
-2. `ATTESTATION_REQUIRED_SUBSET`：要求原 Attestation 预声明 `required_subset_refs`。任一必需成员撤回必须（MUST）将可变 `Fact` 聚合转入 `UNSUPPORTED`（经显式治理撤回方转 `INVALIDATED` 并追加 `FactOutcome::Revoked`）；仅辅助引脚撤回必须（MUST）将可变 `Fact` 聚合生命周期状态置为 `REASSESSMENT_REQUIRED`（仅属聚合状态；严禁在不可变 `FactRevision` 上引入 `FactOutcome::ReassessmentRequired`）。
-3. `ALL_PINNED_RETRACTED`（仅限析取独立证据组）：部分撤回必须（MUST）将可变 `Fact` 聚合生命周期状态置为 `REASSESSMENT_REQUIRED`（绝不静默维持 `ACTIVE`，且不引入 `FactOutcome::ReassessmentRequired`）；全部撤回（独立支撑归零）必须（MUST）将可变 `Fact` 聚合转入 `UNSUPPORTED`，再经显式治理撤回决策转入 `INVALIDATED` 并追加 `FactOutcome::Revoked`。
+上述三类策略均具体落位 `phase-1-domain-model-freeze.md` §Bug-03 与 `ADR-001` §2.3 规则（满足 Attestation 要求的剩余独立有效支撑归零 -> `UNSUPPORTED`；仍保留 `>= 1` 条满足 Attestation 要求的独立有效支撑 -> `REASSESSMENT_REQUIRED`）：
+1. `ANY_PINNED_RETRACTED`（默认 Fail-Closed 合取依赖）：全部固定 `ClaimRevisionRef` 构成单一合取支撑前提；任一固定 `ClaimRevisionRef` 撤回即导致满足 Attestation 要求的剩余独立有效支撑归零，必须（MUST）将可变 `Fact` 聚合退出 `ACTIVE` 可见性并转入 `UNSUPPORTED`（不可见）；随后仅经单独显式授权的治理撤回决策可将 `UNSUPPORTED -> INVALIDATED` 并追加 `FactOutcome::Revoked`。
+2. `ATTESTATION_REQUIRED_SUBSET`：要求原 Attestation 预声明 `required_subset_refs`。任一必需成员撤回即导致满足 Attestation 要求的剩余独立有效支撑归零，必须（MUST）将可变 `Fact` 聚合转入 `UNSUPPORTED`（经显式治理撤回方转 `INVALIDATED` 并追加 `FactOutcome::Revoked`）；仅辅助引脚撤回仍保留 `>= 1` 条满足 Attestation 要求的独立有效支撑，必须（MUST）将可变 `Fact` 聚合生命周期状态置为 `REASSESSMENT_REQUIRED`（仅属聚合状态；严禁在不可变 `FactRevision` 上引入 `FactOutcome::ReassessmentRequired`）。
+3. `ALL_PINNED_RETRACTED`（仅限析取独立证据组）：部分撤回仍保留 `>= 1` 条独立有效支撑 `ClaimRevisionRef`，必须（MUST）将可变 `Fact` 聚合生命周期状态置为 `REASSESSMENT_REQUIRED`（绝不静默维持 `ACTIVE`，且不引入 `FactOutcome::ReassessmentRequired`）；全部撤回（独立有效支撑归零）必须（MUST）将可变 `Fact` 聚合转入 `UNSUPPORTED`，再经显式治理撤回决策转入 `INVALIDATED` 并追加 `FactOutcome::Revoked`。
 ---
 ## 4. `FactReadPathEvaluationContract`（读路径隔离）
 ### 4.1 读模式分离
