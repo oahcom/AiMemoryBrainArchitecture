@@ -17,7 +17,7 @@ document_metadata:
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-12"
+      last_verified_date: "2026-12-15"
       last_verification_note: "Records local engineering verification and Work Item AID-2027-1147 registration for Issue #1867; not Owner ratification or independent acceptance."
     usage_status: Active
     modification_status: Unchanged
@@ -48,6 +48,7 @@ document_metadata:
 
 - Work item: `AID-2027-1147`
 - Related issue(s): #1867
+- Target base: `release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`)
 - implementing_ai_session: NOT_AVAILABLE
 - Prompt v1: `14-ai-development/work-items/AID-2027-1147/prompt-v1.md` (`e91c3ceffa88f7e97e74d495931859634540659e72587d29cea5b33494fd1454`, 816 bytes)
 
