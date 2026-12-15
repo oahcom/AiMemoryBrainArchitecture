@@ -353,7 +353,7 @@ Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要�
 
 | 项 | 未实现原因 | 缺口 Owner | 阻塞里程碑 |
 |---|---|---|---|
-| 正式声明 1.2.17 为 canonical current | 候选版本批准仍等待 H Owner 和 Architecture Owner 作出决策。 | H Owner | MO-4 |
+| 正式声明 canonical current | 独立的 canonical-current 决策与版本发布/公开规则仍待定；该决策与已裁定（DECIDED）的 Phase 1 基线（`BMCP-1.2.17-BASELINE-STATUS-01`）相互独立。 | H Owner | MO-4 |
 | CSubmitOutcome 语义符合性验证 | 所提供的 Crate 证据未能证明所需的符合性实现已经存在。 | CRATES/A | MO-4 |
 | RecoveryJoin 1.0.2 语义符合性验证 | 所提供的 Crate 证据未能证明所需的符合性实现已经存在。 | CRATES/A | MO-4 |
 | 索引一致性门禁的 CI 强制执行 | 检查器和测试存在，并不能证明已经集成到 CI。 | ARCH_DOC | MO-5 |
@@ -383,3 +383,7 @@ Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要�
 ### 能力协商（`adapter-capability-and-applied-attestation.md`）退出 `CANDIDATE` 晋升门禁
 
 退出 `CANDIDATE` 状态 MUST 同时满足：（1）专用语义校验器强制校验 `1.2.17` 基线与显式能力白名单（严禁静默降级）；（2）正向协商、不支持能力 Fail-Closed 拒绝与 Applied Attestation 绑定向量全部通过；（3）经 `H_OWNER` + `ARCHITECTURE_OWNER` 双签登记于 `version-release-policy.yaml`，且不擅自变更 `canonical_current_declaration`。
+
+### 总单 `#1873`（`U-08-BMCP`）收敛与核准台账
+
+- [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.md)（英文对应：[`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md)）：汇总 4 个子单（`#348`、`#874`、`#1203`、`#1849`）、双版本轴溯源（`BMCP-1.2.17-BASELINE-STATUS-01`）、22 类消息符合性缺口摘要及 `H_OWNER` + `ARCHITECTURE_OWNER` 双签退出清单，且不将 `1.2.17` 越权晋升为 `canonical-current` 或归档旧版本。
