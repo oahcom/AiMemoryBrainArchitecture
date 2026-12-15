@@ -31,10 +31,11 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #3101 and AID-2027-1240."
+    canonical_scope: "Informative worker-session provenance for Issue #4085 (tracks #3101) and AID-2027-1240."
     canonical_scope_id: "ai-development/aid-2027-1240-session-evidence"
     canonical_scope_keywords:
       - "session-evidence"
+      - "issue-4085"
       - "issue-3101"
       - "aid-2027-1240"
     canonical_conflict_status: None
@@ -42,14 +43,14 @@ document_metadata:
     normative_status: Informative
 ---
 
-# Session Evidence — AID-2027-1240 (Issue #3101)
+# Session Evidence — AID-2027-1240 (Issue #4085 / Tracks #3101)
 
 ## Work item
 
 - **Work Item ID:** `AID-2027-1240`
-- **Issue:** `#3101` (target issue; `#4085` is a separate related tracking reference, not the target issue)
+- **Issue:** `#4085` (compliant target tracking issue; tracks `#3101`)
 - **Pull Request:** `#4080`
-- **Base Branch / SHA:** `release/2026-12-15` (`05b17c52822b870003ea651577dbf0200de4d79d`)
+- **Base Branch / SHA:** `release/2026-12-15` (`c49af4bfafa3216387a992361f677c0c4aa250bc`)
 - **Source Branch:** `docs/issue-3101-permission-epoch-partial-scope`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1240` (`28a8cbeb5bd9bea58b6f8386325c49e1cecf5c04`)
 - **PR Binding Event Ref:** `refs/heads/aid-claim-events/AID-2027-1240/20261213T013115Z-67a5cae33efc` (`d1d0952bab3cef53512ce41e157d916f628c3d83`)
@@ -80,7 +81,7 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1240/prompt-v1.md` (
 ## Verification commands for the rebased PR head
 
 - `python3 scripts/check_document_management.py --require-changed origin/release/2026-12-15`
-- `BASE_SHA=05b17c52822b870003ea651577dbf0200de4d79d HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py`
+- `BASE_SHA=c49af4bfafa3216387a992361f677c0c4aa250bc HEAD_SHA=HEAD python3 scripts/check_bilingual_docs.py`
 - `python3 scripts/check_source_revision_pointers.py`
 - `python3 scripts/ci/check_repository_hygiene.py --base origin/release/2026-12-15 --head HEAD`
 - `python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-15 --head HEAD --registry-ref origin/work-item-claims --remote origin --pull-request 4080 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref docs/issue-3101-permission-epoch-partial-scope`
