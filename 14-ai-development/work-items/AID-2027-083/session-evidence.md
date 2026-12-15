@@ -65,7 +65,7 @@ implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
 - Pull Request: `#3212`
 - Related Issue: `#2025` (Issue AI-assisted work: `NO`)
 - Initial historical base branch (PR `#3212`): `release/2026-12-11` (base SHA: `fb4aa823bbce6942c8528cf34de1fa862ba0d0a9`)
-- Current PR `#3927` verification baseline: `release/2026-12-15` (base SHA: `43b500941fe155a86f46465fc9dc05131a0f5d68`)
+- Current PR `#3927` verification baseline: `release/2026-12-16` (base SHA: `51365149f2b4e9611b53e854caf693699264a8a4`)
 - Pre-evidence branch HEAD: `e3d8dd111d316ad43f351504354f72e0c1cf2f95`
 
 ## Actual AI input
@@ -88,4 +88,4 @@ Informative provenance record only. Does not constitute Owner approval, independ
 
 ## PR #3927 Continuation Reference
 
-Historical PR `#3212` records above are preserved verbatim. The rebuilt continuation on `release/2026-12-11` (PR `#3927`, branch `chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`, base SHA `3fe59d5f1497615d27bf487f44c187a13d528e49`) is documented in `14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md` and `manifest.yaml` (`session_evidence[1]`); PR `#3927` was subsequently retargeted and verified against current PR target/verification baseline `release/2026-12-15` (base SHA `43b500941fe155a86f46465fc9dc05131a0f5d68`).
+Historical PR `#3212` records above are preserved verbatim. The rebuilt continuation on `release/2026-12-11` (PR `#3927`, branch `chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`, base SHA `3fe59d5f1497615d27bf487f44c187a13d528e49`) is documented in `14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md` and `manifest.yaml` (`session_evidence[1]`); PR `#3927` was subsequently retargeted and verified against current PR target/verification baseline `release/2026-12-16` (base SHA `51365149f2b4e9611b53e854caf693699264a8a4`).

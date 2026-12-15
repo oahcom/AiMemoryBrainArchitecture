@@ -125,4 +125,4 @@ review:
   blocker_reason: "The r9 independent exact-head review concluded BLOCKED. PR #1617 was merged while its recorded disposition remained NOT READY TO MERGE; the merge does not constitute review approval, and no retroactive approval or merge exception is granted. The review-contract reference is a locator only, not an exception or authorization."
   exception_ref: "14-ai-development/work-items/AID-2026-415/review-contract-reference.md#not-an-exception"
   reviewed_base_sha: "d34f06467f03eb17755b3ae31df9522f7a2ab309"
-  reviewed_head_sha: "8c362c40016e81a9b5ead9189e32b70ac4d1372d"
+  reviewed_head_sha: "bb759e89869af8114c70322ea9dfdb021b1ead1c"

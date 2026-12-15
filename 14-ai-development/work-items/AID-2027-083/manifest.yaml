@@ -16,8 +16,8 @@ attribution: "user-authorized operator (delegated by account owner)"
 date: "2026-12-09"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3927
-base_branch: release/2026-12-15
-base_commit_sha: "43b500941fe155a86f46465fc9dc05131a0f5d68"
+base_branch: release/2026-12-16
+base_commit_sha: "51365149f2b4e9611b53e854caf693699264a8a4"
 prompt_file: "14-ai-development/work-items/AID-2027-083/prompt-v1.md"
 prompt_sha256: "816c273525b6323afedbd2d9af8b7e1e8c225be7f2b7faf778a7d5bc8d523ec2"
 prompt_bytes: 1046
@@ -78,10 +78,10 @@ documentation:
     blob_sha: "df01677eeb63e40fffdb8d92424cf2c78b0356fa"
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence.md"
     relationship: evidence
-    blob_sha: "d6cbc3eb1a52ed55bf182bfcb8ae72cdc8433089"
+    blob_sha: "a040ab5b9099e83601848b77926823944f6801c7"
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
     relationship: evidence
-    blob_sha: "28261edabc90281c2d2cb257799da90906b74924"
+    blob_sha: "e28de3ca502acbe1b2c3daa24b025598b3d6ab78"
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
     relationship: reference
     blob_sha: "c9685500af5b7ab5220c10d973ddf2b67b9d1315"
