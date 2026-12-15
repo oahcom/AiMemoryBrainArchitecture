@@ -90,7 +90,7 @@ No event ingestion, extraction, retrieval ranking, context planning, global perm
 
 ## 6. Data Model
 
-Lifecycle vocabulary for Memory: Candidate, Consolidated, Active, Superseded, Archived, Forgotten. A Forget request first creates an operation and suppression fence; Forgotten is the terminal logical state after required in-scope targets meet policy completion criteria. The temporary Forgetting state belongs to ForgetOperation, not an additional permanent Memory lifecycle state. `MemoryLifecycle` and `ForgetOperation` remain strictly orthogonal axes (aligned with `#3198` and `#3222`): D-domain `ForgetOperation` operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1, where D-domain `Blocked` is an operational phase rather than a `MemoryLifecycle` state or an I-domain global terminal state.
+Lifecycle vocabulary for Memory (canonical 7-state SSOT aligned with `02-domain-model/lifecycle-model.md` and `SR16-05`): `Candidate`, `Consolidated`, `Active`, `Superseded`, `Archived`, `Rejected`, `Forgotten`. A Forget request first creates an operation and suppression fence; Forgotten is the terminal logical state after required in-scope targets meet policy completion criteria. The temporary Forgetting state belongs to ForgetOperation, not an additional permanent Memory lifecycle state. `MemoryLifecycle` and `ForgetOperation` remain strictly orthogonal axes (aligned with `#3198` and `#3222`): D-domain `ForgetOperation` operational phases (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`, plus operational `Blocked` and `Failed`) and I-domain global states (`09-security-governance/forget-retention-backup-and-erasure-policy.md` §3 and §21) follow the authoritative two-layer mapping in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1, where D-domain `Blocked` is an operational phase rather than a `MemoryLifecycle` state or an I-domain global terminal state.
 
 Keep independent dimensions:
 - Epistemic status: Observed, Reported, Inferred, Verified, Disputed, Retracted.
@@ -112,7 +112,7 @@ Keep independent dimensions:
 | Any non-Forgotten lifecycle state | Forgotten | A distinct, I-authorized canonical lifecycle transition after the applicable governance completion criterion is supplied by I; the in-progress ForgetOperation state is not a lifecycle state. |
 | Forgotten | Any | Forbidden for same identity. New later information creates a new Memory ID. |
 
-Rejected candidate is not silently invented as a new lifecycle state: OPEN whether it remains Candidate with terminal decision metadata or is archived. Consolidated may be durable or a transient policy checkpoint (OPEN).
+**DECIDED (`#4244` / `SR16-05`):** `Rejected` is the canonical 7th `MemoryLifecycle` state (specifically for terminal candidate rejection, never conflated with `Forgotten` or compiler-local outcomes) and `Consolidated` is a durable canonical lifecycle state. Restore quarantine (`RESTORED_NEEDS_REVALIDATION` in `SR21-05`) is an orthogonal `RestoreDisposition` status while `MemoryLifecycle` remains `Archived`, never an 8th lifecycle state.
 
 Claim epistemic changes are independent. Retraction records a withdrawal; it does not delete evidence or rewrite prior assertion. Correction creates a new Claim revision/successor according to INT-P1-02. A Memory can contain claims with different epistemic statuses.
 
@@ -174,9 +174,8 @@ Canonical Store for lifecycle event durability and versions; Domain Model for ep
 
 ## 18. Open Questions
 
-- OPEN: Consolidated durable state vs transient checkpoint.
-- OPEN: rejected Candidate terminal semantics.
-- OPEN: Archived restore rules and evidence expiry.
+- CLOSED (`#4244` / `SR16-05`): `Consolidated` is a durable canonical lifecycle state and `Rejected` is the 7th canonical `MemoryLifecycle` state (`Candidate, Consolidated, Active, Superseded, Archived, Rejected, Forgotten`).
+- CLOSED (`#4244` / `SR21-05`): Archived restore prechecks and evidence expiry are governed by `03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md` (`RESTORED_NEEDS_REVALIDATION` is an orthogonal `RestoreDisposition`, not an 8th lifecycle state).
 - OPEN: Forget completion policy for offline replicas, immutable backups and external model providers (INT-P0-03 / DM-011).
 - OPEN: Provenance DAG vs constrained cycles; DAG is recommended candidate pending domain validation (DM-007).
 - OPEN: ConflictSet semantics and Claim identity/revision after ADR (DM-003/004).
@@ -187,7 +186,7 @@ Canonical Store for lifecycle event durability and versions; Domain Model for ep
 
 ### Normative distinction
 
-Memory lifecycle is exactly: Candidate, Consolidated, Active, Superseded, Archived, Forgotten. There is no Memory state named Forgetting. The Memory lifecycle field MUST NOT be set to an operation phase, fence state, visibility state or cleanup state.
+Memory lifecycle is exactly the canonical 7-state set: `Candidate`, `Consolidated`, `Active`, `Superseded`, `Archived`, `Rejected`, `Forgotten`. There is no Memory state named `Forgetting` or `RESTORED_NEEDS_REVALIDATION`. The Memory lifecycle field MUST NOT be set to an operation phase, fence state, visibility state or cleanup state.
 
 ForgetOperation has its own durable state machine, independent of Memory lifecycle:
 

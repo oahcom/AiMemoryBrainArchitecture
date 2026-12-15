@@ -66,6 +66,7 @@ class TestPathOwnerResolver(unittest.TestCase):
             ("scripts/tools/check.py", ("A", "I")),
             ("tests/unit/sample.py", ("I",)),
             (".governance/rules.md", ("I",)),
+            ("trusted-roots/approval-signers.json", ("I",)),
         ]
         self.assertIn("05-memory-runtime", DIRECTORY_TO_OWNER)
         for path, expected_owners in expected_cases:

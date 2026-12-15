@@ -50,7 +50,7 @@ document_metadata:
 # `Rejected` / `Consolidated` Lifecycle, Two-Tier Relation Vocabulary, and Exact Lineage Compaction Contract (`COG-20261209-02`)
 
 - Source: [Canonical root contract](../../../02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
-- Source revision: 1aa395bbc9e5fda81908bbdddeadb273db1c0163
+- Source revision: a3bd23665688e25b613d892fa5eab3d21b887258
 - Chinese counterpart: [Rejected 与 Consolidated 生命周期、双层关系词表与精确血缘压缩契约](../../zh-CN/02-domain-model/lifecycle-rejected-consolidated-relation-vocabulary-and-exact-lineage-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3198` / `COG-20261209-02`; binds to `I-01`, `I-05`, `I-16`, `I-20`, `I-23`, `I-24`, `A2-4` within `I-01..I-24`).
 
@@ -65,7 +65,7 @@ document_metadata:
 1. **Core Kernel (`aimba.core.rel/*`)**: SemVer-governed canonical relation predicates.
 2. **Controlled Extension Registry (`ext.<org>.<pack>/*`)**: Registered extension packs declaring `(registry_id, pack_semver, compatibility_range, schema_digest_sha256)` with deterministic lookup.
 - **Fail-Closed Write Gate**: Unknown, unregistered, version-incompatible, or unauthorized extension relations MUST fail closed (`I-16`).
-- **GRADE vs. `A2-4` Orthogonality**: `EvidenceStrengthTier` stays the exact 4-tier GRADE enum (`HIGH | MODERATE | LOW | VERY_LOW`) and strictly orthogonal to `A2-4`.
+- **GRADE vs. `A2-4` Orthogonality**: `EvidenceStrengthTier` stays the exact 4-tier GRADE enum (`HIGH | MODERATE | LOW | INSUFFICIENT` (no aliases, aligned with `02-domain-model/epistemic-and-temporal-semantics.md` §4.1)) and strictly orthogonal to `A2-4`.
 
 ## 3. Exact Non-Probabilistic Lineage Compaction (`LineageCompactionCheckpoint`)
 

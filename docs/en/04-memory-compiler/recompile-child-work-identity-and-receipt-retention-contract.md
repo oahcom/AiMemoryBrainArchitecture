@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md"
 ---
 - Source: [`04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md`](../../../04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md)
-- Source revision: 53842d5e84f8771903b57badb836bea4937fc4f1
+- Source revision: 3560b7ef6cc07719c40858e1abd8a58a1e0e991c
 
 # Recompile Child-Work Identity, Joint E/I Ingress Receipt Retention & Compiler-Outcome Disposition Contract (`CM16-03`)
 
@@ -49,7 +49,7 @@ document_metadata:
 
 ## 1. `RecompileChildWorkIdentityContract` (`OPEN-D-RECOMPILE-01`)
 
-- **Immutable Child Allocation**: Recompilation MUST allocate a distinct, immutable child `ProducerWorkItemId` (`work_item_id != parent_work_item_id`); reopening or mutating a terminal parent is strictly prohibited.
+- **Immutable Child Allocation (`#4244` Arbitration Aligned with `CM15-05` §2 & `SR20-01` §2)**: Recompilation of a `Terminal` parent MUST allocate a distinct, immutable child `ProducerWorkItemId` (`work_item_id != parent_work_item_id`); reopening or mutating a terminal parent is strictly prohibited (whereas non-terminal retries/DLQ replays reuse the active `ProducerWorkItemId` with a new `AttemptId`/`LeaseId` per `CM15-05` §2).
 - **Required Fields**: `work_item_id`, `parent_work_item_id` (terminal parent in same `tenant_id`/`scope_id`), `root_event_ref` (exact match to parent, `I-05`), `derivation_run_id` (`UUIDv7`), `recompile_depth = parent.recompile_depth + 1` (`<= max_recompile_depth [TO_VALIDATE]`), `min_inherited_forget_fence_generation = max(parent.effective_forget_fence_generation, current_active_forget_fence(scope_id, root_event_ref))`, `recompile_reason_code` (closed 7-value enum: `SCHEMA_UPGRADE | MODEL_UPGRADE | POLICY_REVALUATION | REPAIR_PARTIAL | OPERATOR_REPLAY | PROVENANCE_BACKFILL | SAFETY_RECHECK`), `acl_ceiling_digest` (`child <= parent`, `I-13`), `compiler_config_digest`.
 - **Dual Tombstone Barrier (`I-20`)**: Both admission AND the `Owner D` commit barrier MUST verify `ForgetFence`; any hit fails closed with `REJECTED (FORGET_FENCE_TOMBSTONED)` and zero `Owner D` writes.
 
@@ -62,7 +62,7 @@ document_metadata:
 ## 3. `CompilerOutcomeDispositionMatrix`
 
 - **Strict Non-Conflation**: None of the 6 compiler outcomes (`NO_CANDIDATE`, `PARTIAL`, `REVIEW_REQUIRED`, `DEFERRED`, `REJECTED`, `QUARANTINED`) may ever enter `Owner D`'s `MemoryLifecycleState`.
-- **Side-Effect & Re-Admission Rules**: Only validated subsets of `PARTIAL` commit to `Owner D` via the `CM15-05` barrier; `NO_CANDIDATE`, `REVIEW_REQUIRED`, `DEFERRED`, `REJECTED`, and `QUARANTINED` emit zero `Owner D` writes. `REVIEW_REQUIRED` and `QUARANTINED` hold encrypted `Owner I` staging refs with bounded TTL (`[TO_VALIDATE]`) and immediate `ForgetFence` shredding. All re-admissions mint a distinct child `ProducerWorkItemId`, except `FORGET_FENCE_TOMBSTONED`, which is permanently non-re-admissible.
+- **Side-Effect & Re-Admission Rules**: Only validated subsets of `PARTIAL` commit to `Owner D` via the `CM15-05` barrier; `NO_CANDIDATE`, `REVIEW_REQUIRED`, `DEFERRED`, `REJECTED`, and `QUARANTINED` emit zero `Owner D` writes. `REVIEW_REQUIRED` and `QUARANTINED` hold encrypted `Owner I` staging refs with bounded TTL (`[TO_VALIDATE]`) and immediate `ForgetFence` shredding. All re-admissions from a `Terminal` parent work item mint a distinct immutable child `ProducerWorkItemId` (whereas non-terminal retries and DLQ replays reuse the active `ProducerWorkItemId` with a rotated `AttemptId`/`LeaseId` per §1 and `CM15-05` §2), except `FORGET_FENCE_TOMBSTONED`, which is permanently non-re-admissible.
 
 ## 4. Falsifiable Conformance Gates (`GATE-CM16-03-01`..`06`)
 

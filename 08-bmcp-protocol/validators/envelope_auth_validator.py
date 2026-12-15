@@ -13,12 +13,17 @@ import rfc8785
 from enum import Enum
 from typing import Any, Callable, Optional
 
-from provider_outcome_validator import (
+from canonical_validator import (
     AuthorityChecks,
+    BMCP_SCHEMA_ID,
     DuplicateJSONKey,
+    SCHEMA_ARTIFACT_REVISION,
+    WIRE_SCHEMA_VERSION,
     parse_strict_json,
     validate_provider_outcome,
 )
+
+ALLOWED_OUTER_ENVELOPE_REVISIONS = frozenset({SCHEMA_ARTIFACT_REVISION, "1.2.14"})
 
 
 C_ENVELOPE_PROFILE_ID = "AIMBA-C-BMCP-ENVELOPE-CRYPTO-1.0"
@@ -45,6 +50,11 @@ provider_lookup_proof_ref provider_no_handoff_proof_ref not_invoked_proof_ref
 unknown_reason_ref owner_admission_ref owner_admission_digest owner_ledger_ref
 owner_ledger_version owner_local_sequence owner_high_water owner_ledger_root
 coc_participant_intent_ref coc_absence_reason
+origin_transport_context_ref origin_transport_context_digest
+origin_received_bytes_digest origin_issuer_ref origin_sender_authority_ref
+origin_sender_subject_ref origin_authentication_context_ref
+origin_channel_binding_proof_ref origin_received_at
+signing_sequence_namespace_ref signing_record_sequence
 """.split())
 OUTER_ENVELOPE_COC_APPENDED_FIELDS = frozenset({
     "coc_commit_proof_ref", "coc_record_ref", "coc_record_position",
@@ -77,7 +87,11 @@ def outer_envelope_p0(envelope: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("wrong C outer-envelope canonicalization_profile_id")
     if envelope.get("digest_algorithm") != "SHA-256":
         raise ValueError("wrong C outer-envelope digest_algorithm")
-    if envelope.get("schema_id") != "bmcp.coc-jf10-unified" or envelope.get("schema_artifact_revision") != "1.2.14" or envelope.get("schema_version") != "1.3.0":
+    if (
+        envelope.get("schema_id") != BMCP_SCHEMA_ID
+        or envelope.get("schema_artifact_revision") not in ALLOWED_OUTER_ENVELOPE_REVISIONS
+        or envelope.get("schema_version") != WIRE_SCHEMA_VERSION
+    ):
         raise ValueError("wrong C outer-envelope schema identity/revision")
     if envelope.get("message_type") != "C_PROVIDER_OUTCOME_RECORDED":
         raise ValueError("wrong C outer-envelope message family")

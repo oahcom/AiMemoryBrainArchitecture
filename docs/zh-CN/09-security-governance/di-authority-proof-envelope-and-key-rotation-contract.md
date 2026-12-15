@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： a20d43d087fbba87d8d141823af030469becab32
+- 源版本： a9245b33575a21a78e4a3405c72c4528577aba79
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -61,6 +61,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 线缆证明必须（MUST）复用既有签名载荷帧格式（`principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`）：
 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload`
 
+- **SSOT-2 分层信封与规范化仲裁（`Issue #4243`）：** `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr)) || hdr || u64_be(len(payload)) || payload` 为所有 Layer A `AIMBA-TRUST-CHAIN`（`v: 1`）信封（D/I 权威证明、`SEC20-06` 特权写入准入——取代 `0x2E` 点分隔帧——以及 `SEC12-02` `GlobalCompletionEnvelope_v2`）的唯一规范签名输入帧，与 Layer B DSSE PAE + in-toto `Statement/v1` 遗忘互证（`SEC13-04`）严格正交隔离；跨信封替换必须（MUST）Fail-Closed 拒绝。所有签名输入严禁隐式 Unicode 规范化（NFC/NFD/NFKC/NFKD），必须（MUST）原样保留无 BOM 的 UTF-8 原始码点。
 - **规范化：** `hdr` 与 `payload` 为采用 UTF-16 码元字典序键排序的 UTF-8 **RFC 8785（JCS）** 字节串（对齐 `#3146`）。实现不得（MUST NOT）以区域排序、Unicode 标量值排序或保留空白的 JSON 替代。
 - **组合线缆信封结构（规范信封双权威特化）：** 本契约定义 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`（第 6 项）的规范双签特化形态。外层 JSON 对象必须（MUST）严格仅含 `{"payload": <base64url_no_pad(payload_bytes)>, "signatures": {"owner_d": {"protected": <base64url_no_pad(hdr_d)>, "signature": <base64url_no_pad(sig_d)>}, "owner_i": {"protected": <base64url_no_pad(hdr_i)>, "signature": <base64url_no_pad(sig_i)>}}}`。其中 `payload` 必须（MUST）为规范 UTF-8 RFC 8785 JCS 字节串 `payload_bytes` 的无填充规范 base64url 编码；每个嵌套签名对象（`owner_d`、`owner_i`）必须（MUST）严格仅含 `protected`（各自规范 UTF-8 JCS 保护头 `hdr_d` / `hdr_i` 的无填充规范 base64url 编码）与 `signature`（原始签名字节的无填充规范 base64url 编码），不得（MUST NOT）重复携带各自 `payload` 或任何额外/未知字段。校验器必须（MUST）直接解码精确 base64url 字节而不得重新序列化 JSON，对非规范 base64url、重复键或未知顶层/嵌套字段一律必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
 - **双权威独立性与域绑定：** Owner D（`d_fence_generation`、`d_commit_cursor`）与 Owner I（`i_permission_epoch`）必须（MUST）持有互异签发者身份（`d_issuer_id != i_issuer_id`）及独立密钥（`d_kid`、`i_kid`）；单一签发者不得（MUST NOT）同时背书两域。`signatures.owner_d` 必须（MUST）经 `IssuerTrustRegistry` 解析至 `payload.d_issuer_id`（`authority_domain = "owner_d"`、`hdr_d.kid = d_kid`）并规范背书 `d_fence_generation` 与 `d_commit_cursor`；`signatures.owner_i` 必须（MUST）经 `IssuerTrustRegistry` 解析至 `payload.i_issuer_id`（`authority_domain = "owner_i"`、`hdr_i.kid = i_kid`）并规范背书 `i_permission_epoch`。`signatures.owner_d` 与 `signatures.owner_i` 必须（MUST）各自使用 `AIMBA-SIGNED-PAYLOAD || 0x00 || u32_be(len(hdr_x)) || hdr_x || u64_be(len(payload)) || payload` 与严格仅含 `alg`、`kid`、`typ`（`"AIMBA-TRUST-CHAIN"`）和 `v`（`1`）的独立 JCS `protected` 头（对齐 `principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope`）对完全相同的规范 JCS `payload` 字节独立签名。任一签名缺失、过期、被撤销或跨域替代均必须（MUST）fail-closed（`AUTHORIZATION_INDETERMINATE`）。
@@ -95,6 +96,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 ## 5. 密钥轮换宽限期裁定、时间边界、离线撤销与信任根防回滚
 
 - **Phase 1 密钥宽限期裁定（在线实时鉴权与离线历史重放严格分离）：**
+  - **SSOT-2 Phase 1 仲裁锚点（`Issue #4243`）：** 本节冻结 `09-security-governance` 唯一的 Phase 1 `GRACE` 策略、算法白名单与密钥状态枚举：（a）在线实时受保护请求（`LIVE_CREDENTIAL`）必须（MUST）仅接受 `ACTIVE` 密钥（及当前 `i_permission_epoch`）且必须（MUST）拒绝 `GRACE`（`V6` / `ERR_SEC20_02_KEY_GRACE_FORBIDDEN_FOR_LIVE`）、`RETIRED` 与 `REVOKED`——`SEC20-02` 与 `SEC14-01` 此前允许实时请求使用 `GRACE` 的条款已标记为 **SUPERSEDED**；（b）Phase 1 唯一非对称算法白名单严格为 `{Ed25519, ECDSA-P256-SHA256}`（默认 `Ed25519`；非规范别名 `{EdDSA, ES256, EcdsaP256Fixed}` 以及 `PS256`/`RS256`/`none`/`MD5`/`SHA-1`/`RSA-PKCS1v15-SHA1`/`HS*` 一律禁用/废止）；（c）Phase 1 唯一密钥状态枚举严格为 `{ACTIVE, GRACE, RETIRED, REVOKED}`（废止 `GRACE_VERIFY_ONLY` 与 `EMERGENCY_REVOKED`）。
   - **在线实时鉴权**必须（MUST）严格遵循 `principal-actor-and-authorization-contract.md`（要素 4）：校验器必须（MUST）强制要求活跃密钥与当前 `i_permission_epoch`，并相对当前 `trusted_now` 拒绝任何已过期或尚未生效的凭证；旧密钥/宽限密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求。
   - **离线只读归档/恢复回放**与实时鉴权严格分离：任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界，未撤销旧密钥仅在同时满足以下三项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）历史操作时间戳签入归档记录或证明信封载荷内，并与该归档记录具备密码学完整性绑定（严禁采信未认证调用方提供的时间戳）；（3）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该已认证历史操作时间戳。缺少或未认证的历史时间戳绑定、相对绑定历史时间戳已过期/尚未生效的凭证，或超出已注册宽限边界的验证，一律必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
   - **撤销优先与前向对齐范围：** 撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述实时鉴权与离线重放区分、已认证历史时间戳绑定及宽限边界规则；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步由独立下游 PR 跟进，以保持 6 文件 0-overlap 收敛。

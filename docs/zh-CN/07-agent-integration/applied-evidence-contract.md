@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied 证据契约
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 689cce17b63019311d693148392f5d45cdf8c366
+- Source revision: fcdff5f239b1c901eef84ddc146aa31b9f6e37d5
 决议 ID：APPLIED-EVIDENCE-01
 授权人：user-authorized operator (delegated by account owner)
 日期：2026-11-26
@@ -155,6 +155,8 @@ G 在投影 Applied 前验证：Delivery ID 和 Attempt ID；Context ID/Session/
 ### AE-02-01A — managed-region 确定性 canonical bytes 与 digest
 
 以下 profile 是规范性且可直接执行的定义；解释它不依赖未来另行发布的 profile 文档。Profile 标识符必须精确为 `agent-integration/managed-region/v1+sha-256`。实现必须拒绝缺失、未知或拼写不同的 profile 标识符。Digest 算法是对下述 canonical byte string 执行 SHA-256；结果必须恰为 64 位小写十六进制字符。哈希前不得隐式执行文本规范化。 （规范性关键字：MUST（必须））
+
+**SSOT-2 排他所有权裁决（`Issue #4243`）：** 本小节（`AE-02-01A`）对 Profile ID `agent-integration/managed-region/v1+sha-256` 拥有**唯一排他规范所有权**（64-bit BE 裸长度前缀帧、零 JSON 包装、无 `"sha256:"` 前缀的精确 64 位小写十六进制，且零隐式 Unicode 规范化 NFC/NFD/NFKC/NFKD）。任何携带 `AIMBA-MR-V1\n`、32-bit BE / RFC 8785 JCS 头部或 `"sha256:"` 前缀摘要的载荷若以 `agent-integration/managed-region/v1+sha-256` 提交，必须（MUST）Fail-Closed 拒绝（`UnknownProfile` / `REJECTED`）；`07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md`（`PG4-03`）中的 JCS 帧候选配置已升级为独立标识 `agent-integration/managed-region/v2-jcs-framed+sha-256`。
 
 1. 输入是在最终推理边界上的完整逻辑 `BrainManagedMemory` region，以权威 Context snapshot 及每个 entry 的精确 rendered bytes 表示。System/developer instructions、user input、安全策略、tool schemas、working state、传输 envelope，以及该 managed region 之外的字节均不纳入。
 2. 严格按以下顺序构造一个 byte string。首先写入 ASCII 字面字节 `agent-integration/managed-region/v1`（不带 NUL 终止符）。随后依次追加：(a) `context_id` 的 UTF-8 字节，前置其无符号 64 位 big-endian 字节长度；(b) `context_version_id` 的精确 UTF-8 字节，前置其无符号 64 位 big-endian 字节长度；(c) `context_version`，即 `context_version_sequence`，编码为无符号 64 位 big-endian 整数；(d) UTF-8 字面 region 标识符 `brain-managed-memory`，前置其无符号 64 位 big-endian 字节长度；(e) `entry_count`，作为无符号 64 位 big-endian 整数。
