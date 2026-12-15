@@ -136,7 +136,25 @@ jobs:
       - name: Install repository pinned Python test and parser dependencies
         id: python_deps
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5"
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5" cryptography==44.0.1
+
+      - name: G1 APR-v2 DSSE Anti-Tamper Gate
+        id: apr_dsse_gate
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true' && steps.python_deps.outcome == 'success'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          python3 scripts/ci/check_approval_dsse.py --self-test
+          if [ "$EVENT_NAME" = "merge_group" ] && [ -n "${MERGE_GROUP_BASE_SHA:-}" ]; then
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "$MERGE_GROUP_BASE_SHA"
+          elif [ -n "${BASE_REF:-}" ]; then
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "origin/${BASE_REF}"
+          else
+            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet
+          fi
+          python3 -m unittest scripts/ci/test_check_approval_dsse.py scripts/ci/test_check_approval_dsse_security.py scripts/ci/test_bmcp_transport_security_controls.py -v
 
       - name: Resolve current PR context
         id: pr_context
@@ -334,6 +352,7 @@ jobs:
           OUT_PUSH_BEFORE: ${{ steps.push_before.outcome }}
           OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUT_APR_DSSE_GATE: ${{ steps.apr_dsse_gate.outcome }}
           OUT_PR_CONTEXT: ${{ steps.pr_context.outcome }}
           OUT_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}
           OUT_REPO_HYGIENE: ${{ steps.seg_repository_hygiene.outputs.seg_repository_hygiene || steps.seg_repository_hygiene.outcome }}
