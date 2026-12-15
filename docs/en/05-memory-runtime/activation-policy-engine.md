@@ -51,7 +51,7 @@ document_metadata:
 # Memory Activation Policy Engine
 
 > - Source document: `05-memory-runtime/activation-policy-engine.md`
-> - Source revision: 0432cec36f9acf87eee87075b3a0d6cbbe77f740
+> - Source revision: fa77d568e2f596f54fbff9a2e8edaa48d913c465
 
 **Owner:** Session F — MR-02  
 **Status:** DECIDED boundary semantics; CANDIDATE policy model; TO_VALIDATE weights/thresholds.
@@ -126,7 +126,7 @@ Only authorized candidates enter policy evaluation. Recheck I `PermissionEpoch` 
 Recommendation binds exact Memory Version and policy version. If canonical version, lifecycle, valid-time, policy, I `PermissionEpoch` or Forget fence changes before handoff, mark stale and re-evaluate. Expiry is a hint, not canonical TTL. G independently validates before Context commit.
 
 ## 12. Cache Semantics
-Cache deterministic feature computations keyed by candidate version, query/task fingerprint, Context summary version, policy version, I `PermissionEpoch`, D `ForgetFenceGeneration`/`ForgetFenceCursor` and temporal time bucket. Invalidate on canonical version/lifecycle, Evidence/Provenance update, Context version, policy, revocation, Forget and environment/task change. Never cache final Context decisions.
+Cache strictly deterministic pre-decision feature/score computations (aligned normatively with `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` §3 and `SR19-03` §3). Every cache entry MUST be keyed by the unified 12-tuple `H(tenant_id, scope_id, i_permission_epoch, d_forget_fence_gen, claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket, query_task_fingerprint, context_summary_version, temporal_time_bucket)`—where `(claim_id, metadata_version)` explicitly binds candidate version, `policy_epoch` binds policy version, `i_permission_epoch` binds I `PermissionEpoch`, `d_forget_fence_gen` binds D `ForgetFenceGeneration`/`ForgetFenceCursor`, and `(query_task_fingerprint, context_summary_version, temporal_time_bucket)` bind semantic and temporal freshness. Omitting any isolation or freshness dimension—or sharing cache entries across tenants, scopes, permission epochs, forget fences, Context summary versions, or temporal buckets—is strictly prohibited (`I-13`, `I-20`). Invalidate on canonical version/lifecycle, Evidence/Provenance update, Context version, policy, revocation, Forget, and environment/task change. Final Context decisions MUST NEVER be cached.
 
 ## 13. Failure Handling
 Missing required safety metadata: fail closed or require explicit Recall. Optional feature source failure: emit explicit uncertainty/partial feature set only if policy permits. G unavailable: no Context mutation is inferred. Unknown policy version rejects activation.

@@ -5,7 +5,7 @@ class: DOC
 risk: R1
 risk_rationale: >-
   Pure-architecture arbitration for P0 Issue #4246 (SSOT-5) targeting
-  release/2026-12-16 across 22 canonical specifications and 44 docs/en and
+  release/2026-12-16 across 23 canonical specifications and 46 docs/en and
   docs/zh-CN mirrors covering cache-key security, snapshot/fence unification,
   Tier capability direction & delivery lifecycle alignment, DF-03/DF-06/SB-03
   SSOT arbitration, and MCP 2026-07-28 / legacy_compat_grant / -32020 /
@@ -39,6 +39,7 @@ scope:
     - "01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    - "05-memory-runtime/activation-policy-engine.md"
     - "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     - "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
     - "05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
@@ -61,6 +62,7 @@ scope:
     - "docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    - "docs/en/05-memory-runtime/activation-policy-engine.md"
     - "docs/en/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     - "docs/en/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
     - "docs/en/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
@@ -83,6 +85,7 @@ scope:
     - "docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/zh-CN/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     - "docs/zh-CN/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     - "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
     - "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
@@ -128,6 +131,8 @@ documentation:
     relationship: design
   - path: "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     relationship: design
+  - path: "05-memory-runtime/activation-policy-engine.md"
+    relationship: design
   - path: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     relationship: design
   - path: "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
@@ -171,6 +176,8 @@ documentation:
   - path: "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     relationship: design
   - path: "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/activation-policy-engine.md"
     relationship: design
   - path: "docs/en/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     relationship: design
@@ -216,6 +223,8 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
+    relationship: design
   - path: "docs/zh-CN/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
@@ -258,8 +267,8 @@ documentation:
 implementation:
   status: IMPLEMENTED
   summary: >-
-    Arbitrated all 5 SSOT-5 conflict areas for Issue #4246 across 22 canonical
-    specifications and 44 docs/en and docs/zh-CN mirrors, synced mirror
+    Arbitrated all 5 SSOT-5 conflict areas for Issue #4246 across 23 canonical
+    specifications and 46 docs/en and docs/zh-CN mirrors, synced mirror
     source-revision blob SHAs, and registered AID-2027-1315.
   files_changed:
     - "01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
@@ -268,6 +277,7 @@ implementation:
     - "01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    - "05-memory-runtime/activation-policy-engine.md"
     - "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     - "05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
     - "05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
@@ -290,6 +300,7 @@ implementation:
     - "docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    - "docs/en/05-memory-runtime/activation-policy-engine.md"
     - "docs/en/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     - "docs/en/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
     - "docs/en/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
@@ -312,6 +323,7 @@ implementation:
     - "docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/zh-CN/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
+    - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
     - "docs/zh-CN/05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md"
     - "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-and-cache-convergence-contract.md"
     - "docs/zh-CN/05-memory-runtime/fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md"
