@@ -51,7 +51,7 @@ document_metadata:
 - **Work Item ID:** `AID-2027-1218`
 - **Issue:** `#4031` (replacing `#3334`, `[SEC12-06][P0][Owner I+A+H+C] APR-2026 v2 DSSE/Sigstore anti-tamper validator & 9-vector CVE red-team gate`)
 - **Pull Request:** `#3960`
-- **Base Branch / SHA:** `release/2026-12-15` (`b2830d5343fab86e0f66efaaf3515b597b81980a`)
+- **Base Branch / SHA:** `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`)
 - **Source Branch:** `fix/issue-3334-apr-dsse-redteam-gate`
 - **Claim Ref:** `refs/heads/aid-claims/AID-2027-1218` (`cfd0f4c39551b63051cdc8de4b3bcf09e9ad1867`, principal `oahcom0831-design`)
 - **Date:** `2026-12-12`
@@ -85,3 +85,6 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1218/prompt-v1.md` (
 ### Round-3 P1 Security & Metadata Closure (2026-12-15)
 - **R2 P1-01 (Trust-Root Binding & Non-Downgradeable Quorum Floor)**: Extracted `scripts/ci/approval_dsse_trust_roots.py` (keeping all CI modules strictly `< 1,000` lines), enforced hard non-downgradeable floors (`required_v2_signatures >= 2`, `distinct_roles_required is True`), bound default `trusted-roots/approval-signers.json` loading in `scripts/ci/check_approval_dsse.py` to protected `--base-ref` (`git show <base-ref>:trusted-roots/approval-signers.json`), blocked candidate PR threshold downgrades, forbidden-list removals, deletions, trust-root/APR co-mutations, and bootstrap v2 self-authorization, and added 5 negative regression tests in `scripts/ci/test_check_approval_dsse_security.py`.
 - **R1 P1-01 (Work-Item Metadata Sync)**: Updated `AID-2027-1218/manifest.yaml` (`base_commit_sha`, `scope.in_scope`, `implementation.files_changed`, `prompt_file_commit_sha`, and all `documentation[].blob_sha` pins) and unified `session-evidence.md` changed-file counts to `30/30`.
+
+### Release-Train Base Sync (2026-12-15)
+- Merged latest `origin/release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`) cleanly into PR `#3960` (`behind_by == 0`), refreshed `AID-2027-1218` `base_commit_sha` and `documentation[].blob_sha` pins, and re-verified local GOV-DOC-001 and DSSE/security unit test suites.
