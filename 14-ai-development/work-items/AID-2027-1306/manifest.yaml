@@ -58,6 +58,7 @@ scope:
     - "docs/en/03-memory-brain/README.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/en/05-memory-runtime/README.md"
+    - "docs/en/08-bmcp-protocol/protocol-index.md"
     - "docs/en/09-security-governance/README.md"
     - "docs/en/10-storage-consistency/README.md"
     - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
@@ -78,6 +79,7 @@ scope:
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     - "docs/zh-CN/09-security-governance/README.md"
     - "docs/zh-CN/10-storage-consistency/README.md"
     - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
@@ -148,6 +150,8 @@ documentation:
     relationship: design
   - path: "docs/en/05-memory-runtime/README.md"
     relationship: design
+  - path: "docs/en/08-bmcp-protocol/protocol-index.md"
+    relationship: design
   - path: "docs/en/09-security-governance/README.md"
     relationship: design
   - path: "docs/en/10-storage-consistency/README.md"
@@ -187,6 +191,8 @@ documentation:
   - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     relationship: design
   - path: "docs/zh-CN/05-memory-runtime/README.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     relationship: design
   - path: "docs/zh-CN/09-security-governance/README.md"
     relationship: design
@@ -232,6 +238,7 @@ implementation:
     - "docs/en/03-memory-brain/README.md"
     - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
     - "docs/en/05-memory-runtime/README.md"
+    - "docs/en/08-bmcp-protocol/protocol-index.md"
     - "docs/en/09-security-governance/README.md"
     - "docs/en/10-storage-consistency/README.md"
     - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
@@ -252,6 +259,7 @@ implementation:
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
     - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
     - "docs/zh-CN/05-memory-runtime/README.md"
+    - "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     - "docs/zh-CN/09-security-governance/README.md"
     - "docs/zh-CN/10-storage-consistency/README.md"
     - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
