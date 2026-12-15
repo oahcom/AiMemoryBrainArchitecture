@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration"
+  steward: "Architecture Governance"
   domain: testing-acceptance
   role: design-specification
   lifecycle:
@@ -29,7 +29,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：Owners B/C/D/E/F/G/H/I、Architecture Governance、Testing/QA
 - 源规范：[Layer-12 逐条不变量双向覆盖矩阵（规范源）](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- 源版本：07f56fad94319b95276586013132a2cd944616b7
+- 源版本：1d12ac91394dd14cc095c326569de8ef7f4a402f
 - 对应英文：[Layer-12 Bidirectional Invariant Coverage Matrix](../../en/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - 状态：`Draft` / `TO_VALIDATE`（纯架构可追踪性契约；不宣称任何未闭环 `RT` 为 `PROVEN` 或任何测试为 `PASS`）
 

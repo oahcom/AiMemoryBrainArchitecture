@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/deterministic-query-routing-and-untrusted-rewrite-isolation-contract.md](../../../05-memory-runtime/deterministic-query-routing-and-untrusted-rewrite-isolation-contract.md)
-- Source revision: 9fcbfd96ea87cf12b9a8782b4bb6e495e7da6625
+- Source revision: 9cda7beae348cd9be0df5cc146b71b24d6f545fb
 
 ## 1. Scope and Normative Authority
 

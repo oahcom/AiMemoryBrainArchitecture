@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "G — Storage / Context"
+  steward: "Architecture Governance"
   domain: consistency-recovery
   role: normative-standard
   lifecycle:
@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [10-storage-consistency/local-monolith-lifecycle-graceful-drain-and-upgrade-contract.md](../../../10-storage-consistency/local-monolith-lifecycle-graceful-drain-and-upgrade-contract.md)
-- Source revision: 93324f61100c40b37d1871b7f5571ea0f6f1c4f1
+- Source revision: 933ebe9f7071f3075fdba3e0e54ab7210c5cb25e
 
 ## 1. 范围与零重叠权威
 

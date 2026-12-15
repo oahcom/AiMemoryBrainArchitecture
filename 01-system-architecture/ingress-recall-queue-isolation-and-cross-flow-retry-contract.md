@@ -45,7 +45,7 @@ document_metadata:
     source: null
     en: "docs/en/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/ingress-recall-queue-isolation-and-cross-flow-retry-contract.md"
-  steward: "Owner A (Primary: System Architecture), Owner D, Owner E, Owner F, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 
 # Ingress/Recall Queue Isolation (`DF-02`) and Cross-Flow Bounded Retry / Metadata Envelope Contract (`SR22-05`)

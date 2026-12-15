@@ -2,7 +2,7 @@
 document_metadata:
   domain: "memory-runtime"
   role: "design-specification"
-  steward: "Owner F"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: "Under-Review"
@@ -31,7 +31,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md)
-- Source revision: 133b42c5117b74e346efe3328f345f71a37d465c
+- Source revision: d8ec987d9f88446b7517282a51b925d007c11cdb
 
 # Index Healing 权威刷新与有界切换契约
 

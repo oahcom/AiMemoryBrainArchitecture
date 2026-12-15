@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: "Architecture Governance (PG2-02 candidate zero-collision addendum; Owner C/H/I ratification pending; no runtime implementation asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

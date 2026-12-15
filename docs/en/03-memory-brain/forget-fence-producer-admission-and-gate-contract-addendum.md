@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner D (canonical Fence/Cursor & publish gate) & Owner I (anti-rollback Witness & global Forget); no tenth Owner outside Owners A–I"
+  steward: "Architecture Governance"
   domain: "memory-brain"
   role: "design-specification"
   lifecycle:
@@ -50,7 +50,7 @@ document_metadata:
 
 - Status: **Draft / Candidate** (Proposed normative target for Issue #3376; non-SSOT until merged and Owner-approved).
 - Source: [Normative source specification](../../../03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md)
-- Source revision: e7013eb7c85d1fd2290c2335ae26b73d1f4ef8fa
+- Source revision: bf2a8e25878e654b071d6d7040455656c80843cc
 - Scope: Zero-collision addendum to [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md); does not touch `#3050`-locked files, `INDEX.md`, or `crates/**`, and strictly preserves the 24 canonical invariants (`I-01..I-24`).
 
 ## 1. Authority Boundaries & RFC 2119 Conventions

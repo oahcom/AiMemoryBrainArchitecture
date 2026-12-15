@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   bilingual_counterpart:
@@ -48,7 +48,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md](../../../01-system-architecture/cognitive-eval-and-procedural-memory-boundary-contract.md)
-- Source revision: 2b4b4967953f1cb8c0afa5d2725f4781a4f7c55f
+- Source revision: 84019679d73f9b12df93cb2d60aeb32b4cda4eef
 
 - Contract ID: ARCH-COG-001 (tracks Issue `#3289` / `CM11-06`; Stage-1 Pure-Architecture Contract — does not close Issue `#3289` until Stage-2 upstream folding and executable `TC-13` runner land)
 - Status: **NORMATIVE — ZERO-COLLISION STAGE-1 CONTRACT**

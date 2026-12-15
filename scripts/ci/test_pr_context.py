@@ -876,6 +876,104 @@ class PushContextTests(unittest.TestCase):
         with self.assertRaises(pr_context.PrContextError):
             pr_context.resolve_context()
 
+    def test_push_force_push_rollback_fails_closed(self) -> None:
+        # HEAD (after) is an ancestor of BASE (before), so three-dot
+        # before...after is empty while two-dot before..after is non-empty.
+        newer = self.commit("00-governance/rollback.md", "# rollback\n", "add doc")
+        self.assertEqual(
+            self.git("diff", "--name-only", f"{newer}...{self.base}"),
+            "",
+        )
+        self.assertEqual(
+            self.git("diff", "--name-only", newer, self.base),
+            "00-governance/rollback.md",
+        )
+        self.write_payload({"before": newer, "after": self.base})
+
+        with self.assertRaises(pr_context.PrContextError) as ctx:
+            pr_context.resolve_context()
+        self.assertIn("not an ancestor", str(ctx.exception))
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertEqual(pr_context.main(["--json"]), 2)
+        self.assertIn("not an ancestor", stderr.getvalue())
+
+    def test_push_non_merge_allow_empty_commit_fails_closed(self) -> None:
+        before = self.commit("seed.txt", "before empty\n", "before empty")
+        self.git("commit", "--allow-empty", "-q", "-m", "non-merge empty commit")
+        empty_head = self.git("rev-parse", "HEAD")
+        self.assertEqual(
+            len(self.git("rev-list", "--parents", "-n", "1", empty_head).split()),
+            2,
+        )
+        self.assertEqual(self.git("diff", "--name-only", before, empty_head), "")
+
+        # Case 1: explicit before/after payload.
+        self.write_payload({"before": before, "after": empty_head})
+        with self.assertRaises(pr_context.PrContextError) as ctx:
+            pr_context.resolve_context()
+        self.assertIn("not a verified merge commit", str(ctx.exception))
+
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            self.assertEqual(pr_context.main(["--json"]), 2)
+
+        # Case 2: branch-creation push (ZERO_SHA) degrades to after^..after and
+        # still rejects a non-merge --allow-empty commit.
+        self.write_payload({"before": pr_context.ZERO_SHA, "after": empty_head})
+        with self.assertRaises(pr_context.PrContextError) as ctx:
+            pr_context.resolve_context()
+        self.assertIn("not a verified merge commit", str(ctx.exception))
+
+    def test_pull_request_empty_diff_merge_not_exempted_from_gate(self) -> None:
+        default_branch = self.git("rev-parse", "--abbrev-ref", "HEAD")
+        self.git("checkout", "-q", "-b", "main-sync")
+        self.commit("shared.txt", "identical content\n", "commit on main-sync")
+        self.git("checkout", "-q", default_branch)
+        before = self.commit("shared.txt", "identical content\n", "same on base")
+        self.git("merge", "--no-ff", "-q", "-m", "merge main-sync", "main-sync")
+        merge_sha = self.git("rev-parse", "HEAD")
+
+        os.environ["GITHUB_EVENT_NAME"] = "pull_request"
+        self.write_payload(
+            {
+                "pull_request": {
+                    "number": 4164,
+                    "body": "",
+                    "base": {"sha": before},
+                    "head": {"sha": merge_sha},
+                }
+            }
+        )
+        result = pr_context.resolve_context()
+        self.assertEqual(result["BASE_SHA"], before)
+        self.assertEqual(result["HEAD_SHA"], merge_sha)
+        self.assertNotIn("changed_paths", result)
+
+        spec = importlib.util.spec_from_file_location(
+            "check_bilingual_docs_for_pr_empty_merge",
+            Path(__file__).resolve().parents[1] / "check_bilingual_docs.py",
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+
+        with (
+            mock.patch.object(gate, "ROOT", self.root),
+            mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "BASE_SHA": result["BASE_SHA"],
+                    "HEAD_SHA": result["HEAD_SHA"],
+                },
+            ),
+        ):
+            self.assertEqual(gate.changed_status(), {})
+            self.assertFalse(gate._is_verified_empty_push_range())
+
 
 if __name__ == "__main__":
     unittest.main()

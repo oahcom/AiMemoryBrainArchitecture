@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: design-specification
-  steward: "Owner I (Security & Policy); Owner H (BMCP Protocol)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # 多跳跨 Agent 委托衰减链、PermissionEpoch 三层级联失效与 H36 C/F/G 联合验收契约
 - 源规范：[规范性原文](../../../08-bmcp-protocol/multi-hop-delegation-and-permission-epoch-cascade-contract.md)
-- 源版本：912eb06cd6fcf150112440daf5254358d7a2280c
+- 源版本：d8161c38b15305946237059ce06527fbd3a5c493
 - 责任人：Owner I（安全与策略）；Owner H（BMCP 协议）；协同评审：Owner C / Owner F / Owner G / Owner B; 状态：**CANDIDATE（Stage 1 纯架构契约）** — 追踪 Issue `#3368`（`PG2-05`）；同域政策前伞单 `#1873`；不变量 `I-07`、`I-12`、`I-18`、`I-20`；用于解阻 `B-DEC-012` 与 `H36` C/F/G 协议准入。; 基线锚点：`07-agent-integration/agent-integration-architecture-completion.md`（§4.2、§7、§9）、`docs/en/08-bmcp-protocol/phase-3.6-identity-binding-consumer-conformance-status.md`（§3、§4、§7）、`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`（§1）、`13-engineering-decisions/decision-register.md`（`B-DEC-012`）。
 ## 1. 范围与纯架构边界
 本契约定义多跳跨 Agent 委托衰减链（`MultiHopDelegationChain`）、`PermissionEpoch` 三层级联失效、C/F/G `H36-01..18` 联合协议准入矩阵以及 `B-DEC-012` 五条解阻准入规则的规范性协议与安全边界。

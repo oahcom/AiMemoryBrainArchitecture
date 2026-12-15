@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "I — Security / Auth / Isolation"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   lifecycle:
@@ -37,7 +37,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [09-security-governance/local-process-boundary-ipc-sandbox-and-secret-zeroization-contract.md](../../../09-security-governance/local-process-boundary-ipc-sandbox-and-secret-zeroization-contract.md)
-- Source revision: 3053694384bec4cefa234aefaf1c60895491adda
+- Source revision: eb1ba1bc5230c69ebde506770b2cf94d344d42cf
 
 ## 1. Scope and Non-Overlap Authority
 

@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:

@@ -2,7 +2,7 @@
 document_metadata:
   domain: consistency-recovery
   role: design-specification
-  steward: "Owner D (co-sign Owner E)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权威边界契约
 
 - 源规范：[10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：fec9f15e3d22fbd70098d24a0bb06e4200311235
+- 源版本：7e7af4ce9b1129f29855a94514aa71a6d783a84e
 - English mirror：[EN](../../en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
 - 状态：**Draft Proposed Contract / Informative（拟议草案契约 / 待 Owner D/E 批准）**
 - 权威说明：本文为待 Owner D/E 批准的**拟议草案契约**（`normative_status: Informative`）。正文第 1–4 节中的 RFC 2119 关键词（`MUST`、`MUST NOT`）仅表达**拟议**契约要求，仅在获得正式 Owner 批准并升格为 `Normative` 后生效；本文不宣称现行规范效力或 Tier 2 运行时符合性。

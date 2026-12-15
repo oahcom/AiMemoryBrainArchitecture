@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "F — Memory Runtime"
+  steward: "Architecture Governance"
   domain: memory-runtime
   role: normative-standard
   lifecycle:
@@ -33,7 +33,7 @@ document_metadata:
 # Embedding and Reranker Inference Backend Contract (ONNX Runtime EP Hierarchy, Numeric Drift Bounds, and Deterministic RRF Fallback)
 - <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/embedding-and-reranker-inference-backend-contract.md](../../../05-memory-runtime/embedding-and-reranker-inference-backend-contract.md)
-- Source revision: 403fba9e5dd7d10a2cb327eddc19226bdd4b53fd
+- Source revision: 7e27138b27cc6622c9a3c128557e5c70c8834df9
 ## 1. Scope, Authority, and Zero-Overlap Boundaries
 - This normative contract resolves `Wave SR23-03` (`#3602`) under `Owner F` (Memory Runtime), with co-signoff from `Owner A` (System Architecture / Release Governance), `Owner E` (Memory Compiler), `Owner G` (Storage / Context), `Owner H` (BMCP Protocol), and `Owner I` (Security / Auth / Isolation). It binds invariants `I-22` (unvalidated numeric thresholds explicitly marked `[TO_VALIDATE]`), `I-23`, and `I-24` (1:1 bilingual parity).
 ### 1.1 Normative Anchors and Stage-2 Back-Link Plan

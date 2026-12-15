@@ -44,13 +44,13 @@ document_metadata:
     source: "10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md"
     en: "docs/en/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md"
     zh-CN: null
-  steward: "Owner G（主责：存储与上下文）、Owner D（记忆脑）、Owner E（记忆编译器）、Owner F（记忆运行时）、Owner I（安全）、Owner A（系统架构）"
+  steward: "Architecture Governance"
 ---
 
 # 物理一致性跨 Owner 验收映射、FTS5 晋升三条件门禁与 `DF-05` 端到端延迟预算协议（`SR21-06`）
 
 - 源规范：[根级完整规范文档](../../../10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
-- 源文件版本：3dd089ad6c60466d4349b709e303330279c71299
+- 源文件版本：aa426ce6c4b0ff374f84090ae84f748a5076bd95
 - 英文对应：[Physical Consistency Cross-Owner Acceptance, FTS5 Promotion Gate, and DF-05 End-to-End Latency Budget Contract](../../en/10-storage-consistency/physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3519` / `SR21-06`、闭合 `DF-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁在 `I-24` 之外新增不变量）。
 

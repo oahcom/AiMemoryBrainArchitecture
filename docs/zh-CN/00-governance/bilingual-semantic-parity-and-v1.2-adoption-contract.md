@@ -2,7 +2,7 @@
 source_blob_sha: "4c903c07489e650e40e1bc1c6c655b320d8495d3"
 source_commit_sha: "a32cad470b6d3a717bfbe1eeab3d34266825869d"
 document_metadata:
-  steward: "Owner A — 首席集成 / 架构治理"
+  steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
@@ -50,7 +50,7 @@ document_metadata:
     en: "docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md"
 ---
 - 源规范：[规范性原文](../../../00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md)
-- 源版本: 4c903c07489e650e40e1bc1c6c655b320d8495d3
+- 源版本: 07757f94268ed5b91f530be41b1bc8728d113bd5
 # 双语语义等价与 `GOV-DOC-001` v1.2 采纳契约
 
 - 契约 ID：GOV-BILINGUAL-PARITY-001

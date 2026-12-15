@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md"
     zh-CN: "docs/zh-CN/00-governance/cross-repo-policy-inheritance-dst-conformance-and-reopen-trigger-contract.md"
-  steward: "Owner A (Primary: Release Governance), Owner C, Owner D, Owner F, Owner G, Owner H, Owner I"
+  steward: "Architecture Governance"
 ---
 # Cross-Repo Policy Inheritance SHA Pinning, `LIMITATION` Reopen Triggers, and Formal/DST Conformance Baseline Contract (`PG6-06`)
 > **Status**: `Under-Review` / `Unverified` (Issue `#3634` / `PG6-06`); Primary `Owner A`, Co-signers `Owner C, D, F, G, H, I`; Binds `I-16, I-20, I-22, I-23, I-24` (strictly `I-01..I-24`, `0 crates/**`).

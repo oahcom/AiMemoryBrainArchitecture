@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "I — Security / Auth / Isolation"
+  steward: "Architecture Governance"
   domain: security-governance
   role: normative-standard
   lifecycle:
@@ -33,7 +33,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [规范源文档](../../../09-security-governance/backup-catalog-pitr-quarantine-and-dr-anti-resurrection-contract.md)
-- Source revision: a7f3d51c31e0012bdd9e48c8f5fa3f1969584a53
+- Source revision: 8c7cb207058691dd4b233f7e0e2a2b4019e73183
 
 # 备份编目、WORM 例外、PITR 隔离区与跨区 DR 防遗忘复活契约（SEC18-03）
 

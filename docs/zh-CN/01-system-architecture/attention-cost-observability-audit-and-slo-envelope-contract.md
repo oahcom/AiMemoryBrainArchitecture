@@ -33,11 +33,11 @@ document_metadata:
     source: "01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md"
     en: "docs/en/01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md"
     zh-CN: null
-  steward: "Owner A（主责：系统架构）、Owner D、Owner E、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 # 注意力成本、可观测性审计与 SLO 包络契约（CM18-06）
 - 源规范：[根级完整规范文档](../../../01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md)
-- 源文件版本：484b3d5e85b2dc19da9faeb0656647e384535ce8
+- 源文件版本：0c8b87be5695545b60f4890ea282b5d7375eadfa
 - 英文对应：[Attention-Cost, Observability Audit, and SLO Envelope Contract](../../en/01-system-architecture/attention-cost-observability-audit-and-slo-envelope-contract.md)
 ## 1. 范围、零重叠边界与不变量
 - **Issue / 权责**：`#3661`（`CM18-06`, `QA-02, QA-03, QA-05`）；主责 `Owner A`，会签 `Owner C..I`。Stage 1 独立契约（`0 crates/**`，无新增不变量）。Stage 2 回链目标：`01-system-architecture/system-quality-attributes.md`、`component-interactions.md`、`ATTENTION-COST-001.en.md`、`ATTENTION-COST-001.zh-CN.md`。

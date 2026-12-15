@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: normative-standard
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -47,7 +47,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/partial-scope-projection-security-and-adversarial-conformance-harness-contract.md)
-- Source revision: d51dc8b1182f0a0a19d5ff75089598deed460949
+- Source revision: 081f81166646521f1a39931768d103e81998457c
 
 # Partial-Scope Projection Anti-Oracle Security & Adversarial Conformance Harness Contract (SEC17-05)
 

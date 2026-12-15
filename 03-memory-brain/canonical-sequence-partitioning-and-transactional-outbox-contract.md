@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md"
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md"
-  steward: "Owner D (Primary: Memory Brain / ForgetFence), Owner G (Storage / Context), Owner E (Memory Compiler), Owner I (Security / Isolation)"
+  steward: "Architecture Governance"
 ---
 
 # Canonical Sequence Partitioning and Transactional Outbox Atomicity Contract (`SR21-01`)

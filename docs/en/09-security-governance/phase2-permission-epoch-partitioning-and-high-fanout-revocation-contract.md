@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (Owner I primary; Owner D, Owner F, Owner G co-sign; candidate contract pending Owner ratification)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 2 Partitioned PermissionEpoch, High-Fanout Revocation Propagation, and Split-Brain Quarantine/Rejoin Contract (SEC16-05)
 > **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2 partitioned `PermissionEpoch`, high-fanout revocation propagation, and split-brain quarantine/rejoin architecture for Issue #3488 (`SEC16-05`) under the Pure-Arch boundary. It asserts zero runtime implementation and strictly preserves the canonical invariant set `I-01`–`I-24`.
 - Source: [Normative source specification](../../../09-security-governance/phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md)
-- Source revision: a9b6def6897664476bd953e43e2853033ca3b059
+- Source revision: 7479b6502710b47dfa8561e5498e16c0aa63e257
 ## 1. Scope, Anchor Alignment, and Deduplication Boundary
 This contract closes the Phase 2 candidate items deferred in:
 - `09-security-governance/principal-actor-and-authorization-contract.md` (line 267: `epoch partitioning` and `consistency SLAs` marked `CANDIDATE (Phase 2)`)

@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/runtime-overview.md"
 ---
 - Source: [05-memory-runtime/runtime-overview.md](../../../05-memory-runtime/runtime-overview.md)
-- Source revision: c772671a0ccf75ad1355764786f12eb44d46d44e
+- Source revision: 944142e187912cca794d02d57f6d749dbcf3a490
 # Memory Runtime Overview
 
 **Owner:** Session F — Memory Runtime  
@@ -62,7 +62,7 @@ document_metadata:
 Memory Runtime is the Brain's bounded online read/activation execution layer. It interprets Recall, authorizes scope, routes retrieval across canonical and derived representations, produces evidence-bearing candidates, recommends activation, and maintains disposable Working Sets/caches. It is not an Agent Runtime, planner, tool executor, canonical store, compiler, or Context Version authority. Default Recall is deterministic and does not synchronously invoke a large LLM.
 
 ## 2. Scope
-Owns Runtime Session lifecycle, request-local execution state, query interpretation/routing, scope-filtered retrieval, candidate fusion/dedup/ranking, completeness/freshness semantics, activation recommendations, bounded Working Sets/caches, scheduling/admission/cancellation and read-path freshness checks.
+Owns Runtime Session lifecycle, request-local execution state, the named **Memory Observer** subcomponent (D-9 / Issue `#1181`), query interpretation/routing, scope-filtered retrieval, candidate fusion/dedup/ranking, completeness/freshness semantics, activation recommendations, bounded Working Sets/caches, scheduling/admission/cancellation and read-path freshness checks. Memory Observer consumes normalized telemetry, observed state changes, retrieval/activation triggers, and freshness/uncertainty signals, and emits only bounded signals to F's ranking/activation path (transient interaction-time signals staying inside F/G) and to E's normal Event ingress route (durable memory-producing observations that would change canonical memory). It MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (red case: `observer_emits_no_canonical_write`).
 
 Does not own canonical Memory/Claim/Entity/Relation identity, versions, lifecycle or authoritative Forget state (D); compilation and derived-index projection/publication (E); canonical commit authority and authoritative Forget state (D); ContextEntry mutation or Context Version (G); permission policy/global retention/audit (I); Agent planning, action selection, tool authorization or prompt policy.
 
@@ -176,7 +176,7 @@ Reprocessing source heads: D `da8e5882d0b238d765d00b2225b79eea45a483b1`; E `c2f1
 
 ## Phase 3 Contract Freeze Addendum — Candidate Cross-Owner Contract (2026-11-30)
 
-**Status: DECIDED (Phase 1, scope-limited).** The Owner ruling makes only the following clauses `DECIDED` for Phase 1: BMCP `1.2.17` is the sole Phase 1 protocol baseline; the already-merged strong types `ActorRef`, `ScopeRef`, and monotonic `Epoch` in `crates/memory-domain` and `crates/memory-authorization` are the authoritative identity, scope, and epoch baseline; and reinstatement after revocation MUST NOT occur silently. Any permitted reinstatement MUST be represented as a new append-only Revision/Claim carrying new provenance. These decisions are limited to the stated baseline and safety/identity semantics; they do not assert that any implementation, integration, or test is complete.
+**Status: DECIDED (Phase 1, scope-limited).** The Owner ruling makes only the following clauses `DECIDED` for Phase 1: BMCP `1.2.17` is the sole Phase 1 protocol baseline; the strong-type `ActorRef` / `ScopeRef` semantics (`02-domain-model/`) and monotonic `PermissionEpoch` / authorization semantics (`09-security-governance/`) are the authoritative identity, scope, and epoch baseline (per `01-system-architecture/system-boundaries.md` §3.5, `crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority); and reinstatement after revocation MUST NOT occur silently. Any permitted reinstatement MUST be represented as a new append-only Revision/Claim carrying new provenance. These decisions are limited to the stated baseline and safety/identity semantics; they do not assert that any implementation, integration, or test is complete.
 
 **Residual status: CANDIDATE (Phase-2).** Features that exceed BMCP `1.2.17`, including BMCP `1.3.0` additions, and cross-owner federation details remain `CANDIDATE (Phase-2)` and are not prerequisites for Phase 1 freeze or integration. External federation and key-rotation details are likewise deferred to Phase 2. This scope-limited decision does not upgrade those residual proposals or claim acceptance of their schemas or operational procedures. The actual front matter records `decision_status: Under-Review`, `approval_applicability: Not-Applicable-To-Current-Version`, `modification_status: Pending-Reapproval`, `verification_status: Unverified`, and `normative_status: Normative`; historical approval therefore does not apply to the current version. No implementation or test completion is asserted.
 
