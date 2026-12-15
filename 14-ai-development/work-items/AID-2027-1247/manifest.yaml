@@ -1,0 +1,93 @@
+work_item_id: AID-2027-1247
+title: "docs(07-agent-integration): add Umbrella #1871 ledger & fix zh-CN guide source-pin parity (AID-2027-1247)"
+class: DOC
+risk: LOW
+risk_rationale: "Pure-architecture documentation convergence slice for Umbrella #1871 (U-07-AGENT); zero Rust/CI/forbidden path changes; preserves #1871 OPEN and five-state AppliedAttestation separation."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of pure-architecture Umbrella #1871 convergence ledger, zh-CN guide parity fix, and AID-2027-1247 provenance bundle."
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-15
+base_commit_sha: "05b17c52822b870003ea651577dbf0200de4d79d"
+pull_request: 4077
+scope:
+  objective: "Deliver bilingual Umbrella #1871 (U-07-AGENT) convergence and Layer-B exit ledger for 07-agent-integration and restore §13 source-pin parity in docs/zh-CN/07-agent-integration/agent-integration-guide.md."
+  in_scope:
+    - "07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md"
+    - "07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md"
+    - "07-agent-integration/agent-integration-guide.md"
+    - "docs/en/07-agent-integration/agent-integration-guide.md"
+    - "docs/zh-CN/07-agent-integration/agent-integration-guide.md"
+    - "14-ai-development/work-items/AID-2027-1247/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, CI workflows, or 14-ai-development/work-items/INDEX.md."
+    - "Closing #1871 or declaring Layer-B runtime/provider conformance."
+  acceptance_criteria:
+    - "Bilingual ledger pair and guide §13 parity verified; 0 forbidden paths; single file < 1,000 lines; diff <= 28,672 B; all 5 local CI gates pass."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md"
+    relationship: design
+    blob_sha: "9d5b2918322efd3455d7759f4dd2e4b162972805"
+  - path: "07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md"
+    relationship: design
+    blob_sha: "b6d6cc2bb7f967ea06ab35fedd79f5fa3711830c"
+  - path: "07-agent-integration/agent-integration-guide.md"
+    relationship: reference
+  - path: "docs/en/07-agent-integration/agent-integration-guide.md"
+    relationship: reference
+  - path: "docs/zh-CN/07-agent-integration/agent-integration-guide.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1247/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture documentation convergence PR for Umbrella #1871; zero Rust or runtime changes."
+  files_changed: []
+  tests:
+    - "Local pure_arch_policy.is_forbidden_path, check_repository_hygiene.py, check_work_item_manifest_schema.py, check_manifest_base_pointers.py, check_work_item_placeholders.py."
+session_evidence:
+  - role: "Worker session for Umbrella #1871 (U-07-AGENT) pure-architecture convergence slice (AID-2027-1247)."
+    issue_refs:
+      - "#1871"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
+    executed_prompt_sha256: "cef4363c28cbe4c548cf8e30402a8de6031e4c498a4ea7b277f02909124a1208"
+    executed_prompt_bytes: 730
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
+prompt_sha256: "cef4363c28cbe4c548cf8e30402a8de6031e4c498a4ea7b277f02909124a1208"
+prompt_bytes: 730
+prompt_file_blob_sha: "e0755292a9237f692b3f47a4c84b1d663b228f37"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1247/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1247/prompt-v1.md"
+  blocker_reason: "Remote CI completion and cross-owner Layer-B ratification remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
