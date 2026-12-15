@@ -616,6 +616,7 @@ def check_review_contract(
 REVIEW_VALIDATOR_MODULE_NAMES = (
     "check_repository_hygiene.py",
     "hygiene_manifest_checks.py",
+    "hygiene_path_admission.py",
     "hygiene_review_parser.py",
     "hygiene_review_ratchet.py",
 )

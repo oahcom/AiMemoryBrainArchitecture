@@ -64,12 +64,17 @@ class ReviewValidatorSha256Tests(unittest.TestCase):
         expected_modules = (
             "check_repository_hygiene.py",
             "hygiene_manifest_checks.py",
+            "hygiene_path_admission.py",
             "hygiene_review_parser.py",
             "hygiene_review_ratchet.py",
         )
         self.assertEqual(
             tuple(sorted(hygiene_review_ratchet.REVIEW_VALIDATOR_MODULE_NAMES)),
             expected_modules,
+        )
+        self.assertIn(
+            "hygiene_path_admission.py",
+            hygiene_review_ratchet.REVIEW_VALIDATOR_MODULE_NAMES,
         )
 
         live_digest_a = hygiene_review_ratchet.compute_review_validator_sha256()
