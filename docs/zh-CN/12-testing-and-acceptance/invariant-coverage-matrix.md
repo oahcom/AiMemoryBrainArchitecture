@@ -102,7 +102,7 @@ document_metadata:
 
 ## 4. 反向矩阵 2：`RT-01..RT-20` → `I-01..I-24`、`TC-01..TC-12` 与未闭环项可证伪判据
 
-实时覆盖汇总锚定至 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/rt_contract.json`：**1/20 `coverage_complete=true`（`RT-04`）**、**18/20 `PARTIAL`**、**1/20 `UNVERIFIED` 同义反复（`RT-08`）**。
+De-Rust（`#4131`）前的历史实时覆盖汇总锚定至 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/schemas/rt_verdict_v2.schema.json`：**1/20 `coverage_complete=true`（`RT-04`）**、**18/20 `PARTIAL`**、**1/20 `UNVERIFIED` 同义反复（`RT-08`）**。
 
 | RT 编号 | 台账 / 裁决状态（`rt-evidence-ledger.md`） | 覆盖不变量（`I-*`） | 关联 `TC-*` | 未闭环缺口的可证伪纯架构闭环判据（与 `#2620` 协同） |
 |---|---|---|---|---|
