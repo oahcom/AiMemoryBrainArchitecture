@@ -95,6 +95,10 @@ class GuardTests(unittest.TestCase):
                     if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "git":
                         sub = cmd[1]
                         if sub == "ls-remote":
+                            if "refs/heads/main" in cmd:
+                                return subprocess.CompletedProcess(
+                                    cmd, 0, stdout=f"{'a' * 40}\trefs/heads/main\n", stderr=""
+                                )
                             return completed
                         if sub == "rev-parse":
                             return subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
@@ -936,6 +940,21 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         self._git(self.work, "push", "origin", "main")
 
         code, _, err = self._run_real_guard("hotfix/2026-12-15-stale", new_main_sha, head_sha)
+        self.assertEqual(code, 1)
+        self.assertIn("not based on latest main", err)
+        self.assertIn(new_main_sha[:12], err)
+
+    def test_real_git_stale_event_base_sha_when_remote_main_advances_is_blocked(self) -> None:
+        # Adversarial stale-event test: M0 -> H1, remote main advances to M1, event retains stale base_sha=M0.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-stale-evt", "main")
+        head_sha = self._commit("fix.txt", "stale event hotfix\n", "hotfix cut from M0")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-stale-evt")
+
+        self._git(self.work, "checkout", "main")
+        new_main_sha = self._commit("main_advance_evt.txt", "m1\n", "advance remote main to M1")
+        self._git(self.work, "push", "origin", "main")
+
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-stale-evt", self.main_sha, head_sha)
         self.assertEqual(code, 1)
         self.assertIn("not based on latest main", err)
         self.assertIn(new_main_sha[:12], err)

@@ -343,20 +343,39 @@ def _has_commit(sha: str) -> bool:
     return _run_git(["cat-file", "-e", f"{sha}^{{commit}}"], check=False).returncode == 0
 
 
+def discover_remote_main_sha() -> str:
+    """Resolve the current remote refs/heads/main commit SHA fail-closed."""
+    proc = _run_git(["ls-remote", "--heads", "origin", "refs/heads/main"])
+    lines = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+    if len(lines) != 1:
+        raise MetadataError(
+            f"Expected exactly 1 remote refs/heads/main entry from git ls-remote, got {len(lines)}."
+        )
+    parts = lines[0].split()
+    if len(parts) != 2 or parts[1] != "refs/heads/main" or not SHA_RE.fullmatch(parts[0]):
+        raise MetadataError(f"Malformed remote refs/heads/main output: {lines[0]!r}")
+    return parts[0].lower()
+
+
 def _ensure_hotfix_git_objects(
     base_sha: str,
     head_sha: str,
     head_ref: str,
     release_tips: list[tuple[date, str, str]],
+    live_main_sha: str | None = None,
 ) -> None:
     shallow_proc = _run_git(["rev-parse", "--is-shallow-repository"])
     if shallow_proc.stdout.strip().lower() == "true":
         _run_git(["fetch", "--no-tags", "--unshallow", "origin"])
 
-    if not _has_commit(base_sha):
+    main_shas = [base_sha]
+    if live_main_sha and live_main_sha != base_sha:
+        main_shas.append(live_main_sha)
+    if any(not _has_commit(sha) for sha in main_shas):
         _run_git(["fetch", "--no-tags", "origin", "refs/heads/main"])
-        if not _has_commit(base_sha):
-            raise MetadataError(f"Cannot verify hotfix base commit {base_sha}: commit not found locally.")
+        for sha in main_shas:
+            if not _has_commit(sha):
+                raise MetadataError(f"Cannot verify hotfix main commit {sha}: commit not found locally.")
 
     if not _has_commit(head_sha):
         _run_git(["fetch", "--no-tags", "origin", f"refs/heads/{head_ref}"])
@@ -390,23 +409,25 @@ def verify_hotfix_lineage(
             f"PR #{number} hotfix promotion ({head_ref} -> main) is missing verified base/head SHA metadata."
         )
 
-    _ensure_hotfix_git_objects(base_sha, head_sha, head_ref, release_tips)
+    live_main_sha = discover_remote_main_sha()
+    _ensure_hotfix_git_objects(base_sha, head_sha, head_ref, release_tips, live_main_sha=live_main_sha)
 
-    base_anc_proc = _run_git(["merge-base", "--is-ancestor", base_sha, head_sha], check=False)
-    if base_anc_proc.returncode == 1:
-        return 1, (
-            f"PR #{number} hotfix branch {head_ref} is not based on latest main "
-            f"(base commit {base_sha[:12]} is not an ancestor of {head_sha[:12]}).\n"
-            "Reason: hotfix/* branches targeting main must be cut directly from latest main "
-            "so they do not carry a stale base or diverge from main.\n"
-            "Fix: rebase or recreate the hotfix/* branch from latest main and cherry-pick only the minimal required fix commit(s)."
-        )
-    if base_anc_proc.returncode != 0:
-        raise MetadataError(
-            f"git merge-base --is-ancestor failed for {base_sha} and {head_sha}: {base_anc_proc.stderr.strip()}"
-        )
+    for main_label, main_sha in (("remote main", live_main_sha), ("base", base_sha)):
+        anc_proc = _run_git(["merge-base", "--is-ancestor", main_sha, head_sha], check=False)
+        if anc_proc.returncode == 1:
+            return 1, (
+                f"PR #{number} hotfix branch {head_ref} is not based on latest main "
+                f"({main_label} commit {main_sha[:12]} is not an ancestor of {head_sha[:12]}).\n"
+                "Reason: hotfix/* branches targeting main must be cut directly from latest main "
+                "so they do not carry a stale base or diverge from main.\n"
+                "Fix: rebase or recreate the hotfix/* branch from latest main and cherry-pick only the minimal required fix commit(s)."
+            )
+        if anc_proc.returncode != 0:
+            raise MetadataError(
+                f"git merge-base --is-ancestor failed for {main_sha} and {head_sha}: {anc_proc.stderr.strip()}"
+            )
 
-    merges_proc = _run_git(["rev-list", "--merges", f"{base_sha}..{head_sha}"])
+    merges_proc = _run_git(["rev-list", "--merges", f"{live_main_sha}..{head_sha}"])
     merge_commits = [line.strip() for line in merges_proc.stdout.splitlines() if line.strip()]
     if merge_commits:
         short_list = ", ".join(sha[:12] for sha in merge_commits[:5])
@@ -426,7 +447,7 @@ def verify_hotfix_lineage(
                 f"git merge-base failed for {rel_branch} ({rel_sha}) and {head_sha}: {mb_proc.stderr.strip()}"
             )
         for mb in (line.strip() for line in mb_proc.stdout.splitlines() if line.strip()):
-            anc_proc = _run_git(["merge-base", "--is-ancestor", mb, base_sha], check=False)
+            anc_proc = _run_git(["merge-base", "--is-ancestor", mb, live_main_sha], check=False)
             if anc_proc.returncode == 0:
                 continue
             if anc_proc.returncode == 1:
@@ -438,7 +459,7 @@ def verify_hotfix_lineage(
                     "Fix: recreate the hotfix/* branch from latest main and cherry-pick only the minimal required fix commit(s)."
                 )
             raise MetadataError(
-                f"git merge-base --is-ancestor failed for {mb} and {base_sha}: {anc_proc.stderr.strip()}"
+                f"git merge-base --is-ancestor failed for {mb} and {live_main_sha}: {anc_proc.stderr.strip()}"
             )
 
     return None
