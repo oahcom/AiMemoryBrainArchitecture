@@ -53,7 +53,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- 源版本：d099a24d079163a3c609819a127ca3097860cb10
+- 源版本：918ee541caaf335caa58e88ab7ecd79ac0a72941
 # Runtime Working Set 与 Cache
 
 - 文档 ID：F-WORKING-SET-001
@@ -109,7 +109,7 @@ Session Close 时销毁 Working Set Namespace，或使其不可访问，并等�
 
 Cache Key 必须绑定所有可能改变可见性/语义的维度：
 - authenticated principal/tenant；
-- ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name）；
+- ownership/applicability Scope Set（Canonical Sorted ID，不是 Display Name），以及 `action`、`audience` 与 `purpose` 授权维度（含依据 `09-security-governance/scope-and-revocation-policy.md` §1 与 §4.2 绑定的按操作划分的 Permission/obligation 上下文）；
 - 需要时的 Agent/Instance/Session/Task/Environment 维度；
 - I PermissionEpoch Ref 及其 Policy-domain/Issuer Binding（不透明，由 I 校验）；
 - D ForgetFence Ref/Generation 及适用 Target/Lineage Coverage（不透明，由 D 校验）；
@@ -121,7 +121,7 @@ Cache Key 必须绑定所有可能改变可见性/语义的维度：
 
 缺少任何必需维度时，不得缓存受保护结果。Cache Key 本身不是 Authorization；Hit 必须通过当前 Authorization 和 Canonical/Forget Validation。
 
-受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。
+受保护的键/命名空间还绑定适用的 Agent/instance/task/session/environment、index+partition+generation+watermark+coverage/schema、查询/过滤指纹（query/filter fingerprint）、检索配置（retrieval configuration）、时间有效性（temporal validity）以及 Evidence 访问等级（Evidence access class）；缺失任一维度即禁止准入。键本身不是授权：每次缓存命中均重新验证 I `PermissionEpoch`、D 围栏/生命周期（fence/lifecycle）以及独立的 Evidence/Provenance 授权。针对部分作用域投影隔离（`#1191` Option C / Issue #3101），每个 `MemoryVersion` 或投影条目的缓存键还 MUST 绑定 `projection_kind`（`CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION`）；当 `projection_kind` 为 `PARTIAL_SCOPE_PROJECTION` 时 MUST 绑定 `authorized_scope_fingerprint`，严禁与 `CANONICAL` 槽位发生别名冲突（`CACHE_KEY_PROJECTION_ALIASING`）或跨授权维度复用（`CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH`）——完整失效与衍生细则见 §8 末尾（规范源文件第 117 行）及 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
 ## 8. Invalidation 与 Forget — INT-P0-03
 
 Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。D 发布持久化 Forget Fence 后：
@@ -136,6 +136,8 @@ Forget 是异步 Physical Cleanup 之前的 Logical Access Barrier。D 发布持
 Runtime 不拥有 Forget Completion。它向 I 报告 Suppression、Cache/Working Set Invalidation 和 Residual Status。Tombstone Retention 由 I/D 管理，不得违反 Policy 保留被遗忘内容。
 
 通知丢失/重复/恢复：D Fence/Target State 与 I PermissionEpoch/Revocation State 是权威，每次 Read 重验；相同 Owner Namespace+Operation/Event ID+Target Digest 的重复 Invalidation 幂等，同一 Idempotency Identity 配不同 Digest 为 Conflict，Retry 不得恢复内容或回退 Tombstone。Checkpoint 丢失/Gap 或 Authority 不可用时，受影响 Namespace 必须 Quarantine，直到从已验证 Snapshot Base 执行 Contiguous Replay；不得直接重置为 Latest。Reconnect 顺序：Authenticate → 获取 I PermissionEpoch → 获取 D ForgetFence → 协调 G Context Target/Delivery → Invalidate 旧 Working Set → 仅恢复独立授权且未被 Fence 覆盖的准确 Version；禁止 Restore-first/Clean-later。I 拥有 TargetId/Sealed Closed-world Inventory；F 仅报告 Per-index/partition Watermark、Coverage/Schema、Suppression/Invalidation Checkpoint、Scope/Lineage Digest 和本地 Residual Status，不创建 TargetId 或确认 I 的 Global Target/Component。
+
+**部分作用域投影缓存键隔离（`#1191` Option C / Issue #3101）：** 每个 `MemoryVersion` 或投影条目的缓存键还 MUST 绑定 `projection_kind`（`CANONICAL` 或 `PARTIAL_SCOPE_PROJECTION`）；当 `projection_kind` 为 `PARTIAL_SCOPE_PROJECTION` 时，MUST 绑定 `authorized_scope_fingerprint`（覆盖所有影响授权可见成员集维度的规范摘要——依据 `09-security-governance/scope-and-revocation-policy.md` §1/§4.2 至少包含经认证的 `Principal`/`tenant`、已解析的归属/适用 `Scope`、`action`、`audience`、`purpose`、`policy version` 与 `(policy_domain, issuer, PermissionEpoch)`）。`PARTIAL_SCOPE_PROJECTION` 条目 MUST NOT 填充、覆盖或别名为 `CANONICAL` 缓存槽位（别名冲突以 `CACHE_KEY_PROJECTION_ALIASING` 拒绝），MUST NOT 跨不同的 `action`、`audience` 或 `purpose` 复用（不匹配时以 `CACHE_KEY_AUTHORIZATION_DIMENSION_MISMATCH` 拒绝），且其 `entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 严格基于 I 授权可见的 `claim_revision_refs` 子集衍生，严禁直接复制规范数组。当任意 `(policy_domain, issuer)` 的 `PermissionEpoch` 推进或重同步超时（`PERMISSION_EPOCH_RESYNC_FAILED`）时，所有受影响的 `PARTIAL_SCOPE_PROJECTION` 缓存条目 MUST 依据 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md` 立即失效。
 
 ## 9. Permission Revocation
 

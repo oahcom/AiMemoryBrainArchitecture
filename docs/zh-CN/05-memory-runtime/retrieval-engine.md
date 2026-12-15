@@ -52,7 +52,7 @@ document_metadata:
 # Memory Retrieval Engine（记忆检索引擎）
 
 > - 源文档：`05-memory-runtime/retrieval-engine.md`
-> - 源版本：2c87f4199381e23643a478454e3408050063defa
+> - 源版本：957650e7bd723bd84b52f571fb2a9f497d765b2e
 
 - 文档 ID：F-RETRIEVAL-001
 - 版本：1.0
@@ -221,3 +221,16 @@ TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budg
 - **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
 - **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
 <!-- END:3121_NORMATIVE_POINTER -->
+<!-- BEGIN:3880_ZERO_TRUST_POINTER -->
+## 交叉引用：零信任记忆写入管线与检索侧信道硬防护契约（#3880）
+
+- **状态**：`Draft` / `Unverified` / `Non-Canonical` / `Informative`（仅文档交叉引用，不宣称运行时已实现，亦不改变既有 Owner 裁决权边界）。
+- **引用契约**：[`09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md`](../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md)（[根文档](../../../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md) | [EN](../../en/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md)）
+- **写入管线与检索侧信道防线（Section 4 接线）**：
+  - **写入管线（`L1–L5`）**：CaMeL 控制流/数据流隔离（`L1`）、FIDES 信息流污点追踪（`L2`）、Nous 溯源封顶与隔离衰减（`L3`）、HAIMEDA 神经符号提交前门禁（`L4`）与 DriftGuard 因果回滚（`L5`）。
+  - **R1（HMAC 双代际请求合并）**：在途检索去重必须同时绑定 Owner I 完整的 `PermissionEpoch`（`permission_epoch_ref`、`permission_policy_domain_issuer`、`acl_epoch`）与 Owner D 权威的 `ForgetFenceCursor`（`fence_scope_key`、`forget_operation_id`、`fence_generation`、`target_set_digest`），强制每个等待方独立执行无状态授权，并在结果披露前复检双代际轴（任一推进或不匹配均 `COALESCING_*` Fail-Closed）。
+  - **R2（严格 `Scope-before-Candidate` 与恒定预算降级）**：在候选打分/排序前完成范围预过滤；精确扫描降级仅可依赖调用方自身授权集合基数且受固定预算约束（`SCOPE_FILTER_BYPASS_FORBIDDEN`）。
+  - **R3（HNSW 幽灵向量密码学擦除）**：将 `vector_key_epoch` 轮换与绑定 `ForgetFenceCursor` 的 Owner D 授权 ECDSA 擦除证明结合（`GHOST_VECTOR_ERASED` / `ERASURE_PROOF_*`），严禁将 Owner D 擦除证明签发方与 Owner I 授权签发方混用。
+- **负向验证矩阵（`NOT RUN`）**：`ZT-WRITE-NEG-01..05` 与 `ZT-RET-NEG-06..16`（同步接线为 `docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md` 中的 `ADV-14`）。
+- **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
+<!-- END:3880_ZERO_TRUST_POINTER -->
