@@ -38,13 +38,13 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
 ---
 - Source: [`03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md`](../../../03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md)
-- Source revision: 9da5b3b1883c8470b63cd18cdcdf920b8e198c76
+- Source revision: 12ef76ef8aa24b93709ef7bc463d3d2ba50c2f78
 
 # Opaque Proposition Envelope Storage & `ClaimRevision` Linkage Contract (`SR22-01`)
 
 - **Tracking Issue**: `#3524` (`SR22-01`)
 - **Stage 1 Zero-Collision Delivery**: Standalone memory-brain contract resolving the `ADR-BLOCKED` (`B-ADR-FACT-CLAIM-001`) envelope isolation and `INT-P1-02` (`ClaimRevision`) gaps in `03-memory-brain/canonical-memory-store.md` and `03-memory-brain/memory-brain-overview.md` (Stage 2 back-links deferred until overlapping open PRs land).
-- **Invariants & ADR**: `I-04`, `I-05`, `I-14`, `I-16`, `I-20`, `I-23`, `I-24`; `B-ADR-FACT-CLAIM-001` (`BLOCKED`).
+- **Invariants & ADR**: `I-04`, `I-05`, `I-14`, `I-16`, `I-20`, `I-23`, `I-24`; semantic model converged via landed `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` (`OPTION_A_RATIFIED` semantic model; physical DDL/wire encoding remains `OPEN` with zero premature DDL freeze).
 - **Owners**: Primary `Owner D`; Co-signers `Owner A`, `Owner B`, `Owner E`, `Owner F`, `Owner G`, `Owner I`.
 
 ## 1. `OpaquePropositionEnvelopeStorageContract` (`INT-P0-01`)

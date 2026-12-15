@@ -50,7 +50,7 @@ document_metadata:
 # Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract (`SR18-02`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- Source revision: cf7c6efdccf7d73321baf0b7bffc07a356f941d3
+- Source revision: 35a0cb4c04d296c25f72d28e248bcc4144a05796
 - Chinese counterpart: [索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约](../../zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3440` / `SR18-02`; complements `03-memory-brain/commit-cursor-semantics.md` while preserving §2/§3/§4/§6/§7/§8 ownership and typed-cursor invariants, and aligns with `01-system-architecture/forget-fence-and-completion-contract.md` for scoped `ForgetFenceCursor` lineage semantics; zero overlap with `#3411`, `#3374`, and `#3254`; binds strictly to `I-01`, `I-13`, `I-16`, `I-20`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; does **not** introduce `traceability-invariant`).
 
@@ -65,7 +65,7 @@ Every authoritative `IndexWatermark` maintained by `Owner F` MUST carry the esta
 - **`in_flight_gaps`**: Ordered list of `{ gap_start_seq, gap_end_seq, opened_at_ms, gap_state }`, where `gap_state` is one of `OPEN | RESOLVED_APPLIED | RESOLVED_COMMITTED_NO_OP | TIMED_OUT`.
 - **`max_gap_wait_ms`**: Finite positive wait budget before an unresolved `OPEN` gap transitions the partition to `STALLED_GAP`.
 - **`acknowledged_forget_fences`**: Map of durably applied and acknowledged typed `ForgetFenceCursor` entries on this partition, keyed strictly by fence lineage `(fence_scope_key, forget_operation_id, target_set_digest)` with entry value `{ fence_scope_key, forget_operation_id, fence_generation, target_set_digest, acknowledged_at_ms }` (`03-memory-brain/commit-cursor-semantics.md` §2/§7 and `01-system-architecture/forget-fence-and-completion-contract.md`; `I-20`). A single scalar `forget_fence_cursor` field MUST NOT be used when multiple active fences can concurrently target the same partition. Each lineage advances independently with strictly non-decreasing `fence_generation` within the exact same `fence_scope_key`; acknowledging one lineage MUST NEVER overwrite, evict, or regress any sibling active lineage, and `ForgetFenceCursor` MUST NEVER be derived from or numerically equated to `CanonicalCommitCursor`, `IndexWatermark`, or `PermissionEpoch`.
-- **`watermark_health`**: `HEALTHY | GAP_WAITING | STALLED_GAP | REBUILDING`.
+- **`watermark_health`** (unified 5-state FSM aligned with `SR17-02` §4): `HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING` (replacing earlier alias `GAP_WAITING` with `GAP_HEALING`; `DEGRADED_STALE` remains strictly an orthogonal read-response `freshness_status`).
 
 ## 2. Strict No-Gap-Skipping Rule and Committed `NO_OP` Coverage Semantics
 
