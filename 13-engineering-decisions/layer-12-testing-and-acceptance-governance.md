@@ -94,4 +94,4 @@ document_metadata:
 
 ## 4. 非声明边界（Non-Claims）
 - 本文件为 `Draft` / `Non-Canonical` / `Normative` 候选契约，不构成人工 Owner 签批，亦不宣称 `12-testing-and-acceptance/` 已注册入 `NORMATIVE_ROOTS`。
-- 本 PR 严守 `0 crates/**`、`0 scripts/ci/**`、`0 .github/**` 红线，未修改 Rust 测试或 CI 脚本，不宣称任何 `RT` 已达成 `PROVEN`，亦不宣称已完成 `DOC-TEST-001` 正文迁移或逐条不变量（`I-01..I-24`）双向覆盖矩阵。
+- 本契约迭代严守 `0 crates/**`、`0 benchmarks/**`、`0 *.rs`、`0 Cargo.*` 红线，未修改 Rust 生产或测试代码（仅配套落地了 `verification-evidence-envelope.schema.yaml` 的 CI 校验脚本、单测及其可达性接入），不宣称任何 `RT` 已达成 `PROVEN`，亦不宣称已完成 `DOC-TEST-001` 正文迁移或逐条不变量（`I-01..I-24`）双向覆盖矩阵。

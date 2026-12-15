@@ -14,7 +14,7 @@ document_metadata:
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
         - "Issue #4242"
-        - "14-ai-development/work-items/AID-2027-1306/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1316/manifest.yaml"
       revocation: null
     evidence_verification:
       verification_status: Unverified

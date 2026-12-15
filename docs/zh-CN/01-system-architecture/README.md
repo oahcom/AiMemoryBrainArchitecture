@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - 源规范：[01-system-architecture/README.md](../../../01-system-architecture/README.md)
-- 源版本：54501159565d25486f342b2da7f3ef6b68a13336
+- 源版本：8a33cf2a74c9e0c32c496c311c02f2e840261a47
 
 # 01-system-architecture — 域索引与 Stage-2 折叠完成台账（#4242 SSOT-1）
 

@@ -1,29 +1,61 @@
 #!/usr/bin/env python3
 """Fail-closed validator for Layer-12 verification-evidence-envelope.schema.yaml.
 
-Enforces Draft 2020-12 JSON Schema validation plus the five normative
-cross-field invariants (CFI-01..CFI-05) declared in x-cross-field-invariants:
+Enforces Draft 2020-12 JSON Schema validation, six normative cross-field
+invariants (CFI-01..CFI-06), and real DSSE-v1 + RFC 8785 JCS + Ed25519
+cryptographic verification (DSSE-01..DSSE-03):
   - CFI-01: Every statement.subject[*].digest.gitCommit == layer12_evidence.subject_commit_sha
   - CFI-02: acceptance_envelope.subject_commit_sha == layer12_evidence.subject_commit_sha
   - CFI-03: case_counts.executed == passed + failed and total == executed + skipped
   - CFI-04: case_counts.executed == execution_metrics.executed_test_count and
             case_counts.skipped == execution_metrics.skipped_test_count
   - CFI-05: When axis_2_execution_integrity == PASS, passed == executed == total >= 1
+  - CFI-06: buildDefinition.externalParameters.git_commit_sha == layer12_evidence.subject_commit_sha
+  - DSSE-01: dsse_envelope.payload strictly Base64/Base64url-decodes to exact
+             RFC 8785 JCS canonical UTF-8 bytes of statement
+  - DSSE-02: Every dsse_envelope.signatures[*].sig strictly Base64/Base64url-decodes
+             to an exact 64-byte raw Ed25519 signature
+  - DSSE-03: In full cryptographic mode (default), at least one signature with a
+             trusted keyid verifies over DSSEv1 PAE(payloadType, decoded_payload)
+             using Ed25519, and no trusted keyid carries a failing/tampered signature.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import json
+import math
+import re
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 import yaml
 from jsonschema import Draft202012Validator, FormatChecker
 
+try:
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import (
+        Ed25519PrivateKey,
+        Ed25519PublicKey,
+    )
+except ImportError:  # pragma: no cover - fail closed when cryptography unavailable
+    InvalidSignature = Exception  # type: ignore[assignment,misc]
+    serialization = None  # type: ignore[assignment]
+    Ed25519PrivateKey = None  # type: ignore[assignment,misc]
+    Ed25519PublicKey = None  # type: ignore[assignment,misc]
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SCHEMA_PATH = REPO_ROOT / "00-governance" / "schemas" / "verification-evidence-envelope.schema.yaml"
+_STD_B64_RE = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
+_URL_B64_RE = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
+_HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
+ED25519_SIG_LEN = 64
+ED25519_PUB_LEN = 32
 
 
 def load_schema(schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[str, Any]:
@@ -33,6 +65,305 @@ def load_schema(schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[str, Any]:
         raise ValueError(f"Schema at {schema_path} must be a YAML mapping")
     Draft202012Validator.check_schema(data)
     return data
+
+
+def _jcs_encode_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _jcs_encode_number(value: int | float) -> str:
+    if isinstance(value, bool):
+        raise TypeError("bool must be handled before numeric JCS serialization")
+    if isinstance(value, int):
+        return str(value)
+    if not math.isfinite(value):
+        raise ValueError("RFC 8785 JCS forbids NaN and Infinity")
+    if value == 0.0:
+        return "0"
+    if value.is_integer() and abs(value) < 1e21:
+        return str(int(value))
+    return json.dumps(value, allow_nan=False)
+
+
+def _jcs_serialize(value: Any) -> str:
+    if value is None:
+        return "null"
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return _jcs_encode_number(value)
+    if isinstance(value, str):
+        return _jcs_encode_string(value)
+    if isinstance(value, list):
+        return "[" + ",".join(_jcs_serialize(item) for item in value) + "]"
+    if isinstance(value, dict):
+        items: list[tuple[str, Any]] = []
+        for key, val in value.items():
+            if not isinstance(key, str):
+                raise TypeError(f"RFC 8785 JCS requires string object keys, got {type(key).__name__}")
+            items.append((key, val))
+        items.sort(key=lambda kv: kv[0].encode("utf-16-be"))
+        return "{" + ",".join(f"{_jcs_encode_string(k)}:{_jcs_serialize(v)}" for k, v in items) + "}"
+    raise TypeError(f"Unsupported type for RFC 8785 JCS: {type(value).__name__}")
+
+
+def canonicalize_jcs(value: Any) -> bytes:
+    """Serialize JSON-compatible value to RFC 8785 JCS canonical UTF-8 bytes."""
+    return _jcs_serialize(value).encode("utf-8")
+
+
+def decode_base64_strict(encoded: str) -> bytes:
+    """Strictly decode standard Base64 or Base64url without whitespace or non-canonical bits."""
+    if not isinstance(encoded, str) or not encoded:
+        raise ValueError("must be a non-empty Base64/Base64url string")
+    if any(ch.isspace() for ch in encoded):
+        raise ValueError("whitespace is forbidden in Base64/Base64url encoding")
+    is_std = bool(_STD_B64_RE.fullmatch(encoded))
+    is_url = bool(_URL_B64_RE.fullmatch(encoded))
+    if not (is_std or is_url):
+        raise ValueError("contains non-Base64/Base64url characters")
+    if len(encoded) % 4 == 1:
+        raise ValueError("invalid Base64/Base64url length")
+
+    use_url = ("-" in encoded) or ("_" in encoded)
+    padded = encoded
+    if "=" in encoded:
+        if len(encoded) % 4 != 0:
+            raise ValueError("invalid Base64/Base64url padding length")
+    else:
+        rem = len(encoded) % 4
+        if rem:
+            padded = encoded + ("=" * (4 - rem))
+
+    try:
+        if use_url:
+            raw = base64.urlsafe_b64decode(padded.encode("ascii"))
+            canonical = base64.urlsafe_b64encode(raw).decode("ascii")
+        else:
+            raw = base64.b64decode(padded.encode("ascii"), validate=True)
+            canonical = base64.b64encode(raw).decode("ascii")
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError(f"Base64 decoding failed: {exc}") from exc
+
+    expected = canonical if "=" in encoded else canonical.rstrip("=")
+    if encoded != expected:
+        raise ValueError("non-canonical Base64/Base64url encoding (trailing unused bits or invalid padding)")
+    return raw
+
+
+def dsse_pae(payload_type: str, payload_bytes: bytes) -> bytes:
+    """Compute DSSE v1 Pre-Authentication Encoding (PAE)."""
+    pt_bytes = payload_type.encode("utf-8")
+    return (
+        b"DSSEv1 "
+        + str(len(pt_bytes)).encode("ascii")
+        + b" "
+        + pt_bytes
+        + b" "
+        + str(len(payload_bytes)).encode("ascii")
+        + b" "
+        + payload_bytes
+    )
+
+
+def load_ed25519_public_key(key_material: Any) -> Any:
+    """Parse an Ed25519PublicKey from key object, PEM, 32-byte raw bytes, hex, or Base64."""
+    if Ed25519PublicKey is None or serialization is None:
+        raise RuntimeError("cryptography package is required for Ed25519 signature verification")
+    if isinstance(key_material, Ed25519PublicKey):
+        return key_material
+    if isinstance(key_material, bytes):
+        if key_material.startswith(b"-----BEGIN "):
+            loaded = serialization.load_pem_public_key(key_material)
+            if not isinstance(loaded, Ed25519PublicKey):
+                raise ValueError("PEM public key is not Ed25519")
+            return loaded
+        if len(key_material) == ED25519_PUB_LEN:
+            return Ed25519PublicKey.from_public_bytes(key_material)
+        raise ValueError(f"Raw Ed25519 public key must be {ED25519_PUB_LEN} bytes, got {len(key_material)}")
+    if isinstance(key_material, str):
+        text = key_material.strip()
+        if text.startswith("-----BEGIN "):
+            loaded = serialization.load_pem_public_key(text.encode("utf-8"))
+            if not isinstance(loaded, Ed25519PublicKey):
+                raise ValueError("PEM public key is not Ed25519")
+            return loaded
+        if _HEX64_RE.fullmatch(text):
+            return Ed25519PublicKey.from_public_bytes(bytes.fromhex(text))
+        raw = decode_base64_strict(text)
+        if len(raw) != ED25519_PUB_LEN:
+            raise ValueError(f"Decoded Ed25519 public key must be {ED25519_PUB_LEN} bytes, got {len(raw)}")
+        return Ed25519PublicKey.from_public_bytes(raw)
+    raise TypeError(f"Unsupported Ed25519 public key material type: {type(key_material).__name__}")
+
+
+def load_trust_root(trust_root_path: Path) -> dict[str, Any]:
+    """Load keyid -> Ed25519PublicKey trust root from a JSON or YAML file."""
+    with trust_root_path.open("r", encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    if not isinstance(data, dict):
+        raise ValueError(f"Trust root at {trust_root_path} must be a mapping")
+    keys: dict[str, Any] = {}
+    if isinstance(data.get("keys"), list):
+        for entry in data["keys"]:
+            if not isinstance(entry, dict):
+                raise ValueError("Trust root keys[] entries must be mappings")
+            keyid = entry.get("keyid")
+            alg = entry.get("alg", "Ed25519")
+            pub = entry.get("public_key")
+            if not isinstance(keyid, str) or not keyid:
+                raise ValueError("Trust root keys[] entry missing non-empty keyid")
+            if alg != "Ed25519":
+                raise ValueError(f"Unsupported trust root key alg {alg!r}; only Ed25519 is permitted")
+            keys[keyid] = load_ed25519_public_key(pub)
+    else:
+        for keyid, pub in data.items():
+            if not isinstance(keyid, str) or not keyid:
+                raise ValueError("Trust root keyid must be a non-empty string")
+            keys[keyid] = load_ed25519_public_key(pub)
+    if not keys:
+        raise ValueError(f"Trust root at {trust_root_path} contains zero trusted Ed25519 keys")
+    return keys
+
+
+def sign_statement_dsse(
+    statement: dict[str, Any],
+    private_key: Any,
+    keyid: str,
+    payload_type: str = "application/vnd.in-toto+json",
+    *,
+    urlsafe: bool = False,
+) -> dict[str, Any]:
+    """Build a genuine DSSE-v1 + RFC 8785 JCS + Ed25519 envelope for a statement."""
+    if Ed25519PrivateKey is None:
+        raise RuntimeError("cryptography package is required for Ed25519 signing")
+    if not isinstance(private_key, Ed25519PrivateKey):
+        raise TypeError("private_key must be an Ed25519PrivateKey")
+    payload_bytes = canonicalize_jcs(statement)
+    pae = dsse_pae(payload_type, payload_bytes)
+    sig_bytes = private_key.sign(pae)
+    encoder = base64.urlsafe_b64encode if urlsafe else base64.b64encode
+    return {
+        "envelope_version": "DSSE-v1",
+        "payloadType": payload_type,
+        "payload": encoder(payload_bytes).decode("ascii"),
+        "canonicalization": "RFC-8785-JCS",
+        "signatures": [
+            {
+                "keyid": keyid,
+                "alg": "Ed25519",
+                "sig": encoder(sig_bytes).decode("ascii"),
+            }
+        ],
+    }
+
+
+def validate_dsse_envelope(
+    instance: dict[str, Any],
+    trusted_keys: Mapping[str, Any] | None = None,
+    *,
+    require_signature_verification: bool = True,
+) -> list[str]:
+    errors: list[str] = []
+    dsse = instance.get("dsse_envelope")
+    statement = instance.get("statement")
+    if not isinstance(dsse, dict) or not isinstance(statement, dict):
+        return errors
+
+    payload_b64 = dsse.get("payload")
+    payload_type = dsse.get("payloadType")
+    decoded_payload: bytes | None = None
+
+    if isinstance(payload_b64, str):
+        try:
+            decoded_payload = decode_base64_strict(payload_b64)
+        except ValueError as exc:
+            errors.append(f"DSSE-01: dsse_envelope.payload invalid Base64/Base64url: {exc}")
+        else:
+            try:
+                decoded_text = decoded_payload.decode("utf-8")
+                decoded_obj = json.loads(decoded_text)
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                errors.append(f"DSSE-01: dsse_envelope.payload is not valid UTF-8 JSON: {exc}")
+            else:
+                try:
+                    expected_jcs = canonicalize_jcs(statement)
+                except (TypeError, ValueError) as exc:
+                    errors.append(f"DSSE-01: statement failed RFC 8785 JCS canonicalization: {exc}")
+                else:
+                    if decoded_obj != statement:
+                        errors.append(
+                            "DSSE-01: decoded dsse_envelope.payload JSON does not match statement content"
+                        )
+                    elif decoded_payload != expected_jcs:
+                        errors.append(
+                            "DSSE-01: decoded dsse_envelope.payload bytes are not RFC 8785 JCS canonical for statement"
+                        )
+
+    signatures = dsse.get("signatures")
+    if not isinstance(signatures, list):
+        return errors
+
+    normalized_keys: dict[str, Any] = {}
+    if trusted_keys is not None:
+        for keyid, material in trusted_keys.items():
+            try:
+                normalized_keys[keyid] = load_ed25519_public_key(material)
+            except Exception as exc:
+                errors.append(f"DSSE-03: invalid trusted public key for keyid {keyid!r}: {exc}")
+
+    pae_bytes = (
+        dsse_pae(payload_type, decoded_payload)
+        if isinstance(payload_type, str) and decoded_payload is not None
+        else None
+    )
+
+    verified_trusted_count = 0
+    for idx, sig_entry in enumerate(signatures):
+        if not isinstance(sig_entry, dict):
+            continue
+        keyid = sig_entry.get("keyid")
+        sig_b64 = sig_entry.get("sig")
+        if not isinstance(sig_b64, str):
+            continue
+        try:
+            sig_bytes = decode_base64_strict(sig_b64)
+        except ValueError as exc:
+            errors.append(f"DSSE-02: dsse_envelope.signatures[{idx}].sig invalid Base64/Base64url: {exc}")
+            continue
+        if len(sig_bytes) != ED25519_SIG_LEN:
+            errors.append(
+                f"DSSE-02: dsse_envelope.signatures[{idx}].sig decoded length {len(sig_bytes)} "
+                f"!= {ED25519_SIG_LEN} bytes required for Ed25519"
+            )
+            continue
+
+        if isinstance(keyid, str) and keyid in normalized_keys and pae_bytes is not None:
+            try:
+                normalized_keys[keyid].verify(sig_bytes, pae_bytes)
+                verified_trusted_count += 1
+            except InvalidSignature:
+                errors.append(
+                    f"DSSE-03: Ed25519 signature verification failed for trusted keyid {keyid!r} "
+                    f"at signatures[{idx}]"
+                )
+            except Exception as exc:
+                errors.append(
+                    f"DSSE-03: unexpected signature verification error for keyid {keyid!r} "
+                    f"at signatures[{idx}]: {exc}"
+                )
+
+    if require_signature_verification:
+        if Ed25519PublicKey is None:
+            errors.append("DSSE-03: cryptography package unavailable; cannot verify Ed25519 DSSE signatures")
+        elif not normalized_keys:
+            errors.append("DSSE-03: trust root / trusted_keys required for cryptographic DSSE signature verification")
+        elif pae_bytes is not None and verified_trusted_count == 0:
+            errors.append(
+                "DSSE-03: no valid Ed25519 signature verified against trusted_keys over DSSE PAE(payloadType, payload)"
+            )
+
+    return errors
 
 
 def validate_cross_field_invariants(instance: dict[str, Any]) -> list[str]:
@@ -61,6 +392,17 @@ def validate_cross_field_invariants(instance: dict[str, Any]) -> list[str]:
                         f"CFI-01: statement.subject[{idx}].digest.gitCommit ({subj_sha!r}) "
                         f"!= layer12_evidence.subject_commit_sha ({l12_sha!r})"
                     )
+
+    build_def = predicate.get("buildDefinition")
+    if isinstance(build_def, dict):
+        ext_params = build_def.get("externalParameters")
+        if isinstance(ext_params, dict) and isinstance(l12_sha, str):
+            prov_sha = ext_params.get("git_commit_sha")
+            if prov_sha != l12_sha:
+                errors.append(
+                    f"CFI-06: statement.predicate.buildDefinition.externalParameters.git_commit_sha "
+                    f"({prov_sha!r}) != layer12_evidence.subject_commit_sha ({l12_sha!r})"
+                )
 
     acc = l12.get("acceptance_envelope")
     if isinstance(acc, dict):
@@ -111,7 +453,13 @@ def validate_cross_field_invariants(instance: dict[str, Any]) -> list[str]:
     return errors
 
 
-def validate_envelope(instance: dict[str, Any], schema_path: Path = DEFAULT_SCHEMA_PATH) -> list[str]:
+def validate_envelope(
+    instance: dict[str, Any],
+    schema_path: Path = DEFAULT_SCHEMA_PATH,
+    *,
+    trusted_keys: Mapping[str, Any] | None = None,
+    require_signature_verification: bool = True,
+) -> list[str]:
     schema = load_schema(schema_path)
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
     errors = [
@@ -119,6 +467,13 @@ def validate_envelope(instance: dict[str, Any], schema_path: Path = DEFAULT_SCHE
         for err in sorted(validator.iter_errors(instance), key=lambda e: list(e.path))
     ]
     errors.extend(validate_cross_field_invariants(instance))
+    errors.extend(
+        validate_dsse_envelope(
+            instance,
+            trusted_keys=trusted_keys,
+            require_signature_verification=require_signature_verification,
+        )
+    )
     return errors
 
 
@@ -126,18 +481,55 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Validate Layer-12 verification evidence envelope.")
     parser.add_argument("envelope_path", type=Path, help="Path to JSON/YAML evidence envelope")
     parser.add_argument("--schema", type=Path, default=DEFAULT_SCHEMA_PATH, help="Path to schema YAML")
+    parser.add_argument(
+        "--trust-root",
+        type=Path,
+        default=None,
+        help="Path to JSON/YAML trust root mapping keyids to Ed25519 public keys (required unless --structure-only)",
+    )
+    parser.add_argument(
+        "--structure-only",
+        action="store_true",
+        help="Validate schema, CFI-01..06, DSSE-01 JCS payload binding, and DSSE-02 signature length without trust-root Ed25519 verification",
+    )
     args = parser.parse_args(argv)
     with args.envelope_path.open("r", encoding="utf-8") as fh:
         instance = yaml.safe_load(fh)
     if not isinstance(instance, dict):
         print("INVALID: envelope root must be a mapping", file=sys.stderr)
         return 1
-    errors = validate_envelope(instance, args.schema)
+
+    trusted_keys: dict[str, Any] | None = None
+    if args.trust_root is not None:
+        try:
+            trusted_keys = load_trust_root(args.trust_root)
+        except Exception as exc:
+            print(f"INVALID: DSSE-03: failed to load trust root: {exc}", file=sys.stderr)
+            return 1
+
+    require_sig = not args.structure_only
+    errors = validate_envelope(
+        instance,
+        args.schema,
+        trusted_keys=trusted_keys,
+        require_signature_verification=require_sig,
+    )
     if errors:
         for err in errors:
             print(f"INVALID: {err}", file=sys.stderr)
         return 1
-    print(json.dumps({"status": "VALID", "envelope": str(args.envelope_path)}))
+
+    mode = "FULL_CRYPTOGRAPHIC_DSSE" if require_sig else "STRUCTURE_AND_PAYLOAD_ONLY"
+    print(
+        json.dumps(
+            {
+                "status": "VALID",
+                "verification_mode": mode,
+                "cryptographic_signature_verified": require_sig,
+                "envelope": str(args.envelope_path),
+            }
+        )
+    )
     return 0
 
 

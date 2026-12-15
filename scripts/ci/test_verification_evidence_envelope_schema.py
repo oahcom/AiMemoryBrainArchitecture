@@ -3,12 +3,25 @@
 
 from __future__ import annotations
 
+import base64
 import copy
+import io
+import json
+import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 from scripts.ci.validate_verification_evidence_envelope import (
     DEFAULT_SCHEMA_PATH,
+    canonicalize_jcs,
+    dsse_pae,
     load_schema,
+    main as validator_main,
+    sign_statement_dsse,
     validate_envelope,
 )
 
@@ -16,79 +29,84 @@ SHA_A = "a" * 40
 SHA_B = "b" * 40
 SHA_SPEC = "c" * 40
 DIGEST_64 = "0" * 64
+KEY_ID = "aimba-ci-ed25519-test-key-1"
+
+_TEST_PRIVATE_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32)))
+_TEST_PUBLIC_KEY = _TEST_PRIVATE_KEY.public_key()
+_OTHER_PRIVATE_KEY = Ed25519PrivateKey.from_private_bytes(bytes(range(32, 64)))
+TRUSTED_KEYS = {KEY_ID: _TEST_PUBLIC_KEY}
 
 
-def make_valid_pass_envelope(proof_depth: str = "TESTED") -> dict:
-    env = {
-        "dsse_envelope": {
-            "envelope_version": "DSSE-v1",
-            "payloadType": "application/vnd.in-toto+json",
-            "payload": "e30=",
-            "canonicalization": "RFC-8785-JCS",
-            "signatures": [{"keyid": "key-1", "alg": "Ed25519", "sig": "c2ln"}],
-        },
-        "statement": {
-            "_type": "https://in-toto.io/Statement/v1",
-            "subject": [{"name": "aimba-core", "digest": {"gitCommit": SHA_A, "sha256": DIGEST_64}}],
-            "predicateType": "https://slsa.dev/spec/v1.0/provenance",
-            "predicate": {
-                "buildDefinition": {"buildType": "https://aimba.dev/layer12/v1", "externalParameters": {}},
-                "runDetails": {
-                    "builder": {"id": "https://aimba.dev/builder/ci"},
-                    "metadata": {
-                        "invocationId": "inv-001",
-                        "startedOn": "2026-12-16T00:00:00Z",
-                        "finishedOn": "2026-12-16T00:01:00Z",
-                    },
+def resign_envelope(env: dict, *, private_key: Ed25519PrivateKey = _TEST_PRIVATE_KEY, keyid: str = KEY_ID, urlsafe: bool = False) -> dict:
+    env["dsse_envelope"] = sign_statement_dsse(env["statement"], private_key, keyid, urlsafe=urlsafe)
+    return env
+
+
+def make_valid_pass_envelope(proof_depth: str = "TESTED", *, urlsafe: bool = False) -> dict:
+    statement: dict = {
+        "_type": "https://in-toto.io/Statement/v1",
+        "subject": [{"name": "aimba-core", "digest": {"gitCommit": SHA_A, "sha256": DIGEST_64}}],
+        "predicateType": "https://slsa.dev/spec/v1.0/provenance",
+        "predicate": {
+            "buildDefinition": {
+                "buildType": "https://aimba.dev/layer12/v1",
+                "externalParameters": {"git_commit_sha": SHA_A},
+            },
+            "runDetails": {
+                "builder": {"id": "https://aimba.dev/builder/ci"},
+                "metadata": {
+                    "invocationId": "inv-001",
+                    "startedOn": "2026-12-16T00:00:00Z",
+                    "finishedOn": "2026-12-16T00:01:00Z",
                 },
-                "layer12_evidence": {
+            },
+            "layer12_evidence": {
+                "subject_commit_sha": SHA_A,
+                "spec_commit_sha": SHA_SPEC,
+                "target_invariants": ["I-01", "I-22"],
+                "axis_verdicts": {
+                    "axis_1_spec_readiness": "DESIGN_FROZEN" if proof_depth == "PROVEN" else "TO_VALIDATE",
+                    "axis_2_execution_integrity": "PASS",
+                    "axis_3_proof_depth": proof_depth,
+                },
+                "anti_vacuous_checks": {
+                    "AV-01_nonzero_executed_tests": True,
+                    "AV-02_zero_skipped_tests": True,
+                    "AV-03_exact_40hex_commit_sha": True,
+                    "AV-04_assertions_negative_and_reachability_witnesses": True,
+                    "AV-05_no_production_boundary_bypass": True,
+                    "AV-06_spec_commit_sha_fresh": True,
+                },
+                "execution_metrics": {
+                    "executed_test_count": 10,
+                    "skipped_test_count": 0,
+                    "assertion_count": 25,
+                    "negative_witness_count": 4,
+                    "reachability_witness_count": 2,
+                    "production_boundary_bypass_detected": False,
+                    "spec_sha_fresh": True,
+                },
+                "acceptance_envelope": {
+                    "schema_version": "aimba.acceptance-envelope.v1",
+                    "envelope_id": "ENV-20261216-abcdef01",
+                    "gate_id": "GATE-GOV-ACC-04",
                     "subject_commit_sha": SHA_A,
-                    "spec_commit_sha": SHA_SPEC,
-                    "target_invariants": ["I-01", "I-22"],
-                    "axis_verdicts": {
-                        "axis_1_spec_readiness": "DESIGN_FROZEN" if proof_depth == "PROVEN" else "TO_VALIDATE",
-                        "axis_2_execution_integrity": "PASS",
-                        "axis_3_proof_depth": proof_depth,
+                    "evaluated_artifact_digests": [{"path": "docs/spec.md", "sha256": DIGEST_64}],
+                    "case_counts": {"total": 10, "executed": 10, "passed": 10, "failed": 0, "skipped": 0},
+                    "hardware_workload_profile": {
+                        "profile_id": "hw-std-v1",
+                        "hardware_spec": "8vCPU/16GB",
+                        "workload_spec": "conformance-suite-v1",
                     },
-                    "anti_vacuous_checks": {
-                        "AV-01_nonzero_executed_tests": True,
-                        "AV-02_zero_skipped_tests": True,
-                        "AV-03_exact_40hex_commit_sha": True,
-                        "AV-04_assertions_negative_and_reachability_witnesses": True,
-                        "AV-05_no_production_boundary_bypass": True,
-                        "AV-06_spec_commit_sha_fresh": True,
-                    },
-                    "execution_metrics": {
-                        "executed_test_count": 10,
-                        "skipped_test_count": 0,
-                        "assertion_count": 25,
-                        "negative_witness_count": 4,
-                        "reachability_witness_count": 2,
-                        "production_boundary_bypass_detected": False,
-                        "spec_sha_fresh": True,
-                    },
-                    "acceptance_envelope": {
-                        "schema_version": "aimba.acceptance-envelope.v1",
-                        "envelope_id": "ENV-20261216-abcdef01",
-                        "gate_id": "GATE-GOV-ACC-04",
-                        "subject_commit_sha": SHA_A,
-                        "evaluated_artifact_digests": [{"path": "docs/spec.md", "sha256": DIGEST_64}],
-                        "case_counts": {"total": 10, "executed": 10, "passed": 10, "failed": 0, "skipped": 0},
-                        "hardware_workload_profile": {
-                            "profile_id": "hw-std-v1",
-                            "hardware_spec": "8vCPU/16GB",
-                            "workload_spec": "conformance-suite-v1",
-                        },
-                        "verifier_identity": "github-actions/aimba-ci",
-                        "issued_at_utc": "2026-12-16T00:01:00Z",
-                    },
-                    "redaction_verified": True,
+                    "verifier_identity": "github-actions/aimba-ci",
+                    "issued_at_utc": "2026-12-16T00:01:00Z",
                 },
+                "redaction_verified": True,
             },
         },
     }
     if proof_depth in ("DST_CHECKED", "PROVEN"):
-        env["statement"]["predicate"]["layer12_evidence"]["dst_simulation_ref"] = {
+        statement["predicate"]["layer12_evidence"]["dst_simulation_ref"] = {
             "harness": "aimba-dst-v1",
             "seed_range": "0..999",
             "fault_profiles": ["crash-recovery"],
@@ -96,59 +114,136 @@ def make_valid_pass_envelope(proof_depth: str = "TESTED") -> dict:
             "reachability_witness_count": 3,
         }
     if proof_depth == "PROVEN":
-        env["statement"]["predicate"]["layer12_evidence"]["formal_proof_ref"] = {
+        statement["predicate"]["layer12_evidence"]["formal_proof_ref"] = {
             "tool": "Quint",
             "spec_path": "specs/invariants.qnt",
             "spec_blob_sha": SHA_SPEC,
             "counterexample_count": 0,
             "reachability_properties_witnessed": 2,
         }
-    return env
+    return {
+        "dsse_envelope": sign_statement_dsse(statement, _TEST_PRIVATE_KEY, KEY_ID, urlsafe=urlsafe),
+        "statement": statement,
+    }
 
 
 class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
     def test_schema_is_valid_draft_2020_12(self) -> None:
         schema = load_schema(DEFAULT_SCHEMA_PATH)
         self.assertEqual(schema["$schema"], "https://json-schema.org/draft/2020-12/schema")
+        self.assertEqual(schema["schema_version"], "1.1.0")
 
-    def test_valid_tested_dst_and_proven_envelopes(self) -> None:
+    def test_valid_tested_dst_and_proven_envelopes_full_dsse(self) -> None:
         for depth in ("TESTED", "DST_CHECKED", "PROVEN"):
-            with self.subTest(depth=depth):
-                self.assertEqual(validate_envelope(make_valid_pass_envelope(depth)), [])
+            for urlsafe in (False, True):
+                with self.subTest(depth=depth, urlsafe=urlsafe):
+                    env = make_valid_pass_envelope(depth, urlsafe=urlsafe)
+                    self.assertEqual(validate_envelope(env, trusted_keys=TRUSTED_KEYS), [])
+
+    def test_rejects_placeholder_payload_and_sig_even_in_structure_only(self) -> None:
+        env = make_valid_pass_envelope("TESTED")
+        env["dsse_envelope"]["payload"] = "e30="
+        env["dsse_envelope"]["signatures"][0]["sig"] = "c2ln"
+        errors = validate_envelope(env, require_signature_verification=False)
+        self.assertTrue(any("DSSE-01" in e for e in errors), errors)
+        self.assertTrue(any("DSSE-02" in e for e in errors), errors)
+
+    def test_rejects_invalid_base64_payload_dsse_01(self) -> None:
+        env = make_valid_pass_envelope("TESTED")
+        env["dsse_envelope"]["payload"] = "!!!not-base64!!!"
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-01" in e for e in errors), errors)
+
+    def test_rejects_statement_payload_mismatch_and_non_jcs_payload_dsse_01(self) -> None:
+        env = make_valid_pass_envelope("TESTED")
+        env["statement"]["predicate"]["runDetails"]["metadata"]["invocationId"] = "inv-tampered"
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-01" in e for e in errors), errors)
+
+        env2 = make_valid_pass_envelope("TESTED")
+        non_jcs = json.dumps(env2["statement"], indent=2).encode("utf-8")
+        env2["dsse_envelope"]["payload"] = base64.b64encode(non_jcs).decode("ascii")
+        pae = dsse_pae(env2["dsse_envelope"]["payloadType"], non_jcs)
+        env2["dsse_envelope"]["signatures"][0]["sig"] = base64.b64encode(
+            _TEST_PRIVATE_KEY.sign(pae)
+        ).decode("ascii")
+        errors2 = validate_envelope(env2, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-01" in e and "RFC 8785 JCS" in e for e in errors2), errors2)
+
+    def test_rejects_tampered_signature_untrusted_key_and_missing_trust_root_dsse_03(self) -> None:
+        env = make_valid_pass_envelope("TESTED")
+        raw_sig = bytearray(base64.b64decode(env["dsse_envelope"]["signatures"][0]["sig"]))
+        raw_sig[0] ^= 0xFF
+        env["dsse_envelope"]["signatures"][0]["sig"] = base64.b64encode(bytes(raw_sig)).decode("ascii")
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-03" in e for e in errors), errors)
+
+        env_wrong_key = resign_envelope(make_valid_pass_envelope("TESTED"), private_key=_OTHER_PRIVATE_KEY, keyid="unknown-key")
+        errors_unknown = validate_envelope(env_wrong_key, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-03" in e for e in errors_unknown), errors_unknown)
+
+        env_valid = make_valid_pass_envelope("TESTED")
+        errors_no_root = validate_envelope(env_valid, trusted_keys=None, require_signature_verification=True)
+        self.assertTrue(any("DSSE-03" in e for e in errors_no_root), errors_no_root)
 
     def test_rejects_subject_gitcommit_mismatch_cfi_01(self) -> None:
         env = make_valid_pass_envelope("TESTED")
         env["statement"]["subject"][0]["digest"]["gitCommit"] = SHA_B
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("CFI-01" in e for e in errors), errors)
+
+    def test_rejects_provenance_git_commit_sha_missing_invalid_or_mismatch_cfi_06(self) -> None:
+        env_missing = make_valid_pass_envelope("TESTED")
+        del env_missing["statement"]["predicate"]["buildDefinition"]["externalParameters"]["git_commit_sha"]
+        resign_envelope(env_missing)
+        errors_missing = validate_envelope(env_missing, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("git_commit_sha" in e for e in errors_missing), errors_missing)
+
+        env_short = make_valid_pass_envelope("TESTED")
+        env_short["statement"]["predicate"]["buildDefinition"]["externalParameters"]["git_commit_sha"] = "deadbeef"
+        resign_envelope(env_short)
+        errors_short = validate_envelope(env_short, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("SCHEMA" in e and "externalParameters.git_commit_sha" in e for e in errors_short), errors_short)
+
+        env_mismatch = make_valid_pass_envelope("TESTED")
+        env_mismatch["statement"]["predicate"]["buildDefinition"]["externalParameters"]["git_commit_sha"] = SHA_B
+        resign_envelope(env_mismatch)
+        errors_mismatch = validate_envelope(env_mismatch, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("CFI-06" in e for e in errors_mismatch), errors_mismatch)
 
     def test_rejects_acceptance_envelope_commit_sha_mismatch_cfi_02(self) -> None:
         env = make_valid_pass_envelope("TESTED")
         env["statement"]["predicate"]["layer12_evidence"]["acceptance_envelope"]["subject_commit_sha"] = SHA_B
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("CFI-02" in e for e in errors), errors)
 
     def test_rejects_case_counts_arithmetic_mismatch_cfi_03(self) -> None:
         env = make_valid_pass_envelope("TESTED")
         env["statement"]["predicate"]["layer12_evidence"]["acceptance_envelope"]["case_counts"]["total"] = 12
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("CFI-03" in e for e in errors), errors)
 
         env2 = make_valid_pass_envelope("TESTED")
         env2["statement"]["predicate"]["layer12_evidence"]["acceptance_envelope"]["case_counts"]["passed"] = 9
-        errors2 = validate_envelope(env2)
+        resign_envelope(env2)
+        errors2 = validate_envelope(env2, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("CFI-03" in e for e in errors2), errors2)
 
     def test_rejects_case_counts_vs_execution_metrics_mismatch_cfi_04(self) -> None:
         env = make_valid_pass_envelope("TESTED")
         env["statement"]["predicate"]["layer12_evidence"]["execution_metrics"]["executed_test_count"] = 8
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("CFI-04" in e for e in errors), errors)
 
     def test_rejects_pass_with_zero_passed(self) -> None:
         env = make_valid_pass_envelope("TESTED")
         env["statement"]["predicate"]["layer12_evidence"]["acceptance_envelope"]["case_counts"]["passed"] = 0
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(len(errors) >= 1, errors)
 
     def test_rejects_tested_without_pass(self) -> None:
@@ -157,23 +252,68 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
         l12["axis_verdicts"]["axis_2_execution_integrity"] = "NOT_RUN"
         l12["execution_metrics"]["executed_test_count"] = 0
         l12["acceptance_envelope"] = None
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(len(errors) >= 1, errors)
 
     def test_rejects_dst_checked_without_dst_simulation_ref(self) -> None:
         env = make_valid_pass_envelope("DST_CHECKED")
         del env["statement"]["predicate"]["layer12_evidence"]["dst_simulation_ref"]
-        errors = validate_envelope(env)
+        resign_envelope(env)
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(len(errors) >= 1, errors)
 
     def test_rejects_proven_without_formal_proof_or_frozen_spec(self) -> None:
         env = make_valid_pass_envelope("PROVEN")
         env["statement"]["predicate"]["layer12_evidence"]["axis_verdicts"]["axis_1_spec_readiness"] = "TO_VALIDATE"
-        self.assertTrue(len(validate_envelope(env)) >= 1)
+        resign_envelope(env)
+        self.assertTrue(len(validate_envelope(env, trusted_keys=TRUSTED_KEYS)) >= 1)
 
         env2 = copy.deepcopy(make_valid_pass_envelope("PROVEN"))
         del env2["statement"]["predicate"]["layer12_evidence"]["formal_proof_ref"]
-        self.assertTrue(len(validate_envelope(env2)) >= 1)
+        resign_envelope(env2)
+        self.assertTrue(len(validate_envelope(env2, trusted_keys=TRUSTED_KEYS)) >= 1)
+
+    def test_cli_distinguishes_full_crypto_and_structure_only_modes(self) -> None:
+        env = make_valid_pass_envelope("PROVEN")
+        pub_pem = _TEST_PUBLIC_KEY.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("ascii")
+        with tempfile.TemporaryDirectory() as tmpdir:
+            env_path = Path(tmpdir) / "envelope.json"
+            trust_path = Path(tmpdir) / "trust-root.json"
+            env_path.write_text(json.dumps(env), encoding="utf-8")
+            trust_path.write_text(
+                json.dumps({"keys": [{"keyid": KEY_ID, "alg": "Ed25519", "public_key": pub_pem}]}),
+                encoding="utf-8",
+            )
+
+            out_full, err_full = io.StringIO(), io.StringIO()
+            with redirect_stdout(out_full), redirect_stderr(err_full):
+                rc_full = validator_main([str(env_path), "--trust-root", str(trust_path)])
+            self.assertEqual(rc_full, 0, err_full.getvalue())
+            payload_full = json.loads(out_full.getvalue())
+            self.assertEqual(payload_full["verification_mode"], "FULL_CRYPTOGRAPHIC_DSSE")
+            self.assertTrue(payload_full["cryptographic_signature_verified"])
+
+            out_struct, err_struct = io.StringIO(), io.StringIO()
+            with redirect_stdout(out_struct), redirect_stderr(err_struct):
+                rc_struct = validator_main([str(env_path), "--structure-only"])
+            self.assertEqual(rc_struct, 0, err_struct.getvalue())
+            payload_struct = json.loads(out_struct.getvalue())
+            self.assertEqual(payload_struct["verification_mode"], "STRUCTURE_AND_PAYLOAD_ONLY")
+            self.assertFalse(payload_struct["cryptographic_signature_verified"])
+
+            out_fail, err_fail = io.StringIO(), io.StringIO()
+            with redirect_stdout(out_fail), redirect_stderr(err_fail):
+                rc_fail = validator_main([str(env_path)])
+            self.assertEqual(rc_fail, 1)
+            self.assertIn("DSSE-03", err_fail.getvalue())
+
+    def test_jcs_canonicalization_utf16_key_order_and_zero_normalization(self) -> None:
+        raw = canonicalize_jcs({"b": -0.0, "a": 1, "\u00e9": True, "\U0001f600": False})
+        self.assertEqual(raw.decode("utf-8"), '{"a":1,"b":0,"\u00e9":true,"\U0001f600":false}')
 
 
 if __name__ == "__main__":

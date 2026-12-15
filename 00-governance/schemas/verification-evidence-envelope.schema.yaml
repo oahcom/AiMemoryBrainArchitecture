@@ -7,7 +7,15 @@ description: >-
   predicates inside the PG2-03 DSSE-v1 + RFC 8785 JCS + Ed25519 signature
   envelope, enforcing the three-axis verdict model, six anti-vacuous-pass
   redlines (AV-01..AV-06), and dual-key PROVEN proof requirements.
-schema_version: "1.0.0"
+schema_version: "1.1.0"
+x-schema-migration:
+  from_version: "1.0.0"
+  to_version: "1.1.0"
+  breaking_changes_for_pass_envelopes:
+    - "Requires statement.predicate.layer12_evidence.acceptance_envelope (aimba.acceptance-envelope.v1) whenever axis_2_execution_integrity == PASS."
+    - "Requires 40-hex statement.predicate.buildDefinition.externalParameters.git_commit_sha bound across all three SHA layers (CFI-01, CFI-02, CFI-06)."
+    - "Enforces real DSSE-v1 payload RFC 8785 JCS byte equality and Ed25519 PAE cryptographic verification via scripts/ci/validate_verification_evidence_envelope.py (DSSE-01..DSSE-03)."
+  migration_note: "Pre-1.1.0 envelopes without acceptance_envelope remain valid only for non-PASS verdicts once buildDefinition.externalParameters.git_commit_sha and real DSSE-v1 JCS/Ed25519 signatures are populated; PASS envelopes MUST emit 1.1.0 fields."
 governance_anchor:
   issue: "#3369"
   work_item: "PG2-06"
@@ -135,6 +143,13 @@ properties:
               externalParameters:
                 type: object
                 additionalProperties: true
+                required:
+                  - git_commit_sha
+                properties:
+                  git_commit_sha:
+                    type: string
+                    pattern: "^[0-9a-f]{40}$"
+                    description: "AV-03: Exact 40-char lowercase hex Git commit SHA bound in SLSA v1.0 Provenance buildDefinition.externalParameters."
               resolvedDependencies:
                 type: array
                 items:
@@ -469,6 +484,14 @@ properties:
                   description: "When acceptance_envelope is non-null, case_counts.executed == execution_metrics.executed_test_count and case_counts.skipped == execution_metrics.skipped_test_count."
                 - id: "CFI-05_pass_all_cases_passed"
                   description: "When axis_2_execution_integrity == PASS, case_counts.passed == case_counts.executed == case_counts.total >= 1."
+                - id: "CFI-06_provenance_commit_sha_binding"
+                  description: "statement.predicate.buildDefinition.externalParameters.git_commit_sha MUST equal statement.predicate.layer12_evidence.subject_commit_sha (three-layer SHA binding with statement.subject[*].digest.gitCommit)."
+                - id: "DSSE-01_payload_jcs_binding"
+                  description: "dsse_envelope.payload MUST strictly Base64/Base64url-decode to exact RFC 8785 JCS canonical UTF-8 bytes of statement."
+                - id: "DSSE-02_signature_encoding_and_length"
+                  description: "Every dsse_envelope.signatures[*].sig MUST strictly Base64/Base64url-decode to an exact 64-byte raw Ed25519 signature."
+                - id: "DSSE-03_ed25519_pae_verification"
+                  description: "Full cryptographic verification requires a trust root and at least one trusted keyid whose Ed25519 signature verifies over DSSEv1 PAE(payloadType, decoded_payload)."
             allOf:
               - if:
                   properties:

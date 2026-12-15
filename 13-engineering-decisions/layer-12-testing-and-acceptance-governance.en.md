@@ -94,4 +94,4 @@ The table below delivers **only a static domain-level (Layer 01–10) ownership 
 
 ## 4. Non-Claims
 - This document is a `Draft` / `Non-Canonical` / `Normative` candidate contract; it does not claim human Owner ratification or registration of `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`.
-- This PR strictly observes `0 crates/**`, `0 scripts/ci/**`, and `0 .github/**`, makes zero changes to Rust tests or CI scripts, and claims no `RT` as `PROVEN`, no completed `DOC-TEST-001` body migration, and no per-invariant (`I-01..I-24`) bidirectional coverage matrix.
+- This contract revision strictly observes `0 crates/**`, `0 benchmarks/**`, `0 *.rs`, and `0 Cargo.*`, makes zero changes to Rust production or test code (landing only the companion CI validator, unit tests, and reachability wiring for `verification-evidence-envelope.schema.yaml`), and claims no `RT` as `PROVEN`, no completed `DOC-TEST-001` body migration, and no per-invariant (`I-01..I-24`) bidirectional coverage matrix.

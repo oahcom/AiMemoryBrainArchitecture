@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [01-system-architecture/README.md](../../../01-system-architecture/README.md)
-- Source revision: 54501159565d25486f342b2da7f3ef6b68a13336
+- Source revision: 8a33cf2a74c9e0c32c496c311c02f2e840261a47
 
 # 01-system-architecture — Domain Index & Stage-2 Folding Ledger (#4242 SSOT-1)
 
