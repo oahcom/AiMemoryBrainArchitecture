@@ -1,158 +1,143 @@
 #!/usr/bin/env python3
-"""Manifest ownership, baseline exemptions, and schema-version tests for work-item uniqueness.
-
-Run: python3 scripts/ci/test_work_item_uniqueness_baselines.py
-"""
+"""Split module from scripts/ci/test_work_item_uniqueness.py."""
 from __future__ import annotations
 
 import contextlib
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
 import unittest.mock
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 _CI_DIR = str(Path(__file__).resolve().parent)
 if _CI_DIR not in sys.path:
     sys.path.insert(0, _CI_DIR)
 
-import check_work_item_uniqueness as checker
-from check_work_item_uniqueness import a_claim_authorises
-from work_item_uniqueness_test_helpers import (
-    OTHER_RECORD,
-    RECORD,
-    REPOSITORY,
-    WORKFLOW,
-    allocated_projection,
-    check_with_authority,
-    claimed_record,
-    commit_file,
-    delete_path,
-    git,
-    init_repo,
-    record,
+from work_item_uniqueness_test_support import (  # noqa: E402
+    FIRST_PARENT_WINDOW, ITEM, LEDGER, LEGACY, OLD_RULE_FALSE_POSITIVE_IDS, OTHER_ITEM, OTHER_RECORD, RECORD, REPO, REPOSITORY, SCRIPT, WORKFLOW, a_claim_authorises, allocated_projection, check_with_authority, checker, claimed_record, commit_file, delete_path, git, init_repo, invoke, ledger, record, run_checker,
 )
 
 
-class TouchedManifestOwnershipTests(unittest.TestCase):
-    """Ownership is required only for touched existing manifests in PR mode."""
+class SharedIdHistoryRegression(unittest.TestCase):
+    """Old rule versus new rule on the pinned first-parent window of main.
 
-    def make_existing(self, repo: Path) -> tuple[str, str]:
-        base = commit_file(
-            repo, RECORD, record("AID-2026-279"), "existing manifest",
+    The old rule counted a modified or deleted path under a shared id as a
+    competing declaration. The new rule must pass those commits and must still
+    reject a candidate tree that declares one id twice.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        missing = [
+            sha
+            for head, base in FIRST_PARENT_WINDOW
+            for sha in (head, base)
+            if subprocess.run(
+                ["git", "cat-file", "-e", f"{sha}^{{commit}}"],
+                cwd=REPO,
+                capture_output=True,
+            ).returncode
+        ]
+        if missing:
+            raise RuntimeError(
+                "the pinned regression window is not present in this clone "
+                f"(missing {missing[0]}); CI must fetch full history with "
+                "fetch-depth: 0 rather than skip this regression"
+            )
+
+        cls.rows = []
+
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            futures = [
+                (
+                    head,
+                    base,
+                    executor.submit(run_checker, LEGACY, REPO, base, head, echo=False),
+                    executor.submit(run_checker, SCRIPT, REPO, base, head, echo=False),
+                )
+                for head, base in FIRST_PARENT_WINDOW
+            ]
+            cls.rows = [
+                (head, base, old_future.result(), new_future.result())
+                for head, base, old_future, new_future in futures
+            ]
+
+        print("\ncommit     base       verdict_old  verdict_new  triggering_ids")
+        for head, base, old, new in cls.rows:
+            ids = [
+                line.split(": ", 1)[1].split(" ", 1)[0]
+                for line in old.stdout.splitlines()
+                if line.startswith("VIOLATION: ")
+            ]
+            print(
+                f"{head[:9]}  {base[:9]}  "
+                f"{'VIOLATION' if old.returncode == 1 else 'PASS':<12}"
+                f"{'VIOLATION' if new.returncode == 1 else 'PASS':<12}"
+                f"{len(ids)} id(s)"
+            )
+            for work_item_id in ids:
+                print(f"    {work_item_id}")
+
+        cls.old_red = {
+            head: old
+            for head, _, old, _ in cls.rows
+            if old.returncode != 0
+        }
+        cls.new_red = {
+            head: new
+            for head, _, _, new in cls.rows
+            if new.returncode != 0
+        }
+
+        print(
+            f"[regression] rows={len(cls.rows)} "
+            f"old_red={len(cls.old_red)} old_pass={len(cls.rows) - len(cls.old_red)} "
+            f"new_red={len(cls.new_red)} new_pass={len(cls.rows) - len(cls.new_red)}"
         )
-        return base, "AID-2026-279"
 
-    def test_non_owner_pr_cannot_modify_shared_manifest(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, work_item_id = self.make_existing(repo)
-            head = commit_file(
-                repo, RECORD, record(work_item_id, "changed"), "modify",
-            )
-            result, output = check_with_authority(
-                repo, base, head,
-                a_records={work_item_id: claimed_record(work_item_id, 7)},
-                a_claims={work_item_id: "a" * 40},
-            )
-            self.assertEqual(result, 1, output)
-            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+    def test_old_rule_rejected_exactly_the_pinned_commits(self):
+        self.assertEqual(
+            set(self.old_red),
+            set(OLD_RULE_FALSE_POSITIVE_IDS),
+            "the old rule's verdicts on this window changed; re-measure before "
+            "trusting the comparison",
+        )
 
-    def test_unclaimed_pr_cannot_modify_legacy_manifest(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, work_item_id = self.make_existing(repo)
-            head = commit_file(
-                repo, RECORD, record(work_item_id, "changed"), "modify",
+    def test_old_rule_false_positives_are_shared_id_changes(self):
+        for head, output in self.old_red.items():
+            self.assertEqual(
+                output.returncode,
+                1,
+                f"{head}: expected the old rule to reject",
             )
-            result, output = check_with_authority(repo, base, head)
-            self.assertEqual(result, 1, output)
-            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
+            self.assertIn(
+                "modifies or deletes a record the target branch already owns",
+                output.stdout,
+                f"{head}: expected a shared-id M/D verdict",
+            )
 
-    def test_non_owner_pr_cannot_delete_manifest(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, work_item_id = self.make_existing(repo)
-            head = delete_path(repo, RECORD, "delete")
-            result, output = check_with_authority(
-                repo, base, head,
-                a_records={work_item_id: claimed_record(work_item_id, 7)},
-                a_claims={work_item_id: "a" * 40},
-            )
-            self.assertEqual(result, 1, output)
-            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
-            self.assertIn("action=D", output)
+    def test_new_rule_passes_every_commit_in_the_window(self):
+        self.assertEqual(
+            self.new_red,
+            {},
+            "the new rule rejected a commit: "
+            + "; ".join(
+                f"{head}: {output.stdout.strip()}"
+                for head, output in self.new_red.items()
+            ),
+        )
 
-    def test_rename_requires_old_owner_and_new_allocation(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, old_id = self.make_existing(repo)
-            new_id = "AID-2026-280"
-            new_path = f"14-ai-development/work-items/{new_id}/manifest.yaml"
-            (repo / new_path).parent.mkdir(parents=True, exist_ok=True)
-            git(repo, "mv", RECORD, new_path)
-            git(repo, "commit", "-m", "rename manifest")
-            head = git(repo, "rev-parse", "HEAD")
-            sha = "b" * 40
-            result, output = check_with_authority(
-                repo, base, head,
-                a_records={new_id: claimed_record(new_id, 42)},
-                a_claims={new_id: sha},
-                claims=[allocated_projection(new_id, sha)],
-            )
-            self.assertEqual(result, 1, output)
-            self.assertIn("WORK_ITEM_MANIFEST_NOT_OWNED", output)
-            self.assertIn(old_id, output)
-
-    def test_owner_pr_can_modify_its_manifest(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, work_item_id = self.make_existing(repo)
-            head = commit_file(
-                repo, RECORD, record(work_item_id, "changed"), "modify",
-            )
-            result, output = check_with_authority(
-                repo, base, head,
-                a_records={work_item_id: claimed_record(work_item_id, 42)},
-                a_claims={work_item_id: "a" * 40},
-            )
-            self.assertEqual(result, 0, output)
-
-    def test_owner_pr_can_delete_its_manifest(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, work_item_id = self.make_existing(repo)
-            head = delete_path(repo, RECORD, "delete")
-            result, output = check_with_authority(
-                repo, base, head,
-                a_records={work_item_id: claimed_record(work_item_id, 42)},
-                a_claims={work_item_id: "a" * 40},
-            )
-            self.assertEqual(result, 0, output)
-
-    def test_trusted_write_maintainer_can_make_existing_manifest_maintenance_edit(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, work_item_id = self.make_existing(repo)
-            head = commit_file(
-                repo, RECORD, record(work_item_id, "maintenance"), "maintain",
-            )
-            result, output = check_with_authority(
-                repo, base, head,
-                a_records={work_item_id: claimed_record(work_item_id, 7)},
-                a_claims={work_item_id: "a" * 40},
-                maintenance_authorized=True,
-            )
-            self.assertEqual(result, 0, output)
-
-    def test_unchanged_manifest_does_not_require_ownership_check(self):
-        with tempfile.TemporaryDirectory() as temp:
-            repo, _ = init_repo(Path(temp))
-            base, _ = self.make_existing(repo)
-            result, output = check_with_authority(repo, base, base)
-            self.assertEqual(result, 0, output)
+    def test_new_rule_reports_no_duplicate_declarations(self):
+        for head, _, _, new in self.rows:
+            self.assertIn("duplicate_declarations=0", new.stdout)
+        self.assertNotIn(
+            "VIOLATION",
+            "".join(new.stdout for _, _, _, new in self.rows),
+        )
 
 
 class OrphanClaimRefBaselineTests(unittest.TestCase):
@@ -207,7 +192,6 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
             self.assertTrue(
                 any("exactly one of records/" in p for p in problems), problems
             )
-
 
     def test_aid_2027_1054_exact_sha_pin_passes_and_wrong_sha_fails_closed(self):
         pinned_sha = "6981b9e68e08f44008cd4b823d2a2f4e0d14cde4"
@@ -308,7 +292,6 @@ class OrphanClaimRefBaselineTests(unittest.TestCase):
         )
 
 
-
 class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
     """Legacy lowercase status: claimed is exempt only when exact SHA is pinned."""
 
@@ -395,8 +378,6 @@ class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
             self.assertTrue(
                 any("unknown status 'claimed'" in p for p in problems), problems
             )
-
-
 
 
 class SchemaVersionBoolConfusionTests(unittest.TestCase):
@@ -490,4 +471,4 @@ class SchemaVersionBoolConfusionTests(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(verbosity=2)
+    unittest.main()
