@@ -29,7 +29,7 @@ document_metadata:
 - 回归测试：`python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - 英文对应文档：[BMCP Protocol Message Index](../../en/08-bmcp-protocol/protocol-index.md)
 - 源规范：[08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- 源版本：a23a5fac9096b70da066c3ee210d0924e972570c
+- 源版本：bfc3c64a4e35a9de4e6ac8c1e655ac60e167384e
 
 ## 清点方法与实测结果
 
@@ -460,3 +460,7 @@ Recovery Cutoff、Recovery Join、attestation 及相关 schemas 仍为 `EQUIVALE
 ### 能力协商（`adapter-capability-and-applied-attestation.md`）退出 `CANDIDATE` 晋升门禁
 
 退出 `CANDIDATE` 状态 MUST 同时满足：（1）专用语义校验器强制校验 `1.2.17` 基线与显式能力白名单（严禁静默降级）；（2）正向协商、不支持能力 Fail-Closed 拒绝与 Applied Attestation 绑定向量全部通过；（3）经 `H_OWNER` + `ARCHITECTURE_OWNER` 双签登记于 `version-release-policy.yaml`，且不擅自变更 `canonical_current_declaration`。
+
+### 总单 `#1873`（`U-08-BMCP`）收敛与核准台账
+
+- [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md)（英文对应：[`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md)）：汇总 4 个子单（`#348`、`#874`、`#1203`、`#1849`）、`BMCP-1.2.17-BASELINE-STATUS-01` 状态元组、22 类消息符合性缺口与 `H_OWNER` + `ARCHITECTURE_OWNER` 双签退出清单，且不将 `1.2.17` 越权晋升为 `canonical-current`。

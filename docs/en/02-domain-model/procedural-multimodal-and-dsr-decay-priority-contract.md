@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to root blob 8a063fd8ddb7a2b1ca55662f6f4908bd63786bac; implementation verification pending."
+      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to root blob 470e763d0a1dce8357e3a5799417d74055d25e54; implementation verification pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,13 +39,13 @@ document_metadata:
 ---
 
 - Source: [02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md](../../../02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md)
-- Source revision: 8a063fd8ddb7a2b1ca55662f6f4908bd63786bac
+- Source revision: 470e763d0a1dce8357e3a5799417d74055d25e54
 
 # Procedural Workflow Memory, Multimodal Source Anchors/Forget Closure & DSR Decay Priority Contract (CM11-05)
 
 ## 1. Scope, Owners & Invariants
 - **Scope**: Closes `#3288` (`CM11-05`) by defining (a) non-executable procedural workflow memory (`ProceduralArtifactRevision`), (b) multimodal source anchoring and Forget fence/cleanup closure (`MultimodalSourceSpan`, `CrossModalEntityAnchor`), (c) hard DSR cognitive decay vs retention precedence, and (d) reverse bilingual drift and deprecated `evidence_role` retirement rules.
-- **Owners**: Primary `Owner B` (Domain Model); co-review `Owner C` (Compiler) and `Owner I` (Security/Forget).
+- **Owners**: Primary `Owner B` (Domain Model); co-review `Owner E` (Memory Compiler) and `Owner I` (Security/Forget).
 - **Invariants**: Enforces `I-01`, `I-05`, `I-12` (instruction/data isolation), `I-14`, `I-20`, and `I-23`/`I-24`. Direct alignment edits to `02-domain-model/domain-model-overview.md` (`SYNC-03` parity and `evidence_role` removal) and `02-domain-model/lifecycle-model.md` (DSR decay vs retention precedence) are applied in lockstep across root/EN/zh-CN mirrors.
 
 ## 2. Non-Executable Procedural Workflow Memory (`ProceduralArtifactRevision`)
