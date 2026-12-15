@@ -163,7 +163,7 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
 def select_source_branch_pr(
     branch: str, payload: object, *, incomplete_cls: type[Exception]
 ) -> int | None:
-    """Select the sole open PR for a source branch, else its newest closed PR."""
+    """Select the sole open PR for a source branch, else its sole closed PR."""
     if not isinstance(payload, list):
         raise incomplete_cls(f"pull request list for {branch!r} is not an array")
     candidates: list[tuple[int, str]] = []
@@ -192,7 +192,14 @@ def select_source_branch_pr(
         )
     if open_numbers:
         return open_numbers[0]
-    return max((number for number, _ in candidates), default=None)
+    closed_numbers = [number for number, state in candidates if state == "closed"]
+    if len(closed_numbers) > 1:
+        raise incomplete_cls(
+            f"source_branch {branch!r} has multiple closed pull requests "
+            f"without explicit pull_request_number binding: "
+            + ", ".join(str(number) for number in sorted(closed_numbers))
+        )
+    return closed_numbers[0] if closed_numbers else None
 
 
 def read_claim_events(

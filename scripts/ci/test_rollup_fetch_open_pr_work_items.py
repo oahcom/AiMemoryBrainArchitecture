@@ -434,29 +434,45 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
         self.assertIsNone(reject_ok)
 
 
-    def test_select_source_branch_pr_fails_closed_on_multiple_open_and_picks_newest_closed(self) -> None:
+    def test_select_source_branch_pr_fails_closed_on_multiple_open_or_multiple_closed(self) -> None:
         import work_item_claim_events as events
 
-        with self.assertRaisesRegex(RuntimeError, "multiple open pull requests"):
+        class TestIncomplete(RuntimeError):
+            pass
+
+        with self.assertRaises(TestIncomplete) as open_ctx:
             events.select_source_branch_pr(
-                "docs/reused",
+                "feat/ambiguous",
                 [
-                    {"number": 3100, "state": "open"},
-                    {"number": 3101, "state": "open"},
+                    {"number": 101, "state": "open"},
+                    {"number": 102, "state": "open"},
                 ],
-                incomplete_cls=RuntimeError,
+                incomplete_cls=TestIncomplete,
             )
+        self.assertIn("multiple open pull requests", str(open_ctx.exception))
+
+        # Sole closed PR is allowed.
         self.assertEqual(
             events.select_source_branch_pr(
-                "docs/reused",
-                [
-                    {"number": 3100, "state": "closed"},
-                    {"number": 3101, "state": "closed"},
-                ],
-                incomplete_cls=RuntimeError,
+                "feat/single-closed",
+                [{"number": 201, "state": "closed"}],
+                incomplete_cls=TestIncomplete,
             ),
-            3101,
+            201,
         )
+
+        # Multiple closed PRs (e.g. earlier merged PR + later unmerged closed PR) must fail closed.
+        with self.assertRaises(TestIncomplete) as closed_ctx:
+            events.select_source_branch_pr(
+                "feat/reused-branch",
+                [
+                    {"number": 201, "state": "closed", "merged_at": "2026-12-10T00:00:00Z"},
+                    {"number": 202, "state": "closed", "merged_at": None},
+                ],
+                incomplete_cls=TestIncomplete,
+            )
+        self.assertIn("multiple closed pull requests", str(closed_ctx.exception))
+        self.assertIn("201, 202", str(closed_ctx.exception))
 
     def test_fetch_open_pr_work_items_fails_closed_on_malformed_pr_entries(self) -> None:
         import work_item_rollup_inheritance as rollup
@@ -571,6 +587,44 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
                 rollup.fetch_open_pr_work_items(REPO, incomplete_cls=TestIncomplete)
         self.assertIn("pagination ceiling", str(ctx.exception))
 
+
+    def test_head_manifest_duplicate_work_item_id_key_fails_closed(self) -> None:
+        """Competing OPEN PR manifest with duplicate work_item_id keys must fail closed."""
+        import base64
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        head_sha = "8" * 40
+        manifest_path = "14-ai-development/work-items/AID-2027-971/manifest.yaml"
+        dup_yaml = (
+            "work_item_id: AID-2027-971\n"
+            "title: duplicate key attack\n"
+            "work_item_id: AID-2027-999\n"
+        )
+
+        def b64(content: str) -> dict:
+            return {
+                "encoding": "base64",
+                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            }
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [{"number": 4011, "base": {"sha": "6" * 40}, "head": {"sha": head_sha}}]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4011/files?"):
+                return [{"filename": manifest_path, "status": "added"}]
+            if f"/contents/{manifest_path}?ref={head_sha}" in api_path:
+                return b64(dup_yaml)
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            with self.assertRaises(TestIncomplete) as ctx:
+                rollup.fetch_open_pr_work_items(REPO, incomplete_cls=TestIncomplete)
+        self.assertIn("ConstructorError", str(ctx.exception))
+        self.assertIn("duplicate key", str(ctx.exception))
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

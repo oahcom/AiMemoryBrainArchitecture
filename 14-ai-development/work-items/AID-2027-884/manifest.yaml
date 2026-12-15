@@ -13,7 +13,7 @@ date: '2026-12-11'
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 3929
 base_branch: release/2026-12-15
-base_commit_sha: "99934ba7b5397c8587d80422bfd3ff682cf2bb68"
+base_commit_sha: "9f2e920aa897fe7509a7c78e4634ffbfa28a0106"
 scope:
   objective: 'Deliver PR #3929 (fix(ci): fail-closed rollup PR work-item claim inheritance) with 1-to-1 Work Item AID-2027-884 traceability.'
   in_scope:
@@ -29,7 +29,6 @@ scope:
     - scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py
     - scripts/ci/work_item_claim_events.py
     - scripts/ci/work_item_rollup_inheritance.py
-    - scripts/ci/work_item_uniqueness_core.py
     - 14-ai-development/work-items/AID-2027-884/manifest.yaml
     - 14-ai-development/work-items/AID-2027-884/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-884/session-evidence.md
@@ -69,8 +68,6 @@ documentation:
     relationship: implementation
   - path: scripts/ci/work_item_rollup_inheritance.py
     relationship: implementation
-  - path: scripts/ci/work_item_uniqueness_core.py
-    relationship: implementation
   - path: 14-ai-development/work-items/AID-2027-884/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
@@ -93,7 +90,6 @@ implementation:
     - scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py
     - scripts/ci/work_item_claim_events.py
     - scripts/ci/work_item_rollup_inheritance.py
-    - scripts/ci/work_item_uniqueness_core.py
   tests:
     - PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py scripts/ci/test_rollup_fetch_open_pr_work_items.py scripts/ci/test_pr_context.py scripts/ci/test_work_item_claims.py scripts/ci/test_work_item_uniqueness.py scripts/ci/test_work_item_uniqueness_pr_bound.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_claim_work_item_id.py
     - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
@@ -114,8 +110,7 @@ prompt_file: 14-ai-development/work-items/AID-2027-884/prompt-v1.md
 prompt_sha256: 94ebcc71b4fcab7a19cf7d4a483cda54562f0ff408f3e6e17f0bceb866c23c1e
 prompt_bytes: 1102
 prompt_file_blob_sha: fe16938b3bb2358356563552569aaa20d7566983
-prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_file_commit_sha: "5ac1337160612560932890354803b35f013ce5a2"
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:

@@ -66,7 +66,7 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 
 ## AI-visible output
 
-- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`99934ba7b5397c8587d80422bfd3ff682cf2bb68`):
+- Delivered 12 CI/workflow/test path(s) on `origin/release/2026-12-15` (`9f2e920aa897fe7509a7c78e4634ffbfa28a0106`):
 - `.github/workflows/pr-gate.yml`
 - `.github/workflows/work-item-id-claim.yml`
 - `scripts/ci/check_work_item_claims.py`
@@ -76,9 +76,9 @@ The exact task prompt is archived verbatim in `14-ai-development/work-items/AID-
 - `scripts/ci/test_pr_context.py`
 - `scripts/ci/test_rollup_fetch_open_pr_work_items.py`
 - `scripts/ci/test_rollup_work_item_claim_inheritance.py`
+- `scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py`
 - `scripts/ci/work_item_claim_events.py`
 - `scripts/ci/work_item_rollup_inheritance.py`
-- `scripts/ci/work_item_uniqueness_core.py`
 - Claimed `AID-2027-884` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-884` + `origin/work-item-claims` projection bound to PR `#3929`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 

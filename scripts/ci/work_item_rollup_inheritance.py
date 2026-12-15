@@ -75,8 +75,10 @@ def _fetch_manifest_aid(
     import yaml
 
     try:
+        from check_manifest_parse import UniqueKeyLoader
         from work_item_uniqueness_core import record_identity
     except ImportError:
+        from scripts.ci.check_manifest_parse import UniqueKeyLoader
         from scripts.ci.work_item_uniqueness_core import record_identity
 
     quoted_path = urllib.parse.quote(filename, safe="/")
@@ -97,7 +99,7 @@ def _fetch_manifest_aid(
         )
     try:
         raw = base64.b64decode(content).decode("utf-8")
-        data = yaml.safe_load(raw)
+        data = yaml.load(raw, Loader=UniqueKeyLoader)
     except Exception as exc:  # noqa: BLE001 - unreadable YAML fails closed
         raise incomplete_cls(
             f"manifest {filename} at {ref_sha} unreadable: {type(exc).__name__}: {exc}"

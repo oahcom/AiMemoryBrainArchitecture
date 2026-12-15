@@ -474,3 +474,37 @@ class TestRollupContextLegacySinglePrBoundVerification(unittest.TestCase):
         self.assertEqual(reason1, reason2)
         self.assertGreater(calls_after_first, 0)
         self.assertEqual(pr_state_calls, calls_after_first)
+
+    def test_legacy_claim_with_merged_and_later_unmerged_closed_pr_on_same_branch_fails_closed(self) -> None:
+        """Legacy claim without pull_request_number fails closed when same branch has earlier MERGED + later CLOSED PR."""
+        from work_item_rollup_inheritance import RollupInheritanceContext
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        claim_sha = "f" * 40
+        record = {
+            "work_item_id": "AID-2027-998",
+            "status": "CLAIMED",
+            "claim": {"source_branch": "feat/reused-legacy-branch"},
+        }
+        ctx = RollupInheritanceContext(
+            repository="oahcom/AiMemoryBrainArchitecture",
+            pull_request=500,
+            pull_request_head_ref="rollup/2026-12-15-batch",
+            event_records={},
+            event_matches_identity_fn=lambda _ev, _claim: True,
+            incomplete_cls=TestIncomplete,
+            pr_states={300: "MERGED", 400: "CLOSED", 500: "OPEN"},
+            branch_prs={
+                "feat/reused-legacy-branch": [
+                    {"number": 300, "state": "closed", "merged_at": "2026-12-10T00:00:00Z"},
+                    {"number": 400, "state": "closed", "merged_at": None},
+                ]
+            },
+            open_pr_work_items={500: {"AID-2027-998"}},
+        )
+        with self.assertRaises(TestIncomplete) as err:
+            ctx.try_inherit("AID-2027-998", record, claim_sha)
+        self.assertIn("multiple closed pull requests", str(err.exception))
+        self.assertIn("300, 400", str(err.exception))
