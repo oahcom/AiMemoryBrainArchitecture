@@ -48,7 +48,7 @@ document_metadata:
 ---
 
 - 源规范: [13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md](../../../13-engineering-decisions/adr-tec-001-010-and-adr-run-001-004-adjudication-contract.md)
-- 源版本: c7d73b032ce87b70da3ceb199f09a899c517e49d
+- 源版本: 199e349931a689cb4d0e4f4ddb505c30223b4b70
 
 # `ADR-TEC-001..010` 2026 生产级选型基线与 `ADR-RUN-001..004` 裁决收口契约
 
@@ -75,7 +75,7 @@ document_metadata:
 | `ADR-TEC-007` | BMCP 与 A2A | MCP 2026-07-28 无状态 Streamable HTTP + `server/discover` + `io.modelcontextprotocol/tasks` | A2A v1.0.0 跨 Agent 边界 | MUST 使用显式 Handle；MUST NOT 依赖隐式会话粘滞。 |
 | `ADR-TEC-008` | 可观测与遥测 | OpenTelemetry `traceparent`/`tracestate`/`baggage`（MCP SEP-414）+ Rust `tracing`/`metrics` | 统一 OTel 采集管道 | MUST 在不泄露受保护载荷的前提下传播追踪上下文。 |
 | `ADR-TEC-009` | 拓扑与演进端口 | 本地模块化单体 + 7 大六边形端口 | 云原生独立服务 | MUST 保持全部 7 大端口边界（`ActorContext/PolicyGate`、`AdmissionJournal`、`CanonicalStore+ProjectionOwner`、`MemoryCompiler/ModelProvider`、`RetrievalChannel/ContextAssembler`、`AuditAndErasureLedger`、`StatelessProtocolAdapter`）。 |
-| `ADR-TEC-010` | 安全与密钥管理 | Cedar（CNCF/Rust）+ RFC 8785 JCS/Ed25519 + NIST SP 800-88 Rev.2 DEK 加密碎纸 | 硬件 KMS + 双层防回滚 | MUST NOT 假设 Windows/Apple 具备通用跨平台应用级 TPM NV Counter API；MUST 采用双层防回滚。 |
+| `ADR-TEC-010` | 安全与密钥管理 | Cedar（CNCF/Rust）+ RFC 8785 JCS/Ed25519 + NIST SP 800-88 Rev.2 DEK 加密碎纸 | 硬件 KMS + 双层防回滚 | MUST NOT 假设 Windows/Apple 具备通用跨平台应用级 TPM NV Counter API；MUST 采用双层防回滚，并与 `10-storage-consistency/unified-forget-restore-fenced-witness-contract.md` §7.2 `LOCAL_OFFLINE_WORKING_DEGRADED` 对齐（Tier 2/3 活库本地离线工作模式、恢复激活租约维持 `0` ms 且重连强制在线 `CloudExternalWitness` 对账，Issue `#4247` / `SSOT-6`）。 |
 
 ## 3. `ADR-RUN-001..004` 明确裁决基线
 
