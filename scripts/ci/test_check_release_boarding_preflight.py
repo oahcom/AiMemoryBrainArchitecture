@@ -365,9 +365,16 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         base_guard_idx = next(i for i, s in enumerate(steps) if s.get("id") == "pr_base_release_guard")
         self.assertGreater(base_guard_idx, checkout_base_idx)
         self.assertIn("startsWith(github.base_ref, 'release/')", base_guard_step["if"])
+        self.assertIn("startsWith(github.base_ref, 'hotfix/')", base_guard_step["if"])
+        self.assertIn("github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')", base_guard_step["if"])
+        expected_continue_on_error = (
+            "${{ !(startsWith(github.base_ref, 'release/') || "
+            "startsWith(github.base_ref, 'hotfix/') || "
+            "(github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/'))) }}"
+        )
         self.assertEqual(
             base_guard_step["continue-on-error"],
-            "${{ !startsWith(github.base_ref, 'release/') }}",
+            expected_continue_on_error,
         )
         base_guard_run = base_guard_step["run"]
         self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', base_guard_run)
@@ -398,7 +405,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertNotIn("python3 scripts/ci/check_release_boarding_preflight.py", pr_gate)
         self.assertNotIn("Bootstrap mode: scripts/ci/check_release_boarding_preflight.py", pr_gate)
 
-        self.assertIn("continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}", pr_gate)
+        self.assertIn(f"continue-on-error: {expected_continue_on_error}", pr_gate)
         self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", agg_run)
         self.assertIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
 
