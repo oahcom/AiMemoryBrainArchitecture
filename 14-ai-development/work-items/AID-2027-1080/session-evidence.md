@@ -69,6 +69,6 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1080/prompt-v1.md` (
 
 ## AI-visible output
 - Historical creation base: `release/2026-12-15` (`c72d25639571977d978ce85e9683b10e2ee5b4bd`).
-- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `db375bfcd6bbeaac3171ba372d3a61ec5ec2ac46`.
+- Current target release branch: `release/2026-12-15` @ `base_commit_sha` `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`.
 - Claim: `AID-2027-1080` bound to PR `#3982`, issue `#3323`, and umbrella `#1868`.
 - Scope: 30 changed files across `08-bmcp-protocol/` (policy SSOT, `canonical_validator.py`, compat shims `provider_outcome_validator.py` & `provider_outcome_validator_1_2_15.py`, conformance tests, `version-lifecycle-state-machine.md`, `mcp-transport-and-memory-read-contract*.md`, `protocol-index*.md` + bilingual mirrors), `.github/workflows/bmcp-conformance.yml`, `.github/workflows/gates.yml`, `.github/workflows/pr-gate.yml`, `scripts/ci/run_bmcp_conformance_step.sh`, `scripts/ci/run_bmcp_version_policy_step.sh`, and `14-ai-development/work-items/AID-2027-1080/` (zero `crates/**`, max 24 invariants `I-01..I-24`, all `.py` < 1000 lines).

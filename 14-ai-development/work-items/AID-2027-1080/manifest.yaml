@@ -12,7 +12,7 @@ attribution: "User-authorized AI-assisted authoring of Batch-154/Batch-163 (#332
 date: "2026-12-12"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "db375bfcd6bbeaac3171ba372d3a61ec5ec2ac46"
+base_commit_sha: "7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22"
 pull_request: 3982
 scope:
   objective: "Implement Pure-Arch deliverables and Batch-163 P0/P1 root-cause fixes for reopened P0 issue #3323 with bound AID-2027-1080 Session Evidence."
@@ -69,10 +69,10 @@ documentation:
     blob_sha: "1f95fd550df894ff90517ee2a4b0a810cff2c4d9"
   - path: "08-bmcp-protocol/protocol-index.md"
     relationship: reference
-    blob_sha: "bf4ca2934a23093f3a4b8f9fdf9d7935a6308dbc"
+    blob_sha: "4c26b820c15bd2c9e4bc1338ec6386ba31e2d7ef"
   - path: "08-bmcp-protocol/protocol-index.zh-CN.md"
     relationship: reference
-    blob_sha: "d7dd11a72494b465f8328eb7e9fe4772cb86b1d8"
+    blob_sha: "e8884c0d0168702185e598bc6d3b4b8064ad664a"
   - path: "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
     relationship: normative
     blob_sha: "ff1ffb7489beb8b727447ea8a0e838a34b6fed86"
@@ -81,10 +81,10 @@ documentation:
     blob_sha: "3f242b9dd0f2648c0af782aa5d4a343dbe14084f"
   - path: "docs/en/08-bmcp-protocol/protocol-index.md"
     relationship: reference
-    blob_sha: "fb129d3468c397594885a54a1c9ddde91c8842de"
+    blob_sha: "29df37f6727b8eb963a8d77594f4a8df0ea3d4cc"
   - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
     relationship: reference
-    blob_sha: "d94a8bcb353e50857ee4618258ccebc612cb3d2c"
+    blob_sha: "8bc776048fbaafa8d46643e94dcbdb048d66394e"
   - path: "14-ai-development/work-items/AID-2027-1080/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1080/prompt-v1.md"
@@ -92,7 +92,7 @@ documentation:
     blob_sha: "e22a389857ec27440a819a25907ec100b0be6ae6"
   - path: "14-ai-development/work-items/AID-2027-1080/session-evidence.md"
     relationship: evidence
-    blob_sha: "90cebdae2d81dbe9685ead07d19f01ef3bd31e3f"
+    blob_sha: "f78444007113083b2992288f206e39e522924998"
   - path: "scripts/ci/prepare_pinned_python_deps.sh"
     relationship: code
     blob_sha: "b3174ef2bba9816a9a957e4a4b149bf4898a8ee7"
