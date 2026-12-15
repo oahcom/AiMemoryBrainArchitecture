@@ -517,6 +517,60 @@ class FetchOpenPrWorkItemsTests(unittest.TestCase):
                             cache={},
                         )
 
+    def test_head_manifest_missing_identity_fails_closed(self) -> None:
+        import base64
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        head_sha = "7" * 40
+        manifest_path = "14-ai-development/work-items/AID-2027-970/manifest.yaml"
+
+        def b64(content: str) -> dict:
+            return {
+                "encoding": "base64",
+                "content": base64.b64encode(content.encode("utf-8")).decode("ascii"),
+            }
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [{"number": 4010, "base": {"sha": "6" * 40}, "head": {"sha": head_sha}}]
+            if api_path.startswith(f"/repos/{REPO}/pulls/4010/files?"):
+                return [{"filename": manifest_path, "status": "added"}]
+            if f"/contents/{manifest_path}?ref={head_sha}" in api_path:
+                return b64("title: missing work item identity\n")
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with mock.patch.object(rollup, "github_api_json", side_effect=fake_api):
+            with self.assertRaises(TestIncomplete) as ctx:
+                rollup.fetch_open_pr_work_items(REPO, incomplete_cls=TestIncomplete)
+        self.assertIn("no supported work-item identity field", str(ctx.exception))
+
+    def test_open_pr_pagination_ceiling_fails_closed(self) -> None:
+        import work_item_rollup_inheritance as rollup
+        from unittest import mock
+
+        class TestIncomplete(RuntimeError):
+            pass
+
+        def fake_api(api_path: str, *, incomplete_cls: type[Exception], **_kwargs):
+            if api_path.startswith(f"/repos/{REPO}/pulls?"):
+                return [
+                    {"number": i + 1, "base": {"sha": "a" * 40}, "head": {"sha": "b" * 40}}
+                    for i in range(100)
+                ]
+            raise AssertionError(f"unexpected API path: {api_path}")
+
+        with (
+            mock.patch.object(rollup, "MAX_OPEN_PR_PAGES", 2),
+            mock.patch.object(rollup, "github_api_json", side_effect=fake_api),
+        ):
+            with self.assertRaises(TestIncomplete) as ctx:
+                rollup.fetch_open_pr_work_items(REPO, incomplete_cls=TestIncomplete)
+        self.assertIn("pagination ceiling", str(ctx.exception))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

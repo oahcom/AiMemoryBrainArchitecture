@@ -19,6 +19,7 @@ from typing import Callable
 ROLLUP_HEAD_REF_PREFIX = "rollup/"
 GITHUB_API_ROOT = "https://api.github.com"
 MAX_PR_FILES_PAGES = 30
+MAX_OPEN_PR_PAGES = 30
 WORK_ITEM_MANIFEST_RE = re.compile(
     r"^14-ai-development/work-items/(?P<aid>AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\Z"
 )
@@ -68,6 +69,7 @@ def _fetch_manifest_aid(
     ref_sha: str,
     *,
     incomplete_cls: type[Exception],
+    allow_missing_identity: bool = False,
 ) -> str | None:
     import base64
     import yaml
@@ -101,16 +103,20 @@ def _fetch_manifest_aid(
             f"manifest {filename} at {ref_sha} unreadable: {type(exc).__name__}: {exc}"
         ) from exc
     if data is None:
-        return None
+        if allow_missing_identity:
+            return None
+        raise incomplete_cls(
+            f"manifest {filename} at {ref_sha} is empty"
+        )
     if not isinstance(data, dict):
         raise incomplete_cls(
             f"manifest {filename} at {ref_sha} is not a mapping"
         )
     aid, err = record_identity(data)
     if err is not None:
-        if err.startswith("no supported work-item identity field"):
+        if allow_missing_identity and err.startswith("no supported work-item identity field"):
             return None
-        raise incomplete_cls(err)
+        raise incomplete_cls(f"manifest {filename} at {ref_sha}: {err}")
     return aid
 
 
@@ -170,6 +176,12 @@ def fetch_open_pr_work_items(
             )
         if len(payload) < 100:
             break
+        if page >= MAX_OPEN_PR_PAGES:
+            raise incomplete_cls(
+                f"open pull request listing for {repository} reached the "
+                f"{MAX_OPEN_PR_PAGES * 100}-PR GitHub API pagination ceiling; "
+                "cannot verify collision safety"
+            )
         page += 1
 
     result: dict[int, set[str]] = {}
@@ -223,7 +235,11 @@ def fetch_open_pr_work_items(
                     if head_aid is None:
                         continue
                     base_aid = _fetch_manifest_aid(
-                        repository, filename, base_sha, incomplete_cls=incomplete_cls
+                        repository,
+                        filename,
+                        base_sha,
+                        incomplete_cls=incomplete_cls,
+                        allow_missing_identity=True,
                     )
                     if head_aid != base_aid:
                         aids.add(head_aid)
