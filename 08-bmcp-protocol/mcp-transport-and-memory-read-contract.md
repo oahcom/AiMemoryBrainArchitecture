@@ -243,7 +243,13 @@ JSON 解析成功本身并不能证明解析结果是有效的 JSON-RPC Request 
 
 ## 3.6 `UnsupportedProtocolVersionError` 协议版本协商错误契约
 
-当客户端请求的协议版本不受服务端当前策略（`08-bmcp-protocol/version-release-policy.yaml`）支持或处于非激活生命周期态（`DRAFT`、`CANDIDATE`、`DEPRECATED` 无有效授权、`RETIRED`、`SUPERSEDED`）时，网关与服务端 MUST Fail-Closed 拒绝请求，并在错误载荷中返回结构化的 `UnsupportedProtocolVersionError`：
+协议版本协商 MUST 严格区分 `08-bmcp-protocol/protocol-index.md`（`BMCP-1.2.17-BASELINE-STATUS-01`）与 `08-bmcp-protocol/version-release-policy.yaml` 中定义的三个独立版本轴：
+
+1. **MCP 线协议版本（`MCP-Protocol-Version`）**：在北向 MCP 传输层协商（如第 2.2.1 节所述的 `2026-07-28` / `2025-11-25`）。不受支持的 MCP 线协议版本 MUST Fail-Closed 拒绝（MCP `2026-07-28` 返回 `-32022` `UnsupportedProtocolVersionError`；MCP `2025-11-25` 按 `initialize` / `-32602` 处理）。
+2. **BMCP Schema 构件修订版本（`schema_artifact_revision`）**：由 `08-bmcp-protocol/version-release-policy.yaml` 治理。仅处于 `ACTIVE` 生命周期态且允许接纳新请求的 `DECIDED` 构件（即唯一的 Phase 1 `DECIDED` 基线 `bmcp.coc-jf10-unified-1.2.17`，`schema_artifact_revision = "1.2.17"`，`lifecycle_state: ACTIVE`）允许放行；`DRAFT`、`CANDIDATE`（含 Phase-2 `1.3.0` 候选特性）、无有效授权的 `DEPRECATED`、`RETIRED` 与 `SUPERSEDED` 构件版本 MUST Fail-Closed 拒绝并返回 `UnsupportedProtocolVersionError`。`canonical_current_declaration.status = UNDECLARED`（`NOT DECLARED`）MUST NOT 被解释为否定 `ACTIVE` Phase 1 基线 `"1.2.17"` 的有效性。
+3. **BMCP 信封线族语法版本（`schema_version`）**：`schema_version = "1.3.0"`（即 `08-bmcp-protocol/validators/canonical_validator.py` 中的 `WIRE_SCHEMA_VERSION = "1.3.0"`）仅标识信封线族语法版本，MUST NOT 与 Phase-2 `1.3.0` `CANDIDATE` 协议特性混淆，亦 MUST NOT 在与 `schema_artifact_revision = "1.2.17"` 配对时被误判为 `CANDIDATE` 而拒绝。
+
+当客户端在所协商版本轴上请求不受支持的版本（或请求处于非激活生命周期态的 BMCP 构件版本）时，网关与服务端 MUST Fail-Closed 拒绝请求，并在错误载荷中返回结构化的 `UnsupportedProtocolVersionError`：
 
 ```json
 {
@@ -265,8 +271,8 @@ JSON 解析成功本身并不能证明解析结果是有效的 JSON-RPC Request 
 ```
 
 - `error_code` MUST 固定为 `"UNSUPPORTED_PROTOCOL_VERSION"`。
-- `requested_version` MUST 原样回显客户端请求的协议版本标识。
-- `supported_versions` MUST 仅列出当前策略中处于 `ACTIVE` 状态且允许接纳新请求的协议版本数组。
+- `requested_version` MUST 原样回显客户端在所协商版本轴上请求的版本标识。
+- `supported_versions` MUST 仅列出同一协商版本轴上当前允许接纳新请求的版本数组（MCP 传输协商对应受支持的 MCP 线协议版本，BMCP 构件协商对应策略中处于 `ACTIVE` 状态的 `schema_artifact_revision`，如 `"1.2.17"`——严禁跨轴混用，严禁包含 `CANDIDATE` / Phase-2 `1.3.0` / `DEPRECATED` / `RETIRED` / `SUPERSEDED` 版本，且不得声称 `canonical_current_declaration` 已声明）。
 - `negotiation_hint` MUST 提供非空的机器/人工可读协商提示，且 MUST NOT 泄露未公开内部拓扑或密钥状态。
 
 ## 4. MemoryReadPort 认证读取边界

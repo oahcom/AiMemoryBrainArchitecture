@@ -243,7 +243,13 @@ A valid Notification Object MUST retain notification no-response semantics; the 
 
 ## 3.6 `UnsupportedProtocolVersionError` Protocol-Version Negotiation Contract
 
-When a client requests a protocol version that is not supported by the active policy (`08-bmcp-protocol/version-release-policy.yaml`) or is in a non-active lifecycle state (`DRAFT`, `CANDIDATE`, `DEPRECATED` without an approved grant, `RETIRED`, `SUPERSEDED`), the gateway and server MUST fail closed and return a structured `UnsupportedProtocolVersionError` payload:
+Version negotiation MUST keep the three independent version axes defined in `08-bmcp-protocol/protocol-index.md` (`BMCP-1.2.17-BASELINE-STATUS-01`) and `08-bmcp-protocol/version-release-policy.yaml` strictly separate:
+
+1. **MCP Wire `protocol_version` (`MCP-Protocol-Version`)**: Negotiated on the northbound MCP transport (`2026-07-28` / `2025-11-25` per Section 2.2.1). Unsupported MCP wire versions MUST fail closed (`-32022` `UnsupportedProtocolVersionError` on MCP `2026-07-28`; `initialize` / `-32602` on MCP `2025-11-25`).
+2. **BMCP Schema Artifact Revision (`schema_artifact_revision`)**: Governed by `08-bmcp-protocol/version-release-policy.yaml`. Only `DECIDED` artifacts in `ACTIVE` lifecycle state that accept new requests (the sole Phase-1 `DECIDED` baseline `bmcp.coc-jf10-unified-1.2.17`, `schema_artifact_revision = "1.2.17"`, `lifecycle_state: ACTIVE`) are eligible; `DRAFT`, `CANDIDATE` (including Phase-2 `1.3.0` feature candidates), `DEPRECATED` without an approved grant, `RETIRED`, and `SUPERSEDED` artifact revisions MUST fail closed and return `UnsupportedProtocolVersionError`. `canonical_current_declaration.status = UNDECLARED` (`NOT DECLARED`) MUST NOT be treated as invalidating the `ACTIVE` Phase-1 baseline `"1.2.17"`.
+3. **BMCP Envelope Wire-Family Grammar (`schema_version`)**: `schema_version = "1.3.0"` (`WIRE_SCHEMA_VERSION = "1.3.0"` in `08-bmcp-protocol/validators/canonical_validator.py`) identifies the envelope wire-family grammar version only and MUST NOT be conflated with Phase-2 `1.3.0` `CANDIDATE` protocol features or rejected when paired with `schema_artifact_revision = "1.2.17"`.
+
+When a client requests an unsupported version on the negotiated axis (or an ineligible BMCP artifact revision in a non-active lifecycle state), the gateway and server MUST fail closed and return a structured `UnsupportedProtocolVersionError` payload:
 
 ```json
 {
@@ -265,8 +271,8 @@ When a client requests a protocol version that is not supported by the active po
 ```
 
 - `error_code` MUST be `"UNSUPPORTED_PROTOCOL_VERSION"`.
-- `requested_version` MUST echo the exact protocol version identifier requested by the client.
-- `supported_versions` MUST list only protocol versions currently in `ACTIVE` state in the policy that accept new requests.
+- `requested_version` MUST echo the exact version identifier requested by the client on the negotiated axis.
+- `supported_versions` MUST list only versions currently accepting new requests on that same negotiated axis (supported MCP wire versions for MCP transport negotiation, or `ACTIVE` BMCP `schema_artifact_revision` values such as `"1.2.17"` for BMCP artifact negotiation—never mixing axes, never including `CANDIDATE` / Phase-2 `1.3.0` / `DEPRECATED` / `RETIRED` / `SUPERSEDED` entries, and without claiming `canonical_current_declaration` is declared).
 - `negotiation_hint` MUST provide a non-empty negotiation hint and MUST NOT disclose unapproved internal topology or key status.
 
 ## 4. MemoryReadPort Authenticated-Read Boundary

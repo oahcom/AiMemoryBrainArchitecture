@@ -63,10 +63,10 @@ documentation:
     blob_sha: "5f2578897b82b091f0aed6cd57846c200f077aa1"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
-    blob_sha: "065b73f4e66e69c9134d0d1579fb1e1ee6f94f7d"
+    blob_sha: "a2b555bd351c1fe26d3e21f79aeb18de6454859b"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
     relationship: normative
-    blob_sha: "40a289cdf6076ba30f71b58053020987d6875cfc"
+    blob_sha: "1f95fd550df894ff90517ee2a4b0a810cff2c4d9"
   - path: "08-bmcp-protocol/protocol-index.md"
     relationship: reference
     blob_sha: "bf4ca2934a23093f3a4b8f9fdf9d7935a6308dbc"
