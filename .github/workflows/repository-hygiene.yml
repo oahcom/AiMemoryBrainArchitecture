@@ -45,6 +45,7 @@ jobs:
       - name: Self-check the gate
         run: |
           python3 scripts/test_check_repository_hygiene.py
+          python3 scripts/test_check_repository_hygiene_trusted_roots.py
           python3 scripts/ci/test_hygiene_schema_rules.py
           python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
 

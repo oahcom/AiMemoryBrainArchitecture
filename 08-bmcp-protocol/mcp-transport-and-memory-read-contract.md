@@ -134,6 +134,21 @@ HTTP header 字段名比较 MUST 不区分大小写；适用的标准请求元�
 4. **CIMD 认证替代 DCR**：外部客户端注册与认证发现 MUST 采用 Client ID Metadata Document（CIMD）并弃用 DCR；未验证元数据、TLS 或签名失败时 MUST Fail-Closed 拒绝。
 5. **OpenTelemetry `_meta`（SEP-414）**：请求 `_meta` 中的 W3C `traceparent` 与 `tracestate` MUST 透传并绑定审计日志，且 MUST NOT 参与权限判定或租户路由。
 
+### 2.2.3 Streamable HTTP Origin/Host 校验、stdio 白名单与 OAuth/配置防漂移硬化（SEC12-06 / Issue #3334）
+
+1. **Origin/Host 与 DNS Rebinding 防护（`CVE-2025-49596`）**：
+   - **端点绑定与 `Host` 白名单**：本地 Streamable HTTP 端点 MUST 严格绑定至环回接口（`127.0.0.1` / `::1`），并强制校验精确环回 `Host` 白名单（`127.0.0.1`、`[::1]`、`localhost`，含显式端口或归一化默认端口）。网关 Streamable HTTP 端点 MUST 强制校验部署显式配置的精确 `Host` 白名单。禁止通配符（`*`）、后缀/子域模糊匹配、缺失/空 `Host` 及重复 `Host` 头。
+   - **`Origin` 白名单**：当请求携带 `Origin` 头时，端点 MUST 按规范化 `(scheme, host, port)` 三元组与显式精确 `Origin` 白名单比对（禁止通配符 `*`、`null` 源及前缀/后缀模糊匹配）。未携带 `Origin` 头的请求仅在非浏览器客户端且端点策略显式允许时 MAY 放行，否则 MUST Fail-Closed 拒绝。
+   - **Streamable HTTP 失败语义**：缺失、畸形或重复的 `Host` 头 MUST Fail-Closed 返回 HTTP `400 Bad Request`；白名单不匹配（跨源、未授权 `Host` 或 DNS Rebinding 企图）MUST Fail-Closed 返回 HTTP `403 Forbidden`。被拒绝请求 MUST NOT 执行任何 MCP 处理器、建立会话或泄露白名单配置，且 MUST 记录安全审计事件。
+   - **stdio 传输命令白名单与失败语义**：stdio 传输 MUST 将子进程启动限制在显式精确白名单内（经符号链接规范化解析后的绝对可执行文件路径）并校验显式参数数组（`argv`），且 MUST NOT 通过 Shell 包装器（`sh -c`、`cmd.exe /c` 或等价方式）启动。任何未在白名单中的可执行文件、符号链接逃逸或非法参数数组 MUST Fail-Closed 且零子进程启动（zero spawn），返回结构化拒绝错误并记录安全审计事件。
+2. **外部 OAuth 元数据与 CIMD URL 约束（`CVE-2025-6514`）**：
+   - **协议、RFC 3986 语法与无 Shell 执行**：CIMD 与外部 OAuth 元数据发现 URL MUST 仅使用 `https://` 协议，并 MUST 严格解析为带有非空主机的合法 RFC 3986 绝对 URI。合法的 RFC 3986 查询与路径语法（包括 `?`、`&`、`=`、`%XX` 百分号编码及标准 unreserved/sub-delim 字符）MUST 予以放行，不得使用一刀切的 Shell 元字符黑名单误杀。控制字符（`0x00–0x1F`、`0x7F`）、ASCII 空白字符（`CR`/`LF`/`TAB`/空格）、嵌入 NUL 字节、畸形百分号编码及 `userinfo`（`user:pass@`）凭据段 MUST 拒绝。元数据发现与认证流程 MUST 将解析后的 URL 直接传入结构化 HTTP 客户端 API，且 MUST NEVER 经由命令 Shell 传递或拼接执行。
+   - **白名单、防 SSRF 与失败语义**：解析后的目标主机 MUST 命中已配置的 OAuth/CIMD 签发方主机白名单（精确主机或显式配置的域名策略，禁止 `*` 通配符），且 MUST NOT 解析至环回、链路本地、RFC 1918/ULA 私有或未指定 IP 网段（包括 HTTP 重定向目标）。任何 URL 校验失败、非白名单主机、命中 SSRF、TLS/签名校验失败或非法重定向 MUST 立即 Fail-Closed——中止元数据发现与令牌签发且不缓存未验证元数据，并记录安全审计事件。
+3. **工作区配置防静默漂移（`CVE-2025-54135` / `54136` / `61590`）**：
+   - **清单摘要校验与失败语义**：在工具/服务端注册或热重载前，运行时 MUST 计算 `.mcp.json` 及受管工作区工具配置文件的 SHA-256 摘要，并与已签名/已审批清单中的预期值精确比对。任何缺失审批清单、文件不可读/格式畸形或 SHA-256 不一致均 MUST Fail-Closed——阻断工具/服务端加载，不得静默回退至未校验或旧版本配置，并记录安全审计事件。
+
+   > **验证边界说明（契约前置门禁阶段）**：当前仓库尚未包含 BMCP Rust/生产传输运行时实现（无 `crates/` 实现代码）；`scripts/ci/test_bmcp_transport_security_controls.py` 仅为 `SPEC-DEFINED` 契约参考守卫与双语一致性单测，不冒充生产运行时，实际生产端点强制执行依赖后续 Rust/runtime 实现落地。
+
 ### 2.3 初始化通知与版本范围
 
 对于 MCP 协议版本 `2025-11-25` 及以前的版本，在 `initialize` 交互成功后，`notifications/initialized` 是用于表示初始化完成的 JSON-RPC notification。

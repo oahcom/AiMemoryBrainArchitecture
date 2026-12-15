@@ -46,6 +46,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   source scripts/ci/ci_segment_lib.sh
   init_segment "Repository hygiene"
   run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
+  run_check "test_check_repository_hygiene_trusted_roots" python3 scripts/test_check_repository_hygiene_trusted_roots.py
   run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
   run_check "test_repository_hygiene_push_before" python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
   run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
