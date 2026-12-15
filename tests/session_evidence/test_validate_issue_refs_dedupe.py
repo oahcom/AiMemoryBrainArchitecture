@@ -75,14 +75,20 @@ class NormalizedIssueRefsDedupeTests(unittest.TestCase):
         with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
             validate.parse_manifest_session_entries(manifest, "manifest.yaml")
 
-    def test_manifest_malformed_eight_space_issue_refs_indentation_is_rejected(self):
+    def test_manifest_six_and_eight_space_issue_refs_indentation_accepted(self):
         entry = support.make_entry(264)
-        entry["issue_refs"] = ["#264"]
+        entry["issue_refs"] = ["#264", "#265"]
         raw = support.make_manifest([entry])
         self.assertIn('      - "#264"', raw)
-        manifest = raw.replace('      - "#264"', '        - "#264"', 1)
+        self.assertIn('      - "#265"', raw)
+        manifest = raw.replace('      - "#265"', '        - "#265"', 1)
+        entries = validate.parse_manifest_session_entries(manifest, "manifest.yaml", repo=REPOSITORY)
+        self.assertEqual(entries[0]["issue_refs"], ["#264", "#265"])
+
+        # Under-indented (4-space) list item remains rejected
+        bad = raw.replace('      - "#264"', '    - "#264"', 1)
         with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
-            validate.parse_manifest_session_entries(manifest, "manifest.yaml")
+            validate.parse_manifest_session_entries(bad, "manifest.yaml")
 
     def test_manifest_tab_indented_issue_refs_is_rejected(self):
         entry = support.make_entry(264)

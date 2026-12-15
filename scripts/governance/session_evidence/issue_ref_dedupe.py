@@ -77,7 +77,7 @@ def classify_issue_refs_block_line(line: str, manifest_path: str, error_cls: typ
     """Classify a line while inside an issue_refs YAML block list."""
     if not line.strip() or line.lstrip().startswith("#"):
         return ("skip", None)
-    issue_item = re.match(r"^ {6}-\s*(.*?)\s*$", line)
+    issue_item = re.match(r"^ {6,}-\s*(.*?)\s*$", line)
     if issue_item:
         return ("item", issue_item.group(1))
     if re.match(r"^[a-zA-Z0-9_]+\s*:", line):

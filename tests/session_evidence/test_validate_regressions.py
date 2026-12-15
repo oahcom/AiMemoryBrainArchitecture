@@ -632,18 +632,21 @@ class MarkdownSessionEvidenceRegressionTests(unittest.TestCase):
         )
         self.assertEqual(result[0]["issue_refs"], [])
 
-    def test_manifest_issue_refs_eight_space_items_are_rejected(self):
+    def test_manifest_issue_refs_eight_space_items_are_accepted(self):
         entry = support.make_entry(1700)
         manifest = support.make_manifest([entry])
         manifest = manifest.replace(
             "      - ",
             "        - ",
         )
-        with self.assertRaisesRegex(validate.ValidationError, "malformed issue_refs entry"):
-            validate.parse_manifest_session_entries(
-                manifest,
-                "manifest.yaml",
-            )
+        result = validate.parse_manifest_session_entries(
+            manifest,
+            "manifest.yaml",
+        )
+        self.assertEqual(
+            result[0]["issue_refs"],
+            [validate._canonical_issue_url(1700, REPOSITORY)],
+        )
 
     def test_manifest_duplicate_issue_refs_declaration_is_rejected(self):
         entry = support.make_entry(1700)
