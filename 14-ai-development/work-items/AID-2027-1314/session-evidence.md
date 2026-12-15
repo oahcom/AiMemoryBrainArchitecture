@@ -2,11 +2,11 @@
 
 ## Work item
 
-AID-2027-1314 — Converge P0 pure-architecture Issue `#4245` (`SSOT-4`: Phase 1 SQLite Intent/Lease SSOT unification, Rank 0 anti-lock-hold fix, Bug-03 Fact persistence port addendum, and 06/08/10 concurrency & lock-order convergence) on `release/2026-12-15`.
+AID-2027-1314 — Converge P0 pure-architecture Issue `#4245` (`SSOT-4`: Phase 1 SQLite Intent/Lease SSOT unification, Rank 0 anti-lock-hold fix, Bug-03 Fact persistence port addendum, and 06/08/10 concurrency & lock-order convergence) on `release/2026-12-16`.
 
 ## Session role / use case
 
-Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-12-15` (`32e6c275459daf3321349069499c881928f256cd`) on branch `arch/iss-4245-phase1-sqlite-intent-lease-ssot4`. Claimed Issue `#4245` via `scripts/ci/claim_issue.py` and Work Item ID `AID-2027-1314` via `refs/heads/aid-claims/AID-2027-1314`.
+Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-12-16` (`e2cd91d1ce05f711bf53331c5aec23bdcd14e73e`) on branch `arch/iss-4245-phase1-sqlite-intent-lease-ssot4`. Claimed Issue `#4245` via `scripts/ci/claim_issue.py` and Work Item ID `AID-2027-1314` via `refs/heads/aid-claims/AID-2027-1314`.
 
 ## 6-Question Engineering Gate Self-Check
 
@@ -18,8 +18,8 @@ Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-
    - AC-4: Adjudicated `06-memory-context` concurrency commit semantics (`STRICT_CAS_REJECT` `max_retries = 0` default & Phase 1 mandatory vs explicit opt-in `EXPLICIT_DISJOINT_RECONCILE` `max_retries > 0`), clarified `08-bmcp-protocol` Phase 1 Mode A read-only WAL snapshot chunk/batch revalidation (zero per-chunk `BEGIN IMMEDIATE` write locks) vs Mode B cross-store boundary, and corrected `10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md` (`SR19-05`) to ascending `D4 -> D1` two-phase takeover (`ALLOCATED -> ADOPTING_D4 -> ADOPTING_D1 -> ACTIVE`), mandatory Crash-Skip, and authoritative-decision-only terminal abort.
 3. **Invariant & Fail-Closed Preservation**: Strictly binds to existing invariants `I-01`–`I-24` (zero new top-level invariants). Every conflict, stale epoch, missing authoritative abort decision, or lock-hold I/O violation fails closed with zero partial visibility.
 4. **Bilingual Parity & Provenance**: All 8 canonical documents and their 16 `docs/en/` and `docs/zh-CN/` mirrors share 1:1 semantic parity and exact `Source revision` / `源版本` git blob SHAs; previously `Approved` `06-memory-context/context-versioning.md` (+ mirrors) is cleanly transitioned to `Under-Review` / `Pending-Reapproval` without forging approval records; DM-14 frozen `02-domain-model/phase-1-*.md` files remain untouched.
-5. **Local Gate Verification**: Verified locally with `scripts/ci/run_gov_doc_001_step.sh`, `check_work_item_manifest_schema.py`, `check_work_item_registry.py`, `check_manifest_blob_pins.py`, `check_manifest_base_pointers.py`, `check_prompt_commit_trace.py`, `check_approved_status_provenance.py`, `check_document_management.py --require-changed origin/release/2026-12-15`, and `check_repository_hygiene.py`.
-6. **Blast Radius & Residual Gates**: Pure documentation + work-item convergence targeting `release/2026-12-15`; zero runtime/build impact. Downstream remote `app_id=15368` CI, independent cold-start review, and Owner ratification remain required before promotion.
+5. **Local Gate Verification**: Verified locally with `scripts/ci/run_gov_doc_001_step.sh`, `check_work_item_manifest_schema.py`, `check_work_item_registry.py`, `check_manifest_blob_pins.py`, `check_manifest_base_pointers.py`, `check_prompt_commit_trace.py`, `check_approved_status_provenance.py`, `check_document_management.py --require-changed origin/release/2026-12-16`, and `check_repository_hygiene.py`.
+6. **Blast Radius & Residual Gates**: Pure documentation + work-item convergence targeting `release/2026-12-16`; zero runtime/build impact. Downstream remote `app_id=15368` CI, independent cold-start review, and Owner ratification remain required before promotion.
 
 ## Session identity
 

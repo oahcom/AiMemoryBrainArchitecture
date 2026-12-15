@@ -5,7 +5,7 @@ class: DOC
 risk: R1
 risk_rationale: >-
   Pure-architecture SSOT-4 convergence for P0 Issue #4245 targeting
-  release/2026-12-15 across domains 02/03/06/08/10 and their EN/ZH mirrors:
+  release/2026-12-16 across domains 02/03/06/08/10 and their EN/ZH mirrors:
   consolidates #3472 and #3118 into a single monotonic-clock Phase 1
   Intent/Lease SSOT (eliminating UTC wall-clock expiry), eliminates in-txn
   external Owner I RPCs in SEC14-03 §4, extends Phase 1 storage trait & SQLite
@@ -22,16 +22,16 @@ accountable_owner: Architecture Governance
 acceptance_authority: Architecture Governance
 attribution: >-
   Pure-architecture SSOT-4 contract convergence for Issue #4245 targeting
-  release/2026-12-15 across 02-domain-model, 03-memory-brain, 06-memory-context,
+  release/2026-12-16 across 02-domain-model, 03-memory-brain, 06-memory-context,
   08-bmcp-protocol, and 10-storage-consistency with full EN/ZH parity.
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-15
-base_commit_sha: "32e6c275459daf3321349069499c881928f256cd"
+base_branch: release/2026-12-16
+base_commit_sha: "e2cd91d1ce05f711bf53331c5aec23bdcd14e73e"
 branch: arch/iss-4245-phase1-sqlite-intent-lease-ssot4
 scope:
   objective: >-
-    Close P0 pure-architecture Issue #4245 (SSOT-4) on release/2026-12-15 by
+    Close P0 pure-architecture Issue #4245 (SSOT-4) on release/2026-12-16 by
     unifying Phase 1 SQLite Intent/Lease fencing on a monotonic clock, removing
     in-transaction external Owner I authz in SEC14-03 §4, upgrading Phase 1
     storage trait and SQLite adapter contracts for Bug-03 Fact aggregates and
@@ -58,7 +58,6 @@ scope:
     - "docs/en/06-memory-context/context-versioning.md"
     - "docs/zh-CN/06-memory-context/context-versioning.md"
     - "06-memory-context/context-version-contract-convergence.md"
-    - "06-memory-context/context-version-contract-convergence.zh-CN.md"
     - "06-memory-context/context-version-contract-convergence.zh-CN.md"
     - "docs/en/06-memory-context/context-version-contract-convergence.md"
     - "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
@@ -176,7 +175,6 @@ implementation:
     - "docs/zh-CN/06-memory-context/context-versioning.md"
     - "06-memory-context/context-version-contract-convergence.md"
     - "06-memory-context/context-version-contract-convergence.zh-CN.md"
-    - "06-memory-context/context-version-contract-convergence.zh-CN.md"
     - "docs/en/06-memory-context/context-version-contract-convergence.md"
     - "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
     - "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
@@ -190,11 +188,11 @@ implementation:
     - "bash scripts/ci/run_gov_doc_001_step.sh"
     - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
-    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-16"
     - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
     - "python3 scripts/ci/check_prompt_commit_trace.py"
     - "python3 scripts/check_bilingual_docs.py"
-    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-15"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-16"
     - "python3 scripts/ci/check_repository_hygiene.py"
 session_evidence:
   - role: "Pure-architecture SSOT-4 delivery worker for Issue #4245 across domains 02/03/06/08/10."
