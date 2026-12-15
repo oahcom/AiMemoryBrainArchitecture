@@ -392,6 +392,20 @@ def verify_hotfix_lineage(
 
     _ensure_hotfix_git_objects(base_sha, head_sha, head_ref, release_tips)
 
+    base_anc_proc = _run_git(["merge-base", "--is-ancestor", base_sha, head_sha], check=False)
+    if base_anc_proc.returncode == 1:
+        return 1, (
+            f"PR #{number} hotfix branch {head_ref} is not based on latest main "
+            f"(base commit {base_sha[:12]} is not an ancestor of {head_sha[:12]}).\n"
+            "Reason: hotfix/* branches targeting main must be cut directly from latest main "
+            "so they do not carry a stale base or diverge from main.\n"
+            "Fix: rebase or recreate the hotfix/* branch from latest main and cherry-pick only the minimal required fix commit(s)."
+        )
+    if base_anc_proc.returncode != 0:
+        raise MetadataError(
+            f"git merge-base --is-ancestor failed for {base_sha} and {head_sha}: {base_anc_proc.stderr.strip()}"
+        )
+
     merges_proc = _run_git(["rev-list", "--merges", f"{base_sha}..{head_sha}"])
     merge_commits = [line.strip() for line in merges_proc.stdout.splitlines() if line.strip()]
     if merge_commits:

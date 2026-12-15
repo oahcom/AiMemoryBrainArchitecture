@@ -925,6 +925,21 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("merge commit(s)", err)
 
+    def test_real_git_stale_main_hotfix_is_blocked(self) -> None:
+        # Branch hotfix from M0, then advance main to M1 so latest main is not an ancestor of hotfix.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-stale", "main")
+        head_sha = self._commit("fix.txt", "stale hotfix\n", "hotfix cut from older main")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-stale")
+
+        self._git(self.work, "checkout", "main")
+        new_main_sha = self._commit("main_advance.txt", "m1\n", "advance main after hotfix cut")
+        self._git(self.work, "push", "origin", "main")
+
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-stale", new_main_sha, head_sha)
+        self.assertEqual(code, 1)
+        self.assertIn("not based on latest main", err)
+        self.assertIn(new_main_sha[:12], err)
+
     def test_real_git_hotfix_missing_head_object_fails_closed(self) -> None:
         code, _, err = self._run_real_guard("hotfix/2026-12-15-missing", self.main_sha, "f" * 40)
         self.assertEqual(code, 2)

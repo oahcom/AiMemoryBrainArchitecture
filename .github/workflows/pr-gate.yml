@@ -704,6 +704,8 @@ jobs:
         if: >-
           always() && !cancelled() && github.event_name == 'pull_request' &&
           (startsWith(github.base_ref, 'release/') ||
+            startsWith(github.base_ref, 'hotfix/') ||
+            (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) ||
             (github.event.action != 'labeled' &&
               github.event.action != 'unlabeled' &&
               (github.event.action != 'edited' ||
@@ -711,7 +713,7 @@ jobs:
                 github.event.changes.base != null)) ||
             github.event.label.name == 'allow-stale-release-carryover' ||
             github.event.label.name == 'allow-main-base') && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: ${{ !startsWith(github.base_ref, 'release/') }}
+        continue-on-error: ${{ !(startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/'))) }}
         env:
           GH_EVENT_PATH: ${{ github.event_path }}
         shell: bash
@@ -824,6 +826,7 @@ jobs:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           FAST_PASS: ${{ needs.fast-pass-gate.outputs.fast_pass || 'false' }}
           PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REF: ${{ github.head_ref }}
         run: |
           set -euo pipefail
           {
@@ -848,7 +851,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             hard_pairs+=("Test PR-Issue lifecycle=${{ steps.test_pr_issue_lifecycle.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
-            if [[ "$PR_BASE_REF" == release/* ]]; then
+            if [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
               hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
             fi
           fi
@@ -912,7 +915,7 @@ jobs:
             "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}"
             "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"
           )
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || [[ "$PR_BASE_REF" != release/* ]]; then
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || ! { [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; }; then
             advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
           fi
           for pair in "${advisory_pairs[@]}"; do
