@@ -22,7 +22,7 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: 18ddd64d73ade58bcf705448bfbd9383b7dea000
+- Source revision: ed70d4473109844632be1d920101ce74287de9b5
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.
@@ -49,6 +49,7 @@ document_metadata:
 ## 3. ContextSnapshotHashCanonicalizationGraduationV1
 1. **Canonical Hash Algorithm (`aimba-ctx-snap-sha256-jcs-v1`)**:
    - `algorithm_id: "aimba-ctx-snap-sha256-jcs-v1"`; the algorithm identifier is part of the versioned contract envelope, not an implicit implementation default.
+   - **SSOT-2 Layered Role Separation (`Issue #4243`)**: `aimba-ctx-snap-sha256-jcs-v1` is strictly scoped as the **Cross-Runtime Delta-Fallback & Forget-Fence Projection Digest (`CANDIDATE / NON-GRADUATED` until `GRAD-01..05` pass)** for CM18-05 delta fallback and `applied_snapshot_hash` ledger fence binding. It does NOT replace, supersede, or alias the frozen Phase 1 Local-First MVCC Snapshot Integrity Digest `ContextSnapshotCanonicalization-V1` (`06-memory-context/context-versioning.md` §14.7.1, 31-slot binary frame, 819-byte vector `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`, where Forget-fence enforcement is carried via `ContextReadFence.forget_fence_cursor`). Cross-profile comparison or substitution MUST fail closed (`ERR_CTX_VER_CANONICAL_INVALID` / `UnknownProfile`), and implicit Unicode normalization (NFC/NFD/NFKC/NFKD) is prohibited on canonical digest inputs.
    - The hash input MUST be the UTF-8 bytes of RFC 8785 JCS serialization of an RFC 7493 I-JSON projection; the digest MUST be SHA-256. The projection schema is embedded in §8.
    - Exact inclusion set: `schema_version`, `tenant_scope_id`, `context_scope_id`, `context_version`, `forget_fence_epoch`, `compiled_segments`, `active_tombstone_refs`, `policy_binding_digest`. `forget_fence_epoch` is the scope-bound tuple (`fence_scope_key`, `generation`, `target_set_digest`); its generation is comparable only within an identical scope and target-set digest. Every included field is semantic and MUST affect the canonical bytes.
    - Exact exclusion set: `generated_at_utc`, `transport_trace_id`, `request_correlation_id`, `producer_node_id`, `transport_encoding_hint`, `local_cache_ttl_seconds`. Excluded fields MUST NOT affect the digest.

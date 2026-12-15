@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Stage 1 candidate architecture contract for Issue #3763 (CM19-03); Owner adjudication and runtime verification pending (pinned Root blob 71ad0d796db5f56d01b1a3932bfbb83c8eb1b873)."
+      last_verification_note: "Stage 1 candidate architecture contract for Issue #3763 (CM19-03); Owner adjudication and runtime verification pending (pinned Root blob d46549c60caf3692dbf08bc3c343bf620757ff97)."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Compiler ProducerClass Registration (OPEN-D-CLASS-01), EventRef-Only Admission, and Publication Fencing Contract
 - Source: [Normative Source](../../../04-memory-compiler/compiler-producer-class-eventref-admission-and-publication-fencing-contract.md)
-- Source revision: 5fe687aca38060a96b5dd7428e8c921aed350eb3
+- Source revision: d46549c60caf3692dbf08bc3c343bf620757ff97
 - Owner: Owner E (Primary, Memory Compiler); Owner D/G/H/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3763` (`CM19-03`); invariants `I-05`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `04-memory-compiler/compiler-state-and-producer-admission.md`, `04-memory-compiler/accepted-receipt-and-idempotency-contract.md`.
@@ -56,7 +56,7 @@ This Stage 1 pure-architecture contract closes the `CM19-03` normative gaps for 
 - **Non-overlap boundary**: Does not duplicate CM16-03 (#3492 recompilation work-item ID & E/I receipt preservation), CM18-03 (#3658 ExtractionIR modality/I-12), CM18-04 (#3659 Stage Journal), or SR20-01 (#3468 D-side ProducerWork barrier registry & DLQ). Focuses exclusively on E-side OPEN-D-CLASS-01 closed-world ProducerClass registration consumption (preserving Owner D's authoritative registry enum without redefining D-side state transitions), EventRef-only pre-canonical admission & promotion binding, and E->D/Storage final publication gate atomic visibility & PublicationReceipt ownership.
 ### 1.1 Exact Baseline Gap Anchors
 - `04-memory-compiler/compiler-state-and-producer-admission.md` §4.1 L144–L159 (`OPEN`: EventRef-only pre-canonical admission registration), §4.3 L167–L173 (`OPEN`: final publication gate visibility flip vs single-use Fencing Token + Storage CAS), Phase 3.5 §A L217–L220 & L265/L277–L296 (`OPEN-D-CLASS-01`).
-- `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` §1 L66, Phase 3.5 L189, Phase 3.6 L334 (`PublicationReceipt` schema ownership between D and Storage remains `OPEN`) and §3 L85–L106 (7-tuple authenticated idempotency namespace unbound to `ProducerClass` and `EventRef`-only pre-canonical envelope).
+- `04-memory-compiler/accepted-receipt-and-idempotency-contract.md` §1 L66, Phase 3.5 L189, Phase 3.6 L334 (`PublicationReceipt` schema ownership between D and Storage remains `OPEN`) and §3.1 (canonical 6-tuple `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` bound to `ProducerClass` and `EventRef`-only pre-canonical envelope).
 ## 2. Production Failure Modes Prevented
 1. **FM-01 (Unregistered Worker / Shadow Outbox bypassing Forget Fence)**: Owner E admits producers via local allowlist not registered in Owner D's closed registry, causing `InstallForgetFence` to miss in-flight derivatives (violates `I-13`/`I-20`).
 2. **FM-02 (`EventRef`-only pre-canonical admission deadlock or lineage break)**: Rejecting valid streaming compilation when `MemoryRef` is absent, or permitting empty lineage that breaks downstream Forget ancestor tracking (violates `I-05`/`I-20`).
@@ -70,8 +70,8 @@ Owner E's consumer-side admission lifecycle MUST be strictly tri-state and MUST 
 - `DRAINING`: E-side consumer-local drain substate while Owner D remains `ENABLED` (or is transitioning toward `DISABLED`); Owner E MUST reject all new admissions with `ERR_CM19_PRODUCER_CLASS_DRAINING_OR_DISABLED` while allowing lawful finalization of already-registered in-flight items.
 - `DISABLED`: maps to Owner D `DISABLED` or `QUARANTINED` (fail-closed rejection of all new admissions and leases; existing non-terminal items MUST NOT be silently deleted and remain subject to Owner D barrier tracking and terminalization).
 ### 3.2 `EventRefPreCanonicalAdmissionEnvelope` (Closes §4.1)
-`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` MAY carry `canonical_memory_refs: []`, but MUST require non-empty `source_event_refs[]`, `source_lineage_digest`, `admission_canonical_commit_cursor` (explicit `D_GENESIS_ZERO` when uncommitted; `SourceEventCursor` MUST NOT be substituted), and the 7-tuple `authenticated_idempotency_binding` `(issuer_ref, authenticated_principal_ref, producer_identity_ref, security_domain_ref, validated_scope_binding, operation_family, caller_idempotency_key)`.
-To close the §3 namespace-binding gap, `operation_family` MUST bind `producer_class_id`, `class_version`, and `admission_mode` (`EVENT_REF_ONLY_PRE_CANONICAL`), and `producer_identity_ref` MUST match `ProducerClassRegistrationContract.authenticated_producer_identity_class`. The canonical semantic request digest MUST include `producer_class_id`, `class_version`, `admission_mode`, canonically ordered `source_event_refs[]`, `source_lineage_digest`, and `admission_canonical_commit_cursor` so same-key/same-digest retries idempotently reuse the same `producer_work_item_id` while same-key/different-digest replays fail closed with an idempotency conflict.
+`admission_mode: EVENT_REF_ONLY_PRE_CANONICAL` MAY carry `canonical_memory_refs: []`, but MUST require non-empty `source_event_refs[]`, `source_lineage_digest`, `admission_canonical_commit_cursor` (explicit `D_GENESIS_ZERO` when uncommitted; `SourceEventCursor` MUST NOT be substituted), and the canonical 6-tuple `HIdempotencyIdentity` `(tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`#3324` / `#4244` SSOT; `key_profile` is a Stage-2 validation profile, not a tuple dimension).
+To close the §3 namespace-binding gap, `operation_type` MUST bind `producer_class_id`, `class_version`, and `admission_mode` (`EVENT_REF_ONLY_PRE_CANONICAL`), and the gateway-authenticated `owner_id` / producer principal MUST match `ProducerClassRegistrationContract.authenticated_producer_identity_class`. The canonical semantic request digest MUST include `producer_class_id`, `class_version`, `admission_mode`, canonically ordered `source_event_refs[]`, `source_lineage_digest`, and `admission_canonical_commit_cursor` so same-key/same-digest retries idempotently reuse the same `producer_work_item_id` while same-key/different-digest replays fail closed with an idempotency conflict.
 Before dependency registration or publication, `lineage_promotion_links[]` MUST backfill exact `canonical_memory_ref` + `canonical_memory_version_ref` + `canonical_commit_cursor` (or explicitly declare `EVENT_ONLY_NO_CANONICAL_MEMORY`).
 ### 3.3 `FinalPublicationGateAndReceiptContract` (Closes §4.3 & `PublicationReceipt` Ownership)
 Visibility flip MUST use **Mode A (`DIRECT_GATE_TX`)** within a single DB transaction domain; across physical stores, the sole lawful equivalent MUST be **Mode B (`SINGLE_USE_FENCING_TOKEN_CAS`)** (`PREPARE_HIDDEN` + single-use non-replayable token + Storage atomic CAS checking hidden state, `active_forget_fence_generation == verified_forget_fence_generation`, and unconsumed `token_nonce`). Uncoordinated token-then-write MUST NOT be permitted (`ERR_CM19_UNCOORDINATED_VISIBILITY_WRITE`).
@@ -79,7 +79,7 @@ Visibility flip MUST use **Mode A (`DIRECT_GATE_TX`)** within a single DB transa
 ## 4. Fail-Closed Error Codes and Falsifiable Acceptance Gates
 - **Canonical error codes**: `ERR_CM19_PRODUCER_CLASS_UNREGISTERED`, `ERR_CM19_PRODUCER_CLASS_DRAINING_OR_DISABLED`, `ERR_CM19_EVENTREF_EMPTY_LINEAGE`, `ERR_CM19_PROMOTION_LINKAGE_MISSING`, `ERR_CM19_UNCOORDINATED_VISIBILITY_WRITE`, `ERR_CM19_FENCING_TOKEN_REPLAY_OR_STALE_FENCE`, `ERR_CM19_FORGED_PUBLICATION_RECEIPT`
 1. **`GATE-CM19-03-01`**: Unregistered/DRAINING/DISABLED ProducerClass new admissions 100% rejected; DISABLED does not silently clear existing barrier members.
-2. **`GATE-CM19-03-02`**: EventRef-only pre-canonical admission with empty source_event_refs or SourceEventCursor substituting D_GENESIS_ZERO 100% rejected; 7-tuple retry reuses same producer_work_item_id.
+2. **`GATE-CM19-03-02`**: EventRef-only pre-canonical admission with empty source_event_refs or SourceEventCursor substituting D_GENESIS_ZERO 100% rejected; canonical 6-tuple retry reuses same producer_work_item_id.
 3. **`GATE-CM19-03-03`**: Derivatives lacking EventRef -> MemoryRef promotion backfill (and not declaring EVENT_ONLY_NO_CANONICAL_MEMORY) blocked at publication gate.
 4. **`GATE-CM19-03-04`**: Concurrent chaos injection (InstallForgetFence after Fencing Token issuance, before Storage CAS) 100% causes CAS failure and preserves PREPARE_HIDDEN with zero phantom visibility.
 5. **`GATE-CM19-03-05`**: Replaying consumed PublicationFencingToken or E-forged PublicationReceipt without OWNER_D signature 100% rejected; lost ACK read-only reconciliation converges.

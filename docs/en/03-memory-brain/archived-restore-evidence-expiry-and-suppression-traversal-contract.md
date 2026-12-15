@@ -50,13 +50,13 @@ document_metadata:
 # Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract (`SR21-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- Source revision: 82fe00be6e4d1e27f7aaa65067bdde03662e62ea
+- Source revision: 2450ec7b2bf775479522643636d594a2ecbc5a6d
 - Chinese counterpart: [归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约](../../zh-CN/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3518` / `SR21-05`; binds to `I-05`, `I-06`, `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`; invariant set unchanged).
 
 ## 1. Archived Restore Prechecks & Evidence Expiry Quarantine
 
-- Fail-closed order: (1) `provenance_parent_ids` (`ERR_RESTORE_PROVENANCE_UNVERIFIABLE`), (2) live `caller_scope_id` + `current_permission_epoch` (`ERR_RESTORE_SCOPE_OR_EPOCH_DENIED`), (3) transitive `evaluated_forget_fence_gen` (`FORGOTTEN_OR_REVOKED_BLOCKED` / `ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE`), (4) `EXPIRED_REQUIRES_REVALIDATION -> RESTORED_NEEDS_REVALIDATION` (`Owner E` `revalidation_ticket_id`, `I-06`); only `VALID_CURRENT` permits CAS `Archived -> Active` (`ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`).
+- Fail-closed order: (1) `provenance_parent_ids` (`ERR_RESTORE_PROVENANCE_UNVERIFIABLE`), (2) live `caller_scope_id` + `current_permission_epoch` (`ERR_RESTORE_SCOPE_OR_EPOCH_DENIED`), (3) transitive `evaluated_forget_fence_gen` (`FORGOTTEN_OR_REVOKED_BLOCKED` / `ERR_RESTORE_BLOCKED_BY_FORGET_OR_REVOKED_EVIDENCE`), (4) `EXPIRED_REQUIRES_REVALIDATION` sets orthogonal `RestoreDisposition = RESTORED_NEEDS_REVALIDATION` with `Owner E` `revalidation_ticket_id` while keeping `MemoryLifecycle = Archived` (never an 8th lifecycle state, `I-06`); only `VALID_CURRENT` permits CAS `Archived -> Active` (`ERR_RESTORE_CONCURRENT_FENCE_OR_EPOCH_CONFLICT`).
 
 ## 2. Bounded Suppression Traversal & Gates (`GATE-SR21-05-01`..`06`)
 

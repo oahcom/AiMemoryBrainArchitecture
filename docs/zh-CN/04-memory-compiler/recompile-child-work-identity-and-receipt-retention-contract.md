@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md`](../../../04-memory-compiler/recompile-child-work-identity-and-receipt-retention-contract.md)
-- 源版本：53842d5e84f8771903b57badb836bea4937fc4f1
+- 源版本：3560b7ef6cc07719c40858e1abd8a58a1e0e991c
 
 # 重编译子工作项身份、联合 E/I 入口回执保留与编译器结果处置契约（`CM16-03`）
 
@@ -49,7 +49,7 @@ document_metadata:
 
 ## 1. `RecompileChildWorkIdentityContract`（`OPEN-D-RECOMPILE-01`）
 
-- **不可变子项分配**：重编译必须分配独立且不可变的子 `ProducerWorkItemId`（`work_item_id != parent_work_item_id`）；严禁重新打开或修改终态父工作项。
+- **不可变子项分配（`#4244` 仲裁，对齐 `CM15-05` §2 与 `SR20-01` §2）**：重编译已达 `Terminal` 的父项必须分配独立且不可变的子 `ProducerWorkItemId`（`work_item_id != parent_work_item_id`）；严禁重新打开或修改终态父工作项（而非终态重试/DLQ 重放按 `CM15-05` §2 复用活跃 `ProducerWorkItemId` 并轮换 `AttemptId`/`LeaseId`）。
 - **必填字段**：`work_item_id`、`parent_work_item_id`（同 `tenant_id`/`scope_id` 内的终态父项）、`root_event_ref`（与父项精确一致，`I-05`）、`derivation_run_id`（`UUIDv7`）、`recompile_depth = parent.recompile_depth + 1`（`<= max_recompile_depth [TO_VALIDATE]`）、`min_inherited_forget_fence_generation = max(parent.effective_forget_fence_generation, current_active_forget_fence(scope_id, root_event_ref))`、`recompile_reason_code`（封闭 7 值枚举：`SCHEMA_UPGRADE | MODEL_UPGRADE | POLICY_REVALUATION | REPAIR_PARTIAL | OPERATOR_REPLAY | PROVENANCE_BACKFILL | SAFETY_RECHECK`）、`acl_ceiling_digest`（`child <= parent`，`I-13`）、`compiler_config_digest`。
 - **双墓碑屏障（`I-20`）**：准入与 `Owner D` 提交屏障均须校验 `ForgetFence`；任一命中即 fail-closed 返回 `REJECTED (FORGET_FENCE_TOMBSTONED)` 且零 `Owner D` 写入。
 
@@ -62,7 +62,7 @@ document_metadata:
 ## 3. `CompilerOutcomeDispositionMatrix`
 
 - **严格不混同**：6 类编译器结果（`NO_CANDIDATE`、`PARTIAL`、`REVIEW_REQUIRED`、`DEFERRED`、`REJECTED`、`QUARANTINED`）均严禁进入 `Owner D` 的 `MemoryLifecycleState`。
-- **副作用与再准入规则**：仅 `PARTIAL` 中通过校验的子集经 `CM15-05` 屏障提交 `Owner D`；其余 5 类结果对 `Owner D` 零写入。`REVIEW_REQUIRED` 与 `QUARANTINED` 仅持有 `Owner I` 加密暂存引用，具受限 TTL（`[TO_VALIDATE]`）并响应 `ForgetFence` 立即粉碎。所有再准入均须铸造新子 `ProducerWorkItemId`，但 `FORGET_FENCE_TOMBSTONED` 永久不可再准入。
+- **副作用与再准入规则**：仅 `PARTIAL` 中通过校验的子集经 `CM15-05` 屏障提交 `Owner D`；其余 5 类结果对 `Owner D` 零写入。`REVIEW_REQUIRED` 与 `QUARANTINED` 仅持有 `Owner I` 加密暂存引用，具受限 TTL（`[TO_VALIDATE]`）并响应 `ForgetFence` 立即粉碎。所有基于 `Terminal` 父工作项的再准入均须铸造独立不可变的新子 `ProducerWorkItemId`（而非终态重试与 DLQ 重放按 §1 与 `CM15-05` §2 复用活跃 `ProducerWorkItemId` 并轮换 `AttemptId`/`LeaseId`），但 `FORGET_FENCE_TOMBSTONED` 永久不可再准入。
 
 ## 4. 可证伪符合性门禁（`GATE-CM16-03-01`..`06`）
 

@@ -50,7 +50,7 @@ document_metadata:
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源版本：cf7c6efdccf7d73321baf0b7bffc07a356f941d3
+- 源版本：35a0cb4c04d296c25f72d28e248bcc4144a05796
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 
@@ -65,7 +65,7 @@ document_metadata:
 - **`in_flight_gaps`**：有序列表 `[{ gap_start_seq, gap_end_seq, opened_at_ms, gap_state }]`，其中 `gap_state` 取值为 `OPEN | RESOLVED_APPLIED | RESOLVED_COMMITTED_NO_OP | TIMED_OUT`。
 - **`max_gap_wait_ms`**：有限正数等待预算，未闭环 `OPEN` 空洞超时后分区状态转入 `STALLED_GAP`。
 - **`acknowledged_forget_fences`**：该分区已物理应用并持久化确认的类型化 `ForgetFenceCursor` 映射表，严格以围栏谱系键 `(fence_scope_key, forget_operation_id, target_set_digest)` 为索引，条目值为 `{ fence_scope_key, forget_operation_id, fence_generation, target_set_digest, acknowledged_at_ms }`（依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`；`I-20`）。当多条活动围栏可同时作用于同一分区时，绝不得（MUST NOT）使用单一标量 `forget_fence_cursor` 字段。每条谱系在完全相同的 `fence_scope_key` 内独立推进且 `fence_generation` 严格单调不回退；确认某一条谱系绝不得（MUST NEVER）覆盖、驱逐或回退任何同级活动谱系，且 `ForgetFenceCursor` 绝不得（MUST NEVER）由 `CanonicalCommitCursor`、`IndexWatermark` 或 `PermissionEpoch` 派生或与之数值等同。
-- **`watermark_health`**：`HEALTHY | GAP_WAITING | STALLED_GAP | REBUILDING`。
+- **`watermark_health`**（与 `SR17-02` §4 统一的规范 5 态状态机）：`HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`（以 `GAP_HEALING` 替代早期别名 `GAP_WAITING`；`DEGRADED_STALE` 严格保留为正交读响应 `freshness_status`）。
 
 ## 2. 严禁空洞跳过铁律与已提交 `NO_OP` 覆盖语义
 
