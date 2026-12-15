@@ -67,7 +67,7 @@ implementing_ai_session: 5a1ff51a-d529-4d30-849e-e91940472dd2
 - Pull Request: `#3927` (rebuilt continuation of historical PR `#3212`)
 - Branch: `chore/issue-2025-retire-in-tree-ledger-bootstrap-v2`
 - Related Issue: `#2025` (Issue AI-assisted work: `NO`)
-- Target base branch: `release/2026-12-15` (current base SHA: `c49af4bfafa3216387a992361f677c0c4aa250bc`; initial rebuild base: `release/2026-12-12` @ `c72d25639571977d978ce85e9683b10e2ee5b4bd`)
+- Target base branch: `release/2026-12-15` (current base SHA: `43b500941fe155a86f46465fc9dc05131a0f5d68`; initial rebuild base: `release/2026-12-12` @ `c72d25639571977d978ce85e9683b10e2ee5b4bd`)
 - Pre-alignment branch HEAD: `45986da3f98ff7f77755f44a1bc1c0a2abeb9923`
 
 ## Actual AI input
