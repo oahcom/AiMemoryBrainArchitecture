@@ -44,9 +44,9 @@ document_metadata:
     source: "08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md"
     en: "docs/en/08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md"
     zh-CN: null
-  steward: "Owner H（主责：BMCP 协议）、Owner A、Owner C、Owner D、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
-- 源规范：[根级完整规范文档](../../../08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md) | 源文件版本：4c028ab626493e40d57f79dffead96047b95477b | 英文对应：[H-RJ-HW-01 StorageJoinProof Crosswalk, Production CSubmitOutcome Ledger Resolver, and Crash-Safe Reservation Contract](../../en/08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md)
+- 源规范：[根级完整规范文档](../../../08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md) | 源文件版本：a1f29333aea7b3bb20f2857afaeab7306ae06d5f | 英文对应：[H-RJ-HW-01 StorageJoinProof Crosswalk, Production CSubmitOutcome Ledger Resolver, and Crash-Safe Reservation Contract](../../en/08-bmcp-protocol/h-rj-hw-01-storage-joinproof-and-csubmitoutcome-ledger-contract.md)
 # `H-RJ-HW-01` `StorageJoinProof` 映射、生产级 `CSubmitOutcome` 账本解析与崩溃安全预留协议（`PG6-04`）
 > **状态**：`Under-Review` / `Unverified`（面向 Issue `#3631` / `PG6-04` 的 Stage-1 纯架构规范契约）
 > **主责 Owner**：Owner H（BMCP 协议） | **联合会签**：Owner A、Owner C、Owner D、Owner G、Owner I

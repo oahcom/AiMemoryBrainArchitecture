@@ -41,6 +41,8 @@ document_metadata:
     en: null
     zh-CN: null
 ---
+- Source: [Normative source specification](../../../14-ai-development/AI-EXEC-001.md)
+- Source revision: c8cbc3d580845cebe582b1e3f4ea04db441f0a6c
 # AI-EXEC-001 — AI Development Process Execution Rules
 # AI Development Process Execution Rules (English counterpart)
 
