@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "English mirror of 08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md pinned to source blob ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f."
+      last_verification_note: "English mirror of 08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md pinned to source blob 88d128313e2da5f989d2b88a24bd08b605b9f61a."
     usage_status: Active
     modification_status: Modified
     supersession:

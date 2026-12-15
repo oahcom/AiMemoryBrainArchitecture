@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md 的中文镜像（blob af4778c3be8895405f3f5f49ba1a08c533fb51af）；门禁 GATE-SR-ACT-01..06 为 SPECIFIED / NOT RUN。"
+      last_verification_note: "05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md 的中文镜像（blob f0c4003736fdba1dd933c33978e3a00d3f0289e2）；门禁 GATE-SR-ACT-01..06 为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:

@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob cac167bdd096795e7871a5678a28490688b11387（待正式核验）。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob 2981bbe0990789b4201412f2c129d4d1540dfa5d（待正式核验）。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:

@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of 05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md at blob af4778c3be8895405f3f5f49ba1a08c533fb51af; gates GATE-SR-ACT-01..06 are SPECIFIED / NOT RUN."
+      last_verification_note: "English mirror of 05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md at blob f0c4003736fdba1dd933c33978e3a00d3f0289e2; gates GATE-SR-ACT-01..06 are SPECIFIED / NOT RUN."
     usage_status: Active
     modification_status: Modified
     supersession:
