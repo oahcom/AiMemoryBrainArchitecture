@@ -2,7 +2,7 @@
 document_metadata:
   domain: consistency-recovery
   role: design-specification
-  steward: "Architecture Governance (Owner G primary; Owner D, Owner I, Owner A co-sign; candidate contract pending Owner ratification)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # Phase 2+ Split-DB Fencing Epoch Lease Authority, Asymmetric PENDING_D1/D4 Recovery, and Zero-Rollback Compensation Contract (SR19-05 / SC-5D-04)
 > **Contract status:** Candidate / pending Owner ratification (`Draft`, `Unverified`, `Non-Canonical`, `Informative`). This specification defines the Phase 2+ split-store recovery architecture for Issue #3459 (`SR19-05`) under the Pure-Arch boundary. It asserts zero runtime implementation and introduces zero new invariants beyond the canonical set `I-01`–`I-24`.
 - Source: [Normative source specification](../../../10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md)
-- Source revision: d7f7bfe9f310e2e401b13d9437c491b30bcb3155
+- Source revision: 1d02f8381b53855b9496a369ceff7bc6795b7a8b
 ## 1. Scope, Anchor Alignment, and Two-Stage Delivery Boundary
 This contract closes the Phase 2+ cross-store split-commit gap (`SC-5D-04`) identified in:
 - `10-storage-consistency/five-domain-physical-consistency-and-lock-order.md` (§2.5 and §4 `SC-5D-04`)

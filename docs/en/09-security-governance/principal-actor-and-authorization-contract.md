@@ -42,7 +42,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- Source revision: f335576ad59f81bc21b04bfbcd0cd49de825a8ff
+- Source revision: 269b1c3601c3f408d739acbe7c9a9129cbcd2cff
 - Document role: informative bilingual architecture mirror.
 - Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
 
@@ -377,7 +377,7 @@ H owns wire-level error encoding.
 
 The following status distinctions are controlling:
 
-- **DECIDED INT-P0-02 (Phase 1):** Typed ActorRef/ScopeRef, authenticated Principal binding and their authorization semantics are decided. Their established strong-type implementation baseline remains authoritative.
+- **DECIDED INT-P0-02 (Phase 1):** Typed ActorRef/ScopeRef, authenticated Principal binding and their authorization semantics are decided. Their normative specification baseline in `02-domain-model/` and `09-security-governance/` remains authoritative (`crates/**` reference code carries zero architecture authority).
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/Storage must finalize durable Accepted receipt semantics and the applicable retention horizon.
 - **CANDIDATE (Phase 2):** Automated key-rotation orchestration and KMS scheduling, external issuer federation, credential formats, epoch partitioning, cross-domain trust and consistency SLAs require security engineering and deployment threat assessment. Registered key/algorithm version validation and bounded old-key grace/revocation remain DECIDED Phase 1 requirements, not Phase 2 candidates. They MUST NOT block the Phase 1 baseline.

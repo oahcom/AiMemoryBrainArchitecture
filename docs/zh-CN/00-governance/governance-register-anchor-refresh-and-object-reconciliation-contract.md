@@ -2,7 +2,7 @@
 document_metadata:
   domain: architecture
   role: normative-standard
-  steward: "Owner A (System Architecture / Release Governance)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -34,7 +34,7 @@ document_metadata:
 # 治理注册表只追加锚点刷新、对象级对账与 6 态认识论迁移契约
 
 - Source: [Normative source specification](../../../00-governance/governance-register-anchor-refresh-and-object-reconciliation-contract.md)
-- 源版本：e85d164ad263a1b5fba92ef92458ec199723c684
+- 源版本：844de507b6a8dc4a521b6ab0268a29a98f5f09dc
 - **工作项：** `AID-2027-524`（关联 `#3728`，Wave `PG7-05`）
 - **主责 Owner：** Owner A（系统架构 / 发布治理）；会签 Owners B–I
 - **关联不变量：** `I-05`、`I-14`、`I-15`、`I-22`、`I-23`、`I-24`（严格限定于 `I-01`–`I-24`；零 `I-01`–`I-24` 之外的不变量）

@@ -33,11 +33,11 @@ document_metadata:
     source: "03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md"
-  steward: "Owner D (canonical ForgetFence & barrier ledger) & Owner E (compiler work/DLQ lifecycle); no tenth Owner outside Owners A–I"
+  steward: "Architecture Governance"
 ---
 # Forget Barrier DLQ Convergence and D/E State Machine Unification Addendum
 - Source: [Canonical root-level source document](../../../03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
-- Source revision: fb99208d88b8d71246bcb7f4f39f037df283de15
+- Source revision: 173581a142fc08af232d74882b2a71395643a8f3
 - Chinese counterpart: [Forget Barrier DLQ 收敛与 D/E 状态机统一附录](../../zh-CN/03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md)
 - Status: Under-Review (Pure-Arch normative addendum for Issue `#3094`; runtime conformance remains `OPEN/Unverified`); Invariants: `I-01`, `I-11`, `I-13`, `I-16`, `I-20` (strictly within `I-01..I-24`; bilingual & metadata parity governed by `GOV-DOC-001` / `GOV-DOC-002`).
 ## 1. Scope and Zero-Collision Addendum Boundary

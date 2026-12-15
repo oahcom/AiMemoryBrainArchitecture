@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration"
+  steward: "Architecture Governance"
   domain: testing-acceptance
   role: guide
   lifecycle:
@@ -28,7 +28,7 @@ document_metadata:
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
 - Source: [Cross-Module Conformance & Fault-Injection Guide](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- Source revision: fb38773aefccd3c85217ef5bb032728fa6404705
+- Source revision: 41529dcbf550ca7d86bbf7e7a2a73a49a5dc7a95
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 

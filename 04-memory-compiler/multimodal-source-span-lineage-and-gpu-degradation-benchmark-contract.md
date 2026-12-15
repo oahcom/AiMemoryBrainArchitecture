@@ -44,7 +44,7 @@ document_metadata:
     source: null
     en: "docs/en/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md"
     zh-CN: "docs/zh-CN/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md"
-  steward: "Owner E (Primary: Memory Compiler), Owner D (Memory Brain), Owner F (Memory Runtime), Owner I (Security / Retention)"
+  steward: "Architecture Governance"
 ---
 
 # Multimodal `CanonicalSourceSpan` Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract (`CM16-02`)

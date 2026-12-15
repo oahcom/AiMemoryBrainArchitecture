@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: Architecture Governance (candidate approval-envelope schema; Owner I sign-off pending)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -27,7 +27,7 @@ document_metadata:
 ---
 # Approval Records Schema v2 (`aimba.approval.envelope/v2`) and Legacy Cold-Seal Contract
 - Source: [Normative source specification](../../../../09-security-governance/approval-records/SCHEMA-v2.md)
-- Source revision: cc9ebc3eeb89a2d87ce05db5fb9563fd517ffd5b
+- Source revision: 2d7695e25768f40c0365258558b56c86cab45867
 > **Contract status:** `Draft / Candidate` (pending Owner I and Architecture Governance sign-off; tracked by Issue `#3384` / `SEC13-05`). Does not mutate existing `APR-2026-0001..0043.yaml` records or assert runtime implementation.
 ## 1. Purpose and Scope
 Existing approval records `09-security-governance/approval-records/APR-2026-0001.yaml` through `APR-2026-0043.yaml` (43 files) are unsigned plaintext YAML records (schema v1). To eliminate approval forgery, single-signer abuse, silent history rewriting, and replay (`RT-04`), this contract defines: - **Zero-Mutation Legacy Cold Seal (`APR-2026-LEGACY-SEAL.dsse.yaml`)** anchoring `APR-2026-0001..0043.yaml` without rewriting historical files; ; **Mandatory DSSE Multi-Signature Envelope (`aimba.approval.envelope/v2`)** effective starting at `APR-2026-0044`; ; **Fail-Closed Verification Rules** aligned with `ADR-TEC-008` §6 and `GATE-SEC-04`.

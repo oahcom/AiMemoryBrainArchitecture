@@ -45,13 +45,13 @@ document_metadata:
     source: "03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md"
     en: "docs/en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md"
     zh-CN: null
-  steward: "Owner D（主责：记忆大脑）、Owner A、Owner E、Owner F、Owner G、Owner I"
+  steward: "Architecture Governance"
 ---
 
 # 多 PolicyDomain 遗忘协调与 `D36` / `JF10-01..13` 声明式一致性契约（`SR22-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
-- 源文件版本：fc9b1afba033bfe031169157df5f98107d5edb36
+- 源文件版本：eb755f4ac35f30cb21aba4e38c5259732a2bba46
 - 英文对应：[Multi-PolicyDomain Forget Coordination and D36 / JF10-01..13 Conformance Contract](../../en/03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3525` / `SR22-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变）。
 

@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner E — Memory Compiler"
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: normative-standard
   lifecycle:
@@ -43,7 +43,7 @@ document_metadata:
 # Extraction Modality Isolation and Deterministic Routing Contract (CM18-03)
 
 - Source: [`04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md`](../../../04-memory-compiler/extraction-modality-isolation-and-deterministic-routing-contract.md)
-- Source revision: 84903af39886a37bae66b6758f035057d5091796
+- Source revision: 75092da1d189b3ea88f6cb4155df866bb1763548
 
 
 ## 1. Scope, Non-Overlap, and Invariants

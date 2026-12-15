@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I（主责）；Owner C / E / H / A / D（联审）"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -48,7 +48,7 @@ document_metadata:
 # 安全合规证据包、版本钉扎 Owner 签收、跨层身份绑定与可加密碎纸持久化回执契约
 
 - 源规范：[规范性原文](../../../09-security-governance/security-conformance-evidence-and-accepted-receipt-contract.md)
-- 源版本：044ffae0d1d8c52cb288f9907e8cf627f55ccf90
+- 源版本：ec646ffa5e846976ec16e924fec07a0817868a6b
 - 责任人：Owner I（主责）；Owner C / E / H / A / D（联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3408`（`SEC14-05`）；同域政策前伞单 `#1872`；不变量 `I-05`、`I-12`、`I-13`、`I-20`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/README.md`（第 116–117 行：`DG-OPEN-04/05`）与 `09-security-governance/principal-actor-and-authorization-contract.md`（第 265–266 行：`INT-P1-03/04`）。

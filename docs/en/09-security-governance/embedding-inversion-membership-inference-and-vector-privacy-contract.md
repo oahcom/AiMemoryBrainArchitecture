@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: normative-standard
-  steward: "Owner I"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -46,7 +46,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/embedding-inversion-membership-inference-and-vector-privacy-contract.md)
-- Source revision: 3b1b6c1778d36e9d5b2ca4d21bd3d429fac46819
+- Source revision: 6ac28389d498de55d8b47b805f4e9f0da4553321
 
 # Embedding Inversion, Membership Inference (MIA) & Vector Index Centroid Forget Privacy Contract (SEC16-04)
 

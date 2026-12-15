@@ -44,11 +44,11 @@ document_metadata:
     source: "03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
     en: "docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
     zh-CN: null
-  steward: "Owner D（主责：记忆脑与遗忘围栏）、Owner E（记忆编译器）、Owner G（上下文与准入边界）、Owner I（安全与证明）"
+  steward: "Architecture Governance"
 ---
 # 生产者屏障注册表、DLQ 治理与迟到派生对账契约（`SR20-01`）
 - 源规范：[根级完整规范文档](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 源文件版本：d811affe2ae8a96ac4f1150de5b22500b4e0db40
+- 源文件版本：3155541536c49a84b604eac5d2c6a05b096523c0
 - 英文对应：[Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract](../../en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的生产者屏障、DLQ 与迟到派生缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定规范不变量 `I-16`、`I-20`、`I-22`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确**不新增规范不变量**且 **0** 物理 Rust/crate 行号绑定；Owners A–I 之外不存在第十个 Owner）。
 - 跨层纪元隔离：`attempt_id` 严格限定为单条 `ProducerWork` 的执行栅栏令牌，严禁与 `barrier_epoch`、`fencing_epoch`、`authoritative_forget_fence_generation`、`PermissionEpoch` 或 `CanonicalCommitCursor` 混用、转换或数值比较。

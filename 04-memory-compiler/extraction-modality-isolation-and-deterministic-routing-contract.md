@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Owner E — Memory Compiler"
+  steward: "Architecture Governance"
   domain: memory-compiler
   role: normative-standard
   lifecycle:

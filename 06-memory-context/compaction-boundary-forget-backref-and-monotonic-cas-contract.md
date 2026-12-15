@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "G — Memory Context"
+  steward: "Architecture Governance"
   domain: memory-context
   role: design-specification
   lifecycle:

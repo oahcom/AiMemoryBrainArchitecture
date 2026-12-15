@@ -17,12 +17,12 @@ document_metadata:
     modification_status: Modified
     usage_status: Active
   role: design-specification
-  steward: NOT_ASSIGNED
+  steward: "Architecture Governance"
 ---
 # Task Requirement Graph, Submodular CELF Budget Optimizer, Fail-Closed Compaction Fidelity, and Six-Stage Overflow Contract
 - Document ID: MC-REQ-OPT-001
 - Source: [Normative source specification](../../../06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md)
-- Source revision: a60695ece88c967cade9075582a133ee02e07e0c
+- Source revision: 363f1eaaa01369da4532e5fd76ec32858f74c90f
 - Chinese counterpart: [任务需求图、次模 CELF 预算优化器、Fail-Closed 压缩保真与 6 阶段溢出契约](../../zh-CN/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md) ; Status: Draft / Candidate normative design specification (tracks `#3393`, wave `CM14-04`, closes `MG-OPEN-01`) ; Owner: Owner G (Memory Context — primary), Owner I (`POLICY_SAFETY` filter), Owner C (Task intent & telemetry), Owner F (Candidate recall), Owner H (Wire protocol & rendered token accounting)
 ## 1. Scope, `MG-OPEN-01` Closure, and Cross-Owner Boundary
 This specification closes **`MG-OPEN-01`** (tracked by **CM14-04 `#3393`**) via a standalone zero-collision normative contract under `06-memory-context/`, deferring cross-reference updates in `06-memory-context/context-budget-and-sufficiency.md` behind in-flight PRs `#3363`/`#3242` and touching zero `crates/**` or CI implementation files. ; **Invariant Preservation**: This contract strictly preserves the frozen 24 system invariants (`I-01` through `I-24`) and MUST NOT introduce any new invariant identifier. It enforces **`I-07`** (Memory Context edits never mutate Canonical Memory), **`I-08`** (context pruning/overflow never triggers Canonical Forget), and **`I-19`** (verifiable compaction fidelity and source expandability). ; **Cross-Owner Responsibility Boundary**: ; **Owner G (Memory Context)** owns `TaskRequirementGraph` assembly, the deterministic CELF budget optimizer, `CompactionFidelityValidator`, and `OverflowPlanner`. ; **Owner I (Security Governance)** owns the `POLICY_SAFETY` hard pre-filter; items denied by Owner I MUST NOT enter optimization candidates. ; **Owner C (Agent Integration)** supplies structured task intent and runtime telemetry inputs. ; **Owner F (Memory Runtime)** supplies fence-compliant candidate recall sets. ; **Owner H (BMCP Protocol)** owns wire serialization and rendered token accounting.

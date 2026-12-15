@@ -691,7 +691,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest tests.ci.fast_track.test_fast_track_workflows -v
+          python3 -m unittest tests.ci.fast_track.test_fast_track_workflows tests.ci.fast_track.test_owner_ack_workflow -v
 
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack

@@ -129,7 +129,7 @@ sequenceDiagram
   participant A as Agent
   participant AD as Agent Adapter
   participant G as BMCP Gateway
-  participant O as Memory Observer
+  participant O as Memory Observer (Owner F)
   participant R as Retrieval Engine
   participant P as Activation Policy
   participant M as MCM
@@ -154,7 +154,7 @@ sequenceDiagram
 
 ### 4.1 Telemetry-to-context semantics
 
-Telemetry is evidence about Agent-reported state, not direct Brain introspection. Brain may update its task/environment model and assess memory needs. Brain cannot infer that an intended action happened solely from a plan or pending-action field.
+Telemetry is evidence about Agent-reported state, not direct Brain introspection. Brain may update its task/environment model and assess memory needs. Brain cannot infer that an intended action happened solely from a plan or pending-action field. `Memory Observer` is a named subcomponent of Owner F (`Memory Runtime`, D-9 / Issue `#1181`) rather than an independent owner: transient interaction-time signals stay inside F/G and are never persisted as Events, whereas durable memory-producing observations route to Owner E's normal Event ingress. Memory Observer emits bounded signals only and MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (`observer_emits_no_canonical_write`).
 
 **CANDIDATE:** Asynchronous pre-activation for ordinary task progression plus synchronous preflight Recall for declared high-impact/high-risk transitions. Thresholds and trigger classes require validation; no scoring weights are fixed here.
 

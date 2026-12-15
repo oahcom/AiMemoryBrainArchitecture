@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "G — Storage / Context"
+  steward: "Architecture Governance"
   domain: consistency-recovery
   role: normative-standard
   lifecycle:

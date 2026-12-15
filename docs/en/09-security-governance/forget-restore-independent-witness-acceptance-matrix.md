@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Architecture Governance (Owner D logical Fence; Owner I Witness adjudication)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -50,7 +50,7 @@ document_metadata:
 # Forget / Restore Independent Witness Gap Mapping and Acceptance Matrix
 
 - Source: [09-security-governance/forget-restore-independent-witness-acceptance-matrix.md](../../../09-security-governance/forget-restore-independent-witness-acceptance-matrix.md)
-- Source revision: d0667b25893f60bc9894e0b1b7fcb1ff2f5262b0
+- Source revision: 05c9bde9e71ee519daf6d6ed139437a4facb9c98
 
 
 ## 1. Authority Boundary and Pure-Architecture Scope

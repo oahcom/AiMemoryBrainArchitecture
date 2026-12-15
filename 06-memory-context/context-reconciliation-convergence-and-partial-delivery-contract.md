@@ -2,7 +2,7 @@
 document_metadata:
   domain: memory-context
   role: design-specification
-  steward: Architecture Governance (CM14-05 candidate zero-collision contract; Owner G/D/F/C/H ratification pending; no runtime implementation asserted)
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

@@ -2,7 +2,7 @@
 document_metadata:
   domain: security-governance
   role: design-specification
-  steward: "Owner I (Primary, Security/Auth/Isolation); Owner A/C/D/E/F/G/H (Cross-Domain Co-Review)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -46,7 +46,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/09-security-governance/global-forget-shared-envelope-owner-alignment-and-signoff-contract.md"
 ---
 - Source: [09-security-governance/global-forget-shared-envelope-owner-alignment-and-signoff-contract.md](../../../09-security-governance/global-forget-shared-envelope-owner-alignment-and-signoff-contract.md)
-- Source revision: 111dd53ab64395497ac7e83ec6b9566d2ade3fd2
+- Source revision: 045993034be88e6b95ea642e57e6c98342538dd1
 # Global Forget Shared Envelope, Ten-Family Canonical Owner Alignment, and Exact-Version Signoff Receipt Contract
 - **Owner / Status / Anchors**: Owner I (Primary, Security, Identity & Governance) + Owner A, C, D, E, F, G, H (Required Cross-Domain Signatories). **CANDIDATE (Pure-Architecture Contract)** closing Issue `#3772` (`SEC20-05`), anchored to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`, `09-security-governance/global-forget-target-inventory-and-completion-evidence.md` (L357–394; Bug-07, `DG-OPEN-04`, `DG-OPEN-05`), and `09-security-governance/forget-retention-backup-and-erasure-policy.md`. Zero `crates/**` edits.
 ## 1. Scope, Non-Overlap Boundary, and Baseline Contradictions Closed

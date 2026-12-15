@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: design-specification
-  steward: "Architecture Governance (PG2-04 candidate zero-collision contract; Owner H/C/G/D/B ratification pending; no runtime implementation asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft

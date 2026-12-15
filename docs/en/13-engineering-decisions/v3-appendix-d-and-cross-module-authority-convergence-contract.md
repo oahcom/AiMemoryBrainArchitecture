@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "A — Principal Integration / Architecture Governance"
+  steward: "Architecture Governance"
   domain: architecture
   role: normative-standard
   lifecycle:
@@ -27,7 +27,7 @@ document_metadata:
 - Owner: A — Architecture Authority + Cross-Module Governance
 - Pinned release baseline: `origin/release/2026-12-10` (`acf223d174a5894b200f029751b61f0e90e15177`)
 - Source: [13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md](../../../13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
-- Source revision: 702618f1e60e48761b0174f07571b0d78b47fd3b
+- Source revision: cc12dfd8944ce2f9b5b31a2f156b8a8a4880b87b
 - Chinese counterpart: [V3 附录 D 16 项处置与跨模块规范权威收敛契约（#2621）](../../zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md)
 
 ## 1. Scope and Zero-Collision Boundary

@@ -2,7 +2,7 @@
 document_metadata:
   domain: protocol
   role: normative-standard
-  steward: "Architecture Governance (draft; no Owner approval asserted)"
+  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
