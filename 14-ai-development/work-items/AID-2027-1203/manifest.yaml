@@ -11,15 +11,13 @@ acceptance_authority: "aimba-release-train (release/2026-12-12)"
 attribution: 'Batch-246 Work Item registration for Issue #3875 remaining PR-scoped cancel-in-progress concurrency increment in document-management.yml targeting release/2026-12-12.'
 date: '2026-12-12'
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-15
-base_commit_sha: "32e6c275459daf3321349069499c881928f256cd"
+base_branch: release/2026-12-16
+base_commit_sha: "1a8dd5710f63d855c051152c50e188a5acb7bf6a"
 scope:
   objective: 'Complete Issue #3875 per-PR concurrency cancellation by updating .github/workflows/document-management.yml from literal cancel-in-progress: false to cancel-in-progress: ${{ github.event_name == ''pull_request'' }} and aligning workflow-shape checks and unit tests.'
   in_scope:
     - .github/workflows/document-management.yml
-    - scripts/check_required_contexts_merge_group.py
     - scripts/test_check_required_contexts_merge_group.py
-    - scripts/ci/work_item_uniqueness_ledger_mixins.py
     - 14-ai-development/work-items/AID-2027-1203/manifest.yaml
     - 14-ai-development/work-items/AID-2027-1203/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-1203/session-evidence.md
@@ -37,16 +35,8 @@ evidence:
 documentation:
   - path: ".github/workflows/document-management.yml"
     relationship: code
-    blob_sha: "b2ae3f7196eb107cf4b606c7af531c53a0e62215"
-  - path: "scripts/check_required_contexts_merge_group.py"
-    relationship: code
-    blob_sha: "7554d64eed0559d72b4dfeb90611c98bd203d398"
   - path: "scripts/test_check_required_contexts_merge_group.py"
     relationship: code
-    blob_sha: "befc4ee6b4b12568427875f2ebec2cc4d0c8c4fe"
-  - path: "scripts/ci/work_item_uniqueness_ledger_mixins.py"
-    relationship: code
-    blob_sha: "d38aab18e4e8f0861b1416581cab57c04381dbae"
   - path: "14-ai-development/work-items/AID-2027-1203/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1203/prompt-v1.md"
@@ -60,9 +50,7 @@ implementation:
   summary: "Removed unreachable pull_request cancel-in-progress condition from workflow_dispatch-only .github/workflows/document-management.yml (setting cancel-in-progress: false with explicit rationale) and aligned required-context and work-item-uniqueness workflow assertions."
   files_changed:
     - ".github/workflows/document-management.yml"
-    - "scripts/check_required_contexts_merge_group.py"
     - "scripts/test_check_required_contexts_merge_group.py"
-    - "scripts/ci/work_item_uniqueness_ledger_mixins.py"
   tests:
     - "python3 scripts/check_required_contexts_merge_group.py"
     - "PYTHONPATH=scripts python3 -m unittest scripts/test_check_required_contexts_merge_group.py"
