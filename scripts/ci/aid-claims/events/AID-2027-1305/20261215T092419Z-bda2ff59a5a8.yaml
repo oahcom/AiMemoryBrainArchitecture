@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261215T092419Z-bda2ff59a5a8
+work_item_id: AID-2027-1305
+actor: oahcom
+created_at: '2026-12-15T09:25:11Z'
+reason: 'Bind AID-2027-1305 to PR #4250 for Issue #4243'
+related_pr: 4250
+claim_ref_sha: 2e385e87046790caa709401a356bb96743f65996
+issue_number: 4243
+source_branch: docs/iss4243-ssot2-crypto-canonical-arbitration
+repository: oahcom/AiMemoryBrainArchitecture
