@@ -46,11 +46,11 @@ document_metadata:
 
 ## Work item
 
-AID-2027-1305 — Arbitrate P0 pure-architecture Issue `#4243` (`[P0][Pure-Arch][SSOT-2] 底层密码学验签、密钥宽限期与规范化摘要基座三方硬冲突仲裁`) on `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`) across 11 canonical contracts in `06-memory-context`, `07-agent-integration`, and `09-security-governance` and their `docs/en/` and `docs/zh-CN/` mirrors.
+AID-2027-1305 — Arbitrate P0 pure-architecture Issue `#4243` (`[P0][Pure-Arch][SSOT-2] 底层密码学验签、密钥宽限期与规范化摘要基座三方硬冲突仲裁`) on `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`) across 11 canonical contracts in `06-memory-context`, `07-agent-integration`, and `09-security-governance` and their `docs/en/` and `docs/zh-CN/` mirrors.
 
 ## Session role / use case
 
-Pure-RMC delivery worker for Issue `#4243` targeting `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`). Claimed Issue `#4243` (`comment_id: 7729344197`) and Work Item ID `AID-2027-1305` (`refs/heads/aid-claims/AID-2027-1305`, commit `2e385e87046790caa709401a356bb96743f65996`), arbitrated all four cross-domain cryptographic/canonicalization hard conflicts with fail-closed boundaries, synchronized all 11 canonical files + 11 `docs/en/` mirrors + 11 `docs/zh-CN/` mirrors with exact canonical blob SHA `Source revision` / `源版本` pins, preserved §8 JSON Schema compatibility for `06-memory-context/reference-model/test_context_delta_retention_contract.py`, and validated locally via `scripts/ci/run_gov_doc_001_step.sh` and governance/hygiene checks.
+Pure-RMC delivery worker for Issue `#4243` targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`). Claimed Issue `#4243` (`comment_id: 7729344197`) and Work Item ID `AID-2027-1305` (`refs/heads/aid-claims/AID-2027-1305`, commit `2e385e87046790caa709401a356bb96743f65996`), arbitrated all four cross-domain cryptographic/canonicalization hard conflicts with fail-closed boundaries, synchronized all 11 canonical files + 11 `docs/en/` mirrors + 11 `docs/zh-CN/` mirrors with exact canonical blob SHA `Source revision` / `源版本` pins, preserved §8 JSON Schema compatibility for `06-memory-context/reference-model/test_context_delta_retention_contract.py`, and validated locally via `scripts/ci/run_gov_doc_001_step.sh` and governance/hygiene checks.
 
 ## 6-Question Engineering Gate (Issue #4243)
 
@@ -88,7 +88,7 @@ Arbitrate P0 pure-architecture Issue #4243 ([P0][Pure-Arch][SSOT-2] 底层密码
 
 ## Verification boundary
 
-Covers the 11 canonical contracts, 22 bilingual mirrors, and `AID-2027-1305` work-item package targeting `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`). Does not touch `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `main`, or `oahcom/aimba-release-train`.
+Covers the 11 canonical contracts, 22 bilingual mirrors, and `AID-2027-1305` work-item package targeting `release/2026-12-15` (`43b500941fe155a86f46465fc9dc05131a0f5d68`). Does not touch `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `main`, or `oahcom/aimba-release-train`.
 
 ## Acceptance and authority
 

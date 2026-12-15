@@ -23,7 +23,7 @@ attribution: >-
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
 base_branch: release/2026-12-15
-base_commit_sha: "7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22"
+base_commit_sha: "43b500941fe155a86f46465fc9dc05131a0f5d68"
 branch: docs/iss4243-ssot2-crypto-canonical-arbitration
 scope:
   objective: >-
