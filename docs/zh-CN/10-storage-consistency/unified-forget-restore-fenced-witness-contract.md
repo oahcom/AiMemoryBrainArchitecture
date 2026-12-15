@@ -54,7 +54,7 @@ document_metadata:
 - 版本：1.1.0-draft
 - 状态：**Under-Review（候选 D/I 联合契约；依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4，在 Owner D 与 Owner I 双方明确批复前不具规范性效力）**
 - 源规范：[候选源规范](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：80c9a2916ddf6ebf1b60f4e87b5371526e2d4c71
+- 源版本：2bb15cba67e9ea658b1f69b2acef69d899595bee
 - 范围：纯架构收敛（#3375、#3336）；严守既有 24 条架构不变量（`I-01`–`I-24`；不新增不变量）；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -225,6 +225,9 @@ trait AntiRollbackWitness: Send + Sync {
    - Witness 与租约权威 RPC 超时上限 `rpc <= 5s`；超时返回 `WITNESS_UNAVAILABLE`（非成功亦非否决证明）。
    - 在线 Lease `lease_ttl <= 30s`，在剩余有效期降至 `2 * clock_skew + 1 * rpc_deadline` 前续租；协调器与 Witness/租约权威最大允许时钟偏差 `clock_skew <= 2s`（超限即 Lease 失效）。Lease 过期以 Witness/租约权威单调/共识时间为准（协调器挂钟仅参考）；Lease 绝不授权较低 epoch。
    - 离线同步 Lease（与 `CloudExternalWitness` 断连期间）：受显式配置的有限整数 `max_offline_witness_sync_lease_ms`（`[TO_VALIDATE]`）约束，并按未决 Issue `#3582`（`I-22`）跟踪的 Owner I 批准分级硬上限 `policy_upper_bound_ms(capability_tier)` 校验：`TIER_1_HW_MONOTONIC_NV = [TO_VALIDATE]`、`TIER_2_HW_KEY_ATTESTED_NO_NV = [TO_VALIDATE]`（经 Owner I 校准批准后严格短于 Tier 1）、`TIER_3_OS_KEYCHAIN_ONLY = 0` ms（缺乏可硬件验证的非回滚单调时钟时禁止离线 Lease）、`TIER_4_UNTRUSTED_SOFTWARE = 0` ms（禁止离线模式；严禁承载高敏 Forget 证明）。在未决 Issue `#3582` 完成 Owner I 版本化校准与批准前，任何未校准数值上限均不具规范性效力。完成校准后，Tier 1–2 必须（MUST）满足严格双边校验 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`，Tier 3–4 必须（MUST）强制 `max_offline_witness_sync_lease_ms == 0`。任何 `policy_upper_bound_ms(capability_tier)` 不可用、未校准（`[TO_VALIDATE]`）、非有限或非法，或 `max_offline_witness_sync_lease_ms` 缺失、格式非法、非有限、越界（Tier 1–2 中 `<= 0` 或 `> policy_upper_bound_ms`；Tier 3–4 中 `!= 0`）的配置，均必须（MUST）fail-closed 拒绝（禁用离线模式，断连时进入 `DEGRADED_FENCED`）。实现一致性测试套件必须（MUST）覆盖边界用例：`0`、`policy_upper_bound_ms(tier)`、`policy_upper_bound_ms(tier) + 1`（针对已校准的 Tier 1–2）、Tier 3–4 非零值拒绝，以及策略上限缺失/未校准（`[TO_VALIDATE]`）/非法时的拒绝。该 Lease 必须（MUST）密码学绑定证明 tuple、设备 attestation、能力分级与最后已确认 Witness 水位，并由跨休眠/重启连续且可硬件验证的非回滚单调时钟计量。Lease 过期、绑定缺失/越界/未校准或重启后时钟连续性不可证一律 fail-closed 进入 `DEGRADED_FENCED`，直至在线 Witness 对账成功（零挂钟回退或 Lease 重置）。
+   - **Phase 1 Local-First 桌面端离线降级边界（`LOCAL_OFFLINE_WORKING_DEGRADED` —— SSOT-6 / Issue `#4247` 与 `ADR-TEC-010` 冲突仲裁）**：为消解 `ADR-TEC-010` / `ADR-NEG-03`（明文禁止假设 Windows/Apple 通用应用级 TPM NV Counter API）与 `TIER_3_OS_KEYCHAIN_ONLY` `0` ms 离线防回滚租约上限（及 `#3582` 下未校准的 Tier 1–2 `[TO_VALIDATE]` 上限）叠加导致的桌面端离线不可用死结，Phase 1 Local-First 桌面端在断连 `CloudExternalWitness` 时严格分离两个运行平面：
+     - **全局防回滚恢复与高敏遗忘证明平面（维持严格 Fail-Closed）**：`TIER_3_OS_KEYCHAIN_ONLY` 与 `TIER_4_UNTRUSTED_SOFTWARE` 严格维持 `max_offline_witness_sync_lease_ms == 0` ms；任何备份/快照恢复激活（`PHASE_1..5`）或高敏 `GLOBAL_FORGET_COMPLETE` / `PhysicalErasureComplete` 签发 MUST 保持 Fail-Closed（`DEGRADED_FENCED`），直至在线 `CloudExternalWitness` 对账成功（或经校准的 `TIER_1_HW_MONOTONIC_NV` 租约核验通过）。
+     - **有界本地工作平面（`LOCAL_OFFLINE_WORKING_DEGRADED`，仅限 Tier 2/3 桌面端）**：在无待决恢复候选的已挂载活库上与 `CloudExternalWitness` 断连时，运行于 `TIER_2_HW_KEY_ATTESTED_NO_NV`（如 Secure Enclave / 不可导出 TPM 签名密钥）或 `TIER_3_OS_KEYCHAIN_ONLY`（OS Keychain / DPAPI）的 Phase 1 桌面端 MAY 继续执行常规本地读写并强制执行全部已提交本地 `ForgetFence` 抑制；新提交的本地遗忘请求 MUST 立即安装本地只拒绝围栏并记入仅追加签名哈希链日志（`GLOBAL_FORGET_PENDING_WITNESS_SYNC`）。离线期间严禁（MUST NOT）挂载/激活任何恢复、严禁降低任何 `ForgetFence` 或 `PermissionEpoch`、严禁离线签发 `GLOBAL_FORGET_COMPLETE`、且严禁宣称具备独立本地快照防回滚能力。恢复 `CloudExternalWitness` 连通后，MUST 先完成在线 Witness 对账（`read_high_water` + 哈希链锚点提交 + 待决遗忘排空），方可推进待决遗忘完成态或允许恢复激活。
 4. **Witness 分区与离线租约 Fail-Closed 真值矩阵**：
 
    | Witness / 网络状态 | 租约与时钟状态 | 封印 / Epoch 条件 | 必选处置结果 |
@@ -235,7 +238,7 @@ trait AntiRollbackWitness: Send + Sync {
    | 分区 / `< Q_w`（`> f` 不可用）或 `rpc > 5s` | 任意 | 任意 | 返回 `WITNESS_UNAVAILABLE` -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` |
    | 在线或分区 | 租约过期、`clock_skew > 2s` 或 `membership_epoch` 过期 | 任意 | 租约失效 -> `DEGRADED_FENCED`；维持 `barrier_state = DENY` |
    | 断连（`CloudExternalWitness` 离线） | 有效 `0 < max_offline_witness_sync_lease_ms <= policy_upper_bound_ms(capability_tier)`（仅限已校准的 Tier 1–2；Tier 3–4 禁止）、硬件单调时钟、能力分级与 attestation 已验证 | 处于离线租约窗口内 | 仅允许本地只读围栏执行；**严禁**签发新全局恢复 `seal` 或解除屏障 |
-   | 断连（离线） | 离线租约过期、策略上限未校准（`[TO_VALIDATE]`）/不可用、配置缺失/`<=0`/`>policy_upper_bound_ms`/畸形（或 Tier 3–4 `!= 0`）、重启后时钟连续性不可证或 TPM NV 被清除 | 任意 | Fail-Closed 进入 `DEGRADED_FENCED`（或配置失效）直至在线 Witness 对账成功 |
+   | 断连（离线） | 离线租约过期、策略上限未校准（`[TO_VALIDATE]`）/不可用、配置缺失/`<=0`/`>policy_upper_bound_ms`/畸形（或 Tier 3–4 `!= 0`）、重启后时钟连续性不可证或 TPM NV 被清除 | 任意 | 所有恢复激活与全局遗忘完成证明均 Fail-Closed 进入 `DEGRADED_FENCED`（运行于已挂载活库的 Tier 2/3 Phase 1 桌面端仅允许进入有界 `LOCAL_OFFLINE_WORKING_DEGRADED` 执行本地读写与本地只拒绝遗忘排队，严禁恢复挂载且重连后强制在线 Witness 对账） |
    | 任意 | 任意 | `semantic_seal_digest` 失配、回滚、分叉或签名/MAC 无效 | 终态 `ABORTED_ROLLBACK_DETECTED`；保持全门关闭 |
 
 ## 8. 跨域并发与可观测性不变量

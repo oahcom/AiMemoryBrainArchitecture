@@ -11,8 +11,8 @@ acceptance_authority: NOT_ASSIGNED
 attribution: "User-authorized AI-assisted implementation of Issue #4109 (C-08) and AID-2027-1294 provenance bundle."
 date: "2026-12-15"
 repository: oahcom/AiMemoryBrainArchitecture
-base_branch: release/2026-12-15
-base_commit_sha: "7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22"
+base_branch: release/2026-12-16
+base_commit_sha: "769f3729220cf515cbfcede7e0375395c79b7a28"
 pull_request: null
 scope:
   objective: "Split oversized >1,000-line files tracked by Issue #4109 (C-08) into <1,000-line bilingual parts and modular Python submodules without changing behavior."
@@ -32,25 +32,20 @@ scope:
     - "08-bmcp-protocol/schema-nonempty-audit-c-part6.md"
     - "08-bmcp-protocol/schema-nonempty-audit-c-part6.zh-CN.md"
     - "08-bmcp-protocol/schemas/test_nonempty_audit.py"
-    - "scripts/ci/check_repository_hygiene.py"
-    - "scripts/ci/hygiene_path_admission.py"
-    - "scripts/ci/hygiene_work_item_consistency.py"
-    - "scripts/ci/hygiene_review_parser.py"
-    - "scripts/ci/hygiene_review_ratchet.py"
     - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
   out_of_scope:
     - "Modifying main, crates/**, 14-ai-development/work-items/INDEX.md, or refs/heads/aid-claims/*."
   acceptance_criteria:
-    - "All 23 touched files are strictly <1,000 lines."
+    - "All 18 touched files are strictly <1,000 lines."
     - "08-bmcp-protocol/schemas/test_nonempty_audit.py verifies all 5,599 constraints with 0 errors."
     - "All 6 hygiene/doc pytest suites, bilingual, manifest, blob-pin, and repository hygiene gates exit 0."
 evidence:
   record: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
   session: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
-  implementation: "scripts/ci/check_repository_hygiene.py"
+  implementation: "08-bmcp-protocol/schemas/test_nonempty_audit.py"
 documentation:
   - path: "08-bmcp-protocol/schema-nonempty-audit.md"
     relationship: design
@@ -102,14 +97,9 @@ documentation:
     relationship: evidence
 implementation:
   status: COMPLETED
-  summary: "Split 08-bmcp-protocol/schema-nonempty-audit.{md,zh-CN.md} Section C into 6 bilingual-paired parts with aggregated test_nonempty_audit.py, and modularized scripts/ci/check_repository_hygiene.py into 4 submodules behind a backward-compatible facade."
+  summary: "Split 08-bmcp-protocol/schema-nonempty-audit.{md,zh-CN.md} Section C into 6 bilingual-paired parts with aggregated test_nonempty_audit.py; adopted release/2026-12-16 upstream modularization of scripts/ci/check_repository_hygiene.py (<1,000 lines)."
   files_changed:
     - "08-bmcp-protocol/schemas/test_nonempty_audit.py"
-    - "scripts/ci/check_repository_hygiene.py"
-    - "scripts/ci/hygiene_path_admission.py"
-    - "scripts/ci/hygiene_work_item_consistency.py"
-    - "scripts/ci/hygiene_review_parser.py"
-    - "scripts/ci/hygiene_review_ratchet.py"
   tests:
     - "python3 08-bmcp-protocol/schemas/test_nonempty_audit.py"
     - "pytest -q scripts/test_check_repository_hygiene.py scripts/ci/test_hygiene_schema_rules.py scripts/ci/test_work_item_id_width.py scripts/ci/tests/test_migrate_review_contract.py scripts/ci/tests/test_review_contract_baseline.py tests/doc_mgmt_selfcheck/suite_historical_archive.py"

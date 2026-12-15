@@ -50,13 +50,14 @@ document_metadata:
 AID-2027-1294 — Issue #4109 (C-08 oversized `>1,000`-line file split): split `08-bmcp-protocol/schema-nonempty-audit.{md,zh-CN.md}` into 6 bilingual-paired Section C parts + aggregated `test_nonempty_audit.py`, and modularize `scripts/ci/check_repository_hygiene.py` into 4 `<1,000`-line submodules behind a backward-compatible facade.
 
 ## Session role / use case
-AI-assisted refactoring, bilingual documentation sharding, backward-compatible Python facade modularization, and local gate verification targeting `release/2026-12-15` (base `7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`).
+AI-assisted refactoring, bilingual documentation sharding, backward-compatible Python facade modularization, and local gate verification targeting `release/2026-12-16` (base `769f3729220cf515cbfcede7e0375395c79b7a28`).
 
 ## Session identity
 - Implementing AI session: `c_002c8d0f4ee5e151`
 - Prompt snapshot: `14-ai-development/work-items/AID-2027-1294/prompt-v1.md` (`sha256: e8a205e892484f1854bc2affd8491a25f83004c8c2ad1ab9102a8b50eeb0a5f4`, `1075` bytes)
 - Repository: `oahcom/AiMemoryBrainArchitecture`
-- Base branch: `release/2026-12-15` (`7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22`)
+- Base branch: `release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`)
+- Baseline sync (2026-12-16): Merged `origin/release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`) and adopted upstream `scripts/ci/check_repository_hygiene.py` modularization (`hygiene_review_contract.py`, `hygiene_review_parser.py`, `hygiene_work_items.py`, all `<1,000` lines).
 
 ## Scope & constraints compliance
 - Zero modifications to `main`, `crates/**`, `14-ai-development/work-items/INDEX.md`, or `refs/heads/aid-claims/*`.

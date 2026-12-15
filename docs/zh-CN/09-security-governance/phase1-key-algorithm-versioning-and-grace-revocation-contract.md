@@ -48,7 +48,7 @@ document_metadata:
 # Phase 1 静态签名密钥注册表、算法绑定、7 步验签前序与不可逆宽限吊销契约
 
 - 源规范：[规范性原文](../../../09-security-governance/phase1-key-algorithm-versioning-and-grace-revocation-contract.md)
-- 源版本：f085b74e679e39a6b57b8e38f24e95a57b2f6777
+- 源版本：720d4c6ff783d2d570738433ff85fd1eaa4f1ee9
 - 责任人：Owner I（主责）；Owner H（BMCP 认证头联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3404`（`SEC14-01`）；同域政策前伞单 `#1872`；不变量 `I-13`、`I-16`、`I-23`、`I-24`。
 - 基线锚点：`09-security-governance/principal-actor-and-authorization-contract.md`（第 58、274、343、353 行）。
@@ -69,25 +69,25 @@ document_metadata:
 | `max_grace_window_seconds` | 硬上限 `<= 604800`（7 天）；严禁（MUST NOT）接受无界或超限宽限窗口。 |
 | `keys[].kid` | 严格正则 `^[A-Za-z0-9_-]{8,64}$`；严禁（MUST NOT）允许 `/`、`..`、`?`、`#`、空白符或控制字符。 |
 | `keys[].key_version` | 与 `kid` 1:1 绑定的权威注册表条目 `u64` 密钥版本（绝不取自不可信令牌声明）；缺失、畸形或 `< min_key_version` 的条目必须（MUST）Fail-Closed 拒绝。 |
-| `keys[].bound_alg` | 严格 `1 key = 1 bound_alg`；白名单仅允许 `EdDSA`、`ES256`、`PS256`。严禁（MUST NOT）允许 `none`、`HS256`/`HS384`/`HS512` 与 `RS256`。 |
+| `keys[].bound_alg` | 严格 `1 key = 1 bound_alg`；Phase 1 唯一白名单仅允许 `{Ed25519, ECDSA-P256-SHA256}`（默认 `Ed25519`；原 `EdDSA`/`ES256`/`PS256` 列表依 Issue `#4243` SSOT-2 仲裁标记为 **SUPERSEDED**）。严禁（MUST NOT）允许 `PS256`、`RS256`、`none`、`MD5`、`SHA-1`、`RSA-PKCS1v15-SHA1` 与 `HS256`/`HS384`/`HS512`。 |
 | `keys[].forbidden_header_params` | 任何携带 `jwk`、`jku`、`x5u`、`x5c` 或未识别 `crit` 扩展的令牌必须（MUST）立即拒绝。 |
-| `keys[].key_state` | 单向状态机：`ACTIVE -> GRACE_VERIFY_ONLY -> RETIRED \| EMERGENCY_REVOKED` 以及直接 `ACTIVE -> EMERGENCY_REVOKED`（紧急泄露吊销立即生效，无需等待宽限期）。终态严禁（MUST NOT）逆向迁移。 |
-| `keys[].originator_cutoff_utc` | 进入 `GRACE_VERIFY_ONLY` 时冻结作为宽限起算基准并配对 `grace_window_seconds <= max_grace_window_seconds`；任何 `iat > originator_cutoff_utc` 或 `now_utc > originator_cutoff_utc + grace_window_seconds` 的令牌必须（MUST）立即拒绝。 |
+| `keys[].key_state` | Phase 1 唯一单向状态机枚举 `{ACTIVE, GRACE, RETIRED, REVOKED}`（`ACTIVE -> GRACE -> RETIRED \| REVOKED` 及直接 `ACTIVE -> REVOKED`；原别名 `GRACE_VERIFY_ONLY` 与 `EMERGENCY_REVOKED` 依 Issue `#4243` SSOT-2 仲裁标记为 **SUPERSEDED**）。紧急泄露吊销立即生效，无需等待宽限期；终态严禁（MUST NOT）逆向迁移。 |
+| `keys[].originator_cutoff_utc` | 进入 `GRACE` 时冻结作为离线历史重放宽限起算基准并配对 `grace_window_seconds <= max_grace_window_seconds`；在线实时受保护请求必须（MUST）Fail-Closed 拒绝 `GRACE`（`#4243` / `V6`），离线历史重放令牌中任何 `iat > originator_cutoff_utc` 或 `now_utc > originator_cutoff_utc + grace_window_seconds` 必须（MUST）立即拒绝。 |
 
 ## 3. 不可逆宽限吊销状态机
 
-1. `ACTIVE` 在满足 `key_version >= min_key_version` 时可（MAY）签发新令牌并验签有效令牌，并可（MAY）迁移至 `GRACE_VERIFY_ONLY`（计划轮换）或直接迁移至 `EMERGENCY_REVOKED`（紧急泄露立即吊销，对齐 `principal-actor-and-authorization-contract.md`：吊销立即优先）。
-2. `GRACE_VERIFY_ONLY` 冻结 `originator_cutoff_utc`（宽限起算基准）并满足 `0 < grace_window_seconds <= max_grace_window_seconds <= 604800`，严禁（MUST NOT）签发新令牌，且仅可（MAY）验签满足 `iat <= originator_cutoff_utc`、`now_utc <= originator_cutoff_utc + grace_window_seconds` 与 `now_utc <= exp` 的历史令牌（边界相等放行）；时间戳缺失或可信时钟不可用必须（MUST）Fail-Closed 拒绝。
-3. `RETIRED` 与 `EMERGENCY_REVOKED` 为不可逆终态（经由 `GRACE_VERIFY_ONLY -> RETIRED | EMERGENCY_REVOKED` 或直接 `ACTIVE -> EMERGENCY_REVOKED` 进入）；任何重新激活、回滚 `registry_version` 或降低 `min_key_version` 的尝试必须（MUST）Fail-Closed 拒绝。吊销状态迁移必须（MUST）随严格递增的权威 `registry_version` 序列原子传播；验签器严禁（MUST NOT）依赖未经校验的本地 `key_state`，且对过期或未核验的注册表快照必须（MUST）Fail-Closed 拒绝。对已吊销密钥的重复吊销更新必须（MUST）保持幂等（`I-16`）。
+1. `ACTIVE` 在满足 `key_version >= min_key_version` 时可（MAY）签发新令牌并验签在线实时令牌（`LIVE_CREDENTIAL`），并可（MAY）迁移至 `GRACE`（计划轮换）或直接迁移至 `REVOKED`（紧急泄露立即吊销，对齐 `principal-actor-and-authorization-contract.md`：吊销立即优先）。
+2. `GRACE`（依 Issue `#4243` 取代 `GRACE_VERIFY_ONLY`）冻结 `originator_cutoff_utc`（宽限起算基准）并满足 `0 < grace_window_seconds <= max_grace_window_seconds <= 604800`，严禁（MUST NOT）签发新令牌，且**严禁（MUST NOT）验签在线实时受保护请求**（`LIVE_CREDENTIAL` 必须依据 `di-authority-proof-envelope-and-key-rotation-contract.md` §5 `V6` Fail-Closed 拒绝 `GRACE`；原实时 `GRACE` 放行条款已标记为 **SUPERSEDED**）。`GRACE` 仅可（MAY）验签同时满足全部三项 `V7` 条件的离线只读历史归档/恢复重放（`iat <= originator_cutoff_utc`、`now_utc <= originator_cutoff_utc + grace_window_seconds`、已认证完整性绑定历史时间戳落于签名 `not_before`/`not_after` 内）；时间戳缺失或可信时钟不可用必须（MUST）Fail-Closed 拒绝。
+3. `RETIRED` 与 `REVOKED`（依 Issue `#4243` 取代 `EMERGENCY_REVOKED`）为不可逆终态（经由 `GRACE -> RETIRED | REVOKED` 或直接 `ACTIVE -> REVOKED` 进入）；任何重新激活、回滚 `registry_version` 或降低 `min_key_version` 的尝试必须（MUST）Fail-Closed 拒绝。吊销状态迁移必须（MUST）随严格递增的权威 `registry_version` 序列原子传播；验签器严禁（MUST NOT）依赖未经校验的本地 `key_state`，且对过期或未核验的注册表快照必须（MUST）Fail-Closed 拒绝。对已吊销密钥的重复吊销更新必须（MUST）保持幂等（`I-16`）。
 
 ## 4. 严格 7 步验签前序
 
 验签器在信任任何凭证前必须（MUST）按以下严格顺序执行：
 
 1. **结构与头长度边界校验**：在解析载荷声明前拒绝畸形令牌编码或超长头部。
-2. **禁令头参数扫描**：立即拒绝包含 `jwk`、`jku`、`x5u`、`x5c`、未识别 `crit`、`alg == "none"`、`HS*` 或 `RS256` 的令牌。
+2. **禁令头参数扫描**：立即拒绝包含 `jwk`、`jku`、`x5u`、`x5c`、未识别 `crit`、`alg == "none"`、`HS*`、`RS256`、`PS256`、`MD5`、`SHA-1`、`RSA-PKCS1v15-SHA1` 或任何 `{Ed25519, ECDSA-P256-SHA256}` 之外算法的令牌（`#4243`）。
 3. **静态 `kid` 正则与纯内存查表**：按 `^[A-Za-z0-9_-]{8,64}$` 校验 `kid`，仅在内存中查询 `Phase1KeyAlgorithmRegistry`，零外部网络 I/O 且零文件路径拼接。
-4. **状态机与算法绑定前置校验**：首先校验权威吊销新鲜度与 `registry_version` 序列有效性（对任何过期或未经校验的本地注册表快照均 Fail-Closed 拒绝，而非依赖未校验的本地 `key_state`），随后验证 `header.alg === key.bound_alg`、`keys[].key_version >= min_key_version`、`key_state in {ACTIVE, GRACE_VERIFY_ONLY}`，若为 `GRACE_VERIFY_ONLY` 则强制 `0 < grace_window_seconds <= max_grace_window_seconds <= 604800`、`iat <= originator_cutoff_utc`、`now_utc <= originator_cutoff_utc + grace_window_seconds` 与 `now_utc <= exp`（任一时间戳或可信时钟缺失均 Fail-Closed 拒绝）。
+4. **状态机与算法绑定前置校验**：首先校验权威吊销新鲜度与 `registry_version` 序列有效性（对任何过期或未经校验的本地注册表快照均 Fail-Closed 拒绝，而非依赖未校验的本地 `key_state`），随后验证 `header.alg === key.bound_alg`（限定于 `{Ed25519, ECDSA-P256-SHA256}`）与 `keys[].key_version >= min_key_version`。对于在线实时受保护请求（`LIVE_CREDENTIAL`），必须严格要求 `key_state == ACTIVE` 并对 `GRACE`、`RETIRED` 与 `REVOKED` 执行 Fail-Closed 拒绝（`#4243` / `V6`）。仅限离线只读历史归档/恢复重放路径，当且仅当满足 `0 < grace_window_seconds <= max_grace_window_seconds <= 604800`、`iat <= originator_cutoff_utc`、`now_utc <= originator_cutoff_utc + grace_window_seconds` 且已认证完整性绑定历史时间戳落于签名 `not_before`/`not_after` 内时（`V7`，任一时间戳或可信时钟缺失均 Fail-Closed 拒绝），`key_state == GRACE` 方可继续。
 5. **密码学验签**：仅当步骤 1–4 全部通过后方可执行密码学签名校验。
 6. **声明时间窗口与受众校验**：按可信时钟与作用域边界校验 `exp`、`nbf`、`iss`、`aud`（`I-13`）。
 7. **防预言机统一对外错误**：步骤 1–6 的任何失败必须（MUST）对外返回统一 `401 AUTH_REJECTED`；细粒度失败原因严禁（MUST NOT）向外泄露，仅可（MAY）写入受控内部审计日志。
@@ -96,10 +96,10 @@ document_metadata:
 
 | 门禁编号 | 可证伪断言 |
 |---|---|
-| `GATE-SEC-KEY-01` | 算法混淆（`alg: "none"`、公钥充当 `HS256`、`ES256` 密钥配 `PS256` 头）在步骤 2/4 被 100% 拦截并返回 `401 AUTH_REJECTED`。 |
+| `GATE-SEC-KEY-01` | 算法混淆（`alg: "none"`、公钥充当 `HS256`、`PS256`/`RS256`/非规范别名，或 `ECDSA-P256-SHA256` 密钥配 `Ed25519` 头）在步骤 2/4 被 100% 拦截并返回 `401 AUTH_REJECTED`。 |
 | `GATE-SEC-KEY-02` | 头部注入（`jwk`/`jku`/`x5u`/`x5c`）与路径穿越 `kid`（`../../admin?x=1`）在步骤 2/3 被 100% 拒绝且零网络/文件系统访问。 |
-| `GATE-SEC-KEY-03` | 处于 `GRACE_VERIFY_ONLY` 时，`iat = originator_cutoff_utc + 1s`、`now_utc = originator_cutoff_utc + grace_window_seconds + 1s` 或缺失时钟/时间戳被 100% 拒绝；满足 `iat <= originator_cutoff_utc`、`now_utc <= originator_cutoff_utc + grace_window_seconds`（`<= 604800s`）且 `now_utc <= exp` 的历史令牌通过。 |
-| `GATE-SEC-KEY-04` | `EMERGENCY_REVOKED`/`RETIRED` -> `ACTIVE` 重激活、`registry_version` 回滚、`min_key_version` 降级或过期/未校验注册表快照被 100% Fail-Closed 拒绝。 |
+| `GATE-SEC-KEY-03` | 处于 `GRACE` 时，所有在线实时受保护请求（`LIVE_CREDENTIAL`）被 100% 拒绝（`#4243` / `V6`）；在离线历史归档/恢复重放中，`iat = originator_cutoff_utc + 1s`、`now_utc = originator_cutoff_utc + grace_window_seconds + 1s`、缺失已认证历史时间戳或缺失时钟被 100% 拒绝，而满足全部三项 `V7` 边界的记录通过。 |
+| `GATE-SEC-KEY-04` | `REVOKED`/`RETIRED` -> `ACTIVE` 重激活、`registry_version` 回滚、`min_key_version` 降级或过期/未校验注册表快照被 100% Fail-Closed 拒绝。 |
 | `GATE-SEC-KEY-05` | 无效 `kid`、错误 `alg`、过期令牌与已吊销密钥对外返回字节级一致的 `401 AUTH_REJECTED`。 |
 | `GATE-SEC-KEY-06` | `docs/en` 与 `docs/zh-CN` 镜像在枚举、正则、7 步顺序、RFC 2119 动词与门禁编号上保持 100% 对齐（`I-23`/`I-24`）。 |
 

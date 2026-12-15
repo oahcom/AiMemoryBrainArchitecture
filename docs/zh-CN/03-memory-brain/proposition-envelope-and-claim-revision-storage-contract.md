@@ -38,13 +38,13 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md`](../../../03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md)
-- 源版本：9da5b3b1883c8470b63cd18cdcdf920b8e198c76
+- 源版本：12ef76ef8aa24b93709ef7bc463d3d2ba50c2f78
 
 # 命题信封不透明存储与 `ClaimRevision` 关联契约（`SR22-01`）
 
 - **跟踪 Issue**：`#3524`（`SR22-01`）
 - **Stage 1 零冲突交付**：独立内存脑域契约文件，闭合 `03-memory-brain/canonical-memory-store.md` 与 `03-memory-brain/memory-brain-overview.md` 中 `B-ADR-FACT-CLAIM-001`（`ADR-BLOCKED`）信封隔离与 `INT-P1-02`（`ClaimRevision`）缺口（Stage 2 回链待重叠在途 PR 合入后执行）。
-- **不变量与 ADR**：`I-04`、`I-05`、`I-14`、`I-16`、`I-20`、`I-23`、`I-24`；`B-ADR-FACT-CLAIM-001`（`BLOCKED`）。
+- **不变量与 ADR**：`I-04`、`I-05`、`I-14`、`I-16`、`I-20`、`I-23`、`I-24`；领域语义模型已由落地的 `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` 收敛（`OPTION_A_RATIFIED` 语义模型；物理 DDL 与线缆编码保持 `OPEN`，零提前冻结 DDL）。
 - **Owner 归属**：主责 `Owner D`；联合会签 `Owner A`、`Owner B`、`Owner E`、`Owner F`、`Owner G`、`Owner I`。
 
 ## 1. `OpaquePropositionEnvelopeStorageContract`（`INT-P0-01`）

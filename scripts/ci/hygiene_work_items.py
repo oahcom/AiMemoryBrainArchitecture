@@ -1,108 +1,41 @@
-"""Work-item manifest consistency and index membership checks."""
+#!/usr/bin/env python3
+"""Helper module split from check_repository_hygiene.py."""
 
-"""Check committed repository hygiene and PR new-file admission."""
-
-import argparse
 import hashlib
 import json
 import re
-import subprocess
 import sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
 from traceability_helpers import (
     check_work_item_index_membership, manifest_identity_is_valid,
 )
 
 
-# Version note: 2026-11-27.1 is not a rule change -- the allowlist below is
-# unchanged -- but it is a contract change and it has to be distinguishable in
-# a log. A run that omits --base/--head used to print the same "passed" line as
-# a run that performed new-file admission; a reader cannot tell the two
-# 2026-11-24.8 PASSes apart. From this version the unqualified run exits 2 with
-# SKIPPED and the head-tree half must be requested with --head-tree-only, so a
-# 2026-11-27.1 PASS with no "SKIPPED" in it means admission actually ran.
-# 2026-11-27.2 is a rule change on the head-tree half: index membership fails
-# closed when either side of the relation is absent, where it used to return no
-# violations over an empty set (AID-2026-199, #1212). The two versions are
-# separate numbers on purpose -- one changed the contract, the other the rules.
-# 2026-11-28.1 is a rule change on two fronts. One exact path,
-# `00-governance/schemas/work-item-registry.schema.json`, joins the admission
-# allowlist for the canonical work-item registry (AID-2026-293): the schema is
-# JSON, and JSON was admitted only at named configuration paths, so the new file
-# could not land without this line. The same version admits the two registry
-# migration artifacts by exact path (D21, AID-2026-297). No existing path
-# changes verdict.
-#
-#
-# 2026-11-28.3 is a combined rule change incorporating two independently
-# developed admission changes that both used 2026-11-28.2 on their respective
-# branches. It admits the exact legacy work-item ledger report paths
-# `14-ai-development/reports/work-item-legacy-cohort.json` and
-# `14-ai-development/reports/work-item-legacy-disposition.json` for the
-# repository hygiene legacy ledger workflow. It also preserves exact-path
-# admission for `00-governance/schemas/work-item-registry.schema.json` and
-# adds fixture-only admission for direct children of
-# `00-governance/schemas/fixtures/` ending in `.yaml` or `.expected.json`.
-# These are separately scoped asset classes; the fixture rule does not admit
-# arbitrary JSON or YAML files elsewhere under `00-governance/schemas/` or
-# anywhere else in the repository. The version is advanced to .3 because the
-# merged checker contains both independently versioned rule changes.
-#
-# 2026-11-28.3 also carries the two registry migration artifacts by exact path
-# (D21, AID-2026-297): `00-governance/registry-adjudications/schema.json` and
-# `00-governance/registry-migration/inventory.yaml`. Exact paths, not directory
-# patterns, so a second JSON or YAML in those directories stays refused.
-#
-# The same merged .3 also carries the AID-2026-345 rule change: admit only the
-# exact AID-2026-345 carrier-data.yaml path; other YAML files remain denied.
-# 2026-11-28.4 is a contract change: the `review:` record is validated
-# structurally and a base-to-head finding ratchet reports only newly introduced
-# `(manifest_path, violation_code)` identities (AID-2026-361). The admission
-# rules above are unchanged.
-#
-# 2026-11-29.1 is a rule change on one exact path: the #262 AC6 claim carrier
-# `reviews/architecture/claim-verification/claims.yaml` is admitted so the
-# review it records can be re-run from the tree. Sibling YAML in the same
-# directory stays refused, and the M24/M25 pair below pins both halves.
-#
-# 2026-11-29.2 is a rule change on one exact path:
-# `.governance/supersession-index.json` is admitted as the generated
-# supersession index required by the document-management policy.
-# This is an exact-path rule, not a directory allowance. Other JSON
-# files under `.governance/` remain refused. The change does not alter
-# the verdict for any previously admitted or rejected path.
-#
-# 2026-11-29.3 is a rule change on one exact configuration path:
-# `scripts/ci/config/main-required-contexts.json` is admitted for the
-# required-context inventory. Arbitrary JSON files remain refused.
-#
-# 2026-11-29.4 is a rule change on the review contract: the nine-key node is
-# validated against an explicit historical-debt baseline
-# (scripts/ci/baselines/review-contract.txt) instead of treating the base
-# tree's findings as a silent grandfather set. The bare `review: PENDING`
-# scalar stops being compliant, every finding carries a stable violation code,
-# and the baseline may only shrink (AID-2026-361 follow-up). Bootstrap is
-# anchored to the immutable freeze commit recorded beside the baseline, so a
-# violation introduced on main after the freeze stays a regression instead of
-# becoming history.
-# 2026-12-03.1 is a rule change on one exact path:
-# `crates/brain-cli/recall-limits.defaults.conf` is admitted as the auditable
-# NT-05 budget defaults that brain-cli embeds with include_str!. The path is
-# exact, not a `.conf` suffix allowance, so other configuration files remain
-# refused.
-# Version 2026-12-04.1:
-# Added a narrowly scoped admission rule for canonical approval records
-# under 09-security-governance/approval-records/.
-# The rule admits only direct APR-YYYY-NNNN.yaml files and does not
-# introduce a general YAML admission exception.
+def _hygiene_mod():
+    for name in ("check_repository_hygiene", "ci.check_repository_hygiene", "__main__"):
+        mod = sys.modules.get(name)
+        if mod is not None and hasattr(mod, "run_git"):
+            return mod
+    import ci.check_repository_hygiene as mod
+    return mod
 
-try:
-    from .hygiene_path_admission import (_effective_attr, CHECK_VERSION, PROHIBITED_PATHS, ALLOWED_SOURCE_SUFFIXES, ALLOWED_DOCUMENT_SUFFIXES, ALLOWED_CONFIG_PATHS, ALLOWED_DATA_PATHS, AID_293_CARRIER_DATA_PATH, CLAIM_CARRIER_DATA_PATH, REQUIREMENTS_FILE_RE, FULL_SHA_RE, WORK_ITEM_MANIFEST_RE, MANIFEST_SCHEMA_REGISTRY_RE, WORK_ITEM_MANIFEST_SCHEMA_RE, CONFORMANCE_PROVIDER_REQUIREMENTS_RE, CONFORMANCE_PACKAGE_FILES_RE, AID_SOURCE_SNAPSHOT_RE, AID_REFERENCE_MODEL_GITIGNORE_RE, PROTOCOL_SCHEMA_RE, CONFORMANCE_VECTOR_RE, GOVERNANCE_EVIDENCE_RE, BASELINE_FILE_RE, GOV_DOC_001_INHERITANCE_RE, GOVERNANCE_SUPERSESSION_INDEX_RE, ARCHITECTURE_METADATA_SCHEMA_RE, DOCUMENT_SCOPE_REGISTRY_RE, WORK_ITEM_REGISTRY_SCHEMA_RE, REGISTRY_ADJUDICATION_SCHEMA_RE, REGISTRY_MIGRATION_INVENTORY_RE, WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE, REMOTE_WORKER_INVENTORY_RE, APPROVAL_RECORD_ADMISSION_RE, error, run_git, repository_root, resolve_commit, tree_paths, is_allowed_new_path, ROOT_SCRATCH_PREFIXES, is_root_scratch_path, check_prohibited_head_paths, check_new_paths)
-except ImportError:
-    from hygiene_path_admission import (_effective_attr, CHECK_VERSION, PROHIBITED_PATHS, ALLOWED_SOURCE_SUFFIXES, ALLOWED_DOCUMENT_SUFFIXES, ALLOWED_CONFIG_PATHS, ALLOWED_DATA_PATHS, AID_293_CARRIER_DATA_PATH, CLAIM_CARRIER_DATA_PATH, REQUIREMENTS_FILE_RE, FULL_SHA_RE, WORK_ITEM_MANIFEST_RE, MANIFEST_SCHEMA_REGISTRY_RE, WORK_ITEM_MANIFEST_SCHEMA_RE, CONFORMANCE_PROVIDER_REQUIREMENTS_RE, CONFORMANCE_PACKAGE_FILES_RE, AID_SOURCE_SNAPSHOT_RE, AID_REFERENCE_MODEL_GITIGNORE_RE, PROTOCOL_SCHEMA_RE, CONFORMANCE_VECTOR_RE, GOVERNANCE_EVIDENCE_RE, BASELINE_FILE_RE, GOV_DOC_001_INHERITANCE_RE, GOVERNANCE_SUPERSESSION_INDEX_RE, ARCHITECTURE_METADATA_SCHEMA_RE, DOCUMENT_SCOPE_REGISTRY_RE, WORK_ITEM_REGISTRY_SCHEMA_RE, REGISTRY_ADJUDICATION_SCHEMA_RE, REGISTRY_MIGRATION_INVENTORY_RE, WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE, REMOTE_WORKER_INVENTORY_RE, APPROVAL_RECORD_ADMISSION_RE, error, run_git, repository_root, resolve_commit, tree_paths, is_allowed_new_path, ROOT_SCRATCH_PREFIXES, is_root_scratch_path, check_prohibited_head_paths, check_new_paths)
+
+def run_git(args, *, cwd=None):
+    return _hygiene_mod().run_git(args, cwd=cwd)
+
+
+def error(message):
+    return _hygiene_mod().error(message)
+
+
+def tree_paths(root, commit):
+    return _hygiene_mod().tree_paths(root, commit)
+
+
+def resolve_commit(root, sha, label):
+    return _hygiene_mod().resolve_commit(root, sha, label)
 
 WORK_ITEMS_DIR = "14-ai-development/work-items"
 WORK_ITEMS_INDEX = "14-ai-development/work-items/INDEX.md"
@@ -122,9 +55,9 @@ def work_item_directories(head_paths):
     """Names of the directories directly under work-items/, from the tree."""
     names = set()
     for path in head_paths:
-        if not path.startswith(_effective_attr("WORK_ITEMS_DIR", WORK_ITEMS_DIR) + "/"):
+        if not path.startswith(WORK_ITEMS_DIR + "/"):
             continue
-        name, sep, _ = path[len(_effective_attr("WORK_ITEMS_DIR", WORK_ITEMS_DIR)) + 1:].partition("/")
+        name, sep, _ = path[len(WORK_ITEMS_DIR) + 1:].partition("/")
         if sep and name:
             names.add(name)
     return names
@@ -151,16 +84,16 @@ def index_entry_directories(text):
     # A comment span is removed before lines are read, so a commented-out row
     # is not a row. Newlines inside the span are kept, so removing a comment
     # cannot splice the lines on either side into one.
-    uncommented = _effective_attr("COMMENT_RE", COMMENT_RE).sub(
+    uncommented = COMMENT_RE.sub(
         lambda match: "\n" * match.group(0).count("\n"), text
     )
     for line in uncommented.splitlines():
-        if _effective_attr("FENCE_RE", FENCE_RE).match(line):
+        if FENCE_RE.match(line):
             in_fence = not in_fence
             continue
         if in_fence or not line.lstrip().startswith("|"):
             continue
-        for target in _effective_attr("LOCAL_LINK_RE", LOCAL_LINK_RE).findall(line):
+        for target in LOCAL_LINK_RE.findall(line):
             if target.startswith(("http://", "https://", "mailto:")):
                 continue
             name, sep, _ = target.partition("/")
@@ -177,8 +110,8 @@ def _manifest_identity_is_valid(text, aid):
 def check_index_membership(root, commit, head_paths):
     """Thin CLI adapter for the shared Work Item membership policy."""
     return check_work_item_index_membership(
-        root, commit, head_paths, _effective_attr("run_git", run_git), _effective_attr("CHECK_VERSION", CHECK_VERSION),
-        _effective_attr("WORK_ITEMS_DIR", WORK_ITEMS_DIR), _effective_attr("WORK_ITEMS_INDEX", WORK_ITEMS_INDEX), index_entry_directories,
+        root, commit, head_paths, run_git, _hygiene_mod().CHECK_VERSION,
+        WORK_ITEMS_DIR, WORK_ITEMS_INDEX, index_entry_directories,
     )
 
 def _mapping_scalar(lines, key, indent):
@@ -280,19 +213,19 @@ def load_manifest_schema_registry(root, commit):
     only one of them means the gate legitimately has nothing to exclude.
     """
     try:
-        raw = _effective_attr("run_git", run_git)(
-            ["-C", root, "show", f"{commit}:{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}"]
+        raw = run_git(
+            ["-C", root, "show", f"{commit}:{MANIFEST_SCHEMA_REGISTRY}"]
         )
     except RuntimeError as exc:
         raise RuntimeError(
-            f"cannot read '{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': {exc}"
+            f"cannot read '{MANIFEST_SCHEMA_REGISTRY}': {exc}"
         ) from exc
 
     try:
         text = raw.decode("utf-8", errors="strict")
     except UnicodeDecodeError as exc:
         raise RuntimeError(
-            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}' is not valid UTF-8"
+            f"'{MANIFEST_SCHEMA_REGISTRY}' is not valid UTF-8"
         ) from exc
 
     version = None
@@ -305,7 +238,7 @@ def load_manifest_schema_registry(root, commit):
         if not line.strip() or line.lstrip().startswith("#"):
             continue
 
-        where = f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}' line {lineno}"
+        where = f"'{MANIFEST_SCHEMA_REGISTRY}' line {lineno}"
 
         if not line[0].isspace():
             key, _, value = line.partition(":")
@@ -350,21 +283,21 @@ def load_manifest_schema_registry(root, commit):
 
         key, _, value = stripped.partition(":")
         key = key.strip()
-        if key not in _effective_attr("SCHEMA_REGISTRY_FIELDS", SCHEMA_REGISTRY_FIELDS):
+        if key not in SCHEMA_REGISTRY_FIELDS:
             raise RuntimeError(f"{where}: unexpected entry field '{key}'")
         if key in current:
             raise RuntimeError(f"{where}: duplicate entry field '{key}'")
         current[key] = _strip_yaml_scalar(value)
 
-    if version != _effective_attr("SCHEMA_REGISTRY_VERSION", SCHEMA_REGISTRY_VERSION):
+    if version != SCHEMA_REGISTRY_VERSION:
         raise RuntimeError(
-            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': schema_registry_version must be "
-            f"'{_effective_attr('SCHEMA_REGISTRY_VERSION', SCHEMA_REGISTRY_VERSION)}', found {version!r}"
+            f"'{MANIFEST_SCHEMA_REGISTRY}': schema_registry_version must be "
+            f"'{SCHEMA_REGISTRY_VERSION}', found {version!r}"
         )
 
     if not in_records:
         raise RuntimeError(
-            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': 'excluded_records' is missing"
+            f"'{MANIFEST_SCHEMA_REGISTRY}': 'excluded_records' is missing"
         )
 
     exclusions = {}
@@ -375,30 +308,30 @@ def load_manifest_schema_registry(root, commit):
 
         if not path or not record_type or not disposition:
             raise RuntimeError(
-                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': every entry needs path, "
+                f"'{MANIFEST_SCHEMA_REGISTRY}': every entry needs path, "
                 "record_type and disposition"
             )
 
-        if disposition != _effective_attr("SCHEMA_REGISTRY_DISPOSITION", SCHEMA_REGISTRY_DISPOSITION):
+        if disposition != SCHEMA_REGISTRY_DISPOSITION:
             raise RuntimeError(
-                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' has disposition "
+                f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' has disposition "
                 f"'{disposition}', which this gate does not implement"
             )
 
-        if not _effective_attr("WORK_ITEM_MANIFEST_RE", WORK_ITEM_MANIFEST_RE).fullmatch(path):
+        if not _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path):
             raise RuntimeError(
-                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' is not a path this "
+                f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is not a path this "
                 "gate inspects, so excluding it would have no effect"
             )
 
         if path in exclusions:
             if exclusions[path] == record_type:
                 raise RuntimeError(
-                    f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' is registered "
+                    f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is registered "
                     "twice with the same record_type"
                 )
             raise RuntimeError(
-                f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}': '{path}' is registered with "
+                f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is registered with "
                 f"two different record_type values ('{exclusions[path]}' and "
                 f"'{record_type}'); a record has one type"
             )
@@ -441,7 +374,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
     """
     manifest_paths = sorted(
         path for path in head_paths
-        if _effective_attr("WORK_ITEM_MANIFEST_RE", WORK_ITEM_MANIFEST_RE).fullmatch(path)
+        if _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path)
     )
 
     exclusions = load_manifest_schema_registry(root, commit)
@@ -449,7 +382,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
     stale = sorted(set(exclusions) - set(manifest_paths))
     if stale:
         raise RuntimeError(
-            f"'{_effective_attr('MANIFEST_SCHEMA_REGISTRY', MANIFEST_SCHEMA_REGISTRY)}' excludes "
+            f"'{MANIFEST_SCHEMA_REGISTRY}' excludes "
             f"{len(stale)} path(s) absent from this commit: "
             + ", ".join(stale)
         )
@@ -461,7 +394,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
     for path in manifest_paths:
         try:
-            raw = _effective_attr('run_git', run_git)(["-C", root, "show", f"{commit}:{path}"])
+            raw = run_git(["-C", root, "show", f"{commit}:{path}"])
             text = raw.decode("utf-8", errors="strict")
         except UnicodeDecodeError as exc:
             raise RuntimeError(
@@ -540,7 +473,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
     print(
         "Work-item manifest consistency "
-        f"version={_effective_attr('CHECK_VERSION', CHECK_VERSION)} "
+        f"version={_hygiene_mod().CHECK_VERSION} "
         f"manifests={len(manifest_paths)} "
         f"in_scope={in_scope} "
         f"excluded_by_record_type={excluded} "

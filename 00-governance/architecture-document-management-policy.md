@@ -95,6 +95,10 @@ Every directory has exactly one of three states, and only the first is an exempt
 
 分类范围用于归属缺少元数据的受治理文档，不构成扫描豁免。旧式 scope 继续使用精确路径清单 baseline。`historical-archive` 改用版本化谓词 `historical-archive@1`：符合声明的 include 模式且不符合 exclude 模式的仓库相对 Markdown 文件均属于该范围。谓词由代码中的 `SCOPE_PREDICATES` 实现，登记表只保存谓词标识和版本，不再保存逐条文件清单。登记表中的 include/exclude 必须与已注册的谓词定义一致。成员增加或减少不再导致 baseline stale。未知谓词或未实现版本必须失败。谓词版本升级必须同步实现、策略说明与测试，不得由 `--pin` 自动生成。在非 strict 增量检查中，只有通过完整验证的 historical-archive 成员才不要求提供 DM-01 的 `document_metadata` 块；这些文件仍受治理、仍计数，且仍受 `--strict` 约束；登记表非法或版本未实现时绝不授予该处理。
 
+In non-strict incremental checks, validated members of categorized scope `prompt-snapshot.baseline` are likewise exempt from DM-01 `document_metadata` block checks while remaining governed, counted, and subject to `--strict`; invalid scope declarations never grant this exemption.
+
+在非 strict 增量检查中，已通过校验的分类范围 `prompt-snapshot.baseline` 成员同样免于 DM-01 `document_metadata` 块检查，但仍受治理、仍计数，且仍受 `--strict` 约束；登记表声明非法时绝不授予该豁免。
+
 谓词化不放宽历史内容完整性。在 `--require-changed REF` 下，已经存在的 historical-archive 文件不得在本次增量中被修改、删除、重命名或改变文件类型。检查使用 merge-base 到 HEAD 的 Git diff，包含 merge commit 和 rename detection。新增历史记录允许进入范围。Git 历史或 diff 无法验证时，结果必须为 INCOMPLETE，而不是 PASS。
 
 There is one narrow status-retirement exception for a file already classified as `historical-archive` in the merge-base tree. Both the base and HEAD versions must pass document validation. The base metadata must say `decision_status: Approved`, and its `approver`, after trimming surrounding whitespace and lowercasing, must be exactly one of `Architecture Governance`, `USER-PRINCIPAL-DELEGATED`, or `user-authorized operator (delegated by account owner)`. The HEAD metadata must say `Under-Review` or `Draft`. After CRLF/CR-to-LF normalization, the files must have the same number of lines and exactly one differing line: `decision_status: Approved` becomes `Under-Review` or `Draft`; the captured leading spaces/tabs must be identical, and neither line may contain trailing text or a comment. Every other line remains identical. This exception permits only that one status-line retirement; it does not permit any other content or metadata edit, deletion, rename, type change, or change to any other historical-archive file.
@@ -217,6 +221,17 @@ revocation:
   revocation_evidence: []
   superseding_document: null
 ```
+
+### 4.1.1 APR-v2 DSSE/Sigstore Anti-Tamper Sidecar / APR-v2 DSSE/Sigstore 防篡改侧车契约
+
+For `schema_version: 2` privileged approval records (`09-security-governance/approval-records/APR-YYYY-NNNN.yaml`), each YAML record MUST be paired with a `.sigstore.json` sidecar (`APR-YYYY-NNNN.sigstore.json`) verified offline by `scripts/ci/check_approval_dsse.py` against `trusted-roots/approval-signers.json`:
+
+针对 `schema_version: 2` 特权审批记录（`09-security-governance/approval-records/APR-YYYY-NNNN.yaml`），每份 YAML 记录 MUST 配对一份 `.sigstore.json` 侧车文件（`APR-YYYY-NNNN.sigstore.json`），由 `scripts/ci/check_approval_dsse.py` 依据 `trusted-roots/approval-signers.json` 执行离线验签：
+
+1. **DSSE PAE & in-toto Statement v1**: The sidecar MUST carry a DSSE envelope with `payloadType: "application/vnd.in-toto+json"` signed over PAE (`DSSEv1 <len(type)> <type> <len(payload)> <payload>`), containing an in-toto Statement v1 (`_type: "https://in-toto.io/Statement/v1"`, `predicateType: "https://aimba.oahcom.dev/attestations/approval-record/v2"`).
+2. **Triple Subject Digest Binding**: `statement.subject` MUST contain an entry for `document_path` (typically `subject[0]`) whose `digest` binds `sha256` (full raw target Markdown bytes, blocking frontmatter or body tampering), `aimba_canonical_body_sha256` (target document `body_hash()`), and `gitBlob` (Git blob SHA-1); if an optional subject entry for the APR `.yaml` record (`name == <APR repo-relative path>`) is present, its `digest.sha256` MUST match the full raw `.yaml` bytes.
+3. **Identity, DAG & Fail-Closed Rules**: `predicate.approver_identity` MUST specify `{oidc_issuer, subject_uri, github_login}` and MUST NOT use proxy/CI identities (`coordinator session`, `github-actions[bot]`). `change_type` ∈ `{INITIAL, AMEND, REVOKE}`; duplicate `INITIAL` per `document_path` and cycles/orphans in `supersedes` MUST fail closed; missing `.sigstore.json` sidecars or `Draft` target documents MUST fail closed.
+4. **v1→v2 Staged Compatibility**: Existing `schema_version: 1` records (`APR-2026-0001..0047.yaml`) remain grandfathered in default `ratchet` mode (`LEGACY_V1_GRANDFATHERED`) until Owner key-ceremony re-signing, and fail closed under `--strict` / `--mode strict` (alias `--strict-v2`).
 
 ### 4.2 Evidence verification / 证据核验
 

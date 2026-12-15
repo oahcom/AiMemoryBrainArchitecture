@@ -27,6 +27,9 @@ class GatewayAttestationSchemaTests(unittest.TestCase):
         cls.h_schema = json.loads(
             (H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.15.schema.json").read_text(encoding="utf-8")
         )
+        cls.h_schema_1_2_17 = json.loads(
+            (H_ROOT / "schemas" / "bmcp.coc-jf10-unified-1.2.17.schema.json").read_text(encoding="utf-8")
+        )
         cls.c_schema = json.loads(
             (ROOT.parent / "fixtures" / "c-submit-outcome-1.0.1.schema.json").read_text(encoding="utf-8")
         )
@@ -317,6 +320,50 @@ class GatewayAttestationSchemaTests(unittest.TestCase):
             self.h_schema, self.c_schema, self.c_checks()
         )
         self.assertEqual(result["status"], "UNKNOWN", result)
+
+    def test_22_active_1_2_17_gateway_attestation_and_c_object_validate_end_to_end(self):
+        self.envelope["schema_artifact_revision"] = "1.2.17"
+        digest, _ = h_p0_digest_and_preimage(self.envelope)
+        self.envelope["payload_digest"] = digest
+        raw_env = json.dumps(self.envelope, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        raw_c = json.dumps(self.c_object, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        result = validate_gateway_attested_provider_outcome(
+            raw_env, raw_c, self.origin_bytes, self.context, self.gateway_checks(),
+            self.h_schema_1_2_17, self.c_schema, self.c_checks()
+        )
+        self.assertEqual(result["status"], "VALID", result)
+        self.assertTrue(result["h_gateway_attestation_authenticated"])
+        self.assertTrue(result["durable_ingress_committed"])
+        self.assertEqual(result["h_p0_digest"], self.envelope["payload_digest"])
+
+    def test_23_mismatched_1_2_17_revision_or_unknown_revision_or_wire_version_is_invalid(self):
+        self.envelope["schema_artifact_revision"] = "1.2.17"
+        digest, _ = h_p0_digest_and_preimage(self.envelope)
+        self.envelope["payload_digest"] = digest
+        # 1.2.17 envelope against 1.2.15 schema must fail closed
+        result = self.invoke()
+        self.assertEqual(result["status"], "INVALID", result)
+        self.assertTrue(any("wrong loaded H 1.2.17 schema artifact URI" in e for e in result["errors"]))
+
+        self.setUp()
+        self.envelope["schema_artifact_revision"] = "1.2.99"
+        raw_env = json.dumps(self.envelope, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        raw_c = json.dumps(self.c_object, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        result = validate_gateway_attested_provider_outcome(
+            raw_env, raw_c, self.origin_bytes, self.context, self.gateway_checks(),
+            self.h_schema_1_2_17, self.c_schema, self.c_checks()
+        )
+        self.assertEqual(result["status"], "INVALID", result)
+
+        self.setUp()
+        self.envelope["schema_artifact_revision"] = "1.2.17"
+        self.envelope["schema_version"] = "1.2.0"
+        raw_env = json.dumps(self.envelope, separators=(",", ":"), sort_keys=True).encode("utf-8")
+        result = validate_gateway_attested_provider_outcome(
+            raw_env, raw_c, self.origin_bytes, self.context, self.gateway_checks(),
+            self.h_schema_1_2_17, self.c_schema, self.c_checks()
+        )
+        self.assertEqual(result["status"], "INVALID", result)
 
 
 if __name__ == "__main__":

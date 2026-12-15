@@ -106,7 +106,7 @@ modules:
   - path_line: 02-domain-model/core-entities.md:132
     quote: 'FactRevision is immutable and authoritatively references exact ClaimRevisionRef and EvidenceLinkRef values, Provenance, Scope, Attestor, Method/Version and I AuthorizationDecisionRef values. EvidenceRef is reachable exclusively through EvidenceLink; FactRevision does not own direct EvidenceRef fields. Any direct EvidenceRef field is migration-only, non-authoritative legacy data.'
     supports: 'coupling: FactRevision 显式引用 ClaimRevisionRef、EvidenceLinkRef、Provenance、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef（且 EvidenceRef 仅通过 EvidenceLink 可达），形成多个领域对象之间的强引用关系。irreversibility: FactRevision 被明确规定为 immutable，表明其断言版本不能作为普通可变状态原地改写。'
-  - path_line: 02-domain-model/domain-model-overview.md:544
+  - path_line: 02-domain-model/domain-model-overview.md:563
     quote: '- concurrent proposals must not silently overwrite one another.'
     supports: 'concurrency_state: 并发提案不得静默覆盖彼此，明确要求竞争更新不能以无冲突方式覆盖已有提案状态，直接体现并发状态冲突约束。'
   evidence_gap: null

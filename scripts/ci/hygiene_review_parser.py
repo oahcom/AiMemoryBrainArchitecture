@@ -1,110 +1,51 @@
-"""Review contract parser and schema validation for repository hygiene."""
+#!/usr/bin/env python3
+"""Helper module split from check_repository_hygiene.py."""
 
-"""Check committed repository hygiene and PR new-file admission."""
-
-import argparse
 import hashlib
 import json
 import re
 import subprocess
 import sys
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
 from traceability_helpers import (
     check_work_item_index_membership, manifest_identity_is_valid,
 )
 
 
-# Version note: 2026-11-27.1 is not a rule change -- the allowlist below is
-# unchanged -- but it is a contract change and it has to be distinguishable in
-# a log. A run that omits --base/--head used to print the same "passed" line as
-# a run that performed new-file admission; a reader cannot tell the two
-# 2026-11-24.8 PASSes apart. From this version the unqualified run exits 2 with
-# SKIPPED and the head-tree half must be requested with --head-tree-only, so a
-# 2026-11-27.1 PASS with no "SKIPPED" in it means admission actually ran.
-# 2026-11-27.2 is a rule change on the head-tree half: index membership fails
-# closed when either side of the relation is absent, where it used to return no
-# violations over an empty set (AID-2026-199, #1212). The two versions are
-# separate numbers on purpose -- one changed the contract, the other the rules.
-# 2026-11-28.1 is a rule change on two fronts. One exact path,
-# `00-governance/schemas/work-item-registry.schema.json`, joins the admission
-# allowlist for the canonical work-item registry (AID-2026-293): the schema is
-# JSON, and JSON was admitted only at named configuration paths, so the new file
-# could not land without this line. The same version admits the two registry
-# migration artifacts by exact path (D21, AID-2026-297). No existing path
-# changes verdict.
-#
-#
-# 2026-11-28.3 is a combined rule change incorporating two independently
-# developed admission changes that both used 2026-11-28.2 on their respective
-# branches. It admits the exact legacy work-item ledger report paths
-# `14-ai-development/reports/work-item-legacy-cohort.json` and
-# `14-ai-development/reports/work-item-legacy-disposition.json` for the
-# repository hygiene legacy ledger workflow. It also preserves exact-path
-# admission for `00-governance/schemas/work-item-registry.schema.json` and
-# adds fixture-only admission for direct children of
-# `00-governance/schemas/fixtures/` ending in `.yaml` or `.expected.json`.
-# These are separately scoped asset classes; the fixture rule does not admit
-# arbitrary JSON or YAML files elsewhere under `00-governance/schemas/` or
-# anywhere else in the repository. The version is advanced to .3 because the
-# merged checker contains both independently versioned rule changes.
-#
-# 2026-11-28.3 also carries the two registry migration artifacts by exact path
-# (D21, AID-2026-297): `00-governance/registry-adjudications/schema.json` and
-# `00-governance/registry-migration/inventory.yaml`. Exact paths, not directory
-# patterns, so a second JSON or YAML in those directories stays refused.
-#
-# The same merged .3 also carries the AID-2026-345 rule change: admit only the
-# exact AID-2026-345 carrier-data.yaml path; other YAML files remain denied.
-# 2026-11-28.4 is a contract change: the `review:` record is validated
-# structurally and a base-to-head finding ratchet reports only newly introduced
-# `(manifest_path, violation_code)` identities (AID-2026-361). The admission
-# rules above are unchanged.
-#
-# 2026-11-29.1 is a rule change on one exact path: the #262 AC6 claim carrier
-# `reviews/architecture/claim-verification/claims.yaml` is admitted so the
-# review it records can be re-run from the tree. Sibling YAML in the same
-# directory stays refused, and the M24/M25 pair below pins both halves.
-#
-# 2026-11-29.2 is a rule change on one exact path:
-# `.governance/supersession-index.json` is admitted as the generated
-# supersession index required by the document-management policy.
-# This is an exact-path rule, not a directory allowance. Other JSON
-# files under `.governance/` remain refused. The change does not alter
-# the verdict for any previously admitted or rejected path.
-#
-# 2026-11-29.3 is a rule change on one exact configuration path:
-# `scripts/ci/config/main-required-contexts.json` is admitted for the
-# required-context inventory. Arbitrary JSON files remain refused.
-#
-# 2026-11-29.4 is a rule change on the review contract: the nine-key node is
-# validated against an explicit historical-debt baseline
-# (scripts/ci/baselines/review-contract.txt) instead of treating the base
-# tree's findings as a silent grandfather set. The bare `review: PENDING`
-# scalar stops being compliant, every finding carries a stable violation code,
-# and the baseline may only shrink (AID-2026-361 follow-up). Bootstrap is
-# anchored to the immutable freeze commit recorded beside the baseline, so a
-# violation introduced on main after the freeze stays a regression instead of
-# becoming history.
-# 2026-12-03.1 is a rule change on one exact path:
-# `crates/brain-cli/recall-limits.defaults.conf` is admitted as the auditable
-# NT-05 budget defaults that brain-cli embeds with include_str!. The path is
-# exact, not a `.conf` suffix allowance, so other configuration files remain
-# refused.
-# Version 2026-12-04.1:
-# Added a narrowly scoped admission rule for canonical approval records
-# under 09-security-governance/approval-records/.
-# The rule admits only direct APR-YYYY-NNNN.yaml files and does not
-# introduce a general YAML admission exception.
+def _hygiene_mod():
+    for name in ("check_repository_hygiene", "ci.check_repository_hygiene", "__main__"):
+        mod = sys.modules.get(name)
+        if mod is not None and hasattr(mod, "run_git"):
+            return mod
+    import ci.check_repository_hygiene as mod
+    return mod
 
-try:
-    from .hygiene_path_admission import (_effective_attr, CHECK_VERSION, PROHIBITED_PATHS, ALLOWED_SOURCE_SUFFIXES, ALLOWED_DOCUMENT_SUFFIXES, ALLOWED_CONFIG_PATHS, ALLOWED_DATA_PATHS, AID_293_CARRIER_DATA_PATH, CLAIM_CARRIER_DATA_PATH, REQUIREMENTS_FILE_RE, FULL_SHA_RE, WORK_ITEM_MANIFEST_RE, MANIFEST_SCHEMA_REGISTRY_RE, WORK_ITEM_MANIFEST_SCHEMA_RE, CONFORMANCE_PROVIDER_REQUIREMENTS_RE, CONFORMANCE_PACKAGE_FILES_RE, AID_SOURCE_SNAPSHOT_RE, AID_REFERENCE_MODEL_GITIGNORE_RE, PROTOCOL_SCHEMA_RE, CONFORMANCE_VECTOR_RE, GOVERNANCE_EVIDENCE_RE, BASELINE_FILE_RE, GOV_DOC_001_INHERITANCE_RE, GOVERNANCE_SUPERSESSION_INDEX_RE, ARCHITECTURE_METADATA_SCHEMA_RE, DOCUMENT_SCOPE_REGISTRY_RE, WORK_ITEM_REGISTRY_SCHEMA_RE, REGISTRY_ADJUDICATION_SCHEMA_RE, REGISTRY_MIGRATION_INVENTORY_RE, WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE, REMOTE_WORKER_INVENTORY_RE, APPROVAL_RECORD_ADMISSION_RE, error, run_git, repository_root, resolve_commit, tree_paths, is_allowed_new_path, ROOT_SCRATCH_PREFIXES, is_root_scratch_path, check_prohibited_head_paths, check_new_paths)
-    from .hygiene_work_item_consistency import (WORK_ITEMS_DIR, WORK_ITEMS_INDEX, MANIFEST_SCHEMA_REGISTRY, SCHEMA_REGISTRY_VERSION, SCHEMA_REGISTRY_DISPOSITION, SCHEMA_REGISTRY_FIELDS, LOCAL_LINK_RE, FENCE_RE, COMMENT_RE, work_item_directories, index_entry_directories, _manifest_identity_is_valid, check_index_membership, _mapping_scalar, _strip_yaml_scalar, _implementation_mapping, _top_level_manifest_scalar, load_manifest_schema_registry, check_work_item_manifest_consistency)
-except ImportError:
-    from hygiene_path_admission import (_effective_attr, CHECK_VERSION, PROHIBITED_PATHS, ALLOWED_SOURCE_SUFFIXES, ALLOWED_DOCUMENT_SUFFIXES, ALLOWED_CONFIG_PATHS, ALLOWED_DATA_PATHS, AID_293_CARRIER_DATA_PATH, CLAIM_CARRIER_DATA_PATH, REQUIREMENTS_FILE_RE, FULL_SHA_RE, WORK_ITEM_MANIFEST_RE, MANIFEST_SCHEMA_REGISTRY_RE, WORK_ITEM_MANIFEST_SCHEMA_RE, CONFORMANCE_PROVIDER_REQUIREMENTS_RE, CONFORMANCE_PACKAGE_FILES_RE, AID_SOURCE_SNAPSHOT_RE, AID_REFERENCE_MODEL_GITIGNORE_RE, PROTOCOL_SCHEMA_RE, CONFORMANCE_VECTOR_RE, GOVERNANCE_EVIDENCE_RE, BASELINE_FILE_RE, GOV_DOC_001_INHERITANCE_RE, GOVERNANCE_SUPERSESSION_INDEX_RE, ARCHITECTURE_METADATA_SCHEMA_RE, DOCUMENT_SCOPE_REGISTRY_RE, WORK_ITEM_REGISTRY_SCHEMA_RE, REGISTRY_ADJUDICATION_SCHEMA_RE, REGISTRY_MIGRATION_INVENTORY_RE, WORK_ITEM_REGISTRY_SCHEMA_ASSET_RE, REMOTE_WORKER_INVENTORY_RE, APPROVAL_RECORD_ADMISSION_RE, error, run_git, repository_root, resolve_commit, tree_paths, is_allowed_new_path, ROOT_SCRATCH_PREFIXES, is_root_scratch_path, check_prohibited_head_paths, check_new_paths)
-    from hygiene_work_item_consistency import (WORK_ITEMS_DIR, WORK_ITEMS_INDEX, MANIFEST_SCHEMA_REGISTRY, SCHEMA_REGISTRY_VERSION, SCHEMA_REGISTRY_DISPOSITION, SCHEMA_REGISTRY_FIELDS, LOCAL_LINK_RE, FENCE_RE, COMMENT_RE, work_item_directories, index_entry_directories, _manifest_identity_is_valid, check_index_membership, _mapping_scalar, _strip_yaml_scalar, _implementation_mapping, _top_level_manifest_scalar, load_manifest_schema_registry, check_work_item_manifest_consistency)
+
+def run_git(args, *, cwd=None):
+    return _hygiene_mod().run_git(args, cwd=cwd)
+
+
+def error(message):
+    return _hygiene_mod().error(message)
+
+
+def tree_paths(root, commit):
+    return _hygiene_mod().tree_paths(root, commit)
+
+
+def resolve_commit(root, sha, label):
+    return _hygiene_mod().resolve_commit(root, sha, label)
+
+from ci.hygiene_work_items import (
+    COMMENT_RE,
+    FENCE_RE,
+    LOCAL_LINK_RE,
+    MANIFEST_SCHEMA_REGISTRY,
+    WORK_ITEMS_DIR,
+    _strip_yaml_scalar,
+)
 
 REVIEW_BASELINE_PATH = "scripts/ci/baselines/review-contract.txt"
 REVIEW_BASELINE_VERSION = 1
@@ -216,7 +157,7 @@ def _review_scalar(raw, *, allow_empty=False):
     """Parse one deliberately small YAML scalar subset; reject other shapes."""
     value = raw.strip()
     if not value:
-        return None if allow_empty else _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        return None if allow_empty else REVIEW_INVALID
 
     # Recognize comments only outside quotes. In YAML, a plain-scalar '#'
     # starts a comment only when separated from the preceding text.
@@ -237,7 +178,7 @@ def _review_scalar(raw, *, allow_empty=False):
         if quote == '"':
             if char == "\\":
                 if index + 1 >= len(value):
-                    return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                    return REVIEW_INVALID
                 index += 2
                 continue
             if char == '"':
@@ -264,10 +205,10 @@ def _review_scalar(raw, *, allow_empty=False):
         index += 1
 
     if quote is not None:
-        return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        return REVIEW_INVALID
 
     if not value:
-        return None if allow_empty else _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        return None if allow_empty else REVIEW_INVALID
 
     if value == "[]":
         return []
@@ -281,7 +222,7 @@ def _review_scalar(raw, *, allow_empty=False):
 
     if value.startswith("'"):
         if len(value) < 2 or not value.endswith("'"):
-            return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+            return REVIEW_INVALID
 
         decoded = []
         index = 1
@@ -291,7 +232,7 @@ def _review_scalar(raw, *, allow_empty=False):
             char = value[index]
             if char == "'":
                 if index + 1 >= end or value[index + 1] != "'":
-                    return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                    return REVIEW_INVALID
                 decoded.append("'")
                 index += 2
                 continue
@@ -302,7 +243,7 @@ def _review_scalar(raw, *, allow_empty=False):
 
     if value.startswith('"'):
         if len(value) < 2 or not value.endswith('"'):
-            return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+            return REVIEW_INVALID
 
         # This contract supports only the two escapes needed to represent
         # a quote or backslash. Reject other JSON/YAML escape forms rather
@@ -314,27 +255,27 @@ def _review_scalar(raw, *, allow_empty=False):
 
             if char == "\\":
                 if index + 1 >= end or value[index + 1] not in {'"', "\\"}:
-                    return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                    return REVIEW_INVALID
                 index += 2
                 continue
 
             if char == '"':
-                return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                return REVIEW_INVALID
 
             index += 1
 
         try:
             decoded = json.loads(value)
         except (TypeError, ValueError):
-            return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+            return REVIEW_INVALID
 
-        return decoded if isinstance(decoded, str) else _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        return decoded if isinstance(decoded, str) else REVIEW_INVALID
 
     if value.startswith(("[", "{", "|", ">", "&", "*", "!")):
-        return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        return REVIEW_INVALID
 
     if re.fullmatch(r"[-+]?[0-9]+(?:\.[0-9]+)?", value):
-        return _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        return REVIEW_INVALID
 
     return value
 
@@ -362,7 +303,7 @@ def _review_node(text):
         return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
 
     first_value = _review_scalar(first.group(1) or "", allow_empty=True)
-    if first_value is _effective_attr("REVIEW_INVALID", REVIEW_INVALID) or first_value is not None:
+    if first_value is REVIEW_INVALID or first_value is not None:
         return frozenset({"REVIEW_NODE_NOT_MAPPING"}), {}
 
     block = []
@@ -407,7 +348,7 @@ def _review_node(text):
             raw_value = match.group(2) or ""
             evidence = False
 
-            if key not in _effective_attr("REVIEW_CONTRACT_FIELDS", REVIEW_CONTRACT_FIELDS):
+            if key not in REVIEW_CONTRACT_FIELDS:
                 codes.add("REVIEW_FIELD_UNKNOWN")
                 continue
             if key in values:
@@ -416,9 +357,9 @@ def _review_node(text):
 
             if key == "evidence_refs":
                 parsed = _review_scalar(raw_value, allow_empty=True)
-                if parsed is _effective_attr("REVIEW_INVALID", REVIEW_INVALID) or parsed not in ([], None):
+                if parsed is REVIEW_INVALID or parsed not in ([], None):
                     codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-                    values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                    values[key] = REVIEW_INVALID
                     continue
                 if parsed == []:
                     values[key] = []
@@ -426,7 +367,7 @@ def _review_node(text):
                 raw_evidence_value = raw_value.strip()
                 if raw_evidence_value and not raw_evidence_value.startswith("#"):
                     codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-                    values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                    values[key] = REVIEW_INVALID
                     continue
                 values[key] = []
                 evidence = True
@@ -440,26 +381,26 @@ def _review_node(text):
                 "reviewed_head_sha",
             }:
                 parsed = _review_scalar(raw_value, allow_empty=True)
-                if parsed is _effective_attr("REVIEW_INVALID", REVIEW_INVALID):
+                if parsed is REVIEW_INVALID:
                     codes.add(
                         "REVIEW_SHA_INVALID"
                         if key.endswith("_sha")
                         else "REVIEW_STATE_INVARIANT"
                     )
-                    values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                    values[key] = REVIEW_INVALID
                     continue
                 values[key] = parsed
                 continue
 
             parsed = _review_scalar(raw_value)
-            if parsed is _effective_attr("REVIEW_INVALID", REVIEW_INVALID):
+            if parsed is REVIEW_INVALID:
                 if key == "status":
                     codes.add("REVIEW_STATUS_INVALID")
                 elif key == "required":
                     codes.add("REVIEW_REQUIRED_INVALID")
                 else:
                     codes.add("REVIEW_IDENTITY_INVALID")
-                values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                values[key] = REVIEW_INVALID
                 continue
             values[key] = parsed
             continue
@@ -480,9 +421,9 @@ def _review_node(text):
         # An empty block sequence is YAML null, not an empty list. `[]` is the
         # only accepted spelling of "no evidence".
         codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-        values["evidence_refs"] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        values["evidence_refs"] = REVIEW_INVALID
 
-    for field in _effective_attr("REVIEW_CONTRACT_FIELDS", REVIEW_CONTRACT_FIELDS):
+    for field in REVIEW_CONTRACT_FIELDS:
         if field not in values:
             codes.add(f"REVIEW_FIELD_MISSING_{field.upper()}")
 
@@ -498,12 +439,12 @@ def _review_node(text):
 
     if "required" in values and not isinstance(required, bool):
         codes.add("REVIEW_REQUIRED_INVALID")
-        required = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        required = REVIEW_INVALID
     if "status" in values and (
-        not isinstance(status, str) or status not in _effective_attr("REVIEW_CONTRACT_STATUSES", REVIEW_CONTRACT_STATUSES)
+        not isinstance(status, str) or status not in REVIEW_CONTRACT_STATUSES
     ):
         codes.add("REVIEW_STATUS_INVALID")
-        status = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        status = REVIEW_INVALID
 
     for key, value in (
         ("implementation_identity", implementation),
@@ -511,7 +452,7 @@ def _review_node(text):
     ):
         if key in values and (not isinstance(value, str) or not value):
             codes.add("REVIEW_IDENTITY_INVALID")
-            values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+            values[key] = REVIEW_INVALID
     implementation = values.get("implementation_identity")
     reviewer = values.get("reviewer_identity")
 
@@ -520,26 +461,26 @@ def _review_node(text):
     # "an absent identity wearing a name" and are rejected here, in every
     # status, so the same manifest cannot pass one status and fail another
     # purely because the gate stopped reading the field.
-    for key, own_sentinel in _effective_attr("REVIEW_IDENTITY_SENTINELS", REVIEW_IDENTITY_SENTINELS).items():
+    for key, own_sentinel in REVIEW_IDENTITY_SENTINELS.items():
         value = values.get(key)
         if not isinstance(value, str):
             continue
-        if value in _effective_attr("REVIEW_RETIRED_IDENTITY_LITERALS", REVIEW_RETIRED_IDENTITY_LITERALS):
+        if value in REVIEW_RETIRED_IDENTITY_LITERALS:
             codes.add("REVIEW_IDENTITY_INVALID")
         elif (
-            value in _effective_attr("REVIEW_IDENTITY_SENTINELS", REVIEW_IDENTITY_SENTINELS).values()
+            value in REVIEW_IDENTITY_SENTINELS.values()
             and value != own_sentinel
         ):
             codes.add("REVIEW_IDENTITY_INVALID")
 
     if "evidence_refs" in values and not isinstance(evidence_refs, list):
         codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-        evidence_refs = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        evidence_refs = REVIEW_INVALID
     if isinstance(evidence_refs, list) and any(
         not isinstance(item, str) or not item for item in evidence_refs
     ):
         codes.add("REVIEW_EVIDENCE_REFS_INVALID")
-        evidence_refs = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+        evidence_refs = REVIEW_INVALID
 
     for key in ("blocker_reason", "exception_ref"):
         value = values.get(key)
@@ -547,7 +488,7 @@ def _review_node(text):
             not isinstance(value, str) or not value
         ):
             codes.add("REVIEW_STATE_INVARIANT")
-            values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+            values[key] = REVIEW_INVALID
     blocker_reason = values.get("blocker_reason")
     exception_ref = values.get("exception_ref")
 
@@ -555,10 +496,10 @@ def _review_node(text):
         value = values.get(key)
         if key in values and value is not None and (
             not isinstance(value, str)
-            or _effective_attr("REVIEW_SHA_RE", REVIEW_SHA_RE).fullmatch(value) is None
+            or REVIEW_SHA_RE.fullmatch(value) is None
         ):
             codes.add("REVIEW_SHA_INVALID")
-            values[key] = _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+            values[key] = REVIEW_INVALID
     reviewed_base = values.get("reviewed_base_sha")
     reviewed_head = values.get("reviewed_head_sha")
 
@@ -581,18 +522,18 @@ def _review_node(text):
                 codes.add("REVIEW_STATE_INVARIANT")
         elif status == "PASSED":
             if (
-                implementation in (_effective_attr("REVIEW_INVALID", REVIEW_INVALID), None)
-                or reviewer in (_effective_attr("REVIEW_INVALID", REVIEW_INVALID), None)
+                implementation in (REVIEW_INVALID, None)
+                or reviewer in (REVIEW_INVALID, None)
                 or (
                     isinstance(implementation, str)
-                    and implementation in _effective_attr("REVIEW_INVALID_IDENTITIES", REVIEW_INVALID_IDENTITIES)
+                    and implementation in REVIEW_INVALID_IDENTITIES
                 )
                 or (
                     isinstance(reviewer, str)
-                    and reviewer in _effective_attr("REVIEW_INVALID_IDENTITIES", REVIEW_INVALID_IDENTITIES)
+                    and reviewer in REVIEW_INVALID_IDENTITIES
                 )
                 or implementation == reviewer
-                or evidence_refs is _effective_attr("REVIEW_INVALID", REVIEW_INVALID)
+                or evidence_refs is REVIEW_INVALID
                 or not evidence_refs
                 or not isinstance(reviewed_base, str)
                 or not isinstance(reviewed_head, str)
@@ -617,3 +558,50 @@ def _review_violation_codes(text):
 def _parse_review_node(text):
     """True only when the manifest carries no review-contract violation."""
     return not _review_violation_codes(text)
+
+
+DERUST_CUTOFF_DATE = "2026-12-13"
+_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_MANIFEST_DATE_LINE_RE = re.compile(
+    r"^date:\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s#]+))\s*(?:#.*)?$"
+)
+
+
+def _extract_manifest_iso_date(text):
+    """Return the top-level manifest date only when it is a strict YYYY-MM-DD."""
+    for line in text.splitlines():
+        match = _MANIFEST_DATE_LINE_RE.fullmatch(line)
+        if match:
+            raw = next((g for g in match.groups() if g is not None), "")
+            return raw if _ISO_DATE_RE.fullmatch(raw) else None
+    return None
+
+
+def _is_git_ancestor(root, ancestor_sha, descendant_sha, cache):
+    """True iff ancestor_sha is a Git ancestor of descendant_sha (fail-closed)."""
+    key = (ancestor_sha, descendant_sha)
+    if key not in cache:
+        try:
+            res = subprocess.run(
+                [
+                    "git", "-C", root, "merge-base", "--is-ancestor",
+                    ancestor_sha, descendant_sha,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            cache[key] = res.returncode == 0
+        except OSError:
+            cache[key] = False
+    return cache[key]
+
+
+def _is_pre_derust_review_fallback_allowed(root, reviewed_head, text, ancestor_cache):
+    """Allow reviewed_head_sha fallback only for pre-De-Rust historical manifests."""
+    if _is_git_ancestor(root, reviewed_head, _hygiene_mod().DERUST_CUTOFF_COMMIT, ancestor_cache):
+        return True
+    manifest_date = _extract_manifest_iso_date(text)
+    return manifest_date is not None and manifest_date < DERUST_CUTOFF_DATE
+
+

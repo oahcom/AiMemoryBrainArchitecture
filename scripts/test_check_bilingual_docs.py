@@ -306,22 +306,11 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertIn("PASS (0 changed paths inspected)", combined)
         self.assertNotIn("::error::", combined)
 
-    def test_push_same_head_still_fails_closed_not_applicable(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            head = make_repo(root)
-            code, combined = run_gate(root, head, head, event="push")
-        self.assertEqual(code, 2, combined)
-        self.assertIn("NOT_APPLICABLE", combined)
-        self.assertNotIn("PASS", combined)
-
     def test_push_force_push_rollback_fails_closed_not_applicable(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             older = make_repo(root)
             newer = commit_file(root, "docs/en/00-governance/rollback-fixture.md")
-            # Force-push rollback: HEAD (older) is an ancestor of BASE (newer),
-            # so three-dot BASE...HEAD is empty while two-dot BASE..HEAD is not.
             self.assertEqual(
                 git(root, "diff", "--name-only", f"{newer}...{older}"),
                 "",
@@ -379,6 +368,27 @@ class PushEventDeclarationTests(unittest.TestCase):
             self.assertNotEqual(base, head)
             self.assertEqual(git(root, "diff", "--name-only", base, head), "")
             code, combined = run_gate(root, base, head, event="pull_request")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_push_same_head_still_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = make_repo(root)
+            code, combined = run_gate(root, head, head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_push_force_rewind_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            older_head = make_repo(root)
+            newer_base = commit_file(root, "src/later.txt")
+            self.assertNotEqual(newer_base, older_head)
+            self.assertEqual(git(root, "diff", "--name-only", f"{newer_base}...{older_head}"), "")
+            code, combined = run_gate(root, newer_base, older_head, event="push")
         self.assertEqual(code, 2, combined)
         self.assertIn("NOT_APPLICABLE", combined)
         self.assertNotIn("PASS", combined)
