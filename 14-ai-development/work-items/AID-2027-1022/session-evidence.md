@@ -52,7 +52,7 @@ AID-2027-1022 — fix(governance): restore v1 immutable prompts to v2 and split 
 
 ## Session role / use case
 
-AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to current target `origin/release/2026-12-15` (`bd810fd3479630267794851d5e385159af0958ad`; historical baselines: `release/2026-12-12` origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`, prior sync `release/2026-12-14` `df3c79e317923c0870084dc8c824b2e7fabfb4f9`), delivering 29 PR paths (32 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
+AI-assisted replacement PR authoring and 1-to-1 Work Item provenance registration for PR `#3955` (`fix/issue-3951-pr3945-r1-compliance-v2`) aligned to current target `origin/release/2026-12-15` (`bd810fd3479630267794851d5e385159af0958ad`; historical baselines: `release/2026-12-12` origin `6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`, prior sync `release/2026-12-14` `df3c79e317923c0870084dc8c824b2e7fabfb4f9`), delivering 22 PR paths (25 total files with 3 Work Item files) from superseded PR `#3952` and claiming `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py`. This record does not claim independent review, Owner ratification, or `AIMBA_REVIEW_EVIDENCE`.
 
 ## Session identity
 
@@ -68,8 +68,8 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
 
 - Historical baselines: `release/2026-12-12` origin (`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`) and prior sync `release/2026-12-14` (`df3c79e317923c0870084dc8c824b2e7fabfb4f9`).
 - Current target release branch: `release/2026-12-15` @ `base_commit_sha` `bd810fd3479630267794851d5e385159af0958ad`.
-- Delivered 29 PR path(s):
-  - `.github/workflows/repository-hygiene.yml` (blob `52e11b64682a1a9dce1ef7321dc1b4510096e4aa`)
+- Delivered 22 PR path(s):
+  - `.github/workflows/repository-hygiene.yml` (blob `a9a55fa48a58c2ce89e4ed20433ca90da2c8c4c3`)
   - `00-governance/architecture-document-management-policy.md`
   - `00-governance/document-scope-registry.yaml`
   - `14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md`
@@ -78,15 +78,8 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
   - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md`
   - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md`
   - `14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md`
-  - `scripts/bilingual_docs/__init__.py`
-  - `scripts/bilingual_docs/_facade.py`
-  - `scripts/bilingual_docs/baseline.py`
-  - `scripts/bilingual_docs/declarations.py`
-  - `scripts/bilingual_docs/git_history.py`
-  - `scripts/bilingual_docs/pairing.py`
-  - `scripts/check_bilingual_docs.py`
   - `scripts/check_document_management.py`
-  - `scripts/ci/run_gov_doc_001_step.sh` (blob `3e85e7a58a196f391c3f4d462aac97bcea5408c3`)
+  - `scripts/ci/run_gov_doc_001_step.sh` (blob `c9b081c4c52879890fa4f27994da392691a5bfca`)
   - `scripts/document_management/__init__.py`
   - `scripts/document_management/_facade.py`
   - `scripts/document_management/collection.py`
@@ -97,13 +90,13 @@ The exact prompt is archived verbatim in `14-ai-development/work-items/AID-2027-
   - `scripts/document_management/yaml_parser.py`
   - `scripts/test_check_bilingual_docs.py`
   - `scripts/test_doc_mgmt_archive_dm14.py`
-  - `scripts/test_document_management_facade.py` (blob `e90fa62fec9164a63f6a906e5911abee72a55371`)
+  - `scripts/test_document_management_facade.py` (blob `1c7239fd0f25d91bfdda408871984ea7e4195606`)
 - Claimed `AID-2027-1022` atomically via `scripts/ci/claim_work_item.py` (`refs/heads/aid-claims/AID-2027-1022` + `origin/work-item-claims` projection bound to PR `#3955`).
 - Preserved strict boundary: 0 changes to `crates/**` and `14-ai-development/work-items/INDEX.md`.
 
 ## Verification boundary
 
-This Work Item covers the 29 PR path(s) and the 3 `AID-2027-1022` Work Item files (32 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 22 PR path(s) and the 3 `AID-2027-1022` Work Item files (25 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
 
 ## Acceptance and authority
 
@@ -135,3 +128,8 @@ On 2026-12-14, the bilingual OpenCode Agent Guardrails were corrected to match t
 
 - Hardened `scripts/bilingual_docs/git_history.py::_is_verified_empty_push_range()` to verify `git merge-base --is-ancestor base_commit head_commit` so force-push rewinds and diverged rewrites fail closed (`NOT_APPLICABLE`, exit 2) instead of bypassing incremental bilingual checks.
 - Added negative regression test `test_push_force_rewind_fails_closed_not_applicable` in `scripts/test_check_bilingual_docs.py` and registered `scripts/test_check_bilingual_docs.py` across `manifest.yaml` (`scope.in_scope`, `documentation`, `implementation.files_changed`) and `session-evidence.md` (29 PR paths + 3 Work Item files = 32 files total). The immutable `prompt-v1.md` was not modified.
+
+### R1 Manifest & Evidence Alignment Note (2026-12-15)
+
+- P1-01: Removed the 6 duplicate `relationship: design` keys inside the `session-evidence.md` mapping in `manifest.yaml` so strict unique-key YAML parsing passes cleanly.
+- P2-01: Aligned `manifest.yaml` and `session-evidence.md` to the exact 25-file diff against `origin/release/2026-12-15` (22 PR paths + 3 Work Item files), removing `scripts/check_bilingual_docs.py` and the 6 `scripts/bilingual_docs/*` entries no longer in diff, and refreshed evidence blob SHAs to current branch blobs (`.github/workflows/repository-hygiene.yml` `a9a55fa48a58c2ce89e4ed20433ca90da2c8c4c3`, `scripts/ci/run_gov_doc_001_step.sh` `c9b081c4c52879890fa4f27994da392691a5bfca`, `scripts/test_document_management_facade.py` `1c7239fd0f25d91bfdda408871984ea7e4195606`). The immutable `prompt-v1.md` was not modified.

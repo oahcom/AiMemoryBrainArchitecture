@@ -37,7 +37,6 @@ scope:
     - "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
-    - "scripts/check_bilingual_docs.py"
     - "scripts/check_document_management.py"
     - "scripts/ci/run_gov_doc_001_step.sh"
     - "scripts/document_management/__init__.py"
@@ -90,15 +89,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
-    blob_sha: "4fe10dbb562541c56a9ace96866cbdba33109d0b"
-    relationship: design
-    relationship: design
-    relationship: design
-    relationship: design
-    relationship: design
-    relationship: design
-  - path: "scripts/check_bilingual_docs.py"
-    relationship: design
+    blob_sha: "162019c9fd5dc9e0ee738c1e5ac267b06f85e1f9"
   - path: "scripts/check_document_management.py"
     relationship: design
   - path: "scripts/ci/run_gov_doc_001_step.sh"
@@ -144,7 +135,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
-    - "scripts/check_bilingual_docs.py"
     - "scripts/check_document_management.py"
     - "scripts/ci/run_gov_doc_001_step.sh"
     - "scripts/document_management/__init__.py"
