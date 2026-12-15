@@ -418,21 +418,14 @@ jobs:
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
       - name: Check version release policy and self-tests
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 08-bmcp-protocol/scripts/check_version_release_policy.py
-          python3 08-bmcp-protocol/tests/test_version_release_policy.py
+        run: bash scripts/ci/run_bmcp_version_policy_step.sh
 
       - name: Run the full conformance suite
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m unittest discover -s 08-bmcp-protocol/tests/conformance
-          python3 -m unittest 08-bmcp-protocol/tests/test_version_release_policy.py
-          python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
+        run: bash scripts/ci/run_bmcp_conformance_step.sh
 
   test-reachability:
     name: Test reachability

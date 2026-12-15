@@ -256,6 +256,40 @@ JSON 解析成功本身并不能证明解析结果是有效的 JSON-RPC Request 
 
 合法 Notification Object MUST 保持 notification 无响应语义；现代 Streamable HTTP notification POST 被拒绝时，第 2.2.1 节允许的、不带 `id` 的可选 HTTP 错误载荷不构成对 notification 的 JSON-RPC response。
 
+## 3.6 `UnsupportedProtocolVersionError` 协议版本协商错误契约
+
+协议版本协商 MUST 严格区分 `08-bmcp-protocol/protocol-index.md`（`BMCP-1.2.17-BASELINE-STATUS-01`）与 `08-bmcp-protocol/version-release-policy.yaml` 中定义的三个独立版本轴：
+
+1. **MCP 线协议版本（`MCP-Protocol-Version`）**：在北向 MCP 传输层协商（如第 2.2.1 节所述的 `2026-07-28` / `2025-11-25`）。不受支持的 MCP 线协议版本 MUST Fail-Closed 拒绝（MCP `2026-07-28` 返回 `-32022` `UnsupportedProtocolVersionError`；MCP `2025-11-25` 按 `initialize` / `-32602` 处理）。
+2. **BMCP Schema 构件修订版本（`schema_artifact_revision`）**：由 `08-bmcp-protocol/version-release-policy.yaml` 治理。仅处于 `ACTIVE` 生命周期态且允许接纳新请求的 `DECIDED` 构件（即唯一的 Phase 1 `DECIDED` 基线 `bmcp.coc-jf10-unified-1.2.17`，`schema_artifact_revision = "1.2.17"`，`lifecycle_state: ACTIVE`）允许放行；`DRAFT`、`CANDIDATE`（含 Phase-2 `1.3.0` 候选特性）、无有效授权的 `DEPRECATED`、`RETIRED` 与 `SUPERSEDED` 构件版本 MUST Fail-Closed 拒绝并返回 `UnsupportedProtocolVersionError`。`canonical_current_declaration.status = UNDECLARED`（`NOT DECLARED`）MUST NOT 被解释为否定 `ACTIVE` Phase 1 基线 `"1.2.17"` 的有效性。
+3. **BMCP 信封线族语法版本（`schema_version`）**：`schema_version = "1.3.0"`（即 `08-bmcp-protocol/validators/canonical_validator.py` 中的 `WIRE_SCHEMA_VERSION = "1.3.0"`）仅标识信封线族语法版本，MUST NOT 与 Phase-2 `1.3.0` `CANDIDATE` 协议特性混淆，亦 MUST NOT 在与 `schema_artifact_revision = "1.2.17"` 配对时被误判为 `CANDIDATE` 而拒绝。
+
+当客户端在所协商版本轴上请求不受支持的版本（或请求处于非激活生命周期态的 BMCP 构件版本）时，网关与服务端 MUST Fail-Closed 拒绝请求，并在错误载荷中返回结构化的 `UnsupportedProtocolVersionError`：
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error_code", "requested_version", "supported_versions", "negotiation_hint"],
+  "properties": {
+    "error_code": { "const": "UNSUPPORTED_PROTOCOL_VERSION" },
+    "requested_version": { "type": "string", "minLength": 1 },
+    "supported_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "negotiation_hint": { "type": "string", "minLength": 1 }
+  }
+}
+```
+
+- `error_code` MUST 固定为 `"UNSUPPORTED_PROTOCOL_VERSION"`。
+- `requested_version` MUST 原样回显客户端在所协商版本轴上请求的版本标识。
+- `supported_versions` MUST 仅列出同一协商版本轴上当前允许接纳新请求的版本数组（MCP 传输协商对应受支持的 MCP 线协议版本，BMCP 构件协商对应策略中处于 `ACTIVE` 状态的 `schema_artifact_revision`，如 `"1.2.17"`——严禁跨轴混用，严禁包含 `CANDIDATE` / Phase-2 `1.3.0` / `DEPRECATED` / `RETIRED` / `SUPERSEDED` 版本，且不得声称 `canonical_current_declaration` 已声明）。
+- `negotiation_hint` MUST 提供非空的机器/人工可读协商提示，且 MUST NOT 泄露未公开内部拓扑或密钥状态。
+
 ## 4. MemoryReadPort 认证读取边界
 
 ### 4.1 身份来源
@@ -315,6 +349,7 @@ MemoryReadPort MUST 仅接受由受信任的认证边界提供的身份上下文
 1. **禁止将 `contextId` 用作隔离键**：`contextId` 属于会话上下文分组与关联标识（遵循 A2A v1.0.0），MUST NOT 替代主体认证、租户隔离、资源所有权或 Scope 授权；仅凭 `contextId` 发起的访问请求 MUST 在网关入口到达存储/运行时前 Fail-Closed 拒绝。
 2. **网关侧 OAuth / mTLS 所有权校验**：每次跨 Agent 请求 MUST 在网关线性化入口独立验证调用方 OAuth/mTLS 对目标资源、租户及 `contextId` 的所有权；校验不可用或结果不确定时 MUST Default-Deny。
 3. **委派请求的 Fail-Closed 入口校验**：任何声称具备委派或多跳授权的跨 Agent 请求，若缺少由外部治理、可验证且证明有效权限未放大的委派证据，MUST 在网关入口 Fail-Closed 拒绝；本文件不定义委派令牌 Schema、签发流程或溯源图语义（按第 1 节仍属 OPEN/OUT OF SCOPE）。
+   - **PG1-04 委派令牌密码学锚点**：当入口校验外部治理的委派令牌签名时，网关 MUST 仅接受基于 `RFC 8785`（JSON Canonicalization Scheme, JCS）规范化载荷的 `Ed25519` 或 `EcdsaP256Fixed` 签名，并在未声明算法、算法降级或 JCS 规范化不一致时 Fail-Closed 拒绝。
 
 ### 4.5 MemoryReadPort 非规范 Partial-Scope Projection 响应隔离契约（#1191 Option C / Issue #3101）
 

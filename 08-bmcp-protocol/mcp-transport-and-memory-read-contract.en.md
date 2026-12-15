@@ -256,6 +256,40 @@ The server MUST NOT:
 
 A valid Notification Object MUST retain notification no-response semantics; the optional HTTP error payload without an `id` permitted by Section 2.2.1 when a modern Streamable HTTP notification POST is rejected does not constitute a JSON-RPC response to the notification.
 
+## 3.6 `UnsupportedProtocolVersionError` Protocol-Version Negotiation Contract
+
+Version negotiation MUST keep the three independent version axes defined in `08-bmcp-protocol/protocol-index.md` (`BMCP-1.2.17-BASELINE-STATUS-01`) and `08-bmcp-protocol/version-release-policy.yaml` strictly separate:
+
+1. **MCP Wire `protocol_version` (`MCP-Protocol-Version`)**: Negotiated on the northbound MCP transport (`2026-07-28` / `2025-11-25` per Section 2.2.1). Unsupported MCP wire versions MUST fail closed (`-32022` `UnsupportedProtocolVersionError` on MCP `2026-07-28`; `initialize` / `-32602` on MCP `2025-11-25`).
+2. **BMCP Schema Artifact Revision (`schema_artifact_revision`)**: Governed by `08-bmcp-protocol/version-release-policy.yaml`. Only `DECIDED` artifacts in `ACTIVE` lifecycle state that accept new requests (the sole Phase-1 `DECIDED` baseline `bmcp.coc-jf10-unified-1.2.17`, `schema_artifact_revision = "1.2.17"`, `lifecycle_state: ACTIVE`) are eligible; `DRAFT`, `CANDIDATE` (including Phase-2 `1.3.0` feature candidates), `DEPRECATED` without an approved grant, `RETIRED`, and `SUPERSEDED` artifact revisions MUST fail closed and return `UnsupportedProtocolVersionError`. `canonical_current_declaration.status = UNDECLARED` (`NOT DECLARED`) MUST NOT be treated as invalidating the `ACTIVE` Phase-1 baseline `"1.2.17"`.
+3. **BMCP Envelope Wire-Family Grammar (`schema_version`)**: `schema_version = "1.3.0"` (`WIRE_SCHEMA_VERSION = "1.3.0"` in `08-bmcp-protocol/validators/canonical_validator.py`) identifies the envelope wire-family grammar version only and MUST NOT be conflated with Phase-2 `1.3.0` `CANDIDATE` protocol features or rejected when paired with `schema_artifact_revision = "1.2.17"`.
+
+When a client requests an unsupported version on the negotiated axis (or an ineligible BMCP artifact revision in a non-active lifecycle state), the gateway and server MUST fail closed and return a structured `UnsupportedProtocolVersionError` payload:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error_code", "requested_version", "supported_versions", "negotiation_hint"],
+  "properties": {
+    "error_code": { "const": "UNSUPPORTED_PROTOCOL_VERSION" },
+    "requested_version": { "type": "string", "minLength": 1 },
+    "supported_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "negotiation_hint": { "type": "string", "minLength": 1 }
+  }
+}
+```
+
+- `error_code` MUST be `"UNSUPPORTED_PROTOCOL_VERSION"`.
+- `requested_version` MUST echo the exact version identifier requested by the client on the negotiated axis.
+- `supported_versions` MUST list only versions currently accepting new requests on that same negotiated axis (supported MCP wire versions for MCP transport negotiation, or `ACTIVE` BMCP `schema_artifact_revision` values such as `"1.2.17"` for BMCP artifact negotiation—never mixing axes, never including `CANDIDATE` / Phase-2 `1.3.0` / `DEPRECATED` / `RETIRED` / `SUPERSEDED` entries, and without claiming `canonical_current_declaration` is declared).
+- `negotiation_hint` MUST provide a non-empty negotiation hint and MUST NOT disclose unapproved internal topology or key status.
+
 ## 4. MemoryReadPort Authenticated-Read Boundary
 
 ### 4.1 Identity Source
@@ -315,6 +349,7 @@ Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2
 1. **`contextId` Isolation Ban**: `contextId` is a conversational-context grouping and correlation identifier (per A2A v1.0.0) and MUST NOT substitute for principal authentication, tenant isolation, resource ownership, or Scope authorization; requests relying on `contextId` alone MUST be rejected fail-closed at the gateway before storage/runtime access.
 2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
 3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
+   - **PG1-04 Delegation-Token Cryptographic Anchor**: When verifying an externally governed delegation token at ingress, the gateway MUST accept only `Ed25519` or `EcdsaP256Fixed` signatures over payloads canonicalized with `RFC 8785` (JSON Canonicalization Scheme, JCS), and MUST fail closed on undeclared algorithms, algorithm downgrades, or JCS canonicalization mismatches.
 
 ### 4.5 MemoryReadPort Non-Canonical Partial-Scope Projection Response Isolation (#1191 Option C / Issue #3101)
 
