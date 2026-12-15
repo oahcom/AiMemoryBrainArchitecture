@@ -1,58 +1,23 @@
 #!/usr/bin/env python3
 """Verify that every newly introduced work-item id holds a valid claim ref.
 
-This checker owns exactly one question: *outside* the candidate tree, does
-another work item already own this id, and does this change hold a valid claim?
-Inside-tree duplicate declarations stay with ``check_work_item_uniqueness.py``;
-that rule is not reimplemented here (p76 section 5).
+Owns outside-tree claim ownership; inside-tree duplicates stay with
+``check_work_item_uniqueness.py`` (p76 section 5).
 
-Verdicts (p76 section 4), never merged into one vague "duplicate":
+Verdicts (p76 section 4):
+  CLAIM_VALID        exit 0  ref, record, identity binding and status valid
+  NOT_APPLICABLE     exit 0  nothing to check (``checked=0``), never printed as PASS
+  UNCLAIMED_ID       exit 1  candidate introduces an id with no claim ref
+  AID_ALREADY_CLAIMED exit 1 permanent tombstone (MERGED/ABANDONED/EXPIRED)
+  CLAIM_INVALID      exit 1  ref exists but record cannot authorise this use
+  QUARANTINED        exit 1  attestation with status QUARANTINED; permanently reserved
+  CLAIM_UNVERIFIED   exit 1  on base tree and claim names no readable pull request
+  CLAIM_TREE_MISMATCH exit 1 claim and candidate tree disagree about id or target path
+  INCOMPLETE         exit 2  refs, trees or API unreadable; fails closed
 
-  CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
-  UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
-  AID_ALREADY_CLAIMED exit 1 the record is structurally valid but its status is a
-                              permanent tombstone (MERGED/ABANDONED/EXPIRED), so
-                              it never authorises a new use
-  CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
-  QUARANTINED        exit 1  the claim ref carries an attestations/<AID>.yaml with
-                              status: QUARANTINED and no records/<AID>.yaml. The id
-                              is permanently reserved and never authorises a new
-                              use; this verdict exists so a quarantined id is
-                              distinguishable from an absent record, countable, and
-                              reportable. It is not a weaker CLAIM_INVALID: it
-                              fails exactly the same way, and only adds the reason
-                              and the quarantine timestamp to the message.
-  CLAIM_UNVERIFIED   exit 1  the id is already on the base tree and the claim names
-                              no pull request whose merge state can be read, so
-                              history cannot be told apart from a new grab
-  CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
-                              is already on the base tree and its claim is still
-                              held by an open pull request, the candidate carries
-                              no (or more than one) manifest, the directory and the
-                              declared id differ, or the target path is wrong
-  INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
-
-NOT_APPLICABLE exit 0 means the run had nothing to check (``checked=0`` and no
-historical claim), for example a ``mode=changed`` run whose diff touches no
-work-item manifest. It is reported under its own name so that "nothing was
-checked" is never printed as PASS: a green PASS with ``checked=0`` is the
-signature of a gate that verified nothing.
-
-A 404, a network error or an API permission error is never interpreted as
-"unclaimed": only a complete listing may produce UNCLAIMED_ID.
-
-Which pull request may *use* a claim is decided from two sources, in order. The
-claim record's ``claim.pull_request_number`` is the binding written at claim
-time and can never be rewritten, because the record is create-only. The
-append-only ``PR_BOUND`` event family (``refs/heads/aid-claim-events/<AID>/
-<event_id>``) lets that binding move without touching the record: exactly one
-event whose ``claim_ref_sha`` is this claim ref's own object SHA replaces it.
-Zero events leave the record binding in force; two or more are an integrity
-error and fail closed rather than falling back. A transfer is authorised only
-when the previously bound pull request is verified closed and unmerged, since a
-merged predecessor already delivered through that path and an open one would
-leave two pull requests holding the same delivery. Occupancy is untouched: this
-checker decides use, and ``Occupied(x)`` stays durable across any transfer.
+PR binding uses create-only ``claim.pull_request_number``, overridden only by a
+unique append-only ``PR_BOUND`` event matching ``claim_ref_sha`` when the prior
+PR is verified closed and unmerged.
 """
 from __future__ import annotations
 
@@ -69,12 +34,14 @@ import urllib.request
 
 import yaml
 
-try:  # run directly: python scripts/ci/check_work_item_claims.py
-    from check_work_item_uniqueness import event_matches_claim_identity
-    import work_item_claim_events as _claim_events
-except ImportError:  # imported as scripts.ci.check_work_item_claims
+try:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
+    from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci import work_item_claim_events as _claim_events
+except ImportError:  # run directly: python scripts/ci/check_work_item_claims.py
+    from check_work_item_uniqueness import event_matches_claim_identity  # type: ignore[no-redef]
+    import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
+    import work_item_claim_events as _claim_events  # type: ignore[no-redef]
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
 STAGE0_IDENTIFIER_STATUS = (
@@ -722,6 +689,12 @@ def _check(
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
     branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
+    base_branch: str | None = None,
+    head_branch: str | None = None,
+    head_repository: str | None = None,
+    pr_head_sha: str | None = None,
+    pr_info_fn=None,
+    resolve_promotion_from_pr: bool = False,
 ) -> int:
     global _GIT_CWD, _PR_STATES, _BRANCH_PRS
     _GIT_CWD = repo
@@ -754,6 +727,7 @@ def _check(
     checked = 0
     historical = 0
     quarantined = 0
+    promoted_notes: list[str] = []
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -862,12 +836,22 @@ def _check(
                     f"commit={ref_sha}: {'; '.join(binding_problems)}"
                 )
                 continue
+        validate_pull_request, validate_effective, promo_note = _release_promotion.resolve_claim_validation_pr(
+            record=record, work_item_id=work_item_id, pull_request=pull_request,
+            effective=effective, head_commit=head, base_branch=base_branch,
+            head_branch=head_branch, pr_head_sha=pr_head_sha,
+            repository=repository, head_repository=head_repository,
+            remote=remote, manifest_path=canonical_path, try_git_fn=try_git,
+            pr_info_fn=pr_info_fn, resolve_promotion_from_pr=resolve_promotion_from_pr, incomplete_exc_cls=Incomplete,
+        )
+        if promo_note:
+            promoted_notes.append(promo_note)
         problems = validate_record(
             record,
             work_item_id=work_item_id,
             ref_sha=ref_sha,
-            pull_request=pull_request,
-            effective_pull_request=effective,
+            pull_request=validate_pull_request,
+            effective_pull_request=validate_effective,
         )
         if problems:
             violations.append(
@@ -943,6 +927,8 @@ def _check(
         return 1
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
+    for note in promoted_notes:
+        print(f"NOTE: RELEASE_PROMOTION_CLAIM {note}")
     if checked == 0 and historical == 0:
         # Nothing was verified. "PASS (checked=0)" reads as a green gate while
         # having examined nothing, so the empty run gets its own verdict. The
@@ -968,6 +954,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--pull-request", type=int, default=None)
     parser.add_argument("--repository", default=None)
+    parser.add_argument("--base-branch", default=None)
+    parser.add_argument("--head-branch", default=None)
+    parser.add_argument("--head-repository", default=None)
+    parser.add_argument("--pr-head-sha", default=None)
+    parser.add_argument("--resolve-promotion-from-pr", action="store_true")
     parser.add_argument("--verify-all", action="store_true")
     parser.add_argument("--repo", default=None, help="repository to inspect")
     args = parser.parse_args(argv)
@@ -986,6 +977,11 @@ def main(argv: list[str] | None = None) -> int:
             verify_all=args.verify_all,
             repo=args.repo,
             repository=args.repository,
+            base_branch=args.base_branch,
+            head_branch=args.head_branch,
+            head_repository=args.head_repository,
+            pr_head_sha=args.pr_head_sha,
+            resolve_promotion_from_pr=args.resolve_promotion_from_pr,
         )
     except Incomplete as exc:
         print(f"WORK ITEM ID CLAIM: INCOMPLETE ({exc})")

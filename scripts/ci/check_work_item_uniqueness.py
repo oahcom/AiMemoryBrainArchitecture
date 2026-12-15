@@ -133,6 +133,11 @@ try:
         resolve_effective_bound_pr,
         validate_quarantine_attestation,
     )
+    from scripts.ci import release_promotion_claim as _release_promotion
+    from scripts.ci.work_item_claim_ancestry import (
+        resolve_promoted_carryovers,
+        try_git_text as _try_git_text,
+    )
 except ImportError:
     _SCRIPT_DIR = str(Path(__file__).resolve().parent)
     if _SCRIPT_DIR not in sys.path:
@@ -196,6 +201,11 @@ except ImportError:
         resolve_effective_bound_pr,
         validate_quarantine_attestation,
     )
+    import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
+    from work_item_claim_ancestry import (  # type: ignore[no-redef]
+        resolve_promoted_carryovers,
+        try_git_text as _try_git_text,
+    )
 
 _DYNAMIC_CORE_ATTRS = frozenset({"_YAML_MODULE", "_YAML_SAFE_LOADER"})
 
@@ -217,6 +227,11 @@ def check(
     aid_claims_prefix: str = CLAIM_REF_PREFIX,
     pull_request_head_ref: str | None = None,
     maintenance_authorized: bool = False,
+    pull_request_base_ref: str | None = None,
+    pull_request_head_repo: str | None = None,
+    pull_request_head_sha: str | None = None,
+    pr_info_fn=None,
+    resolve_promotion_from_pr: bool = False,
 ) -> int:
     try:
         if pull_request is not None and not repository:
@@ -406,8 +421,41 @@ def check(
             continue
         blocked.setdefault(claim["work_item_id"], claim)
 
+    promoted_carryovers: dict[str, str] = {}
+    if registry_ref and pull_request is not None:
+        try:
+            promoted_carryovers = resolve_promoted_carryovers(
+                introduced=introduced,
+                base_map=base_map,
+                head_map=head_map,
+                a_claims=a_claims,
+                a_records=a_records,
+                claims=claims,
+                event_records=event_records,
+                event_problems_by_id=event_problems_by_id,
+                registry_ref=registry_ref,
+                pull_request=pull_request,
+                head=head,
+                pull_request_base_ref=pull_request_base_ref,
+                pull_request_head_ref=pull_request_head_ref,
+                repository=repository,
+                pull_request_head_repo=pull_request_head_repo,
+                pull_request_head_sha=pull_request_head_sha,
+                remote=remote,
+                aid_claims_prefix=aid_claims_prefix,
+                root=ROOT,
+                try_git_fn=lambda *a: _try_git_text(*a, timeout=TIMEOUT),
+                pr_info_fn=pr_info_fn,
+                resolve_promotion_from_pr=resolve_promotion_from_pr,
+            )
+        except _release_promotion.PromotionVerificationIncomplete as exc:
+            print(f"WORK-ITEM UNIQUENESS: INCOMPLETE ({exc})")
+            return 2
+
     violations: list[str] = []
     for work_item_id in sorted(introduced):
+        if work_item_id in promoted_carryovers:
+            continue
         claim = blocked.get(work_item_id)
         if claim is not None:
             violations.append(
@@ -492,7 +540,7 @@ def check(
                     record, pull_request, event_records,
                     a_claims[work_item_id],
                     repository=repository,
-                ):
+                ) and work_item_id not in promoted_carryovers:
                     owner = (record.get("claim") or {}).get("pull_request_number")
                     violations.append(
                         f"AID_ALREADY_CLAIMED {work_item_id} is claimed by "
@@ -522,6 +570,8 @@ def check(
                 "reservation but no A projection; it stays permanently reserved "
                 "and its original evidence is not rewritten"
             )
+        for work_item_id, note in sorted(promoted_carryovers.items()):
+            print(f"NOTE: RELEASE_PROMOTION_CARRYOVER {work_item_id}: {note}")
 
     if violations:
         for violation in violations:
@@ -582,6 +632,37 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        "--pull-request-base-ref",
+        default=None,
+        help=(
+            "exact target branch name for the pull-request candidate; "
+            "used only for fail-closed release-promotion carryover checks"
+        ),
+    )
+    parser.add_argument(
+        "--pull-request-head-repo",
+        default=None,
+        help=(
+            "exact owner/name of the pull-request head repository; "
+            "must match --repository for release-promotion carryover"
+        ),
+    )
+    parser.add_argument(
+        "--pull-request-head-sha",
+        default=None,
+        help=(
+            "real PR source HEAD commit SHA (github.event.pull_request.head.sha)"
+        ),
+    )
+    parser.add_argument(
+        "--resolve-promotion-from-pr",
+        action="store_true",
+        help=(
+            "resolve authoritative PR base/head/repo/sha via GitHub API for "
+            "merge_group release-promotion verification"
+        ),
+    )
+    parser.add_argument(
         "--maintenance-actor-authorized",
         action="store_true",
         help=(
@@ -617,6 +698,10 @@ def main(argv: list[str] | None = None) -> int:
         args.aid_claims_prefix,
         args.pull_request_head_ref,
         args.maintenance_actor_authorized,
+        args.pull_request_base_ref,
+        args.pull_request_head_repo,
+        args.pull_request_head_sha,
+        resolve_promotion_from_pr=args.resolve_promotion_from_pr,
     )
 
 

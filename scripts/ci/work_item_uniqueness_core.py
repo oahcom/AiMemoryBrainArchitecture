@@ -74,12 +74,28 @@ class SourceUnavailable(Incomplete):
     """
 
 
+_GIT_CWD: str | None = None
+
+
+def _effective_git_cwd() -> str | None:
+    if _GIT_CWD is not None:
+        return _GIT_CWD
+    checker = sys.modules.get("check_work_item_uniqueness") or sys.modules.get(
+        "scripts.ci.check_work_item_uniqueness"
+    )
+    if checker is not None:
+        return getattr(checker, "_GIT_CWD", None)
+    return None
+
+
 def run_git(
     *args: str, input_bytes: bytes | None = None
 ) -> subprocess.CompletedProcess[bytes]:
+    git_cwd = _effective_git_cwd()
+    cmd = ["git", "-C", git_cwd, *args] if git_cwd else ["git", *args]
     try:
         return subprocess.run(
-            ["git", *args],
+            cmd,
             input=input_bytes,
             capture_output=True,
             timeout=TIMEOUT,
