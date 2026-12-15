@@ -162,4 +162,6 @@ Live main snapshot at the start of this rebase/validation batch: `5a1964fa77f6df
 - E Event Store contract: Blob `17b14591d76160a7c125903b41e7dae014c3c5df`.
 - D/I semantic decisions: Issue #429 comments `7060243632` / `7060259541`; H logical decisions: PR #428 comments `7060190878` / `7060264372`.
 
+- Umbrella `#1871` (`U-07-AGENT`) convergence & Layer-B exit ledger (Non-Canonical / Informative): `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md` (zh-CN sibling: `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md`).
+
 The four C source documents remain the normative source baseline. This guide pair is explanatory and does not replace them.
