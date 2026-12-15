@@ -104,7 +104,6 @@ if _SCRIPT_DIR not in sys.path:
 
 try:
     from .hygiene_path_admission import (
-        _register_facade,
         CHECK_VERSION,
         PROHIBITED_PATHS,
         ALLOWED_SOURCE_SUFFIXES,
@@ -209,7 +208,6 @@ try:
     )
 except ImportError:
     from hygiene_path_admission import (
-        _register_facade,
         CHECK_VERSION,
         PROHIBITED_PATHS,
         ALLOWED_SOURCE_SUFFIXES,
@@ -312,8 +310,6 @@ except ImportError:
         check_review_contract,
         write_review_baseline,
     )
-
-_register_facade(sys.modules[__name__])
 
 def parse_args():
     parser = argparse.ArgumentParser()

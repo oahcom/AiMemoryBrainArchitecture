@@ -645,10 +645,17 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         error(message)
 
     try:
-        with open(__file__, "rb") as checker_file:
-            validator_sha256 = hashlib.sha256(
-                checker_file.read()
-            ).hexdigest()
+        validator_dir = Path(__file__).resolve().parent
+        validator_hasher = hashlib.sha256()
+        for validator_name in sorted((
+            "check_repository_hygiene.py",
+            "hygiene_review_parser.py",
+            "hygiene_review_ratchet.py",
+        )):
+            validator_path = validator_dir / validator_name
+            validator_hasher.update(f"{validator_name}\0".encode("utf-8"))
+            validator_hasher.update(validator_path.read_bytes())
+        validator_sha256 = validator_hasher.hexdigest()
     except OSError as exc:
         raise RuntimeError(
             f"cannot hash review validator source: {exc}"

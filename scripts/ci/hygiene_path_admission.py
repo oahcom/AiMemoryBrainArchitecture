@@ -1,6 +1,6 @@
 """Path admission, git utilities, and archive rules for repository hygiene."""
 
-"""Check committed repository hygiene and PR new-file admission."""
+from __future__ import annotations
 
 import argparse
 import hashlib
@@ -9,6 +9,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from ci.hygiene_schema_rules import is_allowed_hygiene_schema_path
@@ -99,19 +100,8 @@ from traceability_helpers import (
 # The rule admits only direct APR-YYYY-NNNN.yaml files and does not
 # introduce a general YAML admission exception.
 
-_FACADE_MODULES: list[Any] = []
-
-
-def _register_facade(mod: Any) -> None:
-    if mod not in _FACADE_MODULES:
-        _FACADE_MODULES.append(mod)
-
-
 def _effective_attr(name: str, default: Any) -> Any:
-    """Resolve attribute from any registered facade module if monkeypatched."""
-    for mod in reversed(_FACADE_MODULES):
-        if hasattr(mod, name):
-            return getattr(mod, name)
+    """Resolve attribute from the hygiene facade module when monkeypatched in tests."""
     for mod_name in (
         "check_repository_hygiene",
         "ci.check_repository_hygiene",
