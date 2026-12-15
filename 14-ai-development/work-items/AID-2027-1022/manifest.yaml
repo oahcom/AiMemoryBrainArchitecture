@@ -1,0 +1,178 @@
+work_item_id: AID-2027-1022
+title: "fix(governance): restore v1 immutable prompts to v2 and split oversized gate scripts (Closes #3951)"
+class: CI/GOVERNANCE
+risk: UNASSESSED
+risk_rationale: "Registers 1-to-1 Work Item AID-2027-1022 for replacement PR #3955 (superseding PR #3952, Closes #3951) restoring immutable v1 prompts to v2 and modularizing oversized doc-gate scripts; zero edits to crates/** or INDEX.md."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of replacement PR #3955 (Closes #3951) and AID-2027-1022 provenance bundle."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3955
+base_branch: release/2026-12-15
+base_commit_sha: 7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22
+prompt_file: "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+prompt_sha256: "980b3cd90a3d34d051a6d0c57e9ed75e45db9903c8fb9aedec7f9f8c3e1b0786"
+prompt_bytes: 472
+prompt_file_blob_sha: "0ec90a3d5efd4db3492f20fb5d4c405d8a45aa9f"
+prompt_file_commit_sha: "8a865b76026f8693ed9b1daa7e15ddc6009562c5"
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Deliver replacement PR #3955 (Closes #3951, superseding #3952) restoring immutable gemini-l0-orchestrator-contract-v1 prompts, aligning v2 as the operational active contract, and modularizing oversized check_document_management.py (with check_bilingual_docs.py modularization already landed on base) with 1-to-1 AID-2027-1022 traceability."
+  in_scope:
+    - ".github/workflows/repository-hygiene.yml"
+    - "00-governance/architecture-document-management-policy.md"
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+    - "scripts/check_document_management.py"
+    - "scripts/ci/run_gov_doc_001_step.sh"
+    - "scripts/document_management/__init__.py"
+    - "scripts/document_management/_facade.py"
+    - "scripts/document_management/collection.py"
+    - "scripts/document_management/constants.py"
+    - "scripts/document_management/relations.py"
+    - "scripts/document_management/schema_check.py"
+    - "scripts/document_management/scope_registry.py"
+    - "scripts/document_management/yaml_parser.py"
+    - "scripts/test_check_bilingual_docs.py"
+    - "scripts/test_doc_mgmt_archive_dm14.py"
+    - "scripts/test_document_management_facade.py"
+  out_of_scope:
+    - "Modifying crates/** or 14-ai-development/work-items/INDEX.md."
+    - "Merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-1022 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3955."
+    - "All PR paths are explicitly declared in manifest.yaml and pass local governance validators with 0 violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+  implementation: "scripts/check_document_management.py"
+documentation:
+  - path: ".github/workflows/repository-hygiene.yml"
+    relationship: code
+    blob_sha: "a9a55fa48a58c2ce89e4ed20433ca90da2c8c4c3"
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: design
+  - path: "00-governance/document-scope-registry.yaml"
+    relationship: design
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    relationship: design
+    blob_sha: "3852b0915e64920f5754b5489de6dc530b203e15"
+  - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    relationship: design
+    blob_sha: "eaef6d375b251bf88571bdb15f4a62d082c17720"
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+    relationship: design
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+    relationship: design
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
+    relationship: design
+  - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+    relationship: evidence
+    blob_sha: "45487f45c64222d33f40d5d3ec7a0b7cd2e44c18"
+  - path: "scripts/check_document_management.py"
+    relationship: design
+  - path: "scripts/ci/run_gov_doc_001_step.sh"
+    relationship: code
+    blob_sha: "c9b081c4c52879890fa4f27994da392691a5bfca"
+  - path: "scripts/document_management/__init__.py"
+    relationship: design
+  - path: "scripts/document_management/_facade.py"
+    relationship: design
+  - path: "scripts/document_management/collection.py"
+    relationship: design
+  - path: "scripts/document_management/constants.py"
+    relationship: design
+  - path: "scripts/document_management/relations.py"
+    relationship: design
+  - path: "scripts/document_management/schema_check.py"
+    relationship: design
+  - path: "scripts/document_management/scope_registry.py"
+    relationship: design
+  - path: "scripts/document_management/yaml_parser.py"
+    relationship: design
+  - path: "scripts/test_check_bilingual_docs.py"
+    relationship: code
+    blob_sha: "af075fb3620ea70314fa201ae1b78d09c954dd36"
+  - path: "scripts/test_doc_mgmt_archive_dm14.py"
+    relationship: design
+  - path: "scripts/test_document_management_facade.py"
+    relationship: code
+    blob_sha: "1c7239fd0f25d91bfdda408871984ea7e4195606"
+implementation:
+  status: IMPLEMENTED
+  summary: "Restored immutable v1 prompts, aligned v2 as operational active contract, modularized >1000-line check_document_management.py, and registered 1-to-1 AID-2027-1022 Work Item bundle for PR #3955 (Closes #3951)."
+  files_changed:
+    - ".github/workflows/repository-hygiene.yml"
+    - "00-governance/architecture-document-management-policy.md"
+    - "00-governance/document-scope-registry.yaml"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
+    - "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.en.md"
+    - "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v2.zh-CN.md"
+    - "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+    - "scripts/check_document_management.py"
+    - "scripts/ci/run_gov_doc_001_step.sh"
+    - "scripts/document_management/__init__.py"
+    - "scripts/document_management/_facade.py"
+    - "scripts/document_management/collection.py"
+    - "scripts/document_management/constants.py"
+    - "scripts/document_management/relations.py"
+    - "scripts/document_management/schema_check.py"
+    - "scripts/document_management/scope_registry.py"
+    - "scripts/document_management/yaml_parser.py"
+    - "scripts/test_check_bilingual_docs.py"
+    - "scripts/test_doc_mgmt_archive_dm14.py"
+    - "scripts/test_document_management_facade.py"
+  tests:
+    - "python3 scripts/ci/check_repository_hygiene.py --base df3c79e317923c0870084dc8c824b2e7fabfb4f9 --head HEAD"
+    - "python3 scripts/ci/check_work_item_claims.py --base-ref df3c79e317923c0870084dc8c824b2e7fabfb4f9 --head-ref HEAD --pull-request 3955 --repository oahcom/AiMemoryBrainArchitecture"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base df3c79e317923c0870084dc8c824b2e7fabfb4f9 --head HEAD --remote origin --pull-request 3955 --repository oahcom/AiMemoryBrainArchitecture"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline df3c79e317923c0870084dc8c824b2e7fabfb4f9"
+    - "python3 scripts/ci/check_session_identity.py --preflight --base-ref df3c79e317923c0870084dc8c824b2e7fabfb4f9"
+session_evidence:
+  - role: "Worker session for replacement PR #3955 (Closes #3951) and AID-2027-1022 registration."
+    issue_refs:
+      - "#3951"
+    implementing_ai_session: "ed325ce5-a06d-49a4-820f-8ceacf93a7bf"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+    executed_prompt_sha256: "980b3cd90a3d34d051a6d0c57e9ed75e45db9903c8fb9aedec7f9f8c3e1b0786"
+    executed_prompt_bytes: 472
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ed325ce5-a06d-49a4-820f-8ceacf93a7bf"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

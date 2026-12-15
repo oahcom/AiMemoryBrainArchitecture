@@ -1,4 +1,4 @@
-"""Fail-closed H gateway-attested ingress validator for BMCP 1.2.15.
+"""Fail-closed H gateway-attested ingress validator for BMCP 1.2.15 / 1.2.17 (ACTIVE).
 
 This is a reference integration implementation. All trust, signer, origin
 transport, key-status, integrity-evidence and durable replay callbacks are
@@ -15,18 +15,26 @@ from typing import Any, Callable, Optional
 import rfc8785
 
 from envelope_auth_validator import ProtectedTransportContext
-from provider_outcome_validator_1_2_15 import (
+from canonical_validator import (
     AuthorityChecks,
+    BMCP_SCHEMA_ID,
     DuplicateJSONKey,
+    SCHEMA_ARTIFACT_REVISION,
+    WIRE_SCHEMA_VERSION,
+    _schema_errors,
     parse_strict_json,
     validate_provider_outcome,
-    _schema_errors,
 )
 
-H_SCHEMA_ID = "bmcp.coc-jf10-unified"
-H_SCHEMA_URI = "https://schemas.aimemorybrainarchitecture.invalid/bmcp.coc-jf10-unified/1.2.15"
-H_SCHEMA_REVISION = "1.2.15"
-H_WIRE_VERSION = "1.3.0"
+H_SCHEMA_ID = BMCP_SCHEMA_ID
+H_SCHEMA_REVISION = SCHEMA_ARTIFACT_REVISION
+H_SCHEMA_URI = f"https://schemas.aimemorybrainarchitecture.invalid/{H_SCHEMA_ID}/{H_SCHEMA_REVISION}"
+H_ALLOWED_SCHEMA_REVISIONS = frozenset({SCHEMA_ARTIFACT_REVISION, "1.2.15"})
+H_ALLOWED_SCHEMA_URIS = {
+    rev: f"https://schemas.aimemorybrainarchitecture.invalid/{H_SCHEMA_ID}/{rev}"
+    for rev in H_ALLOWED_SCHEMA_REVISIONS
+}
+H_WIRE_VERSION = WIRE_SCHEMA_VERSION
 H_PROFILE_ID = "AIMBA-H-GATEWAY-ATTEST-1.0"
 H_DOMAIN_SEPARATOR = b"AIMBA-H-GATEWAY-ATTEST-P0\x00v1\x00"
 
@@ -154,7 +162,7 @@ def validate_gateway_attested_provider_outcome(
     c_object_schema: dict,
     c_checks: AuthorityChecks,
 ) -> dict[str, Any]:
-    """Validate H 1.2.15 gateway attestation, then independent C object semantics."""
+    """Validate H gateway attestation (1.2.17 ACTIVE or 1.2.15), then independent C object semantics."""
     try:
         envelope = parse_strict_json(raw_envelope)
         c_object = parse_strict_json(raw_c_object)
@@ -164,12 +172,13 @@ def validate_gateway_attested_provider_outcome(
     invalid: list[str] = []
     unknown: list[str] = []
 
-    if envelope_schema.get("$id") != H_SCHEMA_URI:
-        invalid.append("wrong loaded H 1.2.15 schema artifact URI")
+    rev = envelope.get("schema_artifact_revision")
     if envelope.get("schema_id") != H_SCHEMA_ID:
         invalid.append("wrong H schema_id")
-    if envelope.get("schema_artifact_revision") != H_SCHEMA_REVISION:
+    if rev not in H_ALLOWED_SCHEMA_REVISIONS:
         invalid.append("wrong H schema artifact revision")
+    elif envelope_schema.get("$id") != H_ALLOWED_SCHEMA_URIS[rev]:
+        invalid.append(f"wrong loaded H {rev} schema artifact URI")
     if envelope.get("schema_version") != H_WIRE_VERSION:
         invalid.append("wrong H wire schema version")
     if envelope.get("message_type") != "C_PROVIDER_OUTCOME_RECORDED":

@@ -50,7 +50,7 @@ document_metadata:
 # Canonical Delta API, Consistent Snapshot Bootstrap Handshake, and IndexWatermark Gap-Healing Contract
 
 - Version: 1.0.0-draft | Status: **Draft / Candidate** (not final SSOT until accepted by Owners D, F, E) | Issue: `#3411` (`SR17-02`)
-- Source: [Normative source specification](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | Source revision: f295bc7b12fedf4d132a37e249c191de21773660
+- Source: [Normative source specification](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | Source revision: fde3889bdf9cd0593031e901d1d8db2e64d622b2
 - Stage 1 boundary: standalone contract + EN/ZH-CN mirrors only; Stage 2 pointer updates (`03-memory-brain/commit-cursor-semantics.md` L54, L65–72, L83–95; `05-memory-runtime/retrieval-engine.md` §11, L125–132, L166) are deferred. Orthogonal to `SR15-01` (`#3335`, read-only `min_retained_cursor`) and `CM14-05` (`#3394`). Zero edits to `crates/**` or `INDEX.md`.
 
 ## 1. Purpose, Invariants, and Ownership
@@ -84,9 +84,9 @@ Every `CanonicalDeltaRead` failure MUST return one typed error (no silent trunca
 4. **`ExclusiveDeltaReplay`**: Consumer resumes `CanonicalDeltaRead` with `after_cursor = base_cursor` (`sequence > base_cursor.sequence`); `reset to latest` MUST NOT be permitted in any phase.
 
 ## 4. Six-Tuple `IndexWatermark`, Gap-Healing, and Read-Through Policy
-Owner F MUST maintain `IndexWatermark = (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version: u64, schema_version: u32, gap_state: HEALTHY | LAGGING | GAP_HEALING | BOOTSTRAPPING | DEGRADED_STALE)` per `(index_id, partition_id)`. It MUST NOT be compared across partitions or treated as Forget proof.
-- **`HEALTHY` / `LAGGING` / `BOOTSTRAPPING` / `DEGRADED_STALE`**: Contiguous within SLO / contiguous catch-up / paused during handshake / SLO breached and surfaced to callers.
-- **`GAP_HEALING`**: On observing `k + 1` while `k` is missing, consumer MUST pin `applied_through` at `k - 1`, buffer `k + 1..` in a bounded reorder buffer, and backfill via `GAP_HEALER`; on backfill failure, timeout, `HISTORY_COMPACTED`, or buffer overflow, consumer MUST escalate to `BOOTSTRAPPING` and MUST NOT skip gaps or tombstones.
+Owner F MUST maintain `IndexWatermark = (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version: u64, schema_version: u32, watermark_health: HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING)` per `(index_id, partition_id)` (unified 5-state `watermark_health` FSM shared with `SR18-02`; `DEGRADED_STALE` is strictly an orthogonal read-response `freshness_status`, never a `watermark_health` state). It MUST NOT be compared across partitions or treated as Forget proof.
+- **`HEALTHY` / `LAGGING` / `STALLED_GAP` / `REBUILDING`**: Contiguous within SLO / contiguous catch-up / unresolved gap budget exhausted (`applied_through` frozen) / full or range snapshot-bootstrap rebuild (`BOOTSTRAPPING` phase of `SnapshotBootstrapHandshake` maps directly to `REBUILDING`).
+- **`GAP_HEALING`**: On observing `k + 1` while `k` is missing, consumer MUST pin `applied_through` at `k - 1`, buffer `k + 1..` in a bounded reorder buffer, and backfill via `GAP_HEALER`; on backfill failure, timeout, `HISTORY_COMPACTED`, or buffer overflow, consumer MUST transition through `STALLED_GAP` and escalate to `REBUILDING` (`SnapshotBootstrapHandshake`) and MUST NOT skip gaps or tombstones.
 - **Read-through**: In `STRICT_CONSISTENT`, Runtime MAY execute bounded `RETRIEVAL_READ_THROUGH` and MUST apply `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` masking (`I-20`), or fail closed with `INDEX_STALE_RETRYABLE` on budget exhaustion. In `BOUNDED_STALE_ALLOWED`, Runtime MAY serve stale results only with `freshness_status = DEGRADED_STALE`, `served_cursor = applied_through`, and `lag_commits`; a lagging index MUST NOT masquerade as `FRESH`.
 
 ## 5. Falsifiable Acceptance Gates (`GATE-SR-DELTA-01`..`06`, `SPECIFIED / NOT RUN`)
