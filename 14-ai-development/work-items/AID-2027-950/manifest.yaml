@@ -49,31 +49,28 @@ evidence:
 documentation:
   - path: .github/workflows/document-management.yml
     relationship: design
-    blob_sha: c7ef6066fd854fa02e034e1c3872ea315d99fc04
+    blob_sha: 0701f18eefbc03edf6e04effb6e99ce0dc71cef1
   - path: .github/workflows/pr-gate.yml
     relationship: design
-    blob_sha: 233ecf70b08ea998fe07b15b6afae57764c019f9
+    blob_sha: 65800e4b2be800649f68577862d44be6dd65694d
   - path: .github/workflows/work-item-id-claim.yml
     relationship: design
-    blob_sha: 19dbdaf85431d9f15173f9874bde58ac0793021c
+    blob_sha: 2fd48be929b3e08e75269c8fddbdbd53f953d545
   - path: scripts/ci/check_work_item_claims.py
     relationship: design
-    blob_sha: 7843dba2a1deb11b1653c19bba9809ee702c6e28
+    blob_sha: 78a4c23c5b6f2f6632d64a9365a7666b7a2a04c3
   - path: scripts/ci/check_work_item_uniqueness.py
     relationship: design
-    blob_sha: 389e8ca2becb15024de3120e7142529d6da177df
-  - path: scripts/ci/work_item_uniqueness_ledger.py
-    relationship: design
-    blob_sha: 92963c0f558cb30d4e82b901c500674f6082bfc7
+    blob_sha: b584a4de76fa1f2cd33304c9e3ecdf7f1a7fd082
   - path: scripts/ci/release_promotion_claim.py
     relationship: design
     blob_sha: 7afd748e20ef5aacf394d62901ac9aa0dc1b239c
   - path: scripts/ci/test_release_promotion_work_item_claims.py
     relationship: design
-    blob_sha: b4125587f0b72a728b9e398e36411795a498b589
+    blob_sha: f00557788dba10f919411bc5a1b7980f080b03f2
   - path: scripts/ci/test_work_item_uniqueness.py
     relationship: design
-    blob_sha: 4a33eb34e819fbd6a163f00a54e7dce4015494b7
+    blob_sha: 7a890ca27ee2f00fdfce99643599182d8d9d3beb
   - path: scripts/ci/test_work_item_uniqueness_baselines.py
     relationship: design
     blob_sha: 54de5984794936f328e5f4a176f4d8c06322945b
@@ -91,10 +88,10 @@ documentation:
     blob_sha: 8fe3b8f1860cfc39035e8e57085249695013f116
   - path: scripts/ci/work_item_claim_ancestry.py
     relationship: design
-    blob_sha: ba58c93499f89fbf9ac08ea4faa64c6f30970103
+    blob_sha: 9d5bd302dba89e76137897eb3f5db35c86bf9f2c
   - path: scripts/ci/run_pr_gate_segments_456.sh
     relationship: design
-    blob_sha: f1c4ffa431eede32cfcb6c9029367d32b4111274
+    blob_sha: a81ba3db292880721b8d33a6efa7f921abb5de04
   - path: 14-ai-development/work-items/AID-2027-950/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-950/prompt-v1.md
@@ -102,7 +99,7 @@ documentation:
     blob_sha: 27bb7c9c900bab115b9a4c73fcb8e9b206526ae1
   - path: 14-ai-development/work-items/AID-2027-950/session-evidence.md
     relationship: evidence
-    blob_sha: f657579335425bf3864adb224d99c4c4ed808353
+    blob_sha: 029d216e3bbafd256439745645580733c253c165
 implementation:
   status: IMPLEMENTED
   summary: 'fix(ci): verify merged release-branch claim ancestry on release/* -> main promotions plus 1-to-1 AID-2027-950 Work Item bundle.'

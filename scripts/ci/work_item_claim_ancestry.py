@@ -45,10 +45,37 @@ def try_git_text(
     return result
 
 
+
+def _resolve_manifest_path(
+    work_item_id: str,
+    *,
+    root: str,
+    head_map: dict[str, Any] | None,
+    head: str,
+    try_git_fn: Callable[..., subprocess.CompletedProcess[str] | None],
+) -> str:
+    """Resolve the exact manifest path (.yaml or .yml) for a work item."""
+    if head_map:
+        entry = head_map.get(work_item_id)
+        if isinstance(entry, str) and entry:
+            return entry
+        if isinstance(entry, (list, tuple)) and entry:
+            first = entry[0]
+            if isinstance(first, str) and first:
+                return first
+    for ext in ("yaml", "yml"):
+        candidate = f"{root}/{work_item_id}/manifest.{ext}"
+        probe = try_git_fn("cat-file", "-e", f"{head}:{candidate}")
+        if probe is not None and probe.returncode == 0:
+            return candidate
+    return f"{root}/{work_item_id}/manifest.yaml"
+
+
 def resolve_promoted_carryovers(
     *,
     introduced: set[str] | dict[str, Any],
     base_map: dict[str, Any],
+    head_map: dict[str, Any] | None = None,
     a_claims: dict[str, str],
     a_records: dict[str, dict],
     claims: list[dict],
@@ -165,7 +192,13 @@ def resolve_promoted_carryovers(
             repository=repository,
             head_repository=eff_head_repo,
             remote=remote,
-            manifest_path=f"{root}/{work_item_id}/manifest.yaml",
+            manifest_path=_resolve_manifest_path(
+                work_item_id,
+                root=root,
+                head_map=head_map,
+                head=head,
+                try_git_fn=try_git_fn,
+            ),
             try_git_fn=try_git_fn,
             pr_info_fn=pr_info_fn,
             promotion_pr_event=promotion_pr_event if resolved_from_api else None,

@@ -407,6 +407,7 @@ def check(
             promoted_carryovers = resolve_promoted_carryovers(
                 introduced=introduced,
                 base_map=base_map,
+                head_map=head_map,
                 a_claims=a_claims,
                 a_records=a_records,
                 claims=claims,

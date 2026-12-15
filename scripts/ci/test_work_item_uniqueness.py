@@ -92,5 +92,81 @@ class TestFacadeExportsAndImportHygiene(unittest.TestCase):
         )
 
 
+
+class TestWorkItemClaimAncestryManifestPath(unittest.TestCase):
+    def _run_resolve(self, *, head_map, try_git_fn):
+        import work_item_claim_ancestry as ancestry
+
+        captured: list[str] = []
+        orig_verify = ancestry._release_promotion.verify_release_promotion_carryover
+
+        def fake_verify(**kwargs):
+            captured.append(kwargs["manifest_path"])
+            return True, "verified release promotion"
+
+        ancestry._release_promotion.verify_release_promotion_carryover = fake_verify
+        try:
+            result = ancestry.resolve_promoted_carryovers(
+                introduced={"AID-2027-999"},
+                base_map={},
+                head_map=head_map,
+                a_claims={"AID-2027-999": "a" * 40},
+                a_records={
+                    "AID-2027-999": {
+                        "status": "CLAIMED",
+                        "claim": {"pull_request_number": 4200},
+                    }
+                },
+                claims=[
+                    {
+                        "work_item_id": "AID-2027-999",
+                        "status": "CLAIMED",
+                        "pull_request": 4200,
+                        "reservation": {
+                            "ref": "refs/aid-claims/AID-2027-999",
+                            "ref_commit_sha": "a" * 40,
+                        },
+                    }
+                ],
+                event_records={},
+                event_problems_by_id={},
+                registry_ref="origin/work-item-claims",
+                pull_request=4300,
+                head="deadbeef" * 5,
+                pull_request_base_ref="main",
+                pull_request_head_ref="release/2026-12-15",
+                repository=REPOSITORY,
+                pull_request_head_repo=REPOSITORY,
+                remote="origin",
+                aid_claims_prefix="refs/aid-claims/",
+                root="14-ai-development/work-items",
+                try_git_fn=try_git_fn,
+            )
+        finally:
+            ancestry._release_promotion.verify_release_promotion_carryover = orig_verify
+        return result, captured
+
+    def test_uses_yml_manifest_path_from_head_map(self):
+        yml_path = "14-ai-development/work-items/AID-2027-999/manifest.yml"
+        result, captured = self._run_resolve(
+            head_map={"AID-2027-999": [yml_path]},
+            try_git_fn=lambda *a: subprocess.CompletedProcess(list(a), 1, "", ""),
+        )
+        self.assertIn("AID-2027-999", result)
+        self.assertEqual(captured, [yml_path])
+
+    def test_probes_yml_manifest_path_when_head_map_omitted(self):
+        yml_path = "14-ai-development/work-items/AID-2027-999/manifest.yml"
+
+        def fake_git(*args):
+            if args[:2] == ("cat-file", "-e") and args[2].endswith("/manifest.yml"):
+                return subprocess.CompletedProcess(list(args), 0, "", "")
+            return subprocess.CompletedProcess(list(args), 1, "", "")
+
+        result, captured = self._run_resolve(head_map=None, try_git_fn=fake_git)
+        self.assertIn("AID-2027-999", result)
+        self.assertEqual(captured, [yml_path])
+
+
 if __name__ == "__main__":
     unittest.main()
