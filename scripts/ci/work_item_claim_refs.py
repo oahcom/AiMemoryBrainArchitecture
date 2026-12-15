@@ -527,11 +527,36 @@ def is_own_claim(
     ):
         return False
 
+    work_item_id = claim.get("work_item_id")
     b_pull_request = claim.get("pull_request")
     if b_pull_request is not None:
-        return b_pull_request == pull_request
-
-    work_item_id = claim.get("work_item_id")
+        if b_pull_request != pull_request:
+            return False
+        if (
+            event_problems_by_id
+            and isinstance(work_item_id, str)
+            and event_problems_by_id.get(work_item_id)
+        ):
+            return False
+        if isinstance(a_record, dict):
+            if (
+                a_record.get("work_item_id") != work_item_id
+                or a_record.get("status") != "CLAIMED"
+            ):
+                return False
+            if events and isinstance(work_item_id, str) and events.get(work_item_id):
+                effective_pr = resolve_effective_bound_pr(
+                    a_record,
+                    events=events,
+                    claim_ref_sha=claim_ref_sha,
+                    pr_state_fn=pr_state_fn,
+                    repository=repository,
+                )
+                if effective_pr != pull_request:
+                    return False
+        elif events and isinstance(work_item_id, str) and events.get(work_item_id):
+            return False
+        return True
     reservation = claim.get("reservation")
     if not isinstance(reservation, dict):
         return False

@@ -7,7 +7,28 @@ single-PR binding semantics (``PR_BOUND`` / ``CLAIM_RELEASED``).
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Callable
+
+
+def _parse_utc_timestamp(raw: object) -> datetime | None:
+    """Parse an ISO-8601 UTC/offset timestamp (with or without fractional seconds)."""
+    if isinstance(raw, datetime):
+        return raw.astimezone(timezone.utc) if raw.tzinfo is not None else None
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text:
+        return None
+    if text.endswith(("Z", "z")):
+        text = text[:-1] + "+00:00"
+    try:
+        parsed = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if parsed.tzinfo is None:
+        return None
+    return parsed.astimezone(timezone.utc)
 
 
 def _default_pr_state_lookup(pull_request: int, repository: str | None) -> str:
@@ -138,18 +159,11 @@ def replay_claim_binding_events(
         and event.get("claim_ref_sha") == claim_ref_sha
         and event_matches_claim_identity(event, claim_dict)
     ]
-    relevant.sort(
-        key=lambda item: (
-            str(item[1].get("created_at") or ""),
-            str(item[1].get("event_id") or ""),
-            item[0],
-        )
-    )
-
     if len(relevant) > 1:
-        seen_timestamps: dict[str, str] = {}
+        seen_timestamps: dict[datetime, str] = {}
         for _, ev in relevant:
-            ts = str(ev.get("created_at") or "").strip()
+            raw_ts = ev.get("created_at")
+            ts = str(raw_ts or "").strip()
             eid = str(ev.get("event_id") or "?")
             if not ts:
                 problems.append(
@@ -157,14 +171,31 @@ def replay_claim_binding_events(
                     "cannot establish deterministic ordering"
                 )
                 return None, problems
-            if ts in seen_timestamps:
+            parsed_ts = _parse_utc_timestamp(raw_ts)
+            if parsed_ts is None:
+                problems.append(
+                    f"event {eid} for {work_item_id} has invalid created_at {ts!r}; "
+                    "cannot establish deterministic ordering"
+                )
+                return None, problems
+            if parsed_ts in seen_timestamps:
                 problems.append(
                     f"ambiguous same-second claim events for {work_item_id} at {ts} "
-                    f"({seen_timestamps[ts]}, {eid}); failing closed instead of "
+                    f"({seen_timestamps[parsed_ts]}, {eid}); failing closed instead of "
                     "breaking ties with random event_id"
                 )
                 return None, problems
-            seen_timestamps[ts] = eid
+            seen_timestamps[parsed_ts] = eid
+
+    _epoch_min = datetime.min.replace(tzinfo=timezone.utc)
+    relevant.sort(
+        key=lambda item: (
+            0 if _parse_utc_timestamp(item[1].get("created_at")) is not None else 1,
+            _parse_utc_timestamp(item[1].get("created_at")) or _epoch_min,
+            str(item[1].get("event_id") or ""),
+            item[0],
+        )
+    )
 
     bound_by_event = False
     released_without_replacement = False

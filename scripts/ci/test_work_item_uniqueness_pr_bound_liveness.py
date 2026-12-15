@@ -739,6 +739,139 @@ class ExistingManifestAndNullBoundBProjectionTests(unittest.TestCase):
             )
         )
 
+    def test_fractional_vs_whole_second_created_at_ordering(self) -> None:
+        from scripts.ci import work_item_claim_liveness as liveness
+
+        a_record = self._a_record(pull_request_number=42)
+        # Whole-second release happens BEFORE fractional-second PR_BOUND transfer.
+        # Raw lexicographical string sort would invert them because '.' < 'Z'.
+        events = [
+            {
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "PR_BOUND",
+                "related_pr": 99,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00.500Z",
+                "event_id": "ev-fractional-bind-99",
+            },
+            {
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "CLAIM_RELEASED",
+                "related_pr": 42,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00Z",
+                "event_id": "ev-whole-release-42",
+            },
+        ]
+        effective_pr, problems = liveness.replay_claim_binding_events(
+            a_record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=events,
+            pr_state_fn=lambda pr, _repo: "CLOSED" if pr == 42 else "OPEN",
+            repository=self.REPO,
+        )
+        self.assertEqual(problems, [])
+        self.assertEqual(effective_pr, 99)
+
+        # Equivalent UTC instants with 'Z' vs '+00:00' MUST fail closed as ambiguous.
+        same_instant_events = [
+            dict(events[1], created_at="2026-12-12T01:00:00Z"),
+            dict(events[0], created_at="2026-12-12T01:00:00+00:00"),
+        ]
+        amb_pr, amb_problems = liveness.replay_claim_binding_events(
+            a_record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_REF_SHA,
+            events=same_instant_events,
+            pr_state_fn=lambda pr, _repo: "CLOSED" if pr == 42 else "OPEN",
+            repository=self.REPO,
+        )
+        self.assertIsNone(amb_pr)
+        self.assertTrue(any("ambiguous same-second" in msg for msg in amb_problems))
+
+    def test_is_own_claim_explicit_b_binding_does_not_bypass_a_revocation(self) -> None:
+        stale_b_claim = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "repository": self.REPO,
+            "pull_request": 42,
+            "reservation": {"ref": f"refs/heads/aid-claims/{self.WORK_ITEM_ID}"},
+        }
+        a_record = self._a_record(pull_request_number=42)
+
+        # Still active with no revoking events -> own claim.
+        self.assertTrue(
+            checker.is_own_claim(
+                stale_b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events={}, claim_ref_sha=self.CLAIM_REF_SHA,
+            )
+        )
+
+        # Stale B-registry row MUST NOT bypass A-side CLAIM_RELEASED revocation.
+        release_events = {
+            self.WORK_ITEM_ID: [{
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "CLAIM_RELEASED",
+                "related_pr": 42,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00Z",
+                "event_id": "20261212T010000Z-release42",
+            }]
+        }
+        self.assertFalse(
+            checker.is_own_claim(
+                stale_b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events=release_events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda _pr, _repo: "CLOSED",
+            )
+        )
+
+        # Stale B-registry row MUST NOT bypass A-side PR_BOUND transfer to another PR.
+        transfer_events = {
+            self.WORK_ITEM_ID: [{
+                "work_item_id": self.WORK_ITEM_ID,
+                "event_type": "PR_BOUND",
+                "related_pr": 99,
+                "claim_ref_sha": self.CLAIM_REF_SHA,
+                "schema_version": 2,
+                "issue_number": 1765,
+                "source_branch": "work/aid-465",
+                "created_at": "2026-12-12T01:00:00.250Z",
+                "event_id": "20261212T010000Z-transfer99",
+            }]
+        }
+        self.assertFalse(
+            checker.is_own_claim(
+                stale_b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events=transfer_events,
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                pr_state_fn=lambda _pr, _repo: "CLOSED",
+            )
+        )
+
+        # Malformed event evidence MUST also fail closed for explicit B bindings.
+        self.assertFalse(
+            checker.is_own_claim(
+                stale_b_claim, 42, self.REPO, a_record, "work/aid-465",
+                events={},
+                claim_ref_sha=self.CLAIM_REF_SHA,
+                event_problems_by_id={
+                    self.WORK_ITEM_ID: [f"CLAIM_EVENT_INVALID {self.WORK_ITEM_ID}/bad: corrupt"]
+                },
+            )
+        )
+
     def test_existing_manifest_edit_fails_closed_on_malformed_event_and_revoked_b_fallback(self) -> None:
         manifest_path = f"14-ai-development/work-items/{self.WORK_ITEM_ID}/manifest.yaml"
         base_map = {self.WORK_ITEM_ID: [manifest_path]}
