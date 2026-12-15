@@ -514,7 +514,6 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                     {"number": 9003, "state": "open"},
                 ],
                 "feat/closed-only": [
-                    {"number": 9002, "state": "closed"},
                     {"number": 9005, "state": "closed"},
                 ],
             },
