@@ -37,12 +37,6 @@ scope:
     - "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
-    - "scripts/bilingual_docs/__init__.py"
-    - "scripts/bilingual_docs/_facade.py"
-    - "scripts/bilingual_docs/baseline.py"
-    - "scripts/bilingual_docs/declarations.py"
-    - "scripts/bilingual_docs/git_history.py"
-    - "scripts/bilingual_docs/pairing.py"
     - "scripts/check_bilingual_docs.py"
     - "scripts/check_document_management.py"
     - "scripts/ci/run_gov_doc_001_step.sh"
@@ -71,17 +65,17 @@ evidence:
 documentation:
   - path: ".github/workflows/repository-hygiene.yml"
     relationship: code
-    blob_sha: "52e11b64682a1a9dce1ef7321dc1b4510096e4aa"
+    blob_sha: "a9a55fa48a58c2ce89e4ed20433ca90da2c8c4c3"
   - path: "00-governance/architecture-document-management-policy.md"
     relationship: design
   - path: "00-governance/document-scope-registry.yaml"
     relationship: design
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.en.md"
     relationship: design
-    blob_sha: "e85209b45c65a56844ff34a25c47b52fbda051cf"
+    blob_sha: "9ae9e5a5adf14f8cf66698d2c44efc6d72c8a5a2"
   - path: "14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md"
     relationship: design
-    blob_sha: "6be48e50248dda84f37b53eb3a5be92c8c4a2783"
+    blob_sha: "4149999533626236c831f7993605a37b689076a5"
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md"
     relationship: design
   - path: "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md"
@@ -96,18 +90,12 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
-    blob_sha: "14b8c2000ba52cb057b9c46fc0e1549c9dce3cab"
-  - path: "scripts/bilingual_docs/__init__.py"
+    blob_sha: "4fe10dbb562541c56a9ace96866cbdba33109d0b"
     relationship: design
-  - path: "scripts/bilingual_docs/_facade.py"
     relationship: design
-  - path: "scripts/bilingual_docs/baseline.py"
     relationship: design
-  - path: "scripts/bilingual_docs/declarations.py"
     relationship: design
-  - path: "scripts/bilingual_docs/git_history.py"
     relationship: design
-  - path: "scripts/bilingual_docs/pairing.py"
     relationship: design
   - path: "scripts/check_bilingual_docs.py"
     relationship: design
@@ -115,7 +103,7 @@ documentation:
     relationship: design
   - path: "scripts/ci/run_gov_doc_001_step.sh"
     relationship: code
-    blob_sha: "3e85e7a58a196f391c3f4d462aac97bcea5408c3"
+    blob_sha: "c9b081c4c52879890fa4f27994da392691a5bfca"
   - path: "scripts/document_management/__init__.py"
     relationship: design
   - path: "scripts/document_management/_facade.py"
@@ -134,12 +122,12 @@ documentation:
     relationship: design
   - path: "scripts/test_check_bilingual_docs.py"
     relationship: code
-    blob_sha: "cb0d2409eb013ef75374a1cf43527504b6141dda"
+    blob_sha: "af075fb3620ea70314fa201ae1b78d09c954dd36"
   - path: "scripts/test_doc_mgmt_archive_dm14.py"
     relationship: design
   - path: "scripts/test_document_management_facade.py"
     relationship: code
-    blob_sha: "e90fa62fec9164a63f6a906e5911abee72a55371"
+    blob_sha: "1c7239fd0f25d91bfdda408871984ea7e4195606"
 implementation:
   status: IMPLEMENTED
   summary: "Restored immutable v1 prompts, migrated updates to v2, modularized >1000-line doc-gate scripts, and registered 1-to-1 AID-2027-1022 Work Item bundle for PR #3955 (Closes #3951)."
@@ -156,12 +144,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-1022/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1022/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
-    - "scripts/bilingual_docs/__init__.py"
-    - "scripts/bilingual_docs/_facade.py"
-    - "scripts/bilingual_docs/baseline.py"
-    - "scripts/bilingual_docs/declarations.py"
-    - "scripts/bilingual_docs/git_history.py"
-    - "scripts/bilingual_docs/pairing.py"
     - "scripts/check_bilingual_docs.py"
     - "scripts/check_document_management.py"
     - "scripts/ci/run_gov_doc_001_step.sh"
