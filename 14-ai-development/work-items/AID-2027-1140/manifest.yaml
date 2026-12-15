@@ -76,8 +76,8 @@ documentation:
   - path: scripts/ci/test_issue_closure_reconcile.py
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
-  summary: 'Extracts issue-closure-audit reconcile enforcement, audit clients, unit tests, and BMCP version-lifecycle documentation updates from PR #3941 under AID-2027-1140.'
+  status: IN_PROGRESS
+  summary: 'Extracts issue-closure-audit reconcile enforcement, audit clients, unit tests, and BMCP version-lifecycle documentation updates from PR #3941 under AID-2027-1140 (awaiting merge).'
   files_changed:
     - .github/workflows/issue-closure-audit.yml
     - 08-bmcp-protocol/version-lifecycle-state-machine.md

@@ -841,6 +841,58 @@ class ActiveEnforcementTestCase(unittest.TestCase):
         self.assertEqual(client.comments, [])
         self.assertEqual(client.added_labels, [])
 
+    def test_enforce_skips_reopen_when_main_merge_evidence_appears_in_confirm_snapshot(self):
+        """Merged-to-main evidence appearing only in final confirm snapshot must abort reopen."""
+        fixture = self._base_fixture(
+            pull_requests={
+                "4100": {
+                    "number": 4100,
+                    "merged_at": "2026-12-04T05:59:58Z",
+                    "merge_commit_sha": "abc123def4567890abc123def4567890abc123de",
+                    "base": {"ref": "main"},
+                }
+            }
+        )
+        client = FixtureClient(fixture)
+        orig_get_timeline = client.get_timeline
+        timeline_calls = {"count": 0}
+
+        def racing_get_timeline(repo, issue_number):
+            timeline_calls["count"] += 1
+            ev = orig_get_timeline(repo, issue_number)
+            if timeline_calls["count"] >= 3:
+                ev.events.insert(
+                    0,
+                    {
+                        "event": "cross-referenced",
+                        "source": {
+                            "issue": {
+                                "number": 4100,
+                                "state": "closed",
+                                "pull_request": {
+                                    "url": "https://api.github.com/repos/oahcom/AiMemoryBrainArchitecture/pulls/4100",
+                                    "merged_at": "2026-12-04T05:59:58Z",
+                                },
+                            }
+                        },
+                    },
+                )
+            return ev
+
+        with patch.object(client, "get_timeline", side_effect=racing_get_timeline):
+            result = audit_issue(
+                client, "oahcom/AiMemoryBrainArchitecture", 2692, enforce=True
+            )
+
+        self.assertGreaterEqual(timeline_calls["count"], 3)
+        self.assertEqual(result.verdict, "VERIFIED")
+        self.assertEqual(
+            result.enforcement_action, "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE"
+        )
+        self.assertEqual(client.reopened_issues, [])
+        self.assertEqual(client.comments, [])
+        self.assertEqual(client.added_labels, [])
+
     def test_enforce_retries_transient_create_comment_failure_after_reopen(self):
         """A transient create_comment failure after reopen should retry and succeed."""
         client = FixtureClient(self._base_fixture())

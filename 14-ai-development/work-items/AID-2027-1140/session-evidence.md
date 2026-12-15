@@ -106,7 +106,7 @@ implementing_ai_session: 8dac2fbf-12f8-4a35-a0d9-5ae124f99537
 
 ## Verification boundary
 
-All local governance, bilingual, source-pointer, test-reachability, session-identity preflight, and unit-test gates (`test_check_issue_closure_audit.py`, `test_check_issue_closure_audit_enforcement.py`, `test_issue_closure_audit_clients.py`, `test_issue_closure_reconcile.py`) are executed against this branch prior to push.
+All local governance, bilingual, source-pointer, test-reachability, prompt-commit-trace ratchet (`initial_registration_eligible` with pre-merge `implementation.status: IN_PROGRESS`), session-identity preflight, and unit-test gates (`test_check_issue_closure_audit.py`, `test_check_issue_closure_audit_enforcement.py` including final-confirmation-snapshot `main`-merge race regression, `test_issue_closure_audit_clients.py`, `test_issue_closure_reconcile.py`) are executed against this branch prior to push.
 
 ## Acceptance and authority
 

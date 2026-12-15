@@ -860,6 +860,16 @@ def _enforce_missing_evidence(
         raise StaleGenerationError(
             "Issue closure generation changed immediately before enforcement write"
         )
+    confirm_has_evidence, confirm_evidence_status = _has_closure_evidence(
+        confirm_issue,
+        confirm_timeline.events,
+        client=client,
+        repo=repo,
+    )
+    if confirm_has_evidence:
+        if confirm_evidence_status.startswith("WAIVED_"):
+            return "SKIPPED_WAIVED_BEFORE_WRITE"
+        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE"
 
     client.reopen_issue(repo, issue_number)
     if not has_marker:
