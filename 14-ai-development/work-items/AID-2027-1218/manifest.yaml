@@ -87,10 +87,10 @@ documentation:
     blob_sha: "4521c60dd653b1eb2bc124cd4c74bf46280524dd"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
     relationship: reference
-    blob_sha: "96051b9960d7568362095965d50a01f1e0250242"
+    blob_sha: "3dd99b9eb330d4d46e916c1a43618880d73e9666"
   - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
     relationship: normative
-    blob_sha: "fc89a93d98690c47d3d6daf6b7ea0b45fdfc47a7"
+    blob_sha: "d5c26151b85562374b2c3cee9b7ee7fa9f1c00b8"
   - path: "14-ai-development/work-items/AID-2027-1218/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1218/prompt-v1.md"

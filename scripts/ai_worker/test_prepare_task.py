@@ -290,6 +290,71 @@ class PublishHardeningTests(unittest.TestCase):
                 res = self._run_validation_in_repo(setup, snippet=snippet)
                 self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
 
+    def test_validation_rejects_symlink_deletion_in_both_jobs(self):
+        def setup(repo: Path):
+            (repo / "existing_link.md").symlink_to("README.md")
+            subprocess.run(["git", "add", "existing_link.md"], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "add symlink"], cwd=repo, check=True)
+            subprocess.run(["git", "rm", "-q", "existing_link.md"], cwd=repo, check=True)
+
+        for label, snippet in (
+            ("publish", self._extract_validation_snippet()),
+            ("codex", self._extract_codex_validation_snippet()),
+        ):
+            with self.subTest(job=label):
+                res = self._run_validation_in_repo(setup, snippet=snippet)
+                self.assertEqual(res.returncode, 3, msg=res.stdout + res.stderr)
+                self.assertIn("Disallowed staged mode:", res.stderr)
+                self.assertIn("symlink changes are not allowed", res.stdout + res.stderr)
+
+    def test_validation_rejects_symlink_replaced_by_regular_file_in_both_jobs(self):
+        def setup(repo: Path):
+            (repo / "existing_link.md").symlink_to("README.md")
+            subprocess.run(["git", "add", "existing_link.md"], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "add symlink"], cwd=repo, check=True)
+            (repo / "existing_link.md").unlink()
+            (repo / "existing_link.md").write_text("# Replaced regular file\n", encoding="utf-8")
+            subprocess.run(["git", "add", "existing_link.md"], cwd=repo, check=True)
+
+        for label, snippet in (
+            ("publish", self._extract_validation_snippet()),
+            ("codex", self._extract_codex_validation_snippet()),
+        ):
+            with self.subTest(job=label):
+                res = self._run_validation_in_repo(setup, snippet=snippet)
+                self.assertEqual(res.returncode, 3, msg=res.stdout + res.stderr)
+                self.assertIn("Disallowed staged mode:", res.stderr)
+                self.assertIn("symlink changes are not allowed", res.stdout + res.stderr)
+
+    def test_validation_rejects_regular_to_symlink_in_both_jobs(self):
+        def setup(repo: Path):
+            (repo / "README.md").unlink()
+            (repo / "README.md").symlink_to("/etc/hosts")
+            subprocess.run(["git", "add", "README.md"], cwd=repo, check=True)
+
+        for label, snippet in (
+            ("publish", self._extract_validation_snippet()),
+            ("codex", self._extract_codex_validation_snippet()),
+        ):
+            with self.subTest(job=label):
+                res = self._run_validation_in_repo(setup, snippet=snippet)
+                self.assertEqual(res.returncode, 3, msg=res.stdout + res.stderr)
+                self.assertIn("Disallowed staged mode:", res.stderr)
+                self.assertIn("symlink changes are not allowed", res.stdout + res.stderr)
+
+    def test_validation_allows_regular_to_regular_modification_in_both_jobs(self):
+        def setup(repo: Path):
+            (repo / "README.md").write_text("# Updated regular file\n", encoding="utf-8")
+            subprocess.run(["git", "add", "README.md"], cwd=repo, check=True)
+
+        for label, snippet in (
+            ("publish", self._extract_validation_snippet()),
+            ("codex", self._extract_codex_validation_snippet()),
+        ):
+            with self.subTest(job=label):
+                res = self._run_validation_in_repo(setup, snippet=snippet)
+                self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+
     def test_large_valid_staged_diff_over_100kib_passes_without_sigpipe_false_positive(self):
         def setup(repo: Path):
             docs_dir = repo / "docs"
