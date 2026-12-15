@@ -379,12 +379,12 @@ jobs:
           python3 08-bmcp-protocol/scripts/check_protocol_index.py
 
       - name: Check version release policy and self-tests
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         run: bash scripts/ci/run_bmcp_version_policy_step.sh
 
       - name: Run the full conformance suite
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         run: bash scripts/ci/run_bmcp_conformance_step.sh
 
