@@ -13,7 +13,7 @@ risk_rationale: >-
   01/03/05/09/10 domain README indexes with full EN/ZH parity and zero edits to
   crates/**, benchmarks/**, *.rs, or Cargo.* (plus minimal CI reachability wiring
   for the new Layer-12 schema validator and unit tests).
-status: IMPLEMENTED
+status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
@@ -212,8 +212,8 @@ documentation:
   - path: "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
     relationship: design
 implementation:
-  status: IMPLEMENTED
-  implementation_commit_sha: "cb39380c5f93a6e2281c6989d729f51173c9c6d4"
+  status: IN_PROGRESS
+  implementation_commit_sha: null
   summary: >-
     Arbitrated Issue #4242 SSOT-1 constitutional governance conflicts across
     error codes, metadata compatibility, Layer-12 three-axis acceptance &
@@ -304,8 +304,8 @@ prompt_file: "14-ai-development/work-items/AID-2027-1316/prompt-v1.md"
 prompt_sha256: "3f494503bbc59805a01b54316559ac3ddde5bca3008e848d2d7d5af82c9c23ac"
 prompt_bytes: 1882
 prompt_file_blob_sha: "40cb987de85a75f3d819295aee92ce5d8704da72"
-prompt_file_commit_sha: "b661942576dd52376aded17f9837c6505bc6d940"
-prompt_commit_trace_initial_registration: false
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
