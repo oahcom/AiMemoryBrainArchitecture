@@ -5,5 +5,5 @@
     "27cfd2cf2da0508a7efb6a5e746615be8608c1e1"
   ],
   "release_branch": "release/2026-12-17",
-  "reason": "The commit is already an ancestor of release/2026-12-17, but prior attestor PR #4187 is marked release-ejected and is not counted by the release-train audit. This record supplies a fresh verified attestation on the current branch."
+  "reason": "Git compare confirms 27cfd2cf2da0508a7efb6a5e746615be8608c1e1 is already an ancestor of release/2026-12-17 (behind_by=0). The prior attestor PR #4187 (merge commit 265266496c461481f61311c3674238dc8a89ff3c) is itself ejected in the current audit with cherry_pick_blocked_by_missing_ancestor, so it is not counted as a verified attestor. This PR provides a fresh verified attestation on the current branch."
 }
