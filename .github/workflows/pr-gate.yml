@@ -800,10 +800,41 @@ jobs:
             export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_boarding_preflight_repo"
           fi
           if [ ! -f "_trusted_base/scripts/ci/check_release_boarding_preflight.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ]; then
-            git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            # Pick one trusted ref for the whole set, never a per-file mix: all three
+            # scripts import each other, so a split across refs is a version-mismatch
+            # hazard, not just a style issue.
+            #
+            # Both candidates are refs the PR author cannot write:
+            #   origin/main                     - base of a release/* -> main promotion
+            #   origin/<base branch of this PR> - base of a PR into release/*
+            # The PR head is deliberately not a candidate: it is the one ref the PR
+            # controls, and running the preflight from it would let a PR judge itself.
+            #
+            # #4192 landed check_release_boarding_preflight.py and
+            # release_diff_fingerprint.py on release/* only, so main can lag behind the
+            # release branch that the promotion PR is based on. Try main first, and fall
+            # back to the PR's own base branch as a whole set.
             mkdir -p _trusted_base/scripts/ci
+            trusted_ref=""
+            for candidate in main "${PR_BASE_REF:-}"; do
+              [ -n "$candidate" ] || continue
+              [ "$candidate" = "${GITHUB_HEAD_REF:-}" ] && continue
+              git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" \
+                fetch --no-tags origin "+refs/heads/${candidate}:refs/remotes/origin/${candidate}" >/dev/null 2>&1 || continue
+              if git -C "$repo_dir" cat-file -e "origin/${candidate}:scripts/ci/check_release_boarding_preflight.py" 2>/dev/null \
+                && git -C "$repo_dir" cat-file -e "origin/${candidate}:scripts/ci/markdown_strip.py" 2>/dev/null \
+                && git -C "$repo_dir" cat-file -e "origin/${candidate}:scripts/ci/release_diff_fingerprint.py" 2>/dev/null; then
+                trusted_ref="$candidate"
+                break
+              fi
+            done
+            if [ -z "$trusted_ref" ]; then
+              echo "::error::Release Boarding Preflight failed closed: the trusted script set is absent from both origin/main and origin/${PR_BASE_REF:-unset}." >&2
+              exit 1
+            fi
+            echo "Release Boarding Preflight trusted script set resolved from origin/${trusted_ref}" >&2
             for rel in scripts/ci/check_release_boarding_preflight.py scripts/ci/markdown_strip.py scripts/ci/release_diff_fingerprint.py; do
-              git -C "$repo_dir" show "origin/main:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable." >&2; exit 1; }
+              git -C "$repo_dir" show "origin/${trusted_ref}:${rel}" > "_trusted_base/${rel}" || { echo "::error::Release Boarding Preflight failed closed: ${rel} unavailable on origin/${trusted_ref}." >&2; exit 1; }
             done
           fi
           python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py "$GH_EVENT_PATH"
