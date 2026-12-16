@@ -166,6 +166,15 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(code_fail, verdict_v2.EXIT_FAIL)
         self.assertEqual(payload_fail["claim_status"], verdict_v2.CLAIM_FALSIFIED)
 
+    def test_schema_exit_code_enums_match_verdict_v2_constants(self) -> None:
+        schema_path = Path(__file__).resolve().parents[2] / "scripts" / "ci" / "schemas" / "rt_verdict_v2.schema.json"
+        schema = json.loads(schema_path.read_text(encoding="utf-8"))
+        expected_codes = [verdict_v2.EXIT_PASS, verdict_v2.EXIT_FAIL, verdict_v2.EXIT_UNVERIFIED]
+        self.assertEqual(schema["properties"]["exit_code"]["enum"], expected_codes)
+        self.assertEqual(schema["properties"]["process_exit_code"]["enum"], expected_codes)
+        self.assertNotIn(3, schema["properties"]["exit_code"]["enum"])
+        self.assertNotIn(3, schema["properties"]["process_exit_code"]["enum"])
+
     def test_empty_or_mismatched_results_fail_closed(self) -> None:
         code_empty, payload_empty = verdict_v2.compute_three_axis_verdict(
             [],
