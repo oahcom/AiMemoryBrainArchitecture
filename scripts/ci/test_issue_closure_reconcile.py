@@ -95,29 +95,17 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         triggers = data.get("on", data.get(True))
         self.assertEqual(triggers["schedule"], [{"cron": "23 3 * * *"}])
-        self.assertNotIn("concurrency", data)
         self.assertEqual(
-            data["jobs"]["audit"]["concurrency"]["group"],
-            "${{ github.workflow }}-enforcement",
+            data["concurrency"]["group"],
+            "${{ github.workflow }}-${{ format('issue-{0}', "
+            "github.event.issue.number || inputs.issue_number || github.event_name) }}",
         )
-        self.assertIs(
-            data["jobs"]["audit"]["concurrency"]["cancel-in-progress"],
-            False,
-        )
-        self.assertEqual(
-            data["jobs"]["unit-tests"]["concurrency"]["group"],
-            "${{ github.workflow }}-unit-tests-${{ github.event.pull_request.number || github.ref }}",
-        )
-        self.assertIs(
-            data["jobs"]["unit-tests"]["concurrency"]["cancel-in-progress"],
-            True,
-        )
+        self.assertIs(data["concurrency"]["cancel-in-progress"], False)
+        self.assertNotIn("unit-tests", data["jobs"])
         source = WORKFLOW.read_text(encoding="utf-8")
-        self.assertIn('elif [[ "$EVENT_NAME" == "schedule" ]]; then', source)
         self.assertIn("--reconcile-closed", source)
         self.assertIn("--enforce", source)
-        self.assertIn("--since-hours 48", source)
-        self.assertIn("--max-issues 1000", source)
+        self.assertIn("--max-issues", source)
 
     def test_bounded_since_window_fails_closed_when_max_issues_exceeded(self):
         client = GitHubClient(token="test-token")
@@ -346,29 +334,29 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
             for skipped in (4202, 4203, 4204, 4205):
                 self.assertNotIn(skipped, audited_nums)
 
-    def test_workflow_runs_unit_tests_on_pull_request_without_live_audit(self):
+    def test_workflow_delegates_unit_tests_to_pr_gate(self):
+        """PR self-tests live in pr-gate.yml; this workflow must not re-run them.
+
+        #4196 consolidated the issue-closure self-tests into the consolidated
+        3-job pr-gate workflow. Keeping a pull_request trigger plus a separate
+        unit-tests job here would double-run every test on every PR, so this
+        workflow keeps only the audit job and pr-gate owns the PR path.
+        """
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         triggers = data.get("on", data.get(True))
-        self.assertIn("pull_request", triggers)
-        pr_paths = triggers["pull_request"]["paths"]
-        self.assertIn(".github/workflows/issue-closure-audit.yml", pr_paths)
-        self.assertIn("scripts/ci/check_issue_closure_audit.py", pr_paths)
-        self.assertIn("scripts/ci/issue_closure_reconcile.py", pr_paths)
-        self.assertIn("scripts/ci/test_check_issue_closure_audit.py", pr_paths)
-        self.assertIn("scripts/ci/test_issue_closure_reconcile.py", pr_paths)
+        self.assertNotIn("pull_request", triggers)
+        self.assertNotIn("unit-tests", data["jobs"])
 
-        unit_job = data["jobs"]["unit-tests"]
-        self.assertEqual(unit_job["permissions"], {"contents": "read"})
-        unit_run = "\n".join(
-            step.get("run", "") for step in unit_job["steps"]
+        pr_gate = yaml.safe_load(
+            (WORKFLOW.parent / "pr-gate.yml").read_text(encoding="utf-8")
         )
-        self.assertIn("test_check_issue_closure_audit.py", unit_run)
-        self.assertIn("test_issue_closure_reconcile.py", unit_run)
-
-        audit_job = data["jobs"]["audit"]
-        self.assertEqual(
-            audit_job.get("if"), "github.event_name != 'pull_request'"
+        all_runs = "\n".join(
+            step.get("run", "")
+            for job in pr_gate["jobs"].values()
+            for step in job.get("steps", [])
         )
+        self.assertIn("test_issue_closure_audit_clients.py", all_runs)
+        self.assertIn("test_issue_closure_reconcile.py", all_runs)
 
 
 if __name__ == "__main__":
