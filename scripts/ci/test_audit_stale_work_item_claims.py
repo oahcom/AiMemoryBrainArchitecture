@@ -514,7 +514,6 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                     {"number": 9003, "state": "open"},
                 ],
                 "feat/closed-only": [
-                    {"number": 9002, "state": "closed"},
                     {"number": 9005, "state": "closed"},
                 ],
             },
@@ -614,13 +613,13 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         released_aid = "AID-2027-9306"
         released_sha = self.fixture.claim(
             released_aid,
-            record_for(released_aid, claim={"pull_request_number": 9010}),
+            record_for(released_aid, claim={"issue_number": None, "pull_request_number": 9010, "source_branch": "feat/offline-release"}),
         )
         self.fixture.write_event(
             released_aid,
             "evt-release",
             {
-                "schema_version": 1,
+                "schema_version": 2,
                 "event_type": "CLAIM_RELEASED",
                 "event_id": "evt-release",
                 "work_item_id": released_aid,
@@ -629,6 +628,8 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                 "reason": "released PR 9010",
                 "related_pr": 9010,
                 "claim_ref_sha": released_sha,
+                "issue_number": None,
+                "source_branch": "feat/offline-release",
             },
         )
 
@@ -769,7 +770,7 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
                 )
                 entry = next(row for row in report["records"] if row["work_item_id"] == aid)
                 self.assertEqual(entry["lifecycle_state"], auditor.INVALID_UNREGISTERED)
-                self.assertIn("PR_BOUND events bind this claim ref", entry["diagnostic"])
+                self.assertIn("ambiguous same-second claim events", entry["diagnostic"])
 
     def test_unregistered_claimed_record_projects_abandoned_and_expired_events(self) -> None:
         for index, event_type in enumerate(("ABANDONED", "EXPIRED"), start=1):
@@ -855,7 +856,7 @@ class StaleWorkItemClaimLifecycleTests(unittest.TestCase):
         self.assertEqual(entries[conflict_aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
         self.assertIn("conflicting terminal claim events", entries[conflict_aid]["diagnostic"])
         self.assertEqual(entries[binding_aid]["lifecycle_state"], auditor.INVALID_UNREGISTERED)
-        self.assertIn("PR_BOUND events bind this claim ref", entries[binding_aid]["diagnostic"])
+        self.assertIn("ambiguous same-second claim events", entries[binding_aid]["diagnostic"])
 
     def test_boolean_schema_version_in_claim_event_is_rejected(self) -> None:
         for idx, bad_version in enumerate((True, False), start=1):

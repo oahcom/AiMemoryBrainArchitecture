@@ -108,14 +108,22 @@ def run_git(
         ) from exc
 
 
-def git(*args: str) -> str:
-    result = run_git(*args)
+def _active_run_git():
+    for mod_name in ("check_work_item_uniqueness", "scripts.ci.check_work_item_uniqueness"):
+        mod = sys.modules.get(mod_name)
+        if mod is not None and hasattr(mod, "run_git"):
+            return mod.run_git
+    return run_git
+
+
+def git(*args: str, input_bytes: bytes | None = None) -> str:
+    result = _active_run_git()(*args, input_bytes=input_bytes)
     if result.returncode:
         raise Incomplete(
             f"git {' '.join(args)} exited {result.returncode}: "
             f"{result.stderr.decode('utf-8', 'replace').strip()}"
         )
-    return result.stdout.decode("utf-8", "strict")
+    return result.stdout.decode("utf-8", "replace")
 
 
 def resolve_commit(ref: str, label: str) -> str:
