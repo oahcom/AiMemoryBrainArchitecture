@@ -478,6 +478,9 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         owner_gate_idx = pr_gate.index("name: Release PR Owner Gate\n")
         owner_gate_snippet = pr_gate[owner_gate_idx : owner_gate_idx + 260]
         self.assertNotIn("fast_pass", owner_gate_snippet)
+        preflight_idx = pr_gate.index("name: Release Boarding Preflight\n")
+        preflight_snippet = pr_gate[preflight_idx : preflight_idx + 260]
+        self.assertNotIn("fast_pass", preflight_snippet)
         cb_idx = pr_gate.index("id: checkout_base\n")
         cb_snippet = pr_gate[cb_idx : cb_idx + 200]
         self.assertNotIn("fast_pass", cb_snippet)
@@ -725,6 +728,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         jobs = wf["jobs"]
         safe_ungated_prefixes = (
             "Checkout PR base",
+            "Release Boarding Preflight",
             "Release PR Owner Gate",
             "Aggregate ",
             "Set up Python",
@@ -755,6 +759,14 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         owner_gate_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_pr_owner_gate"]
         self.assertEqual(len(owner_gate_steps), 1)
         self.assertIn("_owner_gate_repo", owner_gate_steps[0]["run"])
+        preflight_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_boarding_preflight"]
+        self.assertEqual(len(preflight_steps), 1)
+        preflight_run = preflight_steps[0]["run"]
+        self.assertIn("_boarding_preflight_repo", preflight_run)
+        self.assertIn("AIMBA_GIT_REPO_ROOT", preflight_run)
+        self.assertIn('git -C "$repo_dir"', preflight_run)
+        self.assertIn("PR_BASE_REF", preflight_steps[0].get("env", {}))
+        self.assertIn("PR_HEAD_SHA", preflight_steps[0].get("env", {}))
 
     def test_aggregate_bash_behavior_fast_pass_with_unverified_index_required(self) -> None:
         import re
