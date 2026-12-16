@@ -1,51 +1,8 @@
 #!/usr/bin/env python3
-"""Helper module split from check_repository_hygiene.py."""
+"""Nine-key review contract node parser and violation taxonomy."""
 
-import hashlib
 import json
 import re
-import subprocess
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from traceability_helpers import (
-    check_work_item_index_membership, manifest_identity_is_valid,
-)
-
-
-def _hygiene_mod():
-    for name in ("check_repository_hygiene", "ci.check_repository_hygiene", "__main__"):
-        mod = sys.modules.get(name)
-        if mod is not None and hasattr(mod, "run_git"):
-            return mod
-    import ci.check_repository_hygiene as mod
-    return mod
-
-
-def run_git(args, *, cwd=None):
-    return _hygiene_mod().run_git(args, cwd=cwd)
-
-
-def error(message):
-    return _hygiene_mod().error(message)
-
-
-def tree_paths(root, commit):
-    return _hygiene_mod().tree_paths(root, commit)
-
-
-def resolve_commit(root, sha, label):
-    return _hygiene_mod().resolve_commit(root, sha, label)
-
-from ci.hygiene_work_items import (
-    COMMENT_RE,
-    FENCE_RE,
-    LOCAL_LINK_RE,
-    MANIFEST_SCHEMA_REGISTRY,
-    WORK_ITEMS_DIR,
-    _strip_yaml_scalar,
-)
 
 REVIEW_BASELINE_PATH = "scripts/ci/baselines/review-contract.txt"
 REVIEW_BASELINE_VERSION = 1
@@ -558,50 +515,3 @@ def _review_violation_codes(text):
 def _parse_review_node(text):
     """True only when the manifest carries no review-contract violation."""
     return not _review_violation_codes(text)
-
-
-DERUST_CUTOFF_DATE = "2026-12-13"
-_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
-_MANIFEST_DATE_LINE_RE = re.compile(
-    r"^date:\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s#]+))\s*(?:#.*)?$"
-)
-
-
-def _extract_manifest_iso_date(text):
-    """Return the top-level manifest date only when it is a strict YYYY-MM-DD."""
-    for line in text.splitlines():
-        match = _MANIFEST_DATE_LINE_RE.fullmatch(line)
-        if match:
-            raw = next((g for g in match.groups() if g is not None), "")
-            return raw if _ISO_DATE_RE.fullmatch(raw) else None
-    return None
-
-
-def _is_git_ancestor(root, ancestor_sha, descendant_sha, cache):
-    """True iff ancestor_sha is a Git ancestor of descendant_sha (fail-closed)."""
-    key = (ancestor_sha, descendant_sha)
-    if key not in cache:
-        try:
-            res = subprocess.run(
-                [
-                    "git", "-C", root, "merge-base", "--is-ancestor",
-                    ancestor_sha, descendant_sha,
-                ],
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=False,
-            )
-            cache[key] = res.returncode == 0
-        except OSError:
-            cache[key] = False
-    return cache[key]
-
-
-def _is_pre_derust_review_fallback_allowed(root, reviewed_head, text, ancestor_cache):
-    """Allow reviewed_head_sha fallback only for pre-De-Rust historical manifests."""
-    if _is_git_ancestor(root, reviewed_head, _hygiene_mod().DERUST_CUTOFF_COMMIT, ancestor_cache):
-        return True
-    manifest_date = _extract_manifest_iso_date(text)
-    return manifest_date is not None and manifest_date < DERUST_CUTOFF_DATE
-
-

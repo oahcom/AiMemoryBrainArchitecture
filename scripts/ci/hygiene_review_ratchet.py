@@ -1,59 +1,104 @@
 #!/usr/bin/env python3
-"""Helper module split from check_repository_hygiene.py."""
+"""Review-contract baseline serialization and debt ratchet checks."""
 
 import hashlib
-import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from traceability_helpers import (
-    check_work_item_index_membership, manifest_identity_is_valid,
-)
-
-
-def _hygiene_mod():
-    for name in ("check_repository_hygiene", "ci.check_repository_hygiene", "__main__"):
-        mod = sys.modules.get(name)
-        if mod is not None and hasattr(mod, "run_git"):
-            return mod
-    import ci.check_repository_hygiene as mod
-    return mod
-
-
-def run_git(args, *, cwd=None):
-    return _hygiene_mod().run_git(args, cwd=cwd)
-
-
-def error(message):
-    return _hygiene_mod().error(message)
-
-
-def tree_paths(root, commit):
-    return _hygiene_mod().tree_paths(root, commit)
-
-
-def resolve_commit(root, sha, label):
-    return _hygiene_mod().resolve_commit(root, sha, label)
-
-from ci.hygiene_work_items import (
-    WORK_ITEMS_DIR,
-    load_manifest_schema_registry,
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from ci.hygiene_path_admission import (
+    FULL_SHA_RE,
+    WORK_ITEM_MANIFEST_RE,
+    error,
+    resolve_commit,
+    run_git,
+    tree_paths,
 )
 from ci.hygiene_review_parser import (
+    REVIEW_CONTRACT_ENFORCED_BY,
+    REVIEW_EVIDENCE_URL_RE,
+    _review_node,
     REVIEW_BASELINE_HEADER,
     REVIEW_BASELINE_PATH,
     REVIEW_BASELINE_VERSION,
-    REVIEW_CONTRACT_ENFORCED_BY,
     REVIEW_CONTRACT_FREEZE_COMMIT,
     REVIEW_CONTRACT_FROZEN_FINDING_COUNT,
+    REVIEW_MISSING_OBJECT,
+    REVIEW_SHA_RE,
     REVIEW_VIOLATION_CODES,
-    _is_pre_derust_review_fallback_allowed,
-    _parse_review_node,
     _review_violation_codes,
 )
+
+
+DERUST_CUTOFF_DATE = "2026-12-13"
+DERUST_CUTOFF_COMMIT = "858b0ca823d97bb715ff71c214cf31b658b41359"
+_ISO_DATE_RE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_MANIFEST_DATE_LINE_RE = re.compile(
+    r"^date:\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s#]+))\s*(?:#.*)?$"
+)
+
+
+def _effective_derust_cutoff_commit():
+    for mod_name in ("check_repository_hygiene", "ci.check_repository_hygiene"):
+        facade = sys.modules.get(mod_name)
+        if facade is not None and hasattr(facade, "DERUST_CUTOFF_COMMIT"):
+            val = facade.DERUST_CUTOFF_COMMIT
+            if val != DERUST_CUTOFF_COMMIT:
+                return val
+    return DERUST_CUTOFF_COMMIT
+
+
+def _effective_derust_cutoff_date():
+    for mod_name in ("check_repository_hygiene", "ci.check_repository_hygiene"):
+        facade = sys.modules.get(mod_name)
+        if facade is not None and hasattr(facade, "DERUST_CUTOFF_DATE"):
+            val = facade.DERUST_CUTOFF_DATE
+            if val != DERUST_CUTOFF_DATE:
+                return val
+    return DERUST_CUTOFF_DATE
+
+
+def _extract_manifest_iso_date(text):
+    """Return the top-level manifest date only when it is a strict YYYY-MM-DD."""
+    for line in text.splitlines():
+        match = _MANIFEST_DATE_LINE_RE.fullmatch(line)
+        if match:
+            raw = next((g for g in match.groups() if g is not None), "")
+            return raw if _ISO_DATE_RE.fullmatch(raw) else None
+    return None
+
+
+def _is_git_ancestor(root, ancestor_sha, descendant_sha, cache):
+    """True iff ancestor_sha is a Git ancestor of descendant_sha (fail-closed)."""
+    key = (ancestor_sha, descendant_sha)
+    if key not in cache:
+        try:
+            res = subprocess.run(
+                [
+                    "git", "-C", root, "merge-base", "--is-ancestor",
+                    ancestor_sha, descendant_sha,
+                ],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=False,
+            )
+            cache[key] = res.returncode == 0
+        except OSError:
+            cache[key] = False
+    return cache[key]
+
+
+def _is_pre_derust_review_fallback_allowed(root, reviewed_head, text, ancestor_cache):
+    """Allow reviewed_head_sha fallback only for pre-De-Rust historical manifests."""
+    if _is_git_ancestor(root, reviewed_head, _effective_derust_cutoff_commit(), ancestor_cache):
+        return True
+    manifest_date = _extract_manifest_iso_date(text)
+    return manifest_date is not None and manifest_date < _effective_derust_cutoff_date()
+
 
 def _review_findings(root, commit, paths):
     """Return finding identities, not prose, for one committed tree.
@@ -68,7 +113,7 @@ def _review_findings(root, commit, paths):
     ancestor_cache = {}
     manifest_paths = sorted(
         path for path in paths
-        if _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path)
+        if WORK_ITEM_MANIFEST_RE.fullmatch(path)
     )
     if not manifest_paths:
         return set()
@@ -147,7 +192,7 @@ def _review_findings(root, commit, paths):
                 f"'{path}' is not valid UTF-8; review contract cannot be read"
             ) from exc
 
-        codes, values = _hygiene_mod()._review_node(text)
+        codes, values = _review_node(text)
         for code in codes:
             findings.add((path, code))
 
@@ -161,7 +206,7 @@ def _review_findings(root, commit, paths):
                 if not isinstance(ref, str) or not ref:
                     continue
                 if ref.startswith(("http://", "https://")):
-                    if _hygiene_mod().REVIEW_EVIDENCE_URL_RE.fullmatch(ref) is None:
+                    if REVIEW_EVIDENCE_URL_RE.fullmatch(ref) is None:
                         findings.add((path, "REVIEW_EVIDENCE_REFS_INVALID"))
                     continue
                 if ref.startswith("/") or "\\" in ref or ".." in ref.split("/"):
@@ -233,7 +278,7 @@ def _review_findings(root, commit, paths):
         missing = []
         present = set()
         for (path, code, group), line in zip(lookup_meta, resolved):
-            if line.rstrip().endswith(f" {_hygiene_mod().REVIEW_MISSING_OBJECT}"):
+            if line.rstrip().endswith(f" {REVIEW_MISSING_OBJECT}"):
                 missing.append((path, code, group))
             else:
                 present.add(group)
@@ -297,7 +342,7 @@ def _parse_review_baseline(text):
                 f"review contract baseline line {number} names an unknown "
                 f"violation code '{code}'"
             )
-        if _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path) is None:
+        if WORK_ITEM_MANIFEST_RE.fullmatch(path) is None:
             raise RuntimeError(
                 f"review contract baseline line {number} path '{path}' is not "
                 "a work-item manifest path"
@@ -399,7 +444,15 @@ def _review_scan_summary(
     print("review_contract_scan_complete=true")
 
 
-def check_review_contract(root, base_commit, head_commit, head_paths):
+def check_review_contract(
+    root,
+    base_commit,
+    head_commit,
+    head_paths,
+    *,
+    freeze_commit=None,
+    frozen_finding_count=None,
+):
     """Enforce the review contract against its recorded historical debt.
 
     The base tree's baseline is the only recorded authority; the base tree's
@@ -415,7 +468,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         head_commit,
     ]).decode("ascii").strip()
 
-    if not _hygiene_mod().FULL_SHA_RE.fullmatch(merge_base):
+    if not FULL_SHA_RE.fullmatch(merge_base):
         raise RuntimeError("git merge-base returned an invalid commit SHA")
 
     base_paths = tree_paths(root, merge_base)
@@ -451,7 +504,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         #                            resurrects one the base tree repaired
         freeze_commit = resolve_commit(
             root,
-            REVIEW_CONTRACT_FREEZE_COMMIT,
+            (REVIEW_CONTRACT_FREEZE_COMMIT if freeze_commit is None else freeze_commit),
             "review contract freeze commit",
         )
         freeze_findings = _review_findings(
@@ -459,11 +512,11 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
             freeze_commit,
             tree_paths(root, freeze_commit),
         )
-        if len(freeze_findings) != REVIEW_CONTRACT_FROZEN_FINDING_COUNT:
+        if len(freeze_findings) != (REVIEW_CONTRACT_FROZEN_FINDING_COUNT if frozen_finding_count is None else frozen_finding_count):
             raise RuntimeError(
                 "review-contract freeze snapshot is incomplete: "
                 f"{freeze_commit} yields {len(freeze_findings)} findings, "
-                f"expected {REVIEW_CONTRACT_FROZEN_FINDING_COUNT}"
+                f"expected {(REVIEW_CONTRACT_FROZEN_FINDING_COUNT if frozen_finding_count is None else frozen_finding_count)}"
             )
 
         for path, code in sorted(freeze_findings - baseline_head):
@@ -545,15 +598,7 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
         violations.append(message)
         error(message)
 
-    try:
-        with open(__file__, "rb") as checker_file:
-            validator_sha256 = hashlib.sha256(
-                checker_file.read()
-            ).hexdigest()
-    except OSError as exc:
-        raise RuntimeError(
-            f"cannot hash review validator source: {exc}"
-        ) from exc
+    validator_sha256 = compute_review_validator_sha256()
 
     print(
         "Review contract "
@@ -566,6 +611,38 @@ def check_review_contract(root, base_commit, head_commit, head_paths):
     )
 
     return violations
+
+
+REVIEW_VALIDATOR_MODULE_NAMES = (
+    "check_repository_hygiene.py",
+    "hygiene_manifest_checks.py",
+    "hygiene_path_admission.py",
+    "hygiene_review_parser.py",
+    "hygiene_review_ratchet.py",
+)
+
+
+def compute_review_validator_sha256(validator_dir=None):
+    """Compute a deterministic SHA-256 across all review validator modules."""
+    base_dir = (
+        Path(validator_dir)
+        if validator_dir is not None
+        else Path(__file__).resolve().parent
+    )
+    hasher = hashlib.sha256()
+    try:
+        for module_name in sorted(REVIEW_VALIDATOR_MODULE_NAMES):
+            module_path = base_dir / module_name
+            content = module_path.read_bytes()
+            hasher.update(module_name.encode("utf-8"))
+            hasher.update(b"\0")
+            hasher.update(content)
+            hasher.update(b"\0")
+    except OSError as exc:
+        raise RuntimeError(
+            f"cannot hash review validator source: {exc}"
+        ) from exc
+    return hasher.hexdigest()
 
 
 def write_review_baseline(root, base_ref):
@@ -594,7 +671,7 @@ def write_review_baseline(root, base_ref):
         )
 
     manifest_paths = [
-        path for path in paths if _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path)
+        path for path in paths if WORK_ITEM_MANIFEST_RE.fullmatch(path)
     ]
     indebted = {path for path, _ in findings}
 
@@ -610,4 +687,3 @@ def write_review_baseline(root, base_ref):
     print(f"review_baseline_debt_count={len(findings)}")
     print("review_baseline_serialization_verified=true")
     return 0
-

@@ -42,7 +42,7 @@ document_metadata:
 
 - Owner: Session I
 - Source: [Normative source specification](../../../09-security-governance/principal-actor-and-authorization-contract.md)
-- Source revision: 269b1c3601c3f408d739acbe7c9a9129cbcd2cff
+- Source revision: 7d75627eb81f9b2a1b6c59da7191eca652dead00
 - Document role: informative bilingual architecture mirror.
 - Canonical authority: [Root Principal, ActorRef and Authorization Contract](../../../09-security-governance/principal-actor-and-authorization-contract.md).
 
@@ -334,6 +334,8 @@ In-flight operations carry a cancellation/revocation token and MUST be checked i
 
 If an operation has already crossed the defined disclosure/commit point, disclosed bytes cannot be retroactively withdrawn. Subsequent work MUST stop and the race MUST be recorded.
 
+**Phase 1 Split-Transaction (`Txn 1 -> Rank 0 -> Txn 2`) Closed Authorization Linearization & Atomic CAS Contract (Issue #4245):** Where Rank 0 (Lock-Free I/O Iron Law) prohibits synchronous external RPCs inside a short SQLite `BEGIN IMMEDIATE` final commit transaction (Txn 2), a locally cached or replicated `PermissionEpoch` high-water mark alone MUST NOT be treated as proof of Owner I's latest authoritative state. In Phase 1 Mode A (`brain.sqlite`), Owner I revocation commits and Txn 2 share one durable serialization point—`authz_revocation_fence(policy_domain_id PK, current_revocation_epoch, current_authz_fence_token)`—which every revocation MUST atomically advance before completing. Owner I's Rank 0 signed `permission_attestation` (bound to `(intent_id, boot_id, clock_epoch, lease_epoch)`) MUST carry `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, boot_id, clock_epoch, lease_epoch, expires_at_mono_ms, attestation_mode }` under one of two mutually explicit modes: (a) `CONTIGUOUS_WATERMARK` (gap-free `revocation_seq_watermark` within Owner I's bounded freshness window materialized into `authz_revocation_fence`), or (b) `SYNC_REVALIDATION_CREDENTIAL` (used whenever local stream continuity has any gap, lag, disconnect, or expiry, issuing a short-lived `intent_id`-bound revalidation credential pinning `attested_revocation_epoch`, `authz_fence_token`, `(boot_id, clock_epoch, lease_epoch)`, and monotonic `expires_at_mono_ms`, without requiring a contiguous local stream). To eliminate any Rank 0-to-Txn 2 TOCTOU window and any cross-restart or post-renewal monotonic clock reset false-valid window, Txn 2 MUST locally verify the signature, `valid_at_intent_id == intent_id`, exact clock-domain and lease-epoch equality (`permission_attestation.boot_id == storage_clock_domain.current_boot_id`, `permission_attestation.clock_epoch == storage_clock_domain.clock_epoch`, and `permission_attestation.lease_epoch == current_intent.lease_epoch`), unexpired monotonic bound (`now_mono_ms <= expires_at_mono_ms` strictly within that `(boot_id, clock_epoch)` domain), mode-specific freshness (contiguous stream only when `attestation_mode == CONTIGUOUS_WATERMARK`), AND execute the shared atomic CAS assertion `authz_revocation_fence.current_revocation_epoch <= attested_revocation_epoch` AND `authz_revocation_fence.current_authz_fence_token == authz_fence_token` inside the same `BEGIN IMMEDIATE` commit (without numerically comparing `PermissionEpoch`/`revocation_epoch` with `ForgetFenceGeneration`). Any restart (`boot_id` or `clock_epoch` change) or lease renewal/re-lease (`lease_epoch` increment) invalidates prior attestations and forces fresh Rank 0 re-authorization. Any CAS mismatch, clock-domain/lease-epoch mismatch, expiry, or unverifiable state MUST abort fail-closed and keep the staged artifact and intent hidden (non-visible; MUST NOT publish). Phase 2+ cross-service distributed ordering remains `PHASE2_DEFERRED`.
+
 ## 7. Ingress, Accepted and idempotency
 
 E's Accepted receipt means durable custody. It does not mean permanent authorization or permission to compile later.
@@ -479,7 +481,7 @@ Every protected boundary reauthorizes:
 
 Sensitive disclosure and irreversible mutation recheck at their final linearization point.
 
-Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed.
+Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed. Under Phase 1 split-transaction publication (Txn 1 -> Rank 0 -> Txn 2), local `PermissionEpoch` high-water alone never proves latest authoritative state at Txn 2; Txn 2 MUST consume either a `CONTIGUOUS_WATERMARK` or a short-lived Rank 0 `SYNC_REVALIDATION_CREDENTIAL` and atomically enforce `current_revocation_epoch <= attested_revocation_epoch` and `current_authz_fence_token == authz_fence_token` against the shared `authz_revocation_fence` row (zero TOCTOU), and any CAS failure or unverifiable state MUST remain hidden (fail-closed; MUST NOT publish).
 
 ### 10.5 B compatibility guard
 

@@ -32,7 +32,7 @@ document_metadata:
 # Layer-12 Bidirectional Invariant Coverage Matrix (`I-01..I-24` ↔ `TC-01..TC-12` ↔ `RT-01..RT-20`)
 
 - Document ID: DOC-TEST-002
-- Version: 1.0
+- Version: 1.1
 - Related Issue: `#3112` (coordinated with `#2620`; pure-architecture contract, `0 crates/**`)
 - Coordinator: A — Principal Integration
 - Contributors: Owners B/C/D/E/F/G/H/I, Architecture Governance, Testing/QA
@@ -43,7 +43,7 @@ document_metadata:
 
 ## 1. Scope, Authority Hierarchy & Three-Axis Verdict Alignment
 
-This document closes Issue `#3112` AC-3 by providing a complete, per-invariant bidirectional traceability matrix linking all 24 normative architecture invariants (`I-01..I-24` from `00-governance/architecture-invariants.md`), all 12 cross-module conformance suites (`TC-01..TC-12` from `12-testing-and-acceptance/cross-module-conformance-guide.md`, `DOC-TEST-001`), and all 20 runtime acceptance gates (`RT-01..RT-20` tracked in `13-engineering-decisions/rt-evidence-ledger.en.md`, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, and `scripts/ci/rt_gates_provenance.py`).
+This document closes Issue `#3112` AC-3 by providing a complete, per-invariant bidirectional traceability matrix linking all 24 normative architecture invariants (`I-01..I-24` from `00-governance/architecture-invariants.md`), all 12 cross-module conformance suites (`TC-01..TC-12` from `12-testing-and-acceptance/cross-module-conformance-guide.md`, `DOC-TEST-001`), and all 20 runtime acceptance gates (`RT-01..RT-20` tracked in `13-engineering-decisions/rt-evidence-ledger.en.md`, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, and `scripts/ci/rt_gates_provenance.py` (replacing Rust-era `scripts/ci/rt_contract.json` and `scripts/ci/rt_gates.json` retired in `#4131` De-Rust)).
 
 1. **Single Authority for Live Verdicts**: Live `RT-01..RT-20` coverage booleans (`coverage_complete`), baseline SHAs, and runnable commands remain exclusively governed by `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, and `scripts/ci/rt_gates_provenance.py`. This matrix records architectural traceability and falsifiable closure predicates without overriding live ledger verdicts.
 2. **Three-Axis Verdict Alignment**: Per `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md`, every item MUST be evaluated across three orthogonal axes:
@@ -81,6 +81,16 @@ This document closes Issue `#3112` AC-3 by providing a complete, per-invariant b
 | `I-23` | Every architecture design or semantic architecture change must include Chinese and English documentation in the same change set | 00-governance | A, Architecture Governance | `NONE` (GOV-DOC-001) | `NONE` (`scripts/check_bilingual_docs.py`) | `CI_GOVERNANCE_GATE` | Falsified if any PR mutates a normative root `.md` file without its paired EN/zh-CN counterpart (or governed time-bounded `STALE` exception) in the same change set. |
 | `I-24` | Architecture documentation acceptance requires bilingual semantic parity, stable-identifier parity, matching decision status, and traceable source revisions | 00-governance | A, Architecture Governance | `NONE` (GOV-DOC-001/002) | `NONE` (`check_document_management.py`, `check_source_revision_pointers.py`) | `CI_GOVERNANCE_GATE` | Falsified if EN/zh-CN mirrors carry mismatched `decision_status`, stale/non-blob `Source revision` pointers, `NO_AUTHORITATIVE_SOURCE` on a root-backed document, or divergent normative IDs/constraints. |
 
+### 2.1 Priority Cross-Layer Invariants Highlighted in Issue `#3112`
+
+To directly address the three cross-layer verification fractures called out in Issue `#3112`, the following composite acceptance predicates bind Layer 01–10 contracts to Layer-12 `TC-*` and `RT-*` gates:
+
+| Cross-Layer Invariant Theme | Anchored Invariants | Layers | Mapped `TC-*` / `RT-*` | Falsifiable Pure-Architecture Acceptance Criterion |
+|---|---|---|---|---|
+| **Cross-Layer Forget Anti-Resurrection** | `I-08`, `I-20` | 03, 04, 05, 06, 09, 10 | `TC-05`, `TC-06`, `TC-07` / `RT-02`, `RT-03`, `RT-12`, `RT-13`, `RT-14` | Falsified if a forgotten target remains queryable or reconstructible via FTS5, vector index, cache refill, context expansion, WAL/SHM/backup restore, or mid-purge OS crash recovery, or if context removal mutates `ForgetFenceGeneration`. |
+| **`PermissionEpoch` Revocation Propagation** | `I-13`, `I-20` | 02, 05, 06, 08, 09 | `TC-02`, `TC-07`, `TC-08` / `RT-05`, `RT-06`, `RT-15`, `RT-16` | Falsified if revoked permissions still execute queued/leased work, return cached/indexed rows, or if `bmcp-server` production read paths bypass `VerifiedReadAuthority` or accept stale `PermissionEpoch`. |
+| **Cross-Partition Snapshot Common Cut** | `I-15`, `I-20` | 03, 05, 10 | `TC-05`, `TC-07` / `RT-05`, `RT-07` | Falsified if multi-partition reads observe torn snapshots across divergent watermarks, coerce zero-generation watermarks to non-`unknown`, or drop gaps across partition boundaries. |
+
 ## 3. Reverse Matrix 1: `TC-01..TC-12` → `I-01..I-24` & `RT-01..RT-20`
 
 | Suite | Accountable Owner | Covered Invariants (`I-*`) | Mapped `RT-*` Gates | Pure-Architecture Exit Gate |
@@ -100,9 +110,9 @@ This document closes Issue `#3112` AC-3 by providing a complete, per-invariant b
 
 ## 4. Reverse Matrix 2: `RT-01..RT-20` → `I-01..I-24`, `TC-01..TC-12` & Falsifiable Closure Criteria
 
-Live status summary pinned to `13-engineering-decisions/rt-evidence-ledger.en.md` and `scripts/ci/schemas/rt_verdict_v2.schema.json`: **1/20 `coverage_complete=true` (`RT-04`)**, **18/20 `PARTIAL`**, **1/20 `UNVERIFIED` tautology (`RT-08`)**.
+Historical pre-De-Rust (`#4131`) live status summary pinned to `13-engineering-decisions/rt-evidence-ledger.en.md` and `scripts/ci/schemas/rt_verdict_v2.schema.json`: **1/20 `coverage_complete=true` (`RT-04`)**, **18/20 `PARTIAL`**, **1/20 `UNVERIFIED` tautology (`RT-08`)**.
 
-| RT ID | Ledger / Contract Status (`rt_verdict_v2` / historical ledger) | Mapped Invariants (`I-*`) | Mapped `TC-*` | Falsifiable Pure-Architecture Criterion to Close Remaining Gap (Coordinated with `#2620`) |
+| RT ID | Ledger / Verdict Status (`rt-evidence-ledger.en.md`) | Mapped Invariants (`I-*`) | Mapped `TC-*` | Falsifiable Pure-Architecture Criterion to Close Remaining Gap (Coordinated with `#2620`) |
 |---|---|---|---|---|
 | `RT-01` | `PARTIAL` (`coverage_complete=false`) | `I-01`, `I-07`, `I-14`, `I-16`, `I-17` | `TC-04` | Falsified while `AdmissionLedgerPort` uses standalone `with_immediate_tx` instead of the shared 7-port `ActiveWriteTx` or while `SqliteVectorIndex::set_watermark` substitutes for the 7th port. |
 | `RT-02` | `PARTIAL` (`coverage_complete=false`) | `I-01`, `I-20` | `TC-04`, `TC-05`, `TC-06` | Falsified if any production raw FTS write path can commit outside D Authority gating or self-authorize `canonical_forget_fences`. |
@@ -127,6 +137,6 @@ Live status summary pinned to `13-engineering-decisions/rt-evidence-ledger.en.md
 
 ## 5. Non-Claims & Pure-Architecture Boundary
 
-- This contract is `Draft` / `Non-Canonical` / `Unverified` and awaits Owner A and Owners B–I ratification; it does not claim human Owner approval.
+- This contract is `Canonical` (registered in `NORMATIVE_ROOTS`, `12-testing-and-acceptance/README.md`) with `decision_status: Draft` and `verification_status: Unverified`, awaiting Owner A and Owners B–I ratification; it does not claim human Owner approval.
 - Zero Rust code (`crates/**`), zero CI runtime test harness files (`scripts/ci/rt_*`), and zero PR `#3466` files are modified by this contract.
 - No unclosed `RT` is claimed `PROVEN`, and no test suite is claimed `PASS`; live execution states remain solely governed by `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, and `scripts/ci/rt_gates_provenance.py`.

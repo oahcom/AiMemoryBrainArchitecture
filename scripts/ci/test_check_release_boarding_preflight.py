@@ -136,18 +136,37 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
                     rc = preflight.main([])
             return rc, out_buf.getvalue(), err_buf.getvalue()
 
-    def test_skip_non_release_bases_and_draft_without_api(self) -> None:
-        for base in ("main", "hotfix/2026-12-14", "develop"):
+    def test_skip_non_release_bases_without_blocking_labels_and_draft_without_api(self) -> None:
+        for base, labels in (
+            ("main", ["allow-main-base"]),
+            ("hotfix/2026-12-14", []),
+            ("develop", ["enhancement"]),
+        ):
             with self.subTest(base=base):
-                rc, out, err = self.run_main(make_event(base_ref=base, labels=["release-ejected"]))
+                rc, out, err = self.run_main(make_event(base_ref=base, labels=labels))
                 self.assertEqual(rc, 0)
                 self.assertIn("Skipped:", out)
                 self.assertEqual(err, "")
 
-        rc_d, out_d, err_d = self.run_main(make_event(draft=True, labels=["release-ejected"]))
+        rc_d, out_d, err_d = self.run_main(make_event(draft=True, labels=["release-ejected", "owner-reject"]))
         self.assertEqual(rc_d, 0)
         self.assertIn("draft", out_d)
         self.assertEqual(err_d, "")
+
+    def test_non_release_bases_and_allow_main_base_block_on_blocking_labels_without_api(self) -> None:
+        for base, extra_labels in (
+            ("main", ["allow-main-base"]),
+            ("main", []),
+            ("hotfix/2026-12-14", []),
+            ("develop", []),
+        ):
+            for label in ("release-ejected", "owner-reject", "owner-rejected", "needs-owner-triage"):
+                with self.subTest(base=base, label=label):
+                    rc, out, err = self.run_main(make_event(base_ref=base, labels=[*extra_labels, label]))
+                    self.assertEqual(rc, 1)
+                    self.assertEqual(out, "")
+                    self.assertIn("BLOCKED:", err)
+                    self.assertIn(label, err)
 
     def test_blocking_labels_fail_closed_without_api(self) -> None:
         for label in sorted(preflight.BLOCKING_LABELS):
@@ -254,6 +273,17 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
             self.assertEqual(rc_nogit, 1)
             self.assertIn("BLOCKED:", err_nogit)
 
+    def test_ready_for_release_blocks_when_latest_head_evidence_is_rejected_after_approve(self) -> None:
+        comments = [
+            make_evidence_comment(head_sha=SHA_1, verdict="APPROVE_2X"),
+            make_evidence_comment(head_sha=SHA_1, verdict="REJECT"),
+        ]
+        rc, out, err = self.run_main(make_event(head_sha=SHA_1, labels=["ready-for-release"]), comments=comments)
+        self.assertEqual(rc, 1)
+        self.assertEqual(out, "")
+        self.assertIn("BLOCKED:", err)
+        self.assertIn("REJECT", err)
+
     def test_ready_for_release_rejects_duplicate_sessions_wrong_verdict_and_placeholders(self) -> None:
         bad_cases = (
             ("same_worker_and_r1", make_evidence_comment(worker_session="s1", reviewer_1="S1", reviewer_2="s3")),
@@ -322,6 +352,8 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         )
         parsed = yaml.safe_load(pr_gate)
         self.assertIsInstance(parsed, dict)
+        on_block = parsed.get("on", parsed.get(True, {}))
+        self.assertIn("develop", on_block["pull_request"]["branches"])
         steps = parsed["jobs"]["test-reachability"]["steps"]
         base_guard_step = next(s for s in steps if s.get("id") == "pr_base_release_guard")
         preflight_tests_step = next(s for s in steps if s.get("id") == "release_boarding_preflight_tests")
@@ -353,14 +385,16 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn('advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")', agg_run)
 
         # Stage 2 hard-gate contract: run Release Boarding Preflight strictly from _trusted_base
-        # after checkout_base for non-draft release/* PRs, with no PR HEAD fallback or silent-skip.
+        # after checkout_base for all non-draft PRs (blocking labels apply cross-branch), with no PR HEAD fallback.
         self.assertEqual(len(preflight_steps), 1)
         preflight_step = preflight_steps[0]
         preflight_idx = next(i for i, s in enumerate(steps) if s.get("id") == "release_boarding_preflight")
         self.assertGreater(preflight_idx, checkout_base_idx)
         self.assertNotIn("continue-on-error", preflight_step)
-        self.assertIn("startsWith(github.base_ref, 'release/')", preflight_step["if"])
+        self.assertIn("github.event_name == 'pull_request'", preflight_step["if"])
+        self.assertNotIn("startsWith(github.base_ref, 'release/')", preflight_step["if"])
         self.assertIn("!github.event.pull_request.draft", preflight_step["if"])
+        self.assertNotIn("fast_pass", preflight_step["if"])
         preflight_run = preflight_step["run"]
         self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', preflight_run)
         self.assertIn("python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py", preflight_run)
@@ -375,6 +409,67 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", agg_run)
         self.assertIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
 
+    def test_pure_sync_does_not_inherit_ancestor_approve_after_reject(self) -> None:
+        approve_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="APPROVE_2X")
+        reject_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="REJECT")
+        with mock.patch.object(preflight, "is_git_ancestor", return_value=True), mock.patch.object(
+            preflight, "compute_pr_diff_fingerprint", return_value="f" * 64
+        ), mock.patch.object(preflight, "pr_diff_fingerprint_matches", return_value=True):
+            rc, _, err = self.run_main(
+                make_event(head_sha=SHA_2, labels=["ready-for-release"]),
+                comments=[approve_sha1, reject_sha1],
+            )
+        self.assertEqual(rc, 1)
+        self.assertIn("ancestor HEAD", err)
+        self.assertIn(SHA_1[:12], err)
+
+    def test_pure_sync_does_not_inherit_earlier_approve_after_later_ancestor_reject(self) -> None:
+        approve_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="APPROVE_2X")
+        sha_mid = "3" * 40
+        reject_mid = make_evidence_comment(head_sha=sha_mid, verdict="REJECT")
+        with mock.patch.object(preflight, "is_git_ancestor", return_value=True), mock.patch.object(
+            preflight, "compute_pr_diff_fingerprint", return_value="f" * 64
+        ), mock.patch.object(preflight, "pr_diff_fingerprint_matches", return_value=True):
+            rc, _, err = self.run_main(
+                make_event(head_sha=SHA_2, labels=["ready-for-release"]),
+                comments=[approve_sha1, reject_mid],
+            )
+        self.assertEqual(rc, 1)
+        self.assertIn("ancestor HEAD", err)
+        self.assertIn(sha_mid[:12], err)
+
+
+    def test_current_head_approve_blocked_by_later_ancestor_reject_or_malformed_evidence(self) -> None:
+        approve_sha2 = make_evidence_comment(head_sha=SHA_2, verdict="APPROVE_2X")
+        reject_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="REJECT")
+        with mock.patch.object(preflight, "is_git_ancestor", return_value=True):
+            rc, _, err = self.run_main(
+                make_event(head_sha=SHA_2, labels=["ready-for-release"]),
+                comments=[approve_sha2, reject_sha1],
+            )
+        self.assertEqual(rc, 1)
+        self.assertIn("BLOCKED:", err)
+
+        malformed = {"body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->"}
+        rc_m, _, err_m = self.run_main(
+            make_event(head_sha=SHA_2, labels=["ready-for-release"]),
+            comments=[approve_sha2, malformed],
+        )
+        self.assertEqual(rc_m, 1)
+        self.assertIn("BLOCKED:", err_m)
+
+    def test_pure_sync_does_not_inherit_ancestor_approve_after_malformed_evidence(self) -> None:
+        approve_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="APPROVE_2X")
+        malformed = {"body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->"}
+        with mock.patch.object(preflight, "is_git_ancestor", return_value=True), mock.patch.object(
+            preflight, "compute_pr_diff_fingerprint", return_value="f" * 64
+        ), mock.patch.object(preflight, "pr_diff_fingerprint_matches", return_value=True):
+            rc, _, err = self.run_main(
+                make_event(head_sha=SHA_2, labels=["ready-for-release"]),
+                comments=[approve_sha1, malformed],
+            )
+        self.assertEqual(rc, 1)
+        self.assertIn("BLOCKED:", err)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

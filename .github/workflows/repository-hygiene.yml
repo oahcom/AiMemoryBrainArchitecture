@@ -45,6 +45,7 @@ jobs:
       - name: Self-check the gate
         run: |
           python3 scripts/test_check_repository_hygiene.py
+          python3 scripts/test_hygiene_review_split.py
           python3 scripts/test_check_repository_hygiene_trusted_roots.py
           python3 scripts/ci/test_hygiene_schema_rules.py
           python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
@@ -257,6 +258,7 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.action != 'edited'
         run: |
           python3 scripts/ci/test_check_manifest_blob_pins.py
+          python3 scripts/ci/test_manifest_blob_pins_batch.py
           python3 scripts/ci/test_failure_set_diff.py
           python3 tests/test_manifest_pin_ledger.py
           python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
@@ -430,6 +432,7 @@ jobs:
             08-bmcp-protocol/tests/test_protocol_index_consistency.py \
             scripts/ci/test_bind_session_evidence_input.py \
             scripts/ci/test_bind_gov_doc_001_input.py \
+            scripts/ci/test_bind_gov_doc_001_live_capture.py \
             scripts/ci/test_bind_gov_doc_001_input_cli.py \
             scripts/ci/test_red_required_merges_debt.py \
             scripts/ci/test_roadmap_crate_topology.py \

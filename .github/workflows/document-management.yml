@@ -43,6 +43,8 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: |
           python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+          python3 scripts/ci/test_work_item_uniqueness_authority.py
           python3 scripts/ci/test_work_item_uniqueness_baselines.py
           python3 scripts/ci/test_work_item_uniqueness_ownership.py
 
@@ -104,7 +106,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}
@@ -306,6 +307,8 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: |
           python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+          python3 scripts/ci/test_work_item_uniqueness_authority.py
           python3 scripts/ci/test_work_item_uniqueness_baselines.py
           python3 scripts/ci/test_work_item_uniqueness_ownership.py
 
@@ -316,6 +319,8 @@ jobs:
         run: |
           python3 scripts/ci/test_bind_claim_to_pull_request.py
           python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness_edge.py
           python3 scripts/ci/test_release_promotion_work_item_claims.py
 
       - name: Self-check PR context resolution
@@ -345,7 +350,6 @@ jobs:
           PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
           PR_AUTHOR_ASSOCIATION: ${{ github.event.pull_request.author_association || '' }}
           ACTOR_LOGIN: ${{ github.actor }}

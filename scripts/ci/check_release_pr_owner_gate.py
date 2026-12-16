@@ -49,7 +49,7 @@ RECEIPT_LINE_RE = re.compile(
     r"run=(?P<run>[12])/2\s+"
     r"head=(?P<head>[0-9a-fA-F]{40})"
     r"(?:\s+fp=(?P<fp_before>[0-9a-fA-F]{16,64}))?"
-    r"\s+status=(?P<status>passed|changes_requested|auto_bypassed)"
+    r"\s+status=(?P<status>passed|changes_requested|auto_bypassed|rejected|owner_reject|owner_rejected)"
     r"(?:\s+fp=(?P<fp_after>[0-9a-fA-F]{16,64}))?"
     r"\s*-->[ \t]*$"
 )
@@ -360,17 +360,17 @@ def evaluate_receipts(
         )
     if run_count == 1:
         return 1, (
-            f"BLOCKED: PR #{pr_num} initial Owner review returned changes_requested (1/{MAX_OWNER_RUNS}). "
+            f"BLOCKED: PR #{pr_num} initial Owner review returned {latest.status} (1/{MAX_OWNER_RUNS}). "
             "Push fixes and comment '/owner-review' or add label 'owner-review-retry' to trigger "
             f"the single allowed retry (max {MAX_OWNER_RUNS} runs)."
         )
     if pr_head == latest.head:
         return 1, (
-            f"BLOCKED: PR #{pr_num} Owner review returned changes_requested at run {run_count}/{MAX_OWNER_RUNS} "
+            f"BLOCKED: PR #{pr_num} Owner review returned {latest.status} at run {run_count}/{MAX_OWNER_RUNS} "
             f"on current HEAD {pr_head[:12]}. Push a new fix commit and obtain a fresh Owner review receipt before merge."
         )
     return 1, (
-        f"BLOCKED: PR #{pr_num} Owner review returned changes_requested at run {run_count}/{MAX_OWNER_RUNS} "
+        f"BLOCKED: PR #{pr_num} Owner review returned {latest.status} at run {run_count}/{MAX_OWNER_RUNS} "
         f"on previous HEAD {latest.head[:12]}. Pushing new HEAD {pr_head[:12]} does not auto-pass; "
         f"obtain a fresh trusted Owner review receipt bound to {pr_head[:12]}."
     )

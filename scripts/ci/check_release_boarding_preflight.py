@@ -39,6 +39,8 @@ BLOCKING_LABELS = frozenset({
     "release-train-ejected",
     "do-not-merge",
     "needs-owner-triage",
+    "owner-reject",
+    "owner-rejected",
 })
 READY_FOR_RELEASE_LABEL = "ready-for-release"
 REQUIRED_VERDICT = "APPROVE_2X"
@@ -227,10 +229,34 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
     )
 
 
-def extract_review_evidence(comments: list[dict[str, Any]]) -> tuple[list[ReviewEvidence], list[str]]:
+def _extract_raw_head_sha(raw_json: str) -> str | None:
+    try:
+        payload = json.loads(raw_json)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    head_sha = payload.get("head_sha")
+    if isinstance(head_sha, str) and SHA_RE.fullmatch(head_sha.strip()):
+        return head_sha.strip().lower()
+    return None
+
+
+def extract_review_evidence(
+    comments: list[dict[str, Any]],
+) -> tuple[list[ReviewEvidence], list[str]]:
     """Extract structurally valid AIMBA_REVIEW_EVIDENCE entries and parse/validation errors."""
+    valid, errors, _ = extract_review_evidence_with_timeline(comments)
+    return valid, errors
+
+
+def extract_review_evidence_with_timeline(
+    comments: list[dict[str, Any]],
+) -> tuple[list[ReviewEvidence], list[str], list[tuple[str | None, str | None]]]:
+    """Extract valid AIMBA_REVIEW_EVIDENCE entries, errors, and ordered (head_sha, error) timeline."""
     valid: list[ReviewEvidence] = []
     errors: list[str] = []
+    timeline: list[tuple[str | None, str | None]] = []
     for comment in comments:
         if not isinstance(comment, dict):
             continue
@@ -241,22 +267,15 @@ def extract_review_evidence(comments: list[dict[str, Any]]) -> tuple[list[Review
             match = EVIDENCE_LINE_RE.fullmatch(line)
             if not match:
                 continue
-            evidence, err = validate_evidence_payload(match.group("payload"))
+            raw_json = match.group("payload")
+            evidence, err = validate_evidence_payload(raw_json)
             if evidence is not None:
                 valid.append(evidence)
+                timeline.append((evidence.head_sha, None))
             elif err is not None:
                 errors.append(err)
-    return valid, errors
-
-
-def check_skip(event: dict[str, Any]) -> tuple[int, str] | None:
-    """Return (0, reason) if PR is exempt from release boarding preflight, else None."""
-    if not event["base_ref"].startswith("release/"):
-        return 0, f"Skipped: base_ref {event['base_ref']!r} is not a release/* branch."
-    if event["draft"]:
-        return 0, f"Skipped: PR #{event['number']} is a draft."
-    return None
-
+                timeline.append((_extract_raw_head_sha(raw_json), err))
+    return valid, errors, timeline
 
 def evaluate_preflight(
     event: dict[str, Any],
@@ -266,9 +285,8 @@ def evaluate_preflight(
     base_ref: str | None = None,
 ) -> tuple[int, str]:
     """Evaluate release-train boarding preflight rules."""
-    skipped = check_skip(event)
-    if skipped is not None:
-        return skipped
+    if event["draft"]:
+        return 0, f"Skipped: PR #{event['number']} is a draft."
 
     pr_num = event["number"]
     pr_head = event["head_sha"].lower()
@@ -277,9 +295,12 @@ def evaluate_preflight(
     blocking_present = sorted(BLOCKING_LABELS & labels)
     if blocking_present:
         return 1, (
-            f"BLOCKED: PR #{pr_num} carries blocking release-train label(s): {', '.join(blocking_present)}. "
-            "Resolve the underlying ejection/triage issue and remove all blocking labels before boarding the release train."
+            f"BLOCKED: PR #{pr_num} targeting {event['base_ref']} carries blocking label(s): {', '.join(blocking_present)}. "
+            "Resolve the underlying ejection/rejection/triage issue and remove all blocking labels before merge or boarding the release train."
         )
+
+    if not event["base_ref"].startswith("release/"):
+        return 0, f"Skipped: base_ref {event['base_ref']!r} is not a release/* branch (no blocking labels)."
 
     if READY_FOR_RELEASE_LABEL not in labels:
         return 0, (
@@ -293,11 +314,43 @@ def evaluate_preflight(
     if comments_loader is None:
         raise PreflightError("comments_loader is required when ready-for-release label is present")
     comments = comments_loader()
-    valid, errors = extract_review_evidence(comments)
+    valid, errors, timeline = extract_review_evidence_with_timeline(comments)
+
+    def _subsequent_rejection(after_idx: int) -> tuple[int, str] | None:
+        for sha, err in reversed(timeline[after_idx + 1 :]):
+            if err is None:
+                continue
+            if sha is None:
+                return 1, (
+                    f"BLOCKED: PR #{pr_num} subsequent AIMBA_REVIEW_EVIDENCE "
+                    f"has invalid/missing head_sha ({err})."
+                )
+            if sha == pr_head or is_git_ancestor(repo_root, sha, pr_head):
+                scope = "current" if sha == pr_head else "ancestor"
+                return 1, (
+                    f"BLOCKED: PR #{pr_num} latest AIMBA_REVIEW_EVIDENCE for {scope} HEAD "
+                    f"{sha[:12]} is invalid/rejected ({err})."
+                )
+        return None
+
+    head_timeline = [entry for entry in timeline if entry[0] == pr_head]
+    if head_timeline and head_timeline[-1][1] is not None:
+        return 1, (
+            f"BLOCKED: PR #{pr_num} latest AIMBA_REVIEW_EVIDENCE for current HEAD {pr_head[:12]} "
+            f"is invalid/rejected ({head_timeline[-1][1]})."
+        )
 
     matching = [ev for ev in valid if ev.head_sha == pr_head]
     if matching:
         chosen = matching[-1]
+        chosen_idx = max(
+            idx
+            for idx, entry in enumerate(timeline)
+            if entry[0] == pr_head and entry[1] is None
+        )
+        blocked = _subsequent_rejection(chosen_idx)
+        if blocked is not None:
+            return blocked
         return 0, (
             f"PASSED: PR #{pr_num} boarding preflight satisfied "
             f"(no blocking labels, '{READY_FOR_RELEASE_LABEL}' present, valid AIMBA_REVIEW_EVIDENCE "
@@ -306,6 +359,14 @@ def evaluate_preflight(
 
     if valid:
         latest = valid[-1]
+        latest_idx = max(
+            idx
+            for idx, entry in enumerate(timeline)
+            if entry[0] == latest.head_sha and entry[1] is None
+        )
+        blocked = _subsequent_rejection(latest_idx)
+        if blocked is not None:
+            return blocked
         eff_base_ref = (base_ref or "").strip() or event.get("base_sha") or f"origin/{event['base_ref']}"
         if is_git_ancestor(repo_root, latest.head_sha, pr_head):
             ev_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, latest.head_sha)

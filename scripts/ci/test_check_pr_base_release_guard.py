@@ -702,7 +702,7 @@ class GuardTests(unittest.TestCase):
         self.assertRegex(workflow, r"uses:\s+actions/checkout@[0-9a-f]{40}\b")
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
-        self.assertIn("branches: [main, 'release/**', 'hotfix/**']", pr_gate)
+        self.assertIn("branches: [main, develop, 'release/**', 'hotfix/**']", pr_gate)
         self.assertIn("labeled", pr_gate)
         self.assertIn("unlabeled", pr_gate)
         self.assertIn("check_pr_base_release_guard.py", pr_gate)

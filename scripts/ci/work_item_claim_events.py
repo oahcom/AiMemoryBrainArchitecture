@@ -19,6 +19,11 @@ _CI_DIR = Path(__file__).resolve().parent
 if str(_CI_DIR) not in sys.path:
     sys.path.insert(0, str(_CI_DIR))
 
+try:
+    from work_item_claim_liveness import replay_claim_binding_events
+except ModuleNotFoundError:
+    from scripts.ci.work_item_claim_liveness import replay_claim_binding_events
+
 from work_item_rollup_inheritance import (
     disambiguate_rollup_pr_bound_events,
     is_rollup_head_ref,
@@ -124,6 +129,8 @@ def _event_values_valid(event: dict, event_id: str) -> bool:
     related_pr = event.get("related_pr")
     version = event.get("schema_version", 1)
     if type(version) is not int or version not in (1, 2):
+        return False
+    if event.get("event_type") == "CLAIM_RELEASED" and version != 2:
         return False
     if version == 2:
         issue = event.get("issue_number")
@@ -259,6 +266,10 @@ def read_claim_events(
         if not event_matches_claim_identity_fn(
             data, claim if isinstance(claim, dict) else None
         ):
+            if data.get("event_type") == CLAIM_RELEASED:
+                problems.append(
+                    f"{path} at {sha} CLAIM_RELEASED contradicts claim identity for {work_item_id}"
+                )
             continue
         bound.append(data)
     return bound, problems
@@ -280,13 +291,11 @@ def resolve_binding(
 ) -> tuple[int | None, list[str]]:
     """The pull request this claim authorises, and why it authorises none.
 
-    Zero valid events leave the record's own binding in force. One event
-    replaces it, and only a claim-verified closed-unmerged predecessor may hand
-    it on: a merged predecessor finished through that path, and a still-open one
-    would leave two pull requests holding the same delivery. Two or more events
-    are ambiguous and fail closed unless all fail-closed rollup disambiguation
-    invariants hold (current OPEN rollup PR plus closed-unmerged predecessors
-    only, never timestamp ordering).
+    Delegates to ``replay_claim_binding_events`` so System A and System B
+    enforce the exact same chronological ``PR_BOUND`` / ``CLAIM_RELEASED``
+    authorization state machine and closed-unmerged predecessor contract,
+    while preserving fail-closed rollup disambiguation and legacy
+    ``source_branch`` predecessor resolution.
     """
     problems: list[str] = []
     claim = record.get("claim")
@@ -306,22 +315,6 @@ def resolve_binding(
         and event.get("work_item_id") == work_item_id
         and event.get("claim_ref_sha") == claim_ref_sha
     ]
-    for event in released:
-        released_pr = event.get("related_pr")
-        if recorded is not None and released_pr != recorded:
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} references PR {released_pr}, "
-                f"but the recorded claim is bound to PR {recorded}; refusing release"
-            )
-            return None, problems
-        state = pr_state_fn(released_pr, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"CLAIM_RELEASED for {work_item_id} PR {released_pr} is {state}; "
-                "only closed-unmerged PRs may be released"
-            )
-            return None, problems
-
     matching = [
         event
         for event in events
@@ -329,82 +322,92 @@ def resolve_binding(
         and event.get("work_item_id") == work_item_id
         and event.get("claim_ref_sha") == claim_ref_sha
     ]
-    if not matching:
-        if released:
-            return -1, problems
-        return recorded, problems
-    if len(matching) > 1:
-        if (
-            current_pull_request is not None
-            and is_rollup_head_ref(pull_request_head_ref)
-            and claim_pr_fn is not None
-            and open_pr_work_items_fn is not None
-        ):
-            disambiguated, disambig_reason = disambiguate_rollup_pr_bound_events(
-                work_item_id=work_item_id,
-                record=record,
-                matching_events=matching,
-                current_pull_request=current_pull_request,
-                pull_request_head_ref=pull_request_head_ref,
-                repository=repository,
-                pr_state_fn=pr_state_fn,
-                claim_pr_fn=claim_pr_fn,
-                open_pr_work_items_fn=open_pr_work_items_fn,
-                b_row=b_row,
-            )
-            if disambiguated is not None:
-                return disambiguated, problems
-            identifiers = ", ".join(
-                sorted(str(event.get("event_id", "?")) for event in matching)
-            )
-            problems.append(
-                f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
-                f"rollup disambiguation denied: {disambig_reason}"
-            )
-            return None, problems
+    if (
+        not released
+        and len(matching) > 1
+        and current_pull_request is not None
+        and is_rollup_head_ref(pull_request_head_ref)
+        and claim_pr_fn is not None
+        and open_pr_work_items_fn is not None
+    ):
+        disambiguated, disambig_reason = disambiguate_rollup_pr_bound_events(
+            work_item_id=work_item_id,
+            record=record,
+            matching_events=matching,
+            current_pull_request=current_pull_request,
+            pull_request_head_ref=pull_request_head_ref,
+            repository=repository,
+            pr_state_fn=pr_state_fn,
+            claim_pr_fn=claim_pr_fn,
+            open_pr_work_items_fn=open_pr_work_items_fn,
+            b_row=b_row,
+        )
+        if disambiguated is not None:
+            return disambiguated, problems
         identifiers = ", ".join(
             sorted(str(event.get("event_id", "?")) for event in matching)
         )
         problems.append(
             f"{len(matching)} PR_BOUND events bind this claim ref ({identifiers}); "
-            "a duplicated binding is ambiguous and none of them may authorise use"
+            f"rollup disambiguation denied: {disambig_reason}"
         )
         return None, problems
 
-    effective = matching[0].get("related_pr")
-    predecessor = recorded
     if (
-        predecessor is None
-        and isinstance(claim, dict)
-        and claim.get("source_branch")
+        not released
+        and len(matching) == 1
+        and (
+            not str(matching[0].get("created_at") or "").strip()
+            or (
+                recorded is None
+                and isinstance(claim, dict)
+                and bool(claim.get("source_branch"))
+            )
+        )
     ):
-        if claim_pr_fn is None:
-            problems.append(
-                f"binding transfer -> {effective} cannot be verified: "
-                "legacy claim records source_branch without pull_request_number "
-                "and no claim_pr_fn resolver was supplied"
-            )
-            return None, problems
-        resolved_pr, resolve_reason = claim_pr_fn(claim, repository)
-        if resolved_pr is None:
-            problems.append(
-                f"binding transfer -> {effective} is not authorised: "
-                f"legacy claim source_branch {claim.get('source_branch')!r} "
-                "could not be resolved to a source pull request "
-                f"({resolve_reason or 'unknown'})"
-            )
-            return None, problems
-        predecessor = resolved_pr
-    if predecessor is not None and predecessor != effective:
-        state = pr_state_fn(predecessor, repository)
-        if state != "CLOSED":
-            problems.append(
-                f"binding transfer {predecessor} -> {effective} is not authorised: "
-                f"pull request {predecessor} is {state}, and only a closed, unmerged "
-                "pull request may hand the binding on"
-            )
-            return None, problems
-    return effective, problems
+        effective = matching[0].get("related_pr")
+        predecessor = recorded
+        if (
+            predecessor is None
+            and isinstance(claim, dict)
+            and claim.get("source_branch")
+        ):
+            if claim_pr_fn is None:
+                problems.append(
+                    f"binding transfer -> {effective} cannot be verified: "
+                    "legacy claim records source_branch without pull_request_number "
+                    "and no claim_pr_fn resolver was supplied"
+                )
+                return None, problems
+            resolved_pr, resolve_reason = claim_pr_fn(claim, repository)
+            if resolved_pr is None:
+                problems.append(
+                    f"binding transfer -> {effective} is not authorised: "
+                    f"legacy claim source_branch {claim.get('source_branch')!r} "
+                    "could not be resolved to a source pull request "
+                    f"({resolve_reason or 'unknown'})"
+                )
+                return None, problems
+            predecessor = resolved_pr
+        if predecessor is not None and predecessor != effective:
+            state = pr_state_fn(predecessor, repository)
+            if state != "CLOSED":
+                problems.append(
+                    f"binding transfer {predecessor} -> {effective} is not authorised: "
+                    f"pull request {predecessor} is {state}, and only a closed, unmerged "
+                    "pull request may hand the binding on"
+                )
+                return None, problems
+        return effective, problems
+
+    return replay_claim_binding_events(
+        record,
+        work_item_id=work_item_id,
+        claim_ref_sha=claim_ref_sha,
+        events=events,
+        repository=repository,
+        pr_state_fn=pr_state_fn,
+    )
 
 
 def read_quarantine(

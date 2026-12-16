@@ -22,8 +22,14 @@ run_check "validate_verification_evidence_envelope_cli" python3 scripts/ci/valid
 run_check "test_verification_evidence_envelope_schema" python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v
 run_check "test_document_management_facade" python3 -m unittest scripts/test_document_management_facade.py
 run_check "test_doc_mgmt_archive_dm14" python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py
+run_check "test_bind_gov_doc_001_live_capture" python3 -m unittest -v scripts/ci/test_bind_gov_doc_001_live_capture.py
+run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_pins_batch.py
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
   run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
+fi
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/gov-doc-001-pr-body.txt" ]; then
+  IFS= read -r -d '' PR_BODY < "$RUNNER_TEMP/gov-doc-001-pr-body.txt" || true
+  export PR_BODY
 fi
 if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
   run_check "check_bilingual_docs_merge_group" bash -euo pipefail -c '

@@ -1,6 +1,7 @@
-"""Claim-ref, event-ref, orphan-baseline, and authorization helpers for work-item uniqueness."""
+"""Authoritative A-claim ref, event, and ownership helpers."""
 from __future__ import annotations
 
+from datetime import datetime
 import re
 import sys
 from pathlib import Path
@@ -14,14 +15,19 @@ try:
         EVENT_ID_RE,
         EVENT_RECORD_TEMPLATE,
         EVENT_REF_PREFIX,
-        Incomplete,
         KNOWN_STATUSES,
         LEGACY_LOWERCASE_CLAIMED_BASELINE,
         ORPHAN_BASELINE,
         QUARANTINED,
+        Incomplete,
         SourceUnavailable,
+        _active_run_git,
         load_yaml,
-        run_git,
+    )
+    from scripts.ci.work_item_claim_liveness import (
+        event_binds_claim,
+        event_matches_claim_identity,
+        resolve_effective_bound_pr,
     )
 except ImportError:
     _SCRIPT_DIR = str(Path(__file__).resolve().parent)
@@ -35,15 +41,33 @@ except ImportError:
         EVENT_ID_RE,
         EVENT_RECORD_TEMPLATE,
         EVENT_REF_PREFIX,
-        Incomplete,
         KNOWN_STATUSES,
         LEGACY_LOWERCASE_CLAIMED_BASELINE,
         ORPHAN_BASELINE,
         QUARANTINED,
+        Incomplete,
         SourceUnavailable,
+        _active_run_git,
         load_yaml,
-        run_git,
     )
+    from work_item_claim_liveness import (  # type: ignore[no-redef]
+        event_binds_claim,
+        event_matches_claim_identity,
+        resolve_effective_bound_pr,
+    )
+
+
+def _valid_utc_timestamp(value: object) -> bool:
+    """Validate UTC RFC3339 syntax and reject impossible calendar/time values."""
+    if not isinstance(value, str) or re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z", value
+    ) is None:
+        return False
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        return False
+    return True
 
 
 def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str, str]:
@@ -52,7 +76,7 @@ def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str
     The listing is the only complete census of the allocation authority; a
     failed ``ls-remote`` must never be read as "no claim exists".
     """
-    result = run_git("ls-remote", "--heads", remote, f"{prefix}*")
+    result = _active_run_git()("ls-remote", "--heads", remote, f"{prefix}*")
     if result.returncode:
         raise SourceUnavailable(
             f"A_REF_ENUMERATION_FAILED: cannot list {prefix}* on {remote}: "
@@ -73,7 +97,7 @@ def list_aid_claim_refs(remote: str, prefix: str = CLAIM_REF_PREFIX) -> dict[str
 def fetch_aid_claim_refs(remote: str, claims: dict[str, str], prefix: str = CLAIM_REF_PREFIX) -> None:
     if not claims:
         return
-    result = run_git(
+    result = _active_run_git()(
         "fetch", "--no-tags", "--quiet", remote, f"+{prefix}*:refs/aid-claims-gate/*"
     )
     if result.returncode:
@@ -204,15 +228,15 @@ def read_aid_claim_records(
             )
 
         # First establish that the referenced object is a readable commit.
-        commit_check = run_git("cat-file", "-e", f"{commit}^{{commit}}")
+        commit_check = _active_run_git()("cat-file", "-e", f"{commit}^{{commit}}")
         if commit_check.returncode:
             invalid("claim ref does not point to a readable commit")
             continue
 
-        record_check = run_git(
+        record_check = _active_run_git()(
             "cat-file", "-e", f"{commit}:{record_path}"
         )
-        attestation_check = run_git(
+        attestation_check = _active_run_git()(
             "cat-file", "-e", f"{commit}:{attestation_path}"
         )
         has_record = record_check.returncode == 0
@@ -232,7 +256,7 @@ def read_aid_claim_records(
             continue
 
         if has_record:
-            result = run_git("show", f"{commit}:{record_path}")
+            result = _active_run_git()("show", f"{commit}:{record_path}")
             if result.returncode:
                 invalid(f"claim record is unreadable: {record_path}")
                 continue
@@ -267,7 +291,7 @@ def read_aid_claim_records(
 
         # The attestation path is only valid for QUARANTINED. A missing or
         # malformed commit-parent chain is a claim violation, not a skip.
-        result = run_git("show", f"{commit}:{attestation_path}")
+        result = _active_run_git()("show", f"{commit}:{attestation_path}")
         if result.returncode:
             invalid(f"attestation is unreadable: {attestation_path}")
             continue
@@ -277,7 +301,7 @@ def read_aid_claim_records(
             invalid(f"{attestation_path} is not valid YAML: {exc}")
             continue
 
-        parent_result = run_git(
+        parent_result = _active_run_git()(
             "rev-list", "--parents", "-n", "1", commit
         )
         if parent_result.returncode:
@@ -309,7 +333,7 @@ def read_aid_claim_records(
 
 def list_aid_event_refs(remote: str, prefix: str = EVENT_REF_PREFIX) -> dict[str, dict[str, str]]:
     """Enumerate every immutable event ref; a failed census is INCOMPLETE."""
-    result = run_git("ls-remote", "--heads", remote, f"{prefix}*")
+    result = _active_run_git()("ls-remote", "--heads", remote, f"{prefix}*")
     if result.returncode:
         raise SourceUnavailable(
             f"EVENT_REF_ENUMERATION_FAILED: cannot list {prefix}* on {remote}: "
@@ -332,7 +356,7 @@ def fetch_aid_event_refs(remote: str, events: dict[str, dict[str, str]],
                          prefix: str = EVENT_REF_PREFIX) -> None:
     if not events:
         return
-    result = run_git("fetch", "--no-tags", "--quiet", remote,
+    result = _active_run_git()("fetch", "--no-tags", "--quiet", remote,
                      f"+{prefix}*:refs/aid-claim-events-gate/*")
     if result.returncode:
         raise SourceUnavailable(
@@ -360,7 +384,7 @@ def read_aid_claim_events(
         "related_pr",
         "claim_ref_sha",
     }
-    allowed_types = {"RENEWED", "PR_BOUND", "ABANDONED", "EXPIRED"}
+    allowed_types = {"RENEWED", "PR_BOUND", "CLAIM_RELEASED", "ABANDONED", "EXPIRED"}
 
     parsed: dict[str, list[dict]] = {}
     problems: list[str] = []
@@ -376,7 +400,7 @@ def read_aid_claim_events(
                     f"CLAIM_EVENT_INVALID {work_item_id}/{event_id}: {detail}"
                 )
 
-            result = run_git("show", f"{sha}:{path}")
+            result = _active_run_git()("show", f"{sha}:{path}")
             if result.returncode:
                 invalid(f"unreadable {path}")
                 continue
@@ -401,11 +425,7 @@ def read_aid_claim_events(
                 and data.get("event_type") in allowed_types
                 and isinstance(data.get("actor"), str)
                 and bool(data["actor"].strip())
-                and isinstance(data.get("created_at"), str)
-                and re.fullmatch(
-                    r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ",
-                    data["created_at"],
-                ) is not None
+                and _valid_utc_timestamp(data.get("created_at"))
                 and isinstance(data.get("reason"), str)
                 and bool(data["reason"].strip())
                 and isinstance(data.get("related_pr"), int)
@@ -421,6 +441,8 @@ def read_aid_claim_events(
                 valid = False
             version = data.get("schema_version", 1)
             if type(version) is not int or version not in (1, 2):
+                valid = False
+            elif data.get("event_type") == "CLAIM_RELEASED" and version != 2:
                 valid = False
             elif version == 2:
                 # A v2 PR_BOUND records the two identity fields the binding
@@ -455,81 +477,35 @@ def read_aid_claim_events(
 
     return parsed, problems
 
-def event_matches_claim_identity(event: dict, claim: dict | None) -> bool:
-    """The negative identity checks a v2 PR_BOUND event must survive.
-
-    A matching pull request number and claim-ref SHA are necessary but not
-    sufficient: the event may only confirm what the claim already records.
-
-    * ``issue_number`` must equal the claim's. A claim that records an issue
-      must be matched by an event that records it; a claim that records none
-      can never be given one by an event.
-    * ``source_branch`` must equal the claim's. Equality is a negative check
-      only — protocol R4: a branch name is not proof of pull request identity,
-      so it can veto a binding but never authorize one.
-
-    ``schema_version: 1`` events assert neither field, so there is nothing to
-    contradict: they are read under the contract that was in force when they
-    were published and keep authorizing (protocol R4.1.1). Twelve such events
-    exist on main, and one of them — AID-2026-466 -> #1881 — binds a claim that
-    records ``issue_number: 1701``. Comparing its absent field against the
-    claim's would revoke a binding that already decided a merge, so the
-    comparison is scoped to the version that introduced the field. A v2 event
-    missing either field is rejected by read_aid_claim_events.
-    """
-    version = event.get("schema_version", 1)
-    if type(version) is not int or version not in (1, 2):
-        return False
-    if version < 2:
-        return True
-    claim = claim if isinstance(claim, dict) else {}
-    if event.get("issue_number") != claim.get("issue_number"):
-        return False
-    claim_branch = claim.get("source_branch")
-    if not isinstance(claim_branch, str) or event.get("source_branch") != claim_branch:
-        return False
-    return True
-
-
-def event_binds_claim(
-    events: dict[str, list[dict]], work_item_id: str, pull_request: int,
-    claim_ref_sha: str, claim: dict | None = None,
-) -> bool:
-    matching = [
-        event
-        for event in events.get(work_item_id, [])
-        if event.get("event_type") == "PR_BOUND"
-        and event.get("work_item_id") == work_item_id
-        and event.get("related_pr") == pull_request
-        and event.get("claim_ref_sha") == claim_ref_sha
-        and event_matches_claim_identity(event, claim)
-    ]
-    # Zero matches is not bound; two or more exact matches are ambiguous.
-    return len(matching) == 1
 
 def a_claim_authorises(
     record: dict, pull_request: int | None,
     events: dict[str, list[dict]] | None = None,
     claim_ref_sha: str | None = None,
+    *,
+    pr_state_fn=None,
+    repository: str | None = None,
 ) -> bool:
-    """A CLAIMED record authorises only its explicit PR number or one exact event.
+    """A CLAIMED record authorises only its single authoritative bound PR.
 
-    A push remains post-merge and needs no PR binding. Multiple matching events
-    are treated as ambiguous and therefore do not authorise.
+    A push remains post-merge and needs no PR binding. Binding transfers
+    (``PR_BOUND``) and explicit releases (``CLAIM_RELEASED``) are replayed in
+    chronological order via ``resolve_effective_bound_pr()`` so that at most one
+    PR is authorised at any point in time and ambiguous event sequences fail
+    closed.
     """
     if record.get("status") != "CLAIMED":
         return False
     if pull_request is None:
         return True
-    claim = record.get("claim")
-    if isinstance(claim, dict) and claim.get("pull_request_number") == pull_request:
-        return True
-    return bool(
-        events is not None and claim_ref_sha
-        and event_binds_claim(events, record.get("work_item_id", ""),
-                              pull_request, claim_ref_sha,
-                              claim if isinstance(claim, dict) else None)
+    effective_pr = resolve_effective_bound_pr(
+        record,
+        events=events,
+        claim_ref_sha=claim_ref_sha,
+        pr_state_fn=pr_state_fn,
+        repository=repository,
     )
+    return effective_pr == pull_request
 
 
 def is_own_claim(
@@ -538,15 +514,20 @@ def is_own_claim(
     repository: str | None,
     a_record: dict | None = None,
     pull_request_head_ref: str | None = None,
+    *,
+    events: dict[str, list[dict]] | None = None,
+    claim_ref_sha: str | None = None,
+    pr_state_fn=None,
+    event_problems_by_id: dict[str, list[str]] | None = None,
 ) -> bool:
     """Exempt an exact B owner or a verified legacy null-bound A projection.
 
     An explicit B pull_request binding is authoritative and is never
     overridden by branch evidence. A null-bound B row is exempt only when
     its exact A-claim reservation ref and corresponding live A record prove
-    the current PR's source branch. This B projection fallback does not
-    authorize the A record; A authorization still requires its explicit PR
-    number or one exact PR_BOUND event.
+    the current PR's source branch AND no A-side lifecycle event (PR_BOUND
+    transfer, CLAIM_RELEASED, or malformed event evidence) revokes or
+    invalidates the current PR's ownership.
     """
     if (
         claim.get("status") != "CLAIMED"
@@ -556,11 +537,36 @@ def is_own_claim(
     ):
         return False
 
+    work_item_id = claim.get("work_item_id")
     b_pull_request = claim.get("pull_request")
     if b_pull_request is not None:
-        return b_pull_request == pull_request
-
-    work_item_id = claim.get("work_item_id")
+        if b_pull_request != pull_request:
+            return False
+        if (
+            event_problems_by_id
+            and isinstance(work_item_id, str)
+            and event_problems_by_id.get(work_item_id)
+        ):
+            return False
+        if isinstance(a_record, dict):
+            if (
+                a_record.get("work_item_id") != work_item_id
+                or a_record.get("status") != "CLAIMED"
+            ):
+                return False
+            if events and isinstance(work_item_id, str) and events.get(work_item_id):
+                effective_pr = resolve_effective_bound_pr(
+                    a_record,
+                    events=events,
+                    claim_ref_sha=claim_ref_sha,
+                    pr_state_fn=pr_state_fn,
+                    repository=repository,
+                )
+                if effective_pr != pull_request:
+                    return False
+        elif events and isinstance(work_item_id, str) and events.get(work_item_id):
+            return False
+        return True
     reservation = claim.get("reservation")
     if not isinstance(reservation, dict):
         return False
@@ -573,6 +579,20 @@ def is_own_claim(
         return False
     if a_record.get("status") != "CLAIMED":
         return False
+
+    if event_problems_by_id and isinstance(work_item_id, str) and event_problems_by_id.get(work_item_id):
+        return False
+
+    if events and isinstance(work_item_id, str) and events.get(work_item_id):
+        effective_pr = resolve_effective_bound_pr(
+            a_record,
+            events=events,
+            claim_ref_sha=claim_ref_sha,
+            pr_state_fn=pr_state_fn,
+            repository=repository,
+        )
+        if effective_pr != pull_request:
+            return False
 
     a_claim = a_record.get("claim")
     if not isinstance(a_claim, dict):
@@ -591,5 +611,3 @@ def is_own_claim(
         and bool(pull_request_head_ref)
         and source_branch == pull_request_head_ref
     )
-
-
