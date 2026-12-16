@@ -38,7 +38,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Non-Canonical"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
@@ -47,7 +47,7 @@ document_metadata:
       - "governance"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/README.md"
@@ -85,12 +85,12 @@ All five canonical design documents in this root directory carry `decision_statu
 ## Missing source and remaining work
 
 - No authoritative root README source blob was found; this file is newly authored as an index.
-- All ten unrestored historical source-branch records (`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`, not present in `HEAD`) have been audited per file under Pure-Arch #3121 and are registered below as `Non-Normative` Phase 1 bilingual exemptions (0 residual uncaptured normative clauses; any normative rules in `phase-3.5` and `phase-3.7` are already subsumed by `phase-3.8.1-r` and the five core specifications):
+- Ten historical source-branch records (`session-f-memory-runtime@1908ce4d233b20f7cafd00cb679affd01bd15174`) were audited per file under Pure-Arch #3121; nine remain unrestored (not present in `HEAD`) as `Non-Normative` Phase 1 bilingual exemptions, while `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` has since been restored in `HEAD` (indexed in the Stage-2 list below; 0 residual uncaptured normative clauses):
 
 | Historical candidate path (unrestored) | Source blob (`1908ce4d`) | Normative clause audit | Disposition |
 |---|---|---|---|
 | `05-memory-runtime/module-baseline-and-redlines.md` | `d4756cabda31` | 0 RFC 2119 clauses; baseline redlines only | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
-| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | 1 RFC 2119 clause (L35 opaque cursor typing), subsumed by `retrieval-engine.md` & `phase-3.8.1-r` | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
+| `05-memory-runtime/phase-3.5-forget-suppression-and-cursor-consumption.md` | `99f950f9fabe` | Restored in `HEAD` (`Canonical` / `Normative`); indexed in Stage-2 section below | Restored in `HEAD` (formerly `#3121` exemption) |
 | `05-memory-runtime/phase-3.5-reprocessing-change-log.md` | `69df00d94cd6` | 0 RFC 2119 clauses; historical change log | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
 | `05-memory-runtime/phase-3.6-anti-resurrection-reference-model-evidence.md` | `15049d448ace` | 0 RFC 2119 clauses; reference model note | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
 | `05-memory-runtime/phase-3.6-runtime-forget-suppression-and-invalidation.md` | `ce59252dbbdc` | 0 RFC 2119 clauses; historical phase record | `Non-Normative` exemption (`HISTORICAL_PHASE_RECORD`, closed for #3121) |
@@ -143,3 +143,43 @@ All five canonical design documents in this root directory carry `decision_statu
 ## BMCP protocol-version lifecycle compatibility
 
 Runtime admission, activation, and retrieval MUST apply [`08-bmcp-protocol/version-lifecycle-state-machine.md`](../08-bmcp-protocol/version-lifecycle-state-machine.md) with [`version-release-policy.yaml`](../08-bmcp-protocol/version-release-policy.yaml) as the machine registry. Keep Phase 1 Baseline distinct from Canonical Current; accept the valid Baseline when Canonical Current is `NOT_DECLARED`. All new requests for a `Deprecated` version MUST currently fail closed (be rejected): no approved `legacy_compat_grant` schema, independent validator, or runtime execution path exists. Only after the grant schema, validation rules, and runtime execution path are all formally approved and enabled may a new `Deprecated` request be admitted under authorization within a controlled compatibility window. Reject Candidate, Superseded, and Archived for runtime execution. This does not extend or redefine ForgetFence. This is a documentation obligation, not evidence of implementation.
+
+## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
+
+- **Authority & Retired Drafts**: Primary Root Specs: `runtime-overview.md`, `retrieval-engine.md`, `runtime-scheduling.md`, `working-set-and-cache.md`, `activation-policy-engine.md`. Superseded/deprecated root stubs: `index-healing-authority-refresh-and-cutover-contract.md` (`usage_status: Superseded`, superseded by `index-healing-authority-refresh-and-bounded-cutover-contract.md`; 41 Active + 1 Superseded = 42/42 root specs indexed).
+- **Newly Indexed Companion Contracts (35 added; 42/42 total indexed — 41 Active + 1 Superseded)**:
+  - `activation-feature-calibration-conflict-preservation-and-sufficiency-signal-contract.md` (`Canonical` / `Normative`)
+  - `activation-two-stage-decision-and-conflict-preservation-contract.md` (`Candidate` / `Normative`)
+  - `attention-cost-ledger-and-sufficiency-v2-contract.md` (`Candidate` / `Normative`)
+  - `cache-publication-gate-reconnect-and-encrypted-spill-contract.md` (`Candidate` / `Normative`)
+  - `coalescing-revocation-isolation-ann-degradation-and-phase1-budget-bounds-contract.md` (`Candidate` / `Normative`)
+  - `cross-model-embedding-migration-and-shadow-cutover-contract.md` (`Candidate` / `Normative`)
+  - `deterministic-query-routing-and-untrusted-rewrite-isolation-contract.md` (`Canonical` / `Normative`)
+  - `edge-low-power-hardware-profiles-and-cache-stampede-contract.md` (`Non-Canonical` / `Normative`)
+  - `edge-low-power-runtime-budget-and-degradation-contract.md` (`Candidate` / `Normative`)
+  - `embedded-vector-index-selection-and-rebuild-isolation-contract.md` (`Candidate` / `Normative`)
+  - `embedding-and-reranker-inference-backend-contract.md` (`Candidate` / `Normative`)
+  - `embedding-space-migration-tombstone-compaction-and-roadmap-parity-contract.md` (`Non-Canonical` / `Normative`)
+  - `end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md` (`Candidate` / `Normative`)
+  - `fence-aware-retrieval-and-cache-convergence-contract.md` (`Candidate` / `Normative`)
+  - `fence-aware-retrieval-convergence-state-machine-and-bypass-prevention-contract.md` (`Candidate` / `Normative`)
+  - `fence-aware-six-checkpoint-closure-and-skew-contract.md` (`Candidate` / `Normative`)
+  - `hybrid-index-tombstone-compaction-and-zero-leak-vacuum-contract.md` (`Candidate` / `Normative`)
+  - `hybrid-index-tombstone-reclamation-and-vector-migration-contract.md` (`Non-Canonical` / `Normative`)
+  - `index-healing-authority-refresh-and-bounded-cutover-contract.md` (`Canonical` / `Normative`)
+  - `index-healing-authority-refresh-and-cutover-contract.md` (`Superseded` / `Non-Canonical` / `Informative`)
+  - `phase-3.5-forget-suppression-and-cursor-consumption.md` (`Canonical` / `Normative`)
+  - `post-rag-tiered-adaptive-runtime-and-three-plane-storage-contract.md` (`Candidate` / `Normative`)
+  - `pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md` (`Canonical` / `Normative`)
+  - `preflight-matrix-and-stage0-transition-gate-contract.md` (`Candidate` / `Normative`)
+  - `preflight-recall-risk-taxonomy-and-preactivation-staleness-contract.md` (`Candidate` / `Normative`)
+  - `recall-priority-fairness-and-completeness-envelope-contract.md` (`Candidate` / `Normative`)
+  - `retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md` (`Candidate` / `Normative`)
+  - `retrieval-fanout-graph-budget-and-fusion-calibration-contract.md` (`Candidate` / `Normative`)
+  - `retrieval-freshness-wait-and-sync-class-guarantee-contract.md` (`Candidate` / `Normative`)
+  - `runtime-cross-owner-freeze-and-hardware-budget-calibration-contract.md` (`Canonical` / `Normative`)
+  - `runtime-multi-tenant-quotas-gpu-isolation-and-cancellation-contract.md` (`Candidate` / `Normative`)
+  - `scheduler-budget-reservation-fairness-and-vram-offload-contract.md` (`Candidate` / `Normative`)
+  - `scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md` (`Candidate` / `Normative`)
+  - `scoped-ann-prefilter-and-conflict-preserving-fusion-contract.md` (`Candidate` / `Normative`)
+  - `working-set-cache-partitioning-eviction-and-stampede-contract.md` (`Candidate` / `Normative`)

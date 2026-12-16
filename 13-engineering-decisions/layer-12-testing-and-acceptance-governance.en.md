@@ -31,7 +31,7 @@ document_metadata:
 
 ## 1. Authoritative Layer-12 Entry and Four-Asset Precedence Index
 
-`12-testing-and-acceptance/` is established and registered in `scripts/bilingual_config.py` (`NORMATIVE_ROOTS`) and `00-governance/document-scope-registry.yaml`. Together with [`12-testing-and-acceptance/README.md`](../12-testing-and-acceptance/README.md) (`DOC-TEST-000`), this ADR unifies all Layer-12 acceptance assets under one precedence hierarchy without deleting historical ledgers:
+Under `#4242` SSOT-1 arbitration, `12-testing-and-acceptance/` is established and registered in `scripts/bilingual_config.py` (`NORMATIVE_ROOTS`) and `00-governance/document-scope-registry.yaml`. Together with [`12-testing-and-acceptance/README.md`](../12-testing-and-acceptance/README.md) (`DOC-TEST-000`), this ADR serves as the **sole Normative Layer-12 Governance Entry** unifying `PG2-06` (`#3369`), `GOV-ACC-001` (`#3428`), `DOC-TEST-001`, and `rt_verdict_v2` under one precedence hierarchy without deleting historical ledgers:
 
 | Tier | Repository Path | Authoritative Positioning & Boundary |
 |---|---|---|
@@ -46,13 +46,13 @@ document_metadata:
 ### 1.1 Eliminating `DOC-TEST-001` Authority Inversion and Three-Stage Migration Path
 
 Previously, this governance entry carried `normative_status: Informative` while downstream `DOC-TEST-001` carried `Normative` (with `NO_AUTHORITATIVE_SOURCE`), creating an authority inversion. All three convergence stages are now complete at the specification layer:
-1. **Stage 1 (completed)**: Elevated this ADR to `normative_status: Normative` (keeping `Draft`/`Non-Canonical` pending ratification), converged the three orthogonal axes, and bound `AV-01..AV-06` anti-vacuous redlines to `verification-evidence-envelope.schema.yaml`.
+1. **Stage 1 (completed)**: Elevated this ADR to `normative_status: Normative` (keeping `Draft`/`Non-Canonical` pending ratification), converged the three orthogonal axes, bound `AV-01..AV-06` anti-vacuous redlines to `verification-evidence-envelope.schema.yaml`, and landed the companion Python DSSE/JCS validator, unit tests, and CI gate wiring.
 2. **Stage 2 (completed)**: `12-testing-and-acceptance/` is registered in `NORMATIVE_ROOTS` and `00-governance/document-scope-registry.yaml`, with `DOC-TEST-000` (`12-testing-and-acceptance/README.md`) established as the canonical root, retiring `NO_AUTHORITATIVE_SOURCE`.
 3. **Stage 3 (completed in specification)**: `DOC-TEST-001` v1.2 body enumerations are migrated to the unified Three-Axis Verdict State Machine and deterministic `rt_verdict_v2` mapping (`DOC-TEST-001` §1.1–§1.2), backed by `rt_verdict_v2.py` and `verification-evidence-envelope.schema.yaml`.
 
 ## 2. Unified Three-Axis Verdict State Machine & Integrity Invariants
 
-To eliminate divergence across legacy `DOC-TEST-001`, `rt-evidence-ledger.en.md`, and `rt_verdict_v2.schema.json`, this contract defines the orthogonal three-axis model and fails closed (for the deterministic cell-by-cell mapping across legacy states, `rt_verdict_v2.schema.json`, and `verification-evidence-envelope.schema.yaml`, see [`12-testing-and-acceptance/cross-module-conformance-guide.md`](../12-testing-and-acceptance/cross-module-conformance-guide.md) §1.2):
+Under `#4242` SSOT-1 arbitration across `PG2-06`, `GOV-ACC-001` (`three-axis-acceptance-provenance-and-adr-closure-contract.md`), `DOC-TEST-001`, and `scripts/ci/rt_verdict_v2.py` (`scripts/ci/schemas/rt_verdict_v2.schema.json`), this contract defines the **sole Normative orthogonal three-axis verdict model** and fails closed (**`GOV-ACC-001` Reconciliation**: `Axis 3` is strictly **Proof Depth** `{UNVERIFIED, TESTED, DST_CHECKED, PROVEN}`; `GOV-ACC-001`'s Evidence Freshness `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}` / `rt_verdict_v2` `{FRESH, STALE}` is folded as the mandatory `AV-03`/`AV-06` freshness precondition; pre-freeze `(TO_VALIDATE, PASS, TESTED|DST_CHECKED)` is allowed strictly as a non-promotable development test record, while release promotion enforces `VP-1`/`VP-2`/`VP-3` fail-closed to `BLOCKED`/`BLOCK_RELEASE` so `(DESIGN_FROZEN, PASS, PROVEN)` with `FRESH` evidence is the unique release-pass state; `GOV-ACC-001`'s `aimba.acceptance-envelope.v1` fields—including `I-22` `hardware_workload_profile`—are folded as the inner predicate profile inside `00-governance/schemas/verification-evidence-envelope.schema.yaml` `in-toto v1 + SLSA v1.0 + DSSE-v1`; for the deterministic cell-by-cell mapping across legacy states, `rt_verdict_v2.schema.json`, and `verification-evidence-envelope.schema.yaml`, see [`12-testing-and-acceptance/cross-module-conformance-guide.md`](../12-testing-and-acceptance/cross-module-conformance-guide.md) §1.2):
 
 | Axis | Allowed Values | Source Contract | Adjudication & Promotion Redlines |
 |---|---|---|---|
@@ -94,4 +94,4 @@ The table below delivers **only a static domain-level (Layer 01–10) ownership 
 
 ## 4. Non-Claims
 - This document is a `Draft` / `Non-Canonical` / `Normative` governance ADR; it does not claim human Owner ratification. `12-testing-and-acceptance/` (`DOC-TEST-000` / `DOC-TEST-001` / `DOC-TEST-002`) is registered in `NORMATIVE_ROOTS` and `00-governance/document-scope-registry.yaml`.
-- This contract strictly observes `0 crates/**`, `0 benchmarks/**`, and `0 .github/**`, and claims no `RT` as `PROVEN` and no test suite as `PASS`.
+- This contract revision strictly observes `0 crates/**`, `0 benchmarks/**`, `0 *.rs`, and `0 Cargo.*`, makes zero changes to Rust production or test code (landing only the companion CI validator, unit tests, and reachability wiring for `verification-evidence-envelope.schema.yaml`), and claims no `RT` as `PROVEN` and no test suite as `PASS`.

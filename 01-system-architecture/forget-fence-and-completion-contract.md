@@ -43,7 +43,7 @@ document_metadata:
       - "storage-projection"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     en: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
     zh-CN: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"

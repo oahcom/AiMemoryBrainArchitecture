@@ -26,7 +26,7 @@ document_metadata:
 - Owner: A — Architecture Authority + Layer-12 Verification Governance
 - Pinned release baseline: `origin/release/2026-12-10` (`919f5a4d8dec095c9116619367aca8551ef5342f`)
 - Source: [13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md](../../../13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
-- Source revision: 2543e07f21a45e000bd1c4ec12e690a2fcd5d98f
+- Source revision: 0c956a769c63e5221365c22adff9189a091adb42
 - Chinese counterpart: [RT-01–RT-20 非 PROVEN 缺口后续追踪契约（#2620）](../../zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
 
 ## 1. Purpose and Zero-Collision Boundary
@@ -37,7 +37,7 @@ To maintain strict zero file collision with concurrent OPEN PR `#3512` (`13-engi
 
 ## 2. Fail-Closed Non-PROVEN Retention Invariants
 
-1. **Honest Aggregate Pin**: `RT-04` (`BR-02`, `#1866`) remains the sole `PROVEN` (`coverage_complete: true`) gate. The remaining 19 gates (`18 PARTIAL` + `1 UNVERIFIED` `RT-08`) MUST remain `coverage_complete: false` in `scripts/ci/rt_contract.json` until their Rust/runtime proof items below are implemented and re-verified on a fresh commit SHA.
+1. **Honest Aggregate Pin**: `RT-04` (`BR-02`, `#1866`) remains the sole `PROVEN` (`coverage_complete: true`) gate. The remaining 19 gates (`18 PARTIAL` + `1 UNVERIFIED` `RT-08`) MUST remain `coverage_complete: false` in `13-engineering-decisions/rt-evidence-ledger.md` and `scripts/ci/rt_verdict_v2.py` until their Rust/runtime proof items below are implemented and re-verified on a fresh commit SHA.
 2. **Anti-Tautology & Anti-False-Green**: `RT-08` (`rt_08_history_ordering` clone-equals tautology) MUST stay `UNVERIFIED`; `RT-18` (`rt_18_catalog_parity` over-broad stdout marker) MUST NOT be counted as `PROVEN` without runtime `OutputTaintPolicy` and `EffectParity` proofs.
 3. **No Silent Closure**: Closing `#2620` closes the Pure-Arch audit and follow-up decomposition obligation only; it MUST NOT mark any Umbrella (`#1865`–`#1873`) checkbox or Rust implementation debt as resolved.
 
@@ -70,5 +70,5 @@ To maintain strict zero file collision with concurrent OPEN PR `#3512` (`13-engi
 
 - `GATE-RT-TRACE-01`: All 20 `RT-01`–`RT-20` rows are present with exact verdict parity against `13-engineering-decisions/rt-evidence-ledger.md` (`1 PROVEN / 18 PARTIAL / 1 UNVERIFIED`).
 - `GATE-RT-TRACE-02`: All 19 non-`PROVEN` rows map to explicit Umbrella IDs (`#1865`–`#1874`) and verified follow-up Issue IDs.
-- `GATE-RT-TRACE-03`: Zero modifications to `crates/**`, `scripts/ci/rt_contract.json`, or `rt-evidence-ledger.md` (zero overlap with `#3512`).
+- `GATE-RT-TRACE-03`: Zero modifications to `crates/**`, `scripts/ci/rt_verdict_v2.py`, or `rt-evidence-ledger.md` (zero overlap with `#3512`).
 - `GATE-RT-TRACE-04`: Canonical root and `docs/en/` / `docs/zh-CN/` mirrors pass bilingual, source-revision-pointer, document-management, and link-integrity checks with 0 new violations.

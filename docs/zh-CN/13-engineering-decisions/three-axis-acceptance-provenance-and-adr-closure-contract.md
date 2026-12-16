@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Initial normative contract authored for release/2026-12-10; awaiting owner ratification."
+      last_verification_note: "Stage-2 folded companion contract arbitrated under #4242 (SSOT-1) for release/2026-12-15; awaiting owner ratification."
     usage_status: Active
     modification_status: Unchanged
     supersession:
@@ -33,7 +33,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Layer-12 three-axis acceptance truth table, provenance envelope, and ADR closure ledger"
+    canonical_scope: "Layer-12 freshness precondition, acceptance provenance envelope profile, and ADR closure ledger (folded into PG2-06)"
     canonical_scope_id: "testing-acceptance/three-axis-provenance-adr-closure"
     canonical_scope_keywords:
       - three-axis-acceptance
@@ -48,40 +48,48 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md](../../../13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md)
-- Source revision: ab1eaefbec81295995d57e751e798232e15da57c
+- Source revision: 5e46e29e72ad3cdb65820e7f38e32cb7cd436c6f
 
 - 契约编号：GOV-ACC-001（对应 Issue `#3428` / `PG4-06`）
-- 状态：**规范性——零碰撞第一阶段契约**
+- 状态：**规范性——已折叠至 `PG2-06` 的第二阶段配套契约（经 `#4242` SSOT-1 仲裁）**
 - 责任人：A — Principal Integration / Architecture Governance
-- 上游回链（第二阶段延后折叠）：`00-governance/layer-12-testing-and-acceptance-governance.md`、`13-engineering-decisions/decision-register.md`
+- 上游权威（经 `#4242` 第二阶段折叠）：`13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}`（`PG2-06`，唯一规范 Layer-12 三轴状态机，Axis 3 = 证明深度）、`00-governance/schemas/verification-evidence-envelope.schema.yaml`（规范外层 `in-toto v1 + SLSA v1.0 + DSSE-v1` 信封，内嵌 `layer12_evidence.acceptance_envelope`）与 `13-engineering-decisions/decision-register.md`。
 
-## 1. Layer-12 三轴 24 态验收真值表
+## 1. Layer-12 证据新鲜度前置条件与反洗白守卫（折叠入 `PG2-06`）
 
-所有 Layer-12 验收门禁裁决必须（MUST）由三个正交轴组成的三元组表达（共 `2 x 4 x 3 = 24` 种状态）：
+`PG2-06`（`13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}`）是 **唯一规范 Layer-12 三轴状态机**：
 
-- **轴 1（设计成熟度）**：`{TO_VALIDATE, DESIGN_FROZEN}`
-- **轴 2（执行裁决）**：`{NOT_RUN, BLOCKED, FAIL, PASS}`
-- **轴 3（证据新鲜度）**：`{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}`
+- **轴 1（设计成熟度 / 规范就绪度）**：`{TO_VALIDATE, DESIGN_FROZEN}`
+- **轴 2（执行与证据完整性）**：`{NOT_RUN, BLOCKED, FAIL, PASS}`
+- **轴 3（证明深度）**：`{UNVERIFIED, TESTED, DST_CHECKED, PROVEN}`
 
-**唯一允许发布通过的状态**为 `(DESIGN_FROZEN, PASS, EVIDENCE_FRESH_VERIFIED)`，其余 23 种状态对发布晋升一律必须（MUST）fail-closed。强制执行三条反洗白不变量：
+本配套契约**不再**定义独立第三轴或独立 24 态真值表。相反，**证据新鲜度**（`{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}`）作为门控 `Axis 2 == PASS` 与 `Axis 3` 晋升的强制**前置条件**，与 `PG2-06` `AV-01..AV-06` 及 `scripts/ci/rt_verdict_v2.py`（`{FRESH, STALE}`）保持唯一一对一映射：
 
-1. **VP-1（禁止未冻结通过）**：`(TO_VALIDATE, PASS, *)` 属非法状态，校验阶段必须（MUST）直接拒绝。
-2. **VP-2（禁止过期证据通过）**：`(*, PASS, EVIDENCE_STALE)` 必须（MUST）将有效发布结论降级为 `FAIL`。
-3. **VP-3（禁止零执行通过）**：若 `executed_case_count == 0` 或全部用例被跳过，轴 2 必须（MUST）为 `NOT_RUN` 且轴 3 必须（MUST）为 `EVIDENCE_MISSING`（严禁标为 `PASS`）。
+| 证据新鲜度前置条件 | `rt_verdict_v2` / `AV-01..AV-06` 唯一映射 | 对 `PG2-06` 三轴的 Fail-Closed 约束 |
+| --- | --- | --- |
+| `EVIDENCE_FRESH_VERIFIED` | `FRESH`（`AV-01..AV-06 == true`、`spec_sha_fresh == true` 且 `acceptance_envelope` 校验通过） | 满足 `Axis 2 == PASS` 与 `Axis 3` 晋升的新鲜度前置条件 |
+| `EVIDENCE_STALE` | `STALE`（`AV-06 == false` 或 `spec_sha_fresh == false`） | 强制发布门禁 `BLOCKED`/`BLOCK_RELEASE`，并将 `Axis 3` 降级为 `UNVERIFIED` |
+| `EVIDENCE_MISSING` | 未触发执行或证据缺失/空洞（`AV-01`、`AV-02` 或 `AV-03 == false`） | 强制 `Axis 2 == BLOCKED`（仅未触发执行时为 `NOT_RUN`）且 `Axis 3 == UNVERIFIED` |
 
-严格隔离 Layer-12 四类产物边界：`DOC-TEST-001`（规范测试目录）、`rt-evidence-ledger.md`（人工可审计证据台账）、`rt_contract.json`（机读测试契约 Schema）与 `rt_gates.json`（CI 门禁绑定表），任何产物不得越权覆盖其他产物的权威域。
+**唯一允许发布通过的状态**为 `PG2-06` 的 `(DESIGN_FROZEN, PASS, PROVEN)` 并同时满足新鲜度前置条件 `EVIDENCE_FRESH_VERIFIED`（`AV-01..AV-06 == true`、`rt_verdict_v2 == FRESH`）；其余一切状态对发布晋升一律必须（MUST）fail-closed。强制执行三条反洗白不变量：
+
+1. **VP-1（禁止未冻结发布通过）**：冻结前 `(TO_VALIDATE, PASS, TESTED|DST_CHECKED)` 在 `PG2-06` 中仅允许作为不可晋升的开发测试记录；发布晋升校验阶段必须（MUST）fail-closed（`BLOCKED`/`BLOCK_RELEASE`），且晋升至 `Axis 3 == PROVEN` 必须满足 `Axis 1 == DESIGN_FROZEN`。
+2. **VP-2（禁止过期证据通过）**：任何携带 `EVIDENCE_STALE`（`AV-06 == false` / `rt_verdict_v2 == STALE`）的 `PASS` 声明在发布门禁处必须（MUST）fail-closed（`BLOCKED`/`BLOCK_RELEASE`），并将 `Axis 3` 降级为 `UNVERIFIED`。
+3. **VP-3（禁止零执行与跳过通过）**：若 `executed_case_count == 0` 或任何必需测试用例被跳过（`AV-01 == false` 或 `AV-02 == false`），轴 2 必须（MUST）fail-closed 判为 `BLOCKED`（`NOT_RUN` 仅适用于目标 SHA 尚未触发任何执行时），新鲜度记为 `EVIDENCE_MISSING` 且 `Axis 3 == UNVERIFIED`（严禁标为 `PASS`）。
+
+严格隔离 Layer-12 四类产物边界：`DOC-TEST-001`（规范测试目录）、`rt-evidence-ledger.md`（人工可审计证据台账）、`scripts/ci/schemas/rt_verdict_v2.schema.json`（机读三轴裁决 Schema）与 `scripts/ci/rt_verdict_v2.py` + `scripts/ci/rt_gates_provenance.py`（替代 `#4131` De-Rust 已移除之 `rt_contract.json`/`rt_gates.json` 的纯架构实时校验器），任何产物不得越权覆盖其他产物的权威域。
 
 ## 2. `AcceptanceEvidenceEnvelope` 溯源信封（`aimba.acceptance-envelope.v1`）
 
-每条 `EVIDENCE_FRESH_VERIFIED` 声明必须（MUST）绑定可验证的 `AcceptanceEvidenceEnvelope`，包含以下必填字段：
+每条 `Axis 2 == PASS` / `EVIDENCE_FRESH_VERIFIED` 声明必须（MUST）在规范外层 `in-toto Statement v1 + SLSA v1.0 + DSSE-v1` Schema（`00-governance/schemas/verification-evidence-envelope.schema.yaml`，`additionalProperties: false`）的 `statement.predicate.layer12_evidence.acceptance_envelope` 字段中填充 `aimba.acceptance-envelope.v1` 负载，包含以下必填字段：
 
 - `schema_version`：固定字面量 `"aimba.acceptance-envelope.v1"`
-- `envelope_id`：全局唯一标识（`ENV-YYYYMMDD-<uuid8>`）
+- `envelope_id`：全局唯一标识（`ENV-YYYYMMDD-<uuid8>`，正则 `^ENV-[0-9]{8}-[0-9a-f]{8}$`）
 - `gate_id`：目标门禁或 RT 编号
 - `subject_commit_sha`：被评估的精确 40 位十六进制提交 SHA
 - `evaluated_artifact_digests`：非空 `{path, sha256}` 摘要数组
-- `case_counts`：`{total, executed, passed, failed, skipped}`，且 `PASS` 要求 `executed > 0`
-- `hardware_workload_profile`：符合 `I-22` 的必填硬件与负载溯源描述
+- `case_counts`：`{total, executed, passed, failed, skipped}`，且 `PASS` 要求 `executed >= 1`、`failed == 0` 且 `skipped == 0`
+- `hardware_workload_profile`：符合 `I-22` 的必填硬件与负载溯源对象（`{profile_id, hardware_spec, workload_spec}`）
 - `verifier_identity`：执行器或审查者身份标识
 - `issued_at_utc`：RFC 3339 UTC 时间戳
 
@@ -102,10 +110,10 @@ document_metadata:
 
 | 门禁编号 | 校验规则 | 失败处置 |
 | --- | --- | --- |
-| `GATE-GOV-ACC-01` | 强制三轴 24 态值域及唯一通过态 `(DESIGN_FROZEN, PASS, EVIDENCE_FRESH_VERIFIED)`。 | 硬失败 |
-| `GATE-GOV-ACC-02` | 阻断 VP-1（`TO_VALIDATE + PASS`）与 VP-2（`EVIDENCE_STALE + PASS`）。 | 硬失败 |
-| `GATE-GOV-ACC-03` | 强制 VP-3（`executed == 0` 必须为 `NOT_RUN` + `EVIDENCE_MISSING`）。 | 硬失败 |
-| `GATE-GOV-ACC-04` | 校验 `AcceptanceEvidenceEnvelope` v1 必填字段及 `I-22` `hardware_workload_profile`。 | 硬失败 |
+| `GATE-GOV-ACC-01` | 强制 `PG2-06` 三轴值域（`设计成熟度 × 执行完整性 × 证明深度`）及唯一发布通过态 `(DESIGN_FROZEN, PASS, PROVEN)` 并附带 `EVIDENCE_FRESH_VERIFIED`（`AV-01..AV-06 == true`、`rt_verdict_v2 == FRESH`）。 | 硬失败 |
+| `GATE-GOV-ACC-02` | 阻断 VP-1（禁止 `TO_VALIDATE + PASS` 发布晋升及未冻结状态晋升 `PROVEN`）与 VP-2（`EVIDENCE_STALE` / `AV-06 == false` 强制 `BLOCKED`/`BLOCK_RELEASE` 并将轴 3 降级为 `UNVERIFIED`）。 | 硬失败 |
+| `GATE-GOV-ACC-03` | 强制 VP-3（`executed == 0` 或任何必需用例被跳过均依 `AV-01`/`AV-02` 强制轴 2 `BLOCKED`，仅未触发执行时为 `NOT_RUN`，新鲜度为 `EVIDENCE_MISSING` 且轴 3 为 `UNVERIFIED`）。 | 硬失败 |
+| `GATE-GOV-ACC-04` | 依据 `00-governance/schemas/verification-evidence-envelope.schema.yaml` 校验 `layer12_evidence.acceptance_envelope`（`aimba.acceptance-envelope.v1`）必填字段，含 `I-22` `hardware_workload_profile`、40 位 `subject_commit_sha`、非空 `evaluated_artifact_digests` 与 `case_counts`。 | 硬失败 |
 | `GATE-GOV-ACC-05` | 强制六值 ADR `current_status`、`is_blocked` 与阻断项四项闭环字段。 | 硬失败 |
 | `GATE-GOV-ACC-06` | 将未闭环 Phase-1 阻断 ADR 映射至轴 2 `BLOCKED` 并保护四产物边界。 | 硬失败 |
 
