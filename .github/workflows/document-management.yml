@@ -43,6 +43,8 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: |
           python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+          python3 scripts/ci/test_work_item_uniqueness_authority.py
           python3 scripts/ci/test_work_item_uniqueness_baselines.py
           python3 scripts/ci/test_work_item_uniqueness_ownership.py
 
@@ -305,6 +307,8 @@ jobs:
       - name: Self-test work-item uniqueness gate
         run: |
           python3 scripts/ci/test_work_item_uniqueness.py
+          python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+          python3 scripts/ci/test_work_item_uniqueness_authority.py
           python3 scripts/ci/test_work_item_uniqueness_baselines.py
           python3 scripts/ci/test_work_item_uniqueness_ownership.py
 

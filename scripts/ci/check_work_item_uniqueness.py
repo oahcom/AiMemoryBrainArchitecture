@@ -56,13 +56,12 @@ Rules:
 Every status (``CLAIMED``, ``MERGED``, ``ABANDONED``, ``EXPIRED``) is a permanent
 reservation: a terminal state explains the lifecycle, it never releases the id.
 
-Authoritative ledger mode (``--registry-ref``): the ledger is read from that
-ref instead of the base tree, and a newly introduced id must also carry a
-blocking claim. When the pull request identity is supplied, that claim must
-belong to the candidate's own pull request; ``MERGED`` is never exempted, and
-a claim that was released (``ABANDONED``/``EXPIRED``) is reported separately
-from an id that was never registered. Without the flag the base-tree rule
-above is unchanged.
+Authoritative ledger mode (``--registry-ref``): ``origin/work-item-claims`` is
+the sole authoritative out-of-tree projection input (``refs/heads/aid-claims/*``
+remains the sole allocation authority; in-tree bootstrap retired, #2025).
+New ids must carry a blocking claim for the candidate PR; ``MERGED`` is never
+exempted, released claims are reported distinctly, and candidate-introduced
+in-tree ledgers are rejected in both ``--registry-ref`` and offline modes.
 
 Exit codes: 0 PASS; 1 VIOLATION; 2 INCOMPLETE.
 """
@@ -75,6 +74,7 @@ from pathlib import Path
 
 try:
     from scripts.ci import work_item_rollup_inheritance as _rollup
+    from scripts.ci.in_tree_ledger_guard import reject_candidate_in_tree_ledger
     from scripts.ci import work_item_uniqueness_core as _core
     from scripts.ci.work_item_manifest_ownership import (
         collect_touched_manifest_targets,
@@ -143,6 +143,7 @@ except ImportError:
     if _SCRIPT_DIR not in sys.path:
         sys.path.append(_SCRIPT_DIR)
     import work_item_rollup_inheritance as _rollup  # type: ignore[no-redef]
+    from in_tree_ledger_guard import reject_candidate_in_tree_ledger  # type: ignore[no-redef]
     import work_item_uniqueness_core as _core  # type: ignore[no-redef]
     from work_item_manifest_ownership import (  # type: ignore[no-redef]
         collect_touched_manifest_targets,
@@ -256,6 +257,9 @@ def check(
         a_records: dict[str, dict] = {}
         a_problems: list[str] = []
         if registry_ref:
+            reject_candidate_in_tree_ledger(
+                base, head, registry, blob_at, Incomplete
+            )
             claims, registry_source = load_authoritative_registry(
                 registry_ref, registry
             )
@@ -662,9 +666,9 @@ def main(argv: list[str] | None = None) -> int:
         "--registry-ref",
         default=None,
         help=(
-            "authoritative ledger ref (for example origin/work-item-claims); "
-            "when set, the ledger is read from this ref and a newly introduced "
-            "id must carry a blocking claim"
+            "sole authoritative out-of-tree projection input ref (origin/work-item-claims); "
+            "when set, the ledger is read from this ref, in-tree ledger bootstrap "
+            "is rejected, and a newly introduced id must carry a blocking claim"
         ),
     )
     parser.add_argument(
