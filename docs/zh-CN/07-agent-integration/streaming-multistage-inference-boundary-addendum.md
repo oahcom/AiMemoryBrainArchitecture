@@ -13,7 +13,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Issue #3365 (PG2-02)；源修订 5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058；候选零碰撞增补，不声明已获规范批准"
+        - "Issue #3365 (PG2-02)；源修订 9b176606699e75103e0bbadecbfbafc7f5080858；候选零碰撞增补，不声明已获规范批准"
       revocation: null
     evidence_verification:
       verification_status: Unverified
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Adapter Tier 1/2/3 能力协商、C-DEC-004/006 遥测与多阶段流式推理边界增补契约（PG2-02）
 
-> **Source revision:** `5ff8aa3886e5e07a8f07ad2a5753bf8a0c618058`  
+> **Source revision:** `9b176606699e75103e0bbadecbfbafc7f5080858`  
 > **关联 Issue：** `#3365`（`PG2-02`）  
 > **不变量锚点：** `I-01`、`I-07`、`I-16`、`I-18`（严格保持已冻结的 24 条架构不变量 `I-01`–`I-24`，不引入任何新不变量）  
 > **关联决策：** `C-DEC-004`（Provider Capability Registry）、`C-DEC-006`（W3C Trace Context 与 Session I 鉴权/审计正交隔离）
@@ -78,10 +78,10 @@ document_metadata:
 每次完成的能力协商结果必须（MUST）携带以下封闭必选字段：
 
 1. `capability_epoch`（`uint64`）：在有状态模式下按会话严格单调递增，在无状态模式下按 `(tenant_id, agent_session_id)` 逻辑链严格单调递增。任何 Tier 变化必须（MUST）使 `capability_epoch` 至少加 `1`。
-2. `effective_tier`（枚举 `TIER_1 | TIER_2 | TIER_3`）：必须（MUST）满足确定性下界方程：
-   `effective_tier = min(provider_ceiling, verified_adapter_profile, runtime_negotiated)`
-   其中能力完备度满足 `TIER_1 < TIER_2 < TIER_3`（`TIER_1` 为基线符合性，`TIER_3` 为全量实证集成）。
-3. `downgrade_reason_code`（封闭枚举；当 `effective_tier < requested_tier` 或 `effective_tier < previous_effective_tier` 时必须非空）：必须（MUST）取自 `{PROVIDER_CEILING_EXCEEDED, ADAPTER_PROFILE_UNVERIFIED, RUNTIME_CAPABILITY_MISSING, STATELESS_META_MISMATCH, POLICY_FLOOR_ENFORCED, RELAY_VERIFICATION_FAILED}`。
+2. `effective_tier`（枚举 `TIER_1 | TIER_2 | TIER_3`，与 `07-agent-integration/adapter-capability-tiers.md` §§2–5 / `#4246` 对齐）：必须（MUST）满足确定性最低能力交集方程：
+   `effective_tier = least_capable(provider_ceiling, verified_adapter_profile, runtime_negotiated)`（在数字序号 `TIER_1 = 1 < TIER_2 = 2 < TIER_3 = 3` 下等价于 `max_tier_number(...)`）
+   其中能力完备度满足 **`TIER_1 > TIER_2 > TIER_3`**（`TIER_1` 为最高能力的全量实证/完整推理边界层，`TIER_2` 为结构化受控/中间件层，`TIER_3` 为最低能力的事件与主动召回基线层）。安全降级 MUST 严格朝向 `TIER_3`，严禁反向提权至 `TIER_1`。
+3. `downgrade_reason_code`（封闭枚举；当 `effective_tier` 能力低于 `requested_tier` 或 `previous_effective_tier`，即 `tier_num(effective_tier) > tier_num(requested_tier)` 或 `tier_num(effective_tier) > tier_num(previous_effective_tier)` 时必须非空）：必须（MUST）取自 `{PROVIDER_CEILING_EXCEEDED, ADAPTER_PROFILE_UNVERIFIED, RUNTIME_CAPABILITY_MISSING, STATELESS_META_MISMATCH, POLICY_FLOOR_ENFORCED, RELAY_VERIFICATION_FAILED}`。
 4. `negotiation_mode`（枚举 `STATEFUL_LIFECYCLE_2025_11_25 | STATELESS_DISCOVER_META_2026_07_28`）。
 
 **防静默降级铁律：** 严禁静默降级。任何 Adapter 或 Runtime 严禁（MUST NOT）在未同步递增 `capability_epoch`、未填写非空 `downgrade_reason_code` 且未发出结构化降级审计事件的情况下输出更低的 `effective_tier`。
@@ -92,17 +92,17 @@ document_metadata:
 
 1. **第一层 — `Static Provider Ceiling`**：由治理侧登记的模型/Provider 家族不可变能力上限（例如流式工具调用、MRTR `input_required` 或确定性结构化输出支持度）。
 2. **第二层 — `Verified Adapter Profile`**：具体 Adapter 二进制/版本经密码学或符合性测试核验的能力画像；严禁（MUST NOT）超过第一层。
-3. **第三层 — `Session/Request Negotiated Snapshot`**：绑定至 `capability_epoch` 的运行时交集快照，承载于会话状态（`STATEFUL_LIFECYCLE_2025_11_25`）或请求 `_meta`（`STATELESS_DISCOVER_META_2026_07_28`）；严禁（MUST NOT）超过 `min(第一层, 第二层)`。
+3. **第三层 — `Session/Request Negotiated Snapshot`**：绑定至 `capability_epoch` 的运行时交集快照，承载于会话状态（`STATEFUL_LIFECYCLE_2025_11_25`）或请求 `_meta`（`STATELESS_DISCOVER_META_2026_07_28`）；能力完备度严禁（MUST NOT）超过 `least_capable(第一层, 第二层)`（在 `TIER_1 > TIER_2 > TIER_3` 方向下）。
 
 ### 2.4 Tier 1 / Tier 2 / Tier 3 最小可证伪符合性矩阵
 
-| 能力维度 | Tier 1（基线层） | Tier 2（结构化受控层） | Tier 3（全量实证层） |
+| 能力维度 | Tier 1（原生全量实证层 — 最高能力） | Tier 2（结构化受控层 — 中等能力） | Tier 3（外部代理/基线降级层 — 最低能力） |
 |---|---|---|---|
-| 能力协商 | 显式 `capability_epoch` + `negotiation_mode` + 防静默降级 | Tier 1 + 三层 `C-DEC-004` 注册表核验 | Tier 2 + 跨 MRTR 阶段的每请求 `_meta` 摘要绑定 |
-| 遥测信封 | 封闭核心信封（`additionalProperties: false`） | Tier 1 + 版本化扩展命名空间 + W3C `trace_context` | Tier 2 + 严格 `C-DEC-006` 鉴权/审计隔离实证 |
-| 任务状态流 | 不透明 `task_id` / `parent_task_id` | Tier 1 + 严格单调 `state_seq` | Tier 2 + 恢复快照 `as_of_state_seq` Fail-Closed 重放 |
-| 环境实证 | 仅不可信 `agent_report` | `relayed_verified`（验签失败 Fail-Closed 降级为 `agent_report`） | `direct_verified` 或带签名溯源的 `relayed_verified` |
-| 推理边界 | 单阶段边界收据 | 多阶段 `turn_id` + `stage_index` 关联链 | 逐推理边界 `AppliedAttestation` + `mrtr_result_type` 闭环 |
+| 能力协商 | Tier 2 + 跨 MRTR 阶段的每请求 `_meta` 摘要绑定 | Tier 3 + 三层 `C-DEC-004` 注册表核验 | 显式 `capability_epoch` + `negotiation_mode` + 防静默降级 |
+| 遥测信封 | Tier 2 + 严格 `C-DEC-006` 鉴权/审计隔离实证 | Tier 3 + 版本化扩展命名空间 + W3C `trace_context` | 封闭核心信封（`additionalProperties: false`） |
+| 任务状态流 | Tier 2 + 恢复快照 `as_of_state_seq` Fail-Closed 重放 | Tier 3 + 严格单调 `state_seq` | 不透明 `task_id` / `parent_task_id` |
+| 环境实证 | `direct_verified` 或带签名溯源的 `relayed_verified` | `relayed_verified`（验签失败 Fail-Closed 降级为 `agent_report`） | 仅不可信 `agent_report` |
+| 推理边界 | 逐推理边界 `AppliedAttestation` + `mrtr_result_type` 闭环 | 多阶段 `turn_id` + `stage_index` 关联链 | 单阶段边界收据 |
 
 ## 3. 封闭核心遥测信封与 `C-DEC-006` 鉴权/审计正交红线
 

@@ -19,7 +19,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-10"
-      last_verification_note: "Chinese mirror of 08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md pinned to source blob ee8d0ac0b8c6cd39b570381de87d1f8136dc1c8f."
+      last_verification_note: "Chinese mirror of 08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md pinned to source blob 88d128313e2da5f989d2b88a24bd08b605b9f61a."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -41,7 +41,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md)
-- Source revision: c82fee1693d015353be7841c607f697b33d50c52
+- Source revision: 88d128313e2da5f989d2b88a24bd08b605b9f61a
 
 # BMCP 恢复截断（1.0.5）与统一族（1.2.17）跨族等价及预备参与者验证器契约
 
@@ -74,7 +74,7 @@ document_metadata:
 
 1. 每条跨族映射记录 MUST 携带来自 `{EQUIVALENT, SUPERSEDED_BY_UNIFIED, OPEN}` 的显式三态判定。
 2. 当跨族存在任何基础类型、属性键名或枚举值差异时，验证器 MUST NOT 声明 `EQUIVALENT`（零虚假等价）。
-3. `recovery-cutoff 1.0.5` 的 `secondary_high_waters` 不可满足冲突与 `RECOVERY_EPOCH_COMPLETED` 不兼容结构漂移 MUST 显式标记为非等价阻断项并指向统一族 `1.2.17`。
+3. `recovery-cutoff 1.0.5`（`bmcp.recovery-cutoff-1.0.5.schema.json`，1,271 行，已冻结——按 `#4246` 严禁原地修改）的 `secondary_high_waters` PascalCase 与 `snake_case` 不可满足冲突及 `RECOVERY_EPOCH_COMPLETED` 不兼容结构漂移 MUST 显式标记为非等价阻断项（`SUPERSEDED_BY_UNIFIED`，指向统一族 `1.2.17`），并排期由 Owner H+A 通过正式 `supersession_records` 退役。
 
 ### 2.2 `equivalence_required_families` 与 6 处漂移闭合
 

@@ -50,7 +50,7 @@ document_metadata:
 # 增量历史保留视界、全量快照回退阈值与围栏保真快照压缩契约（`SR21-02`）
 
 - 源规范：[根级完整规范文档](../../../01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
-- 源文件版本：c5f895f5b88ee17eedf7e3cf36423986f2faa141
+- 源文件版本：510102b0334b3178daa3a23ccf16355f0896ec4e
 - 英文对应：[Delta Retention Horizon, Full-Snapshot Fallback Threshold, and Fence-Preserving Snapshot Compaction Contract](../../en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3515` / `SR21-02`、闭合 `DF-03` 的 Stage-1 Pure-Arch 规范契约；补充 `01-system-architecture/data-flows.md` §4.3/§12 与 `07-agent-integration/applied-evidence-contract.md` `AE-02-03`；绑定 `I-10`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，严禁新增 `I-01..I-24` 之外的新不变量）。
 
@@ -63,10 +63,10 @@ document_metadata:
 
 ## 2. `FullSnapshotFallbackThresholdContract`（`I-10`、`I-16`）
 
-- **三条款确定性回退谓词**：满足以下任一条款时，消费端 MUST 从增量追赶切换为全量快照回退：
+- **三条款确定性回退谓词（`DF-03` 六条件或谓词 SSOT 的投影，Issue `#4246`）**：与 `01-system-architecture/data-flows.md` §4.3 及 `06-memory-context/context-versioning.md` §7.1（`#3200`）规范对齐，以下三条款是唯一规范 `DF-03` 六条件或谓词 `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)` 在压缩/视界维度的投影（默认 `DF-03` 锚点为 `snapshot_fallback_commit_threshold = 50`、`crossover_ratio = 0.70` `[TO_VALIDATE]`，默认三维保留窗为 `100 条 / 24h / max(4 * full_snapshot_bytes, 16 MiB)`）。满足 `C_fence`、`C_integrity`、`C_schema`、`C_replay(>50ms)` 或以下任一条款时，消费端 MUST 从增量追赶切换为全量快照回退：
   1. `requested_version <= compacted_through_version`，OR
   2. `lag_commits > snapshot_fallback_commit_threshold`（`TO_VALIDATE`），OR
-  3. `delta_bytes > snapshot_bytes * crossover_ratio`（`TO_VALIDATE`）。
+  3. `delta_bytes >= snapshot_bytes * crossover_ratio`（`TO_VALIDATE`；`snapshot_bytes == 0` 时失败封闭为 `true`，与 `DF-03` `C_bytes(>=0.70)` 一致）。
 - **禁止静默推进 `Applied`（`I-10`、`AE-02-03`）**：版本空洞 MUST NOT 静默推进 `Applied`。Adapter 为显式 `SNAPSHOT_APPLIED_ACK` 的权威签发方，该确认 MUST 绑定 `(adapter_id, scope_key, snapshot_id, snapshot_commit_cursor, manifest_sha256)`。依据 `07-agent-integration/applied-evidence-contract.md`（`AE-02-03`），持久化收到显式 `SNAPSHOT_APPLIED_ACK` 仅是推进 `Applied` 的**必要非充分条件**，其余所有 `I-10` 验证条件亦 MUST 同步满足。
 - **可续传分块幂等性（`I-16`）**：分块快照传输在 `(scope_key, snapshot_id)` 作用域内使用幂等键 `(snapshot_session_id, chunk_index)` 并校验 `chunk_sha256`：
   - 重放相同的 `(snapshot_session_id, chunk_index, chunk_sha256)` MUST 为单次生效无副作用操作并返回 `ACK_DUPLICATE_OK`。
@@ -83,7 +83,7 @@ document_metadata:
 
 - `GATE-SR21-02-01`：验证按 `scope_key` 隔离（`I-13`）、`min_delta_retention_commits` 与 `min_delta_retention_window_s` 保留下界、`max_pin_lease_s` 过期回收、达到 `max_delta_log_bytes` 时 Fail-Closed 返回 `ERR_DELTA_LOG_BYTE_CAP_EXCEEDED`，以及并发压缩与快照封存下 `compacted_through_version <= latest_snapshot_version` 恒成立。
 - `GATE-SR21-02-02`：验证越界增量拉取返回携带 `(compacted_through_version, latest_snapshot_version, authoritative_forget_fence_generation)` 的 `ERR_DELTA_HISTORY_COMPACTED`、绝不静默推进 `Applied`，并强制校验 Adapter 签发且绑定 `(adapter_id, scope_key, snapshot_id, snapshot_commit_cursor, manifest_sha256)` 的持久化 `SNAPSHOT_APPLIED_ACK` 作为 `Applied` 的必要非充分条件（`I-10`、`AE-02-03`）。
-- `GATE-SR21-02-03`：验证三条款全量快照回退谓词确定性触发，且所有数值阈值均标注 `TO_VALIDATE`（`I-22`）。
+- `GATE-SR21-02-03`：验证三条款全量快照回退谓词确定性触发——包含精确 `0.70`（`>=`）阈值边界（`delta_bytes == snapshot_bytes * 0.70` 触发全量快照回退、`< 0.70` 保持增量、且 `snapshot_bytes == 0` 失败封闭）——且所有数值阈值均标注 `TO_VALIDATE`（`I-22`）。
 - `GATE-SR21-02-04`：验证 `(scope_key, snapshot_id)` 下 `(snapshot_session_id, chunk_index)` 幂等性：相同 `chunk_sha256` 重放为单次生效无副作用并返回 `ACK_DUPLICATE_OK`，冲突 `chunk_sha256` 或损坏载荷 Fail-Closed 返回 `ERR_SNAPSHOT_CHUNK_CORRUPT` 且不修改状态，过期或不匹配会话返回 `ERR_SNAPSHOT_SESSION_EXPIRED`（`I-16`）。
 - `GATE-SR21-02-05`：验证未清洗快照（`scrub_verified != true`）无法封存，RFC 8785 JCS 规范 `manifest_sha256` 可独立复现并拒绝 `(scope_key, snapshot_commit_cursor, authoritative_forget_fence_generation, permission_epoch_floor, scrub_verified)` 任一字段篡改，且陈旧围栏安装 Fail-Closed 返回 `ERR_STALE_FORGET_FENCE`（`I-20`）。
 - `GATE-SR21-02-06`：验证 Pure-Architecture 合规性与 Root、`docs/en/`、`docs/zh-CN/` 三语规范语义及稳定标识符 `I-23`/`I-24` 对等。

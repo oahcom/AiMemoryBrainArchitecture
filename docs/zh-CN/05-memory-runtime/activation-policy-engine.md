@@ -51,13 +51,13 @@ document_metadata:
 # Memory Activation Policy Engine（记忆激活策略引擎）
 
 > - 源文档：`05-memory-runtime/activation-policy-engine.md`
-> - 源版本：0432cec36f9acf87eee87075b3a0d6cbbe77f740
+> - 源版本：fa77d568e2f596f54fbff9a2e8edaa48d913c465
 
 - 文档 ID：F-ACTIVATION-001
 - 版本：1.0
 - Owner：Session F — MR-02
 - 源分支：session-f-memory-runtime
-- 源 Blob：0432cec36f9acf87eee87075b3a0d6cbbe77f740
+- 源 Blob：fa77d568e2f596f54fbff9a2e8edaa48d913c465
 - 对应英文：[Memory Activation Policy Engine](../../en/05-memory-runtime/activation-policy-engine.md)
 - 状态：边界语义已 DECIDED；Policy Model 为 CANDIDATE；权重/阈值为 TO_VALIDATE
 
@@ -155,9 +155,9 @@ Recommendation 固定准确 Memory Version 和 Policy Version。如果在 Handof
 
 ## 12. Cache 语义
 
-Cache Deterministic Feature Computation，Key 包含 Candidate Version、Query/Task Fingerprint、Context Summary Version、Policy Version、I `PermissionEpoch`、D `ForgetFenceGeneration`/`ForgetFenceCursor` 和 Temporal Time Bucket。
+严格仅缓存确定性决策前特征与评分计算（与 `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` §3 及 `SR19-03` §3 规范对齐）。每条缓存项 MUST 以统一 12 元组 `H(tenant_id, scope_id, i_permission_epoch, d_forget_fence_gen, claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket, query_task_fingerprint, context_summary_version, temporal_time_bucket)` 为键——其中 `(claim_id, metadata_version)` 显式绑定候选版本、`policy_epoch` 绑定策略版本、`i_permission_epoch` 绑定 I `PermissionEpoch`、`d_forget_fence_gen` 绑定 D `ForgetFenceGeneration`/`ForgetFenceCursor`，`(query_task_fingerprint, context_summary_version, temporal_time_bucket)` 绑定语义与时间新鲜度。严禁遗漏任一隔离或新鲜度维度，严禁跨租户、跨作用域、跨权限纪元、跨遗忘围栏、跨 Context 摘要版本或跨时间桶共享缓存项（`I-13`、`I-20`）。
 
-Canonical Version/Lifecycle、Evidence/Provenance Update、Context Version、Policy、Revocation、Forget 和 Environment/Task Change 都必须触发 Invalidation。绝不缓存最终 Context Decision。
+Canonical Version/Lifecycle、Evidence/Provenance Update、Context Version、Policy、Revocation、Forget 和 Environment/Task Change 都必须触发 Invalidation。最终 Context Decision 绝不缓存（MUST NEVER）。
 
 ## 13. 故障处理
 

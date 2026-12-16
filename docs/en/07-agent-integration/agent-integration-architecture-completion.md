@@ -54,7 +54,7 @@ document_metadata:
 # Agent Integration Architecture Completion
 
 - Source: [07-agent-integration/agent-integration-architecture-completion.md](../../../07-agent-integration/agent-integration-architecture-completion.md)
-- Source revision: 292020d87b13547a7ea087a70e2d42eee1694cb3
+- Source revision: c90237dda155e8e35419cf442b7e5e17e32f71d9
 
 - Document ID: AI-INT-ARCH-001 | Version: 0.1.0
 - Owner: C — Agent Integration; cross-owner approval pending
@@ -188,7 +188,7 @@ The current H-owned BMCP architecture guide lists these nine logical message fam
 | Forget / Revocation | Brain/I -> Adapter | Invalidate managed content, sessions, queued work and stale offline state |
 | Administrative Governance | I/control plane -> Adapter/Gateway | Carry policy epochs, revocation, recipient scope and control directives |
 
-The H guide distinguishes Prepared, Delivered, Applied, Rejected, Expired, Superseded and Unknown. These states are not interchangeable: Delivered is not Applied, and Applied does not prove model attention or comprehension. Only a Tier 1 final-request-observable Adapter may emit Full Applied, and only when every approved per-request predicate passes; Tier 2 and Tier 3 MUST NOT claim Full Applied.
+Delivery lifecycle states are governed normatively by `06-memory-context/context-versioning.md` §14.2 (explicitly retiring legacy `Delivered` in favor of `Dispatched`): `Prepared`, `Dispatched`, `Received`, `Accepted`, `Applied`, `Rejected`, `Expired`, `Superseded`, `Unknown`, and `TerminalConflict`. These states are not interchangeable: `Dispatched` (retiring legacy `Delivered`), `Received`, and `Accepted` are not `Applied`, and `Applied` does not prove model attention or comprehension. Only a Tier 1 final-request-observable Adapter may emit Full Applied, and only when every approved per-request predicate passes; Tier 2 and Tier 3 MUST NOT claim Full Applied.
 
 Issue #3 history uses the phrase eight-family causal-order mapping gap for its historical workset. That wording is not an assertion that the current H guide lists only eight logical families; the current guide lists nine. Exact mapping/version acceptance remains H-owned and open.
 
