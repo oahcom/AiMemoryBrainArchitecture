@@ -600,6 +600,14 @@ jobs:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/ci/run_session_identity_ratchet_step.sh
 
+      - name: Run issue-closure audit and reconcile unit tests
+        id: issue_closure_unit_tests
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_issue_closure_audit_clients.py scripts/ci/test_issue_closure_reconcile.py
+
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
         if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
