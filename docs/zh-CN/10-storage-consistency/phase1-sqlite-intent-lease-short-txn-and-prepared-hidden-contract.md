@@ -49,7 +49,7 @@ document_metadata:
 ---
 
 - 源规范：[Canonical source](../../../10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md)
-- 源版本：0d7242760ff6605cacba53f1d753975a11c694e7
+- 源版本：6fcc888157212e1484a74f50153744a626004848
 
 # Phase-1 SQLite 意图租约、短事务与隐藏可见性对齐契约（`SR20-05`）
 
@@ -66,7 +66,7 @@ document_metadata:
 | 逻辑表 | 对齐模式与不变量（SSOT：`sqlite-durability-profile-v1-intent-lease-fencing-contract.md` §2） |
 |---|---|
 | `storage_fencing_clock` | `(scope_key PK, highest_fencing_token)` — 按作用域严格单调递增的本地围栏计数器（`I-13`、`I-16`） |
-| `storage_write_intents` | `(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)` — **仅允许单调 `lease_deadline_mono_ms` + `clock_skew_grace_ms`；严禁 UTC 挂钟判过期**（`created_at_utc`/`updated_at_utc` 仅作审计）。 |
+| `storage_write_intents` | `(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, boot_id, clock_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)` — **仅允许绑定到 `(boot_id, clock_epoch)` 时钟域的单调 `lease_deadline_mono_ms` + `clock_skew_grace_ms`；严禁 UTC 挂钟判过期与跨重启裸单调值比较（`ERR_CLOCK_DOMAIN_MISMATCH`）**（`created_at_utc`/`updated_at_utc` 仅作审计）。 |
 
 ## 3. 两段式短事务可见性翻转与 `v_visible_*` 读隔离
 

@@ -283,7 +283,7 @@ review:
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
     - "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
-  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  blocker_reason: "Independent cold-start reviews (distinct so-mcp UUIDs for worker_session, reviewer_1, reviewer_2 and AIMBA_REVIEW_EVIDENCE PR comment per chatgpt-session-contract-v2.en.md §2.3) and Owner acceptance are pending downstream dispatch and not claimed by this Work Item."
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null

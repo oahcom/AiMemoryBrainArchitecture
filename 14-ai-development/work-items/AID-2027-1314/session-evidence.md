@@ -37,3 +37,36 @@ Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-
 ## Session identity
 
 implementing_ai_session: NOT_AVAILABLE
+
+- `session_reference_status`: `NOT_RECORDED`.
+- The pure-RMC worker execution interface did not expose a `so-mcp` session UUID; no unrelated identifier is substituted.
+- Per `14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md` §2.3, distinct `so-mcp` UUIDs (`worker_session`, `reviewer_1`, `reviewer_2`) and the `AIMBA_REVIEW_EVIDENCE` PR comment are bound during independent cold-start PR review dispatch prior to promotion.
+
+## Actual AI input
+
+The exact task prompt supplied for this worker session is preserved verbatim in `14-ai-development/work-items/AID-2027-1314/prompt-v1.md` (SHA-256 `278d188fb1e1556c22437a46ed8e25a832c0ee13ae3718c6f149c27e1026d01d`, 2075 bytes) and below.
+
+```text
+Converge P0 pure-architecture Issue #4245 ([P0][Pure-Arch][SSOT-4] Phase 1 SQLite 持久化 Intent/Lease 双契约分裂（消除挂钟漏洞）、反持锁冲突与并发提交语义统一（02/03/06/08/10）) against origin/release/2026-12-15 (7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22) on branch arch/iss-4245-phase1-sqlite-intent-lease-ssot4 with strict 0 crates/**, 0 benchmarks/**, 0 *.rs, 0 Cargo.*, <1000 lines per file, and EN/ZH bilingual parity. 1) Consolidate #3472 (SR20-05) and #3118 into sqlite-durability-profile-v1-intent-lease-fencing-contract.md as the sole Phase 1 Intent/Lease SSOT with monotonic lease_deadline_mono_ms + clock_skew_grace_ms (eliminating UTC wall-clock expiry), unified 5-state machine {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, and unified error codes (LEASE_EPOCH_STALE, ALREADY_COMMITTED, STORAGE_BUSY_RETRYABLE, ERR_LOCK_HOLD_VIOLATION). 2) Fix SEC14-03 §4 (03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md) to eliminate synchronous external Owner I authz RPCs inside SQLite BEGIN IMMEDIATE exclusive write transactions, aligning with Rank 0 lock-free I/O and Phase 1 Mode A Intent/Lease split. 3) Upgrade 02-domain-model/phase-1-storage-trait-contract.md and phase-1-sqlite-adapter-contract.md to incorporate Bug-03 mutable Fact aggregate, aggregate_revision, fencing_generation, joint serializable read-set validation, and two-stage withdrawal propagation ports. 4) Adjudicate 06-memory-context concurrency commit semantics (STRICT_CAS_REJECT default max_retries=0 vs explicit opt-in EXPLICIT_DISJOINT_RECONCILE), specify 08-bmcp-protocol Phase 1 Mode A read-only WAL snapshot chunk/batch revalidation vs Mode B cross-store boundary, and fix SR19-05 §3/§5.2 lock order to ascending D4 -> D1 with Crash-Skip and authoritative-decision-only terminal abort. Claim #4245 and AID-2027-1314, archive prompt-v1.md/manifest.yaml/session-evidence.md, run local GOV-DOC-001 and manifest/hygiene checks until PASS, and open a non-Draft PR targeting release/2026-12-15 with Closes #4245 and exact base/head SHAs.
+```
+
+## AI-visible output
+
+- Converged the Phase 1 SQLite Intent/Lease SSOT, Owner I `permission_attestation` `(boot_id, clock_epoch, lease_epoch)` clock-domain binding, Bug-03 `Fact` persistence port addendum, and `06`/`08`/`10` concurrency & lock-order contracts across the canonical architecture documents and their `docs/en/` and `docs/zh-CN/` mirrors, with exact canonical blob SHA `Source revision` / `源版本` pins.
+- Synchronized `storage_write_intents` `(boot_id, clock_epoch)` alignment in `10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` (+ EN/ZH mirrors) and fixed the dangling Work Item relative link in `docs/en/06-memory-context/context-versioning.md`.
+- Claimed Issue `#4245` and `AID-2027-1314` (`refs/heads/aid-claims/AID-2027-1314`), maintained `14-ai-development/work-items/AID-2027-1314/{manifest.yaml,prompt-v1.md,session-evidence.md}`, and verified every modified/created file is strictly `< 1,000` lines with `0 crates/**`, `0 benchmarks/**`, `0 *.rs`, and `0 Cargo.*`.
+
+## Verification boundary
+
+Covers only the pure-architecture documents, their EN/ZH mirrors, and the `AID-2027-1314` work-item package targeting `release/2026-12-16`. Does not modify `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `main`, or `oahcom/aimba-release-train`.
+
+## Acceptance and authority
+
+Informative provenance record only. Does not constitute Product Owner or Architecture Governance approval, independent cold-start review, or merge authorization.
+
+## Final disposition
+
+- Tracking issue: `Closes #4245`.
+- Work item: `AID-2027-1314`.
+- Reviewer identity: `NOT_ASSIGNED` (independent cold-start `worker_session`, `reviewer_1`, and `reviewer_2` distinct `so-mcp` UUIDs and `AIMBA_REVIEW_EVIDENCE` PR comment assigned at downstream PR review dispatch per `chatgpt-session-contract-v2.en.md` §2.3).
+- Owner approval: `NOT_RECORDED`.

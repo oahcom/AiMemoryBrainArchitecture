@@ -54,9 +54,9 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P2
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 70e863f2343602da763aa2a0df8e470c11e2248a
+- Source revision: fd7a059eede5f1d2b735f0f66db847c6d8bb7eea
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 2 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 6–11. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `836c7671f1051a5a0ac4a221741debd245939668`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `fd7a059eede5f1d2b735f0f66db847c6d8bb7eea`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 2 — 可见性边界、证据、故障矩阵与裁决](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - Source sections: 6–11
 
@@ -97,7 +97,7 @@ Every visibility commit under Phase 1 `SQLiteDurabilityProfile-V1` MUST emit an 
 | Field | Type / Enum | Normative Requirement |
 |---|---|---|
 | `fence_cursor` | `ForgetFenceCursor` | D-owned typed tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`; MUST NOT share a numeric namespace with `permission_attestation` |
-| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, expires_at_mono_ms, attestation_mode }` | I-owned current authorization attestation (`attestation_mode ∈ { CONTIGUOUS_WATERMARK, SYNC_REVALIDATION_CREDENTIAL }`) bound to `intent_id` and CAS-verified in Txn 2 against `authz_revocation_fence`; MUST NOT be numerically compared with `fence_generation` |
+| `permission_attestation` | `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, boot_id, clock_epoch, lease_epoch, expires_at_mono_ms, attestation_mode }` | I-owned current authorization attestation (`attestation_mode ∈ { CONTIGUOUS_WATERMARK, SYNC_REVALIDATION_CREDENTIAL }`) bound to `(intent_id, boot_id, clock_epoch, lease_epoch)` and CAS-verified in Txn 2 against `storage_clock_domain`, `intent.lease_epoch`, and `authz_revocation_fence`; MUST NOT be numerically compared with `fence_generation` |
 | `intent_id` | Stable opaque UUID/ULID | Persistent Phase 1 intent identity recorded in short physical transactions without holding DB write locks while awaiting Owner I |
 | `fencing_lease_epoch` | `u64` (strictly monotonic) | Rejects stale workers or replayed commits after lease replacement |
 | `intent_state` | `PREPARED_HIDDEN \| COMMITTED_VISIBLE \| ABORTED_HIDDEN` | Ambiguous/timeout intents remain `PREPARED_HIDDEN` (non-visible) and keep any overlapping Forget barrier open until idempotent reconciliation resolves Owner I's durable decision |
