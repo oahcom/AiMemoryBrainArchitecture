@@ -381,6 +381,22 @@ class _GhaExprConstFolder:
                     return _UNKNOWN
                 self._consume_balanced("(", ")")
                 return _UNKNOWN
+            if low in ("always", "cancelled") and self._peek() == ("OP", "("):
+                self._advance()
+                if self._peek() == ("OP", ")"):
+                    self._advance()
+                    if self._peek() not in (
+                        ("OP", "("),
+                        ("PUNCT", "["),
+                        ("PUNCT", "."),
+                    ):
+                        if low == "always":
+                            return True
+                        key = f"{low}()"
+                        return self.env.get(key, _UNKNOWN)
+                else:
+                    self._consume_balanced("(", ")")
+                return _UNKNOWN
             parts = [low]
             has_call_or_index = False
             while (nxt := self._peek()) is not None:
@@ -461,7 +477,10 @@ def is_merge_group_unsafe_if(condition: Any) -> bool:
         expr = match.group(1).strip()
     if not expr:
         return True
-    folded = _GhaExprConstFolder(expr, env={"github.event_name": "merge_group"}).parse()
+    folded = _GhaExprConstFolder(
+        expr,
+        env={"github.event_name": "merge_group", "cancelled()": False},
+    ).parse()
     if folded is _UNKNOWN:
         return True
     return _is_falsy_folded(folded)
@@ -919,6 +938,7 @@ def main(
             and source[2][1]
             and not source[3]
             and not is_constant_false_if(source[4])
+            and not is_merge_group_unsafe_if(source[4])
         )
         print(
             f"OK  {context}  {path}:{line}  "

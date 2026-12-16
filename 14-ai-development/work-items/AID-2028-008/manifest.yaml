@@ -20,7 +20,7 @@ date: "2026-12-13"
 repository: oahcom/AiMemoryBrainArchitecture
 pull_request: 4212
 base_branch: release/2026-12-16
-base_commit_sha: "769f3729220cf515cbfcede7e0375395c79b7a28"
+base_commit_sha: "acb67c1a1898f7ed4a3bfe2090e5a1358c74a13e"
 
 scope:
   objective: >-
@@ -77,13 +77,13 @@ documentation:
     blob_sha: "ef2ca002d332dfb274a5c0d40d1cf11eaf570f9b"
   - path: "09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     relationship: design
-    blob_sha: "1e198f93204a24a7eba7de7894ce43e6ce7cfd62"
+    blob_sha: "1dbddab09aaa944cbbf3379d77114fd771290685"
   - path: "09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: design
-    blob_sha: "74a4921f4b2369d41fe45a3d67ba649b0f2296c2"
+    blob_sha: "c573c456ff16facb14b83d6137cd5446c1852e28"
   - path: "09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: design
-    blob_sha: "26ededc647cfb1d983eaacb9d69acc7b3fc63133"
+    blob_sha: "2c5455b5ca9700b787399d8779e4d547db35419b"
   - path: "09-security-governance/scope-and-revocation-policy.md"
     relationship: design
     blob_sha: "3b9e0aae6fcd7aea99e52d1f04e8b343dcda6a94"
@@ -98,13 +98,13 @@ documentation:
     blob_sha: "f0eac0ff90f69888420d9a838533f909f3712ffe"
   - path: "docs/en/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     relationship: design
-    blob_sha: "04e6280193325b5f0aa1b2a9ea63b3ebc27eb7bd"
+    blob_sha: "e2dae4f4535a43209e797f274f5726fc94e4a4cd"
   - path: "docs/en/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: design
-    blob_sha: "bdb0affdfe15120e9c94c5572c448ea47ad6b38b"
+    blob_sha: "ed74f4fc12dfb5ad4722a46657998b8fd5aa7b92"
   - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: design
-    blob_sha: "a9031959941dfb00bba535406202d179e252c7b9"
+    blob_sha: "3f07bf5d728407fd9f31bea7ad9081bd7fafd4bf"
   - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
     relationship: design
     blob_sha: "1ba6d9cb3659d3ab5793dc27d9c1d082749fb8bf"
@@ -119,13 +119,13 @@ documentation:
     blob_sha: "f2a9b5423072dc1b002b6292ee94674315a8d5b3"
   - path: "docs/zh-CN/09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md"
     relationship: design
-    blob_sha: "4e17f140a462edd8d2a4930c5a80dabb0d04eeaa"
+    blob_sha: "8d363cfd1cb775ef073b1b56520065d53cef1a16"
   - path: "docs/zh-CN/09-security-governance/phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md"
     relationship: design
-    blob_sha: "c10df7046438efc4876c38c4fa234e1edce9e95d"
+    blob_sha: "7d5e7839bb63193dbbe343c7855d87edfeff48b8"
   - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
     relationship: design
-    blob_sha: "49ad92e37390dbb0ab1cf525cc1ea6385ce8bb6f"
+    blob_sha: "22e631862ca2a1d41057d86242a5481956e0690a"
   - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
     relationship: design
     blob_sha: "6fe6c4403ec65417a756f22f1d05d2ed01df5d87"

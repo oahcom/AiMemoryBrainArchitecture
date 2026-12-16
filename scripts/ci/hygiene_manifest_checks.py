@@ -1,41 +1,18 @@
 #!/usr/bin/env python3
-"""Helper module split from check_repository_hygiene.py."""
+"""Work-item INDEX membership and manifest consistency checks."""
 
-import hashlib
-import json
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+_SCRIPTS_DIR = str(Path(__file__).resolve().parents[1])
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+from ci.hygiene_path_admission import CHECK_VERSION, WORK_ITEM_MANIFEST_RE, run_git
 from traceability_helpers import (
-    check_work_item_index_membership, manifest_identity_is_valid,
+    check_work_item_index_membership,
+    manifest_identity_is_valid,
 )
-
-
-def _hygiene_mod():
-    for name in ("check_repository_hygiene", "ci.check_repository_hygiene", "__main__"):
-        mod = sys.modules.get(name)
-        if mod is not None and hasattr(mod, "run_git"):
-            return mod
-    import ci.check_repository_hygiene as mod
-    return mod
-
-
-def run_git(args, *, cwd=None):
-    return _hygiene_mod().run_git(args, cwd=cwd)
-
-
-def error(message):
-    return _hygiene_mod().error(message)
-
-
-def tree_paths(root, commit):
-    return _hygiene_mod().tree_paths(root, commit)
-
-
-def resolve_commit(root, sha, label):
-    return _hygiene_mod().resolve_commit(root, sha, label)
 
 WORK_ITEMS_DIR = "14-ai-development/work-items"
 WORK_ITEMS_INDEX = "14-ai-development/work-items/INDEX.md"
@@ -107,10 +84,11 @@ def _manifest_identity_is_valid(text, aid):
     return manifest_identity_is_valid(text, aid)
 
 
-def check_index_membership(root, commit, head_paths):
+def check_index_membership(root, commit, head_paths, *, run_git_fn=None):
+    _run_git = run_git_fn or run_git
     """Thin CLI adapter for the shared Work Item membership policy."""
     return check_work_item_index_membership(
-        root, commit, head_paths, run_git, _hygiene_mod().CHECK_VERSION,
+        root, commit, head_paths, _run_git, CHECK_VERSION,
         WORK_ITEMS_DIR, WORK_ITEMS_INDEX, index_entry_directories,
     )
 
@@ -196,7 +174,8 @@ def _top_level_manifest_scalar(lines, key):
     return _mapping_scalar(lines, key, 0)
 
 
-def load_manifest_schema_registry(root, commit):
+def load_manifest_schema_registry(root, commit, *, run_git_fn=None):
+    _run_git = run_git_fn or run_git
     """Return {path: record_type} of records explicitly excluded from the gate.
 
     Exact pairs only. A record_type on its own excludes nothing: otherwise a
@@ -213,7 +192,7 @@ def load_manifest_schema_registry(root, commit):
     only one of them means the gate legitimately has nothing to exclude.
     """
     try:
-        raw = run_git(
+        raw = _run_git(
             ["-C", root, "show", f"{commit}:{MANIFEST_SCHEMA_REGISTRY}"]
         )
     except RuntimeError as exc:
@@ -318,7 +297,7 @@ def load_manifest_schema_registry(root, commit):
                 f"'{disposition}', which this gate does not implement"
             )
 
-        if not _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path):
+        if not WORK_ITEM_MANIFEST_RE.fullmatch(path):
             raise RuntimeError(
                 f"'{MANIFEST_SCHEMA_REGISTRY}': '{path}' is not a path this "
                 "gate inspects, so excluding it would have no effect"
@@ -341,7 +320,8 @@ def load_manifest_schema_registry(root, commit):
     return exclusions
 
 
-def check_work_item_manifest_consistency(root, commit, head_paths):
+def check_work_item_manifest_consistency(root, commit, head_paths, *, run_git_fn=None):
+    _run_git = run_git_fn or run_git
     """Check internal lifecycle consistency in committed work-item manifests.
 
     This is deliberately a static, repository-local check. It does not verify
@@ -374,10 +354,10 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
     """
     manifest_paths = sorted(
         path for path in head_paths
-        if _hygiene_mod().WORK_ITEM_MANIFEST_RE.fullmatch(path)
+        if WORK_ITEM_MANIFEST_RE.fullmatch(path)
     )
 
-    exclusions = load_manifest_schema_registry(root, commit)
+    exclusions = load_manifest_schema_registry(root, commit, run_git_fn=_run_git)
 
     stale = sorted(set(exclusions) - set(manifest_paths))
     if stale:
@@ -394,7 +374,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
     for path in manifest_paths:
         try:
-            raw = run_git(["-C", root, "show", f"{commit}:{path}"])
+            raw = _run_git(["-C", root, "show", f"{commit}:{path}"])
             text = raw.decode("utf-8", errors="strict")
         except UnicodeDecodeError as exc:
             raise RuntimeError(
@@ -473,7 +453,7 @@ def check_work_item_manifest_consistency(root, commit, head_paths):
 
     print(
         "Work-item manifest consistency "
-        f"version={_hygiene_mod().CHECK_VERSION} "
+        f"version={CHECK_VERSION} "
         f"manifests={len(manifest_paths)} "
         f"in_scope={in_scope} "
         f"excluded_by_record_type={excluded} "

@@ -134,8 +134,13 @@ def pr_state(pull_request: int, repository: str | None) -> str:
     payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
     if not isinstance(payload, dict):
         raise Incomplete(f"pull request {pull_request} response is not an object")
+    state = payload.get("state")
+    if state not in ("open", "closed"):
+        raise Incomplete(f"pull request {pull_request} has unknown API state: {state!r}")
     merged_at = payload.get("merged_at")
     if merged_at is not None:
+        if state != "closed":
+            raise Incomplete(f"pull request {pull_request} returned inconsistent merged_at={merged_at!r} for state={state!r}")
         if (
             not isinstance(merged_at, str)
             or not re.fullmatch(
@@ -153,14 +158,7 @@ def pr_state(pull_request: int, repository: str | None) -> str:
                 f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
             ) from exc
         return "MERGED"
-    state = payload.get("state")
-    if state == "open":
-        return "OPEN"
-    if state == "closed":
-        return "CLOSED"
-    raise Incomplete(
-        f"pull request {pull_request} has unknown API state: {state!r}"
-    )
+    return "OPEN" if state == "open" else "CLOSED"
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
@@ -455,7 +453,12 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if (
+    if bound == -1 and pull_request is not None:
+        problems.append(
+            f"claim was explicitly released (CLAIM_RELEASED) and has no active "
+            f"PR_BOUND binding for pull request {pull_request}"
+        )
+    elif (
         bound not in (None, -1)
         and pull_request is not None
         and bound != pull_request
