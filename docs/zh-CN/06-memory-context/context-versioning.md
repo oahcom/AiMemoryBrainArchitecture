@@ -5,11 +5,9 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "08bec22487c5b3292e4fe4a87457cb0f3fef1fa085c52074d9748bc1f56c1ab7"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -48,7 +46,7 @@ document_metadata:
 # 上下文版本与变更集
 
 - 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
-- 源版本： c2e65178460e4629119a2b67c86c032906dca0a7
+- 源版本： b5b2ba3193f99e640896103f9d2fddcfe05929de
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  
@@ -173,7 +171,7 @@ Applied 要求适配器明确确认：精确的目标版本已完整物化到受
 7. 原子提交变更集、不可变版本、审计记录和 outbox。
 8. 头版本只推进一次；不得部分提交。
 
-不假设存在自动合并。安全的变基是在重新读取规范状态和策略状态后创建一个新的变更集。
+不假设自动或隐式合并。**SSOT-4 并发提交裁决（Issue `#4245`）：** **`STRICT_CAS_REJECT`（`max_retries = 0`）是唯一默认且 Phase 1 强制的提交模式**——凡当前头版本不等于 `Base Version`，提交 MUST 立即 fail-closed 返回 `BASE_VERSION_MISMATCH`（`#3116` 暂定族：`VERSION_CONFLICT` / `CAS_CONFLICT_ABORT`）并要求调用方重读与重规划。服务端有界不相交三路对账（`EXPLICIT_DISJOINT_RECONCILE`，`max_retries > 0`，见 `06-memory-context/context-version-contract-convergence.md` Commit 1 §4 的 `RECONCILE_CONFLICT_RETRY`）**严格为显式可选模式**（默认关闭；绝非隐式合并或静默自动 rebase），仅在策略与调用方契约显式协商启用、且同时满足形式化槽位互不相交 `D_head ⊥ D_req`、`ForgetFence` 未推进及零 `pinned_set`/预算冲突时方可触发。
 
 ## 9. 交付生命周期与迟到确认
 
@@ -560,7 +558,7 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 - ChangeSet 幂等性以经过认证的 Principal + Context + 操作族 + key/保留窗口为作用域。相同 key/相同规范化载荷哈希返回原始结果和 TargetVersion；相同 key/不同哈希则为 IDEMPOTENCY_KEY_REUSE。
 - Delivery ACK 幂等性以经过认证的 Adapter 实例 + DeliveryId + AttemptId + ACK 身份为作用域。相同身份/相同摘要返回先前结果；相同身份/不同摘要则构成冲突/安全信号。
 - 重复 ACK 不会创建新的 Applied 记录，也不会改变当前指针。
-- 每次成功提交的 ChangeSet 都使 Context head 前进一次。过期的 BaseVersion 返回冲突，并要求重新读取/规划；不执行隐式合并。
+- 每次成功提交的 ChangeSet 都使 Context head 前进一次。在默认且 Phase 1 强制的 **`STRICT_CAS_REJECT`** 模式（`max_retries = 0`，Issue `#4245`）下，过期的 `BaseVersion` 立即返回 `BASE_VERSION_MISMATCH`（`VERSION_CONFLICT`）并要求调用方重新读取/规划，零隐式合并；服务端有界不相交对账（`EXPLICIT_DISJOINT_RECONCILE`，`max_retries > 0`，见 `context-version-contract-convergence.md` Commit 1 §4 的 `RECONCILE_CONFLICT_RETRY`）严格为显式可选模式，默认关闭，且须满足形式化 `D_head ⊥ D_req` 不相交与 `ForgetFence` 未推进。
 - 派生自规范内容的工件，其 G head/version 可见性转换仍受 D 的依赖注册和 PublishDerivedIfFenceCurrent 语义约束。**CV-48** — 物理事务/可恢复实现受 §13.3 作为从属约束进行治理：排序是规范性的且已 DECIDED，而物理实现仍然是一个实现符合性门禁，D 和 Storage/Consistency 必须（MUST）在启用公共可见性之前予以规定并独立证明。在该证明存在之前，必须私下暂存，不得发布/发送。§13.3 控制这种关系；本小节不将其重新表述为尚未解决的规范性选择。
 
 ### 14.6 ChangeSet 准入与事务完整性

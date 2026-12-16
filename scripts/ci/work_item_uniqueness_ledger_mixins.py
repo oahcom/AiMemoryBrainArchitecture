@@ -390,7 +390,7 @@ class _ClaimLedgerAndWorkflowTestsMixin:
             result = invoke(repo, base, head)
 
             self.assertIncomplete(result)
-            self.assertIn("bootstrap requires explicit authorization", result.stdout)
+            self.assertIn("in-tree ledger bootstrap is retired", result.stdout)
 
     def test_missing_base_is_incomplete(self):
         with tempfile.TemporaryDirectory() as temp:

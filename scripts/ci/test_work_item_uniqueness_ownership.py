@@ -50,13 +50,17 @@ class AClaimBranchAuthorisationTests(unittest.TestCase):
         claim_ref_sha: str | None = None,
         event_type: str = "PR_BOUND",
         work_item_id: str | None = None,
+        created_at: str | None = "2026-12-12T00:00:00Z",
     ) -> dict:
-        return {
+        event = {
             "event_type": event_type,
             "work_item_id": work_item_id or self.WORK_ITEM_ID,
             "related_pr": pull_request,
             "claim_ref_sha": claim_ref_sha or self.CLAIM_REF_SHA,
         }
+        if created_at is not None:
+            event["created_at"] = created_at
+        return event
 
     def test_explicit_matching_pr_binding_authorises(self):
         record = self.make_record(pull_request_number=42)

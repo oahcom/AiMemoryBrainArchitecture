@@ -380,5 +380,95 @@ class LegacyLowercaseClaimedBaselineTests(unittest.TestCase):
             )
 
 
+class SchemaVersionBoolConfusionTests(unittest.TestCase):
+    """P1-01 regression: YAML boolean true/false must not pass int schema_version checks."""
+
+    def test_event_matches_claim_identity_rejects_bool_schema_version_missing_v2_fields(self):
+        from work_item_claim_refs import event_matches_claim_identity
+
+        claim = {"issue_number": 1801, "source_branch": "feat/demo"}
+        for bad_version in (True, False, 1.0, 2.0, "1", 0, 3):
+            with self.subTest(schema_version=bad_version):
+                event = {
+                    "schema_version": bad_version,
+                    "event_type": "PR_BOUND",
+                    "work_item_id": "AID-2027-083",
+                    "related_pr": 42,
+                    "claim_ref_sha": "1" * 40,
+                }
+                self.assertFalse(event_matches_claim_identity(event, claim))
+
+    def test_read_aid_claim_events_rejects_bool_schema_version_missing_v2_fields(self):
+        import os
+        import tempfile
+        from work_item_claim_refs import read_aid_claim_events
+        from work_item_uniqueness_core import EVENT_RECORD_TEMPLATE
+        from work_item_uniqueness_test_helpers import git, init_repo
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, _base = init_repo(Path(tmp))
+            git(repo, "checkout", "--orphan", "aid-claim-events")
+            git(repo, "rm", "-rf", ".")
+            rel_path = EVENT_RECORD_TEMPLATE.format(
+                work_item_id="AID-2027-083", event_id="ev-bool-bypass"
+            )
+            ev_path = repo / rel_path
+            ev_path.parent.mkdir(parents=True, exist_ok=True)
+            claim_sha = "1" * 40
+            ev_path.write_text(
+                "schema_version: true\n"
+                "event_id: ev-bool-bypass\n"
+                "event_type: PR_BOUND\n"
+                "work_item_id: AID-2027-083\n"
+                "actor: tester\n"
+                "created_at: '2026-12-13T00:00:00Z'\n"
+                "reason: bind pr\n"
+                "related_pr: 42\n"
+                f"claim_ref_sha: {claim_sha}\n",
+                encoding="utf-8",
+            )
+            git(repo, "add", "-A")
+            git(repo, "commit", "-qm", "bool schema_version event")
+            ev_sha = git(repo, "rev-parse", "HEAD").strip()
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(repo)
+                parsed, problems = read_aid_claim_events(
+                    {"AID-2027-083": {"ev-bool-bypass": ev_sha}},
+                    {"AID-2027-083": claim_sha},
+                )
+            finally:
+                os.chdir(old_cwd)
+            self.assertEqual(parsed, {})
+            self.assertTrue(
+                any("CLAIM_EVENT_INVALID AID-2027-083/ev-bool-bypass" in p for p in problems),
+                problems,
+            )
+
+    def test_load_authoritative_registry_rejects_bool_schema_version(self):
+        import os
+        import tempfile
+        from work_item_uniqueness_core import Incomplete, load_authoritative_registry
+        from work_item_uniqueness_test_helpers import git, init_repo
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, _base = init_repo(Path(tmp))
+            git(repo, "checkout", "--orphan", "work-item-claims")
+            git(repo, "rm", "-rf", ".")
+            reg_path = repo / "work-item-claims.yaml"
+            reg_path.write_text("schema_version: true\nclaims: []\n", encoding="utf-8")
+            git(repo, "add", "-A")
+            git(repo, "commit", "-qm", "bool ledger schema_version")
+            old_cwd = os.getcwd()
+            try:
+                os.chdir(repo)
+                with self.assertRaises(Incomplete):
+                    load_authoritative_registry(
+                        "refs/heads/work-item-claims", "work-item-claims.yaml"
+                    )
+            finally:
+                os.chdir(old_cwd)
+
+
 if __name__ == "__main__":
     unittest.main()

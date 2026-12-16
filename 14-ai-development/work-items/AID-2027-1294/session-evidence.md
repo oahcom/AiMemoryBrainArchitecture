@@ -1,8 +1,8 @@
 ---
 document_metadata:
+  steward: "Architecture Governance"
   domain: ai-development
   role: work-record
-  steward: "Architecture Governance"
   lifecycle:
     approval:
       decision_status: Draft
@@ -13,30 +13,27 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
+        - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Worker-session provenance record for Issue #4109 (C-08 oversized >1,000-line file split); not Owner approval or remote CI verdict."
+      last_verified_date: "2026-12-16"
+      last_verification_note: "Records worker-session provenance and local validator evidence for Issue #3112 Layer-12 testing & acceptance governance convergence under AID-2027-1294; not Owner ratification, independent acceptance, or merge authorization."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Unchanged
     supersession:
       supersedes: []
       supersession_reason: null
       effective_date: null
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "Informative worker-session provenance for Issue #4109 (C-08) and AID-2027-1294."
+    canonical_scope: "Informative worker-session provenance for Issue #3112 and AID-2027-1294."
     canonical_scope_id: "ai-development/AID-2027-1294-session-evidence"
     canonical_scope_keywords:
-      - session-evidence
-      - issue-4109
-      - c-08
+      - "session-evidence"
+      - "issue-3112"
+      - "aid-2027-1294"
+      - "layer-12-testing-governance"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Informative
@@ -47,20 +44,30 @@ document_metadata:
 # Session Evidence
 
 ## Work item
-AID-2027-1294 — Issue #4109 (C-08 oversized `>1,000`-line file split): split `08-bmcp-protocol/schema-nonempty-audit.{md,zh-CN.md}` into 6 bilingual-paired Section C parts + aggregated `test_nonempty_audit.py`, and modularize `scripts/ci/check_repository_hygiene.py` into 4 `<1,000`-line submodules behind a backward-compatible facade.
+
+AID-2027-1294 — Close the remaining Layer-12 testing & acceptance governance gaps for Issue `#3112` on `release/2026-12-16` by adding canonical root index `12-testing-and-acceptance/README.md` (`DOC-TEST-000`), upgrading `DOC-TEST-001` (`cross-module-conformance-guide.md`) with the unified Three-Axis Verdict State Machine and `rt_verdict_v2.schema.json` mapping, upgrading `DOC-TEST-002` (`invariant-coverage-matrix.md`) to fix the §5 `Non-Canonical` contradiction and add explicit cross-layer predicates, and aligning all `docs/{en,zh-CN}/12-testing-and-acceptance/` mirrors with exact 40-hex `Source revision` blob SHAs.
 
 ## Session role / use case
-AI-assisted refactoring, bilingual documentation sharding, backward-compatible Python facade modularization, and local gate verification targeting `release/2026-12-16` (base `769f3729220cf515cbfcede7e0375395c79b7a28`).
+
+Pure-architecture convergence worker for Issue `#3112` targeting `release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`). Confirms zero open PRs claim `#3112`, restricts all modifications strictly to `12-testing-and-acceptance/**`, `docs/{en,zh-CN}/12-testing-and-acceptance/**`, and `14-ai-development/work-items/AID-2027-1294/**` (zero edits to `crates/**`, `benchmarks/**`, `*.rs`, `Cargo.*`, `08-bmcp-protocol/**`, `09-security-governance/**`, `04-memory-compiler/**`, or `.github/**`), registers `AID-2027-1294`, and runs local `GOV-DOC-001` and work-item/hygiene validators.
 
 ## Session identity
-- Implementing AI session: `c_002c8d0f4ee5e151`
-- Prompt snapshot: `14-ai-development/work-items/AID-2027-1294/prompt-v1.md` (`sha256: e8a205e892484f1854bc2affd8491a25f83004c8c2ad1ab9102a8b50eeb0a5f4`, `1075` bytes)
-- Repository: `oahcom/AiMemoryBrainArchitecture`
-- Base branch: `release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`)
-- Baseline sync (2026-12-16): Merged `origin/release/2026-12-16` (`769f3729220cf515cbfcede7e0375395c79b7a28`) and adopted upstream `scripts/ci/check_repository_hygiene.py` modularization (`hygiene_review_contract.py`, `hygiene_review_parser.py`, `hygiene_work_items.py`, all `<1,000` lines).
 
-## Scope & constraints compliance
-- Zero modifications to `main`, `crates/**`, `14-ai-development/work-items/INDEX.md`, or `refs/heads/aid-claims/*`.
-- Every modified and added file is strictly `<1,000` lines.
-- All 5,599 schema non-empty constraints remain 100% registered and verified via `08-bmcp-protocol/schemas/test_nonempty_audit.py`.
-- All public and private symbols of `scripts/ci/check_repository_hygiene.py` remain re-exported and monkeypatch-compatible.
+implementing_ai_session: 65b70e52-7cb7-4a11-ae47-0d2b352f2f5e
+
+- `session_reference_status`: `RECORDED`.
+- Issue `#3112` atomic claim: `aimba-issue-claim:session=65b70e52-7cb7-4a11-ae47-0d2b352f2f5e` (comment `7754627988`, label `in-progress`).
+- Work-item claim ref: `refs/heads/aid-claims/AID-2027-1294` (`e38def234242413b531ff1ed7b35d6c5acd5ac0f`), bound to PR `#4237` and Issue `#3112`.
+
+## Prompt provenance
+
+- `executed_prompt_snapshot_file`: `14-ai-development/work-items/AID-2027-1294/prompt-v1.md`
+- `executed_prompt_sha256`: `c24208a23289888c23eff4865cb5e2aa8981b7dff60f30217edfb9fe3303421d`
+- `executed_prompt_bytes`: `1256`
+- `prompt_file_blob_sha`: `94642118bbc8e66689e0c379692fc7b4ccd12af6`
+- `executed_prompt_provenance`: `VERIFIED`
+
+## Non-claims
+
+- This record does not claim human Owner approval, independent cold-start review completion, or merge authorization.
+- No unclosed `RT-01..RT-20` gate is claimed `PROVEN` and no runtime test suite is claimed `PASS`.
