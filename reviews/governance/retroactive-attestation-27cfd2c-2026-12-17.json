@@ -5,10 +5,5 @@
     "27cfd2cf2da0508a7efb6a5e746615be8608c1e1"
   ],
   "release_branch": "release/2026-12-17",
-  "prior_attestation": {
-    "pr": 4187,
-    "base": "release/2026-12-15",
-    "merge_commit": "265266496c461481f61311c3674238dc8a89ff3c"
-  },
-  "reason": "Re-attest direct-pushed concurrency commit on release/2026-12-17; prior attestation #4187 merged on release/2026-12-15 and is not an ancestor of the current release branch."
+  "reason": "The commit is already an ancestor of release/2026-12-17, but prior attestor PR #4187 is marked release-ejected and is not counted by the release-train audit. This record supplies a fresh verified attestation on the current branch."
 }
