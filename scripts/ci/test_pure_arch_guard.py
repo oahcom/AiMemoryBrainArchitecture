@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import re
 import sys
 import shutil
 import subprocess
@@ -273,10 +274,24 @@ class PureArchGuardTests(unittest.TestCase):
         workflow = (root / ".github/workflows/pure-arch-guard.yml").read_text(encoding="utf-8")
         consolidated = (root / ".github/workflows/ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
         pr_gate = (root / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
+        # Match the branch list structurally, not as one literal string: #4210 added
+        # `develop` to pr-gate.yml's pull_request trigger, and any further branch
+        # addition would re-break a byte-exact assertion without changing coverage.
+        def _covers_main_and_release(text: str) -> bool:
+            for line in text.splitlines():
+                if not re.match(r"^\s+branches:\s*\[", line):
+                    continue
+                inner = line.split("[", 1)[1].rstrip()
+                inner = inner[: inner.rfind("]")] if "]" in inner else inner
+                names = [n.strip().strip("'\"") for n in inner.split(",")]
+                if "main" in names and any(n.startswith("release/") for n in names):
+                    return True
+            return False
+
         self.assertTrue(
-            'branches: ["main", "release/*"]' in workflow
-            or ('branches: [main, "release/*"]' in consolidated and "pure_arch_guard.py" in consolidated)
-            or ("branches: [main, 'release/**', 'hotfix/**']" in pr_gate and "pure_arch_guard.py" in pr_gate),
+            _covers_main_and_release(workflow)
+            or (_covers_main_and_release(consolidated) and "pure_arch_guard.py" in consolidated)
+            or (_covers_main_and_release(pr_gate) and "pure_arch_guard.py" in pr_gate),
             "pure-arch-guard must cover main and release/* via pure-arch-guard.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
         checkout_steps = self._extract_checkout_steps(workflow)
