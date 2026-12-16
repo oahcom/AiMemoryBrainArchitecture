@@ -274,24 +274,10 @@ class PureArchGuardTests(unittest.TestCase):
         workflow = (root / ".github/workflows/pure-arch-guard.yml").read_text(encoding="utf-8")
         consolidated = (root / ".github/workflows/ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
         pr_gate = (root / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
-        # Match the branch list structurally, not as one literal string: #4210 added
-        # `develop` to pr-gate.yml's pull_request trigger, and any further branch
-        # addition would re-break a byte-exact assertion without changing coverage.
-        def _covers_main_and_release(text: str) -> bool:
-            for line in text.splitlines():
-                if not re.match(r"^\s+branches:\s*\[", line):
-                    continue
-                inner = line.split("[", 1)[1].rstrip()
-                inner = inner[: inner.rfind("]")] if "]" in inner else inner
-                names = [n.strip().strip("'\"") for n in inner.split(",")]
-                if "main" in names and any(n.startswith("release/") for n in names):
-                    return True
-            return False
-
         self.assertTrue(
-            _covers_main_and_release(workflow)
-            or (_covers_main_and_release(consolidated) and "pure_arch_guard.py" in consolidated)
-            or (_covers_main_and_release(pr_gate) and "pure_arch_guard.py" in pr_gate),
+            self._covers_main_and_release(workflow)
+            or (self._covers_main_and_release(consolidated) and "pure_arch_guard.py" in consolidated)
+            or (self._covers_main_and_release(pr_gate) and "pure_arch_guard.py" in pr_gate),
             "pure-arch-guard must cover main and release/* via pure-arch-guard.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
         checkout_steps = self._extract_checkout_steps(workflow)
@@ -305,6 +291,28 @@ class PureArchGuardTests(unittest.TestCase):
         first_ref = str(first_with.get("ref", ""))
         self.assertEqual(first_ref, "${{ github.event.pull_request.base.sha }}")
         self.assertNotIn("pull_request.head.sha", first_ref)
+
+    @staticmethod
+    def _covers_main_and_release(text: str) -> bool:
+        # Match the branch list structurally, not as one literal string: #4210 added
+        # `develop` to pr-gate.yml's pull_request trigger, and any further branch
+        # addition would re-break a byte-exact assertion without changing coverage.
+        for line in text.splitlines():
+            if not re.match(r"^\s+branches:\s*\[", line):
+                continue
+            inner = line.split("[", 1)[1].rstrip()
+            inner = inner[: inner.rfind("]")] if "]" in inner else inner
+            names = [n.strip().strip("'\"") for n in inner.split(",")]
+            if "main" in names and any(n in ("release/*", "release/**") for n in names):
+                return True
+        return False
+
+    def test_covers_main_and_release_requires_wildcard_release_branch(self):
+        self.assertTrue(self._covers_main_and_release('    branches: ["main", "release/*"]'))
+        self.assertTrue(self._covers_main_and_release("    branches: [main, develop, 'release/**', 'hotfix/**']"))
+        self.assertFalse(self._covers_main_and_release('    branches: ["main", "release/2026-12-16"]'))
+        self.assertFalse(self._covers_main_and_release('    branches: ["release/*"]'))
+        self.assertFalse(self._covers_main_and_release('    branches: ["main", "develop"]'))
 
     @staticmethod
     def _extract_checkout_steps(workflow_text: str) -> list[dict[str, object]]:
