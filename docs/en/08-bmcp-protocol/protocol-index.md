@@ -29,7 +29,7 @@ document_metadata:
 - Regression tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - Chinese counterpart: [BMCP 协议消息类型索引](../../zh-CN/08-bmcp-protocol/protocol-index.md)
 - Source: [08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- Source revision: bfc3c64a4e35a9de4e6ac8c1e655ac60e167384e
+- Source revision: 4c26b820c15bd2c9e4bc1338ec6386ba31e2d7ef
 
 ## Inventory method and measured result
 

@@ -42,7 +42,7 @@ document_metadata:
       - "storage-projection"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "01-system-architecture/forget-fence-and-completion-contract.md"
   steward: "Storage & Persistence Owner (USER-PRINCIPAL-DELEGATED)"
@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-FORGET-CONTRACT-001
 - Version: 1.0
 - Source branch: main
-- Source revision: dbc86aa65a6e6f96292776fbc96facfb242e2151
+- Source revision: 7a28cfed9fe4496dff9e2c3126a91fe209e8992f
 - Historical source branch head: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3 (provenance only)
 - Source: [01-system-architecture/forget-fence-and-completion-contract.md](../../../01-system-architecture/forget-fence-and-completion-contract.md); this English file and the Chinese counterpart are mirrors.
 - Chinese counterpart: [Canonical Forget Fence 与完成契约](../../zh-CN/01-system-architecture/forget-fence-and-completion-contract.md)

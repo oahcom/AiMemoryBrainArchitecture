@@ -31,7 +31,7 @@ document_metadata:
 
 ## 1. Layer-12 权威入口与四资产层级索引
 
-`12-testing-and-acceptance/` 已正式建立并注册于 `scripts/bilingual_config.py`（`NORMATIVE_ROOTS`）与 `00-governance/document-scope-registry.yaml`。本 ADR 与 [`12-testing-and-acceptance/README.md`](../12-testing-and-acceptance/README.md)（`DOC-TEST-000`）协同，统一全部 Layer-12 资产优先级（不删除历史台账）：
+依 `#4242` SSOT-1 仲裁，`12-testing-and-acceptance/` 已正式建立并注册于 `scripts/bilingual_config.py`（`NORMATIVE_ROOTS`）与 `00-governance/document-scope-registry.yaml`。本 ADR 与 [`12-testing-and-acceptance/README.md`](../12-testing-and-acceptance/README.md)（`DOC-TEST-000`）协同，作为 Layer-12 唯一规范治理总入口，统一 `PG2-06`（`#3369`）、`GOV-ACC-001`（`#3428`）、`DOC-TEST-001` 与 `rt_verdict_v2` 的全部 Layer-12 资产优先级（不删除历史台账）：
 
 | 层级 | 仓库路径 | 权威定位与边界 |
 |---|---|---|
@@ -46,13 +46,13 @@ document_metadata:
 ### 1.1 `DOC-TEST-001` 权威倒挂消除与三阶段平滑迁移路径
 
 此前本入口标记为 `Informative` 而下游 `DOC-TEST-001` 标记为 `Normative`（且曾处于 `NO_AUTHORITATIVE_SOURCE`），导致总入口缺乏规范约束力。现已完成三阶段收敛：
-1. **Stage 1（已完成）**：将本 ADR 提升为 `normative_status: Normative`（保持 `Draft`/`Non-Canonical` 等待签批），确立三正交轴、`AV-01..AV-06` 反空洞红线与证据信封 Schema。
+1. **Stage 1（已完成）**：将本 ADR 提升为 `normative_status: Normative`（保持 `Draft`/`Non-Canonical` 等待签批），确立三正交轴、`AV-01..AV-06` 反空洞红线与证据信封 Schema，并同步落地配套 Python DSSE/JCS 校验脚本、单元测试与 CI 门禁接入。
 2. **Stage 2（已完成）**：`12-testing-and-acceptance/` 已注册入 `NORMATIVE_ROOTS` 与 `00-governance/document-scope-registry.yaml`，`DOC-TEST-000`（`12-testing-and-acceptance/README.md`）已确立为规范根，消除 `NO_AUTHORITATIVE_SOURCE` 状态。
 3. **Stage 3（已完成规范收敛）**：`DOC-TEST-001` v1.2 正文已迁移至统一三轴裁决状态机与 `rt_verdict_v2` 确定性映射（`DOC-TEST-001` §1.1–§1.2）；自动化 `AV-01..AV-06` 门禁执行与三轴实证绑定由 `rt_verdict_v2.py` 与 `verification-evidence-envelope.schema.yaml` 持续演进。
 
 ## 2. 统一三轴裁决状态机与诚实度不变量
 
-为消除旧版 `DOC-TEST-001`、`rt-evidence-ledger.md` 与 `rt_verdict_v2.schema.json` 之间的口径分裂，本契约定义三正交轴判定模型并保持 Fail-Closed（旧口径与 `rt_verdict_v2` 的逐格确定性映射以 [`12-testing-and-acceptance/cross-module-conformance-guide.md`](../12-testing-and-acceptance/cross-module-conformance-guide.md) §1.2 为准）：
+依 `#4242` SSOT-1 对 `PG2-06`、`GOV-ACC-001`（`three-axis-acceptance-provenance-and-adr-closure-contract.md`）、`DOC-TEST-001` 与 `scripts/ci/rt_verdict_v2.py`（`scripts/ci/schemas/rt_verdict_v2.schema.json`）的统一仲裁，本契约定义 **唯一规范三正交轴判定模型** 并保持 Fail-Closed（**`GOV-ACC-001` 收口规则**：`Axis 3` 唯一定义为 **证明深度（Proof Depth）** `{UNVERIFIED, TESTED, DST_CHECKED, PROVEN}`；`GOV-ACC-001` 的证据新鲜度 `{EVIDENCE_MISSING, EVIDENCE_STALE, EVIDENCE_FRESH_VERIFIED}` / `rt_verdict_v2` `{FRESH, STALE}` 折叠为门控 Axis 2 `PASS` 与 Axis 3 晋升的强制 `AV-03`/`AV-06` 前置条件；冻结前 `(TO_VALIDATE, PASS, TESTED|DST_CHECKED)` 仅允许作为不可晋升的开发测试记录，而发布晋升严格执行 `VP-1`/`VP-2`/`VP-3` Fail-Closed 至 `BLOCKED`/`BLOCK_RELEASE`，确保具 `FRESH` 证据的 `(DESIGN_FROZEN, PASS, PROVEN)` 为唯一发布放行态；`GOV-ACC-001` 的 `aimba.acceptance-envelope.v1` 字段——含 `I-22` `hardware_workload_profile`——折叠为 `00-governance/schemas/verification-evidence-envelope.schema.yaml` 外层 `in-toto v1 + SLSA v1.0 + DSSE-v1` 信封的内部谓词负载配置；旧口径与 `rt_verdict_v2` 的逐格确定性映射以 [`12-testing-and-acceptance/cross-module-conformance-guide.md`](../12-testing-and-acceptance/cross-module-conformance-guide.md) §1.2 为准）：
 
 | 维度 | 允许枚举 | 权威来源 | 判定与晋升红线 |
 |---|---|---|---|
@@ -94,4 +94,4 @@ document_metadata:
 
 ## 4. 非声明边界（Non-Claims）
 - 本文件为 `Draft` / `Non-Canonical` / `Normative` 治理 ADR，不构成人工 Owner 签批；`12-testing-and-acceptance/`（`DOC-TEST-000` / `DOC-TEST-001` / `DOC-TEST-002`）已注册入 `NORMATIVE_ROOTS` 与 `00-governance/document-scope-registry.yaml`。
-- 本契约严守 `0 crates/**`、`0 benchmarks/**`、`0 .github/**` 红线，不宣称任何 `RT` 已达成 `PROVEN` 或任何测试套件已达成 `PASS`。
+- 本契约修订严守 `0 crates/**`、`0 benchmarks/**`、`0 *.rs`、`0 Cargo.*` 红线，不对 Rust 生产或测试代码做任何改动（仅落地 `verification-evidence-envelope.schema.yaml` 配套 CI 校验器、单元测试与可达性接入），不宣称任何 `RT` 已达成 `PROVEN` 或任何测试套件已达成 `PASS`。
