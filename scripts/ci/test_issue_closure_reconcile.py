@@ -95,17 +95,22 @@ class IssueClosureReconcileTestCase(unittest.TestCase):
         data = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
         triggers = data.get("on", data.get(True))
         self.assertEqual(triggers["schedule"], [{"cron": "23 3 * * *"}])
+        self.assertNotIn("concurrency", data)
         self.assertEqual(
-            data["concurrency"]["group"],
-            "${{ github.workflow }}-${{ format('issue-{0}', "
-            "github.event.issue.number || inputs.issue_number || github.event_name) }}",
+            data["jobs"]["audit"]["concurrency"]["group"],
+            "${{ github.workflow }}-enforcement",
         )
-        self.assertIs(data["concurrency"]["cancel-in-progress"], False)
+        self.assertIs(
+            data["jobs"]["audit"]["concurrency"]["cancel-in-progress"],
+            False,
+        )
         self.assertNotIn("unit-tests", data["jobs"])
         source = WORKFLOW.read_text(encoding="utf-8")
+        self.assertIn('elif [[ "$EVENT_NAME" == "schedule" ]]; then', source)
         self.assertIn("--reconcile-closed", source)
         self.assertIn("--enforce", source)
-        self.assertIn("--max-issues", source)
+        self.assertIn("--since-hours 48", source)
+        self.assertIn("--max-issues 1000", source)
 
     def test_bounded_since_window_fails_closed_when_max_issues_exceeded(self):
         client = GitHubClient(token="test-token")
