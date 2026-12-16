@@ -27,3 +27,4 @@
 scripts/check_policy_inheritance.py expires_on=2027-03-31
 scripts/governance/status_migration/check_status_gates.py expires_on=2027-03-31
 scripts/ci/audit_closed_pr_content.py expires_on=2027-06-30
+scripts/ci/check_release_boarding_preflight.py expires_on=2027-06-30
