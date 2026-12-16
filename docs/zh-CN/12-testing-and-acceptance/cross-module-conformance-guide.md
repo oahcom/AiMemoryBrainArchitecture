@@ -28,7 +28,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：B/C/D/E/F/G/H/I、Storage/Consistency、Testing/QA、Engineering
 - 源规范：[跨模块一致性与故障注入指南（规范源）](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- 源版本：c3751dfa4cd2c9a84144cfbe41a4fd8f7b573844
+- 源版本：13adeec854e1370fa89aa0881b1aec086c8de2f5
 - 对应英文：[Cross-Module Conformance & Fault-Injection Guide](../../en/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - 状态：TO_VALIDATE 测试设计；不声称任何测试已经执行或通过
 
@@ -51,7 +51,18 @@ document_metadata:
 | 旧版 `DOC-TEST-001` v1.0 | `TO_VALIDATE` | Axis 1 `TO_VALIDATE`（从 Axis 2 执行态迁出） |
 | 旧版 `DOC-TEST-001` v1.0 | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | Axis 2 `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS`（受 `AV-01..AV-06` 约束） |
 | `rt-evidence-ledger.md` | `UNVERIFIED` / `PARTIAL` / `PROVEN` | Axis 3 `UNVERIFIED` / `TESTED` / `PROVEN` |
-| `rt_verdict_v2.schema.json` | `claim_status`（`VERIFIED`/`UNVERIFIED`/`FALSIFIED`）+ `evidence_freshness`（`FRESH`/`STALE`） | 确定性推导 Fail-Closed `gate_action`（`PASS`/`BLOCK_RELEASE`/`FAIL`）与 `exit_code`（`0`/`1`/`2`/`3`）；`STALE` 或 `UNVERIFIED` 阻断晋升 |
+| `rt_verdict_v2.schema.json` | `claim_status`（`VERIFIED`/`UNVERIFIED`/`FALSIFIED`）+ `evidence_freshness`（`FRESH`/`STALE`） | 确定性推导 Fail-Closed `gate_action`（`PASS`/`BLOCK_RELEASE`/`FAIL`）与 `exit_code`（`0`/`1`/`2`，与 `rt_verdict_v2.py` 一致）；详见下表 |
+
+下表定义 `rt_verdict_v2.schema.json`、`00-governance/schemas/verification-evidence-envelope.schema.yaml`（`axis_verdicts`、`anti_vacuous_checks`、`redaction_verified`）与三轴裁决状态机之间的规范性 1:1 确定性映射：
+
+| `rt_verdict_v2`（`claim_status` + `evidence_freshness`） | `gate_action` / `exit_code` | Axis 1（设计就绪态 / `axis_1_spec_readiness`） | Axis 2（执行与证据完整性 / `axis_2_execution_integrity`） | Axis 3（证明深度 / `axis_3_proof_depth`）与 `PROVEN` 晋升条件 |
+|---|---|---|---|---|
+| `FALSIFIED` + `FRESH` 或 `STALE` | `FAIL` / `1` | 正交（`TO_VALIDATE` 或 `DESIGN_FROZEN`） | `FAIL`（存在可复现反例） | `UNVERIFIED`（或封顶低于 `PROVEN`；被证伪条目严禁晋升） |
+| `UNVERIFIED` + `FRESH`（`unexpected_unverified > 0`） | `FAIL` / `1` | 正交 | `BLOCKED`（存在未预期未验证门禁） | `UNVERIFIED`（严禁晋升 `PROVEN`） |
+| `UNVERIFIED` + `FRESH`（`unexpected_unverified == 0`） | `BLOCK_RELEASE` / `2` | 正交 | `NOT_RUN`（若 `subject_commit_sha` 从未执行）或 `BLOCKED`（若 `AV-01..AV-06` 任一失败、门禁缺失/为空或依赖缺失） | `UNVERIFIED`（局部有效子集可记 `TESTED`/`DST_CHECKED`；严禁晋升 `PROVEN`） |
+| `VERIFIED` + `STALE`（或 `AV-06_spec_commit_sha_fresh == false`） | `BLOCK_RELEASE` / `2` | 正交 | `BLOCKED`（依据 `AV-06` 防陈旧红线 Fail-Closed） | 强制降级为 `UNVERIFIED`（严禁晋升 `PROVEN`） |
+| `VERIFIED` + `FRESH`（20 项门禁全 `PASS`，`AV-01..AV-06 == true`，`redaction_verified == true`） | `PASS` / `0` | `TO_VALIDATE` | `PASS` | 封顶 `TESTED`（常规测试）或 `DST_CHECKED`（仅 DST）；`TO_VALIDATE` 严禁（MUST NEVER）晋升 `PROVEN` |
+| `VERIFIED` + `FRESH`（20 项门禁全 `PASS`，`AV-01..AV-06 == true`，`redaction_verified == true`） | `PASS` / `0` | `DESIGN_FROZEN`（领域 Owner + Arch Gov 签批并绑定 40 位 `spec_commit_sha`） | `PASS` | `TESTED` / `DST_CHECKED`；仅当同时具备 `TLA+`/`Quint` 零反例形式化证明与 DST 零违例实证（`dst_provenance`）时方可晋升 **`PROVEN`** |
 
 交叉引用：[`12-testing-and-acceptance/README.md`](../../../12-testing-and-acceptance/README.md)（`DOC-TEST-000`）、[`12-testing-and-acceptance/invariant-coverage-matrix.md`](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)（`DOC-TEST-002`）与 `13-engineering-decisions/layer-12-testing-and-acceptance-governance.md`。
 
@@ -158,4 +169,4 @@ PASS 必须具备：
 | **L12-E 对抗测试场景清单** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | 跨层故障注入与对抗场景清单（`Draft` / `Unverified`），作为 `DOC-TEST-001` 测试设计输入。 |
 | **L12-F 历史存储验收工作记录** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | 历史存储验收工作记录（`work-record`），不构成规范批准或实时运行时 PASS 证明。 |
 
-详细测试目录见 [A Owner 分支 Conformance Plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md)。
+双向不变量追踪矩阵与对抗故障注入场景见 [`12-testing-and-acceptance/invariant-coverage-matrix.md`](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)（`DOC-TEST-002`）与 [`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`](../../architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md)。

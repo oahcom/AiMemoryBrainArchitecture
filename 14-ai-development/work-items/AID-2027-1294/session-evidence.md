@@ -53,10 +53,11 @@ Pure-architecture convergence worker for Issue `#3112` targeting `release/2026-1
 
 ## Session identity
 
-implementing_ai_session: NOT_AVAILABLE
+implementing_ai_session: 65b70e52-7cb7-4a11-ae47-0d2b352f2f5e
 
-- `session_reference_status`: `NOT_RECORDED`.
-- The execution interface did not expose a stable session identifier; no unrelated identifier is substituted.
+- `session_reference_status`: `RECORDED`.
+- Issue `#3112` atomic claim: `aimba-issue-claim:session=65b70e52-7cb7-4a11-ae47-0d2b352f2f5e` (comment `7754627988`, label `in-progress`).
+- Work-item claim ref: `refs/heads/aid-claims/AID-2027-1294` (`e38def234242413b531ff1ed7b35d6c5acd5ac0f`), bound to PR `#4237` and Issue `#3112`.
 
 ## Prompt provenance
 

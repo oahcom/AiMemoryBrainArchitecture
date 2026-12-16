@@ -80,8 +80,7 @@
       "enum": [
         0,
         1,
-        2,
-        3
+        2
       ],
       "description": "Strict release-grade exit code derived fail-closed from claim_status and evidence_freshness."
     },
@@ -90,8 +89,7 @@
       "enum": [
         0,
         1,
-        2,
-        3
+        2
       ],
       "description": "Actual CLI process exit code after applying explicit ci_policy flags."
     },

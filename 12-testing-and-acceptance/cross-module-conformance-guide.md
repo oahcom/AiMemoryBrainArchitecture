@@ -59,7 +59,18 @@ To eliminate divergence across legacy `DOC-TEST-001`, `13-engineering-decisions/
 | Legacy `DOC-TEST-001` v1.0 | `TO_VALIDATE` | Axis 1 `TO_VALIDATE` (retired from Axis 2 execution states) |
 | Legacy `DOC-TEST-001` v1.0 | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | Axis 2 `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` (subject to `AV-01..AV-06`) |
 | `rt-evidence-ledger.md` | `UNVERIFIED` / `PARTIAL` / `PROVEN` | Axis 3 `UNVERIFIED` / `TESTED` / `PROVEN` |
-| `rt_verdict_v2.schema.json` | `claim_status` (`VERIFIED`/`UNVERIFIED`/`FALSIFIED`) + `evidence_freshness` (`FRESH`/`STALE`) | Drives fail-closed `gate_action` (`PASS`/`BLOCK_RELEASE`/`FAIL`) and `exit_code` (`0`/`1`/`2`/`3`); `STALE` or `UNVERIFIED` blocks release promotion |
+| `rt_verdict_v2.schema.json` | `claim_status` (`VERIFIED`/`UNVERIFIED`/`FALSIFIED`) + `evidence_freshness` (`FRESH`/`STALE`) | Drives fail-closed `gate_action` (`PASS`/`BLOCK_RELEASE`/`FAIL`) and `exit_code` (`0`/`1`/`2`, matching `rt_verdict_v2.py`); see deterministic matrix below |
+
+The table below defines the normative 1:1 deterministic state mapping across `rt_verdict_v2.schema.json`, `00-governance/schemas/verification-evidence-envelope.schema.yaml` (`axis_verdicts`, `anti_vacuous_checks`, `redaction_verified`), and the Three-Axis Verdict State Machine:
+
+| `rt_verdict_v2` (`claim_status` + `evidence_freshness`) | `gate_action` / `exit_code` | Axis 1 (`Design Readiness` / `axis_1_spec_readiness`) | Axis 2 (`Execution & Evidence Integrity` / `axis_2_execution_integrity`) | Axis 3 (`Proof Depth` / `axis_3_proof_depth`) & `PROVEN` Promotion Gate |
+|---|---|---|---|---|
+| `FALSIFIED` + `FRESH` or `STALE` | `FAIL` / `1` | Orthogonal (`TO_VALIDATE` or `DESIGN_FROZEN`) | `FAIL` (reproducible counterexample) | `UNVERIFIED` (or capped below `PROVEN`; falsified claims forbid promotion) |
+| `UNVERIFIED` + `FRESH` (`unexpected_unverified > 0`) | `FAIL` / `1` | Orthogonal | `BLOCKED` (unexpected unverified gate) | `UNVERIFIED` (forbids `PROVEN`) |
+| `UNVERIFIED` + `FRESH` (`unexpected_unverified == 0`) | `BLOCK_RELEASE` / `2` | Orthogonal | `NOT_RUN` (if `subject_commit_sha` never ran) or `BLOCKED` (if any `AV-01..AV-06` fails, empty/incomplete gates, or missing deps) | `UNVERIFIED` (or `TESTED`/`DST_CHECKED` for partial valid subsets; forbids `PROVEN`) |
+| `VERIFIED` + `STALE` (or `AV-06_spec_commit_sha_fresh == false`) | `BLOCK_RELEASE` / `2` | Orthogonal | `BLOCKED` (fail-closed per `AV-06` staleness rule) | Downgraded to `UNVERIFIED` (forbids `PROVEN`) |
+| `VERIFIED` + `FRESH` (all 20 gates `PASS`, `AV-01..AV-06 == true`, `redaction_verified == true`) | `PASS` / `0` | `TO_VALIDATE` | `PASS` | Capped at `TESTED` (regular tests) or `DST_CHECKED` (DST alone); `TO_VALIDATE` MUST NEVER promote to `PROVEN` |
+| `VERIFIED` + `FRESH` (all 20 gates `PASS`, `AV-01..AV-06 == true`, `redaction_verified == true`) | `PASS` / `0` | `DESIGN_FROZEN` (Owner + Arch Gov sign-off bound to 40-hex `spec_commit_sha`) | `PASS` | `TESTED` / `DST_CHECKED`; promotes to **`PROVEN`** ONLY when BOTH zero-counterexample `TLA+`/`Quint` formal proof AND zero-violation DST evidence (`dst_provenance`) exist |
 
 Cross-references: [`12-testing-and-acceptance/README.md`](README.md) (`DOC-TEST-000`), [`12-testing-and-acceptance/invariant-coverage-matrix.md`](invariant-coverage-matrix.md) (`DOC-TEST-002`), and `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md`.
 
@@ -166,4 +177,4 @@ With `12-testing-and-acceptance/` registered in `NORMATIVE_ROOTS` and `00-govern
 | **L12-E Adversarial Scenario Catalogue** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | Cross-layer fault-injection and adversarial scenario catalog (`Draft` / `Unverified`) feeding `DOC-TEST-001` test design. |
 | **L12-F Historical Storage Acceptance Record** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | Historical storage acceptance work record (`work-record`); does not constitute normative approval or live runtime PASS evidence. |
 
-See the [A owner branch conformance plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md) for the detailed test catalogue.
+See [`12-testing-and-acceptance/invariant-coverage-matrix.md`](invariant-coverage-matrix.md) (`DOC-TEST-002`) and [`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`](../docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md) for the bidirectional invariant traceability matrix and adversarial fault-injection scenarios.

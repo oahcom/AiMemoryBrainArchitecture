@@ -45,6 +45,10 @@ scope:
     - "12-testing-and-acceptance/invariant-coverage-matrix.md"
     - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
     - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "scripts/ci/schemas/rt_verdict_v2.schema.json"
+    - "tests/merge_group/test_rt_verdict_v2_and_provenance.py"
     - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
@@ -81,6 +85,14 @@ documentation:
     relationship: design
   - path: "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
     relationship: design
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    relationship: design
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    relationship: design
+  - path: "scripts/ci/schemas/rt_verdict_v2.schema.json"
+    relationship: reference
+  - path: "tests/merge_group/test_rt_verdict_v2_and_provenance.py"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
@@ -106,6 +118,10 @@ implementation:
     - "12-testing-and-acceptance/invariant-coverage-matrix.md"
     - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
     - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "scripts/ci/schemas/rt_verdict_v2.schema.json"
+    - "tests/merge_group/test_rt_verdict_v2_and_provenance.py"
     - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
@@ -123,13 +139,13 @@ session_evidence:
   - role: "Pure-architecture convergence worker for Issue #3112 Layer-12 testing & acceptance governance."
     issue_refs:
       - "#3112"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: "65b70e52-7cb7-4a11-ae47-0d2b352f2f5e"
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
     executed_prompt_sha256: "c24208a23289888c23eff4865cb5e2aa8981b7dff60f30217edfb9fe3303421d"
     executed_prompt_bytes: 1256
     executed_prompt_provenance: VERIFIED
     prompt_file_blob_sha: "94642118bbc8e66689e0c379692fc7b4ccd12af6"
-    session_reference_status: NOT_RECORDED
+    session_reference_status: RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
 prompt_sha256: "c24208a23289888c23eff4865cb5e2aa8981b7dff60f30217edfb9fe3303421d"
@@ -142,7 +158,7 @@ prompt_provenance: VERIFIED
 review:
   required: true
   status: PENDING
-  implementation_identity: NOT_AVAILABLE
+  implementation_identity: "65b70e52-7cb7-4a11-ae47-0d2b352f2f5e"
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
