@@ -83,6 +83,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   '
   run_check "test_manifest_blob_pin_suite" bash -euo pipefail -c '
     python3 scripts/ci/test_check_manifest_blob_pins.py
+    python3 scripts/ci/test_manifest_blob_pins_batch.py
     python3 scripts/ci/test_failure_set_diff.py
     python3 tests/test_manifest_pin_ledger.py
     python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
@@ -119,6 +120,7 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
       08-bmcp-protocol/tests/test_protocol_index_consistency.py \
       scripts/ci/test_bind_session_evidence_input.py \
       scripts/ci/test_bind_gov_doc_001_input.py \
+      scripts/ci/test_bind_gov_doc_001_live_capture.py \
       scripts/ci/test_bind_gov_doc_001_input_cli.py \
       scripts/ci/test_red_required_merges_debt.py \
       scripts/ci/test_roadmap_crate_topology.py \
