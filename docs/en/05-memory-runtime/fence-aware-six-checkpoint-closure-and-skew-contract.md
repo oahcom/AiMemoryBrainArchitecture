@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md](../../../05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md)
-- Source revision: 80fbae85a5538a35a8109373d3eac5f4d8fc9dec
+- Source revision: de077b769b1cdd010d56dd9d981afe82b4c87405
 
 ## 1. Scope and Normative Authority
 
@@ -61,7 +61,7 @@ Cross-type comparison or implicit casting among the four authority/counter types
 | `CP-2` | Pre-Scoring Drop | Filter revoked/forgotten candidates prior to relevance scoring (`relevance_scorer_invocation_count == 0` for dropped items). |
 | `CP-3` | Post-Fusion Gate | Re-check authority epoch and forget fence before candidate hydration/evidence assembly. |
 | `CP-4` | Activation Policy | Validate `scope_token_hash` and envelope freshness prior to context packing. |
-| `CP-5` | Pre-Emission Sync | Perform authoritative sync check within `max_local_staleness_ms <= 50 ms` with `0` early stream flush; on skew emit `SUPPRESS_AND_REPLAN` (`<= 2` attempts) then `FAIL_CLOSED_CANCEL`. |
+| `CP-5` | Pre-Emission Sync | Perform authoritative sync check within `max_local_staleness_ms <= 50 ms` with `0` early stream flush; on skew emit `SUPPRESS_AND_REPLAN` (`<= 2` attempts, unified with `#3121` re-entering `FENCE_RESOLVED`) then terminate with `FAIL_CLOSED_CANCEL` emitting canonical error `STALE_FENCE` (or `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED` / `ERR_STALE_INDEX_BEHIND_FORGET_FENCE` per `SR23-05` & `SEC17-03`). |
 | `CP-6` | G-Layer Handoff | Emit payload only with signed/bound `VerifiedHandoffReceipt` matching the verified envelope. |
 
 ## 4. Two-Layer Latency Budgets (`I-22`, `TO_VALIDATE`) and Closure Matrix

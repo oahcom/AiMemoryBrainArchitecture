@@ -39,27 +39,26 @@ document_metadata:
 ---
 
 - Source: [07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- Source revision: adc52442cadc0f9520bf929e6bf014d9b9d3ba3f
+- Source revision: 43a643bda35c481b80e55aace789af97fa071774
 
-# Managed-Region Canonical Byte Stream (`v2-jcs-framed+sha-256`), Anti-Spoofing Isolation & Boundary Lease Contract (`PG4-03`)
+# Managed-Region Canonical Byte Stream (`v1+sha-256`), Anti-Spoofing Isolation & Boundary Lease Contract (`PG4-03`)
 
 - **Tracking Issue**: `#3425` (`PG4-03`)
-- **SSOT-2 Profile Arbitration (`Issue #4243`)**: **CANDIDATE (Stage 1 / V2-JCS-Framed)**. Prior reuse of `agent-integration/managed-region/v1+sha-256` in this contract is **SUPERSEDED**; `07-agent-integration/applied-evidence-contract.md` §AE-02-01A retains sole exclusive normative ownership of `agent-integration/managed-region/v1+sha-256`. This JCS-framed candidate profile uses the distinct profile ID `agent-integration/managed-region/v2-jcs-framed+sha-256`; cross-profile substitution MUST fail closed (`UnknownProfile` / `REJECTED`).
 - **Stage 1 Zero-Collision Delivery**: Standalone specification closing inference-boundary gaps in `07-agent-integration/inference-boundary-model.md` (Stage 2 back-links deferred until overlapping open PRs land).
 - **Invariants**: `I-07`, `I-12`, `I-13`, `I-16`, `I-23`, `I-24`.
 - **Owners**: Primary `Owner C` (Agent Integration); Co-sign `Owner I` (Security & Isolation), `Owner H` (BMCP Protocol).
 
-## 1. Canonical Byte Stream (`agent-integration/managed-region/v2-jcs-framed+sha-256`)
+## 1. Canonical Byte Stream (`agent-integration/managed-region/v1+sha-256`)
 
 1. **Length-Prefixed Binary Framing**: Avoids fragile text delimiters in digest computation:
    `S = MAGIC_PREFIX("AIMBA-MR-V1\n", 12B) || HEADER_LEN_BE32 || HEADER_JCS_UTF8(RFC 8785) || CHUNK_COUNT_BE32 || CHUNK_FRAME[0..N-1]`.
 2. **Mandatory Header Fields (RFC 8785 JCS)**:
-   - `schema_profile`: fixed `"agent-integration/managed-region/v2-jcs-framed+sha-256"` (prior `"agent-integration/managed-region/v1+sha-256"` literal **SUPERSEDED** per Issue `#4243`)
+   - `schema_profile`: fixed `"agent-integration/managed-region/v1+sha-256"`
    - `context_id`, `monotonic_context_version` (`uint64 >= 1`), `scope` (`SESSION|TURN|TASK|SUBAGENT`), `scope_id`
    - `content_classification`: **strictly fixed `"DATA_ONLY"`**
    - `coverage`: `COMPLETE | PARTIAL_TRUNCATED`
    - `isolation_profile`: `STRUCTURED_SLOT | NONCE_FENCED_ESCAPED | DATAMARKED_ESCAPED`
-3. **Chunk Frames**: Strictly ordered by `(chunk_order, chunk_id)` ascending. Each frame encodes `CHUNK_ID_LEN_BE32 || CHUNK_ID || SOURCE_REF_LEN_BE32 || SOURCE_REF || MEDIA_TYPE_LEN_BE32 || MEDIA_TYPE || PAYLOAD_LEN_BE32 || PAYLOAD_UTF8_BYTES` with zero implicit newline rewriting or implicit Unicode normalization (`NFC`/`NFD`/`NFKC`/`NFKD`, per Issue `#4243`).
+3. **Chunk Frames**: Strictly ordered by `(chunk_order, chunk_id)` ascending. Each frame encodes `CHUNK_ID_LEN_BE32 || CHUNK_ID || SOURCE_REF_LEN_BE32 || SOURCE_REF || MEDIA_TYPE_LEN_BE32 || MEDIA_TYPE || PAYLOAD_LEN_BE32 || PAYLOAD_UTF8_BYTES` with zero implicit newline rewriting or implicit NFKC normalization.
 4. **Digest & `Full Applied` Equivalence**: `managed_region_sha256 = "sha256:" || lowercase_hex(SHA-256(S))`. `Full Applied` MUST hold if and only if digest matches, `monotonic_context_version` matches, and `coverage == "COMPLETE"`.
 5. **Cross-Provider Least-Privilege Slot Mapping**:
 
@@ -84,7 +83,7 @@ document_metadata:
 - **Lease Record**: `delivery_id`, `context_id`, `monotonic_context_version`, `managed_region_sha256`, `issued_at_ms`, `delivery_lease_ttl_ms` (`> 0`, bounded), `lease_expires_at_ms`, and `boundary_state ∈ {PENDING_INFLIGHT, PENDING_UNKNOWN, APPLIED_VERIFIED, REJECTED_EXPLICIT, SUPERSEDED, EXPIRED_UNAPPLIED}`.
 - **Three Invariant Transition Rules**:
   1. Transport timeouts or disconnects MUST transition **only** to `PENDING_UNKNOWN` (never directly to `APPLIED_VERIFIED` or `REJECTED_EXPLICIT`).
-  2. Issuing `v_new > v_old` for the same `context_id` atomically transitions all `v_old` `PENDING_*` leases to `SUPERSEDED`; any late ACK with `v_ack < high_watermark_version` is fenced and discarded.
+  2. Issuing `v_new > v_old` for the same `context_id` atomically transitions all `v_old` `PENDING_*` leases to `SUPERSEDED`; any late ACK with `v_ack < high_watermark_version` is fenced from mutating current head, `Applied` projection, or newer attempt state, MUST be appended as a raw immutable audit record (never silently discarded), and is recognized as valid historical `Applied` evidence ONLY when authenticated event time/sequence and authority ordering prove application preceded invalidation (otherwise the attempt MUST preserve `Unknown` per `context-versioning.md` §14.2 `CV-47`).
   3. `PENDING_UNKNOWN` reconciles idempotently on `(delivery_id, context_id, monotonic_context_version, managed_region_sha256)` and MUST terminate in `{APPLIED_VERIFIED, SUPERSEDED, EXPIRED_UNAPPLIED}` once `lease_expires_at_ms` elapses.
 
 ## 4. Falsifiable Verification Gates (`GATE-INT-INF-01..06`)

@@ -26,7 +26,7 @@ document_metadata:
 - Owner：A — Architecture Authority + Layer-12 验证治理
 - 锚定发布基线：`origin/release/2026-12-10`（`919f5a4d8dec095c9116619367aca8551ef5342f`）
 - 源规范：[13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md](../../../13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
-- 源版本：2543e07f21a45e000bd1c4ec12e690a2fcd5d98f
+- 源版本：0c956a769c63e5221365c22adff9189a091adb42
 - 对应英文：[RT-01–RT-20 Non-PROVEN Gap Follow-Up Traceability Contract (#2620)](../../en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md)
 
 ## 1. 目标与零碰撞边界
@@ -37,7 +37,7 @@ document_metadata:
 
 ## 2. Fail-Closed 非 PROVEN 保留不变量
 
-1. **诚实汇总锚定**：`RT-04`（`BR-02`、`#1866`）仍是唯一 `PROVEN`（`coverage_complete: true`）门禁；其余 19 项门禁（`18 PARTIAL` + `1 UNVERIFIED` `RT-08`）在下方 Rust/运行时证明补齐并在新提交 SHA 上重验前，MUST 在 `scripts/ci/rt_contract.json` 中维持 `coverage_complete: false`。
+1. **诚实汇总锚定**：`RT-04`（`BR-02`、`#1866`）仍是唯一 `PROVEN`（`coverage_complete: true`）门禁；其余 19 项门禁（`18 PARTIAL` + `1 UNVERIFIED` `RT-08`）在下方 Rust/运行时证明补齐并在新提交 SHA 上重验前，MUST 在 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/rt_verdict_v2.py` 中维持 `coverage_complete: false`。
 2. **反同义反复与反假绿**：`RT-08`（`rt_08_history_ordering` 克隆相等同义反复）MUST 维持 `UNVERIFIED`；`RT-18`（`rt_18_catalog_parity` 超范围 stdout 标记）在补齐运行时 `OutputTaintPolicy` 与 `EffectParity` 证明前 MUST NOT 计为 `PROVEN`。
 3. **禁止静默销项**：关闭 `#2620` 仅代表纯架构审查与后续缺口拆解义务完成，MUST NOT 将任何 Umbrella（`#1865`–`#1873`）勾选框或 Rust 工程债务标记为已解决。
 
@@ -70,5 +70,5 @@ document_metadata:
 
 - `GATE-RT-TRACE-01`：全部 20 条 `RT-01`–`RT-20` 行项齐全，且与 `13-engineering-decisions/rt-evidence-ledger.md` 判定汇总（`1 PROVEN / 18 PARTIAL / 1 UNVERIFIED`）逐项一致。
 - `GATE-RT-TRACE-02`：全部 19 条非 `PROVEN` 行项均映射至明确 Umbrella ID（`#1865`–`#1874`）及已核验后续跟踪 Issue ID。
-- `GATE-RT-TRACE-03`：对 `crates/**`、`scripts/ci/rt_contract.json` 与 `rt-evidence-ledger.md` 保持 `0` 修改（与 `#3512` 零重叠）。
+- `GATE-RT-TRACE-03`：对 `crates/**`、`scripts/ci/rt_verdict_v2.py` 与 `rt-evidence-ledger.md` 保持 `0` 修改（与 `#3512` 零重叠）。
 - `GATE-RT-TRACE-04`：权威源与 `docs/en/`、`docs/zh-CN/` 镜像全部通过双语、源版本指针、文档管理与断链校验且 0 新增违规。

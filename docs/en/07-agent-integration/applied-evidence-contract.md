@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied Evidence Contract
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: fcdff5f239b1c901eef84ddc146aa31b9f6e37d5
+- Source revision: 609f52b0e9555d3e268247efb2ad6c262cb880da
 Decision ID: APPLIED-EVIDENCE-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
@@ -65,7 +65,7 @@ C/H own evidence of what the Adapter actually did at the inference boundary. G o
 
 Mapping:
 - G Prepared: durable DeliveryIntent exists for an exact ContextVersion.
-- G Delivered: payload handoff/transport receipt exists; this does not imply C/H Accepted or Applied.
+- G Dispatched (retiring legacy `Delivered` per `context-versioning.md` §14.2): payload handoff/transport receipt exists; this does not imply C/H `Received`, `Accepted`, or `Applied`.
 - C/H Received: Adapter instance received payload; G may store receipt metadata, never Applied.
 - C/H Accepted: Adapter validated and accepted payload for application. G retains this as distinct attempt metadata; no additional G lifecycle state is required.
 - G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.
@@ -132,7 +132,7 @@ Missing, malformed, mismatched, unverifiable or stale evidence yields Unknown/Re
 - AP-05 PASS iff managed-region identity and digest are included and verified against actual contents; else FAIL.
 - AP-06 PASS iff issuer authenticity and verifier evidence are independently checkable under a pinned security profile; else FAIL.
 - AP-07 PASS iff local persistence/materialization/receipt cannot be reported as Applied; else FAIL.
-- AP-08 PASS iff Received and Accepted remain distinct from G Delivered and Applied, with Accepted retained as attempt metadata; else FAIL.
+- AP-08 PASS iff Received and Accepted remain distinct from G Dispatched (retiring legacy `Delivered`) and Applied, with Accepted retained as attempt metadata; else FAIL.
 - AP-09 PASS iff Unknown/lost ACK stays pending/unknown and retries use distinct Attempt IDs; else FAIL.
 - AP-10 PASS iff G Applied is only a projection/reference to immutable C/H evidence and current-use validity is invalidated by supersession/Forget/revocation; else FAIL.
 - AP-11 PASS iff EN/ZH-CN mirrors are semantically equivalent; else FAIL.
@@ -155,8 +155,6 @@ This refinement records the architecture disposition for #1124, #1135, #1150 and
 ### AE-02-01A — deterministic managed-region canonical bytes and digest
 
 The following profile is normative and directly executable; a future profile document is not required to interpret it. The profile identifier is exactly `agent-integration/managed-region/v1+sha-256`. An implementation MUST reject an absent, unknown, or differently spelled profile identifier. The digest algorithm is SHA-256 over the canonical byte string below; the result is exactly 64 lowercase hexadecimal characters. There is no implicit text normalization before hashing.
-
-**SSOT-2 Exclusive Ownership Ruling (`Issue #4243`):** This subsection (`AE-02-01A`) holds **sole exclusive normative ownership** of the profile ID `agent-integration/managed-region/v1+sha-256` (64-bit BE raw length-prefixed framing, zero JSON wrapper, exact 64 lowercase hex characters without `"sha256:"` prefix, and zero implicit Unicode normalization NFC/NFD/NFKC/NFKD). Any payload using `AIMBA-MR-V1\n`, 32-bit BE / RFC 8785 JCS headers, or `"sha256:"`-prefixed digests MUST be rejected fail-closed (`UnknownProfile` / `REJECTED`) if presented under `agent-integration/managed-region/v1+sha-256`; the JCS-framed candidate profile in `07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md` (`PG4-03`) is upgraded to `agent-integration/managed-region/v2-jcs-framed+sha-256`.
 
 1. The input is the complete logical `BrainManagedMemory` region at the final inference boundary, represented by the authoritative Context snapshot and the exact rendered bytes for each entry. System/developer instructions, user input, safety policy, tool schemas, working state, transport envelopes, and bytes outside this managed region are excluded.
 2. Construct one byte string in this exact order. Start with the literal ASCII bytes `agent-integration/managed-region/v1` (no NUL terminator). Then append: (a) `context_id` as UTF-8 preceded by its unsigned 64-bit big-endian byte length; (b) `context_version_id` as exact UTF-8 preceded by its unsigned 64-bit big-endian byte length; (c) `context_version` as `context_version_sequence`, encoded as an unsigned 64-bit big-endian integer; (d) the literal UTF-8 region identifier `brain-managed-memory`, preceded by its unsigned 64-bit big-endian byte length; (e) `entry_count` as an unsigned 64-bit big-endian integer.

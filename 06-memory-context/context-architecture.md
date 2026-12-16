@@ -138,7 +138,7 @@ Provisioning → Active ↔ Stale → ReconcileRequired → Active; terminal sta
 - **Closed:** explicitly ended; no reactivation through ordinary edits.
 
 ### Context Delivery Lifecycle
-Prepared → Delivered → Applied; alternative terminal states: Rejected, Expired, Superseded. This is per Delivery ID and does not determine Context Lifecycle.
+`Prepared → Dispatched → Received → Accepted → Applied` (retiring legacy `Delivered` per `context-versioning.md` §14.2); alternative terminal/non-terminal states: `Rejected`, `Expired`, `Superseded`, `Unknown`, `TerminalConflict`. This is per Delivery ID / Attempt ID and does not determine Context Lifecycle.
 
 ### Context Entry Lifecycle
 Candidate → Active → Deferred, Expired, Invalidated or Removed. Invalidated entries cannot silently resurrect; a valid successor requires a new entry or explicit replacement. Removed is membership removal, not canonical deletion.

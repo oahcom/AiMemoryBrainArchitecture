@@ -130,7 +130,7 @@ Provisioning → Active ↔ Stale → ReconcileRequired → Active；终止状�
 - **Closed：** 已明确结束；不能通过普通编辑重新激活。
 
 ### 上下文交付生命周期
-Prepared → Delivered → Applied；其他终止状态：Rejected、Expired、Superseded。这是针对每个 Delivery ID 的生命周期，不决定 Context 生命周期。
+`Prepared → Dispatched → Received → Accepted → Applied`（按 `context-versioning.md` §14.2 废止历史术语 `Delivered`）；其他终止/非终态：`Rejected`、`Expired`、`Superseded`、`Unknown`、`TerminalConflict`。这是针对每个 Delivery ID / Attempt ID 的生命周期，不决定 Context 生命周期。
 
 ### 上下文条目生命周期
 Candidate → Active → Deferred、Expired、Invalidated 或 Removed。Invalidated 条目不能静默复活；有效的后继项必须使用新条目或明确替换。Removed 表示成员关系移除，而不是规范记忆删除。

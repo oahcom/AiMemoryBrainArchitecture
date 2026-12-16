@@ -54,7 +54,7 @@ document_metadata:
 # Agent Integration 架构完成说明
 
 - Source: [07-agent-integration/agent-integration-architecture-completion.md](../../../07-agent-integration/agent-integration-architecture-completion.md)
-- Source revision: 292020d87b13547a7ea087a70e2d42eee1694cb3
+- Source revision: c90237dda155e8e35419cf442b7e5e17e32f71d9
 
 - 文档 ID：AI-INT-ARCH-001 | 版本：0.1.0
 - Owner：C — Agent Integration；跨 Owner 批准待定
@@ -187,7 +187,7 @@ H 补充文件明确指出，真实 C Ledger/Signature 验证、生产 Trust Roo
 | Forget / Revocation | Brain/I -> Adapter | 使受管内容、会话、排队工作和过期离线状态失效 |
 | Administrative Governance | I/control plane -> Adapter/Gateway | 传递策略 Epoch、撤销、接收方 Scope 和控制指令 |
 
-H 指南区分 Prepared、Delivered、Applied、Rejected、Expired、Superseded 和 Unknown。这些状态不可互换：Delivered 不等于 Applied，Applied 也不证明模型已注意或理解内容。只有 Tier 1 final-request-observable Adapter，且每请求的全部获批谓词均通过时，才可以发出 Full Applied；Tier 2 和 Tier 3 MUST NOT 声称 Full Applied。
+交付生命周期状态唯一由 `06-memory-context/context-versioning.md` §14.2 规范定义（显式退役历史 `Delivered` 状态，统一为 `Dispatched`）：`Prepared`、`Dispatched`、`Received`、`Accepted`、`Applied`、`Rejected`、`Expired`、`Superseded`、`Unknown` 与 `TerminalConflict`。这些状态不可互换：`Dispatched`（退役历史 `Delivered`）、`Received` 与 `Accepted` 均不等于 `Applied`，`Applied` 也不证明模型已注意或理解内容。只有 Tier 1 final-request-observable Adapter，且每请求的全部获批谓词均通过时，才可以发出 Full Applied；Tier 2 和 Tier 3 MUST NOT 声称 Full Applied。
 
 Issue #3 历史记录使用“八家族因果顺序映射缺口”描述其历史工作集。该措辞不表示当前 H Guide 只列出八个逻辑家族；当前指南列出九个。精确映射和版本接受仍归 H 所有，且仍处于开放状态。
 

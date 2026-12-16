@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md](../../../05-memory-runtime/fence-aware-six-checkpoint-closure-and-skew-contract.md)
-- Source revision: 80fbae85a5538a35a8109373d3eac5f4d8fc9dec
+- Source revision: de077b769b1cdd010d56dd9d981afe82b4c87405
 
 ## 1. 范围与规范性权威
 
@@ -61,7 +61,7 @@ document_metadata:
 | `CP-2` | 评分前丢弃 | 在相关性评分前过滤已撤销/已遗忘候选（被丢弃项的 `relevance_scorer_invocation_count == 0`）。 |
 | `CP-3` | 融合后门禁 | 在候选水合与证据装配前再次校验权限 epoch 与遗忘栅栏。 |
 | `CP-4` | 激活策略 | 在上下文装包前校验 `scope_token_hash` 与信封新鲜度。 |
-| `CP-5` | 输出前同步 | 在 `max_local_staleness_ms <= 50 ms` 内执行权威同步检查且 `0` 提前流式输出；偏差时触发 `SUPPRESS_AND_REPLAN`（`<= 2` 次）否则 `FAIL_CLOSED_CANCEL`。 |
+| `CP-5` | 输出前同步 | 在 `max_local_staleness_ms <= 50 ms` 内执行权威同步检查且 `0` 提前流式输出；偏差时触发 `SUPPRESS_AND_REPLAN`（`<= 2` 次，与 `#3121` 统一并重入 `FENCE_RESOLVED`），耗尽后以 `FAIL_CLOSED_CANCEL` 终止并返回规范错误码 `STALE_FENCE`（按 `SR23-05` 与 `SEC17-03` 适用时携带 `ERR_SNAP_FENCE_ADVANCE_ABORT` / `ERR_SNAP_PERM_EPOCH_REVOKED` / `ERR_STALE_INDEX_BEHIND_FORGET_FENCE`）。 |
 | `CP-6` | G 层交接 | 仅在附带匹配已校验信封的 `VerifiedHandoffReceipt` 时允许向 G 层移交载荷。 |
 
 ## 4. 两层延迟预算（`I-22`、`TO_VALIDATE`）与闭环矩阵
