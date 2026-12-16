@@ -843,7 +843,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             "fast_track_owner_ack": "skipped",
         }
 
-        # 1. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must PASS (no deadlock).
+        # 1. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must FAIL closed (cannot bypass mandatory remediation gate).
         res_fp = run_aggregate(
             fast_pass="true",
             event_name="pull_request",
@@ -851,8 +851,31 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             require_unverified_index="1",
             step_outcomes=all_skipped_outcomes,
         )
-        self.assertEqual(res_fp.returncode, 0, msg=f"stdout={res_fp.stdout}\nstderr={res_fp.stderr}")
-        self.assertIn("Required hard gate Test reachability passed", res_fp.stdout)
+        self.assertEqual(res_fp.returncode, 1, msg=f"stdout={res_fp.stdout}\nstderr={res_fp.stderr}")
+        self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX", res_fp.stdout + res_fp.stderr)
+
+        # 1b. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=0 + pr_issue_linkage=skipped must PASS.
+        res_fp_opt_out = run_aggregate(
+            fast_pass="true",
+            event_name="pull_request",
+            base_ref="release/2026-12-15",
+            require_unverified_index="0",
+            step_outcomes=all_skipped_outcomes,
+        )
+        self.assertEqual(res_fp_opt_out.returncode, 0, msg=f"stdout={res_fp_opt_out.stdout}\nstderr={res_fp_opt_out.stderr}")
+        self.assertIn("Required hard gate Test reachability passed", res_fp_opt_out.stdout)
+
+        # 1c. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=success must PASS.
+        verified_fp_outcomes = {**all_skipped_outcomes, "pr_issue_linkage": "success"}
+        res_fp_verified = run_aggregate(
+            fast_pass="true",
+            event_name="pull_request",
+            base_ref="release/2026-12-15",
+            require_unverified_index="1",
+            step_outcomes=verified_fp_outcomes,
+        )
+        self.assertEqual(res_fp_verified.returncode, 0, msg=f"stdout={res_fp_verified.stdout}\nstderr={res_fp_verified.stderr}")
+        self.assertIn("Required hard gate Test reachability passed", res_fp_verified.stdout)
 
         # 2. FAST_PASS=false + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must FAIL closed.
         non_fp_outcomes = {k: "success" for k in all_skipped_outcomes}
