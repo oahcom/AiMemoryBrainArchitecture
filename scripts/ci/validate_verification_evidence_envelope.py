@@ -56,6 +56,7 @@ _URL_B64_RE = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
 _HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ED25519_SIG_LEN = 64
 ED25519_PUB_LEN = 32
+JCS_MAX_SAFE_INT = (1 << 53) - 1
 
 
 def load_schema(schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[str, Any]:
@@ -75,14 +76,46 @@ def _jcs_encode_number(value: int | float) -> str:
     if isinstance(value, bool):
         raise TypeError("bool must be handled before numeric JCS serialization")
     if isinstance(value, int):
+        if abs(value) > JCS_MAX_SAFE_INT:
+            raise ValueError(
+                f"RFC 8785 / I-JSON requires integers within [-{JCS_MAX_SAFE_INT}, {JCS_MAX_SAFE_INT}], got {value}"
+            )
         return str(value)
     if not math.isfinite(value):
         raise ValueError("RFC 8785 JCS forbids NaN and Infinity")
     if value == 0.0:
         return "0"
-    if value.is_integer() and abs(value) < 1e21:
-        return str(int(value))
-    return json.dumps(value, allow_nan=False)
+    sign = "-" if value < 0 else ""
+    raw = repr(abs(value))
+    if "e" in raw or "E" in raw:
+        mantissa_str, exp_str = raw.lower().split("e", 1)
+        exp = int(exp_str)
+    else:
+        mantissa_str, exp = raw, 0
+    if "." in mantissa_str:
+        int_part, frac_part = mantissa_str.split(".", 1)
+        raw_digits = int_part + frac_part
+        exp -= len(frac_part)
+    else:
+        raw_digits = mantissa_str
+    stripped_leading = raw_digits.lstrip("0")
+    digits = stripped_leading.rstrip("0")
+    trailing_zeros = len(stripped_leading) - len(digits)
+    k = len(digits)
+    # ECMA-262 Number::toString (radix 10) / RFC 8785 Section 3.2.2.3:
+    # abs(value) == int(digits) * 10^(n - k), where n = exp + trailing_zeros + k
+    n = exp + trailing_zeros + k
+    if k <= n <= 21:
+        return f"{sign}{digits}{'0' * (n - k)}"
+    if 0 < n <= 21:
+        return f"{sign}{digits[:n]}.{digits[n:]}"
+    if -6 < n <= 0:
+        return f"{sign}0.{'0' * (-n)}{digits}"
+    sci_exp = n - 1
+    sci_sign = "+" if sci_exp >= 0 else "-"
+    if k == 1:
+        return f"{sign}{digits}e{sci_sign}{abs(sci_exp)}"
+    return f"{sign}{digits[0]}.{digits[1:]}e{sci_sign}{abs(sci_exp)}"
 
 
 def _jcs_serialize(value: Any) -> str:

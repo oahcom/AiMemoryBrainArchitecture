@@ -315,6 +315,52 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
         raw = canonicalize_jcs({"b": -0.0, "a": 1, "\u00e9": True, "\U0001f600": False})
         self.assertEqual(raw.decode("utf-8"), '{"a":1,"b":0,"\u00e9":true,"\U0001f600":false}')
 
+    def test_jcs_rfc8785_numeric_boundaries_and_unsafe_integer_rejection(self) -> None:
+        # RFC 8785 Section 3.2.2.3 / ECMA-262 Number::toString boundary vectors
+        cases = {
+            "small_fixed": (1e-6, "0.000001"),
+            "small_exp": (1e-7, "1e-7"),
+            "neg_small_fixed": (-1e-6, "-0.000001"),
+            "neg_small_exp": (-1e-7, "-1e-7"),
+            "large_fixed": (1e20, "100000000000000000000"),
+            "large_exp": (1e21, "1e+21"),
+            "zero_neg": (-0.0, "0"),
+            "roundtrip": (333333333.33333329, "333333333.3333333"),
+            "max_safe": (9007199254740991, "9007199254740991"),
+            "min_safe": (-9007199254740991, "-9007199254740991"),
+        }
+        for label, (val, expected) in cases.items():
+            encoded = canonicalize_jcs({"v": val}).decode("utf-8")
+            self.assertEqual(encoded, f'{{"v":{expected}}}', f"mismatch for {label}")
+
+        for unsafe in (9007199254740992, 9007199254740993, -9007199254740993):
+            with self.assertRaises(ValueError):
+                canonicalize_jcs({"v": unsafe})
+
+        # End-to-end envelope check: 1e-6 signed with non-RFC-8785 '1e-06' must fail DSSE-01
+        env = make_valid_pass_envelope("TESTED")
+        env["statement"]["predicate"]["buildDefinition"]["externalParameters"]["epsilon"] = 1e-6
+        resign_envelope(env)
+        self.assertEqual(validate_envelope(env, trusted_keys=TRUSTED_KEYS), [])
+        self.assertIn(b'"epsilon":0.000001', base64.b64decode(env["dsse_envelope"]["payload"]))
+
+        # Unsafe integer inside externalParameters must be rejected as DSSE-01
+        env_unsafe = make_valid_pass_envelope("TESTED")
+        env_unsafe["statement"]["predicate"]["buildDefinition"]["externalParameters"]["unsafe_int"] = 9007199254740993
+        non_canonical = json.dumps(env_unsafe["statement"], separators=(",", ":")).encode("utf-8")
+        env_unsafe["dsse_envelope"]["payload"] = base64.b64encode(non_canonical).decode("ascii")
+        errs = validate_envelope(env_unsafe, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-01" in err for err in errs), errs)
+
+    def test_rejects_non_utc_issued_at_utc(self) -> None:
+        env = make_valid_pass_envelope("TESTED")
+        env["statement"]["predicate"]["layer12_evidence"]["acceptance_envelope"]["issued_at_utc"] = (
+            "2026-12-16T09:00:00+09:00"
+        )
+        resign_envelope(env)
+        errs = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("issued_at_utc" in err for err in errs), errs)
+
 
 if __name__ == "__main__":
     unittest.main()
