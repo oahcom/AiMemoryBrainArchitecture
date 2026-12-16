@@ -59,8 +59,8 @@ Pure-architecture RMC delivery and remediation worker on `vm-43-ubuntu` for Issu
 
 ## Session identity
 
-- `implementing_ai_session`: `NOT_AVAILABLE` — the pure RMC execution runtime does not expose a verifiable platform-issued session UUID; no synthetic identifier is asserted.
-- `session_reference_status`: `NOT_RECORDED` — no external platform session transcript URL is recorded; local prompt snapshot (`prompt-v1.md`) and committed evidence (`session-evidence.md`) serve as the sole auditable provenance.
+- `implementing_ai_session`: `NOT_AVAILABLE` — the pure Gemini RMC execution runtime on `vm-43-ubuntu` does not expose a `scripts/ci/check_session_identity.py`-parseable platform session identifier (UUID v4/v8, `conv_...`, or `ses_...`); per `scripts/ci/check_session_identity.py` (`SENTINELS` + `VALID_STATUSES`), `NOT_AVAILABLE` paired with `session_reference_status: NOT_RECORDED` is the required fail-closed sentinel pair, and no synthetic session UUID is fabricated.
+- `session_reference_status`: `NOT_RECORDED` — no external platform transcript URL is exposed; verifiable provenance is anchored to the committed prompt snapshot `14-ai-development/work-items/AID-2027-1316/prompt-v1.md` (`prompt_file_commit_sha: b661942576dd52376aded17f9837c6505bc6d940`, SHA-256 `3f494503bbc59805a01b54316559ac3ddde5bca3008e848d2d7d5af82c9c23ac`, Git blob `40cb987de85a75f3d819295aee92ce5d8704da72`), `manifest.yaml`, `session-evidence.md`, and the `origin/work-item-claims` ledger (`refs/heads/aid-claims/AID-2027-1316`).
 
 ## Actual AI input
 
@@ -85,6 +85,10 @@ Pure-architecture RMC delivery and remediation worker on `vm-43-ubuntu` for Issu
      - **P1-02 (Three-Layer SHA Binding)**: Defined required 40-hex `statement.predicate.buildDefinition.externalParameters.git_commit_sha` in `00-governance/schemas/verification-evidence-envelope.schema.yaml` and enforced `CFI-06` (`subject_commit_sha == statement.subject[*].digest.gitCommit == statement.predicate.buildDefinition.externalParameters.git_commit_sha`) in `validate_verification_evidence_envelope.py`, with positive and negative regression coverage in `scripts/ci/test_verification_evidence_envelope_schema.py` (`17/17 PASS`).
      - **P1-03 (`AID-2027-1316` Ledger Projection & `AID-2027-1306` Cleanup)**: Projected `AID-2027-1316` into `origin/work-item-claims` via `scripts/ci/claim_work_item.py --repair-projection` (bound to PR `#4256`, `0` violations for `AID-2027-1316`), cleaned residual `AID-2027-1306` references in `01-system-architecture/README.md` (+ EN/ZH mirror `Source revision` pointers) and PR `#4256` title, and documented repository-ruleset deletion protection (`GH013`) on legacy dangling ref `refs/heads/aid-claims/AID-2027-1306`.
      - **P2 Cleanup**: Updated stale `0 scripts/ci/**` / `0 .github/**` Non-Claims in `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}`, bumped `verification-evidence-envelope.schema.yaml` to `schema_version: "1.1.0"` with explicit migration notes, and refreshed `manifest.yaml` and `session-evidence.md`.
+  6. **R2 Post-`81ffd55509` Remediation (P1-01 + P2-01 + P2-02)**:
+     - **P1-01 (Duplicate-Key Fail-Closed Parsing)**: Hardened `scripts/ci/validate_verification_evidence_envelope.py` with `_StrictUniqueKeySafeLoader` (overriding `construct_mapping` to reject duplicate YAML/JSON mapping keys) for outer envelope/trust-root loading and `json.loads(..., object_pairs_hook=_reject_duplicate_json_keys)` for decoded DSSE payloads, failing closed before schema validation, JCS canonicalization, or signature verification; added regression tests in `scripts/ci/test_verification_evidence_envelope_schema.py` covering duplicate `axis_1_spec_readiness` keys in outer JSON/YAML envelopes and validly signed DSSE payloads.
+     - **P2-01 (Session Evidence & Commit Pin)**: Pinned `prompt_file_commit_sha: "b661942576dd52376aded17f9837c6505bc6d940"` in `manifest.yaml` and documented the `check_session_identity.py`-compliant sentinel provenance chain in `session-evidence.md`.
+     - **P2-02 (Stage 1 Wording Alignment)**: Updated Stage 1 in `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` to reflect zero Rust/production code edits alongside the companion Python DSSE/JCS validator, unit tests, and CI gate wiring.
 
 ## 6-Question Engineering Gate Self-Check
 

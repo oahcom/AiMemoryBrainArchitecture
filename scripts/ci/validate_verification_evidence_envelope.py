@@ -59,6 +59,53 @@ ED25519_PUB_LEN = 32
 JCS_MAX_SAFE_INT = (1 << 53) - 1
 
 
+class _StrictUniqueKeySafeLoader(yaml.SafeLoader):
+    """YAML SafeLoader that rejects duplicate or unhashable mapping keys."""
+
+    def construct_mapping(self, node: yaml.MappingNode, deep: bool = False) -> dict[Any, Any]:
+        mapping: dict[Any, Any] = {}
+        for key_node, value_node in node.value:
+            key = self.construct_object(key_node, deep=deep)
+            try:
+                is_dup = key in mapping
+            except TypeError as exc:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"unhashable mapping key {key!r}",
+                    key_node.start_mark,
+                ) from exc
+            if is_dup:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping",
+                    node.start_mark,
+                    f"duplicate key {key!r} is forbidden",
+                    key_node.start_mark,
+                )
+            mapping[key] = self.construct_object(value_node, deep=deep)
+        return mapping
+
+
+def _reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    obj: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in obj:
+            raise ValueError(f"duplicate JSON key {key!r} is forbidden")
+        obj[key] = value
+    return obj
+
+
+def parse_envelope_str(raw: str) -> dict[str, Any]:
+    data = yaml.load(raw, Loader=_StrictUniqueKeySafeLoader)
+    if not isinstance(data, dict):
+        raise ValueError("envelope root must be a mapping")
+    return data
+
+
+def load_envelope_file(envelope_path: Path) -> dict[str, Any]:
+    return parse_envelope_str(envelope_path.read_text(encoding="utf-8"))
+
+
 def load_schema(schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[str, Any]:
     with schema_path.open("r", encoding="utf-8") as fh:
         data = yaml.safe_load(fh)
@@ -233,7 +280,7 @@ def load_ed25519_public_key(key_material: Any) -> Any:
 def load_trust_root(trust_root_path: Path) -> dict[str, Any]:
     """Load keyid -> Ed25519PublicKey trust root from a JSON or YAML file."""
     with trust_root_path.open("r", encoding="utf-8") as fh:
-        data = yaml.safe_load(fh)
+        data = yaml.load(fh, Loader=_StrictUniqueKeySafeLoader)
     if not isinstance(data, dict):
         raise ValueError(f"Trust root at {trust_root_path} must be a mapping")
     keys: dict[str, Any] = {}
@@ -315,9 +362,11 @@ def validate_dsse_envelope(
         else:
             try:
                 decoded_text = decoded_payload.decode("utf-8")
-                decoded_obj = json.loads(decoded_text)
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                errors.append(f"DSSE-01: dsse_envelope.payload is not valid UTF-8 JSON: {exc}")
+                decoded_obj = json.loads(decoded_text, object_pairs_hook=_reject_duplicate_json_keys)
+                if not isinstance(decoded_obj, dict):
+                    raise ValueError("decoded DSSE payload root must be a JSON object")
+            except (UnicodeDecodeError, json.JSONDecodeError, ValueError) as exc:
+                errors.append(f"DSSE-01: dsse_envelope.payload is not valid UTF-8 JSON without duplicate keys: {exc}")
             else:
                 try:
                     expected_jcs = canonicalize_jcs(statement)
@@ -526,10 +575,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Validate schema, CFI-01..06, DSSE-01 JCS payload binding, and DSSE-02 signature length without trust-root Ed25519 verification",
     )
     args = parser.parse_args(argv)
-    with args.envelope_path.open("r", encoding="utf-8") as fh:
-        instance = yaml.safe_load(fh)
-    if not isinstance(instance, dict):
-        print("INVALID: envelope root must be a mapping", file=sys.stderr)
+    try:
+        instance = load_envelope_file(args.envelope_path)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        print(f"INVALID: {exc}", file=sys.stderr)
         return 1
 
     trusted_keys: dict[str, Any] | None = None

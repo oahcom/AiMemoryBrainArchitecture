@@ -21,6 +21,7 @@ from scripts.ci.validate_verification_evidence_envelope import (
     dsse_pae,
     load_schema,
     main as validator_main,
+    parse_envelope_str,
     sign_statement_dsse,
     validate_envelope,
 )
@@ -360,6 +361,80 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
         resign_envelope(env)
         errs = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("issued_at_utc" in err for err in errs), errs)
+
+    def test_rejects_duplicate_keys_in_outer_json_and_yaml_envelopes(self) -> None:
+        env = make_valid_pass_envelope("PROVEN")
+        pub_pem = _TEST_PUBLIC_KEY.public_bytes(
+            encoding=serialization.Encoding.PEM,
+            format=serialization.PublicFormat.SubjectPublicKeyInfo,
+        ).decode("ascii")
+        raw_json = json.dumps(env)
+        dup_json = raw_json.replace(
+            '"axis_1_spec_readiness": "DESIGN_FROZEN"',
+            '"axis_1_spec_readiness": "DESIGN_FROZEN", "axis_1_spec_readiness": "TO_VALIDATE"',
+            1,
+        )
+        self.assertNotEqual(dup_json, raw_json)
+        with self.assertRaises(Exception):
+            parse_envelope_str(dup_json)
+
+        dup_yaml = (
+            "dsse_envelope:\n"
+            f"  envelope_version: {env['dsse_envelope']['envelope_version']}\n"
+            f"  payloadType: {env['dsse_envelope']['payloadType']}\n"
+            f"  payload: {env['dsse_envelope']['payload']}\n"
+            f"  canonicalization: {env['dsse_envelope']['canonicalization']}\n"
+            "  signatures:\n"
+            f"    - keyid: {KEY_ID}\n"
+            "      alg: Ed25519\n"
+            f"      sig: {env['dsse_envelope']['signatures'][0]['sig']}\n"
+            "statement:\n"
+            "  predicate:\n"
+            "    layer12_evidence:\n"
+            "      axis_verdicts:\n"
+            "        axis_1_spec_readiness: DESIGN_FROZEN\n"
+            "        axis_1_spec_readiness: TO_VALIDATE\n"
+        )
+        with self.assertRaises(Exception):
+            parse_envelope_str(dup_yaml)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            json_path = Path(tmpdir) / "dup_envelope.json"
+            yaml_path = Path(tmpdir) / "dup_envelope.yaml"
+            trust_path = Path(tmpdir) / "trust-root.json"
+            json_path.write_text(dup_json, encoding="utf-8")
+            yaml_path.write_text(dup_yaml, encoding="utf-8")
+            trust_path.write_text(
+                json.dumps({"keys": [{"keyid": KEY_ID, "alg": "Ed25519", "public_key": pub_pem}]}),
+                encoding="utf-8",
+            )
+            for bad_path in (json_path, yaml_path):
+                out, err = io.StringIO(), io.StringIO()
+                with redirect_stdout(out), redirect_stderr(err):
+                    rc = validator_main([str(bad_path), "--trust-root", str(trust_path)])
+                self.assertEqual(rc, 1)
+                self.assertEqual(out.getvalue(), "")
+                self.assertIn("duplicate key", err.getvalue())
+
+    def test_rejects_duplicate_keys_in_signed_dsse_payload(self) -> None:
+        env = make_valid_pass_envelope("PROVEN")
+        canonical_text = canonicalize_jcs(env["statement"]).decode("utf-8")
+        dup_payload_text = canonical_text.replace(
+            '"axis_1_spec_readiness":"DESIGN_FROZEN"',
+            '"axis_1_spec_readiness":"DESIGN_FROZEN","axis_1_spec_readiness":"TO_VALIDATE"',
+            1,
+        )
+        self.assertNotEqual(dup_payload_text, canonical_text)
+        dup_payload_bytes = dup_payload_text.encode("utf-8")
+        pae = dsse_pae(env["dsse_envelope"]["payloadType"], dup_payload_bytes)
+        env["dsse_envelope"]["payload"] = base64.b64encode(dup_payload_bytes).decode("ascii")
+        env["dsse_envelope"]["signatures"][0]["sig"] = base64.b64encode(
+            _TEST_PRIVATE_KEY.sign(pae)
+        ).decode("ascii")
+        # Even with a valid Ed25519 signature over the duplicate-key payload,
+        # strict JSON parsing must fail closed with DSSE-01.
+        errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("DSSE-01" in e and "duplicate JSON key" in e for e in errors), errors)
 
 
 if __name__ == "__main__":
