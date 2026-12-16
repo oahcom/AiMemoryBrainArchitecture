@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
+import yaml
 import sys
 import shutil
 import subprocess
@@ -274,9 +275,9 @@ class PureArchGuardTests(unittest.TestCase):
         consolidated = (root / ".github/workflows/ci-docs-protocol-hygiene.yml").read_text(encoding="utf-8")
         pr_gate = (root / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
         self.assertTrue(
-            'branches: ["main", "release/*"]' in workflow
-            or ('branches: [main, "release/*"]' in consolidated and "pure_arch_guard.py" in consolidated)
-            or ("branches: [main, 'release/**', 'hotfix/**']" in pr_gate and "pure_arch_guard.py" in pr_gate),
+            self._covers_main_and_release(workflow)
+            or (self._covers_main_and_release(consolidated) and "pure_arch_guard.py" in consolidated)
+            or (self._covers_main_and_release(pr_gate) and "pure_arch_guard.py" in pr_gate),
             "pure-arch-guard must cover main and release/* via pure-arch-guard.yml, ci-docs-protocol-hygiene.yml, or pr-gate.yml",
         )
         checkout_steps = self._extract_checkout_steps(workflow)
@@ -290,6 +291,81 @@ class PureArchGuardTests(unittest.TestCase):
         first_ref = str(first_with.get("ref", ""))
         self.assertEqual(first_ref, "${{ github.event.pull_request.base.sha }}")
         self.assertNotIn("pull_request.head.sha", first_ref)
+
+    @staticmethod
+    def _covers_main_and_release(text: str) -> bool:
+        # Parse workflow YAML structurally so on.pull_request.branches is checked
+        # across flow, multiline flow, and block sequence forms while rejecting
+        # push-only triggers and malformed YAML fail-closed.
+        try:
+            doc = yaml.safe_load(text)
+        except yaml.YAMLError:
+            return False
+        if not isinstance(doc, dict):
+            return False
+        # PyYAML 1.1 parses unquoted `on:` as boolean True.
+        on_block = doc["on"] if "on" in doc else doc.get(True)
+        if not isinstance(on_block, dict):
+            return False
+        pr_block = on_block.get("pull_request")
+        if not isinstance(pr_block, dict):
+            return False
+        branches = pr_block.get("branches")
+        if not isinstance(branches, list) or not all(isinstance(b, str) for b in branches):
+            return False
+        return "main" in branches and any(b in ("release/*", "release/**") for b in branches)
+
+    def test_covers_main_and_release_requires_pull_request_wildcard_release_branch(self):
+        self.assertTrue(
+            self._covers_main_and_release(
+                'on:\n  pull_request:\n    branches: ["main", "release/*"]\n'
+            )
+        )
+        self.assertTrue(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches: [main, develop, 'release/**', 'hotfix/**']\n"
+            )
+        )
+        self.assertTrue(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches: [\n      main,\n      'release/**',\n    ]\n"
+            )
+        )
+        self.assertTrue(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches:\n      - main\n      - 'release/**'\n"
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                'on:\n  pull_request:\n    branches: ["main", "release/2026-12-16"]\n'
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                'on:\n  pull_request:\n    branches: ["release/*"]\n'
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                'on:\n  pull_request:\n    branches: ["main", "develop"]\n'
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches: [main, develop]\n  push:\n    branches: [main, 'release/**']\n"
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches: [main, 'release/**'\n"
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches:\n      - main\n        - 'release/**'\n"
+            )
+        )
 
     @staticmethod
     def _extract_checkout_steps(workflow_text: str) -> list[dict[str, object]]:
