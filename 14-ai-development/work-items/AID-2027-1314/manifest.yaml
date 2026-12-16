@@ -259,7 +259,7 @@ session_evidence:
   - role: "Pure-architecture SSOT-4 delivery worker for Issue #4245 across domains 02/03/06/08/10."
     issue_refs:
       - "#4245"
-    implementing_ai_session: NOT_AVAILABLE
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
     executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
     executed_prompt_sha256: "278d188fb1e1556c22437a46ed8e25a832c0ee13ae3718c6f149c27e1026d01d"
     executed_prompt_bytes: 2075

@@ -40,8 +40,8 @@ document_metadata:
 
 # Phase 1 Storage Trait & SQLite Adapter Bug-03 Fact Aggregate Addendum (`#4245`)
 
-- **Status**: `Draft` / `PROPOSED` (pure-architecture convergence addendum under Issue `#4245`; pending Owner B/D/I ratification).
-- **Scope & Relation**: Normative addendum to [`phase-1-storage-trait-contract.md`](./phase-1-storage-trait-contract.md) and [`phase-1-sqlite-adapter-contract.md`](./phase-1-sqlite-adapter-contract.md) (both are DM-14 historical-archive content-frozen under `02-domain-model/phase-*.md`). Closes the contract disconnect between those two frozen baseline specs (which cover only the original 6 `Memory` / `MemoryVersion` operations) and `02-domain-model/core-entities.md` (§Bug-03).
+- **Status**: `Normative Pure-Architecture Addendum` (Issue `#4245` AC-3 closed; frontmatter `decision_status: Draft` / `canonical_status: Non-Canonical` reflects pending Owner B/D/I ratification, not optionality — all Phase 1 storage-trait and SQLite adapter implementations MUST satisfy both the baseline contracts and this normative addendum).
+- **Scope & Relation**: Normative addendum to [`phase-1-storage-trait-contract.md`](./phase-1-storage-trait-contract.md) and [`phase-1-sqlite-adapter-contract.md`](./phase-1-sqlite-adapter-contract.md). Although those two baseline files carry legacy `#1993` frontmatter (`decision_status: Approved`, `usage_status: Active`, `archival.archived_date: null`), both paths match the executable `DM-14` `historical-archive` v1 predicate `02-domain-model/phase-*.md` in `scripts/document_management/constants.py` (`HISTORICAL_ARCHIVE_INCLUDE`) and are **content-frozen by `check_document_management.py`** (cannot be edited in-place). Consistent with [`sqlite-adapter-cve-hardening-addendum.md`](./sqlite-adapter-cve-hardening-addendum.md), this addendum is therefore the authoritative normative extension closing the contract disconnect between those two content-frozen baseline specs (which cover only the original 6 `Memory` / `MemoryVersion` operations) and `02-domain-model/core-entities.md` (§Bug-03).
 
 ## 1. Bug-03 Fact Aggregate & Two-Stage Retraction Propagation Storage Trait Ports
 

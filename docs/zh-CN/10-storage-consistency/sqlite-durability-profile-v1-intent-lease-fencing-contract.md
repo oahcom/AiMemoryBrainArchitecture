@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - 源规范：[Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：47163cfc1872c8f397a7f3f6f06d91029e3c0731
+- 源版本：387f994ce5424999f2d509ef0ff72dd639304465
 
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权限边界契约（统一 SSOT）
 
@@ -73,6 +73,8 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 - `storage_clock_domain(domain_key PK, current_boot_id, clock_epoch)` — 持久化单调时钟域标识与每次重启严格单调递增的化身计数器。
 - `storage_fencing_clock(scope_key PK, highest_fencing_token)` — 按作用域严格单调递增的本地围栏计数器（`I-13`、`I-16`）。
 - `storage_write_intents(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, boot_id, clock_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)`。
+
+**原子 1:1 绑定（`storage_write_intents.lease_epoch` ↔ `compile_outbox.lease_fence_token`）：** 当 `storage_write_intents` 行支撑编译发件箱发布（`03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md`）时，`storage_write_intents.lease_epoch` 与 `compile_outbox.lease_fence_token` 必须（MUST）在同一 `brain.sqlite` `BEGIN IMMEDIATE` 事务内保持**原子 1:1 绑定**：Txn 1 租约获取（`PENDING -> LEASED`）、过期重租（`EXPIRED -> LEASED`）、抢占及任何 `lease_epoch + 1` 续租均 MUST 原子地将 `current_outbox.lease_fence_token == current_intent.lease_epoch` 设为完全相同的严格单调值。在 Txn 2（`AtomicWriteUnitOfWork`）中，`current_intent.lease_epoch == current_outbox.lease_fence_token` 为强制不变量；Txn 2 MUST 显式同时校验 `permission_attestation.lease_epoch == current_intent.lease_epoch` 与 `current_intent.lease_epoch == current_outbox.lease_fence_token`（以及 `incoming.lease_fence_token == current_outbox.lease_fence_token`），任何不一致或陈旧令牌 MUST 失败关闭并返回 `LEASE_EPOCH_STALE`。
 
 每次提交 MUST 原子执行 CAS 校验 `incoming.lease_epoch == current.lease_epoch`（严格单调），且 `commit_watermark` MUST 在单写者 `BEGIN IMMEDIATE` 提交点内无空洞原子分配（`ABORTED` 与 `EXPIRED` 意图 MUST NOT 消耗或阻塞水位线）。
 

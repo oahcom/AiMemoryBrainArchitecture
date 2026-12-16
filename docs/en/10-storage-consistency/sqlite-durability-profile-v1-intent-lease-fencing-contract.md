@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - Source: [Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: 47163cfc1872c8f397a7f3f6f06d91029e3c0731
+- Source revision: 387f994ce5424999f2d509ef0ff72dd639304465
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract (Unified SSOT)
 
 - Status: **Draft Proposed Contract / Informative (Pending Owner D/E/G Ratification)**
@@ -72,6 +72,8 @@ Owner D (`03-memory-brain`) is the sole logical authority for `CanonicalCommitCu
 - `storage_clock_domain(domain_key PK, current_boot_id, clock_epoch)` — durable monotonic clock-domain identity and strictly monotonic incarnation counter incremented on every restart.
 - `storage_fencing_clock(scope_key PK, highest_fencing_token)` — strictly monotonic per-scope local fencing counter (`I-13`, `I-16`).
 - `storage_write_intents(intent_id PK, idempotency_key UNIQUE, operation_type, target_scope_ref, lease_owner, lease_epoch, boot_id, clock_epoch, lease_deadline_mono_ms, clock_skew_grace_ms, state ∈ {PENDING, LEASED, COMMITTED, ABORTED, EXPIRED}, owner_domain_ref, created_at_utc, updated_at_utc)`.
+
+**Atomic 1:1 Binding (`storage_write_intents.lease_epoch` ↔ `compile_outbox.lease_fence_token`):** Whenever a `storage_write_intents` row backs a compile-outbox publication (`03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md`), `storage_write_intents.lease_epoch` and `compile_outbox.lease_fence_token` MUST maintain an **atomic 1:1 binding** inside the same `brain.sqlite` `BEGIN IMMEDIATE` transaction: Txn 1 lease acquisition (`PENDING -> LEASED`), expiry re-lease (`EXPIRED -> LEASED`), preemption, and any `lease_epoch + 1` renewal MUST atomically set `current_outbox.lease_fence_token == current_intent.lease_epoch` to the identical strictly monotonic value. At Txn 2 (`AtomicWriteUnitOfWork`), `current_intent.lease_epoch == current_outbox.lease_fence_token` is a mandatory invariant; Txn 2 MUST explicitly verify BOTH `permission_attestation.lease_epoch == current_intent.lease_epoch` AND `current_intent.lease_epoch == current_outbox.lease_fence_token` (as well as `incoming.lease_fence_token == current_outbox.lease_fence_token`), and any divergence or stale token MUST fail closed with `LEASE_EPOCH_STALE`.
 
 Every commit MUST atomically CAS-verify `incoming.lease_epoch == current.lease_epoch` (strictly monotonic), and `commit_watermark` MUST be allocated atomically inside the single-writer `BEGIN IMMEDIATE` commit point without gaps (`ABORTED` and `EXPIRED` intents MUST NOT consume or stall the watermark).
 

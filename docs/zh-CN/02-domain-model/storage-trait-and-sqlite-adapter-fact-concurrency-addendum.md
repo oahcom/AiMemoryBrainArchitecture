@@ -39,12 +39,12 @@ document_metadata:
 ---
 
 - 源规范：[规范性原文](../../../02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md)
-- 源版本：9c9563142a788e04d7c5a946cc195e12e47d4465
+- 源版本：a1ae5d1963d1c97312d6980bc31489d81f16c502
 
 # Phase 1 存储 Trait 与 SQLite 适配器 Bug-03 Fact 聚合增补契约（`#4245`）
 
-- **状态**：`Draft` / `PROPOSED`（Issue `#4245` 纯架构收敛增补契约；待 Owner B/D/I 批准）。
-- **范围与关系**：作为 [`phase-1-storage-trait-contract.md`](./phase-1-storage-trait-contract.md) 与 [`phase-1-sqlite-adapter-contract.md`](./phase-1-sqlite-adapter-contract.md) 的规范性增补契约（该两份文档因 `02-domain-model/phase-*.md` 处于 DM-14 历史归档内容冻结状态而不可原地改写）。本增补契约闭合上述冻结基线（仅覆盖最初 6 个 `Memory` / `MemoryVersion` 操作）与 `02-domain-model/core-entities.md`（§Bug-03）之间的契约断层。
+- **状态**：`Normative Pure-Architecture Addendum`（Issue `#4245` AC-3 已闭环；frontmatter 中的 `decision_status: Draft` / `canonical_status: Non-Canonical` 仅表示待 Owner B/D/I 正式批准，并非可选项——所有 Phase 1 存储 trait 与 SQLite 适配器实现均 MUST 同时满足基线契约与本规范性增补契约）。
+- **范围与关系**：作为 [`phase-1-storage-trait-contract.md`](./phase-1-storage-trait-contract.md) 与 [`phase-1-sqlite-adapter-contract.md`](./phase-1-sqlite-adapter-contract.md) 的规范性增补契约。尽管上述两份基线文件保留了早期 `#1993` 机器标注的 frontmatter（`decision_status: Approved`、`usage_status: Active`、`archival.archived_date: null`），但其路径均匹配 `scripts/document_management/constants.py`（`HISTORICAL_ARCHIVE_INCLUDE`）中的可执行 `DM-14` `historical-archive` v1 谓词 `02-domain-model/phase-*.md`，因而被 **`check_document_management.py` 内容冻结**且不可原地改写。与 [`sqlite-adapter-cve-hardening-addendum.md`](./sqlite-adapter-cve-hardening-addendum.md) 一致，本增补契约即作为权威规范性扩展，闭合上述两份内容冻结基线（仅覆盖最初 6 个 `Memory` / `MemoryVersion` 操作）与 `02-domain-model/core-entities.md`（§Bug-03）之间的契约断层。
 
 ## 1. Bug-03 Fact 聚合与两阶段撤回传播存储 Trait 端口
 
