@@ -173,7 +173,7 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertNotIn("first-merge bootstrap", val_step_block)
         self.assertNotIn("test_pr_issue_lifecycle.py", val_step_block)
         unit_step_match = re.search(
-            r"(?ms)^[ \t]+- name: Unit tests for PR-Issue lifecycle\n(.*?)(?=^[ \t]+- name:|\Z)",
+            r"(?ms)^[ \t]+- name: Run PR-Issue linkage and remediation unit tests\n(.*?)(?=^[ \t]+- name:|\Z)",
             pr_gate,
         )
         self.assertIsNotNone(unit_step_match)
@@ -185,7 +185,7 @@ class LifecycleTestSuite(unittest.TestCase):
             wf,
         )
         checkout_blocks = [blk for blk in step_blocks if re.search(r"uses:\s*actions/checkout@", blk)]
-        self.assertGreaterEqual(len(checkout_blocks), 2)
+        self.assertEqual(len(checkout_blocks), 1)
         for blk in checkout_blocks:
             self.assertRegex(blk, r"persist-credentials:\s*false\b")
         for repo in ("attacker/fork", None):
@@ -639,6 +639,36 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIsNotNone(lc_conc_match)
         lc_conc_block = lc_conc_match.group(1)
         self.assertRegex(lc_conc_block, r"(?m)^\s+cancel-in-progress:\s*false\s*$")
+
+    def test_pr_gate_and_lifecycle_privilege_and_concurrency_isolation(self) -> None:
+        import yaml
+
+        wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
+        lifecycle_doc = yaml.safe_load((wf_dir / "pr-issue-lifecycle.yml").read_text(encoding="utf-8"))
+        self.assertEqual(set(lifecycle_doc["jobs"].keys()), {"sync-issue-lifecycle"})
+        pr_cfg = lifecycle_doc[True]["pull_request"] if True in lifecycle_doc else lifecycle_doc["on"]["pull_request"]
+        self.assertEqual(
+            set(pr_cfg["types"]),
+            {"opened", "edited", "synchronize", "reopened", "labeled", "unlabeled", "closed"},
+        )
+        self.assertFalse(lifecycle_doc["concurrency"]["cancel-in-progress"])
+        sync_job = lifecycle_doc["jobs"]["sync-issue-lifecycle"]
+        self.assertEqual(sync_job["permissions"], {"contents": "read", "issues": "write", "pull-requests": "read"})
+
+        pr_gate_doc = yaml.safe_load((wf_dir / "pr-gate.yml").read_text(encoding="utf-8"))
+        self.assertEqual(
+            set(pr_gate_doc["jobs"].keys()),
+            {"fast-pass-gate", "gov-doc-001", "bmcp-conformance", "test-reachability"},
+        )
+        tr_job = pr_gate_doc["jobs"]["test-reachability"]
+        self.assertEqual(tr_job["permissions"]["issues"], "read")
+        steps = tr_job["steps"]
+        self.assertIsNone(next((s for s in steps if s.get("id") == "sync_issue_lifecycle"), None))
+        lifecycle_test_steps = [s for s in steps if "test_pr_issue_lifecycle.py" in str(s.get("run", ""))]
+        self.assertEqual([s.get("id") for s in lifecycle_test_steps], ["pr_issue_linkage_unit_tests"])
+        agg_step = next(s for s in steps if str(s.get("name", "")).startswith("Aggregate Test reachability"))
+        self.assertIn("PR-Issue linkage unit tests=${{ steps.pr_issue_linkage_unit_tests.outcome }}", agg_step["run"])
+        self.assertNotIn("sync_issue_lifecycle", agg_step["run"])
 
 
 if __name__ == "__main__":

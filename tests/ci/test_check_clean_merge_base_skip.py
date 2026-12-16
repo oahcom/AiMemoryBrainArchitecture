@@ -755,7 +755,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         agg_steps = [s for s in jobs["test-reachability"]["steps"] if str(s.get("name", "")).startswith("Aggregate ")]
         self.assertEqual(len(agg_steps), 1)
         agg_run = agg_steps[0]["run"]
-        self.assertEqual(agg_run.count('if [ "$FAST_PASS" = "true" ]; then'), 2)
+        self.assertEqual(agg_run.count('if [ "$FAST_PASS" = "true" ]; then'), 1)
         owner_gate_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_pr_owner_gate"]
         self.assertEqual(len(owner_gate_steps), 1)
         self.assertIn("_owner_gate_repo", owner_gate_steps[0]["run"])

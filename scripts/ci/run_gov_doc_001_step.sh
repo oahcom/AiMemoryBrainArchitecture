@@ -15,6 +15,8 @@ run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_ref
 run_check "test_gov_op_traceability" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_governance_operation_traceability.py'
 run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
 run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
+run_check "test_check_issue_closure" python3 -m unittest discover -s scripts/ci -p "test_check_issue_closure_*.py" -v
+run_check "test_github_retry" python3 -m unittest scripts/ci/test_github_retry.py -v
 run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
 run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
 run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v

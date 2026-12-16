@@ -1,19 +1,7 @@
 name: Issue Closure Audit
 
+# PR self-tests are consolidated into .github/workflows/pr-gate.yml (GOV-DOC-001 structural checks).
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/issue-closure-audit.yml'
-      - 'scripts/ci/check_issue_closure_audit.py'
-      - 'scripts/ci/issue_closure_audit_clients.py'
-      - 'scripts/ci/issue_closure_evidence.py'
-      - 'scripts/ci/issue_closure_reconcile.py'
-      - 'scripts/ci/test_check_issue_closure_audit.py'
-      - 'scripts/ci/test_check_issue_closure_audit_enforcement.py'
-      - 'scripts/ci/test_check_issue_closure_evidence.py'
-      - 'scripts/ci/test_issue_closure_audit_clients.py'
-      - 'scripts/ci/test_issue_closure_reconcile.py'
-      - 'scripts/ci/*github_retry*'
   issues:
     types:
       - closed
@@ -41,42 +29,8 @@ permissions:
   issues: read
 
 jobs:
-  unit-tests:
-    name: Issue closure audit unit tests
-    runs-on: ubuntu-latest
-    concurrency:
-      group: ${{ github.workflow }}-unit-tests-${{ github.event.pull_request.number || github.ref }}
-      cancel-in-progress: true
-    permissions:
-      contents: read
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-
-      - name: Setup Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.13"
-
-      - name: Install PyYAML
-        run: python3 -m pip install --disable-pip-version-check PyYAML==6.0.2
-
-      - name: Run issue closure unit tests
-        run: |
-          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit.py' -v
-          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_audit_enforcement.py' -v
-          python3 -m unittest discover -s scripts/ci -p 'test_check_issue_closure_evidence.py' -v
-          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_audit_clients.py' -v
-          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py' -v
-          python3 -m unittest scripts/ci/test_github_retry.py -v
-
   audit:
     name: Issue closure audit
-    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency:
       group: ${{ github.workflow }}-enforcement

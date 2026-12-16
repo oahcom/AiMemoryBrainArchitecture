@@ -813,14 +813,7 @@ class WorkflowContractTestCase(unittest.TestCase):
         self.assertNotIn("||", group)
         self.assertIs(audit_concurrency.get("cancel-in-progress"), False)
 
-        unit_tests_concurrency = jobs["unit-tests"].get("concurrency")
-        self.assertIsInstance(unit_tests_concurrency, dict)
-        unit_tests_group = unit_tests_concurrency.get("group")
-        self.assertIsInstance(unit_tests_group, str)
-        self.assertTrue(unit_tests_group.strip())
-        self.assertNotEqual(unit_tests_group, group)
-        self.assertIn("github.event.pull_request.number", unit_tests_group)
-        self.assertIs(unit_tests_concurrency.get("cancel-in-progress"), True)
+        self.assertNotIn("unit-tests", jobs)
 
     def test_package_qualified_import_from_repo_root(self):
         proc = subprocess.run(
