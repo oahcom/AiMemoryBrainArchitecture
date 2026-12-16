@@ -33,7 +33,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: Canonical
+    canonical_status: Non-Canonical
     canonical_scope: "Bounded I security-governance source-root navigation"
     canonical_scope_id: "security-governance/root-index"
     canonical_scope_keywords:
@@ -42,7 +42,7 @@ document_metadata:
       - navigation
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     en: "docs/en/09-security-governance/README.md"
     zh-CN: "docs/zh-CN/09-security-governance/README.md"

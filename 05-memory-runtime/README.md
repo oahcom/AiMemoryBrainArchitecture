@@ -38,7 +38,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Canonical"
+    canonical_status: "Non-Canonical"
     canonical_scope: "Newly authored navigation index for existing Memory Runtime candidate documents; not a recovered source specification"
     canonical_scope_id: "memory-runtime/directory-index"
     canonical_scope_keywords:
@@ -47,7 +47,7 @@ document_metadata:
       - "governance"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: null
     en: "docs/en/05-memory-runtime/README.md"

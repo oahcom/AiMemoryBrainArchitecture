@@ -31,7 +31,7 @@ document_metadata:
 
 ## 1. Layer-12 权威入口与四资产层级索引
 
-因仓库根尚未建置且 `NORMATIVE_ROOTS`（`scripts/check_bilingual_docs.py`）尚未注册 `12-testing-and-acceptance/`，本契约暂托管于 `13-engineering-decisions/` 作为 Layer-12 唯一规范候选入口，统一四资产优先级（不删除历史台账）：
+依 `#4242` SSOT-1 仲裁，`12-testing-and-acceptance/` 已在仓库根建立（`cross-module-conformance-guide.md`、`invariant-coverage-matrix.md`）并已在 `scripts/bilingual_config.py`（`NORMATIVE_ROOTS`）与 `00-governance/document-scope-registry.yaml` 完成注册；本契约托管于 `13-engineering-decisions/` 作为 Layer-12 唯一规范治理总入口，统一 `PG2-06`（`#3369`）、`GOV-ACC-001`（`#3428`）、`DOC-TEST-001` 与 `rt_verdict_v2` 的四资产优先级（不删除历史台账）：
 
 | 层级 | 仓库路径 | 权威定位与边界 |
 |---|---|---|
@@ -47,7 +47,7 @@ document_metadata:
 
 此前本入口标记为 `Informative` 而下游 `DOC-TEST-001` 标记为 `Normative`（且 `NO_AUTHORITATIVE_SOURCE`），导致总入口反而缺乏规范约束力。本版本将本入口提升为 `normative_status: Normative`（保持 `Draft`/`Non-Canonical` 等待签批），并规定 `DOC-TEST-001` 三阶段平滑迁移路径：
 1. **Stage 1（本 PR，零代码改动）**：提升本入口为 `Normative`，确立三正交轴、六条反空洞红线（`AV-01..AV-06`）与证据信封 Schema；旧 `DOC-TEST-001` 暂保留原位并按第 2 节映射表 Fail-Closed 解释。
-2. **Stage 2（Owner A + Architecture Governance 签批后）**：独立授权 CI PR 将 `12-testing-and-acceptance/` 注册入 `NORMATIVE_ROOTS`，建立规范根并解除 `DOC-TEST-001` 的 `NO_AUTHORITATIVE_SOURCE` 状态。
+2. **Stage 2（规范根已注册，待 Owner A + Architecture Governance 签批）**：`12-testing-and-acceptance/` 已注册入 `scripts/bilingual_config.py`（`NORMATIVE_ROOTS`）与 `00-governance/document-scope-registry.yaml`，待 Owner A 与 Architecture Governance 签批后解除旧 `DOC-TEST-001`（`docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md`）的 `NO_AUTHORITATIVE_SOURCE` 状态。
 3. **Stage 3（正文收敛）**：将 `DOC-TEST-001` 正文中的单轴状态枚举迁移至本契约三正交轴与 `verification-evidence-envelope.schema.yaml`，并由独立授权 CI PR 落地自动化 `AV-01..AV-06` 门禁。
 
 ## 2. 统一三轴裁决状态机与诚实度不变量
@@ -93,5 +93,5 @@ document_metadata:
 | **01/04/10** Compiler 去存储分层隔离与 14-Crate（+`brain-bench`）依赖图/压力收敛（`B2`/`B5`/`FC-02/03/06/07`） | A / D / E | `TC-12` + 分层/依赖图门禁 | `RT-19`, `RT-20` + `crate-layering` |
 
 ## 4. 非声明边界（Non-Claims）
-- 本文件为 `Draft` / `Non-Canonical` / `Normative` 候选契约，不构成人工 Owner 签批，亦不宣称 `12-testing-and-acceptance/` 已注册入 `NORMATIVE_ROOTS`。
+- 本文件为 `Draft` / `Non-Canonical` / `Normative` 候选契约，不构成人工 Owner 签批（注：`12-testing-and-acceptance/` 已在仓库根建立并在 `scripts/bilingual_config.py` 与 `00-governance/document-scope-registry.yaml` 注册，但本契约仍待人工 Owner 签批）。
 - 本契约迭代严守 `0 crates/**`、`0 benchmarks/**`、`0 *.rs`、`0 Cargo.*` 红线，未修改 Rust 生产或测试代码（仅配套落地了 `verification-evidence-envelope.schema.yaml` 的 CI 校验脚本、单测及其可达性接入），不宣称任何 `RT` 已达成 `PROVEN`，亦不宣称已完成 `DOC-TEST-001` 正文迁移或逐条不变量（`I-01..I-24`）双向覆盖矩阵。

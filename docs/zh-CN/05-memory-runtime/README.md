@@ -47,7 +47,7 @@ document_metadata:
       - "governance"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: "docs/en/05-memory-runtime/README.md"
@@ -55,7 +55,7 @@ document_metadata:
 ---
 
 - 源规范：[05-memory-runtime/README.md](../../../05-memory-runtime/README.md)
-- 源版本：afa38c440236f783f64162aee78d88bdd305a992
+- 源版本：f0b4ffbc09a966c324ac1305ff7b5f6902fb483e
 # Memory Runtime — 目录索引
 
 > 本页仅为索引。运行时规范根为 runtime-overview.md（AID-2026-113）。

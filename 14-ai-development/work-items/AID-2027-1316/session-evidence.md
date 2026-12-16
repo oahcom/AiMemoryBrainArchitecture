@@ -53,6 +53,24 @@ document_metadata:
 - **Feature Branch**: `docs/issue-4242-ssot1-stage2-folding-arbitration`
 - **Execution Mode**: Pure RMC delivery & remediation worker on `vm-43-ubuntu` (zero `crates/**`, zero `benchmarks/**`, zero `*.rs`, zero `Cargo.*`).
 
+## Session role / use case
+
+Pure-architecture RMC delivery and remediation worker on `vm-43-ubuntu` for Issue `#4242` (`[SSOT-1]`) / PR `#4256`, executing Stage-2 specification folding, constitutional governance conflict arbitration, Layer-12 evidence-envelope schema & RFC 8785 JCS/DSSE-v1 validator remediation, and EN/ZH bilingual parity synchronization.
+
+## Session identity
+
+- `implementing_ai_session`: `NOT_AVAILABLE` — the pure RMC execution runtime does not expose a verifiable platform-issued session UUID; no synthetic identifier is asserted.
+- `session_reference_status`: `NOT_RECORDED` — no external platform session transcript URL is recorded; local prompt snapshot (`prompt-v1.md`) and committed evidence (`session-evidence.md`) serve as the sole auditable provenance.
+
+## Actual AI input
+
+- Prompt snapshot: `14-ai-development/work-items/AID-2027-1316/prompt-v1.md` (SHA-256 `3f494503bbc59805a01b54316559ac3ddde5bca3008e848d2d7d5af82c9c23ac`, `1882` bytes, Git blob `40cb987de85a75f3d819295aee92ce5d8704da72`).
+- P1/P2 remediation & baseline sync directive (2026-12-16): fix RFC 8785 JCS `_jcs_encode_number` + `verification-evidence-envelope.schema.yaml` `externalParameters`/`issued_at_utc` constraints, update `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}` `12-testing-and-acceptance/` registration facts, refresh `docs/{en,zh-CN}/03-memory-brain/forget-fence-operation-and-publication-gate*.md` body `Source revision` pointers, align `05-memory-runtime/README.md` & `09-security-governance/README.md` (+ EN/ZH mirrors) `normative_status: Informative` / `canonical_status: Non-Canonical`, and satisfy Session Evidence document structure.
+
+## AI-visible output
+
+- Committed pure-architecture SSOT-1 convergence, Layer-12 evidence envelope schema + RFC 8785 JCS/DSSE-v1 validator (`scripts/ci/validate_verification_evidence_envelope.py` + `scripts/ci/test_verification_evidence_envelope_schema.py`), EN/ZH bilingual mirror parity, and `AID-2027-1316` Work Item bundle on branch `docs/issue-4242-ssot1-stage2-folding-arbitration` (`0 crates/**`, `0 benchmarks/**`, `0 *.rs`, `0 Cargo.*`, all touched files `< 1,000` lines).
+
 ## Independent Cold-Start Review Remediation (Prior Head `da6adc0249f754ad5b9ad1160ab090d88f7c2b9e`)
 
 - **R1 (`conversation:6b1fc817-e6a8-83ec-b35a-eccde7d1050d`, `reply_sha256: cb9e28de5737723a260e0ca3a597f24e64634f216db2ebec6010709bbbbaba96`)**: `REQUEST_CHANGES` (`0 P0 / 1 P1 / 2 P2`).

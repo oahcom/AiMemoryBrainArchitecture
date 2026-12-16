@@ -47,14 +47,14 @@ document_metadata:
       - "governance"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Normative"
+    normative_status: "Informative"
   bilingual_counterpart:
     source: "05-memory-runtime/README.md"
     en: null
     zh-CN: "docs/zh-CN/05-memory-runtime/README.md"
 ---
 - Source: [05-memory-runtime/README.md](../../../05-memory-runtime/README.md)
-- Source revision: afa38c440236f783f64162aee78d88bdd305a992
+- Source revision: f0b4ffbc09a966c324ac1305ff7b5f6902fb483e
 
 # Memory Runtime — Directory Index
 

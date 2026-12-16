@@ -31,7 +31,7 @@ document_metadata:
 
 ## 1. Authoritative Layer-12 Entry and Four-Asset Precedence Index
 
-Under `#4242` SSOT-1 arbitration, `12-testing-and-acceptance/` is now established in the repository root (`cross-module-conformance-guide.md`, `invariant-coverage-matrix.md`) and this contract serves as the **sole Normative Layer-12 Governance Entry** unifying `PG2-06` (`#3369`), `GOV-ACC-001` (`#3428`), `DOC-TEST-001`, and `rt_verdict_v2` under one precedence hierarchy without deleting historical ledgers:
+Under `#4242` SSOT-1 arbitration, `12-testing-and-acceptance/` is now established in the repository root (`cross-module-conformance-guide.md`, `invariant-coverage-matrix.md`) and registered in `scripts/bilingual_config.py` (`NORMATIVE_ROOTS`) and `00-governance/document-scope-registry.yaml`, while this contract serves as the **sole Normative Layer-12 Governance Entry** unifying `PG2-06` (`#3369`), `GOV-ACC-001` (`#3428`), `DOC-TEST-001`, and `rt_verdict_v2` under one precedence hierarchy without deleting historical ledgers:
 
 | Tier | Repository Path | Authoritative Positioning & Boundary |
 |---|---|---|
@@ -47,7 +47,7 @@ Under `#4242` SSOT-1 arbitration, `12-testing-and-acceptance/` is now establishe
 
 Previously, this governance entry carried `normative_status: Informative` while downstream `DOC-TEST-001` carried `Normative` (with `NO_AUTHORITATIVE_SOURCE`), creating an authority inversion. This revision elevates this entry to `normative_status: Normative` (keeping `Draft`/`Non-Canonical` pending ratification) and establishes a three-stage migration path for `DOC-TEST-001`:
 1. **Stage 1 (this PR, zero code edits)**: Elevate this entry to `Normative`, converge the three orthogonal axes, bind `AV-01..AV-06` anti-vacuous redlines to `verification-evidence-envelope.schema.yaml`; legacy `DOC-TEST-001` remains in place and is interpreted fail-closed through Section 2's mapping.
-2. **Stage 2 (post-Owner A & Architecture Governance ratification)**: An independent authorized CI PR registers `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`, establishes the normative root, and retires `NO_AUTHORITATIVE_SOURCE` on `DOC-TEST-001`.
+2. **Stage 2 (normative root registered; awaiting Owner A & Architecture Governance ratification)**: `12-testing-and-acceptance/` is already registered in `scripts/bilingual_config.py` (`NORMATIVE_ROOTS`) and `00-governance/document-scope-registry.yaml`; upon Owner A and Architecture Governance ratification, `NO_AUTHORITATIVE_SOURCE` on legacy `DOC-TEST-001` (`docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md`) will be retired.
 3. **Stage 3 (body convergence)**: Migrate `DOC-TEST-001` body enumerations to the three orthogonal axes and `verification-evidence-envelope.schema.yaml`, with automated `AV-01..AV-06` enforcement landed by a separately authorized CI PR.
 
 ## 2. Unified Three-Axis Verdict State Machine & Integrity Invariants
@@ -93,5 +93,5 @@ The table below delivers **only a static domain-level (Layer 01–10) ownership 
 | **01/04/10** Compiler Storage Decoupling & 14-Crate (+`brain-bench`) Graph/Stress Convergence (`B2`/`B5`/`FC-02/03/06/07`) | A / D / E | `TC-12` + layering/graph gates | `RT-19`, `RT-20` + `crate-layering` |
 
 ## 4. Non-Claims
-- This document is a `Draft` / `Non-Canonical` / `Normative` candidate contract; it does not claim human Owner ratification or registration of `12-testing-and-acceptance/` in `NORMATIVE_ROOTS`.
+- This document is a `Draft` / `Non-Canonical` / `Normative` candidate contract; it does not claim human Owner ratification (note: `12-testing-and-acceptance/` is established in the repository root and registered in `scripts/bilingual_config.py` and `00-governance/document-scope-registry.yaml`, while human Owner ratification remains pending).
 - This contract revision strictly observes `0 crates/**`, `0 benchmarks/**`, `0 *.rs`, and `0 Cargo.*`, makes zero changes to Rust production or test code (landing only the companion CI validator, unit tests, and reachability wiring for `verification-evidence-envelope.schema.yaml`), and claims no `RT` as `PROVEN`, no completed `DOC-TEST-001` body migration, and no per-invariant (`I-01..I-24`) bidirectional coverage matrix.
