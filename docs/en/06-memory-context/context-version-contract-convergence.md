@@ -39,6 +39,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
 ---
 
+- Source: [Normative source specification](../../../06-memory-context/context-version-contract-convergence.md)
+- Source revision: d5e6531d424db715b36774e4e9686b57f37d0b26
+
 # Context Version Contract Convergence
 
 **Scope:** #1870, #961, #1120, #1121, #1142, #1143, #2621.
@@ -591,7 +594,7 @@ Implementation verification status remains **Unverified**, except for the precis
       - When `attempt_head_ver > caller_base_ver` is first observed with `D_head ⊥ D_req` and `r < max_retries`, execution triggers `RECONCILE_CONFLICT_RETRY` (`r := r + 1`), reloading `(attempt_head_ver, attempt_fence_epoch)` at `BASE_SNAPSHOT_LOADED` and re-evaluating budget/staging against the new head.
       - Once budget and staging succeed against that reloaded `attempt_head_ver` with `D_head ⊥ D_req` still holding and fence unchanged, execution advances from `EDITS_STAGED` to `RECONCILED` and commits via atomic CAS on `live_storage_head == attempt_head_ver`.
     - **Overlapping or Incomparable (`¬(D_head ⊥ D_req)`) — Non-Retryable Conflict**: Holds if `∃ h ∈ D_head, q ∈ D_req: R(h) ∩ R(q) ≠ ∅` (write-write, delete-update, or pin-evict conflict), or if `caller_base_ver` and `attempt_head_ver` are causally incomparable / missing delta history. MUST immediately transition to `ABORTED` with `RECONCILE_UNRESOLVABLE_CONFLICT` (zero retry).
-- **Bounded Retry Limit**: Retry counter `r` initializes to `0` and is strictly bounded by an explicit `max_retries >= 0`. Exhausting `max_retries` on retryable head advances or CAS loss at `VERSION_COMMITTED` MUST transition to `ABORTED` and return `CAS_CONFLICT_ABORT` (provisional `#3116` candidate code; candidate PR `#3359` canonical name: `VERSION_CONFLICT`).
+- **SSOT-4 Concurrency Mode Ruling & Bounded Retry Limit (Issue `#4245`, aligned with `context-versioning.md` §8 & §14.5)**: Retry counter `r` initializes to `0` and is strictly bounded by an explicit `max_retries >= 0`. **`STRICT_CAS_REJECT` (`max_retries = 0`) is the sole default and Phase 1 mandatory mode**: any head advance (`attempt_head_ver > caller_base_ver`) or CAS loss MUST fail closed immediately to `ABORTED` (`BASE_VERSION_MISMATCH` / provisional `#3116` `CAS_CONFLICT_ABORT` / PR `#3359` `VERSION_CONFLICT`) with zero server-side retry and zero implicit merge. **`EXPLICIT_DISJOINT_RECONCILE` (`max_retries > 0`, `RECONCILE_CONFLICT_RETRY`) is strictly opt-in** (disabled by default; permitted ONLY when explicitly negotiated by policy and caller contract, never as an implicit merge or silent auto-rebase, and only when formal `D_head ⊥ D_req`, unchanged `ForgetFence`, and zero `pinned_set`/budget conflict all hold). Exhausting `max_retries` on retryable head advances or CAS loss at `VERSION_COMMITTED` MUST transition to `ABORTED` and return `CAS_CONFLICT_ABORT` (provisional `#3116` candidate code; candidate PR `#3359` canonical name: `VERSION_CONFLICT`; maps to `BASE_VERSION_MISMATCH` in `context-versioning.md` §8).
 - **Pre-Commit Error-Selection Precedence (Highest First)**: When multiple pre-commit failure conditions co-occur on an attempt, emit exactly one primary `ABORTED` code in fixed order:
   1. `MISSING_EXPECTED_BASE_VERSION`
   2. `STALE_FENCE`
