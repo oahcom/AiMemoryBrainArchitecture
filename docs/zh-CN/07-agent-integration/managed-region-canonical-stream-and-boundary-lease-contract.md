@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- 源版本：b85b62d53c7637672689187502e5a4551b8788be
+- 源版本：43a643bda35c481b80e55aace789af97fa071774
 
 # 托管区域规范字节流（`v1+sha-256`）、抗定界符逃逸隔离与边界租约契约（`PG4-03`）
 

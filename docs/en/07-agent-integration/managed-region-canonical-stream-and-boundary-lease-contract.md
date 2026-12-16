@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
-- Source revision: b85b62d53c7637672689187502e5a4551b8788be
+- Source revision: 43a643bda35c481b80e55aace789af97fa071774
 
 # Managed-Region Canonical Byte Stream (`v1+sha-256`), Anti-Spoofing Isolation & Boundary Lease Contract (`PG4-03`)
 

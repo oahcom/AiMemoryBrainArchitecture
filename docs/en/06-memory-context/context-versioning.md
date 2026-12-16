@@ -47,7 +47,7 @@ document_metadata:
 # Context Versioning and Change Sets
 
 - Source: [Normative source specification](../../../06-memory-context/context-versioning.md)
-- Source revision: 6db166f302835b4c037fb46e819222670b022374
+- Source revision: 3e43e8d2c37b4ad60b90ac91e31fbc9148250e53
 
 **Status:** DECIDED invariants and `ContextSnapshotCanonicalization-V1` profile; CANDIDATE Transport/Wire Encoding
 **Owner:** Session G  

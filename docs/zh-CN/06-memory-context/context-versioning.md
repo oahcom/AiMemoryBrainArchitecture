@@ -48,7 +48,7 @@ document_metadata:
 # 上下文版本与变更集
 
 - 源规范：[规范性原文](../../../06-memory-context/context-versioning.md)
-- 源版本： 6db166f302835b4c037fb46e819222670b022374
+- 源版本： 3e43e8d2c37b4ad60b90ac91e31fbc9148250e53
 
 **状态：** 不变量与 `ContextSnapshotCanonicalization-V1` Profile 已裁定；Transport/Wire Encoding 为候选
 **负责人：** Session G  

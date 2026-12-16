@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied Evidence Contract
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 1584eeef54a61ac91223aca87e03aa21f2544380
+- Source revision: 609f52b0e9555d3e268247efb2ad6c262cb880da
 Decision ID: APPLIED-EVIDENCE-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
