@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - 源规范：[Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：387f994ce5424999f2d509ef0ff72dd639304465
+- 源版本：808cae4978e1ed5d59f611a1baa134baf0a419c4
 
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权限边界契约（统一 SSOT）
 

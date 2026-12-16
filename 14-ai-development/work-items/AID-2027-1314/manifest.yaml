@@ -15,7 +15,7 @@ risk_rationale: >-
   snapshot chunk/batch revalidation vs Mode B cross-store boundary, and fixes
   SR19-05 D4->D1 lock order with Crash-Skip and authoritative-decision-only
   terminal abort. Strictly 0 crates/**, 0 benchmarks/**, 0 *.rs, 0 Cargo.*.
-status: IMPLEMENTED
+status: IN_PROGRESS
 id_status: CLAIMED
 sponsor: USER-PRINCIPAL-DELEGATED
 accountable_owner: Architecture Governance
@@ -189,8 +189,8 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
     relationship: evidence
 implementation:
-  status: IMPLEMENTED
-  implementation_commit_sha: "42ec2921fdd3c61a39cc635d9a9119938bf29c45"
+  status: IN_PROGRESS
+  implementation_commit_sha: null
   summary: >-
     Unified Phase 1 SQLite Intent/Lease SSOT (#3118/#3472) with cross-restart
     (boot_id, clock_epoch) clock-domain fencing/rebasing, closed Phase 1 Mode A
@@ -266,14 +266,14 @@ session_evidence:
     executed_prompt_bytes: 2075
     executed_prompt_provenance: VERIFIED
     prompt_file_blob_sha: "8aea65e232bd6e8cac41f290456ea3d413d1a7eb"
-    session_reference_status: NOT_AVAILABLE
+    session_reference_status: NOT_RECORDED
     session_evidence_ref: "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
 prompt_file: "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
 prompt_sha256: "278d188fb1e1556c22437a46ed8e25a832c0ee13ae3718c6f149c27e1026d01d"
 prompt_bytes: 2075
 prompt_file_blob_sha: "8aea65e232bd6e8cac41f290456ea3d413d1a7eb"
-prompt_file_commit_sha: "fcb190eb2ad100ef5f54847ee0361bb968de46c4"
-prompt_commit_trace_initial_registration: false
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:

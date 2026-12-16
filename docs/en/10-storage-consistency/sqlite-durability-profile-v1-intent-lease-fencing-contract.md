@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - Source: [Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: 387f994ce5424999f2d509ef0ff72dd639304465
+- Source revision: 808cae4978e1ed5d59f611a1baa134baf0a419c4
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract (Unified SSOT)
 
 - Status: **Draft Proposed Contract / Informative (Pending Owner D/E/G Ratification)**
