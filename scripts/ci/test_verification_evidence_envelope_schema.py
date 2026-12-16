@@ -329,12 +329,16 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
             "roundtrip": (333333333.33333329, "333333333.3333333"),
             "max_safe": (9007199254740991, "9007199254740991"),
             "min_safe": (-9007199254740991, "-9007199254740991"),
+            "pow2_53": (2**53, "9007199254740992"),
+            "neg_pow2_53": (-(2**53), "-9007199254740992"),
+            "pow2_68": (2**68, "295147905179352830000"),
+            "pow2_70": (2**70, "1.1805916207174113e+21"),
         }
         for label, (val, expected) in cases.items():
             encoded = canonicalize_jcs({"v": val}).decode("utf-8")
             self.assertEqual(encoded, f'{{"v":{expected}}}', f"mismatch for {label}")
 
-        for unsafe in (9007199254740992, 9007199254740993, -9007199254740993):
+        for unsafe in (9007199254740993, -9007199254740993, (2**68) + 1, 10**400):
             with self.assertRaises(ValueError):
                 canonicalize_jcs({"v": unsafe})
 

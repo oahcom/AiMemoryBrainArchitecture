@@ -123,11 +123,19 @@ def _jcs_encode_number(value: int | float) -> str:
     if isinstance(value, bool):
         raise TypeError("bool must be handled before numeric JCS serialization")
     if isinstance(value, int):
-        if abs(value) > JCS_MAX_SAFE_INT:
+        if abs(value) <= JCS_MAX_SAFE_INT:
+            return str(value)
+        try:
+            fval = float(value)
+        except OverflowError as exc:
             raise ValueError(
-                f"RFC 8785 / I-JSON requires integers within [-{JCS_MAX_SAFE_INT}, {JCS_MAX_SAFE_INT}], got {value}"
+                f"RFC 8785 JCS integer exceeds IEEE 754 binary64 range: {value}"
+            ) from exc
+        if not math.isfinite(fval) or int(fval) != value:
+            raise ValueError(
+                f"RFC 8785 JCS requires integers exactly representable in IEEE 754 binary64, got {value}"
             )
-        return str(value)
+        value = fval
     if not math.isfinite(value):
         raise ValueError("RFC 8785 JCS forbids NaN and Infinity")
     if value == 0.0:
