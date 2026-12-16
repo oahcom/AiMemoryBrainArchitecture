@@ -38,8 +38,8 @@ Pure-architecture RMC delivery worker for Issue `#4245` targeting `release/2026-
 
 implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
 
-- `session_reference_status`: `NOT_RECORDED`.
-- Executed via Gemini + RMC (`vm-43-ubuntu`) pure-architecture worker interface, which does not expose a `UUIDv4/v8`, `conv_<32+ hex>`, or `ses_<26>` session identifier accepted by `scripts/ci/check_session_identity.py` (`is_parseable_session`); therefore `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` and `session_reference_status: NOT_RECORDED` are recorded per `scripts/ci/check_session_identity.py` (`SENTINELS` / `VALID_STATUSES`) and `scripts/governance/session_evidence/validate.py` without substituting an unparseable or fabricated identifier. Prompt provenance remains cryptographically pinned by `executed_prompt_snapshot_file`, `executed_prompt_sha256`, and `prompt_file_blob_sha`.
+- `session_reference_status`: `NOT_AVAILABLE`.
+- Executed via Gemini + RMC (`vm-43-ubuntu`) pure-architecture worker interface, which does not expose a `UUIDv4/v8`, `conv_<32+ hex>`, or `ses_<26>` session identifier accepted by `scripts/ci/check_session_identity.py` (`is_parseable_session`); therefore `implementing_ai_session: NOT_EXPOSED_BY_PLATFORM` and `session_reference_status: NOT_AVAILABLE` are recorded per `scripts/ci/check_session_identity.py` (`SENTINELS` / `VALID_STATUSES`) and `scripts/governance/session_evidence/validate.py` without substituting an unparseable or fabricated identifier. Prompt provenance remains cryptographically pinned by `executed_prompt_snapshot_file`, `executed_prompt_sha256`, and `prompt_file_blob_sha`.
 - Per `14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md` §2.3, distinct `so-mcp` UUIDs (`worker_session`, `reviewer_1`, `reviewer_2`) and the `AIMBA_REVIEW_EVIDENCE` PR comment are bound during independent cold-start PR review dispatch prior to promotion.
 
 ## Actual AI input
