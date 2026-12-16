@@ -606,7 +606,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest scripts/ci/test_issue_closure_audit_clients.py scripts/ci/test_issue_closure_reconcile.py
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_audit_clients.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py'
 
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
