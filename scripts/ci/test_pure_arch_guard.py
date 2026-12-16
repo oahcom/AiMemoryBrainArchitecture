@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 import pathlib
-import re
+import yaml
 import sys
 import shutil
 import subprocess
@@ -293,110 +293,27 @@ class PureArchGuardTests(unittest.TestCase):
         self.assertNotIn("pull_request.head.sha", first_ref)
 
     @staticmethod
-    def _parse_yaml_scalar(raw: str) -> str | None:
-        val = raw.strip()
-        if not val:
-            return None
-        if val[0] in ("'", '"'):
-            quote = val[0]
-            end = val.find(quote, 1)
-            if end == -1:
-                return None
-            trailing = val[end + 1 :].strip()
-            if trailing and not trailing.startswith("#"):
-                return None
-            return val[1:end]
-        return val.split("#", 1)[0].strip() or None
-
-    @classmethod
-    def _covers_main_and_release(cls, text: str) -> bool:
-        # Match on.pull_request.branches structurally (flow or block sequence),
-        # never matching push/other triggers or malformed flow lists.
-        lines = text.splitlines()
-        idx = 0
-        while idx < len(lines):
-            raw = lines[idx]
-            stripped = raw.strip()
-            if not stripped or stripped.startswith("#"):
-                idx += 1
-                continue
-            indent = len(raw) - len(raw.lstrip(" "))
-            if indent == 0 and re.match(r"""^(?:on|'on'|"on")\s*:\s*(?:#.*)?$""", stripped):
-                idx += 1
-                on_child_indent: int | None = None
-                while idx < len(lines):
-                    pr_raw = lines[idx]
-                    pr_stripped = pr_raw.strip()
-                    if not pr_stripped or pr_stripped.startswith("#"):
-                        idx += 1
-                        continue
-                    pr_indent = len(pr_raw) - len(pr_raw.lstrip(" "))
-                    if pr_indent <= 0:
-                        break
-                    if on_child_indent is None:
-                        on_child_indent = pr_indent
-                    if pr_indent == on_child_indent and re.match(r"^pull_request\s*:\s*(?:#.*)?$", pr_stripped):
-                        idx += 1
-                        pr_child_indent: int | None = None
-                        while idx < len(lines):
-                            b_raw = lines[idx]
-                            b_stripped = b_raw.strip()
-                            if not b_stripped or b_stripped.startswith("#"):
-                                idx += 1
-                                continue
-                            b_indent = len(b_raw) - len(b_raw.lstrip(" "))
-                            if b_indent <= pr_indent:
-                                break
-                            if pr_child_indent is None:
-                                pr_child_indent = b_indent
-                            if b_indent != pr_child_indent:
-                                idx += 1
-                                continue
-                            m = re.match(r"^branches\s*:(.*)$", b_stripped)
-                            if not m:
-                                idx += 1
-                                continue
-                            rest = m.group(1).strip()
-                            names: list[str] = []
-                            if rest.startswith("["):
-                                close_idx = rest.find("]")
-                                if close_idx == -1:
-                                    return False
-                                trailing = rest[close_idx + 1 :].strip()
-                                if trailing and not trailing.startswith("#"):
-                                    return False
-                                for item in rest[1:close_idx].split(","):
-                                    parsed = cls._parse_yaml_scalar(item)
-                                    if parsed is None:
-                                        return False
-                                    names.append(parsed)
-                            elif not rest or rest.startswith("#"):
-                                idx += 1
-                                while idx < len(lines):
-                                    item_raw = lines[idx]
-                                    item_stripped = item_raw.strip()
-                                    if not item_stripped or item_stripped.startswith("#"):
-                                        idx += 1
-                                        continue
-                                    item_indent = len(item_raw) - len(item_raw.lstrip(" "))
-                                    if item_indent < b_indent or (item_indent == b_indent and not item_stripped.startswith("-")):
-                                        break
-                                    item_match = re.match(r"^-\s+(.+)$", item_stripped)
-                                    if not item_match:
-                                        return False
-                                    parsed = cls._parse_yaml_scalar(item_match.group(1))
-                                    if parsed is None:
-                                        return False
-                                    names.append(parsed)
-                                    idx += 1
-                            else:
-                                return False
-                            return "main" in names and any(n in ("release/*", "release/**") for n in names)
-                        continue
-                    idx += 1
-                continue
-            idx += 1
-        return False
+    def _covers_main_and_release(text: str) -> bool:
+        # Parse workflow YAML structurally so on.pull_request.branches is checked
+        # across flow, multiline flow, and block sequence forms while rejecting
+        # push-only triggers and malformed YAML fail-closed.
+        try:
+            doc = yaml.safe_load(text)
+        except yaml.YAMLError:
+            return False
+        if not isinstance(doc, dict):
+            return False
+        # PyYAML 1.1 parses unquoted `on:` as boolean True.
+        on_block = doc["on"] if "on" in doc else doc.get(True)
+        if not isinstance(on_block, dict):
+            return False
+        pr_block = on_block.get("pull_request")
+        if not isinstance(pr_block, dict):
+            return False
+        branches = pr_block.get("branches")
+        if not isinstance(branches, list) or not all(isinstance(b, str) for b in branches):
+            return False
+        return "main" in branches and any(b in ("release/*", "release/**") for b in branches)
 
     def test_covers_main_and_release_requires_pull_request_wildcard_release_branch(self):
         self.assertTrue(
@@ -407,6 +324,11 @@ class PureArchGuardTests(unittest.TestCase):
         self.assertTrue(
             self._covers_main_and_release(
                 "on:\n  pull_request:\n    branches: [main, develop, 'release/**', 'hotfix/**']\n"
+            )
+        )
+        self.assertTrue(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches: [\n      main,\n      'release/**',\n    ]\n"
             )
         )
         self.assertTrue(
@@ -437,6 +359,11 @@ class PureArchGuardTests(unittest.TestCase):
         self.assertFalse(
             self._covers_main_and_release(
                 "on:\n  pull_request:\n    branches: [main, 'release/**'\n"
+            )
+        )
+        self.assertFalse(
+            self._covers_main_and_release(
+                "on:\n  pull_request:\n    branches:\n      - main\n        - 'release/**'\n"
             )
         )
 
