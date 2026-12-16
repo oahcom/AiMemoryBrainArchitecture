@@ -1,0 +1,16 @@
+schema_version: 1
+record_id: "APR-2026-0044"
+document_path: "14-ai-development/prompts/global/chatgpt-session-contract-v2.en.md"
+decision: APPROVED
+document_version: "4506bc17adbb2eb3a89173a28fb3ca8c7c2216182f05c4adeb2379a7927ecd97"
+approver: "oahcom"
+approved_at: "2026-12-09T06:41:04+08:00"
+authority_ref: "OWNER-RULING-2026-12-09"
+external_anchor:
+  type: github_issue_comment
+  repository: oahcom/AiMemoryBrainArchitecture
+  issue: 3107
+  comment_id: 7533570737
+recorded_at: "2026-12-12T06:10:00+08:00"
+recorded_by: "coordinator session (AiMemoryBrainArchitecture)"
+change_type: INITIAL
