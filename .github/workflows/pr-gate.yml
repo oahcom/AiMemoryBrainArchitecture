@@ -147,13 +147,8 @@ jobs:
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
         run: |
           python3 scripts/ci/check_approval_dsse.py --self-test
-          if [ "$EVENT_NAME" = "merge_group" ] && [ -n "${MERGE_GROUP_BASE_SHA:-}" ]; then
-            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "$MERGE_GROUP_BASE_SHA"
-          elif [ -n "${BASE_REF:-}" ]; then
-            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet --base-ref "origin/${BASE_REF}"
-          else
-            python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet
-          fi
+          if [ "$EVENT_NAME" = "merge_group" ] && [ -n "${MERGE_GROUP_BASE_SHA:-}" ]; then base_ref="$MERGE_GROUP_BASE_SHA"; elif [ -n "${BASE_REF:-}" ]; then base_ref="origin/${BASE_REF}"; else base_ref=""; fi
+          python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet ${base_ref:+--base-ref "$base_ref"}
           python3 -m unittest scripts/ci/test_check_approval_dsse.py scripts/ci/test_check_approval_dsse_security.py scripts/ci/test_bmcp_transport_security_controls.py -v
 
       - name: Resolve current PR context
@@ -334,10 +329,7 @@ jobs:
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
-        run: |
-          set -euo pipefail; tgz="${RUNNER_TEMP}/actionlint.tar.gz"
-          curl -fsSL https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$tgz"
-          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tgz" | sha256sum -c - && tar -xzf "$tgz" -C "${RUNNER_TEMP}" actionlint && "${RUNNER_TEMP}/actionlint" -color
+        run: bash scripts/ci/run_pr_gate_actionlint_step.sh
       - name: Advisory - zizmor
         id: zizmor
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -416,10 +408,7 @@ jobs:
       - name: Check protocol index against schema message types
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 --version
-          python3 08-bmcp-protocol/scripts/check_protocol_index.py
+        run: bash scripts/ci/run_bmcp_protocol_index_step.sh
 
       - name: Check version release policy and self-tests
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -508,10 +497,7 @@ jobs:
         id: branch_freshness
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.pr_context.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/test_check_branch_freshness.py
-          python3 scripts/ci/check_branch_freshness.py
+        run: bash scripts/ci/run_pr_gate_branch_freshness_step.sh
 
       - name: Required context execution tests (hard gate)
         id: required_context_execution_tests
@@ -703,9 +689,7 @@ jobs:
         id: fast_track_workflow_tests
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
-        run: |
-          set -euo pipefail
-          python3 -m unittest tests.ci.fast_track.test_fast_track_workflows tests.ci.fast_track.test_owner_ack_workflow -v
+        run: bash scripts/ci/run_pr_gate_fast_track_workflow_tests_step.sh
 
       - name: Validate Fast-Track Owner ACKs
         id: fast_track_owner_ack
