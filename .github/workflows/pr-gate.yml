@@ -573,43 +573,12 @@ jobs:
               fi
             done
             if [ -z "$trusted_ref" ]; then
-              # Bootstrap promotion path: while check_release_boarding_preflight.py has not yet
-              # landed on main, a same-repo release/YYYY-MM-DD -> main promotion PR still enforces
-              # cross-branch blocking labels inline without executing any code from the PR head.
-              if [ "${PR_BASE_REF:-}" = "main" ] \
-                && [ "${PR_HEAD_REPO:-}" = "${GITHUB_REPOSITORY:-}" ] \
-                && [[ "${PR_HEAD_REF:-}" =~ ^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              if [ "${PR_BASE_REF:-}" = "main" ] && [ "${PR_HEAD_REPO:-}" = "${GITHUB_REPOSITORY:-}" ] && [[ "${PR_HEAD_REF:-}" =~ ^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
                 env -u PYTHONPATH python3 - "$GH_EVENT_PATH" <<'PY'
-          import json, sys
-          from pathlib import Path
-          BLOCKING = {
-              "release-ejected",
-              "release-train-ejected",
-              "do-not-merge",
-              "needs-owner-triage",
-              "owner-reject",
-              "owner-rejected",
-          }
-          data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-          pr = data.get("pull_request")
-          if not isinstance(pr, dict) or not isinstance(pr.get("labels"), list):
-              print("::error::Release Boarding Preflight bootstrap failed closed: invalid event payload.", file=sys.stderr)
-              sys.exit(1)
-          labels = {str(item.get("name") or "").strip().lower() for item in pr["labels"] if isinstance(item, dict)}
-          blocked = sorted(BLOCKING & labels)
-          if blocked:
-              print(
-                  f"::error::BLOCKED: promotion PR #{pr.get('number')} targeting main carries blocking label(s): {', '.join(blocked)}.",
-                  file=sys.stderr,
-              )
-              sys.exit(1)
-          print(
-              f"Skipped (bootstrap): base_ref 'main' lacks trusted preflight script set during "
-              f"release/* -> main promotion PR #{pr.get('number')} (no blocking labels)."
-          )
+          import json, sys; from pathlib import Path; pr = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8")).get("pull_request"); (isinstance(pr, dict) and isinstance(pr.get("labels"), list)) or sys.exit("::error::Release Boarding Preflight bootstrap failed closed: invalid event payload.")
+          b = sorted({"release-ejected","release-train-ejected","do-not-merge","needs-owner-triage","owner-reject","owner-rejected"} & {str(i.get("name") or "").strip().lower() for i in pr["labels"] if isinstance(i, dict)}); sys.exit(f"::error::BLOCKED: promotion PR #{pr.get('number')} targeting main carries blocking label(s): {', '.join(b)}.") if b else print(f"Skipped (bootstrap): base_ref 'main' lacks trusted preflight script set during release/* -> main promotion PR #{pr.get('number')} (no blocking labels).")
           PY
-                exit 0
-              fi
+                exit 0; fi
               echo "::error::Release Boarding Preflight failed closed: the trusted script set is absent from both origin/main and origin/${PR_BASE_REF:-unset}." >&2
               exit 1
             fi
