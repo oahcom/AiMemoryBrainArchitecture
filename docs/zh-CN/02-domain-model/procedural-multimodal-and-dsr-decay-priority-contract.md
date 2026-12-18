@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "面向 CM11-05 (#3288) 的候选架构契约；已锁定根规范 blob 470e763d0a1dce8357e3a5799417d74055d25e54；实现验证待完成。"
+      last_verification_note: "面向 CM11-05 (#3288) 的候选架构契约；已锁定根规范 blob a3466b462e5e2c035350c04f020ac0eecc7d2936；实现验证待完成。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md](../../../02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md)
-- 源版本：470e763d0a1dce8357e3a5799417d74055d25e54
+- 源版本：a3466b462e5e2c035350c04f020ac0eecc7d2936
 
 # 程序性工作流记忆、多模态来源锚点/遗忘闭环与 DSR 认知衰减优先级契约（CM11-05）
 
@@ -50,7 +50,7 @@ document_metadata:
 
 ## 2. 非可执行程序性工作流记忆（`ProceduralArtifactRevision`）
 - **必填字段**：`artifact_id`、`revision_id`、`scope_id`、`workflow_description`（严格非可执行描述性步骤）、`trigger_preconditions[]`、`source_evidence_refs[]`、`owner_i_admission_gate_status`（`PENDING | APPROVED | REJECTED`，仅为信息性镜像字段）、`owner_i_authorization_ref`（由 Owner I 签发的 `AuthorizationDecisionRef`）及 `version_token`。
-- **指令隔离与独立可验证授权（`I-12`）**：程序性记忆必须（MUST）保持非可执行描述性抽象（对标 AWM、ExpeL、Voyager）。由于记忆属于不可信数据，存储于记忆记录内部的自断言 `owner_i_admission_gate_status` 严禁（MUST NOT）授予准入或执行权限。任何晋升或准入决策必须（MUST）对 Owner I 独立签发、含内容与结论语义的 `AuthorizationDecisionRef`（精确绑定 `artifact_id`、`revision_id`、`scope_id`、`Principal`、`ActorRef`、`ScopeBinding`、`PermissionEpoch`、准入操作及适用策略版本，经由基于记录的 Owner I 校验器）通过 `validate_authorization_decision` 校验，且必须（MUST）要求所记录的 `decision_kind` 等于 `Approved`（对齐 `02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`）；有效的 `Denied` 或 `Conditional` 记录严禁（MUST NOT）满足无条件准入要求，缺失、过期、无效或不可验证的授权必须（MUST）故障关闭（fail closed）。
+- **指令隔离与独立可验证授权（`I-12`）**：程序性记忆必须（MUST）保持非可执行描述性抽象（对标 AWM、ExpeL、Voyager）。由于记忆属于不可信数据，存储于记忆记录内部的自断言 `owner_i_admission_gate_status` 严禁（MUST NOT）授予准入或执行权限。任何晋升或准入决策必须（MUST）对 Owner I 独立签发、含内容与结论语义的 `AuthorizationDecisionRef`（精确绑定 `artifact_id`、`revision_id`、`scope_id`、`Principal`、`ActorRef`、`ScopeBinding`、`PermissionEpoch`、准入操作及适用策略版本，经由基于记录的 Owner I 校验器）通过 `validate_authorization_decision` 校验，且必须（MUST）要求所记录的 `decision_kind` 等于 `Approved`（对齐 `02-domain-model/core-entities.md` 与 `14-ai-development/adr/OWNER-RULING-AUTHORIZATION-PRESENCE-GATE-025.md`）；有效的 `Denied` 或 `Conditional` 记录严禁（MUST NOT）满足无条件准入要求，缺失、过期、无效或不可验证的授权必须（MUST）故障关闭（fail closed）。
 
 ## 3. 多模态来源锚点与遗忘闭环
 - **锚定实体**：

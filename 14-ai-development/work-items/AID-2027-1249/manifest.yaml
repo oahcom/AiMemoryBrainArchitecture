@@ -54,14 +54,15 @@ evidence:
     - "14-ai-development/work-items/AID-2027-1249/prompt-v1.md"
   session:
     - "14-ai-development/work-items/AID-2027-1249/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1249/session-evidence-remediation-2026-12-18.md"
   implementation: NOT_APPLICABLE
 
 documentation:
   - path: ".github/workflows/pr-gate.yml"
-    relationship: workflow
+    relationship: code
     blob_sha: "8536d9b4391289a36aa0d9c2e5376e969af4dc33"
   - path: ".github/workflows/repository-hygiene.yml"
-    relationship: workflow
+    relationship: code
     blob_sha: "a76c67b2d05fb5c2308421a43710d2e9e2eaf3ae"
   - path: "scripts/ci/check_repository_hygiene.py"
     relationship: code
@@ -79,7 +80,7 @@ documentation:
     relationship: code
     blob_sha: "39e51acb1efd1a83f50db477207f0b90599053cc"
   - path: "scripts/test_hygiene_review_split.py"
-    relationship: test
+    relationship: code
     blob_sha: "b664eec8191c02f3ba7bc56170b1ed4bd9b832e9"
   - path: "14-ai-development/work-items/AID-2027-1249/prompt-v1.md"
     relationship: reference
@@ -87,6 +88,9 @@ documentation:
   - path: "14-ai-development/work-items/AID-2027-1249/session-evidence.md"
     relationship: evidence
     blob_sha: "9285f3373eeff0135a7ec69864a8cc205aa5570e"
+  - path: "14-ai-development/work-items/AID-2027-1249/session-evidence-remediation-2026-12-18.md"
+    relationship: evidence
+    blob_sha: "20b4cf85e3b2da9025dfcceb1d3e93b8ad490135"
   - path: "14-ai-development/PR-GOVERNANCE-001.md"
     relationship: reference
     blob_sha: "402667d951b9aa60c4984d30c6fcfa6bdf8a3a76"
@@ -147,6 +151,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1249/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1249/session-evidence-remediation-2026-12-18.md"
     - "14-ai-development/work-items/AID-2027-1249/prompt-v1.md"
   blocker_reason: "Independent reviews and Owner acceptance are pending."
   exception_ref: null

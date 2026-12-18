@@ -51,7 +51,9 @@ scope:
 evidence:
   record: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
   implementation: "01-system-architecture/ATTENTION-COST-001.en.md"
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
@@ -135,8 +137,11 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
+    relationship: evidence
+    blob_sha: "d1abcc237ca4bde5d9c26681a34035ed154d3f07"
 implementation:
-  status: IMPLEMENTED
+  status: IN_PROGRESS
   summary: "Added ATTENTION-COST-001 §2.6 runtime attention-cost ledger (EN/ZH) and synchronized Phase-B cross-doc normative pointers across activation-policy-engine, context-budget-and-sufficiency, adapter-capability-tiers, and attention-cost-ledger-and-sufficiency-v2-contract (+ maintained bilingual mirrors)."
   files_changed:
     - "01-system-architecture/ATTENTION-COST-001.en.md"
@@ -198,6 +203,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
     - "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
   blocker_reason: "Remote CI completion and Owner acceptance remain pending."
   exception_ref: null

@@ -32,7 +32,9 @@ scope:
 evidence:
   record: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  session:
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence-remediation-2026-12-18.md
   implementation: .github/workflows/fast-track-owner-ack.yml
 documentation:
   - path: .github/workflows/fast-track-owner-ack.yml
@@ -50,6 +52,9 @@ documentation:
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
     relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1092/session-evidence-remediation-2026-12-18.md
+    relationship: evidence
+    blob_sha: a64597038259193d070d6308d0a76b16a52fb2fd
 implementation:
   status: IN_PROGRESS
   summary: 'Eliminated shell interpolation of pr_number, added timeout-minutes: 15, removed untrusted PR-head checkout/execution while keeping the trusted-base existence-guarded workflow regression test step (if [ -f "tests/ci/fast_track/test_owner_ack_workflow.py" ]; then, without _pr_head_workflow_test) and preserving the P1-7 trusted-base validator boundary, added 6 workflow regression tests, and registered AID-2027-1092 provenance bundle.'
@@ -73,7 +78,7 @@ session_evidence:
     executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
     executed_prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
     executed_prompt_bytes: 226
-    executed_prompt_provenance: VERIFIED
+    executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
 prompt_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
@@ -82,8 +87,8 @@ prompt_bytes: 226
 prompt_file_blob_sha: 02909b879d4b7bd3358a3913fecacdc4db59356d
 prompt_file_commit_sha: null
 prompt_commit_trace_initial_registration: true
-prompt_status: EXECUTED
-prompt_provenance: VERIFIED
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
 review:
   required: true
   status: PENDING
@@ -91,6 +96,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1092/session-evidence-remediation-2026-12-18.md
     - 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
   blocker_reason: Remote CI completion and Owner acceptance remain pending.
   exception_ref: null
