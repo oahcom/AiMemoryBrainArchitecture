@@ -268,7 +268,7 @@ Namespace 是 partition/scope 属性，不能替代 typed target identity、sour
 1. 恢复物理数据库并验证 checkpoint/log 链；
 2. 获取并验证最新 D-authoritative Fence snapshot/cursor 及 I-authoritative PermissionEpoch/policy state；
 3. 将投影覆盖范围与这些权威状态比较，并重建或隔离过期投影；
-4. 校验备份龄期满足 Tombstone 防复活不变量（`tombstone_retention_ttl > max_backup_retention_ttl`，其中 `max_backup_retention_ttl` 按 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 由 Owner I 权威保留策略定义并由可验证备份目录证据背书，为所有受治理备份/快照/归档/法定保留类别的有限正数最大保留上限——凡保留上限未知/无上界/缺少目录证据的类别、龄期大于等于 `tombstone_retention_ttl` 或对应非可重建 Tombstone 已被清理的备份，MUST 拒绝激活并隔离，防止僵尸数据复活），并校验当前生效部署配置档对应的 Owner I 治理防回滚 Witness（Phase 1 Local-first 离线模式为 `LocalHardwareWitness`，在线/多设备模式为 `CloudExternalWitness`）；
+4. 按 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 校验备份保留目录证据与防复活边界：`max_backup_retention_ttl` 由 Owner I 权威保留策略定义并由可验证备份目录证据背书，为所有受治理备份/快照/归档/法定保留类别的有限正数最大保留上限——凡保留上限未知、无上界、非正数或缺少目录证据的类别，以及对应非可重建 Tombstone 已被清理的备份，MUST 立即 fail closed（`QUARANTINED`）；所提议的严格不等式 `tombstone_retention_ttl > max_backup_retention_ttl` 依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4 仍处于**待 Owner D 与 Owner I 联合批准（Pending Joint D/I Ratification）**状态（仅在双方显式联合批准后作为规范性拒绝门控生效）；同时校验当前生效部署配置档对应的 Owner I 治理防回滚 Witness（Phase 1 Local-first 离线模式为 `LocalHardwareWitness`，在线/多设备模式为 `CloudExternalWitness`）；
 5. 仅在所有必要门控均为最新时开放可见性；否则对受影响数据保持不可用。
 
 **Phase 1 双防回滚 Witness Profile（由 Owner I 治理）：**
@@ -560,7 +560,7 @@ Forget 推进、Restore，以及可能暴露同一目标的重建/写入，都�
 
 Restore/崩溃恢复后，Storage MUST 应用截至已验证 D 高水位的每条生效 D Forget 指令，独立比较 I Anchor，协调恢复的 Fence 与已登记派生/副本视图，并在服务前生成追平证明。证明绑定制品/Restore 身份、租户/分区/范围摘要、D 高水位、I Anchor/高水位、已应用操作区间、目标/投影覆盖摘要、零未解决目标、验证者及时间。针对其他制品、范围或目标集摘要的证明无效。
 
-当当前生效的 Owner I Witness Profile（离线 `LocalHardwareWitness` 或在线/多设备 `CloudExternalWitness`）不可用、损坏、回滚、不完整或不可验证，或备份龄期违反 `tombstone_retention_ttl > max_backup_retention_ttl` 时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
+当当前生效的 Owner I Witness Profile（离线 `LocalHardwareWitness` 或在线/多设备 `CloudExternalWitness`）不可用、损坏、回滚、不完整或不可验证，或任一受治理备份类别缺少有限正数且有目录证据背书的保留上限（或在经 Owner D 与 Owner I 显式联合批准后违反**待联合批准**候选不等式 `tombstone_retention_ttl > max_backup_retention_ttl`）时，Storage MUST 拒绝 Restore 激活，并对受影响读取、写入、发布、索引重建及交付 fail closed。Backup 本地计数器、本地 Fence 行、缓存及人工覆盖均不可替代。FTS5 与所有索引均为可丢弃的单向投影，仅可在当前 Fence 过滤后重建。物理擦除仍是独立介质级结果，不得从抑制、索引清理或追平推断。
 
 ## Bug-02 Local-first 一致性预算叠加约束（架构级）
 
