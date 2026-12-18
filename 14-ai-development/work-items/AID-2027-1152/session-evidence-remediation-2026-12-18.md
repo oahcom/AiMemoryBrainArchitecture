@@ -68,3 +68,5 @@ Operator instruction to verify and forward-fix P1 docs-only defects across histo
 ## 4. AI-visible output
 
 Preserved truthful `implementation.status: IMPLEMENTED`, pinned `prompt_file_commit_sha` to `01e628f19e4e50e4b1479f208863b0846a8549f3` (`prompt_commit_trace_initial_registration: false`), added `14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md`, and registered its exact Git blob pin in `14-ai-development/work-items/AID-2027-1152/manifest.yaml`.
+
+- `implementation.implementation_commit_sha` is also pinned to `01e628f19e4e50e4b1479f208863b0846a8549f3` (the PR #4012 squash commit that landed all 25 in-scope architecture files and `prompt-v1.md`), closing both prompt and implementation commit-trace provenance dimensions.

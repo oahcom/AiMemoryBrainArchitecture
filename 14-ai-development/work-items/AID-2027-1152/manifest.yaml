@@ -139,9 +139,10 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
     relationship: evidence
-    blob_sha: "2430d67bc337891bc09f5d3e853db17217c87a47"
+    blob_sha: "68af8a92e3be6cab882d2a2f30c2ca7e6c1ecbb9"
 implementation:
   status: IMPLEMENTED
+  implementation_commit_sha: "01e628f19e4e50e4b1479f208863b0846a8549f3"
   summary: "Added ATTENTION-COST-001 §2.6 runtime attention-cost ledger (EN/ZH) and synchronized Phase-B cross-doc normative pointers across activation-policy-engine, context-budget-and-sufficiency, adapter-capability-tiers, and attention-cost-ledger-and-sufficiency-v2-contract (+ maintained bilingual mirrors)."
   files_changed:
     - "01-system-architecture/ATTENTION-COST-001.en.md"
