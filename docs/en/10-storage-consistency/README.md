@@ -152,7 +152,7 @@ Changes to the inventory or its authority boundaries require corresponding updat
 
 ## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
 
-- **Authority & Retired Drafts**: Primary Root Specs: `storage-physical-consistency-contract.md`, `five-domain-physical-consistency-and-lock-order.md`, `storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`, `unified-forget-restore-fenced-witness-contract.md` (Canonical companions: `fts5-physical-erasure-tokenization-and-conformance-contract.md`, `global-admission-barrier-cas-linearizability-and-failover-contract.md`, `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`). Superseded/deprecated root stubs: none active (all 24 root specs active).
+- **Authority & Retired Drafts**: Primary Root Specs: `storage-physical-consistency-contract.md`, `five-domain-physical-consistency-and-lock-order.md`, `storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`, `unified-forget-restore-fenced-witness-contract.md` (Canonical companions: `fts5-physical-erasure-tokenization-and-conformance-contract.md`, `global-admission-barrier-cas-linearizability-and-failover-contract.md`; `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` is a `Non-Canonical` / `Informative` alignment shim pointing to `sqlite-durability-profile-v1-intent-lease-fencing-contract.md` per Issue `#4245`). Superseded/deprecated root stubs: none active (all 24 root specs active).
 - **Newly Indexed Active Companion Contracts (20 added; 24/24 total indexed)**:
   - `authoritative-four-axis-watermark-and-version-fence-contract.md` (`Non-Canonical` / `Normative`)
   - `content-addressed-blob-gc-and-schema-migration-contract.md` (`Candidate` / `Normative`)
@@ -164,7 +164,7 @@ Changes to the inventory or its authority boundaries require corresponding updat
   - `phase-1-eventstore-outbox-and-watermark-contract.md` (`Candidate` / `Informative`)
   - `phase-1-forget-projection-and-recovery-contract.md` (`Candidate` / `Informative`)
   - `phase-1-storage-authority-and-boundary-contract.md` (`Candidate` / `Informative`)
-  - `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` (`Canonical` / `Normative`)
+  - `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` (`Non-Canonical` / `Informative` alignment shim -> `sqlite-durability-profile-v1-intent-lease-fencing-contract.md`)
   - `physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md` (`Candidate` / `Normative`)
   - `schema-versioning-and-fail-closed-migration-contract.md` (`Non-Canonical` / `Normative`)
   - `split-commit-fencing-epoch-and-compensation-recovery-contract.md` (`Candidate` / `Informative`)
