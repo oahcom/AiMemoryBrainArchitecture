@@ -508,6 +508,7 @@ def validate_cross_field_invariants(
     expected_spec_commit_sha: str | None = None,
     expected_spec_blob_sha: str | None = None,
     repo_root: Path | None = None,
+    require_external_sha_binding: bool = True,
 ) -> list[str]:
     errors: list[str] = []
     statement = instance.get("statement")
@@ -538,6 +539,11 @@ def validate_cross_field_invariants(
                 f"CFI-07: layer12_evidence.subject_commit_sha ({l12_sha!r}) "
                 f"!= expected_subject_commit_sha ({norm_expected_subject!r})"
             )
+    elif require_external_sha_binding:
+        errors.append(
+            "CFI-07: expected_subject_commit_sha is required in fail-closed mode "
+            "(pass --expected-subject-commit-sha or opt in to --structure-only)"
+        )
 
     av_checks = l12.get("anti_vacuous_checks")
     exec_metrics = l12.get("execution_metrics")
@@ -561,6 +567,11 @@ def validate_cross_field_invariants(
                 f"CFI-08: layer12_evidence.spec_commit_sha ({spec_sha!r}) "
                 f"!= expected_spec_commit_sha ({norm_expected_spec!r})"
             )
+    elif require_external_sha_binding:
+        errors.append(
+            "CFI-08: expected_spec_commit_sha is required in fail-closed mode "
+            "(pass --expected-spec-commit-sha or opt in to --structure-only)"
+        )
 
     subjects = statement.get("subject")
     if isinstance(subjects, list) and isinstance(l12_sha, str):
@@ -665,6 +676,12 @@ def validate_cross_field_invariants(
                         f"CFI-09: formal_proof_ref.spec_blob_sha ({blob_sha!r}) "
                         f"!= git blob SHA ({actual_blob!r}) at {norm_spec_commit[:12]}:{spec_path}"
                     )
+        elif expected_spec_blob_sha is None and require_external_sha_binding:
+            errors.append(
+                "CFI-09: expected_spec_blob_sha or repo_root is required to independently verify "
+                "formal_proof_ref.spec_blob_sha in fail-closed mode "
+                "(pass --expected-spec-blob-sha / --repo-root or opt in to --structure-only)"
+            )
 
     dst_ref = l12.get("dst_simulation_ref")
     if isinstance(dst_ref, dict):
@@ -690,6 +707,7 @@ def validate_envelope(
     expected_spec_commit_sha: str | None = None,
     expected_spec_blob_sha: str | None = None,
     repo_root: Path | None = None,
+    require_external_sha_binding: bool = True,
 ) -> list[str]:
     schema = load_schema(schema_path)
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
@@ -704,6 +722,7 @@ def validate_envelope(
             expected_spec_commit_sha=expected_spec_commit_sha,
             expected_spec_blob_sha=expected_spec_blob_sha,
             repo_root=repo_root,
+            require_external_sha_binding=require_external_sha_binding,
         )
     )
     errors.extend(
@@ -729,28 +748,31 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--structure-only",
         action="store_true",
-        help="Validate schema, CFI-01..10, DSSE-01 JCS payload binding, and DSSE-02 signature length without trust-root Ed25519 verification",
+        help=(
+            "Validate schema, internal CFI-01..06/CFI-10, DSSE-01 JCS payload binding, and DSSE-02 "
+            "signature length without trust-root Ed25519 verification or mandatory external SHA binding"
+        ),
     )
     parser.add_argument(
         "--expected-subject-commit-sha",
         default=None,
-        help="Expected 40-hex target commit SHA bound to layer12_evidence.subject_commit_sha (CFI-07).",
+        help="Expected 40-hex target commit SHA bound to layer12_evidence.subject_commit_sha (CFI-07; required unless --structure-only).",
     )
     parser.add_argument(
         "--expected-spec-commit-sha",
         default=None,
-        help="Expected 40-hex normative spec commit SHA bound to layer12_evidence.spec_commit_sha (CFI-08).",
+        help="Expected 40-hex normative spec commit SHA bound to layer12_evidence.spec_commit_sha (CFI-08; required unless --structure-only).",
     )
     parser.add_argument(
         "--expected-spec-blob-sha",
         default=None,
-        help="Expected 40-hex Git blob SHA bound to formal_proof_ref.spec_blob_sha (CFI-09).",
+        help="Expected 40-hex Git blob SHA bound to formal_proof_ref.spec_blob_sha (CFI-09; required with formal_proof_ref unless --repo-root or --structure-only).",
     )
     parser.add_argument(
         "--repo-root",
         type=Path,
         default=None,
-        help="Optional Git repository root to independently verify formal_proof_ref.spec_blob_sha at spec_commit_sha:spec_path (CFI-09).",
+        help="Git repository root to independently verify formal_proof_ref.spec_blob_sha at spec_commit_sha:spec_path (CFI-09).",
     )
     args = parser.parse_args(argv)
     try:
@@ -768,6 +790,7 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     require_sig = not args.structure_only
+    require_ext_binding = not args.structure_only
     errors = validate_envelope(
         instance,
         args.schema,
@@ -777,6 +800,7 @@ def main(argv: list[str] | None = None) -> int:
         expected_spec_commit_sha=args.expected_spec_commit_sha,
         expected_spec_blob_sha=args.expected_spec_blob_sha,
         repo_root=args.repo_root,
+        require_external_sha_binding=require_ext_binding,
     )
     if errors:
         for err in errors:
@@ -790,6 +814,7 @@ def main(argv: list[str] | None = None) -> int:
                 "status": "VALID",
                 "verification_mode": mode,
                 "cryptographic_signature_verified": require_sig,
+                "external_sha_binding_verified": require_ext_binding,
                 "envelope": str(args.envelope_path),
             }
         )

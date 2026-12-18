@@ -21,6 +21,12 @@ MAX_CHECK_PAGES = 10
 GITHUB_ACTIONS_APP_ID = 15368
 PR_GATE_WORKFLOW = "pr-gate.yml"
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+# Scope contract: this detector ONLY gates clean merge-base fast-pass skipping of
+# the 3 jobs inside `.github/workflows/pr-gate.yml` listed in `REQUIRED_CHECKS`
+# below. Independent workflows and branch-protection required checks outside
+# `pr-gate.yml` (e.g. any Rust/RT/layering or separate repository gate workflows)
+# are NOT controlled by `fast-pass-gate` and execute independently under GitHub
+# branch protection.
 REQUIRED_CHECKS: tuple[str, ...] = (
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
@@ -245,7 +251,11 @@ def verify_parent_checks_green(
     allowed_check_suite_ids: frozenset[int],
     required_checks: tuple[str, ...] = REQUIRED_CHECKS,
 ) -> tuple[bool, str]:
-    """Verify every required check has its latest pr-gate.yml GitHub Actions PR run completed=success."""
+    """Verify all 3 pr-gate.yml jobs in `required_checks` completed=success on parent1.
+
+    Scoped strictly to `.github/workflows/pr-gate.yml`; external/independent workflows
+    enforced by branch protection are evaluated independently and never skipped here.
+    """
     if not isinstance(pr_number, int) or isinstance(pr_number, bool) or pr_number <= 0 or not base_ref:
         return False, "invalid pr_number or base_ref for check-run verification"
     if not allowed_check_suite_ids:

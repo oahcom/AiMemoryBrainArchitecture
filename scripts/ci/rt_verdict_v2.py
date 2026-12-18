@@ -230,6 +230,7 @@ def compute_three_axis_verdict(
     dst_provenance: Any = None,
     spec_commit_sha: str | None = None,
     expected_spec_sha: str | None = None,
+    require_spec_binding: bool = True,
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
     normalized_head_sha: str | None = None
@@ -283,7 +284,7 @@ def compute_three_axis_verdict(
 
     invalid_spec_binding = False
     spec_binding_reason = ""
-    if expected_spec_sha is not None or spec_commit_sha is not None:
+    if require_spec_binding or expected_spec_sha is not None or spec_commit_sha is not None:
         try:
             norm_expected_spec = validate_commit_sha(expected_spec_sha)
             norm_spec_sha = validate_commit_sha(spec_commit_sha)
@@ -552,7 +553,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--expected-spec-sha",
         default=None,
-        help="Optional expected 40-hex normative spec commit SHA to bind against results JSON spec_commit_sha.",
+        help="Expected 40-hex normative spec commit SHA to bind against results JSON spec_commit_sha (required unless --allow-unbound-spec-sha).",
+    )
+    parser.add_argument(
+        "--allow-unbound-spec-sha",
+        action="store_true",
+        help="Explicitly skip fail-closed external --expected-spec-sha binding (for structural/local testing only).",
     )
     args = parser.parse_args(argv)
 
@@ -595,6 +601,7 @@ def main(argv: list[str] | None = None) -> int:
         dst_provenance=dst_provenance,
         spec_commit_sha=spec_commit_sha,
         expected_spec_sha=args.expected_spec_sha,
+        require_spec_binding=not args.allow_unbound_spec_sha,
     )
     if args.verdict_out is not None:
         write_verdict_v2(args.verdict_out, payload)

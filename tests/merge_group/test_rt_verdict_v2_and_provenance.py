@@ -152,6 +152,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
             strict_unverified=True,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(code_unv, verdict_v2.EXIT_UNVERIFIED)
         self.assertEqual(payload_unv["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
@@ -162,6 +164,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(code_fail, verdict_v2.EXIT_FAIL)
         self.assertEqual(payload_fail["claim_status"], verdict_v2.CLAIM_FALSIFIED)
@@ -202,11 +206,12 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
 
     def test_cli_main_writes_verdict_and_enforces_exit_codes(self) -> None:
         head_sha = "d" * 40
+        spec_sha = "c" * 40
         self._write_ledger(head_sha)
         results_json = self.root / "results.json"
         all_results, all_counts = self._all_20_pass_gates()
         results_json.write_text(
-            json.dumps({"results": all_results, "counts": all_counts}),
+            json.dumps({"results": all_results, "counts": all_counts, "spec_commit_sha": spec_sha}),
             encoding="utf-8",
         )
         verdict_out = self.root / "out" / "verdict.json"
@@ -217,12 +222,41 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                     "--repo-root", str(self.root),
                     "--results-json", str(results_json),
                     "--verdict-out", str(verdict_out),
+                    "--expected-spec-sha", spec_sha,
                 ])
         self.assertEqual(rc, verdict_v2.EXIT_PASS)
         written = json.loads(verdict_out.read_text(encoding="utf-8"))
         self.assertEqual(written["claim_status"], verdict_v2.CLAIM_VERIFIED)
         self.assertEqual(written["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
         self.assertEqual(written["gate_action"], verdict_v2.ACTION_PASS)
+
+        # Default CLI mode omitting --expected-spec-sha must fail-closed with EXIT_UNVERIFIED (2)
+        results_no_spec = self.root / "results_no_spec.json"
+        results_no_spec.write_text(
+            json.dumps({"results": all_results, "counts": all_counts}),
+            encoding="utf-8",
+        )
+        buf_no_spec = io.StringIO()
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            with contextlib.redirect_stdout(buf_no_spec):
+                rc_no_spec = verdict_v2.main([
+                    "--repo-root", str(self.root),
+                    "--results-json", str(results_no_spec),
+                ])
+        self.assertEqual(rc_no_spec, verdict_v2.EXIT_UNVERIFIED)
+        self.assertIn("gate_action=BLOCK_RELEASE", buf_no_spec.getvalue())
+
+        # Explicit --allow-unbound-spec-sha opt-out allows structural/local PASS without --expected-spec-sha
+        buf_opt_out = io.StringIO()
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            with contextlib.redirect_stdout(buf_opt_out):
+                rc_opt_out = verdict_v2.main([
+                    "--repo-root", str(self.root),
+                    "--results-json", str(results_no_spec),
+                    "--allow-unbound-spec-sha",
+                ])
+        self.assertEqual(rc_opt_out, verdict_v2.EXIT_PASS)
+        self.assertIn("gate_action=PASS", buf_opt_out.getvalue())
 
         # Missing --results-json (empty results) must fail-closed with EXIT_UNVERIFIED (2)
         buf_empty = io.StringIO()
@@ -279,6 +313,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha=ledger_sha,
             freshness=freshness,
             freshness_reason=reason,
+            spec_commit_sha=head_sha,
+            expected_spec_sha=head_sha,
         )
         self.assertEqual(rc_pass, verdict_v2.EXIT_PASS)
         self.assertEqual(payload_pass["gate_action"], verdict_v2.ACTION_PASS)
@@ -388,6 +424,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha=ledger_sha_ok,
             freshness=freshness_ok,
             freshness_reason=reason_ok,
+            spec_commit_sha=head_sha_ok,
+            expected_spec_sha=head_sha_ok,
         )
         self.assertEqual(rc_ok, verdict_v2.EXIT_PASS)
         self.assertEqual(payload_ok["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
@@ -654,6 +692,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="b" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(list(validator.iter_errors(valid_payload)), [])
         for field in ("commit_sha", "ledger_baseline_sha"):
@@ -678,6 +718,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
         self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
@@ -772,6 +814,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(list(validator.iter_errors(valid_payload)), [])
 
@@ -803,6 +847,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(list(validator.iter_errors(valid_payload)), [])
 
@@ -878,6 +924,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ("spec_sha_mismatch", {"spec_commit_sha": other_sha, "expected_spec_sha": spec_sha}),
             ("spec_sha_missing", {"spec_commit_sha": None, "expected_spec_sha": spec_sha}),
             ("expected_spec_missing", {"spec_commit_sha": spec_sha, "expected_spec_sha": None}),
+            ("both_spec_shas_omitted_default_fail_closed", {}),
         ):
             with self.subTest(label=label):
                 rc_bad, payload_bad = verdict_v2.compute_three_axis_verdict(

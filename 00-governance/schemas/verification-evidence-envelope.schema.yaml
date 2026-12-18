@@ -15,7 +15,8 @@ x-schema-migration:
     - "Requires statement.predicate.layer12_evidence.acceptance_envelope (aimba.acceptance-envelope.v1) whenever axis_2_execution_integrity == PASS."
     - "Requires 40-hex statement.predicate.buildDefinition.externalParameters.git_commit_sha bound across all three SHA layers (CFI-01, CFI-02, CFI-06)."
     - "Enforces real DSSE-v1 payload RFC 8785 JCS byte equality and Ed25519 PAE cryptographic verification via scripts/ci/validate_verification_evidence_envelope.py (DSSE-01..DSSE-03)."
-  migration_note: "Pre-1.1.0 envelopes without acceptance_envelope remain valid only for non-PASS verdicts once buildDefinition.externalParameters.git_commit_sha and real DSSE-v1 JCS/Ed25519 signatures are populated; PASS envelopes MUST emit 1.1.0 fields."
+    - "Requires non-zero 40-hex statement.predicate.layer12_evidence.dst_simulation_ref.commit_sha whenever dst_simulation_ref is a non-null object (mandatory for DST_CHECKED and PROVEN), bound to layer12_evidence.subject_commit_sha (CFI-10), and forbids all-zero 40-hex SHAs across all commit/blob SHA fields (CFI-07..CFI-10)."
+  migration_note: "Pre-1.1.0 envelopes without acceptance_envelope remain valid only for non-PASS verdicts once buildDefinition.externalParameters.git_commit_sha and real DSSE-v1 JCS/Ed25519 signatures are populated; PASS envelopes MUST emit 1.1.0 fields. Historical early-1.1.0 envelopes containing a non-null dst_simulation_ref without commit_sha (including DST_CHECKED and PROVEN envelopes) fail closed under this tightened 1.1.0 schema and MUST be re-issued with dst_simulation_ref.commit_sha matching subject_commit_sha; envelopes with dst_simulation_ref omitted or null remain unaffected."
 governance_anchor:
   issue: "#3369"
   work_item: "PG2-06"
