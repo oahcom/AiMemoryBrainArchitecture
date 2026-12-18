@@ -228,18 +228,22 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             self.assertNotIn(f"ref={HEAD_SHA}", call[0][0])
 
     def test_p1_3_cli_passes_allowed_roles_by_owner(self) -> None:
+        now_utc = datetime.now(timezone.utc).replace(microsecond=0)
+        head_ts = (now_utc - timedelta(hours=2)).isoformat().replace("+00:00", "Z")
+        ack_ts = (now_utc - timedelta(hours=1)).isoformat().replace("+00:00", "Z")
         ack_body = _make_ack_comment_body(
             owner="I",
             owner_login="oahcom",
             owner_session_id=UUID_OWNER_I,
             owner_role="chief-steward",
+            ack_timestamp=ack_ts,
         )
         payload = {
             "repo": REPO,
             "pr_number": PR_NUMBER,
             "base_branch": BASE_BRANCH,
             "head_sha": HEAD_SHA,
-            "head_commit_timestamp": HEAD_TS,
+            "head_commit_timestamp": head_ts,
             "pr_author": "oahcom",
             "pr_labels": ["fast-track"],
             "changed_files": [{"filename": "00-governance/prompts/x.md"}],
@@ -247,7 +251,7 @@ class TestOwnerAckValidatorP1Fixes(unittest.TestCase):
             "comments": [
                 {
                     "author_login": "oahcom",
-                    "created_at": ACK_TS,
+                    "created_at": ack_ts,
                     "is_minimized": False,
                     "body": ack_body,
                 }
