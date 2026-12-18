@@ -53,6 +53,7 @@ evidence:
     - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
   session:
     - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence-remediation-2026-12-18.md"
   implementation: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
 
 documentation:
@@ -63,7 +64,10 @@ documentation:
     blob_sha: "64d3744343689821ddfd153543a43efd2150ad0d"
   - path: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
     relationship: evidence
-    blob_sha: "b8697a0cb0d83a8564b9ac21822d9c4bb9cb5600"
+    blob_sha: "ac94a0a18e73f2738e7a5b7b855c41c6a83f0cd6"
+  - path: "14-ai-development/work-items/AID-2027-1242/session-evidence-remediation-2026-12-18.md"
+    relationship: evidence
+    blob_sha: "690e9b89280bb0405c411bb10770a28b2123357d"
   - path: "09-security-governance/README.md"
     relationship: normative
     blob_sha: "e836f0eed653e01c4e9385e61854ab9060ae3ff4"
@@ -169,14 +173,16 @@ prompt_provenance: VERIFIED
 
 review:
   required: true
-  status: PASSED
+  status: PENDING
   implementation_identity: "gemini-t59-pr4084"
-  reviewer_identity: "abaf94ed-0b29-4228-97c3-5f147cc46ffb, 12a5ab5e-a628-4234-a313-e84df3ea7367 (independent 2x APPROVE at 8ab0407926b279b34a1ee7cd4750e9f7fefbb33c; fresh re-review pending for post-remediation HEAD)"
+  reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence-remediation-2026-12-18.md"
     - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
     - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4084#issuecomment-7673294280"
-  blocker_reason: null
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4084#issuecomment-7684466376"
+  blocker_reason: "Prior independent 2x review covered intermediate HEADs (8ab0407926b279b34a1ee7cd4750e9f7fefbb33c and 5aede7cae91f977b7f37a9b236a636783015e0e0); merged commit 27970634675d785ff916a5a899d6c6dc4d86d011 awaits independent retroactive attestation review via this forward-fix PR, so review.status is honestly recorded as PENDING."
   exception_ref: null
-  reviewed_base_sha: "a3a16224686d6c91e326f868ec3b62c7a06ffc0b"
-  reviewed_head_sha: "27970634675d785ff916a5a899d6c6dc4d86d011"
+  reviewed_base_sha: null
+  reviewed_head_sha: null
