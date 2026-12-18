@@ -54,9 +54,9 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P1
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
+- Source revision: 2facf35cb686642053f6ee11b63404f443522dca
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 1 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 1–5. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `2facf35cb686642053f6ee11b63404f443522dca`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 1 — 遗忘栅栏原子性、Producer Admission 与发布 Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - Source sections: 1–5
 
@@ -83,7 +83,7 @@ document_metadata:
 | RegistrationReceipt | D | Durable admission result bound to work ID, request digest, class, source lineage/scope, registry version and registration sequence |
 | ProducerRegistrationSequence / HighWater | D ledger | Monotonic position in producer-work ledger; not a canonical cursor, fence generation or permission epoch |
 | ForgetFenceGeneration | D Forget authority | Monotonic generation in the ForgetFence namespace |
-| ForgetFenceCursor | D | Typed tuple (ForgetOperationId, ForgetFenceGeneration, TargetSetDigest); installation CanonicalCommitCursor is separate audit evidence |
+| ForgetFenceCursor | D | Typed tuple (fence_scope_key, forget_operation_id, fence_generation, target_set_digest); installation CanonicalCommitCursor is separate audit evidence |
 | PermissionEpoch | I | Opaque authorization/revocation epoch in I policy namespace |
 | DerivedArtifactRef/version | E artifact identity; registered in D inventory | Immutable staged derivative identity/version |
 | DependencyRegistrationId / Receipt | D inventory | Stable idempotency identity and durable artifact/source-lineage evidence |
@@ -182,15 +182,17 @@ The names below are normative semantic operations, not assertions that public AP
 - **Linearization point:** consistent read/snapshot over barrier ledger, dependency inventory and target inventory at explicit versioned checkpoints. DRAINED is valid only for those immutable checkpoints; later-discovered pre-fence work or late derivative invalidates current completion and forces reconciliation.
 - **Rule:** only D asserts D-local canonical barrier result. I decides whether it suffices for global Forget; it is not physical-erasure evidence.
 
-## 4. Registration/Fence/Publish state transitions
+## 4. Unified Registration / Fence / Publish State Machines (Canonical Single-Enum Convergence)
 
-ProducerClass: UNREGISTERED -> ENABLED -> DISABLED or QUARANTINED. New admission requires ENABLED; existing work remains tracked.
+To eliminate dual-naming divergence between §4, Phase 3.6 §3, and Phase 3.6.2, this specification freezes **one canonical enum** per state machine across the entire document:
 
-ProducerWork: ABSENT -> REGISTERED -> QUEUED -> LEASED -> RUNNING -> STAGED -> DEPENDENCY_REGISTERED -> PUBLISH_PENDING -> PUBLISHED -> TERMINAL. Retry returns to QUEUED with same WorkItemId and new AttemptId. DLQ remains barrier-open. Lease expiry is an attempt condition, not terminal. Suppression/quarantine can terminate only after durable no-publication evidence. Recompile creates a new DerivationRunId explicitly linked to original lineage.
-
-Forget: REQUESTED -> FENCE_INSTALLED + immutable BarrierSnapshot -> BARRIER_OPEN -> BARRIER_DRAINED -> TARGET_RECONCILIATION -> D_CANONICAL_SUPPRESSION_PROVEN. Registry gap, late derivative, unknown lease/publication or missing dependency blocks/reopens proof.
-
-Publish: PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING -> (atomic fence + permission + visibility commit) -> VISIBLE. Any rejection remains private/quarantined. There is no intermediate "gate approved, artifact visible later" permission state.
+- **`ProducerClass`:** `UNREGISTERED -> ENABLED -> DISABLED | QUARANTINED`. New admission requires `ENABLED`; existing work remains tracked in all active barriers.
+- **`ProducerWork` (Canonical 10-state enum, aligned with Phase 3.6 §3):** `Registered`, `CapturedByBarrier`, `Staged`, `DependencyRegistered`, `PublishEligible`, `Published`, `Suppressed`, `Rejected`, `RetryPending`, `Terminal` (starting from logical `ABSENT` prior to durable `RegisterProducerWork`).
+  - Execution sub-phases (`QUEUED`, `LEASED`, `RUNNING`) are execution-attempt sub-statuses owned by `AttemptId`/`LeaseId` within `Registered` or `RetryPending` and MUST NOT be modeled as conflicting top-level barrier states.
+  - **Mandatory `PublishEligible` revocation edges:** `PublishEligible` is a revocable pre-commit evaluation, NEVER a durable bearer permit. Any change to `ForgetFenceCursor`, `PermissionEpoch`, lease liveness, or lineage prior to atomic visibility commit MUST transition `PublishEligible -> Suppressed | Rejected | RetryPending`.
+  - Retry returns to `RetryPending -> Registered` with the same `WorkItemId` and a new `AttemptId`/`LeaseEpoch`. DLQ remains barrier-open. Lease expiry is an attempt condition, not `Terminal`. Suppression/quarantine enters `Terminal` only after durable no-publication evidence. Recompile creates a new `DerivationRunId` explicitly linked to original lineage.
+- **`ForgetOperation` (Canonical 8-state enum, aligned with Phase 3.6.2):** 6 happy-path progression states (`Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`) plus 2 non-happy-path operational states: `Blocked` (reopenable upon reconciliation) and `Failed` (terminal failure disposition; distinct from `CanonicalSuppressionComplete`). Legacy shorthand `FENCE_INSTALLED`, `BARRIER_OPEN`, `BARRIER_DRAINED`, `D_CANONICAL_SUPPRESSION_PROVEN` map 1:1 to `FenceEstablished`, `InventoryOpen`, `BarrierDraining`, and `CanonicalSuppressionComplete`. Registry gap, late derivative, unknown lease/publication, or missing dependency transitions to `Blocked` and reopens proof.
+- **`Publish` (Visibility commit boundary):** `PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING -> (atomic fence + permission + visibility commit via PublicationGateCommitProof) -> VISIBLE`. Any rejection remains private/quarantined (`ABORTED_HIDDEN`). There is no intermediate "gate approved, artifact visible later" permission state.
 
 ## 5. Registration/Fence race: only two legal outcomes
 
