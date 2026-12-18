@@ -171,3 +171,9 @@ DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动�
 | 外部联邦与密钥轮换的 Phase-2 决策 | Architecture Owner | Owner Ruling 2026-12-01 |
 
 本页只登记存在性、偏差与所有权，不宣称符合性、不宣称 Owner 验收、不宣称任何运行时测试结果。
+
+## 威胁模型、APR-v2 供应链防篡改与 CVE 红队门禁（`#3334`）
+
+- **威胁模型与 CVE 回归向量**：[`threat-model-and-adversarial-test-plan.md`](./threat-model-and-adversarial-test-plan.md) §7 登记全部 9 组红队回归向量：`RT-CVE-49596`、`RT-CVE-6514`、`RT-CVE-32711`、`RT-CVE-54135`、`RT-CVE-53109`、`RT-CVE-67644`、`RT-CVE-64439`、`RT-CVE-68664`、`RT-CVE-33017`。
+- **SQLite 适配器 CVE 加固**：[`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) 规范过滤键正则白名单、`realpath` + 分隔符前缀与禁多态反序列化条款。
+- **CVE 红队 CI 门禁**：`scripts/ci/check_cve_redteam_gate.py`、`.github/workflows/security-redteam-gate.yml` 与 [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md)（APR-v2 DSSE/Sigstore 侧车与校验器由父 PR `#3960` 独立交付）。

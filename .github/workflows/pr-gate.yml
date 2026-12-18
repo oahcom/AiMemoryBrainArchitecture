@@ -58,7 +58,20 @@ jobs:
 
       - name: Install repository pinned Python test and parser dependencies
         id: python_deps
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5"
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 pytest==8.3.5 "jsonschema>=4.23,<5" cryptography==44.0.1
+
+      - name: G1 APR-v2 DSSE Anti-Tamper Gate
+        id: apr_dsse_gate
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success'
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.event.pull_request.base.ref || github.event.merge_group.base_ref }}
+          MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
+        run: |
+          python3 scripts/ci/check_approval_dsse.py --self-test
+          if [ "$EVENT_NAME" = "merge_group" ] && [ -n "${MERGE_GROUP_BASE_SHA:-}" ]; then base_ref="$MERGE_GROUP_BASE_SHA"; elif [ -n "${BASE_REF:-}" ]; then base_ref="origin/${BASE_REF}"; else base_ref=""; fi
+          python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet ${base_ref:+--base-ref "$base_ref"}
+          python3 -m unittest scripts/ci/test_check_approval_dsse.py scripts/ci/test_check_approval_dsse_security.py scripts/ci/test_bmcp_transport_security_controls.py -v
 
       - name: Resolve current PR context
         id: pr_context
@@ -502,6 +515,7 @@ jobs:
             "push_before=${{ steps.push_before.outcome }}" \
             "setup_python=${{ steps.setup_python.outcome }}" \
             "python_deps=${{ steps.python_deps.outcome }}" \
+            "apr_dsse_gate=${{ steps.apr_dsse_gate.outcome }}" \
             "pr_context=${{ steps.pr_context.outcome }}" \
             "GOV-DOC-001=${{ steps.seg_gov_doc_001.outcome }}"; do
             label="${pair%%=*}"
