@@ -99,12 +99,14 @@ class TestWorkItemClaimAncestryManifestPath(unittest.TestCase):
 
         captured: list[str] = []
         orig_verify = ancestry._release_promotion.verify_release_promotion_carryover
+        orig_context = ancestry._release_promotion.is_release_promotion_context
 
         def fake_verify(**kwargs):
             captured.append(kwargs["manifest_path"])
             return True, "verified release promotion"
 
         ancestry._release_promotion.verify_release_promotion_carryover = fake_verify
+        ancestry._release_promotion.is_release_promotion_context = lambda **kwargs: True
         try:
             result = ancestry.resolve_promoted_carryovers(
                 introduced={"AID-2027-999"},
@@ -134,7 +136,7 @@ class TestWorkItemClaimAncestryManifestPath(unittest.TestCase):
                 pull_request=4300,
                 head="deadbeef" * 5,
                 pull_request_base_ref="main",
-                pull_request_head_ref="release/2026-12-15",
+                pull_request_head_ref="release/manifest-path-test",
                 repository=REPOSITORY,
                 pull_request_head_repo=REPOSITORY,
                 remote="origin",
@@ -144,6 +146,7 @@ class TestWorkItemClaimAncestryManifestPath(unittest.TestCase):
             )
         finally:
             ancestry._release_promotion.verify_release_promotion_carryover = orig_verify
+            ancestry._release_promotion.is_release_promotion_context = orig_context
         return result, captured
 
     def test_uses_yml_manifest_path_from_head_map(self):
