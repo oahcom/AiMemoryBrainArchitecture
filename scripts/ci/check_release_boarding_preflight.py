@@ -33,6 +33,10 @@ TIMEOUT_SECONDS = 20
 MAX_COMMENT_PAGES = 50
 GIT_REPO_ROOT_ENV = "AIMBA_GIT_REPO_ROOT"
 BASE_REF_ENV = "AIMBA_BASE_REF"
+TRUSTED_COMMENT_ASSOCIATIONS = frozenset({"OWNER", "MEMBER", "COLLABORATOR"})
+DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
+TRUSTED_LOGINS_ENV = "AIMBA_BOARDING_PREFLIGHT_TRUSTED_LOGINS"
+OWNER_GATE_TRUSTED_LOGINS_ENV = "AIMBA_OWNER_GATE_TRUSTED_LOGINS"
 
 BLOCKING_LABELS = frozenset({
     "release-ejected",
@@ -47,6 +51,17 @@ REQUIRED_VERDICT = "APPROVE_2X"
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 SYNC_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
+SESSION_UUID_RE = re.compile(
+    r"^(?:so-mcp:)?(?P<uuid>[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})$",
+    re.IGNORECASE,
+)
+NIL_UUID = "00000000-0000-0000-0000-000000000000"
+CONV_SESSION_RE = re.compile(r"^conv_[0-9a-fA-F]{32,}$", re.IGNORECASE)
+SES_SESSION_RE = re.compile(r"^ses_[A-Za-z0-9]{26}$")
+NAMED_SESSION_RE = re.compile(
+    r"^(?:gemini-(?:worker|coldstart)|independent-coldstart)-[A-Za-z0-9][A-Za-z0-9._-]{7,127}$",
+    re.IGNORECASE,
+)
 EVIDENCE_LINE_RE = re.compile(
     r"^[ \t]*<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(?P<payload>\{[^\r\n]*\})\s*-->[ \t]*$"
 )
@@ -180,13 +195,52 @@ def fetch_pr_comments(
     raise PreflightError(f"PR comment pagination exceeded {MAX_COMMENT_PAGES} pages")
 
 
+def trusted_logins_from_env() -> frozenset[str]:
+    """Return normalized lowercase trusted GitHub logins for evidence comments."""
+    extra_raw = ",".join(
+        os.environ.get(env_name, "")
+        for env_name in (TRUSTED_LOGINS_ENV, OWNER_GATE_TRUSTED_LOGINS_ENV)
+    )
+    return DEFAULT_TRUSTED_LOGINS | {s.strip().lower() for s in extra_raw.split(",") if s.strip()}
+
+
+def is_trusted_evidence_comment(
+    comment: Any,
+    trusted_logins: frozenset[str] | None = None,
+) -> bool:
+    """Return True iff comment comes from an authorized repository association or trusted login."""
+    if not isinstance(comment, dict):
+        return False
+    assoc = str(comment.get("author_association") or "").strip().upper()
+    if assoc in TRUSTED_COMMENT_ASSOCIATIONS:
+        return True
+    user = comment.get("user")
+    login = user.get("login").strip().lower() if isinstance(user, dict) and isinstance(user.get("login"), str) else ""
+    logins = DEFAULT_TRUSTED_LOGINS if trusted_logins is None else trusted_logins
+    return bool(login) and login in logins
+
+
+def _canonical_session_key(session_id: str) -> str:
+    match = SESSION_UUID_RE.fullmatch(session_id)
+    if match:
+        return match.group("uuid").lower()
+    return session_id.casefold()
+
+
 def _valid_session_id(value: Any, field: str) -> tuple[str | None, str | None]:
     if not isinstance(value, str):
         return None, f"{field} must be a non-empty string"
     cleaned = value.strip()
     if not cleaned or PLACEHOLDER_RE.fullmatch(cleaned):
         return None, f"{field} is empty or placeholder ({value!r})"
-    return cleaned, None
+    uuid_match = SESSION_UUID_RE.fullmatch(cleaned)
+    if uuid_match:
+        if uuid_match.group("uuid").lower() == NIL_UUID:
+            return None, f"{field} must not be the nil UUID ({value!r})"
+        return cleaned, None
+    if CONV_SESSION_RE.fullmatch(cleaned) or SES_SESSION_RE.fullmatch(cleaned) or NAMED_SESSION_RE.fullmatch(cleaned):
+        return cleaned, None
+    return None, f"{field} must be a valid UUID or recognized session identifier, got {value!r}"
 
 
 def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str | None]:
@@ -213,9 +267,35 @@ def validate_evidence_payload(raw_json: str) -> tuple[ReviewEvidence | None, str
             return None, err or f"invalid {field}"
         sessions[field] = val
 
-    normalized = {sessions["worker_session"].casefold(), sessions["reviewer_1"].casefold(), sessions["reviewer_2"].casefold()}
+    normalized = {
+        _canonical_session_key(sessions["worker_session"]),
+        _canonical_session_key(sessions["reviewer_1"]),
+        _canonical_session_key(sessions["reviewer_2"]),
+    }
     if len(normalized) != 3:
         return None, "worker_session, reviewer_1, and reviewer_2 must be pairwise distinct"
+
+    r1_account = payload.get("reviewer_1_account")
+    r2_account = payload.get("reviewer_2_account")
+    if (
+        isinstance(r1_account, str)
+        and isinstance(r2_account, str)
+        and r1_account.strip()
+        and r2_account.strip()
+        and r1_account.strip().casefold() == r2_account.strip().casefold()
+    ):
+        return None, "reviewer_1_account and reviewer_2_account must be distinct"
+
+    r1_reply_sha = payload.get("reviewer_1_reply_sha256")
+    r2_reply_sha = payload.get("reviewer_2_reply_sha256")
+    if (
+        isinstance(r1_reply_sha, str)
+        and isinstance(r2_reply_sha, str)
+        and r1_reply_sha.strip()
+        and r2_reply_sha.strip()
+        and r1_reply_sha.strip().lower() == r2_reply_sha.strip().lower()
+    ):
+        return None, "reviewer_1_reply_sha256 and reviewer_2_reply_sha256 must be distinct"
 
     return (
         ReviewEvidence(
@@ -244,14 +324,18 @@ def _extract_raw_head_sha(raw_json: str) -> str | None:
 
 def extract_review_evidence(
     comments: list[dict[str, Any]],
+    *,
+    trusted_logins: frozenset[str] | None = None,
 ) -> tuple[list[ReviewEvidence], list[str]]:
     """Extract structurally valid AIMBA_REVIEW_EVIDENCE entries and parse/validation errors."""
-    valid, errors, _ = extract_review_evidence_with_timeline(comments)
+    valid, errors, _ = extract_review_evidence_with_timeline(comments, trusted_logins=trusted_logins)
     return valid, errors
 
 
 def extract_review_evidence_with_timeline(
     comments: list[dict[str, Any]],
+    *,
+    trusted_logins: frozenset[str] | None = None,
 ) -> tuple[list[ReviewEvidence], list[str], list[tuple[str | None, str | None]]]:
     """Extract valid AIMBA_REVIEW_EVIDENCE entries, errors, and ordered (head_sha, error) timeline."""
     valid: list[ReviewEvidence] = []
@@ -259,6 +343,8 @@ def extract_review_evidence_with_timeline(
     timeline: list[tuple[str | None, str | None]] = []
     for comment in comments:
         if not isinstance(comment, dict):
+            continue
+        if not is_trusted_evidence_comment(comment, trusted_logins):
             continue
         body = comment.get("body")
         if not isinstance(body, str) or not body:
@@ -283,6 +369,7 @@ def evaluate_preflight(
     comments_loader: Callable[[], list[dict[str, Any]]] | None = None,
     repo_root: Path | str | None = None,
     base_ref: str | None = None,
+    trusted_logins: frozenset[str] | None = None,
 ) -> tuple[int, str]:
     """Evaluate release-train boarding preflight rules."""
     if event["draft"]:
@@ -314,7 +401,10 @@ def evaluate_preflight(
     if comments_loader is None:
         raise PreflightError("comments_loader is required when ready-for-release label is present")
     comments = comments_loader()
-    valid, errors, timeline = extract_review_evidence_with_timeline(comments)
+    logins = trusted_logins_from_env() if trusted_logins is None else trusted_logins
+    valid, errors, timeline = extract_review_evidence_with_timeline(
+        comments, trusted_logins=logins
+    )
 
     def _subsequent_rejection(after_idx: int) -> tuple[int, str] | None:
         for sha, err in reversed(timeline[after_idx + 1 :]):
@@ -395,6 +485,22 @@ def evaluate_preflight(
         return 1, (
             f"BLOCKED: PR #{pr_num} is labeled '{READY_FOR_RELEASE_LABEL}', but found no valid "
             f"AIMBA_REVIEW_EVIDENCE comment (validation errors: {summary})."
+        )
+
+    untrusted_evidence_present = any(
+        isinstance(comment, dict)
+        and not is_trusted_evidence_comment(comment, logins)
+        and isinstance(comment.get("body"), str)
+        and any(EVIDENCE_LINE_RE.fullmatch(line) for line in strip_markdown_blocks(comment["body"]))
+        for comment in comments
+    )
+    if untrusted_evidence_present:
+        return 1, (
+            f"BLOCKED: PR #{pr_num} is labeled '{READY_FOR_RELEASE_LABEL}', but found no trusted "
+            "AIMBA_REVIEW_EVIDENCE comment (only untrusted comment author(s) were ignored). "
+            f"Post a valid '<!-- AIMBA_REVIEW_EVIDENCE: {{...}} -->' comment from an authorized "
+            f"repository collaborator/owner with verdict='{REQUIRED_VERDICT}', 3 distinct valid "
+            f"sessions, and head_sha={pr_head}."
         )
 
     return 1, (
