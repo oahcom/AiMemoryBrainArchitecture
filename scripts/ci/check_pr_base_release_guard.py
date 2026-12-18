@@ -403,7 +403,14 @@ def verify_hotfix_lineage(
     head_sha: str | None,
     release_tips: list[tuple[date, str, str]],
 ) -> tuple[int, str] | None:
-    """Fail-closed lineage verification for hotfix/* -> main promotion PRs."""
+    """Fail-closed Git-topology lineage verification for hotfix/* -> main PRs.
+
+    Enforces the automated CI topology boundary (PR-GOVERNANCE-001 §11.2):
+    live remote `main` and event `base_sha` ancestry, strictly linear
+    `main..head` history (no merge commits), and zero unpromoted `release/*`
+    shared ancestors. Semantic diff minimality ("only the minimal necessary
+    linear fix commit(s)") is verified by independent human/dual-blind review.
+    """
     if not base_sha or not head_sha:
         raise MetadataError(
             f"PR #{number} hotfix promotion ({head_ref} -> main) is missing verified base/head SHA metadata."
@@ -493,7 +500,10 @@ def _hotfix_promotion_result(
     )
     if lineage_failure is not None:
         return lineage_failure
-    return 0, f"Allowed: same-repo hotfix promotion PR ({head} -> main) with verified clean main lineage."
+    return 0, (
+        f"Allowed: same-repo hotfix promotion PR ({head} -> main) with verified clean main lineage "
+        "(Git topology verified; minimal fix scope requires independent review)."
+    )
 
 
 def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
