@@ -71,7 +71,7 @@ implementation:
     - python3 scripts/check_source_revision_pointers.py
     - python3 scripts/ci/check_pr_body_path_claims.py
 session_evidence:
-  - role: 'Worker session for PR #3996 (AID-2027-1092, orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013). Note: prompt-v1.md integrity (SHA-256/blob) is verified; platform-level implementation session execution ID is NOT_EXPOSED_BY_PLATFORM / NOT_RECORDED.'
+  - role: 'Worker session for PR #3996 (AID-2027-1092, orthogonal Track 1 workflow-hardening sub-item referencing #3958 alongside AID-2027-1013). Note: prompt-v1.md is a post-hoc reconstructed registration prompt (RECONSTRUCTED_NOT_FROZEN / NOT_VERIFIED; bytes/SHA-256 match file content only; prompt_commit_trace_initial_registration disabled); platform-level implementation session execution ID is NOT_EXPOSED_BY_PLATFORM / NOT_RECORDED.'
     issue_refs:
       - '#3958'
     implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
@@ -81,12 +81,77 @@ session_evidence:
     executed_prompt_provenance: NOT_VERIFIED
     session_reference_status: NOT_RECORDED
     session_evidence_ref: 14-ai-development/work-items/AID-2027-1092/session-evidence.md
+  - role: 'Forward-fix remediation session (2026-12-18, PR #4295) for AID-2027-1092 (#3958): downgrades unverified prompt provenance, disables initial_registration bootstrap acceptance, and supersedes stale pre-P2 blob SHAs in DM-14 frozen session-evidence.md.'
+    issue_refs:
+      - '#3958'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
+    executed_prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
+    executed_prompt_bytes: 226
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1092/session-evidence-remediation-2026-12-18.md
+  - role: 'Forward-fix remediation session (2026-12-18, PR #4295) for AID-2027-1147 (#1867): retracts verbatim-snapshot claim in DM-14 frozen session-evidence.md.'
+    issue_refs:
+      - '#1867'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
+    executed_prompt_sha256: e91c3ceffa88f7e97e74d495931859634540659e72587d29cea5b33494fd1454
+    executed_prompt_bytes: 816
+    prompt_file_blob_sha: d598e0e74f305504bb2d0c29118235d75f3d6a70
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1147/session-evidence-remediation-2026-12-18.md
+  - role: 'Historical worker session for PR #4012 (AID-2027-1152, Issue #3201) referenced by consolidated forward-fix PR #4295.'
+    issue_refs:
+      - '#3201'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1152/prompt-v1.md
+    executed_prompt_sha256: 3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c
+    executed_prompt_bytes: 924
+    prompt_file_blob_sha: 29c957fa3f51d32f5d43220589ba2c0fa65cb735
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1152/session-evidence.md
+  - role: 'Forward-fix remediation session (2026-12-18, PR #4295) for AID-2027-1152 (#3201): aligns implementation.status and supersedes stale intermediate blob SHAs in DM-14 frozen session-evidence.md.'
+    issue_refs:
+      - '#3201'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1152/prompt-v1.md
+    executed_prompt_sha256: 3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c
+    executed_prompt_bytes: 924
+    prompt_file_blob_sha: 29c957fa3f51d32f5d43220589ba2c0fa65cb735
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md
+  - role: 'Historical worker session for PR #4092 (AID-2027-1249, Issue #4091) referenced by consolidated forward-fix PR #4295.'
+    issue_refs:
+      - '#4091'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1249/prompt-v1.md
+    executed_prompt_sha256: 0a97b99aabc6a679b22826178c359f81a6fbcabc7242e3c0ce7bb4750615741c
+    executed_prompt_bytes: 957
+    prompt_file_blob_sha: 0d87e19266e18bce492d8e20f28b7ad1f1a0f71a
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1249/session-evidence.md
+  - role: 'Forward-fix remediation session (2026-12-18, PR #4295) for AID-2027-1249 (#4091): normalizes schema-invalid documentation relationship enums and reconciles changed file count in DM-14 frozen session-evidence.md.'
+    issue_refs:
+      - '#4091'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1249/prompt-v1.md
+    executed_prompt_sha256: 0a97b99aabc6a679b22826178c359f81a6fbcabc7242e3c0ce7bb4750615741c
+    executed_prompt_bytes: 957
+    prompt_file_blob_sha: 0d87e19266e18bce492d8e20f28b7ad1f1a0f71a
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1249/session-evidence-remediation-2026-12-18.md
 prompt_file: 14-ai-development/work-items/AID-2027-1092/prompt-v1.md
 prompt_sha256: 8a17acc1050c2eb258acc617883fd44e39d322f6ccf8dcfe0168440983bb537e
 prompt_bytes: 226
 prompt_file_blob_sha: 02909b879d4b7bd3358a3913fecacdc4db59356d
 prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 prompt_status: RECONSTRUCTED_NOT_FROZEN
 prompt_provenance: NOT_VERIFIED
 review:
