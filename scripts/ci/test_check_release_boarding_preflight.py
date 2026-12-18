@@ -23,6 +23,9 @@ import check_release_boarding_preflight as preflight
 SHA_1 = "1" * 40
 SHA_2 = "2" * 40
 REPO = "oahcom/AiMemoryBrainArchitecture"
+UUID_WORKER = "11111111-1111-4111-8111-111111111111"
+UUID_R1 = "22222222-2222-4222-8222-222222222222"
+UUID_R2 = "33333333-3333-4333-8333-333333333333"
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -80,11 +83,13 @@ def make_event(
 def make_evidence_comment(
     *,
     head_sha: str = SHA_1,
-    worker_session: str = "worker-uuid-1111",
-    reviewer_1: str = "reviewer1-uuid-2222",
-    reviewer_2: str = "reviewer2-uuid-3333",
+    worker_session: str = UUID_WORKER,
+    reviewer_1: str = UUID_R1,
+    reviewer_2: str = UUID_R2,
     verdict: str = "APPROVE_2X",
     extra: dict | None = None,
+    author_association: str | None = "COLLABORATOR",
+    login: str | None = "oahcom0831-design",
 ) -> dict:
     payload = {
         "head_sha": head_sha,
@@ -95,7 +100,14 @@ def make_evidence_comment(
     }
     if extra:
         payload.update(extra)
-    return {"body": f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(payload, separators=(',', ':'))} -->"}
+    comment: dict = {
+        "body": f"<!-- AIMBA_REVIEW_EVIDENCE: {json.dumps(payload, separators=(',', ':'))} -->"
+    }
+    if author_association is not None:
+        comment["author_association"] = author_association
+    if login is not None:
+        comment["user"] = {"login": login}
+    return comment
 
 
 class ReleaseBoardingPreflightTests(unittest.TestCase):
@@ -286,12 +298,43 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
 
     def test_ready_for_release_rejects_duplicate_sessions_wrong_verdict_and_placeholders(self) -> None:
         bad_cases = (
-            ("same_worker_and_r1", make_evidence_comment(worker_session="s1", reviewer_1="S1", reviewer_2="s3")),
-            ("same_r1_and_r2", make_evidence_comment(worker_session="s1", reviewer_1="s2", reviewer_2="s2")),
+            ("same_worker_and_r1", make_evidence_comment(worker_session=UUID_WORKER, reviewer_1=UUID_WORKER.upper(), reviewer_2=UUID_R2)),
+            ("same_r1_and_r2", make_evidence_comment(worker_session=UUID_WORKER, reviewer_1=UUID_R1, reviewer_2=UUID_R1)),
+            ("so_mcp_prefix_collision", make_evidence_comment(worker_session=UUID_WORKER, reviewer_1=f"so-mcp:{UUID_R1}", reviewer_2=UUID_R1)),
+            ("non_uuid_arbitrary_strings", make_evidence_comment(worker_session="s1", reviewer_1="s2", reviewer_2="s3")),
+            ("nil_uuid", make_evidence_comment(reviewer_1="00000000-0000-0000-0000-000000000000")),
+            ("so_mcp_nil_uuid", make_evidence_comment(reviewer_1="so-mcp:00000000-0000-0000-0000-000000000000")),
+            ("same_reviewer_accounts", make_evidence_comment(extra={"reviewer_1_account": "acct1", "reviewer_2_account": "ACCT1"})),
+            ("same_reply_sha256", make_evidence_comment(extra={"reviewer_1_reply_sha256": "a" * 64, "reviewer_2_reply_sha256": "A" * 64})),
             ("wrong_verdict", make_evidence_comment(verdict="APPROVE")),
+            ("empty_session", make_evidence_comment(worker_session="")),
+            ("whitespace_session", make_evidence_comment(worker_session="   ")),
             ("placeholder_session", make_evidence_comment(reviewer_1="<reviewer-1-session-UUID>")),
+            ("placeholder_tbd", make_evidence_comment(worker_session="tbd")),
+            ("placeholder_none", make_evidence_comment(reviewer_1="none")),
+            ("placeholder_unknown", make_evidence_comment(reviewer_2="unknown")),
+            ("placeholder_word", make_evidence_comment(worker_session="placeholder")),
+            ("named_placeholder_suffix_opencode", make_evidence_comment(worker_session="opencode-tbd")),
+            ("named_placeholder_suffix_gemini", make_evidence_comment(reviewer_1="gemini-unknown")),
+            ("named_empty_suffix_opencode", make_evidence_comment(worker_session="opencode-")),
+            ("named_empty_suffix_gemini", make_evidence_comment(reviewer_1="gemini-")),
+            ("named_illegal_char_space", make_evidence_comment(worker_session="opencode-bad session")),
+            ("named_illegal_char_slash", make_evidence_comment(reviewer_1="gemini-subagent/1")),
+            ("named_leading_dash_suffix", make_evidence_comment(reviewer_2="gemini--bad")),
+            ("named_too_short_worker", make_evidence_comment(worker_session="opencode-1")),
+            ("named_too_short_reviewer_1", make_evidence_comment(reviewer_1="gemini-a")),
+            ("named_too_short_reviewer_2", make_evidence_comment(reviewer_2="gemini-ab")),
+            ("named_too_long_suffix", make_evidence_comment(reviewer_1="gemini-" + ("a" * 65))),
+            ("opencode_not_allowed_for_reviewer", make_evidence_comment(reviewer_1="opencode-pr4307-r1")),
             ("invalid_sha", make_evidence_comment(head_sha="not-a-sha")),
-            ("malformed_json", {"body": "<!-- AIMBA_REVIEW_EVIDENCE: {bad json} -->"}),
+            (
+                "malformed_json",
+                {
+                    "body": "<!-- AIMBA_REVIEW_EVIDENCE: {bad json} -->",
+                    "author_association": "COLLABORATOR",
+                    "user": {"login": "oahcom0831-design"},
+                },
+            ),
         )
         for name, comment in bad_cases:
             with self.subTest(case=name):
@@ -301,6 +344,96 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
                 )
                 self.assertEqual(rc, 1)
                 self.assertIn("BLOCKED:", err)
+
+    def test_ready_for_release_accepts_recognized_session_formats(self) -> None:
+        cases = (
+            (
+                "so_mcp_and_uuids",
+                f"so-mcp:{UUID_WORKER}",
+                UUID_R1,
+                UUID_R2,
+            ),
+            (
+                "gemini_worker_and_coldstart",
+                "gemini-worker-pr4294-e87569409cdb",
+                "gemini-coldstart-aimba-pr4297-reviewer_1-20261218t133801z",
+                "gemini-coldstart-aimba-pr4297-reviewer_2-20261218t133801z",
+            ),
+            (
+                "conv_and_ses_ids",
+                "independent-coldstart-track-b-20261218T133801Z",
+                "conv_" + ("a" * 32),
+                "ses_" + ("B" * 26),
+            ),
+            (
+                "opencode_and_gemini_subagent",
+                "opencode-pr4307-worker-1",
+                "gemini-subagent-r1",
+                "gemini-subagent-r2",
+            ),
+            (
+                "short_valid_suffix_named_sessions",
+                "opencode-w01",
+                "gemini-r01",
+                "independent-coldstart-r02",
+            ),
+            (
+                "max_64_char_suffix_named_sessions",
+                "opencode-" + ("w" * 64),
+                "gemini-" + ("a" * 64),
+                "gemini-" + ("b" * 64),
+            ),
+        )
+        for name, worker, r1, r2 in cases:
+            with self.subTest(case=name):
+                rc, out, err = self.run_main(
+                    make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+                    comments=[make_evidence_comment(head_sha=SHA_1, worker_session=worker, reviewer_1=r1, reviewer_2=r2)],
+                )
+                self.assertEqual(rc, 0, msg=err)
+                self.assertIn("PASSED:", out)
+
+    def test_untrusted_comment_authors_are_ignored_and_cannot_approve_or_dos(self) -> None:
+        for assoc, login in (
+            ("NONE", "random-user"),
+            ("CONTRIBUTOR", "external-contrib"),
+            ("FIRST_TIME_CONTRIBUTOR", "newcomer"),
+            (None, None),
+        ):
+            with self.subTest(assoc=assoc, login=login):
+                forged = make_evidence_comment(head_sha=SHA_1, author_association=assoc, login=login)
+                rc, _, err = self.run_main(
+                    make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+                    comments=[forged],
+                )
+                self.assertEqual(rc, 1)
+                self.assertIn("untrusted comment author", err)
+
+        # Trusted login allowlist (e.g. bot with author_association=NONE) is accepted
+        bot_comment = make_evidence_comment(head_sha=SHA_1, author_association="NONE", login="github-actions[bot]")
+        rc_bot, out_bot, err_bot = self.run_main(
+            make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+            comments=[bot_comment],
+        )
+        self.assertEqual(rc_bot, 0, msg=err_bot)
+        self.assertIn("PASSED:", out_bot)
+
+        # Untrusted REJECT/malformed comment after trusted APPROVE_2X must not DoS the PR
+        trusted_ok = make_evidence_comment(head_sha=SHA_1, author_association="OWNER", login="oahcom")
+        untrusted_reject = make_evidence_comment(
+            head_sha=SHA_1, verdict="REJECT", author_association="NONE", login="attacker"
+        )
+        untrusted_bad = {
+            "body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->",
+            "author_association": "NONE",
+            "user": {"login": "attacker"},
+        }
+        rc_dos, out_dos, err_dos = self.run_main(
+            make_event(head_sha=SHA_1, labels=["ready-for-release"]),
+            comments=[trusted_ok, untrusted_reject, untrusted_bad],
+        )
+        self.assertEqual(rc_dos, 0, msg=err_dos)
+        self.assertIn("PASSED:", out_dos)
 
     def test_ready_for_release_rejects_multiline_and_fenced_or_quoted_evidence(self) -> None:
         valid_line = make_evidence_comment(head_sha=SHA_1)["body"]
@@ -319,7 +452,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         ])
         rc, _, err = self.run_main(
             make_event(head_sha=SHA_1, labels=["ready-for-release"]),
-            comments=[{"body": forged_body}],
+            comments=[{"body": forged_body, "author_association": "COLLABORATOR", "user": {"login": "oahcom0831-design"}}],
         )
         self.assertEqual(rc, 1)
         self.assertIn("no single-line AIMBA_REVIEW_EVIDENCE", err)
@@ -398,6 +531,11 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         preflight_run = preflight_step["run"]
         self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', preflight_run)
         self.assertIn("python3 _trusted_base/scripts/ci/check_release_boarding_preflight.py", preflight_run)
+        self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", preflight_step.get("env", {}))
+        self.assertIn("PR_HEAD_REF", preflight_step.get("env", {}))
+        self.assertIn("PR_HEAD_REPO", preflight_step.get("env", {}))
+        self.assertIn('^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$', preflight_run)
+        self.assertIn("Skipped (bootstrap):", preflight_run)
         self.assertNotIn("continue-on-error", preflight_tests_step)
         preflight_tests_run = preflight_tests_step["run"]
         self.assertIn("scripts/ci/test_release_diff_fingerprint.py", preflight_tests_run)
@@ -450,7 +588,11 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("BLOCKED:", err)
 
-        malformed = {"body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->"}
+        malformed = {
+            "body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->",
+            "author_association": "COLLABORATOR",
+            "user": {"login": "oahcom0831-design"},
+        }
         rc_m, _, err_m = self.run_main(
             make_event(head_sha=SHA_2, labels=["ready-for-release"]),
             comments=[approve_sha2, malformed],
@@ -460,7 +602,11 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
 
     def test_pure_sync_does_not_inherit_ancestor_approve_after_malformed_evidence(self) -> None:
         approve_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="APPROVE_2X")
-        malformed = {"body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->"}
+        malformed = {
+            "body": "<!-- AIMBA_REVIEW_EVIDENCE: {not-valid-json} -->",
+            "author_association": "COLLABORATOR",
+            "user": {"login": "oahcom0831-design"},
+        }
         with mock.patch.object(preflight, "is_git_ancestor", return_value=True), mock.patch.object(
             preflight, "compute_pr_diff_fingerprint", return_value="f" * 64
         ), mock.patch.object(preflight, "pr_diff_fingerprint_matches", return_value=True):
