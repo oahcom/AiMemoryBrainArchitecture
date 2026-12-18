@@ -48,7 +48,7 @@ document_metadata:
 # D/I 权威证明信封与密钥轮换契约（#3220 A1）
 
 - 源规范：[根目录 D/I 权威证明信封与密钥轮换契约](../../../09-security-governance/di-authority-proof-envelope-and-key-rotation-contract.md)
-- 源版本： 1dbddab09aaa944cbbf3379d77114fd771290685
+- 源版本： 24e79e474c6ab1aa1a7679d00c8db26fc6f7c387
 
 > **契约状态：** 候选纯架构规范（`Draft`、`Unverified`、`Non-Canonical`、`Informative`）；待 Owner D/I 批准。外部运行时实现与跨语言验证不在本仓范围（`NOT RUN`）。
 
@@ -98,7 +98,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 - **Phase 1 密钥宽限期裁定（在线实时鉴权与离线历史重放严格分离）：**
   - **SSOT-2 Phase 1 仲裁锚点（`Issue #4243`）：** 本节冻结 `09-security-governance` 唯一的 Phase 1 `GRACE` 策略、算法白名单与密钥状态枚举：（a）在线实时受保护请求（`LIVE_CREDENTIAL`）必须（MUST）仅接受 `ACTIVE` 密钥（及当前 `i_permission_epoch`）且必须（MUST）拒绝 `GRACE`（`V6` / `ERR_SEC20_02_KEY_GRACE_FORBIDDEN_FOR_LIVE`）、`RETIRED` 与 `REVOKED`——`SEC20-02` 与 `SEC14-01` 此前允许实时请求使用 `GRACE` 的条款已标记为 **SUPERSEDED**；（b）Phase 1 唯一非对称算法白名单严格为 `{Ed25519, ECDSA-P256-SHA256}`（默认 `Ed25519`；非规范别名 `{EdDSA, ES256, EcdsaP256Fixed}` 以及 `PS256`/`RS256`/`none`/`MD5`/`SHA-1`/`RSA-PKCS1v15-SHA1`/`HS*` 一律禁用/废止）；（c）Phase 1 唯一密钥状态枚举严格为 `{ACTIVE, GRACE, RETIRED, REVOKED}`（废止 `GRACE_VERIFY_ONLY` 与 `EMERGENCY_REVOKED`）。
   - **在线实时鉴权**必须（MUST）严格遵循 `principal-actor-and-authorization-contract.md`（要素 4）：校验器必须（MUST）强制要求活跃密钥与当前 `i_permission_epoch`，并相对当前 `trusted_now` 拒绝任何已过期或尚未生效的凭证；旧密钥/宽限密钥不得（MUST NOT）签发、颁发或授权新的实时受保护请求。
-  - **离线只读归档/恢复回放**与实时鉴权严格分离：任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界，未撤销旧密钥仅在同时满足以下三项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）历史操作时间戳签入归档记录或证明信封载荷内，并与该归档记录具备密码学完整性绑定（严禁采信未认证调用方提供的时间戳）；（3）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该已认证历史操作时间戳。缺少或未认证的历史时间戳绑定、相对绑定历史时间戳已过期/尚未生效的凭证，或超出已注册宽限边界的验证，一律必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
+  - **离线只读归档/恢复回放**与实时鉴权严格分离：任何轮换重叠窗口均必须（MUST）具备已注册的起止宽限边界，密钥进入 `GRACE` 时必须（MUST）按 `audit-and-exception-governance.md` §1.1 同步锚定经认证的防回滚 `pre-GRACE` 独立 Witness 检查点（显式绑定 `grace_entered_at_checkpoint_seq == checkpoint_payload.checkpoint_seq`、`grace_entered_at_ledger_sequence == checkpoint_payload.covered_ledger_sequence` 与 `grace_entered_at_utc == checkpoint_payload.signed_at_utc` 且 `<= not_after`），未撤销旧密钥仅在同时满足以下全部四项条件时可（MAY）用于历史归档/恢复链重放验证：（1）验证落在已注册轮换重叠起止宽限边界内；（2）历史操作时间戳签入归档记录或证明信封载荷内，并与该归档记录具备密码学完整性绑定（严禁采信未认证调用方提供的时间戳）；（3）凭证签名的 `not_before`/`not_after` 有效窗口覆盖该已认证历史操作时间戳（且落于 `[not_before, grace_entered_at_utc)` 内）；（4）具备独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1）：该归档记录或证明信封经独立证明包含于上述经认证 `pre-GRACE` Witness 检查点（或更早连续 Witness 检查点，`checkpoint_seq <= grace_entered_at_checkpoint_seq` 且 `sequence_number <= grace_entered_at_ledger_sequence`、时间不晚于 `grace_entered_at_utc`），防止未吊销 `GRACE` 密钥倒签新的历史记录。缺少或未认证的历史时间戳绑定、缺少或超切点的独立见证 `pre-GRACE` 存在性证明（含倒签 `GRACE` 密钥记录）、相对绑定历史时间戳已过期/尚未生效的凭证，或超出已注册宽限边界的验证，一律必须（MUST）fail-closed 拒绝（`AUTHORIZATION_INDETERMINATE`）。
   - **撤销优先与前向对齐范围：** 撤销严格优先于宽限期：已撤销密钥必须（MUST）立即拒绝，宽限期不得（MUST NOT）延长撤销密钥权限或绕过过期 `i_permission_epoch`。规范前向对齐说明：本契约作为候选规范冻结上述实时鉴权与离线重放区分、已认证历史时间戳绑定及宽限边界规则；基线文档 `scope-and-revocation-policy.md`（§16–§17）与 `principal-actor-and-authorization-contract.md`（要素 3–4）的对应同步已在后续收敛 PR（`#4212`）中对齐。
 - **时间边界与离线撤销：** 要求采用 `uint64` UTC Unix 秒、`not_before < not_after`、满足硬上限 `0 < max_clock_skew <= 300` 秒（`300s` 硬上限；暂定默认基线 `30s` `[TO_VALIDATE]`）的有限 `max_clock_skew` 及受检 `uint64` 时间算术（`max_clock_skew == 0`、`> 300` 或溢出必须失败封闭为 `AUTHORIZATION_INDETERMINATE`）；超界偏差或不可信时钟回退必须（MUST）fail-closed，时钟校正不得（MUST NOT）延长密钥或 Nonce 保留窗口。断网校验器不得（MUST NOT）凭过期撤销态或宽限密钥授权新实时请求；恢复须经认证连续撤销高水位对齐（断序/回退返回 `POLICY_UNAVAILABLE`）。
 - **信任根防回滚：** `IssuerTrustRegistry` 必须（MUST）携带与注册表摘要绑定的签名单调递增 `trust_root_version`；消费方必须（MUST）拒绝更低版本、同版本摘要分叉或无签名版本跃迁。消费方必须（MUST）在严格独立于被还原状态回滚域之外的抗回滚权威存储/独立信任边界中维护最高已认证的 `(trust_root_version, registry_digest)` 高水位锚点（防止快照与本地高水位一并回滚），并在启动、故障恢复及状态还原（restore）后执行经认证的高水位对账，通过后方可接受任何权威证明；独立高水位锚点缺失、损坏、不可读、未认证、低版本或同版本分叉均必须（MUST）fail-closed（`POLICY_UNAVAILABLE`）。
@@ -113,7 +113,7 @@ Issue `#3220` A1 定义 Owner D（`d_fence_generation`、`d_commit_cursor`）与
 | `V4` | 互换、合并或跨维度比较 `d_fence_generation` / `i_permission_epoch` / `d_commit_cursor` | `REJECTED`（禁止跨维度数值强转） |
 | `V5` | 重放 `(d_issuer_id, i_issuer_id, principal_id, audience, action, nonce)` 元组 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V6` | 未撤销宽限密钥用于新的实时受保护请求 | `REJECTED`（强制活跃密钥与当前 `i_permission_epoch`） |
-| `V7` | 未撤销宽限密钥用于离线只读历史归档/恢复重放：(a) 处于已注册轮换重叠起止宽限边界内，且签入归档/信封载荷并受完整性绑定的已认证历史操作时间戳落在签名 `not_before`/`not_after` 有效窗口内；对比 (b) 缺失或未认证的历史时间戳绑定、相对绑定时间戳已过期/尚未生效、超出已注册宽限边界，或用于在线实时鉴权 | (a) `VERIFIED`（仅限离线历史重放）；(b) `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
+| `V7` | 离线只读历史归档/恢复链重放中的未撤销宽限密钥：（a）处于已注册轮换重叠起止宽限边界内、归档/信封载荷内含已签名且密码学完整性绑定的历史操作时间戳、受签名 `not_before`/`not_after` 覆盖且落于 `[not_before, grace_entered_at_utc)` 内，**且**具备独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1，`checkpoint_seq <= grace_entered_at_checkpoint_seq`、`sequence_number <= grace_entered_at_ledger_sequence`）；对比 （b）缺少/未认证历史时间戳绑定、缺少或超切点的独立见证 `pre-GRACE` 存在性证明（含倒签 `GRACE` 密钥记录）、相对绑定时间戳已过期/尚未生效、超出已注册宽限边界或用于在线实时鉴权 | （a）`VERIFIED`（仅限离线历史重放）；（b）`REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V8` | 仍处于轮换宽限期内的已撤销密钥 | `REJECTED`（撤销严格优先于宽限期） |
 | `V9` | 非法时间边界（`not_before >= not_after`）、超界 `max_clock_skew` 或 `uint64` 溢出 | `REJECTED`（`AUTHORIZATION_INDETERMINATE`） |
 | `V10` | 断网校验器持过期或断序撤销状态处理实时请求 | `REJECTED`（`POLICY_UNAVAILABLE`） |
