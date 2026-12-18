@@ -39,16 +39,16 @@ document_metadata:
 ---
 
 - 源规范：[规范性原文](../../../02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md)
-- 源版本：a1ae5d1963d1c97312d6980bc31489d81f16c502
+- 源版本：fc6c250f3b5859099b429dc78677a28a9e5bc39e
 
 # Phase 1 存储 Trait 与 SQLite 适配器 Bug-03 Fact 聚合增补契约（`#4245`）
 
-- **状态**：`Normative Pure-Architecture Addendum`（Issue `#4245` AC-3 已闭环；frontmatter 中的 `decision_status: Draft` / `canonical_status: Non-Canonical` 仅表示待 Owner B/D/I 正式批准，并非可选项——所有 Phase 1 存储 trait 与 SQLite 适配器实现均 MUST 同时满足基线契约与本规范性增补契约）。
-- **范围与关系**：作为 [`phase-1-storage-trait-contract.md`](./phase-1-storage-trait-contract.md) 与 [`phase-1-sqlite-adapter-contract.md`](./phase-1-sqlite-adapter-contract.md) 的规范性增补契约。尽管上述两份基线文件保留了早期 `#1993` 机器标注的 frontmatter（`decision_status: Approved`、`usage_status: Active`、`archival.archived_date: null`），但其路径均匹配 `scripts/document_management/constants.py`（`HISTORICAL_ARCHIVE_INCLUDE`）中的可执行 `DM-14` `historical-archive` v1 谓词 `02-domain-model/phase-*.md`，因而被 **`check_document_management.py` 内容冻结**且不可原地改写。与 [`sqlite-adapter-cve-hardening-addendum.md`](./sqlite-adapter-cve-hardening-addendum.md) 一致，本增补契约即作为权威规范性扩展，闭合上述两份内容冻结基线（仅覆盖最初 6 个 `Memory` / `MemoryVersion` 操作）与 `02-domain-model/core-entities.md`（§Bug-03）之间的契约断层。
+- **状态与分级批准边界**：`Draft Proposed Pure-Architecture Addendum`（Issue `#4245` AC-3）。严格对齐 `02-domain-model/core-entities.md`（§Cross-Owner Authority Boundary，L451–459）与 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md`（L55–56，`Draft Proposed Contract / Informative`，待 Owner D/E/G 批准）：在 **Owner B 领域模型范围内**，B 侧持久化端口输入义务（记录归属、写集原子性、`aggregate_revision` CAS、持久化幂等及提交/确认状态区分）继承 `core-entities.md` §Bug-03 已确立的 Owner B 领域级义务；**凡跨越 Owner D、Owner I 或 `SQLiteDurabilityProfile-V1` 边界的执行、围栏、可见性发布、授权与传播条款**——包括 D 侧 Forget/撤回传播与逻辑 `fencing_generation`/可见性门禁、I 侧 `AuthorizationDecisionRef`/撤销/保留门禁以及第 2 节 `SQLiteDurabilityProfile-V1` 映射——均归类为 **`PROPOSED / PENDING OWNER B/D/I (AND D/E/G FOR SQLITE PROFILE) RATIFICATION`**。上述跨 Owner 条款中的 RFC 2119 关键词（`MUST`、`MUST NOT`）仅表达**拟议目标要求**，须经相关 Owner 正式双边批准后方对实现生效，绝不单方面确立、冻结或取代 Owner D、Owner I 或 Owner E/G 的规范性契约。
+- **范围与关系**：作为 [`phase-1-storage-trait-contract.md`](./phase-1-storage-trait-contract.md) 与 [`phase-1-sqlite-adapter-contract.md`](./phase-1-sqlite-adapter-contract.md) 的拟议增补契约。尽管上述两份基线文件保留了早期 `#1993` 机器标注的 frontmatter（`decision_status: Approved`、`usage_status: Active`、`archival.archived_date: null`），但其路径均匹配 `scripts/document_management/constants.py`（`HISTORICAL_ARCHIVE_INCLUDE`）中的可执行 `DM-14` `historical-archive` v1 谓词 `02-domain-model/phase-*.md`，因而被 **`check_document_management.py` 内容冻结**且不可原地改写。与 [`sqlite-adapter-cve-hardening-addendum.md`](./sqlite-adapter-cve-hardening-addendum.md) 一致，本增补契约用于闭合上述两份内容冻结基线（仅覆盖最初 6 个 `Memory` / `MemoryVersion` 操作）与 `02-domain-model/core-entities.md`（§Bug-03）之间的契约断层，并受上述分级批准边界约束。
 
 ## 1. Bug-03 Fact 聚合与两阶段撤回传播存储 Trait 端口
 
-依据 `02-domain-model/core-entities.md`（§Bug-03），Phase 1 后端无关存储 trait 必须在基线 6 个 `Memory` / `MemoryVersion` 操作之外扩展以下 Fact 持久化与撤回传播端口：
+依据 `02-domain-model/core-entities.md`（§Bug-03 与 §Cross-Owner Authority Boundary；Owner B 领域级输入义务在 Owner B 范围内有效，D 侧围栏/撤回传播与 I 侧授权门禁属 `PROPOSED / PENDING D/I RATIFICATION`），Phase 1 后端无关存储 trait 在基线 6 个 `Memory` / `MemoryVersion` 操作之外扩展以下 Fact 持久化与撤回传播端口：
 
 - **`admit_fact_atomic`**：通过针对 `aggregate_revision`（严禁使用 `FactRevisionRef`）的 CAS 串行化首次创建（`expected_revision = 0 -> aggregate_revision = 1`）与可变 `Fact` 聚合更新。全有或全无地纳入并提交：`Resolution`、已解析 `AuthorizationDecisionRef`、V3 `Attestation`、可变 `Fact` 聚合（`lifecycle_state in {ACTIVE, UNSUPPORTED, REASSESSMENT_REQUIRED, INVALIDATED}`、`aggregate_revision`、`current_fact_revision_ref`、单调 `fencing_generation`）、新的不可变 `FactRevision` 与持久化幂等记录。必须强制执行**联合可串行化读集校验**，在提交点前固定精确 `ClaimRevisionRef`、每条支撑 `EvidenceLink` 生命周期（`ACTIVE`）及每个支撑源 `Evidence.availability_state == ACTIVE`。
 - **`read_fact_aggregate` / `read_fact_revision`**：校验当前 `aggregate_revision`、单调 `fencing_generation` 及所有支撑证据的权威源 `Evidence.availability_state == ACTIVE`；遇到 `REASSESSMENT_REQUIRED`、`UNSUPPORTED`、`INVALIDATED` 或任何非 `ACTIVE`/`UNKNOWN` 支撑 `Evidence` 时必须失败关闭（fail-closed）。
