@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
-      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: fc80db509e74d2a1de3f8768204586f52c61d83e."
+      last_verification_note: "Migrated from PR #3183 into a compliant non-frozen successor document per GOV-DOC-002 (historical-archive@1 freeze compliance); formal Owner ratification pending. Canonical Root Blob: e1f8e1b8fe600b425dd9d6a5903b44b6887cf2e0."
     usage_status: "Active"
     modification_status: "Modified"
     supersession:
@@ -59,7 +59,7 @@ document_metadata:
 - **追踪单据：** `#3120`
 - **状态：** Phase 1 规范性契约（按 `GOV-DOC-001` 约定，正式 Owner 批复前保留 `decision_status: Draft` 与 `canonical_status: Non-Canonical`）。
 - 源规范：[04-memory-compiler/event-store-contract.md](../../../04-memory-compiler/event-store-contract.md)
-- 源版本：fc80db509e74d2a1de3f8768204586f52c61d83e
+- 源版本：e1f8e1b8fe600b425dd9d6a5903b44b6887cf2e0
 - **英文规范对应稿：** [English Specification](../../en/04-memory-compiler/event-store-contract.md)
 
 ## 1. 范围、Custody 边界与原设计意图
@@ -116,7 +116,7 @@ Event Store 持久化唯一键 `(producer_actor_ref[32 bytes], idempotency_key)`
 4. **`RECEIPT_ISSUED`**：绑定已提交 Event 与 E 拥有的入口 `commit_watermark`（`append_watermark`）的确定性 `AcceptedReceipt` 已序列化并返回给调用方。
 5. **`DUPLICATE_REPLAYED`**：重放请求在保留窗口内命中已有 `(producer_actor_ref, idempotency_key)`，其 `(digest_profile_id, digest_profile_version)` 一致、`payload_digest`（§1.2 `semantic_request_digest`）逐字节相等、完整 6 字段 `HIdempotencyIdentity` 相等且未被遗忘；存储原样返回既有 `AcceptedReceipt`，不创建重复意图，也不触发重复执行。
 6. **`IDEMPOTENCY_CONFLICT`**：提交在活跃窗口内命中已有 `(producer_actor_ref, idempotency_key)` 但 `payload_digest`（`!= semantic_request_digest` 或 §1.2 `raw_payload_digest` 失配）不同；存储**必须**以错误码 `IDEMPOTENCY_CONFLICT`（Layer-08 `IDEMPOTENCY_PAYLOAD_CONFLICT` 的 1:1 别名）拒绝，**不得**修改既有状态或签发 Receipt。
-7. **`APPEND_FAILED`**：写事务在配置的争用预算内无法获得写入准入（`STORAGE_BUSY_RETRYABLE`）或持久化提交失败；存储**必须**原子回滚、零 Receipt 签发，且**不得**推进 E 拥有的 `commit_watermark`（`append_watermark`）。
+7. **`APPEND_FAILED`**：写事务在配置的争用预算内无法获得写入准入或持久化提交失败；存储**必须**零 Receipt 签发。若已确认原子回滚且零副作用（`PROVEN_NONE`），存储**必须**保持 E 拥有的 `commit_watermark`（`append_watermark`）不变并返回 Tier-1 规范错误码 `STORAGE_BUSY_RETRYABLE`（`RETRY_SAME_KEY`，映射至 BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`）；若持久化提交结果不确定（`SIDE_EFFECT_UNKNOWN`），存储**必须**返回 Tier-1 规范错误码 `COMMIT_OUTCOME_UNKNOWN`（`RECONCILE_FIRST`，按 `01-system-architecture/system-architecture-specification.md` 与 `08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` §4.2 映射至 BMCP `BMCP_OUTCOME_INDETERMINATE` / `-32036`）——底层持久化提交可能已成功，因此**不得**假定 E 拥有的 `commit_watermark`（`append_watermark`）未推进，调用方在重试或假定未提交前**必须**执行 WAL/幂等对账（`RECONCILE_FIRST`）/ 写后读核验。
 8. **`IDEMPOTENCY_WINDOW_EXPIRED`**：对已有键的重放或去重查询，只要原始 `commit_watermark` 低于 `commit_watermark_floor`，或经证明的 `origin_timestamp_utc` 低于 `origin_timestamp_utc_floor`，即处于保留窗口之外；存储**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，且**不得**静默重新追加。
 9. **`FORGOTTEN_TOMBSTONE`**：在 Stage 1 调用方认证/验签、Stage 2 键预检、Stage 3 Scope 授权与 Stage 3b `origin_timestamp_utc` 元组证明校验均通过后，提交或重放命中权威 Forget Fence / Tombstone 覆盖的键或事件；存储**必须**以 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝，**不得**复活事件，且**不得**泄露已遗忘的 Payload 元数据或内容。
 10. **`ATTESTATION_REJECTED`**：在 Stage 1 调用方认证/验签、Stage 2 键预检与 Stage 3 Scope 授权（库内第 1 优先级）通过后，入口提交既无有效 `gateway-attested` 证明，也无有效 `producer-signed` 证明的 `origin_timestamp_utc`，或所提供的逻辑提交元组密码学证明校验失败；作为进入 `DEDUP_CHECKED` 之前的 Stage 3b（库内第 2 优先级）检查（防止未认证或未证明调用方探测 Forget Tombstone 存在性），存储**必须** Fail-Closed 拒绝，返回已注册错误码 `INVALID_REQUEST_SYNTAX`（缺失合规证明时间戳）或 `SIGNATURE_INVALID`（密码学证明校验失败），零数据库变更、不推进 `commit_watermark`、零 Receipt。
@@ -125,7 +125,7 @@ Event Store 持久化唯一键 `(producer_actor_ref[32 bytes], idempotency_key)`
 
 | 起始状态 | 触发条件 | 目标状态 / 结果 | 原子性与副作用规则 |
 | --- | --- | --- | --- |
-| `RECEIVED` | Scope 授权失败 | `SCOPE_VIOLATION`（在去重前拒绝） | 在开启去重事务前 Fail-Closed；不查询、不追加、不签发 Receipt |
+| `RECEIVED` | Scope 授权失败 | 去重前拒绝（`SCOPE_DENIED`，BMCP `BMCP_AUTHORITY_OR_SCOPE_DENIED` / `-32033`） | 在开启去重事务前 Fail-Closed；不查询、不追加、不签发 Receipt（不进入 10 态追加生命周期） |
 | `RECEIVED` | Scope 授权通过后，提交既无有效 `gateway-attested` 也无有效 `producer-signed` 的 `origin_timestamp_utc`，或所提供的逻辑提交元组密码学证明校验失败 | `ATTESTATION_REJECTED`（缺失合规证明返回 `INVALID_REQUEST_SYNTAX`；密码学校验失败返回 `SIGNATURE_INVALID`） | 第 2 优先级检查（严格位于 Scope 授权之后、开启去重事务/`DEDUP_CHECKED` 之前，防止未认证/未签名调用方探测 Tombstone 存在性）；零数据库变更、不推进 `commit_watermark`、零 Receipt |
 | `RECEIVED` | Scope 授权与证明校验（有效 `gateway-attested` 或有效 `producer-signed` 的 `origin_timestamp_utc`）均通过；进入可串行化写事务 | `DEDUP_CHECKED` | Scope 授权为第 1 优先级，证明校验为第 2 优先级；尚未修改状态 |
 | `DEDUP_CHECKED` | 权威 Forget Tombstone 覆盖该键或事件 | `FORGOTTEN_TOMBSTONE` | 第 3 优先级——在全部通过 Scope 授权与证明校验后的写/去重路径中具备最高优先级（覆盖普通重复、保留检查与正常写入）；不比较摘要、不复活事件、不泄露 Payload |
@@ -133,13 +133,14 @@ Event Store 持久化唯一键 `(producer_actor_ref[32 bytes], idempotency_key)`
 | `DEDUP_CHECKED` | **仅在检查 1–4 均通过后：**存在活跃且处于保留窗口内的键，其 `(digest_profile_id, digest_profile_version)` 一致且 `payload_digest`（§1.2 `semantic_request_digest`）相同（含完整 6 元组相等） | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
 | `DEDUP_CHECKED` | **仅在检查 1–4 均通过后：**存在活跃且处于保留窗口内的键，其 `(digest_profile_id, digest_profile_version)` 不同（`DIGEST_PROFILE_MISMATCH`）或 `payload_digest`（§1.2 `semantic_request_digest` / `raw_payload_digest`）不同 | `IDEMPOTENCY_CONFLICT`（或 `DIGEST_PROFILE_MISMATCH`） | 返回 `IDEMPOTENCY_CONFLICT` / `DIGEST_PROFILE_MISMATCH` 拒绝；零状态变更 |
 | `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；原子追加提交成功 | `DURABLY_APPENDED`（`ACCEPTED`） | 在单一原子事务中新建持久追加：Event + Receipt + Outbox + `commit_watermark` |
-| `RECEIVED` | Scope 授权与证明校验通过后，写入准入等待超过配置争用预算 | `APPEND_FAILED` | 发出 `STORAGE_BUSY_RETRYABLE`；零 Receipt |
+| `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；持久化提交失败 | `APPEND_FAILED` | 零 Receipt 签发；若确认原子回滚且零副作用（`PROVEN_NONE`），保持 E 拥有的 `commit_watermark`（`append_watermark`）不变并返回 `STORAGE_BUSY_RETRYABLE`（`RETRY_SAME_KEY`，BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`）；若提交结果不确定（`SIDE_EFFECT_UNKNOWN`），返回 `COMMIT_OUTCOME_UNKNOWN`（`RECONCILE_FIRST`，BMCP `BMCP_OUTCOME_INDETERMINATE` / `-32036`）——在 WAL/幂等对账确认真实持久状态前，不得假定 E 拥有的 `commit_watermark`（`append_watermark`）未推进 |
+| `RECEIVED` | Scope 授权与证明校验通过后，写入准入等待超过配置争用预算 | `APPEND_FAILED` | 已确认零副作用准入失败（`PROVEN_NONE`）：保持 E 拥有的 `commit_watermark`（`append_watermark`）不变、零 Receipt，并发出 `STORAGE_BUSY_RETRYABLE`（`RETRY_SAME_KEY`，BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`） |
 | `DURABLY_APPENDED` | 序列化并发送确定性 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 携带不可变 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` |
 | `DURABLY_APPENDED` | 在调用方收到 Receipt 前发生进程崩溃或连接中断 | `DURABLY_APPENDED`（重试重入） | 调用方重试消费 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
 | `DUPLICATE_REPLAYED` | 向已授权调用方返回原 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 字段逐项等价；保留原 `accepted_at` 与 `commit_watermark` |
 | `RECEIPT_ISSUED` | 成功终态 | （终态） | 后续同键重试从 `RECEIVED` 重入并走 `DUPLICATE_REPLAYED` |
 | `IDEMPOTENCY_CONFLICT` | 冲突拒绝终态 | （终态） | 不发生状态迁移；调用方**必须**排查键/摘要冲突 |
-| `APPEND_FAILED` | 失败终态 | （终态） | 调用方可使用相同 `(producer_actor_ref, idempotency_key)` 安全重试 |
+| `APPEND_FAILED` | 失败终态 | （终态） | 对 `STORAGE_BUSY_RETRYABLE`（`PROVEN_NONE`、`RETRY_SAME_KEY`，BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`），调用方可使用相同 `(producer_actor_ref, idempotency_key)` 安全重试；对 `COMMIT_OUTCOME_UNKNOWN`（`SIDE_EFFECT_UNKNOWN`、`RECONCILE_FIRST`，BMCP `BMCP_OUTCOME_INDETERMINATE` / `-32036`），调用方**必须**先经 WAL / 幂等重试 / 写后读核验完成对账（若已提交则命中 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED`）后再重试或推进 |
 | `IDEMPOTENCY_WINDOW_EXPIRED` | 窗口过期 Fail-Closed 终态 | （终态） | 存储**不得**静默重新追加 |
 | `FORGOTTEN_TOMBSTONE` | 遗忘墓碑 Fail-Closed 终态 | （终态） | 永久抑制；存储**不得**复活事件 |
 | `ATTESTATION_REJECTED` | 证明失败 Fail-Closed 终态 | （终态） | 在 `DEDUP_CHECKED` 之前以已注册 `INVALID_REQUEST_SYNTAX`（缺失证明）或 `SIGNATURE_INVALID`（密码学校验失败）拒绝；零变更、零 Receipt |
@@ -161,7 +162,7 @@ Event Store 持久化唯一键 `(producer_actor_ref[32 bytes], idempotency_key)`
 ## 5. E 拥有入口 `append_watermark`（`commit_watermark`）与 D 拥有 `CanonicalCommitCursor` 的严格边界
 
 1. **E 拥有的单调无空洞入口分配（`append_watermark` / `SourceEventCursor`）**：每次 Event Store 已提交追加均在 `DURABLY_APPENDED` 原子提交线性化点，于 Event Store 入口分区内分配严格递增、无空洞的 E 拥有入口水位（`AcceptedReceipt.commit_watermark`，语义为 `append_watermark`，承载于 E 的分区级 `SourceEventCursor`）。
-2. **未提交/中止写入零可见**：任何回滚、证明拒绝（`ATTESTATION_REJECTED`）、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或失败（`APPEND_FAILED`）提交均**不得**推进 E 的 `commit_watermark`（`append_watermark`），且**不得**对入口/Outbox 消费者或下游读路径可见。
+2. **未提交/中止写入零可见 vs. 不确定提交边界**：任何回滚、证明拒绝（`ATTESTATION_REJECTED`）、冲突（`IDEMPOTENCY_CONFLICT`）、超窗（`IDEMPOTENCY_WINDOW_EXPIRED`）、墓碑拦截（`FORGOTTEN_TOMBSTONE`）或已确认零副作用失败（`APPEND_FAILED` 且 `PROVEN_NONE` / `STORAGE_BUSY_RETRYABLE`、`RETRY_SAME_KEY`，BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`）提交均**不得**推进 E 的 `commit_watermark`（`append_watermark`），且**不得**对入口/Outbox 消费者或下游读路径可见（亦不得触发任何下游 Owner D `CanonicalCommitCursor` 分配）。相反，提交结果不确定的失败（`APPEND_FAILED` 且 `SIDE_EFFECT_UNKNOWN` / `COMMIT_OUTCOME_UNKNOWN`、`RECONCILE_FIRST`，BMCP `BMCP_OUTCOME_INDETERMINATE` / `-32036`）代表不确定的入口提交边界，底层持久化提交可能已发生；调用方**不得**假定 E 的 `commit_watermark`（`append_watermark`）未推进，**必须**执行 WAL / 幂等对账 / 写后读核验（`RECONCILE_FIRST`）以确认权威持久状态后再重试或推进（若底层实际已提交，则 E 的 `commit_watermark`（`append_watermark`）已在该 `DURABLY_APPENDED` 提交线性化点原子推进且对账返回 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED`，而下游 `CanonicalCommitCursor` 签发仍按 §5 #3 严格由 Owner D 治理；仅当对账证明未提交时，E 的 `commit_watermark`（`append_watermark`）才保持不变且对消费者/读路径不可见）。
 3. **严格所有权分离 — 禁止与 D 拥有的 `CanonicalCommitCursor` 隐式等价（`#4244` / `SR21-01` §1 / `accepted-receipt-and-idempotency-contract.md` §5）**：
    - **Owner E（`04-memory-compiler`）** 独占拥有 `AcceptedReceipt.commit_watermark`（`append_watermark` / `SourceEventCursor`），仅用于**源事件入口托管、Outbox/编译器重放与 E 去重保留窗口（`dedup_retention_lower_bound`）**。
    - **Owner D（`03-memory-brain`）** 是分区作用域 5 元组 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)` 的**唯一权威签发者与映射权威**，仅在 D 规范记忆提交成功时分配（`SR21-01` §1、`SR11-03` §2）。
@@ -184,17 +185,18 @@ Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_b
 
 ## 7. 负向 Fail-Closed 一致性测试向量
 
-所有 Phase 1 Event Store 实现**必须**通过以下 7 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
+所有 Phase 1 Event Store 实现**必须**通过以下 8 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
 
 | 向量编号 | 场景与输入 | 预期状态 / 错误码 | 强制不变量 |
 | --- | --- | --- | --- |
 | `ES-NEG-01` | 已有 `(producer_actor_ref, idempotency_key)` 携带不同 `payload_digest` 重新提交 | `IDEMPOTENCY_CONFLICT` | 零数据库变更；零新 Outbox 行；`commit_watermark` 不变；零 Receipt |
 | `ES-NEG-02` | 原始 watermark 或经证明的时间戳严格低于各自保留下界的重放提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | Fail-Closed 拒绝；存储**不得**静默重新追加 |
 | `ES-NEG-03` | 已通过 Scope 授权与证明校验的提交或重放命中权威 Forget Tombstone 覆盖的事件 | `FORGOTTEN_TOMBSTONE` | 在全部通过 Scope 授权与证明校验后的写/去重路径中具备最高优先级；Fail-Closed 拒绝；零复活；零已遗忘 Payload 或元数据泄露 |
-| `ES-NEG-04` | 并发写入准入等待超过配置争用预算（`STORAGE_BUSY_RETRYABLE`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | 原子回滚；零 Receipt；`commit_watermark` 不变；可使用同一键安全重试 |
+| `ES-NEG-04` | 并发写入准入等待超过配置争用预算（`STORAGE_BUSY_RETRYABLE`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE`（`PROVEN_NONE`、`RETRY_SAME_KEY`，BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`） | 原子回滚；零 Receipt；E 拥有的 `commit_watermark`（`append_watermark`）不变；可使用同一键安全重试 |
 | `ES-REC-05` | 在 `DURABLY_APPENDED` 提交后、`RECEIPT_ISSUED` 返回前注入崩溃；调用方以同键同摘要重试 | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | 重建的 `AcceptedReceipt` 与原 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` 完全一致；零重复 Outbox 行 |
 | `ES-NEG-06` | 去重行清理后复用已清理 `(producer_actor_ref, caller_idempotency_key)` + 同 `payload_digest`，但携带新 `origin_timestamp_utc` 与新 `event_id` 提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | 持久化已清理键墓碑以 Fail-Closed 拒绝新证明重放；零重新追加；`commit_watermark` 不变 |
 | `ES-NEG-07` | 已通过 Scope 授权的入口提交既无有效 `gateway-attested` 也无有效 `producer-signed` 的 `origin_timestamp_utc`，或所提供的任一密码学元组证明校验失败——包括该键/事件同时命中 Forget Tombstone 的交叉场景（合法的 `gateway-attested` 与 `producer-signed` 提交均完整保留） | `ATTESTATION_REJECTED`（缺失合规证明返回 `INVALID_REQUEST_SYNTAX`；密码学校验失败返回 `SIGNATURE_INVALID`，对齐 `01-system-architecture/system-architecture-specification.md` 全局错误码 SSOT） | 第 2 优先级 Fail-Closed 拒绝，严格位于 Scope 授权之后、进入 `DEDUP_CHECKED` 之前（即使同时命中 Forget Tombstone 也确定性返回 `ATTESTATION_REJECTED`，防止探测 Tombstone 存在性）；零数据库变更；`commit_watermark` 不推进；零 Receipt |
+| `ES-NEG-08` | 已通过 Scope 授权与证明校验的新提交进入 `DEDUP_CHECKED` 后在持久化提交阶段失败（已确认原子回滚 vs. 提交结果不确定） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE`（`PROVEN_NONE`、`RETRY_SAME_KEY`，BMCP `BMCP_TRANSIENT_BACKPRESSURE` / `-32035`）或 `COMMIT_OUTCOME_UNKNOWN`（`SIDE_EFFECT_UNKNOWN`、`RECONCILE_FIRST`，BMCP `BMCP_OUTCOME_INDETERMINATE` / `-32036`） | 零 Receipt 签发；已确认原子回滚保持 E 拥有的 `commit_watermark`（`append_watermark`）不变且零数据库/Outbox 变更（`RETRY_SAME_KEY`）、零下游 `CanonicalCommitCursor` 移交；提交结果不确定时不保证 E 拥有的 `commit_watermark`（`append_watermark`）不变，需经 WAL/幂等对账（`RECONCILE_FIRST`）确认真实持久状态后再重试或推进 |
 
 ## 8. 非目标与架构边界
 
