@@ -58,10 +58,15 @@ SESSION_UUID_RE = re.compile(
 NIL_UUID = "00000000-0000-0000-0000-000000000000"
 CONV_SESSION_RE = re.compile(r"^conv_[0-9a-fA-F]{32,}$", re.IGNORECASE)
 SES_SESSION_RE = re.compile(r"^ses_[A-Za-z0-9]{26}$")
-NAMED_SESSION_RE = re.compile(
-    r"^(?:opencode|gemini|independent-coldstart)-(?P<suffix>[A-Za-z0-9][A-Za-z0-9._-]{0,127})$",
+NAMED_WORKER_SESSION_RE = re.compile(
+    r"^(?:opencode|gemini|independent-coldstart)-(?P<suffix>[A-Za-z0-9][A-Za-z0-9._-]{2,63})$",
     re.IGNORECASE,
 )
+NAMED_REVIEWER_SESSION_RE = re.compile(
+    r"^(?:gemini|independent-coldstart)-(?P<suffix>[A-Za-z0-9][A-Za-z0-9._-]{2,63})$",
+    re.IGNORECASE,
+)
+NAMED_SESSION_RE = NAMED_WORKER_SESSION_RE
 EVIDENCE_LINE_RE = re.compile(
     r"^[ \t]*<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(?P<payload>\{[^\r\n]*\})\s*-->[ \t]*$"
 )
@@ -240,7 +245,8 @@ def _valid_session_id(value: Any, field: str) -> tuple[str | None, str | None]:
         return cleaned, None
     if CONV_SESSION_RE.fullmatch(cleaned) or SES_SESSION_RE.fullmatch(cleaned):
         return cleaned, None
-    named_match = NAMED_SESSION_RE.fullmatch(cleaned)
+    named_re = NAMED_WORKER_SESSION_RE if field == "worker_session" else NAMED_REVIEWER_SESSION_RE
+    named_match = named_re.fullmatch(cleaned)
     if named_match:
         if PLACEHOLDER_RE.fullmatch(named_match.group("suffix")):
             return None, f"{field} is empty or placeholder ({value!r})"

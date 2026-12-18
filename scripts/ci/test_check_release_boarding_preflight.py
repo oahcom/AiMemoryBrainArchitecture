@@ -321,6 +321,11 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
             ("named_illegal_char_space", make_evidence_comment(worker_session="opencode-bad session")),
             ("named_illegal_char_slash", make_evidence_comment(reviewer_1="gemini-subagent/1")),
             ("named_leading_dash_suffix", make_evidence_comment(reviewer_2="gemini--bad")),
+            ("named_too_short_worker", make_evidence_comment(worker_session="opencode-1")),
+            ("named_too_short_reviewer_1", make_evidence_comment(reviewer_1="gemini-a")),
+            ("named_too_short_reviewer_2", make_evidence_comment(reviewer_2="gemini-ab")),
+            ("named_too_long_suffix", make_evidence_comment(reviewer_1="gemini-" + ("a" * 65))),
+            ("opencode_not_allowed_for_reviewer", make_evidence_comment(reviewer_1="opencode-pr4307-r1")),
             ("invalid_sha", make_evidence_comment(head_sha="not-a-sha")),
             (
                 "malformed_json",
@@ -367,10 +372,16 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
                 "gemini-subagent-r2",
             ),
             (
-                "short_suffix_named_sessions",
-                "opencode-1",
-                "gemini-a",
-                "independent-coldstart-2",
+                "short_valid_suffix_named_sessions",
+                "opencode-w01",
+                "gemini-r01",
+                "independent-coldstart-r02",
+            ),
+            (
+                "max_64_char_suffix_named_sessions",
+                "opencode-" + ("w" * 64),
+                "gemini-" + ("a" * 64),
+                "gemini-" + ("b" * 64),
             ),
         )
         for name, worker, r1, r2 in cases:
