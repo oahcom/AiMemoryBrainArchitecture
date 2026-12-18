@@ -591,6 +591,8 @@ Applied 是不可变的历史观察结果，而不是永久授权租约。当发
 
 字节流必须以精确 ASCII 域分离前缀 `ContextSnapshotCanonicalization-V1` 开始，随后恰好一个 LF 字节（`0x0a`）；禁止 BOM、NUL、CR 或额外前缀。该摘要域与 `agent-integration/managed-region/v1+sha-256` 和 `agent-integration/applied-attestation/v1` 不同；不得跨域替换或拼接前缀/摘要。摘要为此前缀与 Snapshot 对象字节的 SHA-256。存储格式必须严格为 `sha256:` 加 64 位小写十六进制。摘要不能替代可信签发方、签名、授权、提交回执或 currentness 验证。
 
+**SSOT-2 分层职责分离裁决（`Issue #4243`）：** `ContextSnapshotCanonicalization-V1`（下文 31 槽位二进制帧及其 819 字节固定测试向量 `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`）冻结为 **Phase 1 唯一 Local-First MVCC 快照完整性摘要**（`ContextVersion.snapshot_hash`）。MVCC 读取与回退上的遗忘围栏（Forget-fence）强制校验通过 `ContextReadFence.forget_fence_cursor`（§14.7.2）独立承载；V1 31 槽位布局与 819 字节测试向量保持不可变。`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`（`CM18-05` §3）中的 `aimba-ctx-snap-sha256-jcs-v1` 严格限定于独立分层——**跨运行时增量回退与遗忘围栏投影摘要（`CANDIDATE / NON-GRADUATED`，直至 `GRAD-01..05` 全部通过）**。两套配置不得（MUST NOT）互相替代、互为别名或作等价比较；校验器必须（MUST）严格按显式 profile/`algorithm_id` 分派，对跨 profile 替换一律 Fail-Closed 拒绝。
+
 ### 强制执行与实现状态
 
 **强制执行状态：尚未实施。**
