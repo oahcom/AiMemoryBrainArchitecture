@@ -171,6 +171,13 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         _git(self.repo, "update-ref", "refs/remotes/origin/main", self.base1)
         merge_sha = self._merge_base_cleanly()
         self.assertFalse(self._eval(merge_sha, base_ref="main").fast_pass)
+        _git(self.repo, "update-ref", "refs/remotes/origin/hotfix/2026-12-18", self.base1)
+        dec_hotfix_base = self._eval(merge_sha, base_ref="hotfix/2026-12-18")
+        self.assertFalse(dec_hotfix_base.fast_pass)
+        self.assertIn("hotfix/", dec_hotfix_base.reason)
+        dec_hotfix_head = self._eval(merge_sha, head_ref="hotfix/2026-12-18")
+        self.assertFalse(dec_hotfix_head.fast_pass)
+        self.assertIn("hotfix/", dec_hotfix_head.reason)
         for ev, act in (("pull_request", "opened"), ("pull_request", "reopened"), ("push", ""), ("merge_group", "checks_requested")):
             with self.subTest(ev=ev, act=act):
                 self.assertFalse(self._eval(merge_sha, event_name=ev, event_action=act).fast_pass)
@@ -468,7 +475,10 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             "fast-pass-gate:",
             "actions: read",
             "PR_BEFORE_SHA:",
+            "PR_HEAD_REF:",
             "PR_NUMBER:",
+            "!startsWith(github.base_ref, 'hotfix/')",
+            "!startsWith(github.head_ref, 'hotfix/')",
             'trap \'rm -rf "$tmp_dir"\' EXIT',
             'if ! git archive "origin/${GITHUB_BASE_REF}" scripts/ci/check_clean_merge_base_skip.py',
         ):
@@ -787,6 +797,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             fast_pass: str,
             event_name: str,
             base_ref: str,
+            head_ref: str = "feat/sample",
             require_unverified_index: str,
             step_outcomes: dict[str, str],
             remediation_enforced: str = "false",
@@ -818,6 +829,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                     "GITHUB_EVENT_NAME": event_name,
                     "FAST_PASS": fast_pass,
                     "PR_BASE_REF": base_ref,
+                    "PR_HEAD_REF": head_ref,
                     "GITHUB_STEP_SUMMARY": str(summary_file),
                 }
                 return subprocess.run(
@@ -913,6 +925,24 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         )
         self.assertEqual(res_bad_base.returncode, 1, msg=f"stdout={res_bad_base.stdout}\nstderr={res_bad_base.stderr}")
         self.assertIn("Trusted-base checkout required", res_bad_base.stdout + res_bad_base.stderr)
+
+        # 4. FAST_PASS=true on hotfix/* base or head must FAIL closed (defense-in-depth).
+        for hotfix_base, hotfix_head in (
+            ("hotfix/2026-12-18", "fix/urgent"),
+            ("main", "hotfix/2026-12-18"),
+            ("release/2026-12-18", "hotfix/2026-12-18"),
+        ):
+            with self.subTest(hotfix_base=hotfix_base, hotfix_head=hotfix_head):
+                res_hf = run_aggregate(
+                    fast_pass="true",
+                    event_name="pull_request",
+                    base_ref=hotfix_base,
+                    head_ref=hotfix_head,
+                    require_unverified_index="0",
+                    step_outcomes=all_skipped_outcomes,
+                )
+                self.assertEqual(res_hf.returncode, 1, msg=f"stdout={res_hf.stdout}\nstderr={res_hf.stderr}")
+                self.assertIn("hotfix/*", res_hf.stdout + res_hf.stderr)
 
 
 if __name__ == "__main__":

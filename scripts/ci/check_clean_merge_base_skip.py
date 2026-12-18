@@ -21,6 +21,12 @@ MAX_CHECK_PAGES = 10
 GITHUB_ACTIONS_APP_ID = 15368
 PR_GATE_WORKFLOW = "pr-gate.yml"
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+# Scope contract: this detector ONLY gates clean merge-base fast-pass skipping of
+# the 3 jobs inside `.github/workflows/pr-gate.yml` listed in `REQUIRED_CHECKS`
+# below. Independent workflows and branch-protection required checks outside
+# `pr-gate.yml` (e.g. any Rust/RT/layering or separate repository gate workflows)
+# are NOT controlled by `fast-pass-gate` and execute independently under GitHub
+# branch protection.
 REQUIRED_CHECKS: tuple[str, ...] = (
     "BMCP conformance suite (hard gate)",
     "GOV-DOC-001 structural checks",
@@ -245,7 +251,11 @@ def verify_parent_checks_green(
     allowed_check_suite_ids: frozenset[int],
     required_checks: tuple[str, ...] = REQUIRED_CHECKS,
 ) -> tuple[bool, str]:
-    """Verify every required check has its latest pr-gate.yml GitHub Actions PR run completed=success."""
+    """Verify all 3 pr-gate.yml jobs in `required_checks` completed=success on parent1.
+
+    Scoped strictly to `.github/workflows/pr-gate.yml`; external/independent workflows
+    enforced by branch protection are evaluated independently and never skipped here.
+    """
     if not isinstance(pr_number, int) or isinstance(pr_number, bool) or pr_number <= 0 or not base_ref:
         return False, "invalid pr_number or base_ref for check-run verification"
     if not allowed_check_suite_ids:
@@ -288,6 +298,7 @@ def verify_parent_checks_green(
 def evaluate_clean_merge_base(
     *, event_name: str, event_action: str, base_ref: str, head_sha: str, before_sha: str,
     pr_number: int, repo: str, token: str, cwd: str = ".", api_url: str = DEFAULT_API_URL,
+    head_ref: str = "",
     required_checks: tuple[str, ...] = REQUIRED_CHECKS,
     check_runs_fetcher: Callable[..., list[dict[str, Any]]] = fetch_commit_check_runs,
     suite_ids_fetcher: Callable[..., frozenset[int]] = fetch_pr_gate_check_suite_ids,
@@ -301,8 +312,10 @@ def evaluate_clean_merge_base(
     """
     if event_name != "pull_request" or event_action != "synchronize":
         return FastPassDecision(False, f"event {event_name}/{event_action} is not pull_request/synchronize")
-    if not base_ref or base_ref == "main":
+    if not base_ref or base_ref == "main" or base_ref.startswith("hotfix/"):
         return FastPassDecision(False, f"base_ref {base_ref!r} is not eligible for fast-pass")
+    if head_ref.startswith("hotfix/"):
+        return FastPassDecision(False, f"head_ref {head_ref!r} is not eligible for fast-pass")
     if not SHA_RE.fullmatch(head_sha) or not SHA_RE.fullmatch(before_sha):
         return FastPassDecision(False, f"invalid head_sha or before_sha ({head_sha!r}, {before_sha!r})")
     if not isinstance(pr_number, int) or isinstance(pr_number, bool) or pr_number <= 0:
@@ -431,6 +444,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--event-name", default=os.environ.get("GITHUB_EVENT_NAME", ""))
     parser.add_argument("--event-action", default=os.environ.get("GITHUB_EVENT_ACTION", ""))
     parser.add_argument("--base-ref", default=os.environ.get("GITHUB_BASE_REF", ""))
+    parser.add_argument("--head-ref", default=os.environ.get("PR_HEAD_REF", ""))
     parser.add_argument("--head-sha", default=os.environ.get("PR_HEAD_SHA", ""))
     parser.add_argument("--before-sha", default=os.environ.get("PR_BEFORE_SHA", ""))
     parser.add_argument("--pr-number", default=os.environ.get("PR_NUMBER", ""))
@@ -445,12 +459,14 @@ def main(argv: list[str] | None = None) -> int:
         pr_obj = payload.get("pull_request") if isinstance(payload.get("pull_request"), dict) else {}
         event_action = args.event_action or str(payload.get("action") or "")
         base_ref = args.base_ref or str((pr_obj.get("base") or {}).get("ref") or "")
+        head_ref = args.head_ref or str((pr_obj.get("head") or {}).get("ref") or "")
         head_sha = args.head_sha or str((pr_obj.get("head") or {}).get("sha") or "")
         before_sha = args.before_sha or str(payload.get("before") or "")
         raw_pr_num = args.pr_number if str(args.pr_number).strip() else str(pr_obj.get("number") or "")
         pr_num = int(raw_pr_num) if str(raw_pr_num).strip().isdigit() else 0
         decision = evaluate_clean_merge_base(
             event_name=args.event_name, event_action=event_action, base_ref=base_ref,
+            head_ref=head_ref,
             head_sha=head_sha, before_sha=before_sha, pr_number=pr_num, repo=args.repo,
             token=os.environ.get("GITHUB_TOKEN", "") or os.environ.get("GH_TOKEN", ""),
             cwd=args.cwd, api_url=args.api_url,

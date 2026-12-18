@@ -152,6 +152,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
             strict_unverified=True,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(code_unv, verdict_v2.EXIT_UNVERIFIED)
         self.assertEqual(payload_unv["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
@@ -162,6 +164,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(code_fail, verdict_v2.EXIT_FAIL)
         self.assertEqual(payload_fail["claim_status"], verdict_v2.CLAIM_FALSIFIED)
@@ -202,11 +206,12 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
 
     def test_cli_main_writes_verdict_and_enforces_exit_codes(self) -> None:
         head_sha = "d" * 40
+        spec_sha = "c" * 40
         self._write_ledger(head_sha)
         results_json = self.root / "results.json"
         all_results, all_counts = self._all_20_pass_gates()
         results_json.write_text(
-            json.dumps({"results": all_results, "counts": all_counts}),
+            json.dumps({"results": all_results, "counts": all_counts, "spec_commit_sha": spec_sha}),
             encoding="utf-8",
         )
         verdict_out = self.root / "out" / "verdict.json"
@@ -217,12 +222,60 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
                     "--repo-root", str(self.root),
                     "--results-json", str(results_json),
                     "--verdict-out", str(verdict_out),
+                    "--expected-spec-sha", spec_sha,
                 ])
         self.assertEqual(rc, verdict_v2.EXIT_PASS)
         written = json.loads(verdict_out.read_text(encoding="utf-8"))
         self.assertEqual(written["claim_status"], verdict_v2.CLAIM_VERIFIED)
         self.assertEqual(written["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
         self.assertEqual(written["gate_action"], verdict_v2.ACTION_PASS)
+
+        # Default CLI mode omitting --expected-spec-sha must fail-closed with EXIT_UNVERIFIED (2)
+        results_no_spec = self.root / "results_no_spec.json"
+        results_no_spec.write_text(
+            json.dumps({"results": all_results, "counts": all_counts}),
+            encoding="utf-8",
+        )
+        no_spec_verdict_out = self.root / "out" / "verdict_no_spec.json"
+        buf_no_spec = io.StringIO()
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            with contextlib.redirect_stdout(buf_no_spec):
+                rc_no_spec = verdict_v2.main([
+                    "--repo-root", str(self.root),
+                    "--results-json", str(results_no_spec),
+                    "--verdict-out", str(no_spec_verdict_out),
+                    "--allow-stale-ledger",
+                    "--no-strict-unverified",
+                ])
+        self.assertEqual(rc_no_spec, verdict_v2.EXIT_UNVERIFIED)
+        self.assertIn("gate_action=BLOCK_RELEASE", buf_no_spec.getvalue())
+        no_spec_written = json.loads(no_spec_verdict_out.read_text(encoding="utf-8"))
+        self.assertEqual(no_spec_written["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
+        self.assertEqual(no_spec_written["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertIn("spec_commit_sha/expected_spec_sha", no_spec_written["freshness_reason"])
+
+        # Omitting --expected-spec-sha even when results JSON carries spec_commit_sha must fail-closed
+        buf_missing_expected = io.StringIO()
+        with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
+            with contextlib.redirect_stdout(buf_missing_expected):
+                rc_missing_expected = verdict_v2.main([
+                    "--repo-root", str(self.root),
+                    "--results-json", str(results_json),
+                    "--allow-stale-ledger",
+                    "--no-strict-unverified",
+                ])
+        self.assertEqual(rc_missing_expected, verdict_v2.EXIT_UNVERIFIED)
+        self.assertIn("gate_action=BLOCK_RELEASE", buf_missing_expected.getvalue())
+
+        # Removed --allow-unbound-spec-sha bypass flag must be rejected by CLI parser
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as cm:
+                verdict_v2.main([
+                    "--repo-root", str(self.root),
+                    "--results-json", str(results_no_spec),
+                    "--allow-unbound-spec-sha",
+                ])
+        self.assertNotEqual(cm.exception.code, 0)
 
         # Missing --results-json (empty results) must fail-closed with EXIT_UNVERIFIED (2)
         buf_empty = io.StringIO()
@@ -232,17 +285,26 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         self.assertEqual(rc_empty, verdict_v2.EXIT_UNVERIFIED)
         self.assertIn("gate_action=BLOCK_RELEASE", buf_empty.getvalue())
 
-        # Stale ledger via CLI must return EXIT_UNVERIFIED (2)
+        # Stale ledger via CLI (with valid matching --expected-spec-sha) must fail-closed due to ledger staleness
         self._write_ledger("e" * 40)
+        stale_verdict_out = self.root / "out" / "verdict_stale.json"
         buf2 = io.StringIO()
         with mock.patch.object(verdict_v2, "resolve_commit_sha_strict", return_value=head_sha):
             with contextlib.redirect_stdout(buf2):
                 rc2 = verdict_v2.main([
                     "--repo-root", str(self.root),
                     "--results-json", str(results_json),
+                    "--expected-spec-sha", spec_sha,
+                    "--verdict-out", str(stale_verdict_out),
                 ])
         self.assertEqual(rc2, verdict_v2.EXIT_UNVERIFIED)
         self.assertIn("gate_action=BLOCK_RELEASE", buf2.getvalue())
+        stale_written = json.loads(stale_verdict_out.read_text(encoding="utf-8"))
+        self.assertEqual(stale_written["claim_status"], verdict_v2.CLAIM_VERIFIED)
+        self.assertEqual(stale_written["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+        self.assertEqual(stale_written["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertIn("lags behind HEAD", stale_written["freshness_reason"])
+        self.assertNotIn("spec_commit_sha", stale_written["freshness_reason"])
 
     def test_allow_unchanged_rt_ancestor_with_real_git_repo(self) -> None:
         subprocess.run(["git", "init", "-q"], cwd=str(self.root), check=True)
@@ -279,6 +341,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha=ledger_sha,
             freshness=freshness,
             freshness_reason=reason,
+            spec_commit_sha=head_sha,
+            expected_spec_sha=head_sha,
         )
         self.assertEqual(rc_pass, verdict_v2.EXIT_PASS)
         self.assertEqual(payload_pass["gate_action"], verdict_v2.ACTION_PASS)
@@ -290,6 +354,7 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             freshness_s, resolved_head_s, ledger_sha_s, reason_s = verdict_v2.check_ledger_freshness(
                 self.root, allow_ancestor_when_rt_unchanged=True
             )
+        self.assertEqual(freshness_s, verdict_v2.FRESHNESS_STALE)
         rc_stale, payload_stale = verdict_v2.compute_three_axis_verdict(
             passing_results,
             passing_counts,
@@ -297,10 +362,15 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha=ledger_sha_s,
             freshness=freshness_s,
             freshness_reason=reason_s,
+            spec_commit_sha=head_sha,
+            expected_spec_sha=head_sha,
         )
         self.assertEqual(rc_stale, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload_stale["claim_status"], verdict_v2.CLAIM_VERIFIED)
         self.assertEqual(payload_stale["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
         self.assertEqual(payload_stale["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+        self.assertIn("ledger baseline SHA", payload_stale["freshness_reason"])
+        self.assertNotIn("spec_commit_sha", payload_stale["freshness_reason"])
 
         # 3. Empty results list -> fail-closed BLOCK_RELEASE + exit 2
         self._write_ledger(head_sha)
@@ -367,10 +437,15 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha=ledger_sha,
             freshness=freshness,
             freshness_reason=reason,
+            spec_commit_sha=head_sha,
+            expected_spec_sha=head_sha,
         )
         self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
+        self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_VERIFIED)
         self.assertEqual(payload["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
         self.assertEqual(payload["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
+        self.assertIn("scripts/ci/rt_dummy_impl.py", payload["freshness_reason"])
+        self.assertNotIn("spec_commit_sha", payload["freshness_reason"])
 
         # 5. Advancing anchored baseline SHA to the RT commit restores FRESH / PASS
         self._write_ledger(rt_commit_sha)
@@ -388,6 +463,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             ledger_sha=ledger_sha_ok,
             freshness=freshness_ok,
             freshness_reason=reason_ok,
+            spec_commit_sha=head_sha_ok,
+            expected_spec_sha=head_sha_ok,
         )
         self.assertEqual(rc_ok, verdict_v2.EXIT_PASS)
         self.assertEqual(payload_ok["evidence_freshness"], verdict_v2.FRESHNESS_FRESH)
@@ -654,6 +731,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="b" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(list(validator.iter_errors(valid_payload)), [])
         for field in ("commit_sha", "ledger_baseline_sha"):
@@ -678,6 +757,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(rc, verdict_v2.EXIT_UNVERIFIED)
         self.assertEqual(payload["claim_status"], verdict_v2.CLAIM_UNVERIFIED)
@@ -718,6 +799,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",
             "scripts/check_governance_operation_traceability.py",
+            "scripts/check_traceability.py",
+            "scripts/gov_doc_fail_closed.py",
         )
         for relpath in meta_gate_paths:
             with self.subTest(relpath=relpath):
@@ -770,6 +853,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(list(validator.iter_errors(valid_payload)), [])
 
@@ -801,6 +886,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             head_sha="a" * 40,
             ledger_sha="a" * 40,
             freshness=verdict_v2.FRESHNESS_FRESH,
+            spec_commit_sha="a" * 40,
+            expected_spec_sha="a" * 40,
         )
         self.assertEqual(list(validator.iter_errors(valid_payload)), [])
 
@@ -829,6 +916,69 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         missing_unexp = json.loads(json.dumps(valid_payload))
         del missing_unexp["summary"]["unexpected_unverified"]
         self.assertTrue(list(validator.iter_errors(missing_unexp)))
+
+    def test_rt_scope_prefixes_cover_all_mutation_suite_targets(self) -> None:
+        scripts_dir = str(REPO / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import run_gate_mutation_suite as mutation_suite
+
+        for mutant in mutation_suite.DEFAULT_MUTANTS:
+            with self.subTest(mutant=mutant.mutant_id, target=mutant.target_relpath):
+                self.assertTrue(
+                    any(mutant.target_relpath.startswith(pfx) for pfx in verdict_v2.RT_SCOPE_PREFIXES),
+                    f"{mutant.target_relpath} is not covered by RT_SCOPE_PREFIXES",
+                )
+
+    def test_dst_provenance_and_expected_spec_sha_binding_fail_closed(self) -> None:
+        results, counts = self._all_20_pass_gates()
+        head_sha = "a" * 40
+        spec_sha = "c" * 40
+        other_sha = "b" * 40
+
+        rc_ok, payload_ok = verdict_v2.compute_three_axis_verdict(
+            results,
+            counts,
+            head_sha=head_sha,
+            ledger_sha=head_sha,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+            dst_provenance={
+                "commit_sha": head_sha,
+                "dst_seed_u64": 7,
+                "fault_profile_id": "fp-1",
+                "invariant_suite_version": "v1",
+                "trace_digest_sha256": "f" * 64,
+                "replay_cmd": "dst-run",
+            },
+            spec_commit_sha=spec_sha,
+            expected_spec_sha=spec_sha,
+        )
+        self.assertEqual(rc_ok, verdict_v2.EXIT_PASS)
+        self.assertEqual(payload_ok["dst_provenance"]["commit_sha"], head_sha)
+
+        for label, kwargs in (
+            ("dst_commit_mismatch", {"dst_provenance": {"commit_sha": other_sha}}),
+            ("dst_commit_zero", {"dst_provenance": {"commit_sha": "0" * 40}}),
+            ("dst_non_dict", {"dst_provenance": "bad"}),
+            ("spec_sha_mismatch", {"spec_commit_sha": other_sha, "expected_spec_sha": spec_sha}),
+            ("spec_sha_missing", {"spec_commit_sha": None, "expected_spec_sha": spec_sha}),
+            ("expected_spec_missing", {"spec_commit_sha": spec_sha, "expected_spec_sha": None}),
+            ("both_spec_shas_omitted_default_fail_closed", {}),
+        ):
+            with self.subTest(label=label):
+                rc_bad, payload_bad = verdict_v2.compute_three_axis_verdict(
+                    results,
+                    counts,
+                    head_sha=head_sha,
+                    ledger_sha=head_sha,
+                    freshness=verdict_v2.FRESHNESS_FRESH,
+                    strict_unverified=False,
+                    allow_stale_ledger=True,
+                    **kwargs,
+                )
+                self.assertEqual(rc_bad, verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload_bad["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+                self.assertEqual(payload_bad["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
 
 if __name__ == "__main__":
     unittest.main()

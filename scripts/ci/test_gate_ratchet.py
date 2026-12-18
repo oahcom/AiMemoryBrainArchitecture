@@ -611,23 +611,6 @@ class BilingualPushBeforeValidationTests(unittest.TestCase):
         self.assertIn("resolve_push_before_value", section)
 
 
-def main() -> None:
-    for path in (
-        GATES_WORKFLOW,
-        BILINGUAL_BASELINE,
-        MANIFEST_BASELINE,
-        GATE,
-    ):
-        try:
-            path.read_text(encoding="utf-8")
-        except OSError as exc:
-            print(f"INCOMPLETE: {exc}", file=sys.stderr)
-            sys.exit(2)
-    unittest.main()
-
-
-
-
 class CiSegmentLibResolvePushBeforeTests(unittest.TestCase):
     def _run_lib(self, repo: Path, env_overrides: dict[str, str]):
         gh_out = repo / "github_output.txt"
@@ -706,6 +689,55 @@ class CiSegmentLibResolvePushBeforeTests(unittest.TestCase):
             self.assertIn("unavailable on protected branch", proc.stderr)
         finally:
             td.cleanup()
+
+    def test_force_pushed_release_staging_rejects_empty_or_malformed_before(self):
+        td, repo, _, _ = self._init_repo()
+        try:
+            for bad_before in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
+                with self.subTest(bad_before=bad_before):
+                    proc, _ = self._run_lib(
+                        repo,
+                        {
+                            "EVENT_BEFORE": bad_before,
+                            "EVENT_FORCED": "true",
+                            "REF_NAME": "release-staging/2026-12-18",
+                        },
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
+        finally:
+            td.cleanup()
+
+    def test_force_pushed_release_staging_allows_valid_40hex_fallback(self):
+        td, repo, base_sha, _ = self._init_repo()
+        try:
+            proc, out = self._run_lib(
+                repo,
+                {
+                    "EVENT_BEFORE": "deadbeef" * 5,
+                    "EVENT_FORCED": "true",
+                    "REF_NAME": "release-staging/2026-12-18",
+                },
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn(f"before_sha={base_sha}", out)
+        finally:
+            td.cleanup()
+
+
+def main() -> None:
+    for path in (
+        GATES_WORKFLOW,
+        BILINGUAL_BASELINE,
+        MANIFEST_BASELINE,
+        GATE,
+    ):
+        try:
+            path.read_text(encoding="utf-8")
+        except OSError as exc:
+            print(f"INCOMPLETE: {exc}", file=sys.stderr)
+            sys.exit(2)
+    unittest.main()
 
 
 if __name__ == "__main__":

@@ -612,21 +612,71 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(owner_gate_step["env"]["AIMBA_GIT_REPO_ROOT"], "${{ github.workspace }}")
         self.assertEqual(owner_gate_step["env"]["AIMBA_BASE_REF"], "${{ github.event.pull_request.base.sha }}")
 
-        unit_step = pr_gate.split("- name: Release PR Owner Gate unit tests", 1)[1].split("- name: Release PR Owner Gate", 1)[0]
-        gate_step = pr_gate.split("- name: Release PR Owner Gate\n", 1)[1].split("- name: Aggregate Test reachability verdict", 1)[0]
-        agg_step = pr_gate.split("- name: Aggregate Test reachability verdict", 1)[1]
+        step_index = {s.get("id"): idx for idx, s in enumerate(steps) if s.get("id")}
+        unit_step_obj = next(s for s in steps if s.get("id") == "release_pr_owner_gate_tests")
+        base_guard_step_obj = next(s for s in steps if s.get("id") == "pr_base_release_guard")
+        agg_step_obj = next(s for s in steps if str(s.get("name", "")).startswith("Aggregate Test reachability verdict"))
 
-        self.assertIn("_trusted_base/scripts/ci/test_check_release_pr_owner_gate.py", unit_step)
-        self.assertIn("python3 scripts/ci/test_check_release_pr_owner_gate.py", unit_step)
-        self.assertNotIn("continue-on-error: true", unit_step)
+        unit_run = str(unit_step_obj.get("run", ""))
+        gate_run = str(owner_gate_step.get("run", ""))
+        base_guard_run = str(base_guard_step_obj.get("run", ""))
+        agg_step = str(agg_step_obj.get("run", ""))
 
-        self.assertIn("python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_step)
-        self.assertIn("scripts/ci/release_diff_fingerprint.py", gate_step)
-        self.assertIn('grep -q "release_diff_fingerprint" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"', gate_step)
-        self.assertIn("origin/main:${rel}", gate_step)
-        self.assertNotIn("python3 scripts/ci/check_release_pr_owner_gate.py", gate_step)
-        self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", gate_step)
-        self.assertNotIn("continue-on-error: true", gate_step)
+        self.assertIn("_trusted_base/scripts/ci/test_check_release_pr_owner_gate.py", unit_run)
+        self.assertIn("python3 scripts/ci/test_check_release_pr_owner_gate.py", unit_run)
+        self.assertNotEqual(unit_step_obj.get("continue-on-error"), True)
+
+        self.assertIn("python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_run)
+        self.assertIn("env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py", gate_run)
+        self.assertIn("scripts/ci/release_diff_fingerprint.py", gate_run)
+        self.assertIn('grep -q "release_diff_fingerprint" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"', gate_run)
+        self.assertIn("origin/main:${rel}", gate_run)
+        self.assertNotIn("python3 scripts/ci/check_release_pr_owner_gate.py", gate_run)
+        self.assertIn("AIMBA_OWNER_GATE_TRUSTED_LOGINS", owner_gate_step.get("env", {}))
+        self.assertNotEqual(owner_gate_step.get("continue-on-error"), True)
+
+        # Workspace isolation: trusted-base gates must execute BEFORE any untrusted PR-head test steps,
+        # and pr_base_release_guard must not run untrusted PR-head unit tests before invoking _trusted_base.
+        self.assertNotIn("scripts/ci/test_check_pr_base_release_guard.py", base_guard_run)
+        trusted_gate_ids = (
+            "pr_base_release_guard",
+            "release_boarding_preflight",
+            "release_pr_owner_gate",
+            "pr_issue_linkage",
+        )
+        untrusted_test_ids = (
+            "test_reachability",
+            "clean_merge_base_tests",
+            "pr_context",
+            "required_context_execution_tests",
+            "se_selftest",
+            "issue_closure_unit_tests",
+            "pr_issue_linkage_unit_tests",
+            "fast_track_workflow_tests",
+            "release_boarding_preflight_tests",
+            "release_pr_owner_gate_tests",
+        )
+        for gate_id in trusted_gate_ids:
+            self.assertGreater(step_index[gate_id], step_index["checkout_base"])
+            for untrusted_id in untrusted_test_ids:
+                self.assertLess(
+                    step_index[gate_id],
+                    step_index[untrusted_id],
+                    msg=f"trusted gate {gate_id} must run before untrusted PR-head step {untrusted_id}",
+                )
+        step_by_id = {s.get("id"): s for s in steps if s.get("id")}
+        for untrusted_id in untrusted_test_ids:
+            cond = str(step_by_id[untrusted_id].get("if", ""))
+            self.assertIn(
+                "always()",
+                cond,
+                msg=f"step {untrusted_id} after non-continue-on-error trusted gates must include always()",
+            )
+            self.assertIn(
+                "!cancelled()",
+                cond,
+                msg=f"step {untrusted_id} after non-continue-on-error trusted gates must include !cancelled()",
+            )
 
         self.assertIn("release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}", agg_step)
         self.assertIn("release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}", agg_step)

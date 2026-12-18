@@ -7,6 +7,7 @@ import base64
 import copy
 import io
 import json
+import subprocess
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -108,6 +109,7 @@ def make_valid_pass_envelope(proof_depth: str = "TESTED", *, urlsafe: bool = Fal
     }
     if proof_depth in ("DST_CHECKED", "PROVEN"):
         statement["predicate"]["layer12_evidence"]["dst_simulation_ref"] = {
+            "commit_sha": SHA_A,
             "harness": "aimba-dst-v1",
             "seed_range": "0..999",
             "fault_profiles": ["crash-recovery"],
@@ -139,13 +141,26 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
             for urlsafe in (False, True):
                 with self.subTest(depth=depth, urlsafe=urlsafe):
                     env = make_valid_pass_envelope(depth, urlsafe=urlsafe)
-                    self.assertEqual(validate_envelope(env, trusted_keys=TRUSTED_KEYS), [])
+                    self.assertEqual(
+                        validate_envelope(
+                            env,
+                            trusted_keys=TRUSTED_KEYS,
+                            expected_subject_commit_sha=SHA_A,
+                            expected_spec_commit_sha=SHA_SPEC,
+                            expected_spec_blob_sha=SHA_SPEC if depth == "PROVEN" else None,
+                        ),
+                        [],
+                    )
 
     def test_rejects_placeholder_payload_and_sig_even_in_structure_only(self) -> None:
         env = make_valid_pass_envelope("TESTED")
         env["dsse_envelope"]["payload"] = "e30="
         env["dsse_envelope"]["signatures"][0]["sig"] = "c2ln"
-        errors = validate_envelope(env, require_signature_verification=False)
+        errors = validate_envelope(
+            env,
+            require_signature_verification=False,
+            require_external_sha_binding=False,
+        )
         self.assertTrue(any("DSSE-01" in e for e in errors), errors)
         self.assertTrue(any("DSSE-02" in e for e in errors), errors)
 
@@ -292,11 +307,51 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
 
             out_full, err_full = io.StringIO(), io.StringIO()
             with redirect_stdout(out_full), redirect_stderr(err_full):
-                rc_full = validator_main([str(env_path), "--trust-root", str(trust_path)])
+                rc_full = validator_main(
+                    [
+                        str(env_path),
+                        "--trust-root",
+                        str(trust_path),
+                        "--expected-subject-commit-sha",
+                        SHA_A,
+                        "--expected-spec-commit-sha",
+                        SHA_SPEC,
+                        "--expected-spec-blob-sha",
+                        SHA_SPEC,
+                    ]
+                )
             self.assertEqual(rc_full, 0, err_full.getvalue())
             payload_full = json.loads(out_full.getvalue())
             self.assertEqual(payload_full["verification_mode"], "FULL_CRYPTOGRAPHIC_DSSE")
             self.assertTrue(payload_full["cryptographic_signature_verified"])
+            self.assertTrue(payload_full["external_sha_binding_verified"])
+
+            # Default CLI mode without external expected SHAs must fail closed (CFI-07..09)
+            out_no_ext, err_no_ext = io.StringIO(), io.StringIO()
+            with redirect_stdout(out_no_ext), redirect_stderr(err_no_ext):
+                rc_no_ext = validator_main([str(env_path), "--trust-root", str(trust_path)])
+            self.assertEqual(rc_no_ext, 1)
+            self.assertEqual(out_no_ext.getvalue(), "")
+            self.assertIn("CFI-07", err_no_ext.getvalue())
+            self.assertIn("CFI-08", err_no_ext.getvalue())
+            self.assertIn("CFI-09", err_no_ext.getvalue())
+
+            # Default CLI mode on PROVEN envelope without --expected-spec-blob-sha or --repo-root must fail closed
+            out_no_blob, err_no_blob = io.StringIO(), io.StringIO()
+            with redirect_stdout(out_no_blob), redirect_stderr(err_no_blob):
+                rc_no_blob = validator_main(
+                    [
+                        str(env_path),
+                        "--trust-root",
+                        str(trust_path),
+                        "--expected-subject-commit-sha",
+                        SHA_A,
+                        "--expected-spec-commit-sha",
+                        SHA_SPEC,
+                    ]
+                )
+            self.assertEqual(rc_no_blob, 1)
+            self.assertIn("CFI-09", err_no_blob.getvalue())
 
             out_struct, err_struct = io.StringIO(), io.StringIO()
             with redirect_stdout(out_struct), redirect_stderr(err_struct):
@@ -305,6 +360,7 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
             payload_struct = json.loads(out_struct.getvalue())
             self.assertEqual(payload_struct["verification_mode"], "STRUCTURE_AND_PAYLOAD_ONLY")
             self.assertFalse(payload_struct["cryptographic_signature_verified"])
+            self.assertFalse(payload_struct["external_sha_binding_verified"])
 
             out_fail, err_fail = io.StringIO(), io.StringIO()
             with redirect_stdout(out_fail), redirect_stderr(err_fail):
@@ -346,7 +402,15 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
         env = make_valid_pass_envelope("TESTED")
         env["statement"]["predicate"]["buildDefinition"]["externalParameters"]["epsilon"] = 1e-6
         resign_envelope(env)
-        self.assertEqual(validate_envelope(env, trusted_keys=TRUSTED_KEYS), [])
+        self.assertEqual(
+            validate_envelope(
+                env,
+                trusted_keys=TRUSTED_KEYS,
+                expected_subject_commit_sha=SHA_A,
+                expected_spec_commit_sha=SHA_SPEC,
+            ),
+            [],
+        )
         self.assertIn(b'"epsilon":0.000001', base64.b64decode(env["dsse_envelope"]["payload"]))
 
         # Unsafe integer inside externalParameters must be rejected as DSSE-01
@@ -439,6 +503,107 @@ class VerificationEvidenceEnvelopeSchemaTests(unittest.TestCase):
         # strict JSON parsing must fail closed with DSSE-01.
         errors = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
         self.assertTrue(any("DSSE-01" in e and "duplicate JSON key" in e for e in errors), errors)
+
+    def test_independent_subject_spec_blob_and_dst_bindings_cfi_07_to_10(self) -> None:
+        env = make_valid_pass_envelope("PROVEN")
+        self.assertEqual(
+            validate_envelope(
+                env,
+                trusted_keys=TRUSTED_KEYS,
+                expected_subject_commit_sha=SHA_A,
+                expected_spec_commit_sha=SHA_SPEC,
+                expected_spec_blob_sha=SHA_SPEC,
+            ),
+            [],
+        )
+
+        # Default fail-closed mode rejects omitted external expected SHAs (CFI-07..09)
+        errs_missing_ext = validate_envelope(env, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("CFI-07" in e for e in errs_missing_ext), errs_missing_ext)
+        self.assertTrue(any("CFI-08" in e for e in errs_missing_ext), errs_missing_ext)
+        self.assertTrue(any("CFI-09" in e for e in errs_missing_ext), errs_missing_ext)
+
+        # CFI-07: mismatched or invalid expected_subject_commit_sha fails closed
+        errs_subj = validate_envelope(env, trusted_keys=TRUSTED_KEYS, expected_subject_commit_sha=SHA_B)
+        self.assertTrue(any("CFI-07" in e for e in errs_subj), errs_subj)
+        errs_subj_zero = validate_envelope(env, trusted_keys=TRUSTED_KEYS, expected_subject_commit_sha="0" * 40)
+        self.assertTrue(any("CFI-07" in e for e in errs_subj_zero), errs_subj_zero)
+
+        # CFI-08: self-declared spec_sha_fresh=true cannot override mismatched expected_spec_commit_sha
+        errs_spec = validate_envelope(env, trusted_keys=TRUSTED_KEYS, expected_spec_commit_sha=SHA_B)
+        self.assertTrue(any("CFI-08" in e for e in errs_spec), errs_spec)
+
+        # CFI-08: AV-06 vs execution_metrics.spec_sha_fresh disagreement fails closed
+        env_av = make_valid_pass_envelope("TESTED")
+        env_av["statement"]["predicate"]["layer12_evidence"]["axis_verdicts"]["axis_2_execution_integrity"] = "BLOCKED"
+        env_av["statement"]["predicate"]["layer12_evidence"]["axis_verdicts"]["axis_3_proof_depth"] = "UNVERIFIED"
+        env_av["statement"]["predicate"]["layer12_evidence"]["anti_vacuous_checks"]["AV-06_spec_commit_sha_fresh"] = True
+        env_av["statement"]["predicate"]["layer12_evidence"]["execution_metrics"]["spec_sha_fresh"] = False
+        resign_envelope(env_av)
+        errs_av = validate_envelope(env_av, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("CFI-08" in e for e in errs_av), errs_av)
+
+        # CFI-09: mismatched expected_spec_blob_sha fails closed
+        errs_blob = validate_envelope(env, trusted_keys=TRUSTED_KEYS, expected_spec_blob_sha=SHA_B)
+        self.assertTrue(any("CFI-09" in e for e in errs_blob), errs_blob)
+
+        # CFI-10: dst_simulation_ref.commit_sha mismatch or omission fails closed
+        env_dst_mismatch = make_valid_pass_envelope("DST_CHECKED")
+        env_dst_mismatch["statement"]["predicate"]["layer12_evidence"]["dst_simulation_ref"]["commit_sha"] = SHA_B
+        resign_envelope(env_dst_mismatch)
+        errs_dst = validate_envelope(env_dst_mismatch, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("CFI-10" in e for e in errs_dst), errs_dst)
+
+        env_dst_missing = make_valid_pass_envelope("DST_CHECKED")
+        del env_dst_missing["statement"]["predicate"]["layer12_evidence"]["dst_simulation_ref"]["commit_sha"]
+        resign_envelope(env_dst_missing)
+        errs_dst_missing = validate_envelope(env_dst_missing, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("commit_sha" in e for e in errs_dst_missing), errs_dst_missing)
+
+        # All-zero SHA rejected in schema and CFI
+        env_zero = make_valid_pass_envelope("PROVEN")
+        env_zero["statement"]["predicate"]["layer12_evidence"]["spec_commit_sha"] = "0" * 40
+        resign_envelope(env_zero)
+        errs_zero = validate_envelope(env_zero, trusted_keys=TRUSTED_KEYS)
+        self.assertTrue(any("CFI-08" in e for e in errs_zero), errs_zero)
+        self.assertTrue(any("SCHEMA" in e for e in errs_zero), errs_zero)
+
+    def test_repo_root_verifies_formal_proof_spec_blob_sha_against_git_cfi_09(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = Path(tmpdir)
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "ci@example.com"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "CI"], cwd=repo, check=True)
+            spec_file = repo / "specs" / "invariants.qnt"
+            spec_file.parent.mkdir(parents=True, exist_ok=True)
+            spec_file.write_text("module invariants {}\n", encoding="utf-8")
+            subprocess.run(["git", "add", "specs/invariants.qnt"], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "add spec"], cwd=repo, check=True)
+            spec_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+            blob_sha = subprocess.check_output(
+                ["git", "rev-parse", f"{spec_commit}:specs/invariants.qnt"], cwd=repo, text=True
+            ).strip()
+
+            env = make_valid_pass_envelope("PROVEN")
+            env["statement"]["predicate"]["layer12_evidence"]["spec_commit_sha"] = spec_commit
+            env["statement"]["predicate"]["layer12_evidence"]["formal_proof_ref"]["spec_blob_sha"] = blob_sha
+            resign_envelope(env)
+            self.assertEqual(
+                validate_envelope(
+                    env,
+                    trusted_keys=TRUSTED_KEYS,
+                    expected_subject_commit_sha=SHA_A,
+                    expected_spec_commit_sha=spec_commit,
+                    repo_root=repo,
+                ),
+                [],
+            )
+
+            # Tampered spec_blob_sha fails closed against real git object
+            env["statement"]["predicate"]["layer12_evidence"]["formal_proof_ref"]["spec_blob_sha"] = SHA_B
+            resign_envelope(env)
+            errs = validate_envelope(env, trusted_keys=TRUSTED_KEYS, repo_root=repo)
+            self.assertTrue(any("CFI-09" in e and "git blob SHA" in e for e in errs), errs)
 
 
 if __name__ == "__main__":
