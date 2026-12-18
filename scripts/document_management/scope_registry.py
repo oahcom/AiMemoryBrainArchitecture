@@ -610,8 +610,8 @@ def historical_archive_path(rel: str) -> bool:
 
 PROMPT_SNAPSHOT_PINNED_BLOBS: dict[str, str] = {
     "14-ai-development/prompts/global/chatgpt-session-contract-v1.md": "9ffc3f1fefbd62db28fe542a64af44e3f8e80b57",
-    "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md": "5f43560219577fe60bb72e7f0c3036829665bc7e",
-    "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md": "2cd4a98e2b739d1e1929775391ad53ac08620a95",
+    "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.en.md": "21b9e37c026279208d155bd6a8fd72d7eb0db46f",
+    "14-ai-development/prompts/global/gemini-l0-orchestrator-contract-v1.zh-CN.md": "5ca2b6c52c35bce9d1c5f6fcf2d92b5f7e196141",
     "14-ai-development/prompts/global/independent-reviewer-session-v1.md": "f2d155214f02fcc6c0e7106f7bd3cfff44b14979",
     "14-ai-development/prompts/owners/2026-11-22-d4-publication-authority-adapter.md": "6e1d56ef6b977afa594b98d4f96b880777ae7947",
     "14-ai-development/prompts/owners/A/owner-session-v1.md": "4ad1b2f2bab848a25bbb489ccb12a3e7f1e99998",
