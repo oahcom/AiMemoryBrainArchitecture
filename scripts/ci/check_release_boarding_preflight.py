@@ -59,13 +59,13 @@ NIL_UUID = "00000000-0000-0000-0000-000000000000"
 CONV_SESSION_RE = re.compile(r"^conv_[0-9a-fA-F]{32,}$", re.IGNORECASE)
 SES_SESSION_RE = re.compile(r"^ses_[A-Za-z0-9]{26}$")
 NAMED_SESSION_RE = re.compile(
-    r"^(?:gemini-(?:worker|coldstart)|independent-coldstart)-[A-Za-z0-9][A-Za-z0-9._-]{7,127}$",
+    r"^(?:opencode|gemini|independent-coldstart)-(?P<suffix>[A-Za-z0-9][A-Za-z0-9._-]{0,127})$",
     re.IGNORECASE,
 )
 EVIDENCE_LINE_RE = re.compile(
     r"^[ \t]*<!--\s*AIMBA_REVIEW_EVIDENCE:\s*(?P<payload>\{[^\r\n]*\})\s*-->[ \t]*$"
 )
-PLACEHOLDER_RE = re.compile(r"^(?:<[^>]+>|tbd|todo|n/a|none|null|placeholder)$", re.IGNORECASE)
+PLACEHOLDER_RE = re.compile(r"^(?:<[^>]+>|tbd|todo|n/a|none|null|placeholder|unknown)$", re.IGNORECASE)
 
 
 class PreflightError(Exception):
@@ -238,7 +238,12 @@ def _valid_session_id(value: Any, field: str) -> tuple[str | None, str | None]:
         if uuid_match.group("uuid").lower() == NIL_UUID:
             return None, f"{field} must not be the nil UUID ({value!r})"
         return cleaned, None
-    if CONV_SESSION_RE.fullmatch(cleaned) or SES_SESSION_RE.fullmatch(cleaned) or NAMED_SESSION_RE.fullmatch(cleaned):
+    if CONV_SESSION_RE.fullmatch(cleaned) or SES_SESSION_RE.fullmatch(cleaned):
+        return cleaned, None
+    named_match = NAMED_SESSION_RE.fullmatch(cleaned)
+    if named_match:
+        if PLACEHOLDER_RE.fullmatch(named_match.group("suffix")):
+            return None, f"{field} is empty or placeholder ({value!r})"
         return cleaned, None
     return None, f"{field} must be a valid UUID or recognized session identifier, got {value!r}"
 
