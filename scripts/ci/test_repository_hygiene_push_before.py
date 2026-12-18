@@ -211,6 +211,7 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
                 ("true", missing_before),
                 ("false", missing_before),
                 ("true", head_sha),
+                ("true", "0" * 40),
             ):
                 with self.subTest(event_forced=forced_val, event_before=before_val):
                     proc, outputs, _ = self._run_resolve_push_before_sha(
@@ -240,6 +241,28 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
                             "GITHUB_EVENT_NAME": "push",
                             "EVENT_BEFORE": bad_before,
                             "EVENT_FORCED": "false",
+                            "REF_NAME": "release-staging/split-2026-12-12-test",
+                            "HEAD_SHA": head_sha,
+                        },
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                    self.assertIn("push.before unavailable", proc.stderr)
+                    self.assertEqual(outputs, {})
+
+    def test_ci_segment_lib_release_staging_forced_malformed_or_empty_before_fails_closed_exit_2(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            _, head_sha = _init_repo_with_main_and_staging(tmpdir)
+            for bad_before in ("", "not-a-sha", "1234", "g" * 40, "A" * 40):
+                with self.subTest(event_before=bad_before):
+                    proc, outputs, _ = self._run_resolve_push_before_sha(
+                        tmpdir,
+                        {
+                            "GITHUB_EVENT_NAME": "push",
+                            "EVENT_BEFORE": bad_before,
+                            "EVENT_FORCED": "true",
                             "REF_NAME": "release-staging/split-2026-12-12-test",
                             "HEAD_SHA": head_sha,
                         },
