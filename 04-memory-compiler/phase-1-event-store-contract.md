@@ -71,7 +71,7 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 
 ### 2.1 State Definitions
 
-1. **`RECEIVED`**: Authenticated ingress request has passed envelope schema and Scope authorization checks and entered the Event Store ingress boundary.
+1. **`RECEIVED`**: Authenticated ingress request has passed envelope schema validation and entered the Event Store ingress boundary (pending Scope authorization as the first precedence check).
 2. **`DEDUP_CHECKED`**: Inside a single serializable write transaction, the store has evaluated `(producer_actor_ref, idempotency_key)` against the active idempotency ledger, Forget/Tombstone index, and both retention coordinates.
 3. **`DURABLY_APPENDED`**: The event envelope, payload reference/digest, receipt record, initial `Pending` processing state, compile-intent outbox row, and gap-free `commit_watermark` have been durably committed in the same transaction.
 4. **`RECEIPT_ISSUED`**: The deterministic `AcceptedReceipt` bound to the committed event and `commit_watermark` has been serialized and returned to the caller.
@@ -92,6 +92,7 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 | `DEDUP_CHECKED` | **Only after checks 1–3 pass:** an active in-window key exists and its `payload_digest` matches | `DUPLICATE_REPLAYED` | Return the original `AcceptedReceipt` unchanged; no new outbox row |
 | `DEDUP_CHECKED` | **Only after checks 1–3 pass:** an active in-window key exists and its `payload_digest` differs | `IDEMPOTENCY_CONFLICT` | Reject with `IDEMPOTENCY_CONFLICT`; zero mutation |
 | `DEDUP_CHECKED` | No active, pruned, or forgotten key exists; attested timestamp and next watermark both satisfy their respective floors; atomic append commits | `DURABLY_APPENDED` (`ACCEPTED`) | New durable append in one atomic transaction: event + receipt + outbox + `commit_watermark` |
+| `DEDUP_CHECKED` | No active, pruned, or forgotten key exists; attested timestamp and next watermark both satisfy their respective floors; durable commit fails | `APPEND_FAILED` | Roll back transaction atomically; issue zero receipt; leave `commit_watermark` unchanged; return `STORAGE_IO_FAILURE` |
 | `RECEIVED` | After authorization, write admission exceeds the configured contention budget | `APPEND_FAILED` | Emit `STORAGE_BUSY_RETRYABLE`; zero receipt |
 | `DURABLY_APPENDED` | Serialize and transmit deterministic `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt carries immutable `event_id`, `receipt_id`, `accepted_at`, `commit_watermark` |
 | `DURABLY_APPENDED` | Process crash or transport drop before caller receives receipt | `DURABLY_APPENDED` (re-entered on retry) | Caller retry consumes `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
