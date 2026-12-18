@@ -35,7 +35,9 @@ scope:
 evidence:
   record: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
   prompt: 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
-  session: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+  session:
+    - 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1147/session-evidence-remediation-2026-12-18.md
   implementation: NOT_APPLICABLE
 documentation:
   - path: 10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md
@@ -56,6 +58,9 @@ documentation:
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-1147/session-evidence.md
     relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1147/session-evidence-remediation-2026-12-18.md
+    relationship: evidence
+    blob_sha: f5b49958fd50ddf7a98d2b7fbf989f9b55abe2f3
 implementation:
   status: NOT_APPLICABLE
   summary: 'Purge crates-as-authority residue from Layer-10 contracts and synchronize docs/en/ and docs/zh-CN/ mirrors under U-03-10 (#1867).'
@@ -80,7 +85,7 @@ prompt_sha256: e91c3ceffa88f7e97e74d495931859634540659e72587d29cea5b33494fd1454
 prompt_bytes: 816
 prompt_file_blob_sha: d598e0e74f305504bb2d0c29118235d75f3d6a70
 prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 prompt_status: RECONSTRUCTED_NOT_FROZEN
 prompt_provenance: NOT_VERIFIED
 review:
@@ -92,6 +97,7 @@ review:
   reviewed_head_sha: null
   evidence_refs:
     - 14-ai-development/work-items/AID-2027-1147/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1147/session-evidence-remediation-2026-12-18.md
     - 14-ai-development/work-items/AID-2027-1147/prompt-v1.md
   blocker_reason: null
   exception_ref: null

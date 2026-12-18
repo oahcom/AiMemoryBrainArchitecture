@@ -51,7 +51,9 @@ scope:
 evidence:
   record: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
   prompt: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
-  session: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
   implementation: "01-system-architecture/ATTENTION-COST-001.en.md"
 documentation:
   - path: "01-system-architecture/ATTENTION-COST-001.en.md"
@@ -135,8 +137,12 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
+    relationship: evidence
+    blob_sha: "68af8a92e3be6cab882d2a2f30c2ca7e6c1ecbb9"
 implementation:
   status: IMPLEMENTED
+  implementation_commit_sha: "01e628f19e4e50e4b1479f208863b0846a8549f3"
   summary: "Added ATTENTION-COST-001 §2.6 runtime attention-cost ledger (EN/ZH) and synchronized Phase-B cross-doc normative pointers across activation-policy-engine, context-budget-and-sufficiency, adapter-capability-tiers, and attention-cost-ledger-and-sufficiency-v2-contract (+ maintained bilingual mirrors)."
   files_changed:
     - "01-system-architecture/ATTENTION-COST-001.en.md"
@@ -187,8 +193,8 @@ prompt_file: "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
 prompt_sha256: "3897aa346cfde9317855815244f5550a5bb06f226c8b8d13c0455dbfcfb0a16c"
 prompt_bytes: 924
 prompt_file_blob_sha: "29c957fa3f51d32f5d43220589ba2c0fa65cb735"
-prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_file_commit_sha: "01e628f19e4e50e4b1479f208863b0846a8549f3"
+prompt_commit_trace_initial_registration: false
 prompt_status: EXECUTED
 prompt_provenance: VERIFIED
 review:
@@ -198,6 +204,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1152/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md"
     - "14-ai-development/work-items/AID-2027-1152/prompt-v1.md"
   blocker_reason: "Remote CI completion and Owner acceptance remain pending."
   exception_ref: null
