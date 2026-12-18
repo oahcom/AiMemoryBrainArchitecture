@@ -849,6 +849,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             "release_boarding_preflight": "skipped",
             "release_pr_owner_gate_tests": "skipped",
             "release_pr_owner_gate": "skipped",
+            "supersedes_code_conservation": "skipped",
             "test_pr_issue_lifecycle": "skipped",
             "pr_issue_linkage": "skipped",
             "pr_base_release_guard": "skipped",
