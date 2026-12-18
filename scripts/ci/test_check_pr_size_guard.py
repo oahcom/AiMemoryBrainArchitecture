@@ -190,16 +190,6 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
         )
         self.assertEqual(code_bad, 1)
 
-        code_promo, msg_promo = guard.evaluate_pr_size(
-            base=self.base_sha,
-            head=head_sha,
-            head_ref="release/2026-12-19",
-            base_ref="main",
-            repo_root=self.repo,
-        )
-        self.assertEqual(code_promo, 0, msg_promo)
-        self.assertIn("exempt", msg_promo)
-
         code_non_promo, _ = guard.evaluate_pr_size(
             base=self.base_sha,
             head=head_sha,
@@ -208,6 +198,43 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
             repo_root=self.repo,
         )
         self.assertEqual(code_non_promo, 1)
+
+    def test_main_target_and_non_release_targets_always_exempt(self) -> None:
+        self._git("checkout", "-b", "release/2026-12-18-mega-bundle")
+        # 80 logical files * 100 lines = 8,000 logical lines (far above 50 / 4,000)
+        files = {f"src/bundle_{i:02d}.py": ("m = 1\n" * 100) for i in range(80)}
+        head_sha = self._commit_files(files)
+
+        for head_ref in ("release/2026-12-18", "hotfix/2026-12-19", "feat/large-main-pr"):
+            code, msg = guard.evaluate_pr_size(
+                base=self.base_sha,
+                head=head_sha,
+                head_ref=head_ref,
+                base_ref="main",
+                repo_root=self.repo,
+            )
+            self.assertEqual(code, 0, f"{head_ref} -> main must pass: {msg}")
+            self.assertIn("exempt", msg)
+            self.assertIn("base_ref='main'", msg)
+
+        code_dev, msg_dev = guard.evaluate_pr_size(
+            base=self.base_sha,
+            head=head_sha,
+            head_ref="feat/large-dev-pr",
+            base_ref="develop",
+            repo_root=self.repo,
+        )
+        self.assertEqual(code_dev, 0, msg_dev)
+        self.assertIn("outside release/* scope", msg_dev)
+
+        code_rel, _ = guard.evaluate_pr_size(
+            base=self.base_sha,
+            head=head_sha,
+            head_ref="feat/large-release-pr",
+            base_ref="release/2026-12-19",
+            repo_root=self.repo,
+        )
+        self.assertEqual(code_rel, 1)
 
     def test_binary_file_excluded_from_lines_and_three_dot_ignores_base_advance(self) -> None:
         self._git("checkout", "-b", "feat/bin-and-diverge")

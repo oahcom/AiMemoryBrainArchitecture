@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
-"""Fail-closed PR size hard gate (logical files and line delta limits).
+"""Fail-closed PR size hard gate for ``release/*`` PRs.
 
-Enforces per-PR upper bounds on:
+Enforces per-PR upper bounds on regular PRs targeting ``release/*`` branches:
 - Logical changed files (default: 50), excluding bilingual mirror copies under
   ``docs/en/`` and ``docs/zh-CN/`` so a single document is not triple-counted.
 - Logical changed lines (``additions + deletions``, default: 4,000), excluding
   bilingual mirror copies and binary files.
 
 Exemptions:
+- Any PR targeting ``main`` (``base_ref == "main"``, including ``release/* -> main``
+  release-train promotion bundles and ``hotfix/* -> main``) is unconditionally
+  exempt so multi-PR release promotions are never blocked.
+- Any PR whose explicit ``base_ref`` is outside ``release/*`` (e.g. ``develop``).
 - ``hotfix/*`` branches (emergency recovery or authorized full-architecture
   refactors).
 - ``sync/main-to-release-YYYY-MM-DD`` branches (main-to-release back-sync).
-- ``release/YYYY-MM-DD`` targeting ``main`` (daily release promotion).
 
 Exit codes:
     0: PR is within limits or matches an explicit exemption.
@@ -40,7 +43,6 @@ DEFAULT_MAX_LOGICAL_LINES = 4000
 MIRROR_PREFIXES = ("docs/en/", "docs/zh-CN/")
 
 SYNC_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
-RELEASE_BRANCH_RE = re.compile(r"^release/(\d{4}-\d{2}-\d{2})$")
 
 
 class SizeGuardError(Exception):
@@ -79,15 +81,15 @@ def exemption_reason(head_ref: str, base_ref: str = "") -> str | None:
     """Return a human-readable exemption reason if the PR branch is exempt."""
     head = (head_ref or "").strip()
     base = (base_ref or "").strip()
+    if base == "main":
+        return "base_ref='main' is exempt (all PRs targeting main are unrestricted)"
+    if base and not base.startswith("release/"):
+        return f"base_ref='{base}' is outside release/* scope (enforced on release/* targets only)"
     if head.startswith("hotfix/") and len(head) > len("hotfix/"):
         return f"head_ref='{head}' matches hotfix/*"
     sync_match = SYNC_BRANCH_RE.fullmatch(head)
     if sync_match and parse_iso_calendar_date(sync_match.group(1)) is not None:
         return f"head_ref='{head}' matches sync/main-to-release-YYYY-MM-DD"
-    if base == "main":
-        rel_match = RELEASE_BRANCH_RE.fullmatch(head)
-        if rel_match and parse_iso_calendar_date(rel_match.group(1)) is not None:
-            return f"release promotion PR ({head} -> main)"
     return None
 
 
