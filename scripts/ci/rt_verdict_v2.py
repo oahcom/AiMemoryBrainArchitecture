@@ -230,7 +230,6 @@ def compute_three_axis_verdict(
     dst_provenance: Any = None,
     spec_commit_sha: str | None = None,
     expected_spec_sha: str | None = None,
-    require_spec_binding: bool = True,
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
     normalized_head_sha: str | None = None
@@ -284,20 +283,19 @@ def compute_three_axis_verdict(
 
     invalid_spec_binding = False
     spec_binding_reason = ""
-    if require_spec_binding or expected_spec_sha is not None or spec_commit_sha is not None:
-        try:
-            norm_expected_spec = validate_commit_sha(expected_spec_sha)
-            norm_spec_sha = validate_commit_sha(spec_commit_sha)
-        except CommitShaResolutionError as exc:
+    try:
+        norm_expected_spec = validate_commit_sha(expected_spec_sha)
+        norm_spec_sha = validate_commit_sha(spec_commit_sha)
+    except CommitShaResolutionError as exc:
+        invalid_spec_binding = True
+        spec_binding_reason = f"spec_commit_sha/expected_spec_sha missing or invalid (fail-closed): {exc}"
+    else:
+        if norm_spec_sha != norm_expected_spec:
             invalid_spec_binding = True
-            spec_binding_reason = f"spec_commit_sha/expected_spec_sha missing or invalid (fail-closed): {exc}"
-        else:
-            if norm_spec_sha != norm_expected_spec:
-                invalid_spec_binding = True
-                spec_binding_reason = (
-                    f"spec_commit_sha ({norm_spec_sha[:12]}) does not match "
-                    f"expected_spec_sha ({norm_expected_spec[:12]}) (fail-closed)"
-                )
+            spec_binding_reason = (
+                f"spec_commit_sha ({norm_spec_sha[:12]}) does not match "
+                f"expected_spec_sha ({norm_expected_spec[:12]}) (fail-closed)"
+            )
 
     invalid_provenance_sha = invalid_head_sha or invalid_ledger_sha or invalid_dst_provenance or invalid_spec_binding
     effective_freshness = FRESHNESS_STALE if invalid_provenance_sha else freshness
@@ -553,12 +551,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--expected-spec-sha",
         default=None,
-        help="Expected 40-hex normative spec commit SHA to bind against results JSON spec_commit_sha (required unless --allow-unbound-spec-sha).",
-    )
-    parser.add_argument(
-        "--allow-unbound-spec-sha",
-        action="store_true",
-        help="Explicitly skip fail-closed external --expected-spec-sha binding (for structural/local testing only).",
+        help="Expected 40-hex normative spec commit SHA to bind against results JSON spec_commit_sha (required; fail-closed if omitted or mismatched).",
     )
     args = parser.parse_args(argv)
 
@@ -601,7 +594,6 @@ def main(argv: list[str] | None = None) -> int:
         dst_provenance=dst_provenance,
         spec_commit_sha=spec_commit_sha,
         expected_spec_sha=args.expected_spec_sha,
-        require_spec_binding=not args.allow_unbound_spec_sha,
     )
     if args.verdict_out is not None:
         write_verdict_v2(args.verdict_out, payload)
