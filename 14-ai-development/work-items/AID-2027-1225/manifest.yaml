@@ -57,6 +57,7 @@ evidence:
     - "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
   session:
     - "14-ai-development/work-items/AID-2027-1225/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1225/session-evidence-remediation-2026-12-18.md"
   implementation: NOT_APPLICABLE
 
 documentation:
@@ -94,6 +95,9 @@ documentation:
     blob_sha: "42933f5b5c0369828cb3eadda230251b37c345ae"
   - path: "14-ai-development/work-items/AID-2027-1225/session-evidence.md"
     relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1225/session-evidence-remediation-2026-12-18.md"
+    relationship: evidence
+    blob_sha: "6e0d9bbfed689e3c86de39524a666fd45e23c634"
 
 implementation:
   status: NOT_APPLICABLE
@@ -145,6 +149,7 @@ review:
   reviewer_identity: NOT_ASSIGNED
   evidence_refs:
     - "14-ai-development/work-items/AID-2027-1225/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1225/session-evidence-remediation-2026-12-18.md"
     - "14-ai-development/work-items/AID-2027-1225/prompt-v1.md"
   blocker_reason: "Independent review for this HEAD SHA and Owner acceptance are pending; review.status remains PENDING per check_repository_hygiene.py REVIEW_STATE_INVARIANT (implementation_identity is NOT_EXPOSED_BY_PLATFORM)."
   exception_ref: null
