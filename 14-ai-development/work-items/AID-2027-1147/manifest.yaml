@@ -85,7 +85,7 @@ prompt_sha256: e91c3ceffa88f7e97e74d495931859634540659e72587d29cea5b33494fd1454
 prompt_bytes: 816
 prompt_file_blob_sha: d598e0e74f305504bb2d0c29118235d75f3d6a70
 prompt_file_commit_sha: null
-prompt_commit_trace_initial_registration: true
+prompt_commit_trace_initial_registration: false
 prompt_status: RECONSTRUCTED_NOT_FROZEN
 prompt_provenance: NOT_VERIFIED
 review:
