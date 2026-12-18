@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import PurePosixPath
 from typing import Any
 
+from .issue_ref_dedupe import parse_positive_issue_number
 from .field_parsing import (
     FIELD_LABELS,
     PR_FIELD_GUIDANCE,
@@ -469,7 +470,7 @@ def _normalise_issue_reference(
     value = value.strip()
 
     if re.fullmatch(r"#\d+", value):
-        return int(value[1:])
+        return parse_positive_issue_number(value[1:], value, ValidationError)
 
     expected = re.fullmatch(
         r"https://github\.com/([^/]+)/([^/]+)/issues/(\d+)/?",
@@ -488,7 +489,7 @@ def _normalise_issue_reference(
             f"Issue reference belongs to another repository: {value}"
         )
 
-    return int(expected.group(3))
+    return parse_positive_issue_number(expected.group(3), value, ValidationError)
 
 
 def _canonical_issue_url(number: int, repo: str) -> str:
