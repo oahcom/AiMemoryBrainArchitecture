@@ -77,7 +77,7 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 4. **`RECEIPT_ISSUED`**：绑定已提交 Event 与 `commit_watermark` 的确定性 `AcceptedReceipt` 已序列化并返回给调用方。
 5. **`DUPLICATE_REPLAYED`**：重放请求在保留窗口内命中已有 `(producer_actor_ref, idempotency_key)` 且 `payload_digest` 一致、未被遗忘；存储原样返回既有 `AcceptedReceipt`，不创建重复意图，也不触发重复执行。
 6. **`IDEMPOTENCY_CONFLICT`**：提交命中已有 `(producer_actor_ref, idempotency_key)` 但 `payload_digest` 不同；存储**必须**以错误码 `IDEMPOTENCY_CONFLICT` 拒绝，**不得**修改既有状态或签发 Receipt。
-7. **`APPEND_FAILED`**：写事务在配置的争用预算内无法获得写入准入（`STORAGE_BUSY_RETRYABLE`）或持久化提交失败；存储**必须**原子回滚、零 Receipt 签发，且**不得**推进 `commit_watermark`。
+7. **`APPEND_FAILED`**：写事务在配置的争用预算内无法获得写入准入或持久化提交失败；存储**必须**零 Receipt 签发。当已确认原子回滚且无副作用（`PROVEN_NONE`）时，存储**必须**保持 `commit_watermark` 不变并返回 `STORAGE_BUSY_RETRYABLE`（`RETRY_SAME_KEY`，BMCP `-32035`）；当持久化提交结果不确定（`SIDE_EFFECT_UNKNOWN`）时，存储**必须**返回 `COMMIT_OUTCOME_UNKNOWN`（`RECONCILE_FIRST`，BMCP `-32036`），要求调用方在假定未提交前先执行 WAL/幂等对账。
 8. **`IDEMPOTENCY_WINDOW_EXPIRED`**：对已有键的重放或去重查询，只要原始 `commit_watermark` 低于 `commit_watermark_floor`，或经证明的 `origin_timestamp_utc` 低于 `origin_timestamp_utc_floor`，即处于保留窗口之外；存储**必须**以 `IDEMPOTENCY_WINDOW_EXPIRED` Fail-Closed 拒绝，且**不得**静默重新追加。
 9. **`FORGOTTEN_TOMBSTONE`**：提交或重放命中权威 Forget Fence / Tombstone 覆盖的键或事件；存储**必须**以 `FORGOTTEN_TOMBSTONE` Fail-Closed 拒绝，**不得**复活事件，且**不得**泄露已遗忘的 Payload 元数据或内容。
 
@@ -92,14 +92,14 @@ Event Store 是 `04-memory-compiler` 中 Source Event 的持久化入口 custody
 | `DEDUP_CHECKED` | **仅在检查 1–3 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 相同 | `DUPLICATE_REPLAYED` | 原样返回原 `AcceptedReceipt`；不新增 Outbox 记录 |
 | `DEDUP_CHECKED` | **仅在检查 1–3 均通过后：**存在活跃且处于保留窗口内的键，且其 `payload_digest` 不同 | `IDEMPOTENCY_CONFLICT` | 返回 `IDEMPOTENCY_CONFLICT` 拒绝；零状态变更 |
 | `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；原子追加提交成功 | `DURABLY_APPENDED`（`ACCEPTED`） | 在单一原子事务中新建持久追加：Event + Receipt + Outbox + `commit_watermark` |
-| `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；持久化提交失败 | `APPEND_FAILED` | 原子回滚事务；零 Receipt 签发；`commit_watermark` 不变；返回 `STORAGE_IO_FAILURE` |
+| `DEDUP_CHECKED` | 不存在活跃、已清理或已遗忘的键；经证明的时间戳与下一个 watermark 均满足各自下界；持久化提交失败 | `APPEND_FAILED` | 零 Receipt 签发；若确认原子回滚且无副作用（`PROVEN_NONE`），保持 `commit_watermark` 不变并返回 `STORAGE_BUSY_RETRYABLE`（`RETRY_SAME_KEY`）；若持久化提交结果不确定（`SIDE_EFFECT_UNKNOWN`），返回 `COMMIT_OUTCOME_UNKNOWN`（`RECONCILE_FIRST`） |
 | `RECEIVED` | 授权后，写入准入等待超过配置争用预算 | `APPEND_FAILED` | 发出 `STORAGE_BUSY_RETRYABLE`；零 Receipt |
 | `DURABLY_APPENDED` | 序列化并发送确定性 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 携带不可变 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` |
 | `DURABLY_APPENDED` | 在调用方收到 Receipt 前发生进程崩溃或连接中断 | `DURABLY_APPENDED`（重试重入） | 调用方重试消费 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
 | `DUPLICATE_REPLAYED` | 向已授权调用方返回原 `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt 字段逐项等价；保留原 `accepted_at` 与 `commit_watermark` |
 | `RECEIPT_ISSUED` | 成功终态 | （终态） | 后续同键重试从 `RECEIVED` 重入并走 `DUPLICATE_REPLAYED` |
 | `IDEMPOTENCY_CONFLICT` | 冲突拒绝终态 | （终态） | 不发生状态迁移；调用方**必须**排查键/摘要冲突 |
-| `APPEND_FAILED` | 失败终态 | （终态） | 调用方可使用相同 `(producer_actor_ref, idempotency_key)` 安全重试 |
+| `APPEND_FAILED` | 失败终态 | （终态） | 对 `STORAGE_BUSY_RETRYABLE`（`PROVEN_NONE`），调用方可使用相同 `(producer_actor_ref, idempotency_key)` 安全重试；对 `COMMIT_OUTCOME_UNKNOWN`（`SIDE_EFFECT_UNKNOWN`），调用方**必须**先通过幂等重试对账（若已提交则走 `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED`） |
 | `IDEMPOTENCY_WINDOW_EXPIRED` | 窗口过期 Fail-Closed 终态 | （终态） | 存储**不得**静默重新追加 |
 | `FORGOTTEN_TOMBSTONE` | 遗忘墓碑 Fail-Closed 终态 | （终态） | 永久抑制；存储**不得**复活事件 |
 
@@ -133,7 +133,7 @@ Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_b
 
 ## 7. 负向 Fail-Closed 一致性测试向量
 
-所有 Phase 1 Event Store 实现**必须**通过以下 6 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
+所有 Phase 1 Event Store 实现**必须**通过以下 7 组可证伪负向/恢复测试向量，并绑定精确 `SCREAMING_SNAKE_CASE` 错误码：
 
 | 向量编号 | 场景与输入 | 预期状态 / 错误码 | 强制不变量 |
 | --- | --- | --- | --- |
@@ -143,6 +143,7 @@ Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_b
 | `ES-NEG-04` | 并发写入准入等待超过配置争用预算（`STORAGE_BUSY_RETRYABLE`） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | 原子回滚；零 Receipt；`commit_watermark` 不变；可使用同一键安全重试 |
 | `ES-REC-05` | 在 `DURABLY_APPENDED` 提交后、`RECEIPT_ISSUED` 返回前注入崩溃；调用方以同键同摘要重试 | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | 重建的 `AcceptedReceipt` 与原 `event_id`、`receipt_id`、`accepted_at`、`commit_watermark` 完全一致；零重复 Outbox 行 |
 | `ES-NEG-06` | 去重行清理后复用已清理 `(producer_actor_ref, caller_idempotency_key)` + 同 `payload_digest`，但携带新 `origin_timestamp_utc` 与新 `event_id` 提交 | `IDEMPOTENCY_WINDOW_EXPIRED` | 持久化已清理键墓碑以 Fail-Closed 拒绝新证明重放；零重新追加；`commit_watermark` 不变 |
+| `ES-NEG-07` | 符合追加条件的新提交到达 `DEDUP_CHECKED` 后在持久化提交阶段失败（确认原子回滚 vs. 持久化提交结果不确定） | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE`（`PROVEN_NONE`）或 `COMMIT_OUTCOME_UNKNOWN`（`SIDE_EFFECT_UNKNOWN`） | 零 Receipt 签发；确认原子回滚时零数据库/Outbox 变更且 `commit_watermark` 不变（`RETRY_SAME_KEY`）；提交结果不确定时要求先执行 WAL/幂等对账（`RECONCILE_FIRST`），不得假定未提交 |
 
 ## 8. 非目标与架构边界
 

@@ -77,7 +77,7 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 4. **`RECEIPT_ISSUED`**: The deterministic `AcceptedReceipt` bound to the committed event and `commit_watermark` has been serialized and returned to the caller.
 5. **`DUPLICATE_REPLAYED`**: A replay matched an existing `(producer_actor_ref, idempotency_key)` inside the retention window with an identical `payload_digest` and non-forgotten state; the store returns the original `AcceptedReceipt` unchanged without creating duplicate intent or executing work.
 6. **`IDEMPOTENCY_CONFLICT`**: A submission matched an existing `(producer_actor_ref, idempotency_key)` with a different `payload_digest`; the store **MUST** reject the request with error code `IDEMPOTENCY_CONFLICT` and **MUST NOT** mutate stored state or issue a receipt.
-7. **`APPEND_FAILED`**: The write transaction could not obtain write admission within the configured contention budget (`STORAGE_BUSY_RETRYABLE`) or the durable commit failed; the store **MUST** roll back atomically, issue zero receipt, and **MUST NOT** advance `commit_watermark`.
+7. **`APPEND_FAILED`**: The write transaction could not obtain write admission within the configured contention budget or the durable commit failed; the store **MUST** issue zero receipt. When atomic rollback with zero side effects is confirmed (`PROVEN_NONE`), the store **MUST** leave `commit_watermark` unchanged and return `STORAGE_BUSY_RETRYABLE` (`RETRY_SAME_KEY`, BMCP `-32035`); when the durable commit outcome is indeterminate (`SIDE_EFFECT_UNKNOWN`), the store **MUST** return `COMMIT_OUTCOME_UNKNOWN` (`RECONCILE_FIRST`, BMCP `-32036`) and require WAL/idempotent reconciliation before assuming non-commit.
 8. **`IDEMPOTENCY_WINDOW_EXPIRED`**: An existing-key replay or duplicate lookup is outside the retention window when either its original `commit_watermark` is below `commit_watermark_floor` or its attested `origin_timestamp_utc` is below `origin_timestamp_utc_floor`; the store **MUST** fail closed with `IDEMPOTENCY_WINDOW_EXPIRED` and **MUST NOT** silently re-append.
 9. **`FORGOTTEN_TOMBSTONE`**: A submission or replay matches a key or event covered by an authoritative Forget Fence / Tombstone; the store **MUST** fail closed with `FORGOTTEN_TOMBSTONE`, **MUST NOT** resurrect the event, and **MUST NOT** leak forgotten payload metadata or content.
 
@@ -92,14 +92,14 @@ The ingress lifecycle comprises **4 progression states** on the happy path and *
 | `DEDUP_CHECKED` | **Only after checks 1–3 pass:** an active in-window key exists and its `payload_digest` matches | `DUPLICATE_REPLAYED` | Return the original `AcceptedReceipt` unchanged; no new outbox row |
 | `DEDUP_CHECKED` | **Only after checks 1–3 pass:** an active in-window key exists and its `payload_digest` differs | `IDEMPOTENCY_CONFLICT` | Reject with `IDEMPOTENCY_CONFLICT`; zero mutation |
 | `DEDUP_CHECKED` | No active, pruned, or forgotten key exists; attested timestamp and next watermark both satisfy their respective floors; atomic append commits | `DURABLY_APPENDED` (`ACCEPTED`) | New durable append in one atomic transaction: event + receipt + outbox + `commit_watermark` |
-| `DEDUP_CHECKED` | No active, pruned, or forgotten key exists; attested timestamp and next watermark both satisfy their respective floors; durable commit fails | `APPEND_FAILED` | Roll back transaction atomically; issue zero receipt; leave `commit_watermark` unchanged; return `STORAGE_IO_FAILURE` |
+| `DEDUP_CHECKED` | No active, pruned, or forgotten key exists; attested timestamp and next watermark both satisfy their respective floors; durable commit fails | `APPEND_FAILED` | Issue zero receipt; if atomic rollback with zero side effects is confirmed (`PROVEN_NONE`), leave `commit_watermark` unchanged and return `STORAGE_BUSY_RETRYABLE` (`RETRY_SAME_KEY`); if commit outcome is indeterminate (`SIDE_EFFECT_UNKNOWN`), return `COMMIT_OUTCOME_UNKNOWN` (`RECONCILE_FIRST`) |
 | `RECEIVED` | After authorization, write admission exceeds the configured contention budget | `APPEND_FAILED` | Emit `STORAGE_BUSY_RETRYABLE`; zero receipt |
 | `DURABLY_APPENDED` | Serialize and transmit deterministic `AcceptedReceipt` | `RECEIPT_ISSUED` | Receipt carries immutable `event_id`, `receipt_id`, `accepted_at`, `commit_watermark` |
 | `DURABLY_APPENDED` | Process crash or transport drop before caller receives receipt | `DURABLY_APPENDED` (re-entered on retry) | Caller retry consumes `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` |
 | `DUPLICATE_REPLAYED` | Return original `AcceptedReceipt` to authorized caller | `RECEIPT_ISSUED` | Byte-equivalent receipt fields; original `accepted_at` and `commit_watermark` preserved |
 | `RECEIPT_ISSUED` | Terminal success state | (Terminal) | Subsequent identical retries re-enter at `RECEIVED` -> `DUPLICATE_REPLAYED` |
 | `IDEMPOTENCY_CONFLICT` | Terminal rejection state | (Terminal) | No state transition; caller **MUST** reconcile payload/key |
-| `APPEND_FAILED` | Terminal failure state | (Terminal) | Caller may retry with identical `(producer_actor_ref, idempotency_key)` |
+| `APPEND_FAILED` | Terminal failure state | (Terminal) | For `STORAGE_BUSY_RETRYABLE` (`PROVEN_NONE`), caller may retry with identical `(producer_actor_ref, idempotency_key)`; for `COMMIT_OUTCOME_UNKNOWN` (`SIDE_EFFECT_UNKNOWN`), caller **MUST** reconcile first via idempotent retry (`ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` if committed) |
 | `IDEMPOTENCY_WINDOW_EXPIRED` | Terminal fail-closed rejection | (Terminal) | The store **MUST NOT** silently re-append |
 | `FORGOTTEN_TOMBSTONE` | Terminal fail-closed rejection | (Terminal) | Permanent suppression; the store **MUST NOT** resurrect the event |
 
@@ -133,7 +133,7 @@ The Event Store **MUST** maintain an explicit, persisted two-coordinate `dedup_r
 
 ## 7. Negative Fail-Closed Conformance Vectors
 
-All Phase 1 Event Store implementations **MUST** pass the following 6 falsifiable negative/recovery vectors using exact `SCREAMING_SNAKE_CASE` error codes:
+All Phase 1 Event Store implementations **MUST** pass the following 7 falsifiable negative/recovery vectors using exact `SCREAMING_SNAKE_CASE` error codes:
 
 | Vector ID | Scenario & Input | Expected State / Error Code | Mandatory Invariant |
 | --- | --- | --- | --- |
@@ -143,6 +143,7 @@ All Phase 1 Event Store implementations **MUST** pass the following 6 falsifiabl
 | `ES-NEG-04` | Concurrent write admission held beyond the configured contention budget (`STORAGE_BUSY_RETRYABLE`) | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` | Atomic rollback; zero receipt; `commit_watermark` unchanged; safe to retry with same key |
 | `ES-REC-05` | Crash injected after `DURABLY_APPENDED` commit and before `RECEIPT_ISSUED` transmission; caller retries same key + digest | `ALREADY_COMMITTED` -> `DUPLICATE_REPLAYED` -> `RECEIPT_ISSUED` | Reconstructed `AcceptedReceipt` matches original `event_id`, `receipt_id`, `accepted_at`, `commit_watermark`; zero duplicate outbox row |
 | `ES-NEG-06` | Post-pruning submission reusing pruned `(producer_actor_ref, caller_idempotency_key)` + same `payload_digest` with fresh `origin_timestamp_utc` and new `event_id` | `IDEMPOTENCY_WINDOW_EXPIRED` | Durable pruned-key tombstone rejects fresh-attestation replay fail-closed; zero re-append; `commit_watermark` unchanged |
+| `ES-NEG-07` | Eligible new submission reaches `DEDUP_CHECKED` and fails during durable commit (confirmed atomic rollback vs. indeterminate commit outcome) | `APPEND_FAILED` / `STORAGE_BUSY_RETRYABLE` (`PROVEN_NONE`) or `COMMIT_OUTCOME_UNKNOWN` (`SIDE_EFFECT_UNKNOWN`) | Zero receipt issued; confirmed atomic rollback leaves `commit_watermark` unchanged with zero DB/outbox mutation (`RETRY_SAME_KEY`); indeterminate commit outcome requires WAL/idempotent reconciliation (`RECONCILE_FIRST`) before assuming non-commit |
 
 ## 8. Non-Goals and Architecture Boundaries
 
