@@ -51,13 +51,13 @@ document_metadata:
 # Memory Activation Policy Engine（记忆激活策略引擎）
 
 > - 源文档：`05-memory-runtime/activation-policy-engine.md`
-> - 源版本：20268417c866c9166bb18a60d7bc0d115f030f79
+> - 源版本：5bda7719bf6480c242133efb47ed0a651e83b55f
 
 - 文档 ID：F-ACTIVATION-001
 - 版本：1.0
 - Owner：Session F — MR-02
 - 源分支：session-f-memory-runtime
-- 源 Blob：20268417c866c9166bb18a60d7bc0d115f030f79
+- 源 Blob：5bda7719bf6480c242133efb47ed0a651e83b55f
 - 对应英文：[Memory Activation Policy Engine](../../en/05-memory-runtime/activation-policy-engine.md)
 - 状态：边界语义已 DECIDED；Policy Model 为 CANDIDATE；权重/阈值为 TO_VALIDATE
 
@@ -155,7 +155,7 @@ Recommendation 固定准确 Memory Version 和 Policy Version。如果在 Handof
 
 ## 12. Cache 语义
 
-严格仅缓存确定性决策前特征与评分计算（与 `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` §3、`working-set-and-cache.md` §7、`retrieval-engine.md` §12、`scope-and-revocation-policy.md` §9 及 `SR19-03` §3 规范对齐）。每条缓存项 MUST 以统一 16 元组 `H(tenant_id, scope_id, environment_scope_id, session_id, recall_purpose, i_permission_epoch, d_forget_fence_gen, index_watermark_gen, claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket, query_task_fingerprint, context_summary_version, temporal_time_bucket)` 为键（取代不完整的 12 元组）——其中 `(environment_scope_id, session_id)` 绑定环境与会话隔离、`recall_purpose` 绑定显式 Recall 目的授权/意图维度、`index_watermark_gen` 绑定约束 `ActivationFeatures`（`freshness/index lag` 及预计算索引标量）的分区级 `IndexWatermark`/`index_generation`、`(claim_id, metadata_version)` 显式绑定候选版本、`policy_epoch` 绑定策略版本、`i_permission_epoch` 绑定 I `PermissionEpoch`、`d_forget_fence_gen` 绑定 D `ForgetFenceGeneration`/`ForgetFenceCursor`，`(query_task_fingerprint, context_summary_version, temporal_time_bucket)` 绑定语义与时间新鲜度。严禁遗漏任一隔离、目的、索引水位或新鲜度维度，严禁跨租户、跨作用域、跨环境、跨会话、跨 Recall 目的、跨权限纪元、跨遗忘围栏、跨 `IndexWatermark`/`index_generation`、跨 Context 摘要版本或跨时间桶共享缓存项（`I-13`、`I-20`）。
+严格仅缓存确定性决策前特征与评分计算（与 `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` §3、`working-set-and-cache.md` §7、`retrieval-engine.md` §12、`scope-and-revocation-policy.md` §9 及 `SR19-03` §3 规范对齐）。每条缓存项 MUST 以统一 16 元组 `H(tenant_id, scope_id, environment_scope_id, session_id, recall_purpose, i_permission_epoch, d_forget_fence_gen, index_watermark_gen, claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket, query_task_fingerprint, context_summary_version, temporal_time_bucket)` 为键（取代不完整的 12 元组）——其中 `(environment_scope_id, session_id)` 绑定环境与会话隔离、`recall_purpose` 绑定显式 Recall 目的授权/意图维度、`index_watermark_gen` MUST 规范化编码 `(index_partition_id, index_generation)` 复合分区代际身份（或等价防跨分区碰撞绑定）以绑定约束 `ActivationFeatures`（`freshness/index lag` 及预计算索引标量）的分区级 `IndexWatermark`/`index_generation`，杜绝不同索引分区复用相同代际号导致的键碰撞、`(claim_id, metadata_version)` 显式绑定候选版本、`policy_epoch` 绑定策略版本、`i_permission_epoch` 绑定 Owner I `PermissionEpoch`、`d_forget_fence_gen` 绑定 D `ForgetFenceGeneration`/`ForgetFenceCursor`，`(query_task_fingerprint, context_summary_version, temporal_time_bucket)` 绑定语义与时间新鲜度。严禁遗漏任一隔离、目的、索引分区/水位或新鲜度维度，严禁跨租户、跨作用域、跨环境、跨会话、跨 Recall 目的、跨权限纪元、跨遗忘围栏、跨索引分区 / `IndexWatermark`/`index_generation`、跨 Context 摘要版本或跨时间桶共享缓存项（`I-13`、`I-20`）。
 
 Canonical Version/Lifecycle、`IndexWatermark`/`index_generation` 推进、Evidence/Provenance Update、Context Version、Policy、Revocation、Forget 和 Environment/Session/Purpose/Task Change 都必须触发 Invalidation。最终 Context Decision 绝不缓存（MUST NEVER）。
 
