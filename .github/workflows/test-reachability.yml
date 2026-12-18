@@ -39,3 +39,7 @@ jobs:
         run: |
           python3 scripts/ci/validate_verification_evidence_envelope.py --help >/dev/null
           python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v
+      - name: Self-test PR size guard
+        run: |
+          python3 scripts/ci/check_pr_size_guard.py --help >/dev/null
+          python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v

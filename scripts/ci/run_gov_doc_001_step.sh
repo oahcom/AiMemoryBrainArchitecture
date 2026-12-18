@@ -26,6 +26,12 @@ run_check "test_document_management_facade" python3 -m unittest scripts/test_doc
 run_check "test_doc_mgmt_archive_dm14" python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py
 run_check "test_bind_gov_doc_001_live_capture" python3 -m unittest -v scripts/ci/test_bind_gov_doc_001_live_capture.py
 run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_pins_batch.py
+run_check "test_check_pr_size_guard" python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+  run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py --base "${BASE_SHA:-}" --head "${HEAD_SHA:-}" --base-ref "${GITHUB_BASE_REF:-}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}"
+else
+  echo "SKIPPED(non-pull-request-size-guard): ${GITHUB_EVENT_NAME} event"
+fi
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
   run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
 fi
