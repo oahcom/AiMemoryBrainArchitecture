@@ -1,0 +1,108 @@
+work_item_id: AID-2027-327
+title: "RT-01..RT-20 non-PROVEN gap follow-up traceability contract (#2620)"
+class: DOC
+risk: LOW
+risk_rationale: >-
+  Documentation-only Pure-Arch normative contract and 1:1 EN/zh-CN mirrors for
+  P0 Issue #2620, bound 1-to-1 to AID-2027-327. Zero file overlap with all OPEN
+  PRs; does not modify crates/** or 14-ai-development/work-items/INDEX.md. No
+  human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  Track O standalone Pure-Arch convergence contract and Work Item registration
+  for P0 Issue #2620 targeting release/2026-12-10.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3712
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+
+scope:
+  objective: >-
+    Standalone zero-collision Pure-Arch contract decomposing all 19 non-PROVEN RT gates (RT-01..03, RT-05..20) into explicit follow-up Issue & Umbrella links (#1865-#1874) with 1:1 EN/zh-CN mirrors for P0 Issue #2620.
+  in_scope:
+    - "13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "docs/zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    - "14-ai-development/work-items/AID-2027-327/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-327/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, or 14-ai-development/work-items/INDEX.md."
+    - "Modifying files touched by concurrent OPEN PRs (such as rt-evidence-ledger.md or architecture-freeze-v3-contract.md)."
+    - "Unlocking or merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-327 has a create-only A claim ref and origin/work-item-claims projection bound to Issue #2620."
+    - "All 3 external business documentation paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 new violations."
+    - "Bilingual mirrors pin the exact canonical root blob SHA (919f5a4d8dec095c9116619367aca8551ef5342f) and pass check_bilingual_docs.py, check_source_revision_pointers.py, check_document_management.py, and check_markdown_link_integrity.py with 0 new violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-327/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-327/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    relationship: design
+    blob_sha: "919f5a4d8dec095c9116619367aca8551ef5342f"
+  - path: "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-327/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-327/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Standalone zero-collision Pure-Arch contract decomposing all 19 non-PROVEN RT gates (RT-01..03, RT-05..20) into explicit follow-up Issue & Umbrella links (#1865-#1874) with 1:1 EN/zh-CN mirrors for P0 Issue #2620.
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_markdown_link_integrity.py"
+
+session_evidence:
+  - role: "Worker session for Track O P0 Issue #2620 standalone Pure-Arch contract and AID-2027-327 registration."
+    issue_refs:
+      - "#2620"
+    implementing_ai_session: 00e3f44a-3fa2-4717-9c5d-1bad3bc02975
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
+    executed_prompt_sha256: "c77e0ac7178f8fb4bdb75110b0cb85fbece8b80fd7cd6bf9d3e612a6270a00c5"
+    executed_prompt_bytes: 1279
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-327/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
+prompt_sha256: "c77e0ac7178f8fb4bdb75110b0cb85fbece8b80fd7cd6bf9d3e612a6270a00c5"
+prompt_bytes: 1279
+prompt_file_blob_sha: "69465bba3542eb3c08831794152084341f10761f"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "00e3f44a-3fa2-4717-9c5d-1bad3bc02975"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-327/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-327/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+  reviewed_head_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"

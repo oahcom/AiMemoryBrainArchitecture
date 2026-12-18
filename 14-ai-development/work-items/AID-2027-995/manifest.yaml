@@ -1,0 +1,72 @@
+work_item_id: AID-2027-995
+title: 'docs(00-governance): add registry adjudication, verification lifecycle, and calibration gate contract (#3480)'
+class: DOC/ARCH
+risk: R1
+risk_rationale: 'Documentation and architecture specification convergence on PR #3619; zero runtime Rust code changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: Pending independent review and release-train merge on release/2026-12-11
+attribution: 'User-authorized AI-assisted authoring of PR #3619 (AID-2027-995) architecture specification and provenance bundle.'
+date: '2026-12-11'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+pull_request: 3619
+base_commit_sha: 3d73d6bdf6a54a38245be9dca94bbe21b4659c78
+prompt_file: 14-ai-development/work-items/AID-2027-995/prompt-v1.md
+prompt_sha256: 4d6419278a1c07544117ab869a733f428d77de939ff873c42d983c36e3b66bdb
+prompt_bytes: 857
+prompt_file_blob_sha: 4c8305eca58098a804d91bbfad50fa7c8b0e4181
+prompt_commit_trace_initial_registration: true
+scope:
+  objective: 'Converge architecture specification documentation and 1-to-1 governance work-item provenance bundle (AID-2027-995) for PR #3619.'
+  in_scope:
+    - 'Deliver architecture documentation updates for PR #3619.'
+    - Provide complete 1-to-1 AID-2027-995 3-piece governance bundle.
+  out_of_scope:
+    - Modifying crates/** or runtime Rust implementation.
+    - Modifying 14-ai-development/work-items/INDEX.md.
+  acceptance_criteria:
+    - All document management, path claims, source pointer, reachability, and session evidence checks pass.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-995/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-995/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-995/session-evidence.md
+documentation:
+  - path: 00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md
+    relationship: normative
+  - path: docs/en/00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md
+    relationship: normative
+  - path: docs/zh-CN/00-governance/registry-adjudication-verification-lifecycle-and-calibration-gate-contract.md
+    relationship: normative
+  - path: 14-ai-development/work-items/AID-2027-995/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-995/prompt-v1.md
+    relationship: reference
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Documentation-only architecture PR #3619.'
+  files_changed: []
+  tests: []
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - '#1872'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-995/prompt-v1.md
+    executed_prompt_sha256: 4d6419278a1c07544117ab869a733f428d77de939ff873c42d983c36e3b66bdb
+    executed_prompt_bytes: 857
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-995/session-evidence.md
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs: []
+  blocker_reason: Independent cold-start reviews and Owner acceptance are pending; no reviewer UUID or approval is fabricated.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

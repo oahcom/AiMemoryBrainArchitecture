@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-LIFECYCLE-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/lifecycle-model.md)
-- 源版本： fdc9e8ff359bcb5976086f94df6c8a5cd0828f50
+- 源版本： af76b41543b80c8b9b6a51902c2cf60cd66706d5
 - 对应英文：[Memory Lifecycle Model](../../en/02-domain-model/lifecycle-model.md)
 - 状态：状态词汇、职责区分、`Rejected` 终态与 `Consolidated` 持久化阶段为 DECIDED（Phase 1 / `COG-20261209-02`）；保留/物理擦除策略阈值为 OPEN
 - Owner：Domain Model 定义生命周期语义；D 负责 Canonical Memory/Forget 语义及 Fence 顺序；I 负责授权与跨系统治理策略；Memory Lifecycle Manager 仅执行已获授权的 Canonical 状态转换
@@ -146,7 +146,7 @@ Claim Epistemic Status 独立使用 Observed、Reported、Inferred、Verified、
 
 ## 6. Entity 与 Relation 生命周期
 
-Entity 身份状态（provisional、resolved、merged、split、retired）不属于 Memory Lifecycle。Merge/Split 必须保留 Redirect、身份 Evidence、引用迁移和审计血缘。
+Entity 身份状态（规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`，首字母大写仅作展示名称）独立于 Memory Lifecycle，并持久化在按实体单调递增且带前序链接的不可变 `EntityIdentityRevision` 与 `EntityProfileRevision` 扩展修订链上（`02-domain-model/core-entities.md` §6），其中 `Entity.current_version_id` 与 `Entity.current_profile_revision_id` 仅作 current-head 指针，历史 `Claim`/`Relation` 的显式修订引用按不可变目标确定性解析且不随 current-head 前移静默切换。依据 Owner 决策（`#1167` / `#1205`，载于 `02-domain-model/domain-model-overview.md` §3.5），仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`；离开 `merged`、`split`、`retired` 终态以及 `provisional → merged` 均按 fail-closed 禁止（`provisional_entity_cannot_be_merge_source`）。每次身份转换均须提供非空 `identity_evidence_refs`、显式 `reason`、已授权 `actor`、`Scope`/Permission 鉴权（绑定不可变 Owner I `AuthorizationDecisionRef`，身份转换与受保护仅档案更新提交时均须对照活跃 `PermissionEpoch` 重新校验），并满足领域侧并发与幂等语义保障（严禁绑定陈旧 `profile_revision_ref` 提交、严禁暴露部分规范写入、身份转换与仅档案更新均遵循原子幂等提交且 `canonical_request_digest` MUST 覆盖 `expected_profile_revision_id` 与 `target_profile_revision_ref_or_digest`——同摘要重复请求返回已提交结果，冲突摘要 fail-closed 拒绝），同时下游 Canonical Reference Migration 严禁改写已提交历史记录或回滚已提交的 `EntityIdentityRevision`。依据 `B-P2-XO-03`（`PENDING CROSS-OWNER DECISION`），规范提交/CAS/Outbox 持久化机制归属并由 Owner D 确认（B 侧候选输入：针对 `(expected_version_id, expected_profile_revision_id)` 或 `Entity.aggregate_version` 的双指针联合 CAS、单事务原子提交及异步 `EntityMigrationOutboxEvent` 交接）。Merge 通过不可变重定向边解析旧引用且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；Split 须记录显式 `predecessor → successor` 血缘边且严禁改写历史记录（`SplitAllocationRecord` 分配策略作为非规范性延迟边界归属 `#1108`，`#1167` 不裁决 Merge/Split 分配策略）；`retired` 禁止原地恢复（回归必须创建携带血缘的新 `Entity` 身份）。
 
 Relation 状态（proposed、active、superseded、retracted）也独立存在。Relation 可以具有有限 Valid Time，同时其记录 Lifecycle 仍为 Active。
 
@@ -214,6 +214,7 @@ Lifecycle Command 在 Actor + Operation + Target + Key 范围内必须幂等。�
 - **DECIDED（Phase 1 / `COG-20261209-02`）：** `Rejected` 冻结为被拒绝 Candidate 的终态；`Rejected -> Forgotten` 是唯一允许的出边转换。
 - **DECIDED（Phase 1 / `COG-20261209-02`）：** `Consolidated` 冻结为持久化阶段（Persisted Stage：持久存储、崩溃可恢复、对默认 Runtime 读取不可见、恢复无效/不完整时 Fail-Closed，且为非终态）。
 - **DECIDED（Phase 1）：** Archived 恢复是追加携带新 provenance 的新 Revision；禁止静默恢复已撤销、已关闭或已遗忘的对象。
+- **DECIDED（CM11-05 / `#3288`）：** 衰减与保留治理硬优先级为 `Cognitive Decay (DSR) < Legal Hold < Governed Forget / Max TTL`（详见 `02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`）；DSR 认知衰减 MUST NOT 覆盖生效中的 `Legal Hold`，且 MUST 立即让位于 `Governed Forget` 或硬 `Max TTL` 过期。
 - **OPEN：** 物理删除和备份过期保证。
 - **TO_VALIDATE：** 依赖遍历和 Forget 传播容量。
 - Compiler 确认 Candidate 交接契约。

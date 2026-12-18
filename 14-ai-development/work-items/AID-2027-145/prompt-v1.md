@@ -1,0 +1,5 @@
+Deliver Stage 1 pure architecture specification PR for oahcom/AiMemoryBrainArchitecture Issue #3414 (SR17-05, Domain 05-memory-runtime, pre-policy umbrella #1869) targeting release/2026-12-10 on vm-43-ubuntu.
+- Use process-level GH_TOKEN="$(gh auth token --user oahcom)" and isolated temporary worktree /var/tmp/wt-issue-3414.
+- Strict 6 exclusive new files (Root + docs/en + docs/zh-CN + AID-2027-145 manifest/prompt/session-evidence), net additions <= +495 lines; zero changes to crates/**, INDEX.md, or existing baseline files.
+- Specify PreFanOutBudgetReservation & SchedulerLease (P0-P3 pools, atomic FSM, canonical H error codes), PrincipalFairnessAndSafeCoalescingContract (DRR quantum, 64-shard CoalescingKey, DetachedCancelToken, priority inheritance), LocalVramOffloadEnvelope (12-16 GB VRAM bounds, hysteresis, zero-block CPU fallback), and GATE-SR-SCH-01..06 with 1:1:1 RFC 2119 bilingual parity.
+- Pass all 12 local governance validators (EXIT=0), push branch, create PR targeting release/2026-12-10, backfill pull_request in manifest.yaml, and clean up worktree. Do not merge or add ready-for-release.

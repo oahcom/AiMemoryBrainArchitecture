@@ -1,0 +1,103 @@
+work_item_id: AID-2027-075
+title: "Register PR #3054 Session Evidence for Issue #3039 (Wave-5 stale Approved retirement (09-security-governance))"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  This Work Item adds only provenance records and PR description references
+  for PR #3054 (Issue #3039). It does not change runtime behavior, Rust
+  code, CI validators, or Issue #3039. No human Owner risk assessment has been
+  recorded.
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized evidence-only registration for PR #3054 (Issue #3039).
+  Worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc is recorded verbatim below.
+
+date: "2026-12-09"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3054
+base_branch: release/2026-12-11
+base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
+
+scope:
+  objective: >-
+    Resolve PR #3054's Session Evidence Work Item ID blocker by registering
+    a dedicated officially claimed AID work item (AID-2027-075) and matching
+    session-evidence record for Issue #3039 without reusing AID-2027-066.
+  in_scope:
+    - "Create the minimal AID-2027-075 manifest, prompt snapshot, and session-evidence bundle."
+    - "Bind PR #3054 and its #3039 mapping row to AID-2027-075 and its session-evidence file."
+  out_of_scope:
+    - "Editing Issue #3039 body or comments."
+    - "Modifying any existing documentation remediation or script files in PR #3054."
+    - "Reusing AID-2027-066 or weakening any CI gate."
+  acceptance_criteria:
+    - "AID-2027-075 has an official A claim and B projection bound to PR #3054."
+    - "Manifest and session evidence both map to Issue #3039 with verified worker session 6b161711-fc50-83ec-8ed3-7d4c2155b9cc."
+    - "Session Evidence and Work-item claim uniqueness pass on PR #3054."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-075/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-075/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-075/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-075/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-075/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-075/manifest.yaml"
+    relationship: evidence
+  - path: "09-security-governance/security-and-identity-overview.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/security-and-identity-overview.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/security-and-identity-overview.md"
+    relationship: design
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Evidence registration only. The Wave-5 stale Approved retirement (09-security-governance) remediation changes are already
+    present in the existing PR #3054 commits.
+  files_changed: []
+  tests:
+    - "Local Work Item registry and placeholder validation."
+    - "GitHub-backed Session Evidence validation for PR #3054."
+
+session_evidence:
+  - role: "AI-assisted PR #3054 session evidence registration for Issue #3039; no independent approval."
+    issue_refs:
+      - "#3039"
+    implementing_ai_session: "6b161711-fc50-83ec-8ed3-7d4c2155b9cc"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-075/prompt-v1.md"
+    executed_prompt_sha256: "8daaf4e8c2417df7d7a2d5afe9fa3f706c9b6b750e54dfb7f0ecdac01a2622d6"
+    executed_prompt_bytes: 704
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-075/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-075/prompt-v1.md"
+prompt_sha256: "8daaf4e8c2417df7d7a2d5afe9fa3f706c9b6b750e54dfb7f0ecdac01a2622d6"
+prompt_bytes: 704
+prompt_file_blob_sha: "bb841c116ccdd3af95f297118f0f9b4dee657e5e"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_APPLICABLE — evidence-only registration; no implementation change."
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-075/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-075/prompt-v1.md"
+  blocker_reason: "Independent review and Owner acceptance are not claimed by this evidence-only registration."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
