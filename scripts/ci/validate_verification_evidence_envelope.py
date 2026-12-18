@@ -28,6 +28,7 @@ import binascii
 import json
 import math
 import re
+import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
@@ -53,6 +54,8 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SCHEMA_PATH = REPO_ROOT / "00-governance" / "schemas" / "verification-evidence-envelope.schema.yaml"
 _STD_B64_RE = re.compile(r"^[A-Za-z0-9+/]+={0,2}$")
 _URL_B64_RE = re.compile(r"^[A-Za-z0-9_-]+={0,2}$")
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+_ZERO_SHA40 = "0" * 40
 _HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 ED25519_SIG_LEN = 64
 ED25519_PUB_LEN = 32
@@ -456,7 +459,56 @@ def validate_dsse_envelope(
     return errors
 
 
-def validate_cross_field_invariants(instance: dict[str, Any]) -> list[str]:
+def _normalize_nonzero_sha40(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = value.strip().lower()
+    if not _HEX40_RE.fullmatch(cleaned) or cleaned == _ZERO_SHA40:
+        return None
+    return cleaned
+
+
+def _resolve_git_blob_sha(repo_root: Path, commit_sha: str, spec_path: str) -> tuple[str | None, str]:
+    if not spec_path or spec_path.startswith("/") or ".." in Path(spec_path).parts:
+        return None, f"unsafe spec_path {spec_path!r}"
+    rev_spec = f"{commit_sha}:{spec_path}"
+    try:
+        type_proc = subprocess.run(
+            ["git", "cat-file", "-t", rev_spec],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+        if type_proc.returncode != 0 or type_proc.stdout.strip() != "blob":
+            return None, f"git object {rev_spec!r} is not a resolvable blob"
+        sha_proc = subprocess.run(
+            ["git", "rev-parse", "--verify", rev_spec],
+            cwd=str(repo_root),
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        return None, f"git blob lookup failed for {rev_spec!r}: {exc}"
+    if sha_proc.returncode != 0:
+        return None, f"git rev-parse failed for {rev_spec!r}"
+    resolved = _normalize_nonzero_sha40(sha_proc.stdout.strip())
+    if resolved is None:
+        return None, f"git rev-parse returned invalid blob SHA for {rev_spec!r}"
+    return resolved, ""
+
+
+def validate_cross_field_invariants(
+    instance: dict[str, Any],
+    *,
+    expected_subject_commit_sha: str | None = None,
+    expected_spec_commit_sha: str | None = None,
+    expected_spec_blob_sha: str | None = None,
+    repo_root: Path | None = None,
+) -> list[str]:
     errors: list[str] = []
     statement = instance.get("statement")
     if not isinstance(statement, dict):
@@ -469,6 +521,47 @@ def validate_cross_field_invariants(instance: dict[str, Any]) -> list[str]:
         return errors
 
     l12_sha = l12.get("subject_commit_sha")
+    spec_sha = l12.get("spec_commit_sha")
+    if isinstance(l12_sha, str) and l12_sha == _ZERO_SHA40:
+        errors.append("CFI-07: layer12_evidence.subject_commit_sha must not be all-zero SHA")
+    if isinstance(spec_sha, str) and spec_sha == _ZERO_SHA40:
+        errors.append("CFI-08: layer12_evidence.spec_commit_sha must not be all-zero SHA")
+
+    if expected_subject_commit_sha is not None:
+        norm_expected_subject = _normalize_nonzero_sha40(expected_subject_commit_sha)
+        if norm_expected_subject is None:
+            errors.append(
+                f"CFI-07: expected_subject_commit_sha ({expected_subject_commit_sha!r}) is not a valid non-zero 40-hex SHA"
+            )
+        elif l12_sha != norm_expected_subject:
+            errors.append(
+                f"CFI-07: layer12_evidence.subject_commit_sha ({l12_sha!r}) "
+                f"!= expected_subject_commit_sha ({norm_expected_subject!r})"
+            )
+
+    av_checks = l12.get("anti_vacuous_checks")
+    exec_metrics = l12.get("execution_metrics")
+    if isinstance(av_checks, dict) and isinstance(exec_metrics, dict):
+        av06 = av_checks.get("AV-06_spec_commit_sha_fresh")
+        metric_fresh = exec_metrics.get("spec_sha_fresh")
+        if isinstance(av06, bool) and isinstance(metric_fresh, bool) and av06 != metric_fresh:
+            errors.append(
+                f"CFI-08: anti_vacuous_checks.AV-06_spec_commit_sha_fresh ({av06}) "
+                f"!= execution_metrics.spec_sha_fresh ({metric_fresh})"
+            )
+
+    if expected_spec_commit_sha is not None:
+        norm_expected_spec = _normalize_nonzero_sha40(expected_spec_commit_sha)
+        if norm_expected_spec is None:
+            errors.append(
+                f"CFI-08: expected_spec_commit_sha ({expected_spec_commit_sha!r}) is not a valid non-zero 40-hex SHA"
+            )
+        elif spec_sha != norm_expected_spec:
+            errors.append(
+                f"CFI-08: layer12_evidence.spec_commit_sha ({spec_sha!r}) "
+                f"!= expected_spec_commit_sha ({norm_expected_spec!r})"
+            )
+
     subjects = statement.get("subject")
     if isinstance(subjects, list) and isinstance(l12_sha, str):
         for idx, subj in enumerate(subjects):
@@ -540,6 +633,50 @@ def validate_cross_field_invariants(instance: dict[str, Any]) -> list[str]:
                             f"CFI-05: PASS requires passed ({passed}) == executed ({executed}) == total ({total}) >= 1"
                         )
 
+    formal_ref = l12.get("formal_proof_ref")
+    if isinstance(formal_ref, dict):
+        blob_sha = formal_ref.get("spec_blob_sha")
+        if isinstance(blob_sha, str) and blob_sha == _ZERO_SHA40:
+            errors.append("CFI-09: formal_proof_ref.spec_blob_sha must not be all-zero SHA")
+        if expected_spec_blob_sha is not None:
+            norm_expected_blob = _normalize_nonzero_sha40(expected_spec_blob_sha)
+            if norm_expected_blob is None:
+                errors.append(
+                    f"CFI-09: expected_spec_blob_sha ({expected_spec_blob_sha!r}) is not a valid non-zero 40-hex SHA"
+                )
+            elif blob_sha != norm_expected_blob:
+                errors.append(
+                    f"CFI-09: formal_proof_ref.spec_blob_sha ({blob_sha!r}) "
+                    f"!= expected_spec_blob_sha ({norm_expected_blob!r})"
+                )
+        if repo_root is not None:
+            spec_path = formal_ref.get("spec_path")
+            norm_spec_commit = _normalize_nonzero_sha40(spec_sha)
+            if norm_spec_commit is None or not isinstance(spec_path, str):
+                errors.append(
+                    "CFI-09: cannot verify formal_proof_ref.spec_blob_sha against repo_root without valid spec_commit_sha and spec_path"
+                )
+            else:
+                actual_blob, reason = _resolve_git_blob_sha(Path(repo_root), norm_spec_commit, spec_path)
+                if actual_blob is None:
+                    errors.append(f"CFI-09: {reason}")
+                elif blob_sha != actual_blob:
+                    errors.append(
+                        f"CFI-09: formal_proof_ref.spec_blob_sha ({blob_sha!r}) "
+                        f"!= git blob SHA ({actual_blob!r}) at {norm_spec_commit[:12]}:{spec_path}"
+                    )
+
+    dst_ref = l12.get("dst_simulation_ref")
+    if isinstance(dst_ref, dict):
+        dst_sha = dst_ref.get("commit_sha")
+        if isinstance(dst_sha, str) and dst_sha == _ZERO_SHA40:
+            errors.append("CFI-10: dst_simulation_ref.commit_sha must not be all-zero SHA")
+        elif isinstance(l12_sha, str) and dst_sha != l12_sha:
+            errors.append(
+                f"CFI-10: dst_simulation_ref.commit_sha ({dst_sha!r}) "
+                f"!= layer12_evidence.subject_commit_sha ({l12_sha!r})"
+            )
+
     return errors
 
 
@@ -549,6 +686,10 @@ def validate_envelope(
     *,
     trusted_keys: Mapping[str, Any] | None = None,
     require_signature_verification: bool = True,
+    expected_subject_commit_sha: str | None = None,
+    expected_spec_commit_sha: str | None = None,
+    expected_spec_blob_sha: str | None = None,
+    repo_root: Path | None = None,
 ) -> list[str]:
     schema = load_schema(schema_path)
     validator = Draft202012Validator(schema, format_checker=FormatChecker())
@@ -556,7 +697,15 @@ def validate_envelope(
         f"SCHEMA({'.'.join(str(p) for p in err.path) or '$'}): {err.message}"
         for err in sorted(validator.iter_errors(instance), key=lambda e: list(e.path))
     ]
-    errors.extend(validate_cross_field_invariants(instance))
+    errors.extend(
+        validate_cross_field_invariants(
+            instance,
+            expected_subject_commit_sha=expected_subject_commit_sha,
+            expected_spec_commit_sha=expected_spec_commit_sha,
+            expected_spec_blob_sha=expected_spec_blob_sha,
+            repo_root=repo_root,
+        )
+    )
     errors.extend(
         validate_dsse_envelope(
             instance,
@@ -580,7 +729,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--structure-only",
         action="store_true",
-        help="Validate schema, CFI-01..06, DSSE-01 JCS payload binding, and DSSE-02 signature length without trust-root Ed25519 verification",
+        help="Validate schema, CFI-01..10, DSSE-01 JCS payload binding, and DSSE-02 signature length without trust-root Ed25519 verification",
+    )
+    parser.add_argument(
+        "--expected-subject-commit-sha",
+        default=None,
+        help="Expected 40-hex target commit SHA bound to layer12_evidence.subject_commit_sha (CFI-07).",
+    )
+    parser.add_argument(
+        "--expected-spec-commit-sha",
+        default=None,
+        help="Expected 40-hex normative spec commit SHA bound to layer12_evidence.spec_commit_sha (CFI-08).",
+    )
+    parser.add_argument(
+        "--expected-spec-blob-sha",
+        default=None,
+        help="Expected 40-hex Git blob SHA bound to formal_proof_ref.spec_blob_sha (CFI-09).",
+    )
+    parser.add_argument(
+        "--repo-root",
+        type=Path,
+        default=None,
+        help="Optional Git repository root to independently verify formal_proof_ref.spec_blob_sha at spec_commit_sha:spec_path (CFI-09).",
     )
     args = parser.parse_args(argv)
     try:
@@ -603,6 +773,10 @@ def main(argv: list[str] | None = None) -> int:
         args.schema,
         trusted_keys=trusted_keys,
         require_signature_verification=require_sig,
+        expected_subject_commit_sha=args.expected_subject_commit_sha,
+        expected_spec_commit_sha=args.expected_spec_commit_sha,
+        expected_spec_blob_sha=args.expected_spec_blob_sha,
+        repo_root=args.repo_root,
     )
     if errors:
         for err in errors:

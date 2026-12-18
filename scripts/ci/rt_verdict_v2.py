@@ -39,6 +39,12 @@ RT_SCOPE_PREFIXES: tuple[str, ...] = (
     "scripts/check_required_contexts_merge_group.py",
     "scripts/check_declared_check_contexts.py",
     "scripts/check_governance_operation_traceability.py",
+    "scripts/check_traceability.py",
+    "scripts/traceability_helpers.py",
+    "scripts/test_check_traceability.py",
+    "scripts/gov_doc_fail_closed.py",
+    "scripts/check_document_management.py",
+    "tests/test_ac3_fail_closed_fixtures.py",
     "scripts/test_check_required_contexts_merge_group.py",
     "scripts/test_check_declared_check_contexts.py",
     "tests/test_check_governance_operation_traceability.py",
@@ -221,6 +227,9 @@ def compute_three_axis_verdict(
     strict_unverified: bool = True,
     allow_stale_ledger: bool = False,
     require_full_rt_suite: bool = True,
+    dst_provenance: Any = None,
+    spec_commit_sha: str | None = None,
+    expected_spec_sha: str | None = None,
 ) -> tuple[int, dict[str, Any]]:
     """Compute fail-closed release verdict, reconciled process exit code, and rt_verdict_v2 payload."""
     normalized_head_sha: str | None = None
@@ -247,13 +256,59 @@ def compute_three_axis_verdict(
         except CommitShaResolutionError:
             invalid_ledger_sha = True
 
-    invalid_provenance_sha = invalid_head_sha or invalid_ledger_sha
+    invalid_dst_provenance = False
+    dst_provenance_reason = ""
+    normalized_dst_provenance: dict[str, Any] | None = None
+    if dst_provenance is not None:
+        if not isinstance(dst_provenance, dict):
+            invalid_dst_provenance = True
+            dst_provenance_reason = "dst_provenance must be a mapping (fail-closed)"
+        else:
+            raw_dst_sha = dst_provenance.get("commit_sha")
+            try:
+                dst_sha = validate_commit_sha(raw_dst_sha)
+            except CommitShaResolutionError:
+                invalid_dst_provenance = True
+                dst_provenance_reason = f"dst_provenance.commit_sha missing or invalid: {raw_dst_sha!r} (fail-closed)"
+            else:
+                if normalized_head_sha is None or dst_sha != normalized_head_sha:
+                    invalid_dst_provenance = True
+                    dst_provenance_reason = (
+                        f"dst_provenance.commit_sha ({dst_sha[:12]}) does not match "
+                        f"HEAD commit_sha ({(normalized_head_sha or 'none')[:12]}) (fail-closed)"
+                    )
+                else:
+                    normalized_dst_provenance = dict(dst_provenance)
+                    normalized_dst_provenance["commit_sha"] = dst_sha
+
+    invalid_spec_binding = False
+    spec_binding_reason = ""
+    if expected_spec_sha is not None or spec_commit_sha is not None:
+        try:
+            norm_expected_spec = validate_commit_sha(expected_spec_sha)
+            norm_spec_sha = validate_commit_sha(spec_commit_sha)
+        except CommitShaResolutionError as exc:
+            invalid_spec_binding = True
+            spec_binding_reason = f"spec_commit_sha/expected_spec_sha missing or invalid (fail-closed): {exc}"
+        else:
+            if norm_spec_sha != norm_expected_spec:
+                invalid_spec_binding = True
+                spec_binding_reason = (
+                    f"spec_commit_sha ({norm_spec_sha[:12]}) does not match "
+                    f"expected_spec_sha ({norm_expected_spec[:12]}) (fail-closed)"
+                )
+
+    invalid_provenance_sha = invalid_head_sha or invalid_ledger_sha or invalid_dst_provenance or invalid_spec_binding
     effective_freshness = FRESHNESS_STALE if invalid_provenance_sha else freshness
     effective_freshness_reason = freshness_reason
     if invalid_head_sha and not effective_freshness_reason:
         effective_freshness_reason = "HEAD commit SHA unresolvable or invalid (fail-closed)"
     elif invalid_ledger_sha and not effective_freshness_reason:
         effective_freshness_reason = "ledger baseline SHA missing or invalid (fail-closed)"
+    elif invalid_dst_provenance:
+        effective_freshness_reason = dst_provenance_reason
+    elif invalid_spec_binding:
+        effective_freshness_reason = spec_binding_reason
 
     malformed_input = not isinstance(results, list) or not isinstance(counts, dict)
     gates_payload: list[dict[str, Any]] = []
@@ -437,6 +492,8 @@ def compute_three_axis_verdict(
         },
         "gates": gates_payload,
     }
+    if normalized_dst_provenance is not None:
+        payload["dst_provenance"] = normalized_dst_provenance
     return process_exit_code, payload
 
 
@@ -492,10 +549,17 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Do not fail-closed with exit code 2 on expected UNVERIFIED counts.",
     )
+    parser.add_argument(
+        "--expected-spec-sha",
+        default=None,
+        help="Optional expected 40-hex normative spec commit SHA to bind against results JSON spec_commit_sha.",
+    )
     args = parser.parse_args(argv)
 
     results: Any = []
     counts: Any = {"PASS": 0, "FAIL": 0, "UNVERIFIED": 0, "unexpected_unverified": 0}
+    dst_provenance: Any = None
+    spec_commit_sha: str | None = None
     if args.results_json is not None:
         try:
             raw = json.loads(args.results_json.read_text(encoding="utf-8"))
@@ -503,6 +567,9 @@ def main(argv: list[str] | None = None) -> int:
             raw = None
         if isinstance(raw, dict):
             results = raw.get("results", [])
+            dst_provenance = raw.get("dst_provenance")
+            raw_spec = raw.get("spec_commit_sha")
+            spec_commit_sha = raw_spec if isinstance(raw_spec, str) else None
             raw_counts = raw.get("counts", {})
             if isinstance(raw_counts, dict):
                 counts.update(raw_counts)
@@ -525,6 +592,9 @@ def main(argv: list[str] | None = None) -> int:
         freshness_reason=reason,
         strict_unverified=not args.no_strict_unverified,
         allow_stale_ledger=args.allow_stale_ledger,
+        dst_provenance=dst_provenance,
+        spec_commit_sha=spec_commit_sha,
+        expected_spec_sha=args.expected_spec_sha,
     )
     if args.verdict_out is not None:
         write_verdict_v2(args.verdict_out, payload)

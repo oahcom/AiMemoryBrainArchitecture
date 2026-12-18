@@ -718,6 +718,8 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",
             "scripts/check_governance_operation_traceability.py",
+            "scripts/check_traceability.py",
+            "scripts/gov_doc_fail_closed.py",
         )
         for relpath in meta_gate_paths:
             with self.subTest(relpath=relpath):
@@ -829,6 +831,68 @@ class RtVerdictV2AndProvenanceTests(unittest.TestCase):
         missing_unexp = json.loads(json.dumps(valid_payload))
         del missing_unexp["summary"]["unexpected_unverified"]
         self.assertTrue(list(validator.iter_errors(missing_unexp)))
+
+    def test_rt_scope_prefixes_cover_all_mutation_suite_targets(self) -> None:
+        scripts_dir = str(REPO / "scripts")
+        if scripts_dir not in sys.path:
+            sys.path.insert(0, scripts_dir)
+        import run_gate_mutation_suite as mutation_suite
+
+        for mutant in mutation_suite.DEFAULT_MUTANTS:
+            with self.subTest(mutant=mutant.mutant_id, target=mutant.target_relpath):
+                self.assertTrue(
+                    any(mutant.target_relpath.startswith(pfx) for pfx in verdict_v2.RT_SCOPE_PREFIXES),
+                    f"{mutant.target_relpath} is not covered by RT_SCOPE_PREFIXES",
+                )
+
+    def test_dst_provenance_and_expected_spec_sha_binding_fail_closed(self) -> None:
+        results, counts = self._all_20_pass_gates()
+        head_sha = "a" * 40
+        spec_sha = "c" * 40
+        other_sha = "b" * 40
+
+        rc_ok, payload_ok = verdict_v2.compute_three_axis_verdict(
+            results,
+            counts,
+            head_sha=head_sha,
+            ledger_sha=head_sha,
+            freshness=verdict_v2.FRESHNESS_FRESH,
+            dst_provenance={
+                "commit_sha": head_sha,
+                "dst_seed_u64": 7,
+                "fault_profile_id": "fp-1",
+                "invariant_suite_version": "v1",
+                "trace_digest_sha256": "f" * 64,
+                "replay_cmd": "dst-run",
+            },
+            spec_commit_sha=spec_sha,
+            expected_spec_sha=spec_sha,
+        )
+        self.assertEqual(rc_ok, verdict_v2.EXIT_PASS)
+        self.assertEqual(payload_ok["dst_provenance"]["commit_sha"], head_sha)
+
+        for label, kwargs in (
+            ("dst_commit_mismatch", {"dst_provenance": {"commit_sha": other_sha}}),
+            ("dst_commit_zero", {"dst_provenance": {"commit_sha": "0" * 40}}),
+            ("dst_non_dict", {"dst_provenance": "bad"}),
+            ("spec_sha_mismatch", {"spec_commit_sha": other_sha, "expected_spec_sha": spec_sha}),
+            ("spec_sha_missing", {"spec_commit_sha": None, "expected_spec_sha": spec_sha}),
+            ("expected_spec_missing", {"spec_commit_sha": spec_sha, "expected_spec_sha": None}),
+        ):
+            with self.subTest(label=label):
+                rc_bad, payload_bad = verdict_v2.compute_three_axis_verdict(
+                    results,
+                    counts,
+                    head_sha=head_sha,
+                    ledger_sha=head_sha,
+                    freshness=verdict_v2.FRESHNESS_FRESH,
+                    strict_unverified=False,
+                    allow_stale_ledger=True,
+                    **kwargs,
+                )
+                self.assertEqual(rc_bad, verdict_v2.EXIT_UNVERIFIED)
+                self.assertEqual(payload_bad["evidence_freshness"], verdict_v2.FRESHNESS_STALE)
+                self.assertEqual(payload_bad["gate_action"], verdict_v2.ACTION_BLOCK_RELEASE)
 
 if __name__ == "__main__":
     unittest.main()
