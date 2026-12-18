@@ -97,7 +97,7 @@ documentation:
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-1225/session-evidence-remediation-2026-12-18.md"
     relationship: evidence
-    blob_sha: "d2f7877189a3aabd27e9fead24e4c7956aab90c7"
+    blob_sha: "beb1de18417fb0b6f204aef11b433db8740d96a2"
 
 implementation:
   status: NOT_APPLICABLE
