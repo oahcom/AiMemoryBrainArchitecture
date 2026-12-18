@@ -664,6 +664,19 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                     step_index[untrusted_id],
                     msg=f"trusted gate {gate_id} must run before untrusted PR-head step {untrusted_id}",
                 )
+        step_by_id = {s.get("id"): s for s in steps if s.get("id")}
+        for untrusted_id in untrusted_test_ids:
+            cond = str(step_by_id[untrusted_id].get("if", ""))
+            self.assertIn(
+                "always()",
+                cond,
+                msg=f"step {untrusted_id} after non-continue-on-error trusted gates must include always()",
+            )
+            self.assertIn(
+                "!cancelled()",
+                cond,
+                msg=f"step {untrusted_id} after non-continue-on-error trusted gates must include !cancelled()",
+            )
 
         self.assertIn("release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}", agg_step)
         self.assertIn("release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}", agg_step)
