@@ -50,12 +50,6 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
   run_check "test_repository_hygiene_push_before" python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
   run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
-  run_check "test_check_pr_size_guard" python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
-  if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-    run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA" --base-ref "${BASE_REF:-${GITHUB_BASE_REF:-}}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}"
-  else
-    echo "SKIPPED(non-pull-request-size-guard): ${GITHUB_EVENT_NAME} event"
-  fi
   run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
   run_check "test_precheck_pr_body" python3 -m scripts.ci.test_precheck_pr_body
   if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then

@@ -294,9 +294,58 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
     def test_workflow_wiring_and_pr_gate_line_budget(self) -> None:
         pr_gate = (REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
         self.assertLess(len(pr_gate.splitlines()), 1000, "pr-gate.yml must stay strictly under 1,000 lines")
+        self.assertIn("id: seg_gov_doc_001", pr_gate)
+        self.assertIn("run: bash scripts/ci/run_gov_doc_001_step.sh", pr_gate)
+        self.assertIn("OUT_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}", pr_gate)
+
+        # Ensure seg_gov_doc_001 does not skip pull_request:edited events.
+        seg_gov_start = pr_gate.index("id: seg_gov_doc_001")
+        seg_gov_end = pr_gate.index("id: seg_repository_hygiene", seg_gov_start)
+        seg_gov_block = pr_gate[seg_gov_start:seg_gov_end]
+        self.assertNotIn("github.event.action == 'edited'", seg_gov_block)
+
+        # Wired in hard-blocking GOV-DOC-001 step, not advisory Repository hygiene.
+        gov_step = (REPO_ROOT / "scripts" / "ci" / "run_gov_doc_001_step.sh").read_text(encoding="utf-8")
+        self.assertIn("check_pr_size_guard.py", gov_step)
+        self.assertIn("test_check_pr_size_guard.py", gov_step)
         seg456 = (REPO_ROOT / "scripts" / "ci" / "run_pr_gate_segments_456.sh").read_text(encoding="utf-8")
-        self.assertIn("check_pr_size_guard.py", seg456)
-        self.assertIn("test_check_pr_size_guard.py", seg456)
+        self.assertNotIn("check_pr_size_guard.py", seg456)
+        self.assertNotIn("test_check_pr_size_guard.py", seg456)
+
+        # End-to-end verification that a seg_gov_doc_001 failure blocks the required verdict.
+        with tempfile.TemporaryDirectory() as verdict_tmp:
+            summary_file = Path(verdict_tmp) / "step-summary.md"
+            env = {
+                "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "GITHUB_STEP_SUMMARY": str(summary_file),
+                "OUT_PUSH_BEFORE": "success",
+                "OUT_SETUP_PYTHON": "success",
+                "OUT_PYTHON_DEPS": "success",
+                "OUT_APR_DSSE_GATE": "success",
+                "OUT_PR_CONTEXT": "success",
+                "OUT_GOV_DOC_001": "failure",
+                "OUT_REPO_HYGIENE": "success",
+                "OUT_MANIFEST_SCHEMA": "success",
+                "OUT_UPLOAD_PCT": "success",
+                "OUT_GOV_DOC_002": "success",
+                "OUT_PURE_ARCH": "success",
+                "OUT_WORK_ITEM_CLAIM": "success",
+                "OUT_CM18_03": "success",
+                "OUT_PROT_RECORDS": "success",
+                "OUT_ACTIONLINT": "success",
+                "OUT_ZIZMOR": "success",
+            }
+            verdict = subprocess.run(
+                ["bash", str(REPO_ROOT / "scripts" / "ci" / "aggregate_gov_doc_001_verdict.sh")],
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(verdict.returncode, 1, f"expected hard-gate block, got rc={verdict.returncode}")
+            self.assertIn("GOV-DOC-001 (failure)", verdict.stdout + verdict.stderr)
+
         reach_wf = (REPO_ROOT / ".github" / "workflows" / "test-reachability.yml").read_text(encoding="utf-8")
         self.assertIn("check_pr_size_guard.py", reach_wf)
         self.assertIn("test_check_pr_size_guard.py", reach_wf)
