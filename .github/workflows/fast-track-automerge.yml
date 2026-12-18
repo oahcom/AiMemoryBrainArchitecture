@@ -514,20 +514,24 @@ jobs:
                   break
               rev_page += 1
 
+          _DECISION_REVIEW_STATES = frozenset({"APPROVED", "CHANGES_REQUESTED", "DISMISSED"})
           latest_review_by_user = {}
           active_approved_on_head = set()
           for rev in reviews:
-              state = str(rev.get("state") or "").upper()
-              if state == "PENDING":
+              state = str(rev.get("state") or "").strip().upper()
+              if state not in _DECISION_REVIEW_STATES:
                   continue
               login = str(((rev.get("user") or {}).get("login") or "")).strip().lower()
               if not login:
                   continue
               latest_review_by_user[login] = state
               rev_commit = str(rev.get("commit_id") or "").strip().lower()
-              if state == "APPROVED" and rev_commit == live_head_sha:
-                  active_approved_on_head.add(login)
-              elif state in {"DISMISSED", "CHANGES_REQUESTED"}:
+              if state == "APPROVED":
+                  if rev_commit == live_head_sha:
+                      active_approved_on_head.add(login)
+                  else:
+                      active_approved_on_head.discard(login)
+              else:
                   active_approved_on_head.discard(login)
 
           veto_users = sorted(u for u, st in latest_review_by_user.items() if st == "CHANGES_REQUESTED")
@@ -687,6 +691,12 @@ jobs:
                           file=sys.stderr,
                       )
                       sys.exit(1)
+              else:
+                  print(
+                      f"Unknown/unsupported ack_channel={ack_channel!r} rejected fail-closed for owner_login={ack_login!r}",
+                      file=sys.stderr,
+                  )
+                  sys.exit(1)
           EOF
 
       - name: Set up Python 3.11
