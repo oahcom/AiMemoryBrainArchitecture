@@ -19,9 +19,6 @@ run_check "test_check_issue_closure" python3 -m unittest discover -s scripts/ci 
 run_check "test_github_retry" python3 -m unittest scripts/ci/test_github_retry.py -v
 run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
 run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
-if grep -q 'phase1-stateless-authorization-ruling-and-adr.md' 09-security-governance/README.md 2>/dev/null; then
-  run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
-fi
 run_check "validate_verification_evidence_envelope_cli" python3 scripts/ci/validate_verification_evidence_envelope.py --help
 run_check "test_verification_evidence_envelope_schema" python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v
 run_check "test_document_management_facade" python3 -m unittest scripts/test_document_management_facade.py

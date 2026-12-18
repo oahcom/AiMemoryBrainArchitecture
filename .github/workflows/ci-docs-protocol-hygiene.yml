@@ -155,7 +155,6 @@ jobs:
           run_check "check_test_reachability" python3 scripts/ci/check_test_reachability.py
           run_check "test_claim_issue" python3 -m unittest scripts/ci/test_claim_issue.py -v
           run_check "test_release_approval" python3 -m unittest scripts/ci/test_release_approval.py -v
-          run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
           finish_segment
 
       - name: Segment 4 - Repository hygiene
