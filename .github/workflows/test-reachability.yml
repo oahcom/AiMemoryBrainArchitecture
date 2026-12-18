@@ -39,3 +39,5 @@ jobs:
         run: |
           python3 scripts/ci/validate_verification_evidence_envelope.py --help >/dev/null
           python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v
+      - name: Self-test supersedes code conservation gate
+        run: python3 -m unittest scripts/ci/test_check_supersedes_code_conservation.py -v

@@ -460,9 +460,7 @@ jobs:
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.13"
-
+        with: {python-version: "3.13"}
       - name: Install pinned YAML parser
         id: python_deps
         if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -544,20 +542,8 @@ jobs:
             export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_boarding_preflight_repo"
           fi
           if [ ! -f "_trusted_base/scripts/ci/check_release_boarding_preflight.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ] || [ ! -f "_trusted_base/scripts/ci/release_diff_fingerprint.py" ]; then
-            # Pick one trusted ref for the whole set, never a per-file mix: all three
-            # scripts import each other, so a split across refs is a version-mismatch
-            # hazard, not just a style issue.
-            #
-            # Both candidates are refs the PR author cannot write:
-            #   origin/main                     - base of a release/* -> main promotion
-            #   origin/<base branch of this PR> - base of a PR into release/*
-            # The PR head is deliberately not a candidate: it is the one ref the PR
-            # controls, and running the preflight from it would let a PR judge itself.
-            #
-            # #4192 landed check_release_boarding_preflight.py and
-            # release_diff_fingerprint.py on release/* only, so main can lag behind the
-            # release branch that the promotion PR is based on. Try main first, and fall
-            # back to the PR's own base branch as a whole set.
+            # Pick one trusted ref (origin/main or origin/<base>) for the whole set;
+            # never mix refs or read from PR head.
             mkdir -p _trusted_base/scripts/ci
             trusted_ref=""
             for candidate in main "${PR_BASE_REF:-}"; do
@@ -630,6 +616,19 @@ jobs:
           fi
           env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 
+      - name: Supersedes Code Conservation Gate
+        id: supersedes_code_conservation
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        env: {GH_EVENT_PATH: "${{ github.event_path }}"}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rev-parse --verify -q refs/remotes/origin/main >/dev/null || git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          if [ -f _trusted_base/scripts/ci/check_supersedes_code_conservation.py ]; then
+            env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_supersedes_code_conservation.py --event-path "$GH_EVENT_PATH"
+          else
+            env -u PYTHONPATH python3 scripts/ci/check_supersedes_code_conservation.py --event-path "$GH_EVENT_PATH"
+          fi
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
         if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -873,6 +872,7 @@ jobs:
           python3 scripts/ci/test_check_pr_base_release_guard.py
           python3 -m unittest scripts/ci/test_release_diff_fingerprint.py -v
           python3 -m unittest scripts/ci/test_check_release_boarding_preflight.py -v
+          python3 -m unittest scripts/ci/test_check_supersedes_code_conservation.py -v
 
       - name: Release PR Owner Gate unit tests
         id: release_pr_owner_gate_tests
@@ -918,6 +918,7 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             hard_pairs+=("PR-Issue linkage unit tests=${{ steps.pr_issue_linkage_unit_tests.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
+            hard_pairs+=("Supersedes Code Conservation Gate=${{ steps.supersedes_code_conservation.outcome }}")
             if [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
               hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
             fi
