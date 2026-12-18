@@ -894,6 +894,7 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         code, out, err = self._run_real_guard("hotfix/2026-12-15-urgent", self.main_sha, head_sha)
         self.assertEqual(code, 0, msg=err)
         self.assertIn("verified clean main lineage", out)
+        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
         self.assertEqual(err, "")
 
     def test_real_git_clean_hotfix_with_cherry_pick_from_release_passes(self) -> None:
@@ -907,6 +908,19 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         code, out, err = self._run_real_guard("hotfix/2026-12-15-cp", self.main_sha, head_sha)
         self.assertEqual(code, 0, msg=err)
         self.assertIn("verified clean main lineage", out)
+        self.assertEqual(err, "")
+
+    def test_real_git_linear_multi_commit_hotfix_emits_review_boundary_notice(self) -> None:
+        # Multiple linear commits on clean main pass the automated Git-topology guard;
+        # semantic minimality is explicitly delegated to independent review.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-multi", "main")
+        self._commit("fix_part1.txt", "hotfix part 1\n", "hotfix commit 1")
+        head_sha = self._commit("fix_part2.txt", "hotfix part 2\n", "hotfix commit 2")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-multi")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-15-multi", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
         self.assertEqual(err, "")
 
     def test_real_git_hotfix_branched_linearly_from_release_is_blocked(self) -> None:
