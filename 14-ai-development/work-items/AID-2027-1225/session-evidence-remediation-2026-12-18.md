@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-18"
-      last_verification_note: "Forward-fix remediation addendum superseding the prohibited auto_bypassed closing condition in DM-14 frozen AID-2027-1225/session-evidence.md and syncing prompt-v1.md digests; not Owner ratification."
+      last_verification_note: "Informative additive erratum retracting the erroneous auto_bypassed closing-condition prose in DM-14 frozen AID-2027-1225/session-evidence.md and syncing prompt-v1.md digests; does not supersede the frozen archive (supersedes: []) and does not constitute Owner ratification (PR #4065 #issuecomment-7722054632 remains status=auto_bypassed; manifest.yaml remains review.status: PENDING)."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,10 +47,10 @@ document_metadata:
 
 ## 1. Remediation Purpose
 
-Because `14-ai-development/work-items/AID-2027-1225/session-evidence.md` is content-frozen under `DM-14` (`historical-archive`), this additive remediation record formally retracts and supersedes the P1 governance defect identified by independent double-blind review:
+Because `14-ai-development/work-items/AID-2027-1225/session-evidence.md` is content-frozen under `DM-14` (`historical-archive`), this `Draft` / `Non-Canonical` / `Informative` additive erratum (`supersedes: []`, `supersession_reason: null` per `00-governance/architecture-document-management-policy.md` §4.4) records a targeted prose correction without superseding the frozen historical archive document or claiming independent normative force (§5.2):
 
-- **Retracted clause (`session-evidence.md` §5.2 row 7):** `或仓库 2-run hard-cap 自动旁路条件 run=2/2 status=auto_bypassed`.
-- **Corrected normative closing condition:** Technical CI, 2x independent cold-start review (`AIMBA_REVIEW_EVIDENCE` v2), and Owner Gate must strictly satisfy `status=passed` with zero bypass or automatic override (`auto_bypassed` is prohibited).
+- **Historical prose erratum / retraction (`session-evidence.md` §5.2 row 7):** Retracts the erroneous historical wording `或仓库 2-run hard-cap 自动旁路条件 run=2/2 status=auto_bypassed`. Under existing repository governance policy (external normative authority, not created by this Informative erratum), technical CI, 2x independent cold-start review (`AIMBA_REVIEW_EVIDENCE` v2), and Owner Gate require strict `status=passed` without bypass (`auto_bypassed` is prohibited).
+- **Actual Owner Gate ratification status (unchanged / pending):** Retracting the erroneous wording in historical documentation does **not** alter or satisfy Owner Gate approval. The original PR `#4065` historical Owner Gate receipt (`#issuecomment-7722054632`, `2026-12-15T03:14:16Z`) remains `status=auto_bypassed`, and `14-ai-development/work-items/AID-2027-1225/manifest.yaml` remains `review.status: PENDING`. Valid Owner retroactive ratification is still pending; this addendum does **not** claim that `status=passed` has been restored or completed.
 - **Synced `prompt-v1.md` digests (matching `manifest.yaml` and committed Git blob):**
   - `executed_prompt_sha256`: `629bb3d07199ddbfe774ded9b8893b36fd0bde170e3e5004703b03521a410d23`
   - `executed_prompt_bytes`: `2160`
@@ -58,7 +58,7 @@ Because `14-ai-development/work-items/AID-2027-1225/session-evidence.md` is cont
 
 ## 2. Session role / use case
 
-Forward-fix governance evidence remediation on `release/2026-12-18` (`fd177d51738ceac2fd895caf33f906b2a6892506`) for merged PR `#4065` (`c49af4bfafa3216387a992361f677c0c4aa250bc`).
+Forward-fix governance evidence remediation on `release/2026-12-18` (`99138d0e676b10895b64a3b7fbf026c62da6fd68`) for merged PR `#4065` (`c49af4bfafa3216387a992361f677c0c4aa250bc`).
 
 ## 3. Actual AI input
 
