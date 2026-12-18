@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-18"
-      last_verification_note: "Forward-fix remediation addendum restoring initial_registration_eligible via implementation.status=IN_PROGRESS and superseding 5 stale intermediate blob SHAs in DM-14 frozen AID-2027-1152/session-evidence.md; not Owner ratification."
+      last_verification_note: "Forward-fix remediation addendum preserving truthful implementation.status=IMPLEMENTED, pinning prompt_file_commit_sha to 01e628f19e4e50e4b1479f208863b0846a8549f3 (prompt_commit_trace_initial_registration: false), and superseding 5 stale intermediate blob SHAs in DM-14 frozen AID-2027-1152/session-evidence.md; not Owner ratification."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,7 +49,7 @@ document_metadata:
 
 Because `14-ai-development/work-items/AID-2027-1152/session-evidence.md` is content-frozen under `DM-14` (`historical-archive`), this additive remediation record documents two P1 governance/provenance fixes for `AID-2027-1152`:
 
-- **Restored `check_prompt_commit_trace.py` `initial_registration_eligible` contract:** `AID-2027-1152/manifest.yaml` previously declared `implementation.status: IMPLEMENTED` while top-level `status: IN_PROGRESS`, `prompt_file_commit_sha: null`, and `prompt_commit_trace_initial_registration: true`, causing `check_prompt_commit_trace.py` to report `initial_registration_eligible: false` (`NO_TRACE` / `commit_absent`). Updating `implementation.status` to `IN_PROGRESS` restores `initial_registration_eligible: true` consistent with `status: IN_PROGRESS` and `review.status: PENDING`.
+- **Restored `check_prompt_commit_trace.py` commit traceability without downgrading lifecycle status:** `AID-2027-1152/manifest.yaml` preserves truthful `implementation.status: IMPLEMENTED`, sets `prompt_file_commit_sha: "01e628f19e4e50e4b1479f208863b0846a8549f3"` (the merged PR `#4012` commit that introduced `prompt-v1.md`), and sets `prompt_commit_trace_initial_registration: false`, satisfying commit traceability without invoking the initial-registration bootstrap exception.
 - **Superseded stale intermediate blob SHAs (`session-evidence.md` §AI-visible output):**
   - `01-system-architecture/ATTENTION-COST-001.en.md`: supersedes `189e6dd6ee6a9389ad8585d2d5bbfb2137bea189` with merged PR `#4012` `manifest.yaml` pin `d9a85c893f7e1bea306ee48ca7450266e734410f`.
   - `01-system-architecture/ATTENTION-COST-001.zh-CN.md`: supersedes `98cd4796eb2c0cc6a41c8e81e366ebd3c90a5616` with merged PR `#4012` `manifest.yaml` pin `b9b812db3c5963b1df639e506284ede5fb9d654a`.
@@ -67,4 +67,4 @@ Operator instruction to verify and forward-fix P1 docs-only defects across histo
 
 ## 4. AI-visible output
 
-Updated `implementation.status` to `IN_PROGRESS`, added `14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md`, and registered its exact Git blob pin in `14-ai-development/work-items/AID-2027-1152/manifest.yaml`.
+Preserved truthful `implementation.status: IMPLEMENTED`, pinned `prompt_file_commit_sha` to `01e628f19e4e50e4b1479f208863b0846a8549f3` (`prompt_commit_trace_initial_registration: false`), added `14-ai-development/work-items/AID-2027-1152/session-evidence-remediation-2026-12-18.md`, and registered its exact Git blob pin in `14-ai-development/work-items/AID-2027-1152/manifest.yaml`.
