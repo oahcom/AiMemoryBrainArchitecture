@@ -478,3 +478,4 @@ All policy decisions remain subject to the OPEN register. This document does not
 6. **Fail-closed：** I 控制面不可用、损坏、不完整、回滚或不可验证时，拒绝 Restore，并拒绝受影响读取、发布、索引重建及交付。Backup 本地计数器、本地投影、缓存或人工覆盖均不可替代。仅在 D/I 协调及证明通过后解除闭锁。
 
 以上是架构义务，不代表生产控制面、分布式锁、物理擦除执行器或恢复测试已经存在。
+<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

@@ -65,3 +65,4 @@ document_metadata:
 - Confirmed uncalibrated positive offline Witness lease ceilings (`TIER_1_HW_MONOTONIC_NV`, `TIER_2_HW_KEY_ATTESTED_NO_NV`, `max_offline_witness_sync_lease_ms`) carry `[TO_VALIDATE]` pending Owner I calibration in Issue `#3582`, while `TIER_3_OS_KEYCHAIN_ONLY = 0` ms and `TIER_4_UNTRUSTED_SOFTWARE = 0` ms remain fail-closed.
 - Claimed `AID-2027-1082` via `scripts/ci/claim_work_item.py --id AID-2027-1082 --pull-request 3970` (A authority + B projection verified).
 - Verified zero modifications to `crates/**`, `02-domain-model/**`, `03-memory-brain/**`, `04-memory-compiler/**`, `08-bmcp-protocol/**`, or `14-ai-development/work-items/INDEX.md`.
+<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->
