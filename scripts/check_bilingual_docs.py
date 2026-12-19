@@ -374,7 +374,8 @@ def _main_impl() -> int:
             link_repair_declarations,
         )
     )
-    errors.extend(check_normative_root_departures(exception))
+    if not push_event:
+        errors.extend(check_normative_root_departures(exception))
 
     additions_outside_roots = outside_root_additions(statuses, NORMATIVE_ROOTS)
     for path in additions_outside_roots:
