@@ -483,18 +483,7 @@ jobs:
 
       - name: PR Base Release Guard (enforce-release-base)
         id: pr_base_release_guard
-        if: >-
-          always() && !cancelled() && github.event_name == 'pull_request' &&
-          (startsWith(github.base_ref, 'release/') ||
-            startsWith(github.base_ref, 'hotfix/') ||
-            (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) ||
-            (github.event.action != 'labeled' &&
-              github.event.action != 'unlabeled' &&
-              (github.event.action != 'edited' ||
-                github.event.changes.body != null ||
-                github.event.changes.base != null)) ||
-            github.event.label.name == 'allow-stale-release-carryover' ||
-            github.event.label.name == 'allow-main-base') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && (startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) || github.event.label.name == 'allow-stale-release-carryover' || github.event.label.name == 'allow-main-base') && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: ${{ !(startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/'))) }}
         env:
           GH_EVENT_PATH: ${{ github.event_path }}
@@ -513,6 +502,16 @@ jobs:
             done
           fi
           env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
+
+      - name: PR File Overlap Guard (pr-file-overlap-guard)
+        id: pr_file_overlap_guard
+        if: always() && !cancelled() && github.event_name == 'pull_request' && (startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) || github.event.label.name == 'overlap:merge' || github.event.label.name == 'overlap:replace' || github.event.label.name == 'overlap:revert-old') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        continue-on-error: true
+        env:
+          CHECKOUT_BASE_OUTCOME: ${{ steps.checkout_base.outcome }}
+          GH_EVENT_PATH: ${{ github.event_path }}
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/ci/run_pr_file_overlap_guard_step.sh
 
       - name: Release Boarding Preflight
         id: release_boarding_preflight
@@ -961,6 +960,7 @@ jobs:
             "Session Evidence bind=${{ steps.se_bind.outcome }}"
             "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}"
             "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"
+            "PR File Overlap Guard=${{ steps.pr_file_overlap_guard.outcome }}"
           )
           if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || ! { [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; }; then
             advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
