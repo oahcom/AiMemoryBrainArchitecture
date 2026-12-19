@@ -14,6 +14,7 @@ import io
 import os
 import sys
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -66,18 +67,28 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
         claim_sha: str,
         event_type: str = "PR_BOUND",
     ) -> dict:
-        return {
-            "schema_version": 1,
+        pfx = event_id.split("-", 1)[0]
+        created_at = (
+            f"{pfx[0:4]}-{pfx[4:6]}-{pfx[6:8]}T{pfx[9:11]}:{pfx[11:13]}:{pfx[13:15]}Z"
+            if len(pfx) == 16 and pfx[8] == "T" and pfx[15] == "Z"
+            else "2026-12-01T10:00:00Z"
+        )
+        event = {
+            "schema_version": 2 if event_type == "CLAIM_RELEASED" else 1,
             "event_type": event_type,
             "event_id": event_id,
             "work_item_id": self.AID,
             "actor": "oahcom",
-            "created_at": "2026-12-01T10:00:00Z",
+            "created_at": created_at,
             "reason": "SALVAGE carrier replaces closed predecessor",
             "related_pr": related_pr,
             "claim_ref_sha": claim_sha,
             "repository": self.REPO,
         }
+        if event_type == "CLAIM_RELEASED":
+            event["issue_number"] = 1
+            event["source_branch"] = "work/x"
+        return event
 
     def _check(self, head: str, **overrides) -> tuple[int, str]:
         kwargs = dict(
@@ -297,6 +308,125 @@ class InBaseClaimEventResolutionTests(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn("CLAIM_TREE_MISMATCH", output)
         self.assertIn(f"pull request #{self.OLD_PR} still holds it (state=CLOSED)", output)
+
+
+
+class PrStateFailClosedTests(unittest.TestCase):
+    """P1 regression: pr_state() must fail closed (Incomplete) on missing/unknown state."""
+
+    def _call_with_payload(self, payload: object) -> str:
+        with (
+            mock.patch.object(checker, "_PR_STATES", None),
+            mock.patch.object(checker, "_token", return_value="tok"),
+            mock.patch.object(checker, "_api", return_value=payload),
+        ):
+            return checker.pr_state(42, "oahcom/AiMemoryBrainArchitecture")
+
+    def test_valid_open_closed_and_merged_payloads(self) -> None:
+        self.assertEqual(self._call_with_payload({"state": "open", "merged_at": None}), "OPEN")
+        self.assertEqual(self._call_with_payload({"state": "closed", "merged_at": None}), "CLOSED")
+        self.assertEqual(
+            self._call_with_payload({"state": "closed", "merged_at": "2026-12-14T00:00:00Z"}),
+            "MERGED",
+        )
+
+    def test_missing_none_empty_or_unknown_state_raises_incomplete(self) -> None:
+        bad_payloads = [
+            {},
+            {"state": None},
+            {"state": ""},
+            {"state": "unknown"},
+            {"state": "OPEN"},
+            {"state": "CLOSED"},
+            {"state": 123},
+            {"merged_at": None},
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload):
+                with self.assertRaises(checker.Incomplete):
+                    self._call_with_payload(payload)
+
+    def test_merged_at_with_missing_invalid_or_contradictory_state_raises_incomplete(self) -> None:
+        bad_payloads = [
+            {"merged_at": "2026-12-14T00:00:00Z"},
+            {"state": None, "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "", "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "unknown", "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "open", "merged_at": "2026-12-14T00:00:00Z"},
+            {"state": "closed", "merged_at": True},
+            {"state": "closed", "merged_at": False},
+            {"state": "closed", "merged_at": 0},
+            {"state": "closed", "merged_at": ""},
+            {"state": "closed", "merged_at": "   "},
+            {"state": "closed", "merged_at": []},
+            {"state": "closed", "merged_at": {}},
+        ]
+        for payload in bad_payloads:
+            with self.subTest(payload=payload):
+                with self.assertRaises(checker.Incomplete):
+                    self._call_with_payload(payload)
+
+
+    def test_claim_released_requires_schema_v2_and_fractional_timestamp_parity(self) -> None:
+        import subprocess
+        from unittest import mock
+        import yaml
+        import check_work_item_uniqueness as uniq_mod
+        import work_item_claim_events as events_mod
+
+        claim_sha = "a" * 40
+        base_event = {
+            "event_id": "20261214T000000Z-rel001",
+            "work_item_id": "AID-2026-999",
+            "event_type": "CLAIM_RELEASED",
+            "actor": "oahcom",
+            "created_at": "2026-12-14T00:00:00.500Z",
+            "reason": "explicit release after close",
+            "related_pr": 42,
+            "claim_ref_sha": claim_sha,
+        }
+        v1_release = dict(base_event, event_id="20261214T000000Z-rel001-v1", schema_version=1)
+        self.assertFalse(
+            events_mod._event_values_valid(v1_release, "20261214T000000Z-rel001-v1")
+        )
+
+        v2_release = dict(
+            base_event,
+            schema_version=2,
+            issue_number=1765,
+            source_branch="fix/issue-1765",
+        )
+        self.assertTrue(
+            events_mod._event_values_valid(v2_release, "20261214T000000Z-rel001")
+        )
+
+        def fake_run_git(*args):
+            spec = args[-1]
+            payload = v1_release if "rel001-v1" in spec else v2_release
+            return subprocess.CompletedProcess(
+                args=["git", *args],
+                returncode=0,
+                stdout=yaml.safe_dump(payload, sort_keys=False).encode("utf-8"),
+                stderr=b"",
+            )
+
+        with mock.patch.object(uniq_mod, "run_git", side_effect=fake_run_git):
+            parsed, problems = uniq_mod.read_aid_claim_events(
+                {
+                    "AID-2026-999": {
+                        "20261214T000000Z-rel001-v1": "b" * 40,
+                        "20261214T000000Z-rel001": "c" * 40,
+                    }
+                },
+                {"AID-2026-999": claim_sha},
+            )
+        self.assertEqual(len(parsed["AID-2026-999"]), 1)
+        self.assertEqual(parsed["AID-2026-999"][0]["schema_version"], 2)
+        self.assertEqual(
+            parsed["AID-2026-999"][0]["created_at"], "2026-12-14T00:00:00.500Z"
+        )
+        self.assertEqual(len(problems), 1)
+        self.assertIn("CLAIM_EVENT_INVALID", problems[0])
 
 
 if __name__ == "__main__":

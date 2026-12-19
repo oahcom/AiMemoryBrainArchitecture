@@ -15,14 +15,31 @@ from typing import Any, Callable
 
 try:
     from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
+    from release_diff_fingerprint import (
+        FP_RE,
+        compute_pr_diff_fingerprint,
+        is_git_ancestor,
+        normalize_diff_fingerprint,
+        pr_diff_fingerprint_matches,
+    )
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
+    from scripts.ci.release_diff_fingerprint import (
+        FP_RE,
+        compute_pr_diff_fingerprint,
+        is_git_ancestor,
+        normalize_diff_fingerprint,
+        pr_diff_fingerprint_matches,
+    )
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
 MAX_COMMENT_PAGES = 50
 MAX_OWNER_RUNS = 2
 TRUSTED_LOGINS_ENV = "AIMBA_OWNER_GATE_TRUSTED_LOGINS"
+DIFF_FP_ENV = "AIMBA_OWNER_GATE_DIFF_FP"
+GIT_REPO_ROOT_ENV = "AIMBA_GIT_REPO_ROOT"
+BASE_REF_ENV = "AIMBA_BASE_REF"
 DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -30,8 +47,11 @@ SYNC_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
 RECEIPT_LINE_RE = re.compile(
     r"^[ \t]*<!--\s*aimba-owner-gate:\s*"
     r"run=(?P<run>[12])/2\s+"
-    r"head=(?P<head>[0-9a-fA-F]{40})\s+"
-    r"status=(?P<status>passed|changes_requested|auto_bypassed)\s*-->[ \t]*$"
+    r"head=(?P<head>[0-9a-fA-F]{40})"
+    r"(?:\s+fp=(?P<fp_before>[0-9a-fA-F]{16,64}))?"
+    r"\s+status=(?P<status>passed|changes_requested|auto_bypassed|rejected|owner_reject|owner_rejected)"
+    r"(?:\s+fp=(?P<fp_after>[0-9a-fA-F]{16,64}))?"
+    r"\s*-->[ \t]*$"
 )
 
 
@@ -45,6 +65,7 @@ class OwnerReceipt:
     run: int
     head: str
     status: str
+    fp: str | None = None
 
 
 def _req_str(value: Any, field: str) -> str:
@@ -69,6 +90,12 @@ def parse_event(path: str) -> dict[str, Any]:
     if not isinstance(base, dict) or not isinstance(head, dict):
         raise GateError("Missing pull_request.base or pull_request.head")
     base_ref = _req_str(base.get("ref"), "pull_request.base.ref")
+    raw_base_sha = base.get("sha")
+    base_sha = (
+        raw_base_sha.strip().lower()
+        if isinstance(raw_base_sha, str) and SHA_RE.fullmatch(raw_base_sha.strip())
+        else None
+    )
     head_ref = _req_str(head.get("ref"), "pull_request.head.ref")
     head_sha = _req_str(head.get("sha"), "pull_request.head.sha")
     if not SHA_RE.fullmatch(head_sha):
@@ -89,6 +116,7 @@ def parse_event(path: str) -> dict[str, Any]:
     return {
         "number": number,
         "base_ref": base_ref,
+        "base_sha": base_sha,
         "head_ref": head_ref,
         "head_sha": head_sha.lower(),
         "repo": base_repo,
@@ -137,8 +165,18 @@ def extract_trusted_receipts(
         for line in strip_markdown_blocks(body):
             match = RECEIPT_LINE_RE.fullmatch(line)
             if match:
+                fp_before = match.group("fp_before")
+                fp_after = match.group("fp_after")
+                if fp_before and fp_after:
+                    continue
+                fp_val = (fp_before or fp_after).lower() if (fp_before or fp_after) else None
                 receipts.append(
-                    OwnerReceipt(int(match.group("run")), match.group("head").lower(), match.group("status"))
+                    OwnerReceipt(
+                        int(match.group("run")),
+                        match.group("head").lower(),
+                        match.group("status"),
+                        fp=fp_val,
+                    )
                 )
     return receipts
 
@@ -247,9 +285,24 @@ def check_skip(
     return None
 
 
-def evaluate_receipts(event: dict[str, Any], receipts: list[OwnerReceipt]) -> tuple[int, str]:
+def _normalize_fp(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    cleaned = normalize_diff_fingerprint(value)
+    return cleaned or None
+
+
+def evaluate_receipts(
+    event: dict[str, Any],
+    receipts: list[OwnerReceipt],
+    diff_fingerprint: str | None = None,
+    *,
+    repo_root: Path | str | None = None,
+    base_ref: str | None = None,
+) -> tuple[int, str]:
     """Evaluate release PR Owner gate state machine."""
     pr_num, pr_head = event["number"], event["head_sha"].lower()
+    explicit_fp = _normalize_fp(diff_fingerprint if diff_fingerprint is not None else event.get("diff_fingerprint"))
     if not receipts:
         return 1, (
             f"BLOCKED: PR #{pr_num} targeting {event['base_ref']} has 0/{MAX_OWNER_RUNS} trusted Owner gate receipts; "
@@ -257,7 +310,7 @@ def evaluate_receipts(event: dict[str, Any], receipts: list[OwnerReceipt]) -> tu
         )
     latest = receipts[-1]
     run_count = max((r.run for r in receipts), default=0)
-    if latest.status in {"passed", "auto_bypassed"}:
+    if latest.status == "auto_bypassed":
         if latest.head == pr_head:
             return 0, (
                 f"PASSED: PR #{pr_num} Owner gate satisfied by trusted receipt "
@@ -268,19 +321,56 @@ def evaluate_receipts(event: dict[str, Any], receipts: list[OwnerReceipt]) -> tu
             f"(run={latest.run}/{MAX_OWNER_RUNS}, status={latest.status}) is for stale HEAD {latest.head[:12]}, "
             f"not current HEAD {pr_head[:12]}. Obtain a fresh Owner review receipt for {pr_head[:12]}."
         )
+    if latest.status == "passed":
+        if latest.head == pr_head:
+            return 0, (
+                f"PASSED: PR #{pr_num} Owner gate satisfied by trusted receipt "
+                f"(run={latest.run}/{MAX_OWNER_RUNS}, status=passed, head={latest.head[:12]})."
+            )
+        receipt_fp = _normalize_fp(latest.fp)
+        eff_base_ref = (base_ref or "").strip() or event.get("base_sha") or f"origin/{event['base_ref']}"
+        ancestor_ok = is_git_ancestor(repo_root, latest.head, pr_head)
+        current_fp = explicit_fp
+        if current_fp is None and ancestor_ok and receipt_fp is not None:
+            current_fp = compute_pr_diff_fingerprint(repo_root, eff_base_ref, pr_head)
+        if ancestor_ok and receipt_fp is not None and pr_diff_fingerprint_matches(receipt_fp, current_fp):
+            assert current_fp is not None
+            return 0, (
+                f"PASSED: PR #{pr_num} Owner gate satisfied by trusted receipt via matching diff fingerprint "
+                f"(run={latest.run}/{MAX_OWNER_RUNS}, status=passed, head={latest.head[:12]}, "
+                f"current_head={pr_head[:12]}, fp={current_fp[:12]})."
+            )
+        if not ancestor_ok:
+            fp_detail = (
+                f", receipt fp={receipt_fp[:12]}, receipt head is not a verified Git ancestor of current HEAD"
+                if receipt_fp
+                else ", receipt head is not a verified Git ancestor of current HEAD"
+            )
+        elif receipt_fp is None:
+            fp_detail = ", receipt has no valid diff fingerprint"
+        elif current_fp is None:
+            fp_detail = f", receipt fp={receipt_fp[:12]}, current diff fingerprint unavailable"
+        else:
+            fp_detail = f", receipt fp={receipt_fp[:12]} != current fp={current_fp[:12]}"
+        return 1, (
+            f"BLOCKED: PR #{pr_num} latest passed Owner gate receipt is stale "
+            f"(receipt head={latest.head[:12]}, current HEAD={pr_head[:12]}{fp_detail}). "
+            "Push-after-approval invalidates the prior receipt; re-run Owner review "
+            "(comment '/owner-review' or add label 'owner-review-retry') for the current HEAD."
+        )
     if run_count == 1:
         return 1, (
-            f"BLOCKED: PR #{pr_num} initial Owner review returned changes_requested (1/{MAX_OWNER_RUNS}). "
+            f"BLOCKED: PR #{pr_num} initial Owner review returned {latest.status} (1/{MAX_OWNER_RUNS}). "
             "Push fixes and comment '/owner-review' or add label 'owner-review-retry' to trigger "
             f"the single allowed retry (max {MAX_OWNER_RUNS} runs)."
         )
     if pr_head == latest.head:
         return 1, (
-            f"BLOCKED: PR #{pr_num} Owner review returned changes_requested at run {run_count}/{MAX_OWNER_RUNS} "
+            f"BLOCKED: PR #{pr_num} Owner review returned {latest.status} at run {run_count}/{MAX_OWNER_RUNS} "
             f"on current HEAD {pr_head[:12]}. Push a new fix commit and obtain a fresh Owner review receipt before merge."
         )
     return 1, (
-        f"BLOCKED: PR #{pr_num} Owner review returned changes_requested at run {run_count}/{MAX_OWNER_RUNS} "
+        f"BLOCKED: PR #{pr_num} Owner review returned {latest.status} at run {run_count}/{MAX_OWNER_RUNS} "
         f"on previous HEAD {latest.head[:12]}. Pushing new HEAD {pr_head[:12]} does not auto-pass; "
         f"obtain a fresh trusted Owner review receipt bound to {pr_head[:12]}."
     )
@@ -326,7 +416,19 @@ def main(argv: list[str] | None = None) -> int:
                 token=token,
                 api_url=api_url,
             )
-            code, msg = evaluate_receipts(event, extract_trusted_receipts(comments, logins))
+            repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
+            base_ref = (
+                (os.environ.get(BASE_REF_ENV) or "").strip()
+                or event.get("base_sha")
+                or f"origin/{event['base_ref']}"
+            )
+            code, msg = evaluate_receipts(
+                event,
+                extract_trusted_receipts(comments, logins),
+                diff_fingerprint=os.environ.get(DIFF_FP_ENV) or None,
+                repo_root=repo_root,
+                base_ref=base_ref,
+            )
     except GateError as exc:
         msg = f"Release PR Owner Gate failed closed: {exc}"
         print(f"::error::{msg}", file=sys.stderr)

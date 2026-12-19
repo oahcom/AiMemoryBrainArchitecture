@@ -1,0 +1,85 @@
+work_item_id: AID-2027-124
+title: "Fence-aware retrieval completeness, score-safe early stop, and untrusted query rewrite sandbox contract (#3378)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Draft/Candidate normative design contract and falsifiable acceptance gates for Issue #3378 (does not replace/close README executable tests for MR-OPEN-02/03/04); zero Rust/CI changes and no human Owner risk assessment recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of Issue #3378 architecture specification and AID-2027-124 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-10
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3402
+scope:
+  objective: "Deliver standalone zero-collision Draft/Candidate normative design contract and 14 falsifiable acceptance gates for Issue #3378 (MR-OPEN-02/03/04 design prerequisites; not closing README executable tests)."
+  in_scope:
+    - "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
+    - "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
+    - "docs/zh-CN/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
+    - "14-ai-development/work-items/AID-2027-124/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-124/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, INDEX.md, or files locked by #3046/#3245/#3357; adding invariants beyond I-01..I-24; overlapping #3339."
+  acceptance_criteria:
+    - "1:1:1 RFC 2119 alignment across EN/ZH mirrors covering AV-MR02-01..04, AV-MR03-01..06, AV-MR04-01..04; AID-2027-124 claimed and bound to PR #3402; all local validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-124/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-124/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
+    relationship: design
+    blob_sha: "40f5368497956817518aa81f6fcbbbd30a419c1f"
+  - path: "docs/en/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/05-memory-runtime/retrieval-completeness-early-stop-and-untrusted-rewrite-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-124/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-124/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code, runtime behavior, or remote CI pass is claimed."
+  files_changed: []
+  tests:
+    - "Local bilingual, source-revision, markdown-link, GOV-DOC-001/002, work-item schema, session-identity, session-evidence, placeholder, registry, and PR-body path-claim validators."
+session_evidence:
+  - role: "Worker session for Issue #3378 architecture specification authoring and AID-2027-124 provenance registration."
+    issue_refs:
+      - "#1869"
+    implementing_ai_session: "4f8a2c1d-7b3e-4a91-9c52-8e1d6f3a0b47"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
+    executed_prompt_sha256: "a0167252985532bb4ed984c832ed8d0d5e6144beff80ceea1c66692257f4240e"
+    executed_prompt_bytes: 1022
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-124/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
+prompt_sha256: "a0167252985532bb4ed984c832ed8d0d5e6144beff80ceea1c66692257f4240e"
+prompt_bytes: 1022
+prompt_file_blob_sha: "28c0cbdbf8b072f8df186a515c72f5f5288d4967"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "4f8a2c1d-7b3e-4a91-9c52-8e1d6f3a0b47"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-124/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-124/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews, remote CI completion, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

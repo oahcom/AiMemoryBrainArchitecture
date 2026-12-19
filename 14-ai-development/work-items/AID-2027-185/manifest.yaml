@@ -1,0 +1,95 @@
+work_item_id: AID-2027-185
+title: "CM13-03 context budget/U-layout/surgical-edit and CM13-04 consolidation/salience/prospective/abstention contracts (#3343, #3344)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-Arch normative design contract and Session Evidence provenance bundle for PR #3504 (Tracks #3343, #3344); zero Rust/CI changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted authoring of PR #3504 architecture specification and AID-2027-185 provenance bundle."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3504
+scope:
+  objective: "Deliver standalone zero-collision Pure-Arch normative specification contracts for PR #3504 (Tracks #3343, #3344) with bound AID-2027-185 Session Evidence."
+  in_scope:
+    - "02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
+    - "06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
+    - "docs/en/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
+    - "docs/en/06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
+    - "docs/zh-CN/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
+    - "docs/zh-CN/06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
+    - "14-ai-development/work-items/AID-2027-185/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-185/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-185/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, or reviewed specification documents outside AID-2027-185 work-item registration."
+  acceptance_criteria:
+    - "1:1:1 EN/ZH mirror alignment preserved; AID-2027-185 claimed and bound to PR #3504; local bilingual and session_evidence validators EXIT=0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-185/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-185/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-185/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
+    relationship: design
+    blob_sha: "d1c923eae1dd54b78b9aaf04f6b5d4413c47aa97"
+  - path: "06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
+    relationship: design
+    blob_sha: "4dad8f90c8243283514f02ed1e4f631cf2b46a06"
+  - path: "docs/en/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
+    relationship: design
+  - path: "docs/en/06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/consolidation-salience-prospective-and-abstention-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/06-memory-context/multi-slot-budget-u-layout-and-surgical-edit-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-185/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-185/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-185/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure architecture specification PR; no Rust code or runtime behavior changes."
+  files_changed: []
+  tests:
+    - "Local check_bilingual_docs.py and scripts.governance.session_evidence.validate."
+session_evidence:
+  - role: "Worker session for PR #3504 (#3343, #3344) AID-2027-185 provenance registration."
+    issue_refs:
+      - "#1867"
+    implementing_ai_session: "845797be-d2a6-43fe-8f0b-18ea6356f9eb"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-185/prompt-v1.md"
+    executed_prompt_sha256: "cb436e712c21120e14a4fbcf79f2a0fb863b911227889744fe8eed1e299d6b41"
+    executed_prompt_bytes: 564
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-185/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-185/prompt-v1.md"
+prompt_sha256: "cb436e712c21120e14a4fbcf79f2a0fb863b911227889744fe8eed1e299d6b41"
+prompt_bytes: 564
+prompt_file_blob_sha: "98cfa218965355b5b89b0a6779ca0119091fd47a"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "845797be-d2a6-43fe-8f0b-18ea6356f9eb"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-185/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-185/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

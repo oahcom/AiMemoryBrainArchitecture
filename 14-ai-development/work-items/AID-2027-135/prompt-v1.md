@@ -1,0 +1,2 @@
+Deliver pure architecture specification for oahcom/AiMemoryBrainArchitecture PR #3453 (SR16-01 Phase 1 transaction and port contracts ADR-TEC-001/002/009 (#3373, #3340)) on release/2026-12-10 without touching unrelated files or crates/**.
+Register AID-2027-135 bound to PR #3453 (umbrella #1865), populate 14-ai-development/work-items/AID-2027-135/{manifest.yaml,prompt-v1.md,session-evidence.md}, and verify all local governance validators PASS.

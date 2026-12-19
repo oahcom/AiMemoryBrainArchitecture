@@ -50,7 +50,7 @@ class GovernanceTraceabilityTests(unittest.TestCase):
         self.temp.cleanup()
 
     def run_check(self):
-        return check(self.root)
+        return check(self.root, require_group_closure=False)
 
     def test_complete_three_way_register_passes(self):
         code, errors = self.run_check()
@@ -161,6 +161,16 @@ class GovernanceTraceabilityTests(unittest.TestCase):
         code, errors = self.run_check()
         self.assertEqual(code, 1)
         self.assertTrue(any("false/unilateral completion" in item for item in errors))
+
+    def test_default_require_group_closure_is_true_and_fails_closed(self):
+        code, errors = check(self.root)
+        self.assertNotEqual(code, 0)
+        self.assertTrue(errors)
+
+    def test_real_repository_passes_with_default_group_closure(self):
+        repo_root = Path(__file__).resolve().parents[1]
+        code, errors = check(repo_root)
+        self.assertEqual((code, errors), (0, []))
 
 if __name__ == "__main__":
     unittest.main()

@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); aligned with root blob cac167bdd096795e7871a5678a28490688b11387 (pending formal verification)."
+      last_verification_note: "English mirror of BMCP operation registry and error crosswalk contract (#3364); aligned with root blob 0c4be1caae1b36c10ee45333b39da9faf74453a5 (pending formal verification)."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -141,7 +141,7 @@ Every BMCP error response MUST emit a machine-readable `bmcp_error` object align
 
 ### 4.2 JSON-RPC 2.0 Reserved Code Crosswalk (`-32030`..`-32036`)
 
-The JSON-RPC 2.0 application error range **`-32030` through `-32036`** is reserved exclusively for this contract. Code **`-32020`** (reserved for historical schema retirement governance under `#3184`) is explicitly excluded and MUST NOT be overloaded.
+The JSON-RPC 2.0 application error range **`-32030` through `-32036`** is reserved exclusively for this contract. Code **`-32020`** is reserved exclusively for MCP `2026-07-28` Streamable HTTP Request-Object `HeaderMismatch` (per `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` §2.2.1 / §3.2 and `protocol-baseline-bundle-manifest-and-cross-layer-contract.md` §6, NOT historical schema retirement) and is explicitly excluded from `-32030..-32036` and MUST NOT be overloaded.
 
 | JSON-RPC Code | `bmcp_category` | `error_type` (RFC 9457 URN) | `owner` | `retry_disposition` | `outcome_certainty` | Trigger Condition |
 |---|---|---|---|---|---|---|
