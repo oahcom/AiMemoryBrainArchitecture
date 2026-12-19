@@ -133,7 +133,7 @@ jobs:
 
       - name: Upload verdict artifact
         if: steps.base_check.outputs.validator_on_base == 'true' && steps.pr_meta.outputs.is_release == 'true' && steps.pr_meta.outputs.pr_number != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: fast-track-owner-ack-verdict
           path: |

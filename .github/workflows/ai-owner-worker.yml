@@ -134,7 +134,7 @@ jobs:
 
       - name: Upload proposed patch and evidence
         if: steps.patch.outputs.changed == 'true'
-        uses: actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v4
         with:
           name: ai-owner-worker-${{ steps.task.outputs.issue_number }}-${{ github.run_id }}
           path: /tmp/ai-owner-worker-artifact/*
