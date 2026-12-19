@@ -287,6 +287,36 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertEqual(code, 1, combined)
         self.assertIn("requires all counterparts changed", combined)
 
+    def _delete_normative_root_file(self, root: Path) -> tuple[str, str]:
+        make_repo(root)
+        target = "06-memory-context/draft-departure-fixture.md"
+        base = commit_file(root, target)
+        git(root, "rm", target)
+        git(root, "commit", "-q", "-m", f"delete {target}")
+        head = git(root, "rev-parse", "HEAD").strip()
+        return base, head
+
+    def test_push_deleting_normative_root_file_does_not_require_pr_exception(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_root_file(root)
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 0, combined)
+        self.assertIn(PUSH_DECLARATION_NOTICE, combined.splitlines())
+        self.assertNotIn("::error::", combined)
+
+    def test_pull_request_deleting_normative_root_file_without_exception_still_fails(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_root_file(root)
+            code, combined = run_gate(root, base, head, event="pull_request")
+        self.assertEqual(code, 1, combined)
+        self.assertIn("BILINGUAL-EXCEPTION: APPROVED", combined)
+
     def test_push_verified_empty_diff_merge_commit_passes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
