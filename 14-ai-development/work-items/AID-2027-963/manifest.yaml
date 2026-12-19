@@ -1,0 +1,169 @@
+work_item_id: AID-2027-963
+title: 'docs(06-07): converge delivery state machine, KV-cache & compaction fidelity contracts (#3144, #3200)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-963 for zero-collision PR #3242 (Issue #3144); zero edits to crates/** or INDEX.md.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track CG 1-to-1 Work Item registration for PR #3242 (Issue #3144) targeting release/2026-12-10.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3242
+base_branch: release/2026-12-10
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver PR #3242 (docs(06-07): converge delivery state machine, KV-cache & compaction fidelity contracts (#3144, #3200)) with 1-to-1 Work Item AID-2027-963 traceability.'
+  in_scope:
+    - .github/workflows/gates.yml
+    - 01-system-architecture/data-flows.md
+    - 06-memory-context/context-budget-and-sufficiency.md
+    - 06-memory-context/context-edit-operations.md
+    - 06-memory-context/context-versioning.md
+    - 06-memory-context/zz-draft-snapshot-hash-canonicalization.en.md
+    - 06-memory-context/zz-draft-snapshot-hash-canonicalization.zh-CN.md
+    - 07-agent-integration/context-staging-and-cache-policy.md
+    - 07-agent-integration/context-staging-and-cache-policy.zh-CN.md
+    - docs/en/01-system-architecture/data-flows.md
+    - docs/en/06-memory-context/context-budget-and-sufficiency.md
+    - docs/en/06-memory-context/context-edit-operations.md
+    - docs/en/06-memory-context/context-versioning.md
+    - docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md
+    - docs/en/07-agent-integration/context-staging-and-cache-policy.md
+    - docs/zh-CN/01-system-architecture/data-flows.md
+    - docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md
+    - docs/zh-CN/06-memory-context/context-edit-operations.md
+    - docs/zh-CN/06-memory-context/context-versioning.md
+    - docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md
+    - docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md
+    - scripts/bilingual-baseline.txt
+    - scripts/ci/baselines/bilingual-docs.txt
+    - 14-ai-development/work-items/AID-2027-963/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-963/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-963/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-963 claimed and bound to PR #3242.'
+    - All PR paths pass local validators.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-963/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-963/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-963/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: .github/workflows/gates.yml
+    relationship: design
+  - path: 01-system-architecture/data-flows.md
+    relationship: reference
+  - path: 06-memory-context/context-budget-and-sufficiency.md
+    relationship: reference
+  - path: 06-memory-context/context-edit-operations.md
+    relationship: reference
+  - path: 06-memory-context/context-versioning.md
+    relationship: reference
+  - path: 07-agent-integration/context-staging-and-cache-policy.md
+    relationship: reference
+  - path: 07-agent-integration/context-staging-and-cache-policy.zh-CN.md
+    relationship: reference
+  - path: docs/en/01-system-architecture/data-flows.md
+    relationship: reference
+  - path: docs/en/06-memory-context/context-budget-and-sufficiency.md
+    relationship: reference
+  - path: docs/en/06-memory-context/context-edit-operations.md
+    relationship: reference
+  - path: docs/en/06-memory-context/context-versioning.md
+    relationship: reference
+  - path: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md
+    relationship: reference
+  - path: docs/en/07-agent-integration/context-staging-and-cache-policy.md
+    relationship: reference
+  - path: docs/zh-CN/01-system-architecture/data-flows.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-edit-operations.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-versioning.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md
+    relationship: reference
+  - path: docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md
+    relationship: reference
+  - path: scripts/bilingual-baseline.txt
+    relationship: reference
+  - path: scripts/ci/baselines/bilingual-docs.txt
+    relationship: reference
+  - path: docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.zh-CN.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-963/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-963/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-963/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'docs(06-07): converge delivery state machine, KV-cache & compaction fidelity contracts (#3144, #3200) plus AID-2027-963.'
+  files_changed:
+    - .github/workflows/gates.yml
+    - 01-system-architecture/data-flows.md
+    - 06-memory-context/context-budget-and-sufficiency.md
+    - 06-memory-context/context-edit-operations.md
+    - 06-memory-context/context-versioning.md
+    - 06-memory-context/zz-draft-snapshot-hash-canonicalization.en.md
+    - 06-memory-context/zz-draft-snapshot-hash-canonicalization.zh-CN.md
+    - 07-agent-integration/context-staging-and-cache-policy.md
+    - 07-agent-integration/context-staging-and-cache-policy.zh-CN.md
+    - docs/en/01-system-architecture/data-flows.md
+    - docs/en/06-memory-context/context-budget-and-sufficiency.md
+    - docs/en/06-memory-context/context-edit-operations.md
+    - docs/en/06-memory-context/context-versioning.md
+    - docs/en/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md
+    - docs/en/07-agent-integration/context-staging-and-cache-policy.md
+    - docs/zh-CN/01-system-architecture/data-flows.md
+    - docs/zh-CN/06-memory-context/context-budget-and-sufficiency.md
+    - docs/zh-CN/06-memory-context/context-edit-operations.md
+    - docs/zh-CN/06-memory-context/context-versioning.md
+    - docs/zh-CN/06-memory-context/phase-3.8.22-g-applied-persistence-idempotency-crash-restore-contract.md
+    - docs/zh-CN/07-agent-integration/context-staging-and-cache-policy.md
+    - scripts/bilingual-baseline.txt
+    - scripts/ci/baselines/bilingual-docs.txt
+  tests:
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+session_evidence:
+  - role: 'Worker session for PR #3242 (Issue #3144) and AID-2027-963 registration.'
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-963/prompt-v1.md
+    executed_prompt_sha256: 9b6d7eb185ed15d90598fb48c3c93beddd38bcf4aa21eeea611b8d1e32dc245b
+    executed_prompt_bytes: 424
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-963/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-963/prompt-v1.md
+prompt_sha256: 9b6d7eb185ed15d90598fb48c3c93beddd38bcf4aa21eeea611b8d1e32dc245b
+prompt_bytes: 424
+prompt_file_blob_sha: 6e75fca73f4d08da78a071f9c04b710b16373c0b
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-963/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-963/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

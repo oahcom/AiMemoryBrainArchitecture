@@ -32,6 +32,32 @@ STATED_COUNT = re.compile(
     re.MULTILINE,
 )
 
+_STRIPPED_CI_ENV_PREFIXES = ("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_")
+_STRIPPED_CI_ENV_KEYS = frozenset(
+    {
+        "HEAD_SHA",
+        "BASE_SHA",
+        "BASE_REF",
+        "BASELINE_REF",
+        "EVENT_NAME",
+        "EVENT_BEFORE",
+        "PUSH_BEFORE",
+        "CANDIDATE_SHA",
+        "DOC_LINK_BASELINE",
+    }
+)
+
+
+def _clean_ci_env(**overrides: str) -> dict[str, str]:
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(_STRIPPED_CI_ENV_PREFIXES)
+        and k not in _STRIPPED_CI_ENV_KEYS
+    }
+    env.update(overrides)
+    return env
+
 
 def baseline_entries(content: str) -> list[str]:
     return sorted({
@@ -432,6 +458,271 @@ class CommentedCountTests(unittest.TestCase):
             len(baseline_entries(baseline)),
             "workflow count differs from bilingual baseline entry count",
         )
+
+
+class BilingualPushBeforeValidationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.workflow = GATES_WORKFLOW.read_text(encoding="utf-8")
+
+    def _extract_bilingual_push_before_script(self) -> str:
+        start = self.workflow.index("      - name: Ratchet the GOV-DOC-001 full scan\n")
+        run_marker = "        run: |\n"
+        script_start = self.workflow.index(run_marker, start) + len(run_marker)
+        after_anchor = self.workflow.index('          test -n "$BASELINE_REF" || {', script_start)
+        end_marker = '          if ! git cat-file -e "${BASELINE_REF}^{commit}"'
+        script_end = self.workflow.index(end_marker, after_anchor)
+        lines = [
+            line[10:] if line.startswith("          ") else line
+            for line in self.workflow[script_start:script_end].splitlines()
+        ]
+        lines.append('echo "RESOLVED=${BASELINE_REF}"')
+        return "\n".join(lines) + "\n"
+
+    def _make_repo_with_origin_main(self) -> tuple[tempfile.TemporaryDirectory, Path, str, str]:
+        tmp = tempfile.TemporaryDirectory()
+        base_dir = Path(tmp.name)
+        remote = base_dir / "remote.git"
+        repo = base_dir / "work"
+        subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True, text=True)
+        subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
+        git(repo, "config", "user.email", "ratchet-test@example.invalid")
+        git(repo, "config", "user.name", "Ratchet Test")
+        git(repo, "checkout", "-b", "main")
+        (repo / "README.md").write_text("main\n", encoding="utf-8")
+        git(repo, "add", "README.md")
+        git(repo, "commit", "-m", "main base")
+        main_sha = git(repo, "rev-parse", "HEAD")
+        git(repo, "remote", "add", "origin", str(remote))
+        git(repo, "push", "-u", "origin", "main")
+        (repo / "branch.txt").write_text("branch\n", encoding="utf-8")
+        git(repo, "add", "branch.txt")
+        git(repo, "commit", "-m", "branch head")
+        head_sha = git(repo, "rev-parse", "HEAD")
+        lib_dest = repo / "scripts" / "ci" / "ci_segment_lib.sh"
+        lib_dest.parent.mkdir(parents=True, exist_ok=True)
+        lib_dest.write_text(
+            (REPO_ROOT / "scripts" / "ci" / "ci_segment_lib.sh").read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
+        return tmp, repo, main_sha, head_sha
+
+    def test_rejects_non_all_zero_non_40_hex_push_before(self) -> None:
+        script = self._extract_bilingual_push_before_script()
+        self.assertIn("source scripts/ci/ci_segment_lib.sh", script)
+        self.assertIn("resolve_push_before_value", script)
+        tmp, repo, _, _ = self._make_repo_with_origin_main()
+        try:
+            for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
+                with self.subTest(bad_ref=bad_ref):
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=bad_ref)
+                    proc = subprocess.run(
+                        ["bash", "-c", script],
+                        cwd=repo,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
+        finally:
+            tmp.cleanup()
+
+    def test_accepts_ancestor_and_falls_back_for_zero_or_orphan_hex(self) -> None:
+        script = self._extract_bilingual_push_before_script()
+        tmp, repo, main_sha, _ = self._make_repo_with_origin_main()
+        try:
+            for ref, expected_notice in (
+                ("0" * 40, "all-zero push before SHA"),
+                ("f" * 40, "unresolvable or non-ancestor push before SHA"),
+            ):
+                with self.subTest(ref=ref):
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=ref)
+                    proc = subprocess.run(
+                        ["bash", "-c", script],
+                        cwd=repo,
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(proc.returncode, 0, proc.stderr)
+                    self.assertIn(expected_notice, proc.stderr)
+                    self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=main_sha)
+            proc = subprocess.run(
+                ["bash", "-c", script],
+                cwd=repo,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertNotIn("Falling back", proc.stderr)
+            self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+
+            # Existing commit on a side branch (non-ancestor of HEAD) must trigger fallback
+            git(repo, "checkout", "-b", "side-non-ancestor", main_sha)
+            (repo / "side.txt").write_text("side\n", encoding="utf-8")
+            git(repo, "add", "side.txt")
+            git(repo, "commit", "-m", "side commit")
+            side_sha = git(repo, "rev-parse", "HEAD")
+            git(repo, "checkout", "main")
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=side_sha)
+            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn("unresolvable or non-ancestor push before SHA", proc.stderr)
+            self.assertIn(f"RESOLVED={main_sha}", proc.stdout)
+
+            # Protected branches (main, release/*) must fail closed (exit 2) on orphan or non-ancestor before SHA
+            for extra_env in (
+                {"GITHUB_REF": "refs/heads/main"},
+                {"GITHUB_REF_NAME": "main"},
+                {"GITHUB_REF": "refs/heads/release/2026-12-13"},
+                {"GITHUB_REF_NAME": "release/2026-12-13"},
+            ):
+                for bad_sha in ("f" * 40, side_sha):
+                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF=bad_sha, **extra_env)
+                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("protected branch", proc.stderr)
+
+            git(repo, "push", "origin", "main")
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("self-anchors to HEAD", proc.stderr)
+
+            # Missing origin/main must fail closed (exit 2)
+            git(repo, "update-ref", "-d", "refs/remotes/origin/main")
+            subprocess.run(["git", "--git-dir", str(repo.parent / "remote.git"), "update-ref", "-d", "refs/heads/main"], check=True)
+            env = _clean_ci_env(GITHUB_EVENT_NAME="push", BASELINE_REF="f" * 40, GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
+            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("INCOMPLETE:", proc.stderr)
+        finally:
+            tmp.cleanup()
+
+    def test_pct_resolve_base_sources_ci_segment_lib(self) -> None:
+        start = self.workflow.index("      - name: Resolve authoritative comparison base\n")
+        end = self.workflow.index("      - name: Run prompt-to-commit trace regression tests\n", start)
+        section = self.workflow[start:end]
+        self.assertIn("source scripts/ci/ci_segment_lib.sh", section)
+        self.assertIn("resolve_push_before_value", section)
+
+
+class CiSegmentLibResolvePushBeforeTests(unittest.TestCase):
+    def _run_lib(self, repo: Path, env_overrides: dict[str, str]):
+        gh_out = repo / "github_output.txt"
+        gh_out.write_text("", encoding="utf-8")
+        gh_env = repo / "github_env.txt"
+        gh_env.write_text("", encoding="utf-8")
+        lib_path = Path(__file__).resolve().parent / "ci_segment_lib.sh"
+        env = _clean_ci_env(
+            GITHUB_OUTPUT=str(gh_out),
+            GITHUB_ENV=str(gh_env),
+            GITHUB_EVENT_NAME="push",
+            GITHUB_REF="refs/heads/release-staging/2026-12-13",
+            GITHUB_REF_NAME="release-staging/2026-12-13",
+        )
+        env.update(env_overrides)
+        proc = subprocess.run(
+            ["bash", "-c", f"source '{lib_path}' && resolve_push_before_sha"],
+            cwd=str(repo),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        return proc, gh_out.read_text(encoding="utf-8")
+
+    def _init_repo(self) -> tuple[tempfile.TemporaryDirectory, Path, str, str]:
+        td = tempfile.TemporaryDirectory()
+        repo = Path(td.name)
+        subprocess.run(["git", "init", "-b", "main"], cwd=repo, check=True, capture_output=True)
+        subprocess.run(["git", "config", "user.email", "test@example.com"], cwd=repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+        (repo / "a.txt").write_text("base\n", encoding="utf-8")
+        subprocess.run(["git", "add", "a.txt"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-m", "base"], cwd=repo, check=True, capture_output=True)
+        base_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", base_sha], cwd=repo, check=True)
+        subprocess.run(["git", "checkout", "-b", "release-staging/2026-12-13"], cwd=repo, check=True, capture_output=True)
+        (repo / "b.txt").write_text("feat\n", encoding="utf-8")
+        subprocess.run(["git", "add", "b.txt"], cwd=repo, check=True)
+        subprocess.run(["git", "commit", "-m", "feat"], cwd=repo, check=True, capture_output=True)
+        head_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+        return td, repo, base_sha, head_sha
+
+    def test_orphan_before_falls_back_to_merge_base(self):
+        td, repo, base_sha, _ = self._init_repo()
+        try:
+            proc, out = self._run_lib(repo, {"EVENT_BEFORE": "deadbeef" * 5})
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn(f"before_sha={base_sha}", out)
+        finally:
+            td.cleanup()
+
+    def test_main_branch_refuses_fallback(self):
+        td, repo, base_sha, _ = self._init_repo()
+        try:
+            subprocess.run(["git", "checkout", "main"], cwd=repo, check=True, capture_output=True)
+            proc, _ = self._run_lib(repo, {
+                "EVENT_BEFORE": "0" * 40,
+                "GITHUB_REF": "refs/heads/main",
+                "GITHUB_REF_NAME": "main",
+            })
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("refusing origin/main fallback", proc.stderr)
+        finally:
+            td.cleanup()
+
+    def test_release_branch_fails_closed_on_orphan_before(self):
+        td, repo, _, _ = self._init_repo()
+        try:
+            proc, _ = self._run_lib(repo, {
+                "EVENT_BEFORE": "deadbeef" * 5,
+                "GITHUB_REF": "refs/heads/release/2026-12-13",
+                "GITHUB_REF_NAME": "release/2026-12-13",
+            })
+            self.assertEqual(proc.returncode, 2, proc.stderr)
+            self.assertIn("unavailable on protected branch", proc.stderr)
+        finally:
+            td.cleanup()
+
+    def test_force_pushed_release_staging_rejects_empty_or_malformed_before(self):
+        td, repo, _, _ = self._init_repo()
+        try:
+            for bad_before in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
+                with self.subTest(bad_before=bad_before):
+                    proc, _ = self._run_lib(
+                        repo,
+                        {
+                            "EVENT_BEFORE": bad_before,
+                            "EVENT_FORCED": "true",
+                            "REF_NAME": "release-staging/2026-12-18",
+                        },
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stderr)
+                    self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
+        finally:
+            td.cleanup()
+
+    def test_force_pushed_release_staging_allows_valid_40hex_fallback(self):
+        td, repo, base_sha, _ = self._init_repo()
+        try:
+            proc, out = self._run_lib(
+                repo,
+                {
+                    "EVENT_BEFORE": "deadbeef" * 5,
+                    "EVENT_FORCED": "true",
+                    "REF_NAME": "release-staging/2026-12-18",
+                },
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            self.assertIn(f"before_sha={base_sha}", out)
+        finally:
+            td.cleanup()
 
 
 def main() -> None:

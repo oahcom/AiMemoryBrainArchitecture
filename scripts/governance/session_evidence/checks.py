@@ -331,6 +331,7 @@ def check_09_manifest_and_evidence_entries(
     entries = parse_manifest_session_entries(
         manifest_text,
         manifest_path,
+        repo=ctx.repo,
     )
 
     linked_numbers = set(ctx.issues)

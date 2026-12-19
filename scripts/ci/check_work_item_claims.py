@@ -1,58 +1,23 @@
 #!/usr/bin/env python3
 """Verify that every newly introduced work-item id holds a valid claim ref.
 
-This checker owns exactly one question: *outside* the candidate tree, does
-another work item already own this id, and does this change hold a valid claim?
-Inside-tree duplicate declarations stay with ``check_work_item_uniqueness.py``;
-that rule is not reimplemented here (p76 section 5).
+Owns outside-tree claim ownership; inside-tree duplicates stay with
+``check_work_item_uniqueness.py`` (p76 section 5).
 
-Verdicts (p76 section 4), never merged into one vague "duplicate":
+Verdicts (p76 section 4):
+  CLAIM_VALID        exit 0  ref, record, identity binding and status valid
+  NOT_APPLICABLE     exit 0  nothing to check (``checked=0``), never printed as PASS
+  UNCLAIMED_ID       exit 1  candidate introduces an id with no claim ref
+  AID_ALREADY_CLAIMED exit 1 permanent tombstone (MERGED/ABANDONED/EXPIRED)
+  CLAIM_INVALID      exit 1  ref exists but record cannot authorise this use
+  QUARANTINED        exit 1  attestation with status QUARANTINED; permanently reserved
+  CLAIM_UNVERIFIED   exit 1  on base tree and claim names no readable pull request
+  CLAIM_TREE_MISMATCH exit 1 claim and candidate tree disagree about id or target path
+  INCOMPLETE         exit 2  refs, trees or API unreadable; fails closed
 
-  CLAIM_VALID        exit 0  ref, record, identity binding and status all valid
-  UNCLAIMED_ID       exit 1  the candidate introduces an id with no claim ref
-  AID_ALREADY_CLAIMED exit 1 the record is structurally valid but its status is a
-                              permanent tombstone (MERGED/ABANDONED/EXPIRED), so
-                              it never authorises a new use
-  CLAIM_INVALID      exit 1  the ref exists but the record cannot authorise this use
-  QUARANTINED        exit 1  the claim ref carries an attestations/<AID>.yaml with
-                              status: QUARANTINED and no records/<AID>.yaml. The id
-                              is permanently reserved and never authorises a new
-                              use; this verdict exists so a quarantined id is
-                              distinguishable from an absent record, countable, and
-                              reportable. It is not a weaker CLAIM_INVALID: it
-                              fails exactly the same way, and only adds the reason
-                              and the quarantine timestamp to the message.
-  CLAIM_UNVERIFIED   exit 1  the id is already on the base tree and the claim names
-                              no pull request whose merge state can be read, so
-                              history cannot be told apart from a new grab
-  CLAIM_TREE_MISMATCH exit 1  the claim and the tree disagree about the id: the id
-                              is already on the base tree and its claim is still
-                              held by an open pull request, the candidate carries
-                              no (or more than one) manifest, the directory and the
-                              declared id differ, or the target path is wrong
-  INCOMPLETE         exit 2  refs or trees could not be read; uniqueness unproven
-
-NOT_APPLICABLE exit 0 means the run had nothing to check (``checked=0`` and no
-historical claim), for example a ``mode=changed`` run whose diff touches no
-work-item manifest. It is reported under its own name so that "nothing was
-checked" is never printed as PASS: a green PASS with ``checked=0`` is the
-signature of a gate that verified nothing.
-
-A 404, a network error or an API permission error is never interpreted as
-"unclaimed": only a complete listing may produce UNCLAIMED_ID.
-
-Which pull request may *use* a claim is decided from two sources, in order. The
-claim record's ``claim.pull_request_number`` is the binding written at claim
-time and can never be rewritten, because the record is create-only. The
-append-only ``PR_BOUND`` event family (``refs/heads/aid-claim-events/<AID>/
-<event_id>``) lets that binding move without touching the record: exactly one
-event whose ``claim_ref_sha`` is this claim ref's own object SHA replaces it.
-Zero events leave the record binding in force; two or more are an integrity
-error and fail closed rather than falling back. A transfer is authorised only
-when the previously bound pull request is verified closed and unmerged, since a
-merged predecessor already delivered through that path and an open one would
-leave two pull requests holding the same delivery. Occupancy is untouched: this
-checker decides use, and ``Occupied(x)`` stays durable across any transfer.
+PR binding uses create-only ``claim.pull_request_number``, overridden only by a
+unique append-only ``PR_BOUND`` event matching ``claim_ref_sha`` when the prior
+PR is verified closed and unmerged.
 """
 from __future__ import annotations
 
@@ -60,6 +25,7 @@ import argparse
 import json
 import os
 import re
+from datetime import datetime
 import subprocess
 import sys
 import urllib.error
@@ -68,21 +34,21 @@ import urllib.request
 
 import yaml
 
-try:  # run directly: python scripts/ci/check_work_item_claims.py
-    from check_work_item_uniqueness import event_matches_claim_identity
-    import work_item_claim_events as _claim_events
-except ImportError:  # imported as scripts.ci.check_work_item_claims
+try:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
+    from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci import work_item_claim_events as _claim_events
+    from scripts.ci import work_item_rollup_inheritance as _rollup
+except ImportError:  # run directly: python scripts/ci/check_work_item_claims.py
+    from check_work_item_uniqueness import event_matches_claim_identity  # type: ignore[no-redef]
+    import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
+    import work_item_claim_events as _claim_events  # type: ignore[no-redef]
+    import work_item_rollup_inheritance as _rollup  # type: ignore[no-redef]
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
-STAGE0_IDENTIFIER_STATUS = (
-    "coordinator_verified_unique_see_identifier_evidence"
-)
+STAGE0_IDENTIFIER_STATUS = "coordinator_verified_unique_see_identifier_evidence"
 MANIFEST_ROOT = "14-ai-development/work-items"
-MANIFEST_RE = re.compile(
-    rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}})/manifest\.ya?ml$"
-)
+MANIFEST_RE = re.compile(rf"^{MANIFEST_ROOT}/(?P<dir>AID-[0-9]{{4}}-[0-9]{{3,4}})/manifest\.ya?ml$")
 CLAIM_REF_PREFIX = "refs/heads/aid-claims/"
 EVENT_REF_PREFIX = _claim_events.EVENT_REF_PREFIX
 RECORD_PATH_TEMPLATE = "scripts/ci/aid-claims/records/{work_item_id}.yaml"
@@ -99,10 +65,7 @@ EVENT_TYPES = _claim_events.EVENT_TYPES
 EVENT_REQUIRED_FIELDS = _claim_events.EVENT_REQUIRED_FIELDS
 _event_values_valid = _claim_events._event_values_valid
 INDEX_PATH = "14-ai-development/work-items/INDEX.md"
-INDEX_LINK_RE = re.compile(
-    r"\[(AID-[0-9]{4}-[0-9]{3,4})\]"
-    r"\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)"
-)
+INDEX_LINK_RE = re.compile(r"\[(AID-[0-9]{4}-[0-9]{3,4})\]\((AID-[0-9]{4}-[0-9]{3,4})/manifest\.ya?ml\)")
 KNOWN_STATUSES = frozenset({"CLAIMED", "MERGED", "ABANDONED", "EXPIRED"})
 TERMINAL_STATUSES = frozenset({"MERGED", "ABANDONED", "EXPIRED"})
 TIMEOUT = 120
@@ -123,7 +86,9 @@ class Incomplete(RuntimeError):
 # Pull-request state is read from the GitHub REST API with the workflow token.
 # Tests inject these maps instead, so no test touches the network.
 _PR_STATES: dict[int, str] | None = None
-_BRANCH_PRS: dict[str, int] | None = None
+_BRANCH_PRS: dict[str, int | list[dict[str, object]]] | None = None
+_OPEN_PR_WORK_ITEMS: dict[int, set[str]] | None = None
+_OPEN_PR_WORK_ITEMS_CACHE: dict[str, dict[int, set[str]]] = {}
 API_ROOT = "https://api.github.com"
 
 
@@ -169,28 +134,50 @@ def pr_state(pull_request: int, repository: str | None) -> str:
     payload = _api(f"/repos/{repository}/pulls/{pull_request}", _token())
     if not isinstance(payload, dict):
         raise Incomplete(f"pull request {pull_request} response is not an object")
-    if payload.get("merged_at"):
+    state = payload.get("state")
+    if state not in ("open", "closed"):
+        raise Incomplete(f"pull request {pull_request} has unknown API state: {state!r}")
+    merged_at = payload.get("merged_at")
+    if merged_at is not None:
+        if state != "closed":
+            raise Incomplete(f"pull request {pull_request} returned inconsistent merged_at={merged_at!r} for state={state!r}")
+        if (
+            not isinstance(merged_at, str)
+            or not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z",
+                merged_at,
+            )
+        ):
+            raise Incomplete(
+                f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
+            )
+        try:
+            datetime.fromisoformat(merged_at[:-1] + "+00:00")
+        except ValueError as exc:
+            raise Incomplete(
+                f"pull request {pull_request} has invalid merged_at: {merged_at!r}"
+            ) from exc
         return "MERGED"
-    return "OPEN" if payload.get("state") == "open" else "CLOSED"
+    return "OPEN" if state == "open" else "CLOSED"
 
 
 def pr_for_branch(branch: str, repository: str | None) -> int | None:
-    """The newest pull request whose head is ``branch``, or None."""
+    """Resolve to the sole open PR, or the newest PR when all are closed."""
     if _BRANCH_PRS is not None and branch in _BRANCH_PRS:
-        return _BRANCH_PRS[branch]
+        injected = _BRANCH_PRS[branch]
+        if isinstance(injected, int) and not isinstance(injected, bool) and injected > 0:
+            return injected
+        return _claim_events.select_source_branch_pr(
+            branch, injected, incomplete_cls=Incomplete
+        )
     if not repository or "/" not in repository:
         raise Incomplete(f"pull request for {branch!r} needs --repository")
     owner = repository.split("/")[0]
     query = urllib.parse.urlencode({"head": f"{owner}:{branch}", "state": "all", "per_page": 100})
     payload = _api(f"/repos/{repository}/pulls?{query}", _token())
-    if not isinstance(payload, list):
-        raise Incomplete(f"pull request list for {branch!r} is not an array")
-    numbers = [
-        item.get("number")
-        for item in payload
-        if isinstance(item, dict) and isinstance(item.get("number"), int)
-    ]
-    return max(numbers) if numbers else None
+    return _claim_events.select_source_branch_pr(
+        branch, payload, incomplete_cls=Incomplete
+    )
 
 
 def claim_pull_request(
@@ -251,6 +238,10 @@ def resolve_binding(
     claim_ref_sha: str,
     events: list[dict],
     repository: str | None,
+    current_pull_request: int | None = None,
+    pull_request_head_ref: str | None = None,
+    claim_pr_fn=None,
+    open_pr_work_items_fn=None,
 ) -> tuple[int | None, list[str]]:
     return _claim_events.resolve_binding(
         record,
@@ -259,6 +250,10 @@ def resolve_binding(
         events=events,
         repository=repository,
         pr_state_fn=pr_state,
+        current_pull_request=current_pull_request,
+        pull_request_head_ref=pull_request_head_ref,
+        claim_pr_fn=claim_pr_fn,
+        open_pr_work_items_fn=open_pr_work_items_fn,
     )
 
 
@@ -401,10 +396,11 @@ def validate_record(
     ref_sha: str,
     pull_request: int | None,
     effective_pull_request: int | None = None,
+    allow_rollup_inheritance: bool = False,
 ) -> list[str]:
     """Every reason this record cannot authorise the current change."""
     problems: list[str] = []
-    if record.get("schema_version") != 1:
+    if type(record.get("schema_version")) is not int or record.get("schema_version") != 1:
         problems.append(f"schema_version is {record.get('schema_version')!r}, expected 1")
     if record.get("work_item_id") != work_item_id:
         problems.append(
@@ -457,7 +453,17 @@ def validate_record(
         if effective_pull_request is None
         else effective_pull_request
     )
-    if bound not in (None, -1) and pull_request is not None and bound != pull_request:
+    if bound == -1 and pull_request is not None:
+        problems.append(
+            f"claim was explicitly released (CLAIM_RELEASED) and has no active "
+            f"PR_BOUND binding for pull request {pull_request}"
+        )
+    elif (
+        bound not in (None, -1)
+        and pull_request is not None
+        and bound != pull_request
+        and not allow_rollup_inheritance
+    ):
         problems.append(
             f"claim is bound to pull request {bound}, this change is {pull_request}"
         )
@@ -613,20 +619,6 @@ def changed_paths(base: str, head: str) -> list[tuple[str, str]]:
     return changed
 
 
-def blob_map(tree: str) -> dict[str, str]:
-    """Every blob path -> sha for one tree."""
-    result = try_git("ls-tree", "-r", "--full-tree", tree)
-    if result is None or result.returncode:
-        raise Incomplete(f"cannot list the tree of {tree}")
-    blobs: dict[str, str] = {}
-    for line in result.stdout.splitlines():
-        meta, _, path = line.partition("\t")
-        fields = meta.split()
-        if len(fields) >= 3 and fields[1] == "blob":
-            blobs[path] = fields[2]
-    return blobs
-
-
 def touched_paths(base: str, head: str, fork: str) -> list[str]:
     """Paths whose content this change actually altered.
 
@@ -636,31 +628,9 @@ def touched_paths(base: str, head: str, fork: str) -> list[str]:
     blob at the head against the base and against the fork separates them -- a
     path this change really touched matches neither.
     """
-    head_blobs = blob_map(head)
-    base_blobs = blob_map(base)
-    fork_blobs = blob_map(fork)
-    touched: set[str] = set()
-    for path, sha in head_blobs.items():
-        if sha != base_blobs.get(path) and sha != fork_blobs.get(path):
-            touched.add(path)
-    for path in (base_blobs.keys() & fork_blobs.keys()) - head_blobs.keys():
-        touched.add(path)
-    return sorted(touched)
-
-
-def index_rows_at(tree: str) -> dict[str, set[str]]:
-    """AID -> the exact INDEX lines that register it, for one tree."""
-    listing = try_git("ls-tree", tree, "--", INDEX_PATH)
-    if listing is None or listing.returncode:
-        raise Incomplete(f"cannot list {INDEX_PATH} at {tree}")
-    if not listing.stdout.strip():
-        return {}
-    rows: dict[str, set[str]] = {}
-    for line in git("show", f"{tree}:{INDEX_PATH}").splitlines():
-        match = INDEX_LINK_RE.search(line)
-        if match:
-            rows.setdefault(match.group(1), set()).add(line.strip())
-    return rows
+    return _claim_events.touched_paths(
+        base, head, fork, try_git_fn=try_git, incomplete_cls=Incomplete
+    )
 
 
 def added_index_ids(base: str, head: str, fork: str) -> set[str]:
@@ -672,15 +642,16 @@ def added_index_ids(base: str, head: str, fork: str) -> set[str]:
     The accident this check exists for added its own row, which differs from the
     one already on the base, so the row text -- not the id -- is what decides.
     """
-    base_rows = index_rows_at(base)
-    head_rows = index_rows_at(head)
-    fork_rows = index_rows_at(fork)
-    return {
-        work_item_id
-        for work_item_id, rows in head_rows.items()
-        if (rows - base_rows.get(work_item_id, set()))
-        and (rows - fork_rows.get(work_item_id, set()))
-    }
+    return _claim_events.added_index_ids(
+        base,
+        head,
+        fork,
+        try_git_fn=try_git,
+        git_fn=git,
+        index_path=INDEX_PATH,
+        index_link_re=INDEX_LINK_RE,
+        incomplete_cls=Incomplete,
+    )
 
 
 def _check(
@@ -689,16 +660,26 @@ def _check(
     head_ref: str,
     remote: str,
     pull_request: int | None,
+    pull_request_head_ref: str | None = None,
     verify_all: bool,
     repo: str | None = None,
     repository: str | None = None,
     pr_states: dict[int, str] | None = None,
-    branch_prs: dict[str, int] | None = None,
+    branch_prs: dict[str, int | list[dict[str, object]]] | None = None,
+    open_pr_work_items: dict[int, set[str]] | None = None,
+    base_branch: str | None = None,
+    head_branch: str | None = None,
+    head_repository: str | None = None,
+    pr_head_sha: str | None = None,
+    pr_info_fn=None,
+    resolve_promotion_from_pr: bool = False,
 ) -> int:
-    global _GIT_CWD, _PR_STATES, _BRANCH_PRS
+    global _GIT_CWD, _PR_STATES, _BRANCH_PRS, _OPEN_PR_WORK_ITEMS
     _GIT_CWD = repo
     _PR_STATES = pr_states
     _BRANCH_PRS = branch_prs
+    _OPEN_PR_WORK_ITEMS = open_pr_work_items
+    _OPEN_PR_WORK_ITEMS_CACHE.clear()
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")
 
@@ -726,6 +707,14 @@ def _check(
     checked = 0
     historical = 0
     quarantined = 0
+    rollup_inherited = 0
+    promoted_notes: list[str] = []
+
+    def _get_open_pr_work_items() -> dict[int, set[str]]:
+        return _rollup.fetch_open_pr_work_items(
+            repository, open_pr_work_items=_OPEN_PR_WORK_ITEMS,
+            cache=_OPEN_PR_WORK_ITEMS_CACHE, incomplete_cls=Incomplete,
+        )
 
     # A manifest whose directory and declared id disagree is a tree fact this
     # change introduced or modified; a pre-existing one is not this PR's fault.
@@ -827,6 +816,10 @@ def _check(
                 claim_ref_sha=ref_sha,
                 events=bound_events,
                 repository=repository,
+                current_pull_request=pull_request,
+                pull_request_head_ref=pull_request_head_ref,
+                claim_pr_fn=claim_pull_request,
+                open_pr_work_items_fn=_get_open_pr_work_items,
             )
             if binding_problems:
                 violations.append(
@@ -834,13 +827,33 @@ def _check(
                     f"commit={ref_sha}: {'; '.join(binding_problems)}"
                 )
                 continue
-        problems = validate_record(
-            record,
-            work_item_id=work_item_id,
-            ref_sha=ref_sha,
-            pull_request=pull_request,
-            effective_pull_request=effective,
+        validate_pull_request, validate_effective, promo_note = _release_promotion.resolve_claim_validation_pr(
+            record=record, work_item_id=work_item_id, pull_request=pull_request,
+            effective=effective, head_commit=head, base_branch=base_branch,
+            head_branch=head_branch, pr_head_sha=pr_head_sha,
+            repository=repository, head_repository=head_repository,
+            remote=remote, manifest_path=canonical_path, try_git_fn=try_git,
+            pr_info_fn=pr_info_fn, resolve_promotion_from_pr=resolve_promotion_from_pr, incomplete_exc_cls=Incomplete,
         )
+        if promo_note:
+            promoted_notes.append(promo_note)
+        allow_rollup, rollup_reject_reason = _rollup.evaluate_claim_rollup(
+            work_item_id=work_item_id, record=record, effective=validate_effective,
+            pull_request=validate_pull_request, pull_request_head_ref=pull_request_head_ref,
+            repository=repository, pr_state_fn=pr_state, claim_pr_fn=claim_pull_request,
+            open_pr_work_items_fn=_get_open_pr_work_items,
+        )
+        if allow_rollup:
+            rollup_inherited += 1
+        problems = validate_record(
+            record, work_item_id=work_item_id, ref_sha=ref_sha,
+            pull_request=validate_pull_request, effective_pull_request=validate_effective,
+            allow_rollup_inheritance=allow_rollup,
+        )
+        if rollup_reject_reason is not None and not problems:
+            problems.append(
+                f"rollup inheritance denied: {rollup_reject_reason}"
+            )
         if problems:
             violations.append(
                 f"CLAIM_INVALID {work_item_id} ref={CLAIM_REF_PREFIX}{work_item_id} "
@@ -905,6 +918,7 @@ def _check(
     summary = (
         f"base={base} head={head} claim_refs={len(claims)} "
         f"checked={checked} historical={historical} quarantined={quarantined} "
+        f"rollup_inherited={rollup_inherited} "
         f"violations={len(violations)} "
         f"mode={'verify-all' if verify_all else 'changed'}"
     )
@@ -915,6 +929,10 @@ def _check(
         return 1
     if historical:
         print(f"NOTE: HISTORICAL_CLAIM {historical} merged claim(s) accepted as evidence")
+    if rollup_inherited:
+        print(f"NOTE: ROLLUP_INHERITED {rollup_inherited} closed-PR claim(s) inherited by rollup PR")
+    for note in promoted_notes:
+        print(f"NOTE: RELEASE_PROMOTION_CLAIM {note}")
     if checked == 0 and historical == 0:
         # Nothing was verified. "PASS (checked=0)" reads as a green gate while
         # having examined nothing, so the empty run gets its own verdict. The
@@ -939,25 +957,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--head-ref", default="HEAD")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--pull-request", type=int, default=None)
+    parser.add_argument("--pull-request-head-ref", default=None)
     parser.add_argument("--repository", default=None)
+    parser.add_argument("--base-branch", default=None)
+    parser.add_argument("--head-branch", default=None)
+    parser.add_argument("--head-repository", default=None)
+    parser.add_argument("--pr-head-sha", default=None)
+    parser.add_argument("--resolve-promotion-from-pr", action="store_true")
     parser.add_argument("--verify-all", action="store_true")
     parser.add_argument("--repo", default=None, help="repository to inspect")
     args = parser.parse_args(argv)
 
     if args.pull_request is not None and not args.repository:
-        print(
-            "WORK ITEM ID CLAIM: INCOMPLETE (--pull-request requires --repository)"
-        )
+        print("WORK ITEM ID CLAIM: INCOMPLETE (--pull-request requires --repository)")
         return 2
     try:
         return check(
-            base_ref=args.base_ref,
-            head_ref=args.head_ref,
-            remote=args.remote,
-            pull_request=args.pull_request,
-            verify_all=args.verify_all,
-            repo=args.repo,
-            repository=args.repository,
+            base_ref=args.base_ref, head_ref=args.head_ref, remote=args.remote,
+            pull_request=args.pull_request, pull_request_head_ref=args.pull_request_head_ref,
+            verify_all=args.verify_all, repo=args.repo, repository=args.repository,
+            base_branch=args.base_branch, head_branch=args.head_branch,
+            head_repository=args.head_repository, pr_head_sha=args.pr_head_sha,
+            resolve_promotion_from_pr=args.resolve_promotion_from_pr,
         )
     except Incomplete as exc:
         print(f"WORK ITEM ID CLAIM: INCOMPLETE ({exc})")

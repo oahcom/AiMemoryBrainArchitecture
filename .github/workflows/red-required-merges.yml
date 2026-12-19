@@ -24,9 +24,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Self-test detector
         run: |
@@ -35,6 +36,7 @@ jobs:
           python3 -m unittest -v test_check_red_required_merges.py
           python3 -m unittest -v test_failure_set_diff.py
           python3 -m unittest -v test_bind_gov_doc_001_input.py
+          python3 -m unittest -v test_bind_gov_doc_001_live_capture.py
           python3 -m unittest -v test_bind_gov_doc_001_input_cli.py
 
       - name: Audit required-check state at merge time

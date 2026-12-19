@@ -1,0 +1,128 @@
+work_item_id: AID-2027-1244
+title: "Ratify 02-domain-model structural compatibility truth table & DM-SP-NEG-04 (Issue #4086 / PR #4082)"
+class: DOC
+risk: LOW
+risk_rationale: >-
+  Documentation-only update to 02-domain-model/scope-and-permission-model.md
+  and its docs/en/ and docs/zh-CN/ mirrors adding §17.3 Structural Compatibility
+  Truth Table (SP-STR-01..SP-STR-05), SP-NEG-02 delegation, and DM-SP-NEG-04
+  (SCOPE_INVALID), with calibrated bilingual Source revision pointers and
+  AID-2027-1244 work-item provenance. Does not touch crates/**, schemas, or CI scripts.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner B (Domain Model Architect)"
+acceptance_authority: "Architecture Governance (Owner B)"
+attribution: >-
+  Pure-Arch domain-model contract ratification for Issue #4086 / PR #4082
+  targeting release/2026-12-14.
+
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4082
+base_branch: release/2026-12-14
+base_commit_sha: df3c79e317923c0870084dc8c824b2e7fabfb4f9
+
+scope:
+  objective: >-
+    Ratify §17.3 Structural Compatibility Truth Table (SP-STR-01..SP-STR-05),
+    SP-NEG-02, and DM-SP-NEG-04 in 02-domain-model/scope-and-permission-model.md
+    and its bilingual mirrors, calibrate Source revision pointers, and register
+    AID-2027-1244 provenance for Issue #4086 / PR #4082.
+  in_scope:
+    - "02-domain-model/scope-and-permission-model.md"
+    - "docs/en/02-domain-model/scope-and-permission-model.md"
+    - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "14-ai-development/work-items/AID-2027-1244/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, scripts/**, or .github/**."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "Root and bilingual mirrors include §17.3 (SP-STR-01..SP-STR-05), SP-NEG-02, and DM-SP-NEG-04."
+    - "docs/en/ and docs/zh-CN/ Source revision pointers match exact root blob SHA fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa."
+    - "All 8 local governance gates (GOV-DOC-001, GOV-DOC-002, Source revision, uniqueness, manifest parse/schema, session evidence, test reachability) pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "02-domain-model/scope-and-permission-model.md"
+    relationship: normative
+    blob_sha: "fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa"
+  - path: "docs/en/02-domain-model/scope-and-permission-model.md"
+    relationship: normative
+    blob_sha: "667232a3aaa547659a33183577e886640cab69c0"
+  - path: "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    relationship: normative
+    blob_sha: "d7d825a1a7cb70904ed5382979c88b82c6d6d9a9"
+  - path: "14-ai-development/work-items/AID-2027-1244/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
+    relationship: reference
+    blob_sha: "b6653b4fda2f0dac792c81643be395dcfcf0fe05"
+  - path: "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+    relationship: evidence
+    blob_sha: "8e00f3aea726d2a595ffcfc4b3dd3003f88db2e5"
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Documentation-only domain-model scope compatibility truth table ratification
+    and AID-2027-1244 provenance registration for Issue #4086 / PR #4082.
+  files_changed:
+    - "02-domain-model/scope-and-permission-model.md"
+    - "docs/en/02-domain-model/scope-and-permission-model.md"
+    - "docs/zh-CN/02-domain-model/scope-and-permission-model.md"
+    - "14-ai-development/work-items/AID-2027-1244/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-14"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_work_item_uniqueness.py --base c9ce6aaeb41ee9a93a9633eb6adcda410af5e061 --head HEAD --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request 4082 --repository oahcom/AiMemoryBrainArchitecture --pull-request-head-ref feat/issue-3117-scope-dag-authority"
+    - "python3 scripts/ci/check_manifest_parse.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 -m scripts.governance.session_evidence.validate"
+    - "python3 scripts/ci/check_test_reachability.py"
+
+session_evidence:
+  - role: "Normative domain-model ratification, bilingual Source revision calibration, and AID-2027-1244 provenance registration for Issue #4086 / PR #4082."
+    issue_refs:
+      - "#4086"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
+    executed_prompt_sha256: "f2a2309681caa20643b3babfea5469f08269639ddc59556f444ce4198f14c1af"
+    executed_prompt_bytes: 2642
+    prompt_file_blob_sha: "b6653b4fda2f0dac792c81643be395dcfcf0fe05"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
+prompt_sha256: "f2a2309681caa20643b3babfea5469f08269639ddc59556f444ce4198f14c1af"
+prompt_bytes: 2642
+prompt_file_blob_sha: "b6653b4fda2f0dac792c81643be395dcfcf0fe05"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1244/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1244/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
