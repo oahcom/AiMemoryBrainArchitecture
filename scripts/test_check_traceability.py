@@ -263,6 +263,46 @@ class TraceabilityTests(TraceabilityTestBase):
                     _load_yaml_doc_and_node(text, "manifest")
                 self.assertFalse(manifest_identity_is_valid(text, AID))
 
+    def test_strip_yaml_comment_handles_multiline_inputs(self) -> None:
+        cases = (
+            ("foo # first\nbar # second", "foo"),
+            ('"a\n# inside" # outside\nbar', '"a\n# inside"'),
+            ("'a\n# inside' # outside\nbar", "'a\n# inside'"),
+            ('"unclosed\n# still inside', '"unclosed\n# still inside'),
+            ("line1\n# line2 comment", "line1"),
+        )
+        for source, expected in cases:
+            with self.subTest(source=source):
+                self.assertEqual(strip_yaml_comment(source), expected)
+
+    def test_yaml_alias_diamond_dag_and_cycle_handling(self) -> None:
+        # Staggered diamond DAG (max depth <= 100) must complete without exponential blowup.
+        stag_lines = [
+            f"work_item_id: {AID}",
+            "title: Diamond DAG manifest",
+            "date: 2026-12-01",
+            "n0: &n0 [x]",
+        ]
+        for i in range(1, 30):
+            stag_lines.append(f"n{i}: &n{i} [[*n{i - 1}], *n{i - 1}]")
+        stag_text = "\n".join(stag_lines) + "\n"
+        doc, root_node = _load_yaml_doc_and_node(stag_text, "manifest")
+        self.assertIsInstance(doc, dict)
+        self.assertIsNotNone(root_node)
+        self.assertTrue(manifest_identity_is_valid(stag_text, AID))
+
+        # Cyclic alias must fail closed with ValueError (no RecursionError).
+        cyclic_text = (
+            f"work_item_id: {AID}\n"
+            "title: Cyclic manifest\n"
+            "date: 2026-12-01\n"
+            "loop: &loop\n"
+            "  - *loop\n"
+        )
+        with self.assertRaisesRegex(ValueError, "exceeds maximum depth 100"):
+            _load_yaml_doc_and_node(cyclic_text, "manifest")
+        self.assertFalse(manifest_identity_is_valid(cyclic_text, AID))
+
     def test_stage0_top_level_block_title_uses_decoded_yaml_value(self) -> None:
         manifest = self.manifest_path()
         for block_title in ("title: |\n", "title: |\n  \n"):

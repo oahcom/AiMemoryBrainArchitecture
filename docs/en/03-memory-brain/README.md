@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -40,12 +40,14 @@ document_metadata:
       - candidate
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "03-memory-brain/README.md"
     en: null
     zh-CN: "docs/zh-CN/03-memory-brain/README.md"
 ---
+
+> Source revision: `2bde43ec7395caf16c6e8ed59d9526e38dac23eb`
 
 # Memory Brain — Reading Guide
 
@@ -63,6 +65,7 @@ document_metadata:
 6. [Canonical Commit and Cursor Semantics](commit-cursor-semantics.md) — distinct cursor namespaces.
 7. [Forget Fence and Completion Contract](../01-system-architecture/forget-fence-and-completion-contract.md) — D-owned suppression and proof boundary.
 8. [Forget Fence Operation and Publication Gate](forget-fence-operation-and-publication-gate.md) — operation-level linearization, race and JF-10/COC decisions.
+9. [Memory Brain Guide](memory-brain-guide.md) — informative companion guide to the D-owned source specifications.
 
 ## Authority and status
 
@@ -109,3 +112,26 @@ Each document records the exact Owner branch and source blob SHA. Re-query the D
 | Context | G — Context | NEEDS-HUMAN |
 | BMCP | H — BMCP | NEEDS-HUMAN |
 | Security Governance | I — Security Governance | NEEDS-HUMAN |
+
+## Stage-2 Folding & Complete Companion Contract Index (`#4242` SSOT-1)
+
+- **Authority & Retired Drafts**: Primary Root Specs: `memory-lifecycle-manager.md`, `commit-cursor-semantics.md`, `forget-fence-operation-and-publication-gate.md`, `canonical-memory-store.md`, `memory-brain-overview.md`, `memory-brain-guide.md`. Cross-domain Stage-2 back-pointers apply to `04-memory-compiler/`, `05-memory-runtime/`, and `10-storage-consistency/`. Superseded/deprecated root stubs: none active (all 24 root specs active; `#1869`/`#1870` closed umbrella `DEFERRED` clauses tracked in Stage-2 backlog).
+- **Newly Indexed Active Companion Contracts (18 added; 24/24 total indexed)**:
+  - `archived-restore-evidence-expiry-and-suppression-traversal-contract.md` (`Candidate` / `Normative`)
+  - `canonical-delta-api-and-snapshot-replay-contract.md` (`Candidate` / `Normative`)
+  - `canonical-read-snapshot-and-bounded-suppression-traversal-contract.md` (`Candidate` / `Normative`)
+  - `canonical-sequence-partitioning-and-transactional-outbox-contract.md` (`Candidate` / `Normative`)
+  - `canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`Candidate` / `Normative`)
+  - `commit-cursor-contiguity-and-consumer-conformance-contract.md` (`Candidate` / `Normative`)
+  - `compile-outbox-forget-race-and-crash-window-contract.md` (`Candidate` / `Normative`)
+  - `conflict-set-forget-propagation-and-t1-idempotency-contract.md` (`Candidate` / `Normative`)
+  - `event-payload-custody-and-compile-intent-dispatch-contract.md` (`Candidate` / `Normative`)
+  - `forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` (`Candidate` / `Normative`)
+  - `forget-fence-producer-admission-and-gate-contract-addendum.md` (`Candidate` / `Normative`)
+  - `index-watermark-contiguity-and-consumer-conformance-contract.md` (`Candidate` / `Normative`)
+  - `memory-lifecycle-state-and-suppression-addendum.md` (`Non-Canonical` / `Informative`)
+  - `multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md` (`Candidate` / `Normative`)
+  - `multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md` (`Candidate` / `Normative`)
+  - `producer-barrier-registry-dlq-and-late-derivative-contract.md` (`Candidate` / `Normative`)
+  - `proposition-envelope-and-claim-revision-storage-contract.md` (`Non-Canonical` / `Normative`)
+  - `snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md` (`Non-Canonical` / `Normative`)
