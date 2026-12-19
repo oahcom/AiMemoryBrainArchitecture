@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob cac167bdd096795e7871a5678a28490688b11387（待正式核验）。"
+      last_verification_note: "BMCP 操作注册表与错误映射契约中文镜像（#3364）；已对齐 Root blob 0c4be1caae1b36c10ee45333b39da9faf74453a5（待正式核验）。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -44,7 +44,7 @@ document_metadata:
 # BMCP 操作注册表、身份映射与结构化错误契约
 
 - 源规范：[规范性原文](../../../08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
-- 源版本: cac167bdd096795e7871a5678a28490688b11387
+- 源版本: 0c4be1caae1b36c10ee45333b39da9faf74453a5
 - 英文镜像：[BMCP Operation Registry, Identity Crosswalk, and Structured Error Contract](../../en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md)
 
 ## 1. 目的、范围与权属
@@ -145,7 +145,7 @@ document_metadata:
 
 ### 4.2 JSON-RPC 2.0 保留错误码映射表（`-32030`..`-32036`）
 
-JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保留。错误码 **`-32020`**（由 `#3184` 历史模式退役治理保留）明确排除在外，MUST NOT 复用或覆盖。
+JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保留。错误码 **`-32020`** 专用于 MCP `2026-07-28` Streamable HTTP Request Object `HeaderMismatch`（见 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md` §2.2.1 / §3.2 与 `protocol-baseline-bundle-manifest-and-cross-layer-contract.md` §6，而非历史模式退役治理），明确排除在 `-32030..-32036` 之外且 MUST NOT 复用或覆盖。
 
 | JSON-RPC 错误码 | `bmcp_category` | `error_type`（RFC 9457 URN） | `owner` | `retry_disposition` | `outcome_certainty` | 触发条件 |
 |---|---|---|---|---|---|---|

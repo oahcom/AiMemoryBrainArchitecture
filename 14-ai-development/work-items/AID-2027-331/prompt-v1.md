@@ -1,0 +1,3 @@
+Deliver zero-collision Pure-Arch contract for CM11-05 (Issue #3288) on release/2026-12-10 for oahcom/AiMemoryBrainArchitecture.
+Maintain 3 standalone files (02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md plus docs/en/ and docs/zh-CN/ mirrors) covering procedural workflow, multimodal forget, and DSR decay priority without touching crates/** or 14-ai-development/work-items/INDEX.md.
+Bind unique AID-2027-331 to PR #3596 (Closes #3288; legacy umbrella #1866 LEGACY_UNDECLARED), author manifest.yaml / prompt-v1.md / session-evidence.md, verify local governance gates PASS, push, update PR body, and clean up worktree.

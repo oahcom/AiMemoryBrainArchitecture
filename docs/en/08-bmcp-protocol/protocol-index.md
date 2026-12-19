@@ -5,14 +5,14 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
     evidence_verification:
       verification_status: Unverified
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
-    normative_status: Informative
+    normative_status: Normative
     canonical_conflict_status: None
   bilingual_counterpart:
     source: "08-bmcp-protocol/protocol-index.md"
@@ -28,6 +28,8 @@ document_metadata:
 - Checker: `python3 08-bmcp-protocol/scripts/check_protocol_index.py`
 - Regression tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - Chinese counterpart: [BMCP 协议消息类型索引](../../zh-CN/08-bmcp-protocol/protocol-index.md)
+- Source: [08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
+- Source revision: 4c26b820c15bd2c9e4bc1338ec6386ba31e2d7ef
 
 ## Inventory method and measured result
 
@@ -53,7 +55,7 @@ JSON Pointers below identify the exact `const` constraint (or the enclosing prop
 | `APPLIED_DELIVERY_EVIDENCE_RECORDED` | `phase-3.8.25-h-applied-delivery-evidence-hardening-addendum.md`; `phase-3.8.26-h-applied-delivery-evidence-csubmitoutcome-join-addendum.md` | `schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json` — `/properties/message_type/const` | `validators/applied_delivery_evidence_validator.py` | `tests/conformance/applied_delivery_evidence/test_applied_delivery_evidence.py` | **IMPLEMENTED (artifact presence)** — schema, validator and test files exist. Not a production-conformance claim. |
 | `COC_PARTICIPANT_MANIFEST` | Schema-local definition; `runtime_reference/recovery_cutoff_semantics.py` is reference code, not an authority source | `schemas/bmcp.recovery-cutoff-1.0.5.schema.json` — `/$defs/participantManifest/properties/message_type/const` | — (no dedicated validator located) | `tests/conformance/recovery_cutoff/test_two_phase_recovery.py` (fixture/reference coverage) | **SCHEMA PRESENT** — test/reference presence does not establish authoritative conformance. |
 | `COC_RECOVERY_CUTOFF_BATCH` | Schema-local definition; `runtime_reference/unified_manifest_semantics.py` is reference code, not an authority source | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/0/allOf/1/properties/message_type/const` | — (reference semantics are not a production validator) | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`; `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_17.py` | **SCHEMA + REFERENCE TESTS PRESENT** — no production or authority-backed conformance claim. |
-| `C_PROVIDER_OUTCOME_RECORDED` | C-owned CSubmitOutcome 1.0.1 source schema fixture; H Phase 3.8.26 join addendum; C outcome semantics remain C-owned | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/10/allOf/1/properties/message_type/const`; repeated conditional guard at `/oneOf/10/allOf/9/if/properties/message_type/const` | `validators/provider_outcome_validator.py`; `validators/provider_outcome_validator_1_2_15.py`; `validators/envelope_auth_validator.py`; `validators/gateway_attestation_validator.py` | `tests/conformance/provider_outcome/test_provider_outcome.py`; `tests/conformance/provider_outcome/test_provider_outcome_validator.py`; `tests/conformance/provider_outcome/test_envelope_auth_validator.py`; `tests/conformance/provider_outcome/test_gateway_attestation_validator.py` | **PARTIAL** — BMCP structure/reference validation exists; C-owned issuer, ledger, gate, provider-side-effect and final-request authority checks remain external/UNKNOWN when unavailable. |
+| `C_PROVIDER_OUTCOME_RECORDED` | C-owned CSubmitOutcome 1.0.1 source schema fixture; H Phase 3.8.26 join addendum; C outcome semantics remain C-owned | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/10/allOf/1/properties/message_type/const`; repeated conditional guard at `/oneOf/10/allOf/9/if/properties/message_type/const` | `validators/canonical_validator.py`; `validators/envelope_auth_validator.py`; `validators/gateway_attestation_validator.py` | `tests/conformance/provider_outcome/test_provider_outcome.py`; `tests/conformance/provider_outcome/test_provider_outcome_validator.py`; `tests/conformance/provider_outcome/test_canonical_validator_coverage.py`; `tests/conformance/provider_outcome/test_envelope_auth_validator.py`; `tests/conformance/provider_outcome/test_gateway_attestation_validator.py` | **PARTIAL** — BMCP structure/reference validation exists; C-owned issuer, ledger, gate, provider-side-effect and final-request authority checks remain external/UNKNOWN when unavailable. |
 | `I_JF10_TERMINAL_DECISION_OBSERVED` | `docs/en/07-agent-integration/phase-3.6-c-submit-cross-authority-causal-order-contract.md` (source reference); exact message spelling is preserved | `schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json` — `/oneOf/2/properties/message_type/const` | — (no dedicated validator located) | — (no message-specific test located) | **SCHEMA PRESENT** — no conformance verdict. |
 | `JF10_BRIDGE_RECONCILIATION_RECORDED` | Schema-local definition; no separate normative source mapped in this scoped audit | `schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json` — `/oneOf/4/properties/message_type/const`; also Unified 1.2.17 `/oneOf/9/allOf/1/properties/message_type/const` | — (no dedicated validator located) | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py` (message-family coverage) | **SCHEMA + LIMITED TEST REFERENCE** — no dedicated validator or production conformance claim. |
 | `JF10_I_TERMINAL_DECISION_OBSERVED` | Schema-local definition; do not conflate with `I_JF10_TERMINAL_DECISION_OBSERVED` | `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` — `/oneOf/7/allOf/1/properties/message_type/const` | — (no dedicated validator located) | `tests/conformance/recovery_cutoff/test_unified_manifest_1_2_15.py`; `tests/conformance/recovery_cutoff/test_i_crypto_profile.py` | **SCHEMA + REFERENCE TESTS PRESENT** — no production authority claim. |
@@ -199,7 +201,7 @@ The RecoveryJoin schema, validator and conformance tests are present. The valida
 
 **Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`.** `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN. The proposal text retained in this section is the historical record of what that decision resolved; it does not by itself establish a canonical baseline, supersession, or archival disposition.
 
-The document frontmatter remains authoritative: `decision_status: Draft`, `verification_status: Unverified`, and `normative_status: Informative`. This section MUST NOT override or upgrade these metadata values.
+The document frontmatter remains authoritative: `decision_status: Under-Review`, `verification_status: Unverified`, and `normative_status: Normative`. This section MUST NOT override or upgrade these metadata values.
 
 ### Proposed Candidate Baseline
 
@@ -223,13 +225,13 @@ The Phase 1 baseline question this gate guarded was adjudicated in `14-ai-develo
 
 Until the applicable approvals are recorded, lifecycle dispositions remain proposals and `canonical current version` remains NOT DECLARED. No implementation, index entry, or test result independently converts a proposed status into a terminal lifecycle state.
 
-## Unified 1.2.17 Candidate Baseline Convergence Ledger (CANDIDATE)
+## Unified 1.2.17 Phase 1 Baseline Evidence Ledger (DECIDED; Canonical Current NOT DECLARED)
 
 ### Status and authority boundary
 
 **Status: Phase 1 baseline DECIDED — BMCP Unified 1.2.17, adjudicated in `14-ai-development/adr/OWNER-RULING-2026-12-02-V3-APPROVED.md`; `canonical current version` remains NOT DECLARED, and the 1.2.17 validator gap plus the version-release/publication rules remain OPEN.** The ledger rows below are the measured record that supported that decision, not an open ratification request.
 
-This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not elevate the existing document metadata: `decision_status: Draft`, `verification_status: Unverified`, `normative_status: Informative`, and `canonical_status: Non-Canonical` remain unchanged (`08-bmcp-protocol/protocol-index.md` §document_metadata).
+This ledger records measured schema artifacts, structural deltas, audit coverage, provenance conflicts, and unresolved candidate-baseline risks. It does not independently elevate approval, verification, or canonical authority beyond the promoted document metadata (`decision_status: Under-Review`, `verification_status: Unverified`, `normative_status: Normative`, and `canonical_status: Non-Canonical`; `08-bmcp-protocol/protocol-index.md` §document_metadata).
 
 The existing declaration remains exactly: **canonical current version: NOT DECLARED** (`08-bmcp-protocol/protocol-index.md:114`). The observed highest artifact revision, 1.2.17, and the DECIDED Phase 1 baseline are not declarations of a canonical current version (`08-bmcp-protocol/protocol-index.md:114-121`; `08-bmcp-protocol/protocol-index.md:193-205`).
 
@@ -239,14 +241,7 @@ The existing `## Message types` section and its 22-row, six-column table remain 
 
 ### Two version axes (measured)
 
-The Unified schema exposes two distinct version axes:
-
-| Axis | Measured declaration | Meaning | Provenance |
-|---|---|---|---|
-| Artifact revision | `schema_artifact_revision = 1.2.17` | Identifies the individual schema artifact revision. | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280` |
-| Wire family version | `schema_version = 1.3.0` | Identifies the protocol-family wire version. This value has remained 1.3.0 from artifact revision 1.2.9 onward. | `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.9.schema.json:2025-2027` |
-
-A future canonical-current declaration must explicitly identify which axis it names. The unqualified expression `current 1.2.17` is ambiguous because 1.2.17 is the artifact revision while the measured wire family version is 1.3.0 (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2113-2115`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`).
+Non-authoritative mirror reference to the single authoritative status tuple `BMCP-1.2.17-BASELINE-STATUS-01` in `08-bmcp-protocol/protocol-index.md` (not an independent status declaration): `schema_artifact_revision = 1.2.17` (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:2278-2280`) identifies the individual schema artifact revision (`DECIDED` Phase 1 baseline per `OWNER_RULING_20261202#16`), whereas `schema_version = 1.3.0` (`...:2113-2115`; unchanged since `1.2.9:2025-2027`) identifies the envelope wire-family grammar version only. Both are strictly separate from the protocol release/lifecycle axis (`protocol_version` / Phase 2 BMCP `1.3.0` evolution and `canonical_current_declaration.status = NOT_DECLARED`, governed solely by `08-bmcp-protocol/version-release-policy.yaml` and `08-bmcp-protocol/version-lifecycle-state-machine.md`; Issue #3145). Any future canonical-current declaration MUST explicitly name its axis; unqualified `current 1.2.17` is ambiguous.
 
 The top-level `description` text in artifact revisions 1.2.13 through 1.2.17 has the same first 120 characters, despite measured structural changes between those revisions. Consequently, that description is not evidence of the actual version-to-version structural delta. Pointer measurements, rather than copied description text, are the provenance basis for the recorded structural changes (`08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.13.schema.json:5`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.14.schema.json:5`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.15.schema.json:5`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.16.schema.json:5`; `08-bmcp-protocol/schemas/bmcp.coc-jf10-unified-1.2.17.schema.json:5`).
 
@@ -451,3 +446,21 @@ This section assigns accountability according to the recorded Owner Ruling.
 | BMCP protocol crate implementation | CRATES/A | Owner Ruling 2026-12-01 |
 | Protocol index and inventory documentation | ARCH_DOC | Owner Ruling 2026-12-01 |
 | Cross-pillar governance and milestone control | META_GOV | Owner Ruling 2026-12-01 |
+
+## Semantic Validator & Conformance Acceptance Matrix (Issue #3145)
+
+Of the 22 registered `message_type` entries, 3 carry dedicated semantic validators, leaving **19 types** requiring dedicated validators (**7** also lacking conformance tests); dual version-axis rules are defined once in `### Two version axes (measured)` above.
+
+| Coverage Tier (22-Type Crosswalk) | Registered `message_type` Identifiers | Required Validation & Conformance Acceptance | Owner |
+| --- | --- | --- | --- |
+| **Covered (3)** | `APPLIED_DELIVERY_EVIDENCE_RECORDED`, `C_PROVIDER_OUTCOME_RECORDED`, `RECOVERY_JOIN_PROOF` | Retain dedicated `validators/*` and conformance suites as regression baseline; no silent downgrade. | `H Owner` + `CRATES/A` |
+| **Tier A — No Validator, Tests Present (12)** | `COC_PARTICIPANT_MANIFEST`, `COC_RECOVERY_CUTOFF_BATCH`, `JF10_BRIDGE_RECONCILIATION_RECORDED`, `JF10_I_TERMINAL_DECISION_OBSERVED`, `JF10_PREPARED_PARTICIPANT_REGISTERED`, `JF10_PREPARE_INTENT_REGISTERED`, `JF10_STORAGE_PARTICIPANT_RESOLVED`, `OWNER_LOCAL_GATE_RELEASE`, `OWNER_LOCAL_PENDING_GATE`, `PARTICIPANT_SET_RECONCILIATION`, `RECOVERY_CUTOFF_BATCH`, `RECOVERY_EPOCH_COMPLETED` | Implement authority-backed semantic validators (field presence, watermark/epoch monotonicity, `scope` binding, unknown-field fail-closed rejection) and add wrong-version/unauthorized-scope negative fixtures. | `H Owner` + `CRATES/A` |
+| **Tier B — No Validator & No Tests (7)** | `I_JF10_TERMINAL_DECISION_OBSERVED`, `OWNER_ADMISSION_ENTRY`, `OWNER_ADMISSION_SNAPSHOT_ATTESTATION`, `OWNER_GATE_RELEASE_ATTESTATION`, `STORAGE_JF10_PARTICIPANT_RESOLVED`, `Storage.PreparedParticipantReceipt`, `Storage.StorageResolutionProof` | Implement dedicated semantic validator + >=1 positive golden fixture and >=3 fail-closed negative vectors (malformed envelope, stale authority, unauthorized scope) per type; CI-enforced before `CANDIDATE -> DECIDED`. | `H Owner` + `CRATES/A` |
+
+### Capability Negotiation (`adapter-capability-and-applied-attestation.md`) Exit-from-`CANDIDATE` Gate
+
+Promotion out of `CANDIDATE` MUST satisfy: (1) dedicated semantic validator enforcing `1.2.17` baseline and explicit capability allowlist (zero silent downgrade); (2) conformance pass on positive negotiation, unsupported-capability fail-closed rejection, and Applied Attestation binding; (3) `H_OWNER` + `ARCHITECTURE_OWNER` ratification in `version-release-policy.yaml` without altering `canonical_current_declaration`.
+
+### Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Ledger
+
+- [`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md) (Chinese sibling: [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md)): Consolidates child issues (`#348`, `#874`, `#1203`, `#1849`), `BMCP-1.2.17-BASELINE-STATUS-01`, the 22-type conformance matrix, and the `H_OWNER` + `ARCHITECTURE_OWNER` ratification exit gate without promoting `1.2.17` to `canonical-current`.

@@ -13,7 +13,6 @@
 # Four additional steward entries represent measured Draft metadata defects.
 # These entries remain fatal until their source documents are repaired.
 # Preserve this explanatory header when replacing the entries.
-APPROVAL_AUTHORITY_UNRESOLVED	14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.md
 APPROVAL_AUTHORITY_UNRESOLVED	14-ai-development/prompts/global/chatgpt-session-contract-v2.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md
@@ -99,7 +98,6 @@ STEWARD_UNAUTHORIZED	docs/en/03-memory-brain/forget-fence-operation-and-publicat
 STEWARD_UNAUTHORIZED	docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md
 STEWARD_UNAUTHORIZED	docs/en/06-memory-context/memory-context-guide.md
 STEWARD_UNAUTHORIZED	docs/en/06-memory-context/phase-3.8.27-g-claim-fact-visibility-addendum.md
-STEWARD_UNAUTHORIZED	docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md
 STEWARD_UNAUTHORIZED	docs/en/13-engineering-decisions/req02-fts5-vs-like-benchmark.md
 STEWARD_UNAUTHORIZED	docs/en/13-engineering-decisions/req02-fts5-vs-like-decision.md
 STEWARD_UNAUTHORIZED	docs/en/13-engineering-decisions/technology-architecture-overview.md

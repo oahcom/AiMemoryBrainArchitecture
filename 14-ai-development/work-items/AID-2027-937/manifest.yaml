@@ -1,0 +1,85 @@
+work_item_id: AID-2027-937
+title: "docs(13-engineering-decisions): add three-axis acceptance provenance and ADR closure contract (#3428)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Scoped doc delivery for Issue #3428 (PR #3617); no crates/** or INDEX.md edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized delivery for Issue #3428 (PR #3617) targeting release/2026-12-11."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3617
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Deliver scoped change for Issue #3428 (PR #3617) bound 1-to-1 to AID-2027-937."
+  in_scope:
+    - "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    - "14-ai-development/work-items/AID-2027-937/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-937/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-937/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or overlapping files."
+  acceptance_criteria:
+    - "All local architecture, bilingual, source-revision, and work-item validators pass with 0 new violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-937/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-937/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-937/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    relationship: design
+    blob_sha: "b54a10f50e60f2d3bbeb1bd9e06c6c6656b59083"
+  - path: "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-937/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-937/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-937/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Scoped delivery for Issue #3428 (PR #3617) plus AID-2027-937 bundle."
+  files_changed: []
+  tests:
+    - "10/10 local validators PASS"
+session_evidence:
+  - role: "Worker session for Issue #3428 (PR #3617) and AID-2027-937 registration."
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-937/prompt-v1.md"
+    executed_prompt_sha256: "0eb4638f5146ef7f6e0822c28daffa2dba6a4a1d1c00f3057f63402dc3e604e6"
+    executed_prompt_bytes: 647
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-937/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-937/prompt-v1.md"
+prompt_sha256: "0eb4638f5146ef7f6e0822c28daffa2dba6a4a1d1c00f3057f63402dc3e604e6"
+prompt_bytes: 647
+prompt_file_blob_sha: "4d423f1368b3688fca401590ad152b502c4073fd"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-937/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-937/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

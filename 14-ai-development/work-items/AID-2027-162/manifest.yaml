@@ -1,0 +1,116 @@
+work_item_id: AID-2027-162
+title: "Pure-arch Break-Glass emergency authorization contract (#3247, PR #3352)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Adds the standalone zero-overlap pure-architecture trilingual Break-Glass emergency
+  authorization contract (3 documentation files) plus 1-to-1 Work Item registration
+  (AID-2027-162, 3 files; 6 files total) targeting release/2026-12-11. Does not modify
+  crates/**, scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md,
+  09-security-governance/README.md, or 14-ai-development/work-items/INDEX.md.
+  No human Owner risk assessment is recorded.
+status: IN_PROGRESS
+id_status: CLAIMED
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  User-authorized Work Item 3-piece bundle registration for PR #3352 (Issue #3247)
+  targeting release/2026-12-11.
+
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+pull_request: 3352
+
+scope:
+  objective: >-
+    Deliver the standalone zero-overlap 3-file trilingual Break-Glass emergency
+    authorization contract in PR #3352 (Issue #3247) targeting release/2026-12-11
+    and register the compliant 1-to-1 Work Item bundle AID-2027-162 explicitly
+    declaring all 3 business documentation paths and 3 Work Item files (6 files total).
+  in_scope:
+    - "09-security-governance/break-glass-emergency-authorization-contract.md"
+    - "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
+    - "14-ai-development/work-items/AID-2027-162/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-162/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 09-security-governance/scope-and-revocation-policy.md, 09-security-governance/principal-actor-and-authorization-contract.md, 09-security-governance/README.md (split into a downstream PR after #3259 merges), or 14-ai-development/work-items/INDEX.md."
+    - "Merging directly into main."
+  acceptance_criteria:
+    - "AID-2027-162 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3352."
+    - "All 3 business documentation paths are explicitly declared in manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree HEAD with 0 violations for AID-2027-162."
+    - "PR #3352 maintains the exact 6-file zero-overlap scope (3 trilingual contract files + 3 AID-2027-162 files) targeting release/2026-12-11 and binds AID-2027-162 session evidence."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-162/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-162/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/break-glass-emergency-authorization-contract.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-162/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-162/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Documentation-only standalone zero-overlap Break-Glass emergency authorization
+    contract across 3 trilingual security-governance files plus 3 AID-2027-162 Work
+    Item bundle files (6 files total) targeting release/2026-12-11.
+  files_changed:
+    - "09-security-governance/break-glass-emergency-authorization-contract.md"
+    - "docs/en/09-security-governance/break-glass-emergency-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/break-glass-emergency-authorization-contract.md"
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py 14-ai-development/work-items/AID-2027-162/manifest.yaml"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+
+session_evidence:
+  - role: "Worker session for PR #3352 AID-2027-162 Work Item 3-piece bundle registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
+    executed_prompt_sha256: "1980a2cae3eb2fffbadaeda20b3defc5bc321d4c85cf5ec6413977a4eec6f0c8"
+    executed_prompt_bytes: 1037
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-162/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
+prompt_sha256: "1980a2cae3eb2fffbadaeda20b3defc5bc321d4c85cf5ec6413977a4eec6f0c8"
+prompt_bytes: 1037
+prompt_file_blob_sha: "fcc661f4e878c261a12d462feb7e024712ea72b5"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-162/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-162/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

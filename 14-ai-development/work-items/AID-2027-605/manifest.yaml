@@ -1,0 +1,139 @@
+work_item_id: AID-2027-605
+title: "fix(ci): standardize workflow concurrency blocks to eliminate PR queue starvation (#3639)"
+class: CI
+risk: LOW
+risk_rationale: "Register independent 1-to-1 Work Item 3-file bundle for PR #3642 (#3639); no crates/**, main, or INDEX.md touched."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "User-authorized Track CJ2 overlap resolution and 1-to-1 Work Item registration for PR #3642."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+pull_request: 3642
+scope:
+  objective: "fix(ci): standardize workflow concurrency blocks to eliminate PR queue starvation (#3639)"
+  in_scope:
+    - ".github/workflows/abr-forget-cross-owner-model.yml"
+    - ".github/workflows/ai-owner-worker-bootstrap-labels.yml"
+    - ".github/workflows/aid-2026-001-manifest-validation.yml"
+    - ".github/workflows/aid-2026-001-reference-model.yml"
+    - ".github/workflows/base-branch-health.yml"
+    - ".github/workflows/claim-authority-drift.yml"
+    - ".github/workflows/g-applied-reference-model.yml"
+    - ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    - ".github/workflows/markdown-link-integrity.yml"
+    - ".github/workflows/owner-governance-traceability.yml"
+    - ".github/workflows/protection-fingerprint.yml"
+    - ".github/workflows/publication-protocol-reference-model.yml"
+    - ".github/workflows/required-context-audit.yml"
+    - ".github/workflows/required-context-execution.yml"
+    - ".github/workflows/runner-admission-policy.yml"
+    - "scripts/test_check_required_contexts_merge_group.py"
+    - "14-ai-development/work-items/AID-2027-605/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-605/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, main, branch protection, or 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "AID-2027-605 claimed and bound 1-to-1 to PR #3642; zero overlap with peer PRs; all local validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-605/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-605/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: ".github/workflows/abr-forget-cross-owner-model.yml"
+    relationship: implementation
+  - path: ".github/workflows/ai-owner-worker-bootstrap-labels.yml"
+    relationship: implementation
+  - path: ".github/workflows/aid-2026-001-manifest-validation.yml"
+    relationship: implementation
+  - path: ".github/workflows/aid-2026-001-reference-model.yml"
+    relationship: implementation
+  - path: ".github/workflows/base-branch-health.yml"
+    relationship: implementation
+  - path: ".github/workflows/claim-authority-drift.yml"
+    relationship: implementation
+  - path: ".github/workflows/g-applied-reference-model.yml"
+    relationship: implementation
+  - path: ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    relationship: implementation
+  - path: ".github/workflows/markdown-link-integrity.yml"
+    relationship: implementation
+  - path: ".github/workflows/owner-governance-traceability.yml"
+    relationship: implementation
+  - path: ".github/workflows/protection-fingerprint.yml"
+    relationship: implementation
+  - path: ".github/workflows/publication-protocol-reference-model.yml"
+    relationship: implementation
+  - path: ".github/workflows/required-context-audit.yml"
+    relationship: implementation
+  - path: ".github/workflows/required-context-execution.yml"
+    relationship: implementation
+  - path: ".github/workflows/runner-admission-policy.yml"
+    relationship: implementation
+  - path: "scripts/test_check_required_contexts_merge_group.py"
+    relationship: implementation
+  - path: "14-ai-development/work-items/AID-2027-605/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-605/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "PR #3642 scoped changes with AID-2027-605 3-piece bundle."
+  files_changed:
+    - ".github/workflows/abr-forget-cross-owner-model.yml"
+    - ".github/workflows/ai-owner-worker-bootstrap-labels.yml"
+    - ".github/workflows/aid-2026-001-manifest-validation.yml"
+    - ".github/workflows/aid-2026-001-reference-model.yml"
+    - ".github/workflows/base-branch-health.yml"
+    - ".github/workflows/claim-authority-drift.yml"
+    - ".github/workflows/g-applied-reference-model.yml"
+    - ".github/workflows/h-applied-delivery-evidence-conformance.yml"
+    - ".github/workflows/markdown-link-integrity.yml"
+    - ".github/workflows/owner-governance-traceability.yml"
+    - ".github/workflows/protection-fingerprint.yml"
+    - ".github/workflows/publication-protocol-reference-model.yml"
+    - ".github/workflows/required-context-audit.yml"
+    - ".github/workflows/required-context-execution.yml"
+    - ".github/workflows/runner-admission-policy.yml"
+    - "scripts/test_check_required_contexts_merge_group.py"
+  tests:
+    - "8 local governance checks + check_test_reachability.py + session_evidence.validate"
+session_evidence:
+  - role: "Worker session for PR #3642 (AID-2027-605)."
+    issue_refs:
+      - "#3639"
+    implementing_ai_session: 2633a5ac-1e50-4856-afb5-05520694bdeb
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
+    executed_prompt_sha256: "6b4629db152c608139aa365bef14f027a2ba9683c6e30126a8571b7fa26642af"
+    executed_prompt_bytes: 1206
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-605/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
+prompt_sha256: "6b4629db152c608139aa365bef14f027a2ba9683c6e30126a8571b7fa26642af"
+prompt_bytes: 1206
+prompt_file_blob_sha: "85e2043f3c47bf46103a13484e21c11e2b86b8c9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "2633a5ac-1e50-4856-afb5-05520694bdeb"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-605/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-605/prompt-v1.md"
+  blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

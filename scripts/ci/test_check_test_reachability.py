@@ -503,6 +503,16 @@ class ReachabilityTest(unittest.TestCase):
         self.assertEqual(code, 0, out + err)
         self.assertIn("1 gate scripts, 1 unwired, 1 baselined, 0 expired", err)
 
+    def test_root_trusted_base_checkout_is_excluded_from_walk(self):
+        for rel in ("tests/test_sample.py", "_trusted_base/tests/test_sample.py"):
+            p = self.root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text("def test_a():\n    pass\n", encoding="utf-8")
+        self.workflow("      - run: python3 -m unittest discover -s tests\n")
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("1 test files, 1 reachable, 0 unreachable", err)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
