@@ -1,0 +1,97 @@
+work_item_id: AID-2027-332
+title: "Freeze Phase 1 Forget projection, crash recovery, and fail-closed matrix (PR #3431, Issue #3091 S3/4)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Documentation-only pure-architecture contract convergence for PR #3431 (Issue #3091) targeting release/2026-12-11. Preserves the 3 bilingual contract documents and binds PR #3431 1-to-1 to AID-2027-332. Does not modify crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md. No human Owner risk assessment is recorded."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized Track T B2b baseline sync and 1-to-1 Work Item registration for PR #3431 (Issue #3091) targeting release/2026-12-11."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+pull_request: 3431
+scope:
+  objective: "Sync PR #3431 (pure-architecture split 3/4 of #3253 for Issue #3091: authoritative D/I Forget/Tombstone persistence projection, crash-cut recovery matrix, and 10-condition fail-closed disposition matrix) onto latest origin/release/2026-12-11 and bind 1-to-1 Work Item AID-2027-332."
+  in_scope:
+    - "10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    - "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    - "docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    - "14-ai-development/work-items/AID-2027-332/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or historical-archive documents."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+    - "Merging PR #3431 or unlocking main."
+  acceptance_criteria:
+    - "AID-2027-332 has a create-only A claim ref and origin/work-item-claims projection\
+  \ bound to PR #3431."
+    - "All 3 external documentation paths changed by PR #3431 are explicitly declared in\
+  \ manifest.yaml and pass scripts/ci/check_work_item_documentation_links.py --tree\
+  \ HEAD with 0 violations."
+    - "PR #3431 targets release/2026-12-11 with latest baseline synced and explicit per-line\
+  \ changed paths (no brace expansion) in the PR body."
+    - "Local gates (check_work_item_documentation_links.py, check_bilingual_docs.py, test_check_document_management.py)\
+  \ pass with 0 new violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    relationship: design
+    blob_sha: "16d7fba456176dda13912c76debdbe587515ea0d"
+  - path: "docs/en/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/10-storage-consistency/phase-1-forget-projection-and-recovery-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-332/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Documentation-only pure-architecture contract convergence across 3 zero-overlap bilingual files plus 3 AID-2027-332 Work Item bundle files. No runtime or Rust code modified."
+  files_changed: []
+  tests:
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/test_check_document_management.py"
+session_evidence:
+  - role: "Worker session for Track T B2b baseline sync and AID-2027-332 registration on PR #3431."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_RECORDED
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+    executed_prompt_sha256: "be29e74d77fc4b376e1194a8fa29d547e959b53e6cb2d0475ea8f0a903b96fbf"
+    executed_prompt_bytes: 1310
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+prompt_sha256: "be29e74d77fc4b376e1194a8fa29d547e959b53e6cb2d0475ea8f0a903b96fbf"
+prompt_bytes: 1310
+prompt_file_blob_sha: "3192d7ad8c366e98ec8ad18bd6f461ecb47ecdac"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-332/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-332/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item; no reviewer UUID or approval is fabricated."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,89 @@
+work_item_id: AID-2027-130
+title: "Issue #3411 (SR17-02): Canonical Delta API, SnapshotBootstrapHandshake, and IndexWatermark Gap-Healing Contract (Stage 1)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Stage 1 standalone Draft/Candidate architecture contract + EN/ZH-CN mirrors + AID-2027-130 bundle (6 files). Zero crates/** or INDEX.md changes."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "Track 8 Stage 1 standalone architecture specification for Issue #3411 (SR17-02) targeting release/2026-12-11."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+pull_request: 3521
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+scope:
+  objective: "Define Stage 1 standalone Draft/Candidate contract for Canonical Delta API, SnapshotBootstrapHandshake, and IndexWatermark gap-healing (Issue #3411 / SR17-02)."
+  in_scope:
+    - "03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
+    - "docs/en/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
+    - "docs/zh-CN/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
+    - "14-ai-development/work-items/AID-2027-130/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-130/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-130/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 00-governance/**, or 14-ai-development/work-items/INDEX.md."
+    - "Stage 2 pointer updates to commit-cursor-semantics.md and retrieval-engine.md."
+  acceptance_criteria:
+    - "AID-2027-130 claim and PR_BOUND event ref bound to PR #3521 and feat/issue-3411-canonical-delta-snapshot-replay."
+    - "Root, EN, and ZH-CN specs satisfy GOV-DOC-001/002 metadata, Source revision pinning, and 1:1:1 RFC 2119 parity."
+    - "All 6 changed files declared in manifest.yaml and pass all local/CI governance gates."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-130/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-130/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-130/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
+    relationship: design
+    blob_sha: "f295bc7b12fedf4d132a37e249c191de21773660"
+  - path: "docs/en/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-130/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-130/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-130/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "DOC-only Stage 1 architecture contract for Issue #3411 (SR17-02); zero runtime code changes."
+  files_changed: []
+  tests:
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+session_evidence:
+  - role: "Worker session for Issue #3411 (SR17-02) Stage 1 contract authoring and AID-2027-130 registration."
+    issue_refs: []
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-130/prompt-v1.md"
+    executed_prompt_sha256: "0025f622265bb755ef435554ba4d40c12a6882f42b5944b027cc982984499d7a"
+    executed_prompt_bytes: 2373
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-130/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-130/prompt-v1.md"
+prompt_sha256: "0025f622265bb755ef435554ba4d40c12a6882f42b5944b027cc982984499d7a"
+prompt_bytes: 2373
+prompt_file_blob_sha: "f006ab7dc94dd12a0b567bf037b4e8d6e9335eff"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-130/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-130/prompt-v1.md"
+  blocker_reason: "Independent reviews and Owner D/F/E acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

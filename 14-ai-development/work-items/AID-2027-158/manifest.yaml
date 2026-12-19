@@ -1,0 +1,89 @@
+work_item_id: AID-2027-158
+title: "[Security][SEC14-04] Partial-Scope Projection Digest, Stateless AEAD Cursor, and Side-Channel Defense Contract"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Stage 1 pure-architecture specification for Issue #3407 (SEC14-04); zero edits to crates/**, CI gates, INDEX.md, or baseline files."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized Stage 1 pure-architecture specification for Issue #3407 (SEC14-04) under umbrella #1872."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
+pull_request: 3579
+scope:
+  objective: "Specify SEC14-04 ScopedProjectionEnvelope, RFC 8785 JCS domain-separated projection_digest, pre-emission full-page filtering, stateless AEAD cursor, and CWE-204/208/BudgetLeak MIA bounds."
+  in_scope:
+    - "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    - "14-ai-development/work-items/AID-2027-158/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-158/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-158/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 14-ai-development/work-items/INDEX.md, or any existing baseline specification."
+  acceptance_criteria:
+    - "All 6 exclusive new files pass GOV-DOC-002, bilingual pairing, source revision pinning, and work-item registry/schema gates."
+    - "Exact 1:1:1 RFC 2119 verb parity across Root, EN, and ZH-CN mirrors using MUST NOT (zero MUST NEVER)."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-158/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-158/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-158/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    relationship: design
+    blob_sha: "bebeb43990f3dec3abce515551d3fafb61f8a274"
+  - path: "docs/en/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/09-security-governance/partial-scope-projection-digest-and-side-channel-defense-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-158/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-158/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-158/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure-architecture trilingual specification and work-item bundle for Issue #3407 (SEC14-04)."
+  files_changed: []
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-11"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+session_evidence:
+  - role: "Lead architecture authoring session for Issue #3407 (SEC14-04) / AID-2027-158."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-158/prompt-v1.md"
+    executed_prompt_sha256: "01e7389ca08c8b64819ad8b1a1c642c0f11825baaadd10938fc8a392ab47c585"
+    executed_prompt_bytes: 1569
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-158/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-158/prompt-v1.md"
+prompt_sha256: "01e7389ca08c8b64819ad8b1a1c642c0f11825baaadd10938fc8a392ab47c585"
+prompt_bytes: 1569
+prompt_file_blob_sha: "deb5a8b079dbcacc7f19001f402f48b4ecbd9e77"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-158/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-158/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

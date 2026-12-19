@@ -1,0 +1,2 @@
+Deliver pure architecture specification for oahcom/AiMemoryBrainArchitecture PR #3454 (SR15-01 commit cursor semantics and epoch-window invariants (#3335, #3096)) on release/2026-12-10 without touching unrelated files or crates/**.
+Register AID-2027-136 bound to PR #3454 (umbrella #1867), populate 14-ai-development/work-items/AID-2027-136/{manifest.yaml,prompt-v1.md,session-evidence.md}, and verify all local governance validators PASS.

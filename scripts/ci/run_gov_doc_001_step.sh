@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -uo pipefail
+source scripts/ci/ci_segment_lib.sh
+init_segment "GOV-DOC-001"
+run_check "test_check_bilingual_docs" python3 scripts/test_check_bilingual_docs.py
+run_check "test_check_bilingual_docs_manifest" python3 scripts/test_check_bilingual_docs_manifest.py
+run_check "test_outside_root" bash -euo pipefail -c 'cd scripts && python3 -m unittest test_check_bilingual_docs_outside_root'
+run_check "test_mirror_exception" python3 -m unittest scripts.test_check_bilingual_docs_mirror_exception
+run_check "test_bilingual_v65_helpers" python3 -m unittest scripts.test_bilingual_v65_helpers
+run_check "test_gate_normative_roots" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+run_check "test_gate_normative_roots_catchup" python3 -m unittest scripts.governance.evidence.test_gate_normative_roots_catchup
+run_check "test_owner_namespace_refs" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_owner_namespace_references.py'
+run_check "test_ac3_fail_closed_fixtures" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_ac3_fail_closed_fixtures.py'
+run_check "check_owner_namespace_refs" python3 scripts/check_owner_namespace_references.py --check --require-group-closure
+run_check "test_gov_op_traceability" bash -euo pipefail -c 'cd tests && python3 -m unittest -v test_check_governance_operation_traceability.py'
+run_check "check_gov_op_traceability" python3 scripts/check_governance_operation_traceability.py --check --require-group-closure
+run_check "test_pr_context" python3 scripts/ci/test_pr_context.py
+run_check "test_check_issue_closure" python3 -m unittest discover -s scripts/ci -p "test_check_issue_closure_*.py" -v
+run_check "test_github_retry" python3 -m unittest scripts/ci/test_github_retry.py -v
+run_check "test_archival_optional" python3 -m unittest scripts/test_check_document_management_archival_optional.py
+run_check "g_applied_reference_model" python3 -m unittest discover -s 06-memory-context/reference-model -p "test_*.py" -v
+run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
+run_check "validate_verification_evidence_envelope_cli" python3 scripts/ci/validate_verification_evidence_envelope.py --help
+run_check "test_verification_evidence_envelope_schema" python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v
+run_check "test_document_management_facade" python3 -m unittest scripts/test_document_management_facade.py
+run_check "test_doc_mgmt_archive_dm14" python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py
+run_check "test_bind_gov_doc_001_live_capture" python3 -m unittest -v scripts/ci/test_bind_gov_doc_001_live_capture.py
+run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_pins_batch.py
+run_check "test_check_pr_size_guard" python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+  run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py --base "${BASE_SHA:-}" --head "${HEAD_SHA:-}" --base-ref "${GITHUB_BASE_REF:-}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}"
+else
+  echo "SKIPPED(non-pull-request-size-guard): ${GITHUB_EVENT_NAME} event"
+fi
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+  run_check "bind_gov_doc_001_capture" python3 scripts/ci/bind_gov_doc_001_input.py capture
+fi
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -n "${RUNNER_TEMP:-}" ] && [ -f "$RUNNER_TEMP/gov-doc-001-pr-body.txt" ]; then
+  IFS= read -r -d '' PR_BODY < "$RUNNER_TEMP/gov-doc-001-pr-body.txt" || true
+  export PR_BODY
+fi
+if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+  run_check "check_bilingual_docs_merge_group" bash -euo pipefail -c '
+    test -f scripts/governance/merge_group/candidate.py || { echo "::error::QUEUE_MEMBERSHIP_INCOMPLETE: trusted checkout lacks candidate.py"; exit 2; }
+    python3 scripts/governance/merge_group/candidate.py --output "$RUNNER_TEMP/merge-group-members.json" --exec "python3 scripts/check_bilingual_docs.py"
+  '
+else
+  run_check "check_bilingual_docs" python3 scripts/check_bilingual_docs.py
+fi
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
+  run_check "bind_gov_doc_001_finalize" python3 scripts/ci/bind_gov_doc_001_input.py finalize
+fi
+finish_segment

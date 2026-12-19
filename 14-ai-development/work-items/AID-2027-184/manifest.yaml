@@ -1,0 +1,127 @@
+work_item_id: AID-2027-184
+title: "docs(pg2-06): converge Layer-12 testing governance, formal/DST contract, and evidence envelope (#3369)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-architecture PR #3466 Session Evidence registration (no crates/**, I-01..I-24 only)."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized AI-assisted Session Evidence registration for PR #3466 (AID-2027-184)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+pull_request: 3466
+scope:
+  objective: "Register AID-2027-184 Session Evidence bundle for PR #3466."
+  in_scope:
+    - "00-governance/architecture-document-management-policy.md"
+    - "00-governance/architecture-invariants.md"
+    - "00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    - "00-governance/schemas/verification-evidence-envelope.schema.yaml"
+    - "13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md"
+    - "13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.zh-CN.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "14-ai-development/reports/steward-adoption-baseline.json"
+    - "docs/en/00-governance/architecture-invariants.md"
+    - "docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    - "docs/zh-CN/00-governance/architecture-invariants.md"
+    - "docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    - "scripts/ci/check_repository_hygiene.py"
+    - "14-ai-development/work-items/AID-2027-184/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-184/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, CI workflows, existing PR docs, or adding new architecture invariants beyond I-01..I-24."
+  acceptance_criteria:
+    - "AID-2027-184 claimed and bound to PR #3466 (umbrella #1865); local validators PASS."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-184/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-184/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "00-governance/architecture-document-management-policy.md"
+    relationship: design
+    blob_sha: "3d70e5304e82228cb90aa62a6ab621700e15c2eb"
+  - path: "00-governance/architecture-invariants.md"
+    relationship: design
+    blob_sha: "08784d6817c085339cb4ed84015ef1379ce1e666"
+  - path: "00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    relationship: design
+    blob_sha: "27dba75bfa27c34e647cb65152f60b63851ff5b2"
+  - path: "00-governance/schemas/verification-evidence-envelope.schema.yaml"
+    relationship: design
+    blob_sha: "9484d9d793a9c1340a6eb10c99f0e854d9cfa069"
+  - path: "13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md"
+    relationship: design
+    blob_sha: "8f4c2b18623bb45041eead34f923db652fa39e07"
+  - path: "13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.zh-CN.md"
+    relationship: design
+    blob_sha: "046df25a1886fd5e0ae7f63640867d66e46cf88c"
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    relationship: design
+    blob_sha: "aa9c6bd21bc13402717b73396479508bf0c81347"
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    relationship: design
+    blob_sha: "1d62a92076fb27987337e2803065e37884ad8a8f"
+  - path: "14-ai-development/reports/steward-adoption-baseline.json"
+    relationship: design
+    blob_sha: "4361bf70213d59f520d75bb4f8b34f872dbbf569"
+  - path: "docs/en/00-governance/architecture-invariants.md"
+    relationship: design
+  - path: "docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    relationship: design
+  - path: "docs/zh-CN/00-governance/architecture-invariants.md"
+    relationship: design
+  - path: "docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md"
+    relationship: design
+  - path: "scripts/ci/check_repository_hygiene.py"
+    relationship: design
+    blob_sha: "c97e71987a455391becd5e036c3ef44117283b26"
+  - path: "14-ai-development/work-items/AID-2027-184/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-184/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture PR provenance bundle."
+  files_changed: []
+  tests:
+    - "session_evidence.validate, check_work_item_registry.py, check_session_identity.py --preflight"
+session_evidence:
+  - role: "Worker session for PR #3466 (AID-2027-184)."
+    issue_refs:
+        - "#1865"
+    implementing_ai_session: "1f0dd379-d5aa-4716-83d3-6f1067358ad4"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
+    executed_prompt_sha256: "90e51d5c82f85bd448cf780e188b715d8f46c37af762082c0eca9cc9dd32a60b"
+    executed_prompt_bytes: 688
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-184/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
+prompt_sha256: "90e51d5c82f85bd448cf780e188b715d8f46c37af762082c0eca9cc9dd32a60b"
+prompt_bytes: 688
+prompt_file_blob_sha: "503d211bbd4028785be5b9d6b1b5ae7ced6f1862"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "1f0dd379-d5aa-4716-83d3-6f1067358ad4"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-184/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-184/prompt-v1.md"
+  blocker_reason: "Independent reviews, remote CI, and Owner approval remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

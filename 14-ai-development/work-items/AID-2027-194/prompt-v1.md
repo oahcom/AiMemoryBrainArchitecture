@@ -1,0 +1,3 @@
+Register atomic Work Item ID AID-2027-194 and Session Evidence bundle for oahcom/AiMemoryBrainArchitecture PR #3509 (docs(arch): converge ADR-TEC-005/006 & add CM13-05 multimodal envelope/I-20 cascade-forget contract (#3345)) on arch/cm13-05-multimodal-adr-tec-005-006 targeting release/2026-12-10 (umbrella #1865).
+Populate 14-ai-development/work-items/AID-2027-194/manifest.yaml, 14-ai-development/work-items/AID-2027-194/prompt-v1.md, 14-ai-development/work-items/AID-2027-194/session-evidence.md without editing existing docs, crates/**, or adding new invariants beyond I-01..I-24.
+Verify session_evidence.validate, check_work_item_registry.py, and check_session_identity.py --preflight pass.

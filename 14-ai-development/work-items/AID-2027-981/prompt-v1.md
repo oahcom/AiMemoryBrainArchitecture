@@ -1,0 +1,3 @@
+Register atomic Work Item ID AID-2027-981 and Session Evidence bundle for oahcom/AiMemoryBrainArchitecture PR #3461 (docs(security,memory-brain): converge SEC12-01 + SEC13-01 forget fence and anti-rollback contracts (#3329, #3380)) on feat/sec12-01-sec13-01-forget-fence-anti-rollback targeting release/2026-12-10 (umbrella #1872).
+Populate 14-ai-development/work-items/AID-2027-981/manifest.yaml, 14-ai-development/work-items/AID-2027-981/prompt-v1.md, 14-ai-development/work-items/AID-2027-981/session-evidence.md without editing existing docs, crates/**, or adding new invariants beyond I-01..I-24.
+Verify session_evidence.validate and local governance gates pass.
