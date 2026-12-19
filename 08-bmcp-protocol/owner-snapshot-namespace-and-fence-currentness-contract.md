@@ -5,26 +5,21 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: "Approved"
-      approver: "USER-PRINCIPAL-DELEGATED"
-      decision_date: "2026-12-02"
-      approved_version:
-        scheme: "content-hash"
-        value: "3c8688163f3374bc74cc676d7ddbc253e150c33aaa0bce06f6f7e36c0f6b4c52"
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Applicable-To-Current-Version"
-      evidence_reference:
-        - "Issue #25 comments 7008208052 (NS-PR-01..05), 7008249894 (FC-01..04), 7009205234 (four decisions)"
-        - "Owner Architecture Ruling 2026-12-01 decision 2: Phase 1 DECIDED protocol baseline is BMCP 1.2.17 (#2062, #1999)"
-        - "Owner H design-stage approval 2026-12-02 (Phase 1 BMCP 1.2.17 DECIDED; 1.3.0 remains CANDIDATE Phase-2; implementation unverified)"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
       last_verified_date: null
       last_verification_note: "Body bytes below are preserved; only the section 1 version and status lines are updated for the Owner ruling. No implementation, conformance-vector or CI evidence is asserted."
     usage_status: "Active"
-    modification_status: "Modified"
+    modification_status: "Pending-Reapproval"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -215,7 +210,7 @@ Additional requirements:
 3. Each value MUST correspond to the actual result of its respective authoritative operation.
 4. Deriving `captured` or `installed` from `admission_high_water` is prohibited.
 5. Deriving `captured` or `installed` from `owner_high_water` is prohibited.
-6. Leading zeros MUST be accepted and MUST NOT change the value. Comparison MUST be performed on the numeric value, never on the string form.
+6. ; leading zeros are forbidden and MUST be rejected as `INVALID` with `INVALID_HIGH_WATER_FORMAT`. Comparison MUST be performed on the numeric value, never on the string form.
 7. A representation consisting solely of zeros MUST be treated as the value zero, and the canonical rendering of zero is `0`.
 8. The canonical decimal rendering of a high-water value MUST NOT contain leading zeros. Re-emitting a received value in canonical form MUST preserve its numeric value exactly.
 9. A leading `+` or `-` sign, surrounding whitespace, thousands separators, exponent notation, and fractional parts MUST be classified as `INVALID`. They MUST NOT be normalized into a valid value.
@@ -305,13 +300,16 @@ Specific signature algorithms, key registry schemas, key revocation timestamps, 
 | installed > captured | VALID | Accept |
 | installed < captured | INVALID | Reject |
 | High-water value contains non-decimal characters | INVALID | Reject |
-| High-water value contains leading zeros | VALID | Compare numerically after canonicalization |
+| High-water value contains leading zeros | INVALID | Reject with `INVALID_HIGH_WATER_FORMAT`; do not canonicalize malformed input |
 | High-water value exceeds the supported range | INVALID | Reject |
 | Mandatory issuer identity field missing | INVALID | Reject |
 | Issuer Key authorization cannot be confirmed | UNKNOWN | MUST NOT pass |
 | Issuing Authority authorization revoked | INVALID | Reject at scope level |
 | Old Key normally retired through rotation and proof remains current | VALID | Continue accepting |
 | Old Key explicitly retroactively revoked | INVALID | Reject |
+
+
+STALE / INVALID boundary (Owner ruling #3324): A proof with a lower generation than the authoritative current Fence generation, or a proof superseded by a newer Fence without explicit revocation, MUST be STALE, never collapsed into INVALID. Only malformed/missing fields, explicit binding conflict, explicit revocation, or revoked issuer authorization is INVALID; unavailable authoritative state remains UNKNOWN.
 
 **9. NOT_DECIDED items**
 
@@ -502,7 +500,7 @@ Canonicalization 必须产生唯一、可重复的 canonical representation。
 3. 两个值必须分别对应其权威操作的实际结果。
 4. 禁止由 `admission_high_water` 推导 captured 或 installed。
 5. 禁止由 `owner_high_water` 推导 captured 或 installed。
-6. 前导零必须被接受，且不得改变数值；比较必须基于数值进行，不得基于字符串形式进行。
+6. ，禁止前导零；任何非法表示必须以 `INVALID` 和 `INVALID_HIGH_WATER_FORMAT` 拒绝。JSON 数值 token 必须采用 canonical JSON 数字语法；带前导零的数值 token 属于非法 JSON，必须在 Schema 校验前拒绝。
 7. 全部由零构成的表示必须视为数值零，零的 canonical 渲染为 `0`。
 8. 高水位值的 canonical 十进制渲染不得包含前导零；将收到的值按 canonical 形式重新输出时，必须精确保留其数值。
 9. 前导 `+` 或 `-` 号、首尾空白、千位分隔符、指数记法及小数部分均判定为 `INVALID`，不得被归一化为合法值。
@@ -592,13 +590,16 @@ ForgetFence Currentness Proof 不采用显式 TTL，不设置时间有效期上�
 | installed > captured | VALID | 允许 |
 | installed < captured | INVALID | 拒绝 |
 | 高水位包含非十进制字符 | INVALID | 拒绝 |
-| 高水位包含前导零 | VALID | 规范化后按数值比较 |
+| 高水位包含前导零 | INVALID | 使用 INVALID_HIGH_WATER_FORMAT 拒绝，不得规范化非法输入 |
 | 高水位超出支持范围 | INVALID | 拒绝 |
 | 必需签发主体字段缺失 | INVALID | 拒绝 |
 | 签发 Key 授权状态无法确认 | UNKNOWN | 不得通过 |
 | 签发 Authority 授权已撤销 | INVALID | 按范围拒绝 |
 | 旧 Key 正常轮换退役且证明仍 current | VALID | 继续接受 |
 | 旧 Key 明确被追溯撤销 | INVALID | 拒绝 |
+
+
+STALE / INVALID 边界（Owner 裁决 #3324）：低于当前权威 Fence generation，或被更新 Fence 替换但未被明确撤销的历史 proof，必须判定为 `STALE`，不得折叠为 `INVALID`。只有格式/字段非法、明确绑定冲突、明确撤销或签发授权撤销才判定为 `INVALID`；权威状态不可用仍为 `UNKNOWN`。
 
 **9. 未决项（NOT_DECIDED）**
 

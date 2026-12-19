@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录。本文件作为非规范性双语镜像维护，不主张已经获得批准。"
+      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录；规范性根目录源文档已回退为 Under-Review 等待人类 Owner 签批，本非规范性双语镜像不主张已经获得批准。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -41,6 +41,8 @@ document_metadata:
 # Principal、ActorRef 与授权契约
 
 - Owner：Session I
+- 源规范：[规范性原文](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- 源版本：7d75627eb81f9b2a1b6c59da7191eca652dead00
 - 文档角色：Informative 双语架构镜像。
 - Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
 
@@ -283,7 +285,7 @@ PolicyDecision {
 
 响应不得转移到其他资源、目的、Scope 或接收方使用。
 
-决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
+`CANDIDATE (Phase 2)`（依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与 Issue `#3229`，Phase 1 严禁启用）：决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
 
 ### 5.1 决策评估顺序
 
@@ -307,7 +309,7 @@ PolicyDecision {
 - 委派链不可用、过期、已撤销或超过深度限制：DENY。
 - 无法确认资源所有权或当前生命周期：DENY，或返回不泄露信息的 unavailable 结果。
 - 无法独立确认 Evidence/Provenance 目标授权：不得解引用。
-- 先前的 ALLOW 不是永久能力。租约必须短期有效并且可以撤销。
+- 先前的 ALLOW 不是永久能力。Phase 1 严禁跨请求复用或启用租约（`CANDIDATE (Phase 2)`，见 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`）；Phase 2+ 租约必须短期有效并且可以撤销。
 - 非敏感公开元数据可以采用单独声明的可用性政策，但不得削弱受保护内容检查。
 
 ## 6. PermissionEpoch 与线性化
@@ -331,6 +333,8 @@ PermissionEpoch 是作用于某个策略域的单调递增代次。
 进行中的操作必须携带取消/撤销令牌，并且必须在提交或披露之前立即检查。
 
 如果操作已经越过定义的披露/提交点，已披露的字节无法被追溯撤回。必须停止后续工作并记录该竞态。
+
+**Phase 1 分段事务（`Txn 1 -> Rank 0 -> Txn 2`）闭合授权线性化与原子 CAS 契约（Issue #4245）：** 在 Rank 0（锁外 I/O 铁律）禁止于 SQLite 短 `BEGIN IMMEDIATE` 最终提交事务（Txn 2）内发起同步外部 RPC 的场景下，严禁仅凭本地缓存或复制的 `PermissionEpoch` 高水位即宣称已证明 Owner I 的最新权威状态。在 Phase 1 Mode A（`brain.sqlite`）下，Owner I 撤权提交与 Txn 2 共享同一持久化串行化点——`authz_revocation_fence(policy_domain_id PK, current_revocation_epoch, current_authz_fence_token)`，每次撤权在完成前必须原子推进该行。Owner I 在 Rank 0 签发并显式绑定至 `(intent_id, boot_id, clock_epoch, lease_epoch)` 的 `permission_attestation` 必须携带 `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, boot_id, clock_epoch, lease_epoch, expires_at_mono_ms, attestation_mode }`，采用两种互斥显式模式之一：(a) `CONTIGUOUS_WATERMARK`（Owner I 有界新鲜度窗口内无缺口连续 `revocation_seq_watermark`，且已物化至 `authz_revocation_fence`）；或 (b) `SYNC_REVALIDATION_CREDENTIAL`（当本地流连续性存在任何缺口、延迟、断连或过期时使用，签发绑定 `intent_id`、`attested_revocation_epoch`、`authz_fence_token`、`(boot_id, clock_epoch, lease_epoch)` 与单调过期时间 `expires_at_mono_ms` 的短时重验凭据，不再要求本地存在连续失效流）。为消除 Rank 0 至 Txn 2 之间的 TOCTOU 窗口以及跨重启或续租后单调时钟读数回落导致的过期凭证误判有效窗口，Txn 2 必须在同一 `BEGIN IMMEDIATE` 提交内本地校验签名、`valid_at_intent_id == intent_id`、时钟域与租约纪元精确相等（`permission_attestation.boot_id == storage_clock_domain.current_boot_id`、`permission_attestation.clock_epoch == storage_clock_domain.clock_epoch` 且 `permission_attestation.lease_epoch == current_intent.lease_epoch`）、在该 `(boot_id, clock_epoch)` 域内的未过期单调边界（`now_mono_ms <= expires_at_mono_ms`）、按模式执行的新鲜度校验（仅在 `attestation_mode == CONTIGUOUS_WATERMARK` 时校验连续流），并执行共享原子 CAS 断言 `authz_revocation_fence.current_revocation_epoch <= attested_revocation_epoch` 且 `authz_revocation_fence.current_authz_fence_token == authz_fence_token`（严禁将 `PermissionEpoch`/`revocation_epoch` 与 `ForgetFenceGeneration` 做数值比较）。任何重启（`boot_id` 或 `clock_epoch` 变更）或续租/重租（`lease_epoch` 递增）均使旧证明失效并强制在 Rank 0 重新授权。凡 CAS 失配、时钟域/租约纪元失配、过期或状态无法证明，必须 fail-closed 中止并保持暂存产物与意图隐藏（不可见；严禁发布）。Phase 2+ 跨服务分布式排序划归 `PHASE2_DEFERRED`。
 
 ## 7. Ingress、Accepted 与幂等性
 
@@ -375,7 +379,7 @@ H 负责线上的错误编码。
 
 以下状态区分具有约束力：
 
-- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。既有强类型实现基线继续具有权威性。
+- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。`02-domain-model/` 与 `09-security-governance/` 中定义的规范基线继续具有权威性（`crates/**` 参考代码不具备架构权威）。
 - **OPEN INT-P1-03：** C 的生产者/事件身份与环境语义仍需要 H/I 绑定和 E Ingestion 符合性。
 - **OPEN INT-P1-04：** E/H/I/Storage 必须确定 durable Accepted 回执语义及适用的保留期限。
 - **CANDIDATE（Phase 2）：** 自动密钥轮换编排与 KMS 调度、外部 Issuer 联邦、凭证格式、Epoch 分区、跨域信任以及一致性 SLA 仍需要安全工程和部署威胁评估。Phase 1 的已注册密钥/算法版本校验及有界旧密钥宽限/撤销仍为 DECIDED，不得被误列为 Phase 2，也不得阻塞 Phase 1 基线。
@@ -477,7 +481,7 @@ Forget 请求必须使用当前 PermissionEpoch 单独授权。
 
 敏感信息披露和不可逆变更必须在最终线性化点重新检查。
 
-身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。
+身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。在 Phase 1 分段事务发布（Txn 1 -> Rank 0 -> Txn 2）下，仅靠本地 `PermissionEpoch` 高水位绝不足以在 Txn 2 证明最新权威状态；Txn 2 必须消费 `CONTIGUOUS_WATERMARK` 或短时 Rank 0 `SYNC_REVALIDATION_CREDENTIAL` 并在共享 `authz_revocation_fence` 行上原子执行 `current_revocation_epoch <= attested_revocation_epoch` 与 `current_authz_fence_token == authz_fence_token` CAS 断言（零 TOCTOU），任何 CAS 失败或无法证明最新授权的状态必须保持隐藏（fail-closed；严禁发布）。
 
 ### 10.5 B 兼容性边界
 

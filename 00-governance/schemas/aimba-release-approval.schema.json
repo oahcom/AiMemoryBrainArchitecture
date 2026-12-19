@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/oahcom/AiMemoryBrainArchitecture/blob/main/00-governance/schemas/aimba-release-approval.schema.json",
+  "title": "AIMBA_RELEASE_APPROVAL (Canonical Release Approval Record Contract)",
+  "description": "Single-source-of-truth JSON Schema for AIMBA_RELEASE_APPROVAL records parsed and enforced by scripts/ci/release_approval.py. Multi-owner coverage, distinct cold-start session uniqueness, and bilateral Owner D + Owner I enforcement are evaluated across per-owner approval records by verify_all_owner_approvals().",
+  "type": "object",
+  "unevaluatedProperties": false,
+  "required": [
+    "owner",
+    "release_sha",
+    "session_id",
+    "verdict",
+    "rejected_prs",
+    "summary"
+  ],
+  "properties": {
+    "owner": {
+      "type": "string",
+      "enum": ["A", "B", "C", "D", "E", "F", "G", "H", "I"],
+      "description": "Canonical Owner identifier (Module Owners B-I and Chief Release Owner A)."
+    },
+    "release_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Exact 40-character lowercase hexadecimal commit SHA of the release train candidate."
+    },
+    "session_id": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+      "description": "Verified durable cold-start session UUID bound by the trusted dispatcher."
+    },
+    "verdict": {
+      "type": "string",
+      "enum": ["APPROVE", "REJECT"],
+      "description": "Fail-closed release approval decision."
+    },
+    "rejected_prs": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": 1
+      },
+      "uniqueItems": true,
+      "description": "Positive PR numbers rejected by this owner; MUST be empty when verdict is APPROVE and non-empty when verdict is REJECT."
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Concise release approval rationale and scope summary."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "verdict": { "const": "APPROVE" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "rejected_prs": { "maxItems": 0 }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "verdict": { "const": "REJECT" } },
+        "required": ["verdict"]
+      },
+      "then": {
+        "properties": {
+          "rejected_prs": { "minItems": 1 }
+        }
+      }
+    }
+  ]
+}

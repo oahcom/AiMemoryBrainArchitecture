@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -52,7 +52,7 @@ document_metadata:
 # Principal, ActorRef and Authorization Contract
 
 - Owner: Session I
-- **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST use the strong types and reference semantics already merged in `crates/memory-domain` and `crates/memory-authorization` as the authoritative implementation baseline.
+- **DECIDED (Phase 1):** `ActorRef` and `ScopeRef` MUST conform to the normative strong-type and reference semantics defined in `02-domain-model/` and `09-security-governance/` (per `01-system-architecture/system-boundaries.md` §3.5, `crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority).
 - **DECIDED (Phase 1):** `PermissionEpoch` MUST be validated monotonically. Epoch regression MUST be rejected.
 - **DECIDED (Phase 1):** Authorization decisions MUST use the current valid epoch. Older epochs, expired authorization, and local caches MUST NOT override current authoritative authorization state.
 - **CANDIDATE (Phase-2):** External identity federation, credential formats, cross-domain trust, deployment consistency SLAs and automated key-rotation orchestration remain Phase 2 evolution items and MUST NOT block Phase 1; registered key/algorithm version validation and bounded old-key grace/revocation are Phase 1 requirements.
@@ -212,7 +212,7 @@ PolicyDecision {
 }
 ```
 
-The response is bound to the exact action, resource, scope tuple, audience and epoch. It is not transferable to another resource, purpose, scope or recipient. Decision cache entries must use all bound dimensions and expire no later than the decision, credential, delegation or policy validity.
+The response is bound to the exact action, resource, scope tuple, audience and epoch. It is not transferable to another resource, purpose, scope or recipient. `CANDIDATE (Phase 2)` (prohibited in Phase 1 per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`, Issue `#3229`): Decision cache entries must use all bound dimensions and expire no later than the decision, credential, delegation or policy validity.
 
 ### 4.1 Decision evaluation order
 
@@ -236,7 +236,7 @@ The response is bound to the exact action, resource, scope tuple, audience and e
 - Delegation chain unavailable, expired, revoked or over-depth: deny.
 - Resource's owner or current lifecycle cannot be established: deny or return disclosure-safe unavailable.
 - Evidence/Provenance target authorization cannot be independently established: do not dereference.
-- A previous ALLOW is not a perpetual capability; leases must be short and revocable.
+- A previous ALLOW is not a perpetual capability; in Phase 1 cross-request decision reuse and leases are prohibited (`CANDIDATE (Phase 2)` per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`), and any Phase 2+ leases must be short and revocable.
 - Non-sensitive public metadata may use a separately declared availability policy; this does not weaken protected content checks.
 
 ## 5. Permission epochs and linearization
@@ -246,6 +246,8 @@ PermissionEpoch is a monotonic generation scoped to a policy domain (at minimum 
 Every consumer maintains a high-water mark. A request may proceed only if its decision epoch is current under the declared consistency profile. A delayed invalidation, missing sequence, partition gap or disconnected subscriber means the consumer cannot prove currency: it must synchronously revalidate or fail closed.
 
 For sensitive disclosure and irreversible mutation, reauthorization must occur at the final linearization point, not only at request admission. In-flight operations carry a cancellation/revocation token and must be checked immediately before commit or disclosure. If an operation has already crossed the defined disclosure/commit point, the system cannot retroactively undo the disclosed bytes; it must stop subsequent work and record the race.
+
+**Phase 1 Split-Transaction (`Txn 1 -> Rank 0 -> Txn 2`) Closed Authorization Linearization & Atomic CAS Contract (Issue #4245):** Where Rank 0 (Lock-Free I/O Iron Law) prohibits synchronous external RPCs inside a short SQLite `BEGIN IMMEDIATE` final commit transaction (Txn 2), a locally cached or replicated `PermissionEpoch` high-water mark alone MUST NOT be treated as proof of Owner I's latest authoritative state. In Phase 1 Mode A (`brain.sqlite`), Owner I revocation commits and Txn 2 share one durable serialization point—`authz_revocation_fence(policy_domain_id PK, current_revocation_epoch, current_authz_fence_token)`—which every revocation MUST atomically advance before completing. Owner I's Rank 0 signed `permission_attestation` (bound to `(intent_id, boot_id, clock_epoch, lease_epoch)`) MUST carry `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, boot_id, clock_epoch, lease_epoch, expires_at_mono_ms, attestation_mode }` under one of two mutually explicit modes: (a) `CONTIGUOUS_WATERMARK` (gap-free `revocation_seq_watermark` within Owner I's bounded freshness window materialized into `authz_revocation_fence`), or (b) `SYNC_REVALIDATION_CREDENTIAL` (used whenever local stream continuity has any gap, lag, disconnect, or expiry, issuing a short-lived `intent_id`-bound revalidation credential pinning `attested_revocation_epoch`, `authz_fence_token`, `(boot_id, clock_epoch, lease_epoch)`, and monotonic `expires_at_mono_ms`, without requiring a contiguous local stream). To eliminate any Rank 0-to-Txn 2 TOCTOU window and any cross-restart or post-renewal monotonic clock reset false-valid window, Txn 2 MUST locally verify the signature, `valid_at_intent_id == intent_id`, exact clock-domain and lease-epoch equality (`permission_attestation.boot_id == storage_clock_domain.current_boot_id`, `permission_attestation.clock_epoch == storage_clock_domain.clock_epoch`, and `permission_attestation.lease_epoch == current_intent.lease_epoch`), unexpired monotonic bound (`now_mono_ms <= expires_at_mono_ms` strictly within that `(boot_id, clock_epoch)` domain), mode-specific freshness (contiguous stream only when `attestation_mode == CONTIGUOUS_WATERMARK`), AND execute the shared atomic CAS assertion `authz_revocation_fence.current_revocation_epoch <= attested_revocation_epoch` AND `authz_revocation_fence.current_authz_fence_token == authz_fence_token` inside the same `BEGIN IMMEDIATE` commit (without numerically comparing `PermissionEpoch`/`revocation_epoch` with `ForgetFenceGeneration`). Any restart (`boot_id` or `clock_epoch` change) or lease renewal/re-lease (`lease_epoch` increment) invalidates prior attestations and forces fresh Rank 0 re-authorization. Any CAS mismatch, clock-domain/lease-epoch mismatch, expiry, or unverifiable state MUST abort fail-closed and keep the staged artifact and intent hidden (non-visible; MUST NOT publish). Phase 2+ cross-service distributed ordering remains `PHASE2_DEFERRED`.
 
 ## 6. Ingress, Accepted and idempotency
 
@@ -261,7 +263,7 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 ## 8. Open decisions / dependencies
 
-- **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative baseline is the merged implementation in `crates/memory-domain` and `crates/memory-authorization`, as specified in the Phase 1 decisions above.
+- **DECIDED INT-P0-02 (Phase 1):** Typed `ActorRef` / `ScopeRef`, authenticated principal binding, and their authorization semantics are decided. The authoritative normative baseline is defined in `02-domain-model/` and `09-security-governance/`, as specified in the Phase 1 decisions above (`crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority).
 - **OPEN INT-P1-03:** C's producer/event identity and environment semantics require H/I binding and E ingestion conformance.
 - **OPEN INT-P1-04:** E/H/I/storage must finalize durable Accepted receipt and retention horizon.
 - **CANDIDATE (Phase 2):** Automated key-rotation orchestration and KMS scheduling, external issuer federation, credential formats, epoch partitioning, cross-domain trust, and consistency SLAs require security engineering and deployment threat assessment. Registered key/algorithm version validation and bounded old-key grace/revocation remain DECIDED Phase 1 requirements, not Phase 2 candidates. These items MUST NOT block Phase 1 baseline freeze or integration.
@@ -273,7 +275,7 @@ Audit the decision ID, policy version, epoch, actor/issuer references, action/re
 
 **Status: DECIDED (Phase 1) for authenticated identity binding, scope-binding provenance, PermissionEpoch invalidation, registered key/algorithm version validation and bounded old-key grace/revocation; CANDIDATE (Phase 2) for external issuer federation and automated key-rotation/KMS orchestration.**
 
-The Phase 1 decisions use the same authoritative baseline defined in this document's B3 and B4 sections: the merged strong types and reference semantics in `crates/memory-domain` and `crates/memory-authorization`, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation.
+The Phase 1 decisions use the same authoritative normative baseline defined in `02-domain-model/` and this document: strongly typed `ActorRef` / `ScopeRef` reference semantics, authenticated scope-binding provenance, and monotonic `PermissionEpoch` validation (`crates/memory-domain` and `crates/memory-authorization` are non-normative reference implementations with zero architecture authority).
 
 Phase 1 type semantics and authenticated binding are decided and MUST NOT be treated as pending coordination or alignment items. External federation and automated key-rotation orchestration remain Phase 2 evolution items; registered key/algorithm version validation and bounded old-key grace/revocation are Phase 1 requirements.
 
@@ -309,7 +311,7 @@ Revocation is a PermissionEpoch-changing policy event. Consumers track the highe
 
 PermissionEpoch advances for authorization-policy changes. ForgetFenceGeneration advances under D's canonical Forget authority for suppression. A Forget request must be separately authorized under the current PermissionEpoch; revocation can deny the actor's ability to initiate or continue administrative work, but it does not erase the already committed suppression obligation. A valid service/continuity principal may continue cleanup only under explicitly delegated, auditable authority.
 
-Every protected boundary reauthorizes: ingress, compile and every source dereference, derivative publication, canonical commit, retrieval candidate and finalization, cache/Working Set read/write, evidence/provenance dereference, Context mutation/reconciliation, delivery, Adapter apply/reconnect, final inference submission, export, backup and restore. Sensitive disclosure and irreversible mutation recheck at their final linearization point. Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed.
+Every protected boundary reauthorizes: ingress, compile and every source dereference, derivative publication, canonical commit, retrieval candidate and finalization, cache/Working Set read/write, evidence/provenance dereference, Context mutation/reconciliation, delivery, Adapter apply/reconnect, final inference submission, export, backup and restore. Sensitive disclosure and irreversible mutation recheck at their final linearization point. Unknown identity, untrusted issuer, expired credential/delegation, stale PermissionEpoch, unresolved revocation, missing ScopeRef or unavailable policy service fails closed. Under Phase 1 split-transaction publication (Txn 1 -> Rank 0 -> Txn 2), local `PermissionEpoch` high-water alone never proves latest authoritative state at Txn 2; Txn 2 MUST consume either a `CONTIGUOUS_WATERMARK` or a short-lived Rank 0 `SYNC_REVALIDATION_CREDENTIAL` and atomically enforce `current_revocation_epoch <= attested_revocation_epoch` and `current_authz_fence_token == authz_fence_token` against the shared `authz_revocation_fence` row (zero TOCTOU), and any CAS failure or unverifiable state MUST remain hidden (fail-closed; MUST NOT publish).
 
 ### 13. B compatibility guard
 

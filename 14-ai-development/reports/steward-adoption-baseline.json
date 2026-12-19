@@ -1,8 +1,6 @@
 {
   "missing": [
-    "00-governance/architecture-invariants.md",
     "00-governance/design-principles.md",
-    "00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md",
     "00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md",
     "00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md",
     "00-governance/reports/bilingual-baseline-remediation-report.md",
@@ -237,8 +235,6 @@
     "14-ai-development/work-items/GAP-31-IMPLEMENTATION-PERCENTAGES-STALE.md",
     "14-ai-development/work-items/GAP-32-DISPATCH-LANDED-TOOLS-ABSENT.md",
     "14-ai-development/work-items/GAP-BASELINE-001.md",
-    "docs/en/00-governance/architecture-invariants.md",
-    "docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md",
     "docs/en/00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md",
     "docs/en/00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md",
     "docs/en/14-ai-development/AI-EXEC-002.md",
@@ -294,10 +290,7 @@
     "docs/en/14-ai-development/work-items/AID-2026-210/evidence.md",
     "docs/en/14-ai-development/work-items/AID-2026-240/evidence.md",
     "docs/governance/ARCHITECTURE_AUDIT_REPORT.md",
-    "docs/governance/documentation-gaps.md",
     "docs/governance/translation-status.md",
-    "docs/zh-CN/00-governance/architecture-invariants.md",
-    "docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md",
     "docs/zh-CN/00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md",
     "docs/zh-CN/00-governance/implementation-evidence/2026-11-26-a-i-storage-e2e-composition-review.md",
     "docs/zh-CN/14-ai-development/adr/OWNER-DECISION-REVIEW-INDEPENDENCE-001.md",

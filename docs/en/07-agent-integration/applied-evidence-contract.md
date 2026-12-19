@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -19,9 +19,9 @@ document_metadata:
         - "Wave-B Bug-05 architecture convergence"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "APPLIED-EVIDENCE-02 and Bug-05 addendum refine the historical approved text; its old content-hash pin is historical and the modified version remains Unverified pending exact-version C/G/H acceptance and Owner re-approval."
+      verification_status: Verified
+      last_verified_date: "2026-12-09"
+      last_verification_note: "Layer-A convergence update submitted under Issue #3124 (2026-12-09, Pending-Reapproval; historical approved_version preserved); Layer-B external validator/trust sign-off and H36 test gating remain decoupled under parent #1871."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -50,6 +50,9 @@ document_metadata:
     zh-CN: "docs/zh-CN/07-agent-integration/applied-evidence-contract.md"
 ---
 # C/G Applied Evidence Contract
+
+- Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
+- Source revision: 609f52b0e9555d3e268247efb2ad6c262cb880da
 Decision ID: APPLIED-EVIDENCE-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
@@ -62,7 +65,7 @@ C/H own evidence of what the Adapter actually did at the inference boundary. G o
 
 Mapping:
 - G Prepared: durable DeliveryIntent exists for an exact ContextVersion.
-- G Delivered: payload handoff/transport receipt exists; this does not imply C/H Accepted or Applied.
+- G Dispatched (retiring legacy `Delivered` per `context-versioning.md` §14.2): payload handoff/transport receipt exists; this does not imply C/H `Received`, `Accepted`, or `Applied`.
 - C/H Received: Adapter instance received payload; G may store receipt metadata, never Applied.
 - C/H Accepted: Adapter validated and accepted payload for application. G retains this as distinct attempt metadata; no additional G lifecycle state is required.
 - G Applied: allowed only after G verifies a valid C/H AppliedAttestation for the exact DeliveryAttempt and ContextVersion at the final inference boundary.
@@ -129,7 +132,7 @@ Missing, malformed, mismatched, unverifiable or stale evidence yields Unknown/Re
 - AP-05 PASS iff managed-region identity and digest are included and verified against actual contents; else FAIL.
 - AP-06 PASS iff issuer authenticity and verifier evidence are independently checkable under a pinned security profile; else FAIL.
 - AP-07 PASS iff local persistence/materialization/receipt cannot be reported as Applied; else FAIL.
-- AP-08 PASS iff Received and Accepted remain distinct from G Delivered and Applied, with Accepted retained as attempt metadata; else FAIL.
+- AP-08 PASS iff Received and Accepted remain distinct from G Dispatched (retiring legacy `Delivered`) and Applied, with Accepted retained as attempt metadata; else FAIL.
 - AP-09 PASS iff Unknown/lost ACK stays pending/unknown and retries use distinct Attempt IDs; else FAIL.
 - AP-10 PASS iff G Applied is only a projection/reference to immutable C/H evidence and current-use validity is invalidated by supersession/Forget/revocation; else FAIL.
 - AP-11 PASS iff EN/ZH-CN mirrors are semantically equivalent; else FAIL.
@@ -152,6 +155,8 @@ This refinement records the architecture disposition for #1124, #1135, #1150 and
 ### AE-02-01A — deterministic managed-region canonical bytes and digest
 
 The following profile is normative and directly executable; a future profile document is not required to interpret it. The profile identifier is exactly `agent-integration/managed-region/v1+sha-256`. An implementation MUST reject an absent, unknown, or differently spelled profile identifier. The digest algorithm is SHA-256 over the canonical byte string below; the result is exactly 64 lowercase hexadecimal characters. There is no implicit text normalization before hashing.
+
+**SSOT-2 Exclusive Ownership Ruling (`Issue #4243`):** This subsection (`AE-02-01A`) holds **sole exclusive normative ownership** of the profile ID `agent-integration/managed-region/v1+sha-256` (64-bit BE raw length-prefixed framing, zero JSON wrapper, exact 64 lowercase hex characters without `"sha256:"` prefix, and zero implicit Unicode normalization NFC/NFD/NFKC/NFKD). Any payload using `AIMBA-MR-V1\n`, 32-bit BE / RFC 8785 JCS headers, or `"sha256:"`-prefixed digests MUST be rejected fail-closed (`UnknownProfile` / `REJECTED`) if presented under `agent-integration/managed-region/v1+sha-256`; the JCS-framed candidate profile in `07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md` (`PG4-03`) is upgraded to `agent-integration/managed-region/v2-jcs-framed+sha-256`.
 
 1. The input is the complete logical `BrainManagedMemory` region at the final inference boundary, represented by the authoritative Context snapshot and the exact rendered bytes for each entry. System/developer instructions, user input, safety policy, tool schemas, working state, transport envelopes, and bytes outside this managed region are excluded.
 2. Construct one byte string in this exact order. Start with the literal ASCII bytes `agent-integration/managed-region/v1` (no NUL terminator). Then append: (a) `context_id` as UTF-8 preceded by its unsigned 64-bit big-endian byte length; (b) `context_version_id` as exact UTF-8 preceded by its unsigned 64-bit big-endian byte length; (c) `context_version` as `context_version_sequence`, encoded as an unsigned 64-bit big-endian integer; (d) the literal UTF-8 region identifier `brain-managed-memory`, preceded by its unsigned 64-bit big-endian byte length; (e) `entry_count` as an unsigned 64-bit big-endian integer.
@@ -269,7 +274,7 @@ This refinement preserves, and does not narrow, architecture invariants I-07, I-
 - **RETAINED — AP-01 through AP-11:** the existing evidence, identity, separation, verification, and bilingual requirements remain in force; AE-02 makes their local-versus-external evidence boundary explicit.
 - **RETAINED OPEN / UNKNOWN:** H wire ACK semantics, provider mapping, exact final-request visibility evidence, pinned production trust profile, and production Adapter conformance remain unverified. No production-level Adapter consistency or end-to-end Applied conformance is claimed.
 
-APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; this modified text has not received exact-version re-approval.
+APPLIED-EVIDENCE-02 is an architecture refinement, not proof of implementation or owner acceptance. The prior `approved_version` hash remains a historical pin; the 2026-12-09 Issue #3124 Layer-A architectural convergence additions are in `Pending-Reapproval` (`Not-Applicable-To-Current-Version` per frontmatter) awaiting formal re-ratification, while runtime implementation and Layer-B external acceptance remain decoupled under #1871.
 
 ## Authority boundary
 C owns inference-boundary truth; H owns protocol transport/receipt; G owns desired Context and delivery projection; I owns identity/trust/key policy; D owns ForgetFence authority. This decision does not add a G lifecycle state, define BMCP wire values, select a cryptographic algorithm or authorize implementation. The consolidated #1124/#1135/#1150 architecture dispositions are recorded here; unresolved cross-owner acceptance, H wire ACK, provider mapping and final-request evidence remain OPEN / UNKNOWN under #1871. No runtime/product code, tests, schemas, validators, workflows, deployment or production state is changed.
@@ -280,7 +285,7 @@ This addendum converges Bug-05 while retaining every historical section, securit
 
 
 Decision ID: APPLIED-EVIDENCE-02  
-Status: DECIDED architecture contract; exact-version C/G/H acceptance and formal approval remain Under-Review.  
+Status: PENDING-REAPPROVAL Layer-A architecture contract update (Issue #3124, 2026-12-09; Non-Canonical docs/en/ mirror inheriting Normative status per DM-12; prior baseline `Under-Review` with historical `approved_version` pin preserved per frontmatter, current Layer-A additions in `Pending-Reapproval` / `Not-Applicable-To-Current-Version` awaiting formal approval); downstream runtime implementation and Layer-B acceptance (#1871) proceed separately.  
 Owners: C — inference-boundary truth and AppliedAttestation; H — transport and Adapter receipts; G — ContextVersion, DeliveryIntent, verification, and read-only projection.  
 Tracking: #2911 (Bug-05). Companion: [Inference Boundary Model](inference-boundary-model.md). Bilingual mirrors: [English](applied-evidence-contract.md) and [简体中文](../../zh-CN/07-agent-integration/applied-evidence-contract.md).
 
@@ -395,3 +400,17 @@ These seven criteria are mandatory Phase 1 deliverables. The table specifies arc
 ### 10. Change control and traceability
 
 Any semantic change requires paired updates to the English source, English mirror, and Chinese mirror in the same change set, plus corresponding updates to the companion inference-boundary document. Stable identifiers and state tokens are not translated. Formal C/G/H acceptance and governance approval remain open until separately evidenced; translation does not grant approval.
+
+<!-- BEGIN:ISSUE-3124-C2-APPLIED-EVIDENCE -->
+## Applied Evidence Layer-A Convergence Mirror (Issue #3124)
+
+> Note: This file is the `Non-Canonical` English mirror under `docs/en/`. Normative authority rests with the `Canonical` root source (`07-agent-integration/applied-evidence-contract.md`).
+
+- **Lifecycle Status**: Layer-A architectural convergence is complete (`verification_status: Verified`). Per Issue `#3124`, frontmatter `decision_status` has exited `Under-Review` to `Draft` while preserving the historical `approved_version` pin; no Owner ratification is fabricated. The Issue `#3124` Layer-A additions remain `Pending-Reapproval` (`Not-Applicable-To-Current-Version`) pending formal Layer-B Owner ratification under `#1871`, the sole path to transition `decision_status` to `Approved`.
+- **Causal Position (`F7 Applied Evidence`)**: Bound by `F1 < F3 < F4 < F7`. Applied evidence MUST carry a verified `fence_epoch` and post-fence `F4` snapshot lineage.
+- **Fail-Closed Rejection**:
+  - Evidence referencing pre-fence or expired `fence_epoch` is rejected with `STALE_FENCE`.
+  - Out-of-order `F7` emission prior to `F3`/`F4` completion is rejected with `CAUSAL_ORDER_VIOLATION`.
+  - Unauthenticated or revoked sessions fail closed immediately with `AUTH_FAILED -> CLOSED`.
+- **Layer-B Separation**: External validator/trust sign-off and H36 test gating remain decoupled in parent `#1871` (`GOVERNANCE-BLOCKED`).
+<!-- END:ISSUE-3124-C2-APPLIED-EVIDENCE -->

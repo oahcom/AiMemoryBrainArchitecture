@@ -4198,14 +4198,14 @@ def run_schema_fail_closed() -> None:
             return proc.returncode, (proc.stdout + proc.stderr)
 
     # Empty fields: must stop, not silently check nothing.
-    code, out = with_schema('schema_version: "3"\nfields: {}\n')
+    code, out = with_schema('schema_version: "4"\nfields: {}\n')
     record("T33 empty fields stops the gate",
            code != 0 and "no fields mapping" in out or "no longer declares" in out,
            f"  exit {code}: {out.strip()[:160]}")
 
     # Fields without the four dimensions: also must stop.
     code, out = with_schema(
-        'schema_version: "3"\nfields:\n  domain:\n    kind: string\n'
+        'schema_version: "4"\nfields:\n  domain:\n    kind: string\n'
     )
     record("T34 schema missing the four dimensions stops the gate",
            code != 0 and ("no longer declares" in out or "fewer than" in out),
@@ -4581,7 +4581,7 @@ def run_declared_but_unread() -> None:
         root = Path(tmp)
         (root / "00-governance").mkdir()
         (root / gate.SCHEMA_FILE).write_text(
-            src.replace('schema_version: "3"', 'schema_version: "0"'), encoding="utf-8"
+            src.replace('schema_version: "4"', 'schema_version: "5"'), encoding="utf-8"
         )
         try:
             gate.schema(root)
@@ -5651,7 +5651,7 @@ def run_restored_guards() -> None:
     # A schema that keeps all four dimensions and the required leaves, so the
     # run reaches check_schema_keys instead of stopping at "no longer declares".
     mutated = (
-        'schema_version: "3"\n'
+        'schema_version: "4"\n'
         "fields:\n"
         "  domain:\n    kind: NOT_A_KIND\n    required: true\n"
         "  role:\n    kind: string\n    required: true\n"
@@ -6661,6 +6661,21 @@ def run_m02_optional_approval_identity_fields() -> None:
     )
 
 
+_C22_DOWNGRADED_SECURITY_DOCS: frozenset[str] = frozenset({
+    "global-forget-target-inventory-and-completion-evidence.md",
+    "forget-retention-backup-and-erasure-policy.md",
+    "principal-actor-and-authorization-contract.md",
+    "scope-and-revocation-policy.md",
+    "security-and-identity-overview.md",
+})
+
+
+def _security_readme_decision_status_allowed(name: str, decision_status: object) -> bool:
+    if decision_status == "Approved":
+        return True
+    return decision_status == "Under-Review" and name in _C22_DOWNGRADED_SECURITY_DOCS
+
+
 def run_security_readme_canonical_status() -> None:
     """The security-governance guide must describe the five files by their
     authoritative `canonical_status: Canonical` frontmatter, not Candidate.
@@ -6702,7 +6717,7 @@ def run_security_readme_canonical_status() -> None:
         approval = (metadata or {}).get("lifecycle", {}).get("approval", {})
         if (authority.get("canonical_status") != "Canonical"
                 or authority.get("normative_status") != "Normative"
-                or approval.get("decision_status") != "Approved"
+                or not _security_readme_decision_status_allowed(name, approval.get("decision_status"))
                 or approval.get("approved_version") is None):
             statuses_ok = False
             details.append(name)
