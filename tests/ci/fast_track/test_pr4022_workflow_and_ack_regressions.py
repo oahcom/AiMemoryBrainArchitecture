@@ -27,6 +27,9 @@ from scripts.ci.fast_track import serial_automerge_engine
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+FIXED_NOW = datetime(2026, 12, 12, 9, 0, 0, tzinfo=timezone.utc)
+
+
 class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
     def test_p0_1_non_fast_track_pr_short_circuits_before_ratchet_and_graphql(self) -> None:
         pr_payload = {
@@ -687,6 +690,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
             reviews=[_make_review(4021, head_sha)],
             comments=[],
             ratchet_context=ratchet_ctx,
+            now=FIXED_NOW,
         )
         self.assertFalse(v_cross_pr["eligible"])
         self.assertIn("owner:I:pr_number_mismatch", v_cross_pr["failures"])
@@ -704,6 +708,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
             reviews=[_make_review(True, head_sha)],
             comments=[],
             ratchet_context=ratchet_ctx,
+            now=FIXED_NOW,
         )
         self.assertFalse(v_bool_pr["eligible"])
         self.assertIn("owner:I:pr_number_mismatch", v_bool_pr["failures"])
@@ -721,6 +726,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
             reviews=[_make_review(4022, stale_sha)],
             comments=[],
             ratchet_context=ratchet_ctx,
+            now=FIXED_NOW,
         )
         self.assertFalse(v_stale["eligible"])
         self.assertIn("owner:I:head_sha_mismatch", v_stale["failures"])
@@ -738,6 +744,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
             reviews=[_make_review(4022, head_sha)],
             comments=[],
             ratchet_context=ratchet_ctx,
+            now=FIXED_NOW,
         )
         self.assertTrue(v_ok["eligible"])
         self.assertEqual(v_ok["acks"][0]["pr_number"], 4022)
