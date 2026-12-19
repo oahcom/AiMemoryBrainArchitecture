@@ -80,7 +80,7 @@ document_metadata:
 
 | PR | 被替代合并提交 | 对账证据 |
 |---|---|---|
-| `#4046` | `4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8` | 10/10 个变更路径均已在 release 或 main 上逐字节保留（其中 7 个路径在 release/main 一致；3 个路径在 main 上与 #4046 提交一致）。 |
+| `#4046` | `4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8` | 7/10 个 #4046 提交 blob 与 `origin/main` 逐字节一致（其中 4 个在 `#4046`/`origin/main`/`origin/release/2026-12-19` 三方一致：一致性测试及 3 份 AID-2027-1211 Work Item 文件；3 个与 `origin/main` 一致：根目录/EN/zh-CN 的 `production-read-path-authority-and-restore-fence-gating-contract.md`）；其余 3/10（根目录/EN/zh-CN 的 `bmcp-operation-registry-and-error-crosswalk-contract.md`）在 `origin/release/2026-12-19` 与 `origin/main` 上经 #4251/#4257 演进为一致 blob，且完整保留 #4046 新增语义（Owner D/E、`-32033`、`-32035` 以及协议错误与工具执行错误区分）。 |
 | `#4338` | `ede6ed2f0bbcb26656a922be7a37aa06cc5ed4fe` | 真实重放仅在 `.github/workflows/pr-gate.yml` 冲突；两个 Python 路径保留并通过测试；被丢弃的 workflow hunk 在 main 上已过时，且其 `allow-main-base` 行为由 main 当前 guard 覆盖。 |
 
 Wave C6 PR 正文包含两个完整提交 ID 的 `aimba-supersedes-commit` 标记，并使用 `no-issue-required` 标签。ART 是否接受仍取决于独立验签的 review-evidence 绑定及 superseding PR 最终落地。

@@ -80,7 +80,7 @@ document_metadata:
 
 | PR | Superseded merge commit | Reconciliation evidence |
 |---|---|---|
-| `#4046` | `4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8` | All 10/10 changed paths byte-identically preserved on release or main (7 release/main equal; 3 main equals the #4046 commit). |
+| `#4046` | `4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8` | 7/10 #4046 commit blobs byte-identical to `origin/main` (4 identical across `#4046`/`origin/main`/`origin/release/2026-12-19`: conformance test and 3 AID-2027-1211 Work Item files; 3 commit-to-main identical: canonical/EN/zh-CN `production-read-path-authority-and-restore-fence-gating-contract.md`); remaining 3/10 (canonical/EN/zh-CN `bmcp-operation-registry-and-error-crosswalk-contract.md`) evolved identically on `origin/release/2026-12-19` and `origin/main` via #4251/#4257 with all #4046 semantic additions (Owner D/E, `-32033`, `-32035`, protocol-error vs tool-execution-error split) preserved. |
 | `#4338` | `ede6ed2f0bbcb26656a922be7a37aa06cc5ed4fe` | Real replay conflicts only on `.github/workflows/pr-gate.yml`; both Python paths retained and tested; dropped workflow hunk is obsolete on main and its `allow-main-base` behavior is covered by main's current guard. |
 
 The Wave C6 PR body carries both full commit IDs in `aimba-supersedes-commit` markers and uses the `no-issue-required` label. ART acceptance remains conditional on the independently verified review-evidence binding and the superseding PR landing.
