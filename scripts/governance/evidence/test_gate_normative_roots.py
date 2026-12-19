@@ -522,11 +522,18 @@ class GateRootsTest(_GateRootsTestMixin, unittest.TestCase):
         self.gate.ROOT = repo
         return repo, base
 
-    def root_departures(self, repo: Path, base: str) -> list[str]:
-        import os
-        os.environ["BASE_SHA"] = base
-        os.environ["HEAD_SHA"] = self.git(repo, "rev-parse", "HEAD")
-        return self.gate.check_normative_root_departures(exception=False)
+    def root_departures(
+        self, repo: Path, base: str, *, event_name: str = "pull_request"
+    ) -> list[str]:
+        with patch.dict(
+            os.environ,
+            {
+                "BASE_SHA": base,
+                "HEAD_SHA": self.git(repo, "rev-parse", "HEAD"),
+                "GITHUB_EVENT_NAME": event_name,
+            },
+        ):
+            return self.gate.check_normative_root_departures(exception=False)
 
     def git_move(self, repo: Path, src: str, dst: str) -> None:
         import os
@@ -619,6 +626,31 @@ class GateRootsTest(_GateRootsTestMixin, unittest.TestCase):
             self.git_move(repo, src, dst)
         self.commit_tree(repo, "move triple across normative roots")
         self.assertEqual(self.root_departures(repo, base), [])
+
+    def test_root_departures_push_skips_while_pull_request_rejects_d7_d8(self):
+        repo, base = self.make_git_history()
+        for rel in (
+            "00-governance/policy.md",
+            "docs/en/00-governance/policy.md",
+            "docs/zh-CN/00-governance/policy.md",
+        ):
+            (repo / rel).unlink()
+        self.commit_tree(repo, "delete normative triple")
+        self.assertEqual(self.root_departures(repo, base, event_name="push"), [])
+        pr_del = self.root_departures(repo, base, event_name="pull_request")
+        self.assertTrue(any("by deletion" in e for e in pr_del), pr_del)
+
+        self.git(repo, "reset", "--hard", base)
+        for src, dst in (
+            ("00-governance/policy.md", "docs/governance/archive/policy.md"),
+            ("docs/en/00-governance/policy.md", "docs/en/governance/archive/policy.md"),
+            ("docs/zh-CN/00-governance/policy.md", "docs/zh-CN/governance/archive/policy.md"),
+        ):
+            self.git_move(repo, src, dst)
+        self.commit_tree(repo, "move triple outside normative roots")
+        self.assertEqual(self.root_departures(repo, base, event_name="push"), [])
+        pr_mv = self.root_departures(repo, base, event_name="pull_request")
+        self.assertTrue(any("moved outside NORMATIVE_ROOTS" in e for e in pr_mv), pr_mv)
 
 
     # --- Issue #461: X.md <-> X.zh-CN.md pairs in every normative root ---
