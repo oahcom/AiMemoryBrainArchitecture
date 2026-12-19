@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deterministic Git-history and workflow tests for the work-item uniqueness gate.
 
-Run: python3 scripts/ci/test_work_item_uniqueness.py
+Run: python scripts/ci/test_work_item_uniqueness.py
 """
 from __future__ import annotations
 

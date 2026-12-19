@@ -441,6 +441,63 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 self.assertNotEqual(r_veto.returncode, 0)
                 self.assertIn("CHANGES_REQUESTED", r_veto.stderr)
 
+                # P1-1a: Non-decision COMMENTED review after CHANGES_REQUESTED must NOT clear veto
+                state["reviews"] = [
+                    {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
+                    {"user": {"login": "owner-a"}, "state": "CHANGES_REQUESTED", "commit_id": head_sha},
+                    {"user": {"login": "owner-a"}, "state": "COMMENTED", "commit_id": head_sha},
+                ]
+                r_veto_commented = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertNotEqual(r_veto_commented.returncode, 0)
+                self.assertIn("CHANGES_REQUESTED", r_veto_commented.stderr)
+
+                # P1-1b: Non-decision COMMENTED review after APPROVED on head_sha must NOT falsely reject approval
+                state["reviews"] = [
+                    {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
+                    {"user": {"login": "owner-i"}, "state": "COMMENTED", "commit_id": head_sha},
+                ]
+                r_approved_commented = subprocess.run(
+                    [sys.executable, "-c", script],
+                    cwd=tmpdir,
+                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(
+                    r_approved_commented.returncode,
+                    0,
+                    f"Expected pass after follow-up COMMENTED review, stderr={r_approved_commented.stderr}",
+                )
+
+                # P1-2: Unknown or empty ack_channel must be rejected fail-closed (never rc=0)
+                for bad_channel in ("", "unknown_channel", "manual_bypass"):
+                    bad_verdict = json.loads(json.dumps(verdict_obj))
+                    bad_verdict["acks"][0]["ack_channel"] = bad_channel
+                    verdict_file.write_text(json.dumps(bad_verdict), encoding="utf-8")
+                    r_bad_channel = subprocess.run(
+                        [sys.executable, "-c", script],
+                        cwd=tmpdir,
+                        env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertNotEqual(
+                        r_bad_channel.returncode,
+                        0,
+                        f"Expected fail-closed rejection for ack_channel={bad_channel!r}",
+                    )
+                    self.assertIn("ack_channel", r_bad_channel.stderr)
+                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
+
                 # Test review withdrawal (DISMISSED) blocks replay
                 state["reviews"] = [
                     {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},

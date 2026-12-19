@@ -1,0 +1,5 @@
+Implement Issue #3346 (CM13-06) on origin/release/2026-12-10 in /home/ubuntu/.worktrees/wt-issue-3346:
+1. Author standalone pure-architecture contract 01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md and 1:1 bilingual mirrors under docs/en/ and docs/zh-CN/ with compliant frontmatter, exact Source revision blob SHA, and RFC 2119 parity.
+2. Cover the six-dimension cognitive memory evaluation matrix (LoCoMo, LongMemEval, MemoryAgentBench, MemBench, BEIR, MTEB; Fixed Judge + Bootstrap 95% CI; QA-01/04/05/06), dual-domain separated snapshot hash contract (frozen V1 binary SHA-256 vs RFC8785-JCS-1.0 aimba-eval-snapshot/jcs-v1), top-level authority & bilingual parity closure rules, and Gate-CM13-06-A/B/C.
+3. Claim independent 1-to-1 Work Item AID-2027-180 via scripts/ci/claim_work_item.py and add manifest.yaml, prompt-v1.md, and session-evidence.md (with ## AI-visible output). Zero changes to crates/** or 14-ai-development/work-items/INDEX.md.
+4. Pass all 4 local validators and open PR targeting release/2026-12-10 with Closes #3346 and BILINGUAL-MANIFEST: COMPLETE.

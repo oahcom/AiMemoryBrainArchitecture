@@ -1,13 +1,13 @@
 ---
-source_blob_sha: "6fe496b5b4b157e7861e569b08d43f02fa232e6a"
-source_commit_sha: "902926229e5b9862ac96687f544ec201c193ac28"
+source_blob_sha: "4c903c07489e650e40e1bc1c6c655b320d8495d3"
+source_commit_sha: "a32cad470b6d3a717bfbe1eeab3d34266825869d"
 document_metadata:
   steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -50,12 +50,12 @@ document_metadata:
     en: "docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md"
 ---
 - 源规范：[规范性原文](../../../00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md)
-- 源版本: 13eba20026093597ca7391270547e28f25da388f
+- 源版本: 07757f94268ed5b91f530be41b1bc8728d113bd5
 # 双语语义等价与 `GOV-DOC-001` v1.2 采纳契约
 
 - 契约 ID：GOV-BILINGUAL-PARITY-001
 - 版本：1.2.0
-- 状态：Draft / Candidate（针对 `#3396` / PG3-01 的纯架构规范；待 Owner A 批准）
+- 状态：Under-Review / Candidate（针对 `#3396` / PG3-01 的纯架构规范；待 Owner A 批准）
 - 责任方：Owner A（首席集成 / 架构治理）
 - 关联不变量：`I-23`、`I-24`（严格保留 24 条规范不变量 `I-01`–`I-24`；不引入 `I-24` 之外的新增不变量）
 

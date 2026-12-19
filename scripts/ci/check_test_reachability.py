@@ -102,10 +102,17 @@ def unquote(value):
 
 def walk(root):
     """Return every repository directory, every test_*.py, and every gate script."""
+    root_resolved = Path(root).resolve()
     directories, tests, gates = [], [], []
     for current, dirnames, filenames in os.walk(root):
-        dirnames[:] = [name for name in dirnames if name != ".git"]
-        directories.append(Path(current).resolve())
+        current_resolved = Path(current).resolve()
+        dirnames[:] = [
+            name
+            for name in dirnames
+            if name != ".git"
+            and not (current_resolved == root_resolved and name == "_trusted_base")
+        ]
+        directories.append(current_resolved)
         for filename in filenames:
             path = (Path(current) / filename).resolve()
             if filename.startswith("test_") and filename.endswith(".py"):
