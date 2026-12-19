@@ -229,3 +229,4 @@ JSON-RPC 2.0 应用错误码区间 **`-32030` 至 `-32036`** 专供本契约保�
 - JSON-RPC 2.0 规范：https://www.jsonrpc.org/specification
 - Agent2Agent（A2A）协议规范：https://a2a-protocol.org/latest/specification/
 - CloudEvents 规范：https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
+<!-- Aimba-Supersedes-Reconciliation: #4046 (4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8) -->
