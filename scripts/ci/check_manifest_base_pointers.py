@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail-closed validation of base commit pointers in Work Item manifests.
+# Supersedes reconciliation: #4064 (fa4dc538d27907714610c0504e13dacfc867c698) - already converged identically on origin/main
 
 Exit status:
   0: no findings, or --baseline exactly matches the current finding set;
