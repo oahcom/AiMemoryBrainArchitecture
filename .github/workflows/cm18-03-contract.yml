@@ -1,4 +1,5 @@
 name: CM18-03 Extraction Modality Isolation Contract
+# Wave 2 Batch 1 supersedes reconciliation: #4139, #4147, #4150, #4153
 
 # Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
 on:
