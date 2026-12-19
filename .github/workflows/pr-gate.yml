@@ -483,28 +483,14 @@ jobs:
 
       - name: PR Base Release Guard (enforce-release-base)
         id: pr_base_release_guard
-        if: >-
-          always() && !cancelled() && github.event_name == 'pull_request' &&
-          (startsWith(github.base_ref, 'release/') ||
-            startsWith(github.base_ref, 'hotfix/') ||
-            (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) ||
-            (github.event.action != 'labeled' &&
-              github.event.action != 'unlabeled' &&
-              (github.event.action != 'edited' ||
-                github.event.changes.body != null ||
-                github.event.changes.base != null)) ||
-            github.event.label.name == 'allow-stale-release-carryover' ||
-            github.event.label.name == 'allow-main-base') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && (startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) || github.event.label.name == 'allow-stale-release-carryover' || github.event.label.name == 'allow-main-base') && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: ${{ !(startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/'))) }}
         env:
           GH_EVENT_PATH: ${{ github.event_path }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
-            echo "::error::PR Base Release Guard failed closed: trusted base checkout did not succeed." >&2
-            exit 1
-          fi
+          [ "${{ steps.checkout_base.outcome }}" = "success" ] || { echo "::error::PR Base Release Guard failed closed: trusted base checkout did not succeed." >&2; exit 1; }
           if [ ! -f "_trusted_base/scripts/ci/check_pr_base_release_guard.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
@@ -516,32 +502,13 @@ jobs:
 
       - name: PR File Overlap Guard (pr-file-overlap-guard)
         id: pr_file_overlap_guard
-        if: >-
-          always() && !cancelled() && github.event_name == 'pull_request' &&
-          (startsWith(github.base_ref, 'release/') ||
-            startsWith(github.base_ref, 'hotfix/') ||
-            (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) ||
-            (github.event.action != 'labeled' &&
-              github.event.action != 'unlabeled' &&
-              (github.event.action != 'edited' ||
-                github.event.changes.body != null ||
-                github.event.changes.base != null)) ||
-            github.event.label.name == 'overlap:merge' ||
-            github.event.label.name == 'overlap:replace' ||
-            github.event.label.name == 'overlap:revert-old') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && (startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) || github.event.label.name == 'overlap:merge' || github.event.label.name == 'overlap:replace' || github.event.label.name == 'overlap:revert-old') && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         env:
+          CHECKOUT_BASE_OUTCOME: ${{ steps.checkout_base.outcome }}
           GH_EVENT_PATH: ${{ github.event_path }}
           BASE_REF: ${{ github.base_ref }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
-          if [ ! -f "scripts/ci/check_pr_file_overlap.py" ]; then
-            echo "::notice::PR File Overlap Guard bootstrap pass: scripts/ci/check_pr_file_overlap.py is not yet present."
-            exit 0
-          fi
-          python3 scripts/ci/check_pr_file_overlap.py --event-path "$GH_EVENT_PATH" --base-ref "${BASE_REF}"
+        run: bash scripts/ci/run_pr_file_overlap_guard_step.sh
 
       - name: Release Boarding Preflight
         id: release_boarding_preflight
