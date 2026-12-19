@@ -806,5 +806,57 @@ class GitOutputDecodingTests(unittest.TestCase):
             self.assertIn("decode", combined)
 
 
+
+class NormativeRootDeparturePushGuardTests(unittest.TestCase):
+    """Verify check_normative_root_departures itself skips push events (supersedes #4338)."""
+
+    def _delete_normative_doc(self, root: Path) -> tuple[str, str]:
+        make_repo(root)
+        target = "06-memory-context/supersede-4338-departure-fixture.md"
+        base = commit_file(root, target)
+        git(root, "rm", target)
+        git(root, "commit", "-q", "-m", f"delete {target}")
+        head = git(root, "rev-parse", "HEAD").strip()
+        return base, head
+
+    def test_direct_departure_check_skips_on_push_event(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_doc(root)
+            with (
+                patch.object(GATE, "ROOT", root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GITHUB_EVENT_NAME": "push",
+                        "BASE_SHA": base,
+                        "HEAD_SHA": head,
+                    },
+                ),
+            ):
+                errors = GATE.check_normative_root_departures(False)
+        self.assertEqual(errors, [])
+
+    def test_direct_departure_check_fails_closed_on_pull_request_without_exception(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_doc(root)
+            with (
+                patch.object(GATE, "ROOT", root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GITHUB_EVENT_NAME": "pull_request",
+                        "BASE_SHA": base,
+                        "HEAD_SHA": head,
+                    },
+                ),
+            ):
+                errors = GATE.check_normative_root_departures(False)
+        self.assertTrue(errors)
+        self.assertIn("BILINGUAL-EXCEPTION: APPROVED", "\n".join(errors))
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
