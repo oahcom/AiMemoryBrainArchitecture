@@ -4,7 +4,7 @@ document_metadata:
   role: work-record
   steward: "Architecture Governance"
   bilingual_counterpart:
-    en: "docs/en/14-ai-development/reports/conflict-reconciliation-wave-c6-4046-4338-2026-12-19.md"
+    source: "14-ai-development/reports/conflict-reconciliation-wave-c6-4046-4338-2026-12-19.md"
     zh-CN: "docs/zh-CN/14-ai-development/reports/conflict-reconciliation-wave-c6-4046-4338-2026-12-19.md"
   lifecycle:
     approval:
