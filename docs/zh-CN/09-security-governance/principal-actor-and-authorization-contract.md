@@ -14,7 +14,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录。本文件作为非规范性双语镜像维护，不主张已经获得批准。"
+      last_verification_note: "上一版 Approved 元数据标记没有对应的批准记录；规范性根目录源文档已回退为 Under-Review 等待人类 Owner 签批，本非规范性双语镜像不主张已经获得批准。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -41,6 +41,8 @@ document_metadata:
 # Principal、ActorRef 与授权契约
 
 - Owner：Session I
+- 源规范：[规范性原文](../../../09-security-governance/principal-actor-and-authorization-contract.md)
+- 源版本：462e3089ec8027fed7b6bda86d4bb65b9dc1a0f4
 - 文档角色：Informative 双语架构镜像。
 - Canonical 权威来源：[根目录 Principal、ActorRef 与授权契约](../../../09-security-governance/principal-actor-and-authorization-contract.md)。
 
@@ -55,7 +57,7 @@ document_metadata:
 - **DECIDED（Phase 1）：** ActorRef 和 ScopeRef 使用稳定的强类型领域引用及其既定引用语义。
 - **DECIDED（Phase 1）：** PermissionEpoch 必须进行单调校验，必须拒绝 Epoch 回退。
 - **DECIDED（Phase 1）：** 授权决策必须使用当前有效 Epoch。旧 Epoch、过期授权和本地缓存不得覆盖当前权威授权状态。
-- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限期与撤销处理均为必需安全门禁。**CANDIDATE（Phase 2）：** 自动密钥轮换编排、KMS 调度、外部身份联邦、凭证联邦格式、跨域信任和部署一致性 SLA 属于后续演进事项，不阻塞 Phase 1 基线。
+- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限期与撤销处理（仅限离线历史归档/恢复重放验证；严禁用于新签名和实时受保护请求）均为必需安全门禁。**CANDIDATE（Phase 2）：** 自动密钥轮换编排、KMS 调度、外部身份联邦、凭证联邦格式、跨域信任和部署一致性 SLA 属于后续演进事项，不阻塞 Phase 1 基线。
 
 相关依赖：INT-P0-02、INT-P1-03、INT-P1-04、INT-X-03 和 INT-X-06。
 
@@ -130,7 +132,7 @@ H 负责传输提取和绑定机制。I 负责政策和信任注册表语义。
 
 Issuer 信任必须显式配置，默认不得传递继承。
 
-经批准的信任配置如果支持密钥轮换，则必须明确密钥标识符、适用的重叠窗口、撤销机制和审计能力。
+密钥轮换必须明确密钥标识符、已注册版本、有界重叠/宽限窗口（`GRACE`，严格仅限离线历史归档/恢复重放验证；新签名和实时受保护请求必须使用 `ACTIVE` 密钥与当前 `i_permission_epoch`）、立即撤销优先以及审计能力；未撤销旧密钥的离线历史重放接受窗口在已注册宽限边界处终止。
 
 以下情况必须 fail-closed：
 
@@ -283,7 +285,7 @@ PolicyDecision {
 
 响应不得转移到其他资源、目的、Scope 或接收方使用。
 
-决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
+`CANDIDATE (Phase 2)`（依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与 Issue `#3229`，Phase 1 严禁启用）：决策缓存必须使用全部绑定维度，且过期时间不得晚于决策、凭证、委派或策略本身的有效期。
 
 ### 5.1 决策评估顺序
 
@@ -307,7 +309,7 @@ PolicyDecision {
 - 委派链不可用、过期、已撤销或超过深度限制：DENY。
 - 无法确认资源所有权或当前生命周期：DENY，或返回不泄露信息的 unavailable 结果。
 - 无法独立确认 Evidence/Provenance 目标授权：不得解引用。
-- 先前的 ALLOW 不是永久能力。租约必须短期有效并且可以撤销。
+- 先前的 ALLOW 不是永久能力。Phase 1 严禁跨请求复用或启用租约（`CANDIDATE (Phase 2)`，见 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`）；Phase 2+ 租约必须短期有效并且可以撤销。
 - 非敏感公开元数据可以采用单独声明的可用性政策，但不得削弱受保护内容检查。
 
 ## 6. PermissionEpoch 与线性化
@@ -331,6 +333,8 @@ PermissionEpoch 是作用于某个策略域的单调递增代次。
 进行中的操作必须携带取消/撤销令牌，并且必须在提交或披露之前立即检查。
 
 如果操作已经越过定义的披露/提交点，已披露的字节无法被追溯撤回。必须停止后续工作并记录该竞态。
+
+**Phase 1 分段事务（`Txn 1 -> Rank 0 -> Txn 2`）闭合授权线性化与原子 CAS 契约（Issue #4245）：** 在 Rank 0（锁外 I/O 铁律）禁止于 SQLite 短 `BEGIN IMMEDIATE` 最终提交事务（Txn 2）内发起同步外部 RPC 的场景下，严禁仅凭本地缓存或复制的 `PermissionEpoch` 高水位即宣称已证明 Owner I 的最新权威状态。在 Phase 1 Mode A（`brain.sqlite`）下，Owner I 撤权提交与 Txn 2 共享同一持久化串行化点——`authz_revocation_fence(policy_domain_id PK, current_revocation_epoch, current_authz_fence_token)`，每次撤权在完成前必须原子推进该行。Owner I 在 Rank 0 签发并显式绑定至 `(intent_id, boot_id, clock_epoch, lease_epoch)` 的 `permission_attestation` 必须携带 `{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, boot_id, clock_epoch, lease_epoch, expires_at_mono_ms, attestation_mode }`，采用两种互斥显式模式之一：(a) `CONTIGUOUS_WATERMARK`（Owner I 有界新鲜度窗口内无缺口连续 `revocation_seq_watermark`，且已物化至 `authz_revocation_fence`）；或 (b) `SYNC_REVALIDATION_CREDENTIAL`（当本地流连续性存在任何缺口、延迟、断连或过期时使用，签发绑定 `intent_id`、`attested_revocation_epoch`、`authz_fence_token`、`(boot_id, clock_epoch, lease_epoch)` 与单调过期时间 `expires_at_mono_ms` 的短时重验凭据，不再要求本地存在连续失效流）。为消除 Rank 0 至 Txn 2 之间的 TOCTOU 窗口以及跨重启或续租后单调时钟读数回落导致的过期凭证误判有效窗口，Txn 2 必须在同一 `BEGIN IMMEDIATE` 提交内本地校验签名、`valid_at_intent_id == intent_id`、时钟域与租约纪元精确相等（`permission_attestation.boot_id == storage_clock_domain.current_boot_id`、`permission_attestation.clock_epoch == storage_clock_domain.clock_epoch` 且 `permission_attestation.lease_epoch == current_intent.lease_epoch`）、在该 `(boot_id, clock_epoch)` 域内的未过期单调边界（`now_mono_ms <= expires_at_mono_ms`）、按模式执行的新鲜度校验（仅在 `attestation_mode == CONTIGUOUS_WATERMARK` 时校验连续流），并执行共享原子 CAS 断言 `authz_revocation_fence.current_revocation_epoch <= attested_revocation_epoch` 且 `authz_revocation_fence.current_authz_fence_token == authz_fence_token`（严禁将 `PermissionEpoch`/`revocation_epoch` 与 `ForgetFenceGeneration` 做数值比较）。任何重启（`boot_id` 或 `clock_epoch` 变更）或续租/重租（`lease_epoch` 递增）均使旧证明失效并强制在 Rank 0 重新授权。凡 CAS 失配、时钟域/租约纪元失配、过期或状态无法证明，必须 fail-closed 中止并保持暂存产物与意图隐藏（不可见；严禁发布）。Phase 2+ 跨服务分布式排序划归 `PHASE2_DEFERRED`。
 
 ## 7. Ingress、Accepted 与幂等性
 
@@ -375,15 +379,15 @@ H 负责线上的错误编码。
 
 以下状态区分具有约束力：
 
-- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。既有强类型实现基线继续具有权威性。
+- **DECIDED INT-P0-02（Phase 1）：** ActorRef/ScopeRef 强类型、经过认证的 Principal 绑定及其授权语义已经确定。`02-domain-model/` 与 `09-security-governance/` 中定义的规范基线继续具有权威性（`crates/**` 参考代码不具备架构权威）。
 - **OPEN INT-P1-03：** C 的生产者/事件身份与环境语义仍需要 H/I 绑定和 E Ingestion 符合性。
 - **OPEN INT-P1-04：** E/H/I/Storage 必须确定 durable Accepted 回执语义及适用的保留期限。
-- **CANDIDATE（Phase 2）：** 自动密钥轮换编排与 KMS 调度、外部 Issuer 联邦、凭证格式、Epoch 分区、跨域信任以及一致性 SLA 仍需要安全工程和部署威胁评估。Phase 1 的已注册密钥/算法版本校验及有界旧密钥宽限/撤销仍为 DECIDED，不得被误列为 Phase 2，也不得阻塞 Phase 1 基线。
+- **CANDIDATE（Phase 2）：** 自动密钥轮换编排与 KMS 调度、外部 Issuer 联邦、凭证格式、Epoch 分区、跨域信任以及一致性 SLA 仍需要安全工程和部署威胁评估。Phase 1 的已注册密钥/算法版本校验及有界旧密钥宽限/撤销（仅限离线历史归档/恢复重放；严禁用于实时受保护请求）仍为 DECIDED，不得被误列为 Phase 2，也不得阻塞 Phase 1 基线。
 - **OPEN：** B 的 ActorRef/ScopeRef 强类型细节必须在公开 Schema 冻结之前完成协调。
 
 ## 10. Phase 3 身份认证与权限绑定
 
-**状态：** 身份认证绑定、Scope 绑定来源证明、PermissionEpoch 失效机制、已注册密钥/算法版本校验及有界旧密钥宽限/撤销均为 DECIDED（Phase 1）；外部 Issuer 联邦与自动密钥轮换/KMS 编排为 CANDIDATE（Phase 2）。
+**状态：** 身份认证绑定、Scope 绑定来源证明、PermissionEpoch 失效机制、已注册密钥/算法版本校验及有界旧密钥宽限/撤销（仅限离线历史归档/恢复重放；严禁用于实时受保护请求）均为 DECIDED（Phase 1）；外部 Issuer 联邦与自动密钥轮换/KMS 编排为 CANDIDATE（Phase 2）。
 
 Phase 1 使用既定的强类型及引用语义、经过认证的 Scope 绑定来源证明，以及 PermissionEpoch 单调校验。
 
@@ -477,7 +481,7 @@ Forget 请求必须使用当前 PermissionEpoch 单独授权。
 
 敏感信息披露和不可逆变更必须在最终线性化点重新检查。
 
-身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。
+身份未知、Issuer 不可信、凭证/委派过期、PermissionEpoch 过期、撤销状态无法解析、ScopeRef 缺失或策略服务不可用时，必须 fail-closed。在 Phase 1 分段事务发布（Txn 1 -> Rank 0 -> Txn 2）下，仅靠本地 `PermissionEpoch` 高水位绝不足以在 Txn 2 证明最新权威状态；Txn 2 必须消费 `CONTIGUOUS_WATERMARK` 或短时 Rank 0 `SYNC_REVALIDATION_CREDENTIAL` 并在共享 `authz_revocation_fence` 行上原子执行 `current_revocation_epoch <= attested_revocation_epoch` 与 `current_authz_fence_token == authz_fence_token` CAS 断言（零 TOCTOU），任何 CAS 失败或无法证明最新授权的状态必须保持隐藏（fail-closed；严禁发布）。
 
 ### 10.5 B 兼容性边界
 
@@ -543,17 +547,17 @@ A 的 Phase 3.5 闭环审查曾在跨 Owner 闭环和批准的语境下将 INT-P
 |---|---|---|---|---|---|
 | 1. 信任根（Root of Trust） | Owner I；H 在入口验证所提供的链 | 已配置的信任锚身份与版本、证书/公钥链、Issuer 元数据 | 完整信任链终止于适用策略域中明确配置且有效的信任锚 | 未知/未批准的锚点、无效链、Issuer 不匹配或链断裂 | 无法读取或认证信任锚注册表、信任材料或链状态时拒绝 |
 | 2. 身份与授权绑定 | Owner I 与接收边界 Owner（按场景为 E/H/G） | 已认证 Issuer 与主体、候选凭据、签名数学验证结果、解析后的 Principal 和 ActorRef、Producer/Adapter 身份、操作、资源、受众及 ScopeRef | 签名数学验证结果仅是初步密码学事实，不得视为可信凭据或授权结论。只有在要素 1 信任根校验、要素 3 密钥/算法策略校验及其余全部强制检查通过后，解析后的 Principal 才可被认定获准执行精确的操作/资源/受众/Scope | 数学签名有效但缺少所需授权、密钥/算法不受信任或未注册、载荷声明不匹配、受众错误或操作超出 Scope，均为 DENY | 身份绑定或授权无法解析时拒绝；仅有签名数学结果绝不允许 ALLOW |
-| 3. 密钥版本与算法版本（Phase 1） | Owner I 定义允许列表和宽限策略；Owner H 必须在依赖签名结果前执行 | 已注册的 key ID/版本、算法标识/版本、生效/退役时间、明确且有界的轮换重叠/宽限边界 | 验证器必须先校验密钥版本已注册且有效、算法属于明确支持的允许列表并禁止降级，之后才能依赖签名数学验证结果。只有信任根、密钥/版本、算法、身份/授权、当前撤销、新鲜度和防重放检查全部通过后，凭据才可被视为最终可信 | 未知/未注册密钥版本、已淘汰/不支持算法、降级协商或超过宽限边界的旧密钥；密钥/算法检查不得后置、跳过或绕过 | 密钥/算法策略无法加载或当前版本无法确定时拒绝；自动化轮换编排属于 Phase 2 |
-| 4. 撤销与旧凭据处置 | Owner I；所有受保护边界消费权威撤销状态 | 凭据/密钥标识、Issuer 与策略域、当前撤销事件/序号及 PermissionEpoch、凭据有效期 | 凭据未撤销，且在当前 Issuer/策略域状态下仍有效；旧密钥凭据仅可在声明的宽限边界内接受 | 凭据/密钥已撤销、凭据过期，或旧密钥凭据超过宽限期 | 撤销源不可达、过期、不完整或存在序号缺口时拒绝；缓存 ALLOW/TTL 不能替代权威状态 |
+| 3. 密钥版本与算法版本（Phase 1） | Owner I 定义允许列表和宽限策略；Owner H 必须在依赖签名结果前执行 | 已注册的 key ID/版本、算法标识/版本、生效/退役时间、明确且有界的轮换重叠/宽限边界 | 验证器必须先校验密钥版本已注册且有效、算法属于明确支持的允许列表并禁止降级，之后才能依赖签名数学验证结果。只有信任根、密钥/版本、算法、身份/授权、当前撤销、新鲜度和防重放检查全部通过后，凭据才可被视为最终可信 | 未知/未注册密钥版本、已淘汰/不支持算法、降级协商、`GRACE`/退役密钥用于新签名或实时受保护请求，或离线历史重放时旧密钥超过已注册宽限边界；密钥/算法检查不得后置、跳过或绕过 | 密钥/算法策略无法加载或当前版本无法确定时拒绝；自动化轮换编排属于 Phase 2 |
+| 4. 撤销与旧凭据处置 | Owner I；所有受保护边界消费权威撤销状态 | 凭据/密钥标识、Issuer 与策略域、当前撤销事件/序号及 PermissionEpoch、凭据有效期 | 新签名与实时受保护请求授权必须使用 `ACTIVE` 密钥与当前 `i_permission_epoch` 及未撤销有效凭据；未撤销 `GRACE` 密钥严格仅限离线历史归档/恢复重放验证，且仅当同时满足全部四项条件时才允许接受：（1）验证处于声明的轮换重叠宽限边界内、（2）存在已认证且完整性绑定的历史操作时间戳、（3）凭据签名覆盖的 `not_before`/`not_after` 区间包含该历史时间戳（且落于 `[not_before, grace_entered_at_utc)` 内）、（4）具备独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1），证明该记录在密钥进入 `GRACE` 前已包含于经认证的 `pre-GRACE` Witness 检查点（`checkpoint_seq <= grace_entered_at_checkpoint_seq`、`sequence_number <= grace_entered_at_ledger_sequence`），防止未吊销 `GRACE` 密钥倒签历史记录 | 凭据/密钥已撤销（`REVOKED` 严格覆盖宽限期）、凭据过期、任何 `GRACE`/`RETIRED` 密钥用于新签名或实时受保护请求，或离线历史重放缺少已认证历史时间戳绑定、缺少或超切点的独立见证 `pre-GRACE` 存在性证明（含倒签 `GRACE` 密钥记录）或超出声明宽限边界 | 撤销源不可达、过期、不完整或存在序号缺口时拒绝；缓存 ALLOW/TTL 不能替代权威状态 |
 | 5. 证据新鲜度窗口 | Owner H 提供已认证时间上下文；Owner I 定义策略 | 签名时间戳、not-before/expiry、可信当前时间、配置的最大年龄/时钟偏差边界 | 证据处于已配置的有界新鲜度区间内，且不属于超出允许范围的未来时间 | 证据过期/陈旧、时间戳超前超过允许偏差、缺少时间边界或时间戳无效 | 可信时间或新鲜度策略无法确定时拒绝 |
 | 6. 防重放保护 | Owner H 在请求入口执行；Owner G/其他有状态受保护边界按需协同 | Nonce 或唯一请求编号、Issuer/Principal/受众/操作绑定、签发/过期区间、权威重放状态记录 | Nonce/请求编号有效、未过期、绑定正确，并以原子方式确认为首次使用 | Nonce/请求编号重复使用、挑战过期或绑定不匹配 | 重放状态无法读取或原子更新时拒绝；不得将重试视为新请求 |
 | 7. 验证服务可用性与 Fail-closed 门禁 | Owner I 定义不变量；Owner E/F/G/H 在每个受保护入口及最终提交/披露点执行 | 验证服务可达性、有界响应时间、确定性结果、信任/撤销状态新鲜度与完整性 | 服务在声明的超时内可达，并基于当前状态返回明确有效结论 | 超时、不可达、格式错误/错误响应、状态过期、签名/身份/授权失败或结果不确定 | 全链路拒绝受保护操作；零宽松回退，绝不把“无法验证”解释为“验证成功” |
 
-新鲜度最大年龄、允许时钟偏差、验证超时和密钥重叠宽限期，必须针对适用凭据类别显式配置为策略值；本契约不虚构统一数值，也不允许无界窗口。密钥重叠仅是临时兼容机制，不代表永久接受旧凭据：撤销立即优先生效，所有旧密钥凭据在已注册宽限边界之后必须拒绝。
+新鲜度最大年龄、允许时钟偏差（受硬性上限 `0 < max_clock_skew_sec <= 300` 秒约束，暂定默认值 `30s` `[TO_VALIDATE]`，由本地验证器配置并采用 `uint64` 算术校验）、验证超时和密钥重叠宽限期，必须针对适用凭据类别显式配置为策略值；本契约不允许无界窗口。密钥重叠（`GRACE`）严格仅限要素 4 规定的离线历史归档/恢复重放验证，绝不用于实时授权兼容：新签名和实时受保护请求必须使用 `ACTIVE` 密钥，撤销立即优先生效，所有旧密钥凭据在已注册宽限边界之后必须拒绝。
 
 验证或撤销服务恢复后，只有在边界重新认证服务身份、取得当前且确定的信任/密钥/撤销结论、补齐并核对事件缺口、使旧决策/租约/缓存失效，并在操作自身的提交/披露点重新检查之后，才可恢复受保护操作。恢复不得依赖人工清理陈旧授权状态，也不得重放先前的 ALLOW。
 
-Phase 1 冻结验证与拒绝语义，包括已注册密钥/算法版本及有界宽限期处置。自动密钥轮换调度、KMS 编排和无感凭据迁移属于 Phase 2 候选，不是本契约的前置条件。
+Phase 1 冻结验证与拒绝语义，包括已注册密钥/算法版本及有界宽限期处置（仅限离线历史归档/恢复重放；严禁用于实时受保护请求）。自动密钥轮换调度、KMS 编排和无感凭据迁移属于 Phase 2 候选，不是本契约的前置条件。
 
 <a id="canonical-signed-payload-and-signature-envelope"></a>
 ### 规范化签名负载与签名信封

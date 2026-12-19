@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: SYS-INTERACTIONS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/component-interactions.md)
-- Source revision: 0b0d61d6b5e00054bc3b21718887ae988c2acd35
+- Source revision: 3ca42eed0995d940d68b5f007c6b7b0ad7cc3ffa
 - Chinese counterpart: [组件交互](../../zh-CN/01-system-architecture/component-interactions.md)
 - Status: DECIDED for authority and primary collaboration; CANDIDATE for orchestration patterns and call topology; OPEN for protocol details delegated to Session H
 
@@ -77,7 +77,6 @@ flowchart TB
   end
   subgraph Integration["Integration boundary"]
     GW[Protocol Gateway / BMCP]
-    OBS[Memory Observer]
   end
   subgraph Compiler["Memory Compiler"]
     ING[Event Ingestion]
@@ -92,6 +91,7 @@ flowchart TB
     ENT[Entity & Relation Manager]
   end
   subgraph Runtime["Memory Runtime"]
+    OBS[Memory Observer (Owner F)]
     RET[Retrieval]
     ACT[Activation Policy]
     MCM[Memory Context Manager]
@@ -118,6 +118,7 @@ flowchart TB
   INF <--> STORE
   INF <--> RET
   OBS --> ACT
+  OBS -. durable observation route .-> ING
   RET --> ACT --> MCM --> SYNC --> GW
   SYNC <--> AA
   SK <--> AG
@@ -141,7 +142,6 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 |---|---|---|---|---|
 | Protocol Gateway / BMCP | Authenticated messages, capability profile, protocol version | Validated normalized request, protocol error, negotiated capability | Protocol session/negotiation state if specified | Interpret semantic truth or own memory |
 | Event Ingestion | Authorized event envelope, scope, source, idempotency key | Durable receipt, Event reference, processing status | Acceptance/idempotency record and ingress state | Wait for LLM compilation before durable acceptance |
-| Memory Observer | Structured telemetry, stream sequence, freshness | Normalized task/environment signals and observation events | Observer cursor/derived state only | Inspect private Agent internals or infer outcomes from plans |
 | Extraction & Normalization | Accepted Event/source reference | Candidate Memory/Claim proposals and extraction metadata | Processing checkpoint, not canonical truth | Bypass canonical lifecycle |
 | Evidence & Provenance | Candidate claims, source spans/references, derivation steps | Evidence links, provenance graph/records | Evidence/provenance records under Brain contract | Invent unsupported evidence |
 | Consolidation & Conflict | Candidate claims, canonical candidates, evidence | Consolidation proposal, conflict set, resolution proposal | Work-item state; not final canonical authority unless explicitly delegated | Silently overwrite conflicting claims |
@@ -161,60 +161,60 @@ The diagram shows logical dependencies, not mandatory synchronous calls. Governa
 
 ### 4.1 Gateway → Ingestion
 
-**Input:** authenticated source, event payload/reference, Scope, schema version, idempotency key, source timestamps, provenance metadata.  
-**Output:** durable receipt with stable Event identifier or explicit rejection.  
+**Input:** authenticated source, event payload/reference, Scope, schema version, idempotency key, source timestamps, provenance metadata.
+**Output:** durable receipt with stable Event identifier or explicit rejection.
 **Guarantee — DECIDED:** `Accepted` is returned only after the Event and its recoverable compile intent are durable at the same atomic acceptance boundary (or an equivalent crash-safe protocol). Duplicate retries return the original receipt and do not create another Event or intent. This is not a claim that work has been dispatched or compiled.
 
-**Bounded implementation evidence:** PR #246 commit `fcdecf0a4e638c8b3c9ac0e4623f97c98ed21291`; exact-head Rust run `44261068522` SUCCESS; GOV-DOC-001 run `44261068531` SUCCESS; post-merge Main Rust run `44261208110` SUCCESS. Scope is the SQLite Event Store intent ledger/backfill only.  
+**Bounded implementation evidence:** PR #246 commit `fcdecf0a4e638c8b3c9ac0e4623f97c98ed21291`; exact-head Rust run `44261068522` SUCCESS; GOV-DOC-001 run `44261068531` SUCCESS; post-merge Main Rust run `44261208110` SUCCESS. Scope is the SQLite Event Store intent ledger/backfill only.
 **Failure:** Invalid schema/permission is rejected; storage unavailability yields retryable unavailable/backpressure, not false acceptance.
 
 ### 4.2 Ingestion → Compiler
 
-**Input:** durable Event reference and immutable source metadata.  
-**Output:** processing work item and stage status.  
-**Guarantee:** At-least-once dispatch is acceptable only with idempotent stage processing.  
+**Input:** durable Event reference and immutable source metadata.
+**Output:** processing work item and stage status.
+**Guarantee:** At-least-once dispatch is acceptable only with idempotent stage processing.
 **Failure:** Compiler outage leaves pending work; replay resumes from durable state.
 
 ### 4.3 Compiler → Canonical authority
 
-**Input:** candidate object proposals, claims, evidence/provenance references, source epistemic status, temporal metadata, Scope.  
-**Output:** canonical identifiers/versions and lifecycle decision, or deferred/rejected result with reason.  
-**Guarantee:** Compiler proposes; canonical/lifecycle authority accepts and owns canonical version.  
+**Input:** candidate object proposals, claims, evidence/provenance references, source epistemic status, temporal metadata, Scope.
+**Output:** canonical identifiers/versions and lifecycle decision, or deferred/rejected result with reason.
+**Guarantee:** Compiler proposes; canonical/lifecycle authority accepts and owns canonical version.
 **Failure:** Conflict is preserved; no blind overwrite. Candidate remains traceable.
 
 ### 4.4 Canonical authority → Retrieval / indexes
 
-**Input:** committed canonical change event with version/generation.  
-**Output:** index/cache updates and visible indexed generation.  
-**Guarantee:** Canonical Store remains authoritative; secondary structures expose their indexed generation and are rebuildable.  
+**Input:** committed canonical change event with version/generation.
+**Output:** index/cache updates and visible indexed generation.
+**Guarantee:** Canonical Store remains authoritative; secondary structures expose their indexed generation and are rebuildable.
 **Failure:** Retry/rebuild from canonical change history; reject stale candidates when generation is behind a required fence.
 
 ### 4.5 Observer → Activation / Retrieval
 
-**Input:** canonical telemetry fields, stream identity/sequence, timestamps, uncertainty, task/environment scope.  
-**Output:** task-state delta, freshness assessment, recall trigger/proposal.  
-**Guarantee:** Telemetry is source-attributed; prospective state is not outcome evidence.  
+**Input:** canonical telemetry fields, stream identity/sequence, timestamps, uncertainty, task/environment scope.
+**Output:** task-state delta, freshness assessment, recall trigger/proposal.
+**Guarantee:** Telemetry is source-attributed; prospective state is not outcome evidence.
 **Failure:** Gaps/out-of-order updates are marked; stale state cannot silently supersede newer observations.
 
 ### 4.6 Retrieval → Activation
 
-**Input:** scoped query and retrieval constraints.  
-**Output:** candidates with canonical references, relevance signals, evidence, validity/freshness, and permission-filter result.  
-**Guarantee:** Retrieval supplies candidates, not final context membership.  
+**Input:** scoped query and retrieval constraints.
+**Output:** candidates with canonical references, relevance signals, `calibrated_confidence`, `evidence_sufficiency` (or explicit `Abstained { reason, missing_evidence_refs }` per `CM11-06` / `COG-04` and `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md`), validity/freshness, and permission-filter result.
+**Guarantee:** Retrieval supplies candidates, not final context membership.
 **Failure:** Partial/degraded/timeout result is explicit; permission failures do not leak snippets.
 
 ### 4.7 Activation → MCM
 
-**Input:** activation proposal, reason codes, target context, candidate references, urgency/expiry hints.  
-**Output:** committed context version or no-op/deferred result.  
-**Guarantee:** MCM applies budget, scope, duplicate and version rules; it owns context sequence.  
+**Input:** activation proposal, reason codes, target context, candidate references, urgency/expiry hints.
+**Output:** committed context version or no-op/deferred result.
+**Guarantee:** MCM applies runtime attention-degradation budget (`CM11-04`), scope, duplicate and version rules while preserving upstream `calibrated_confidence`, `evidence_sufficiency`, and `Abstained { reason, missing_evidence_refs }` uncertainty signals; it owns context sequence.
 **Failure:** Stale base version causes explicit re-plan/rebase or rejection; never silent last-write-wins.
 
 ### 4.8 MCM → Sync → Adapter
 
-**Input:** immutable Change Set with context ID, base/target versions, operations or snapshot, expiry, capability constraints.  
-**Output:** delivery status and Adapter acknowledgement.  
-**Guarantee:** Sync owns transport status; Adapter reports Received/Accepted/Rejected/Applied. Applied names exact target version and boundary receipt.  
+**Input:** immutable Change Set with context ID, base/target versions, operations or snapshot, expiry, capability constraints.
+**Output:** delivery status and Adapter acknowledgement.
+**Guarantee:** Sync owns transport status; Adapter reports Received/Accepted/Rejected/Applied. Applied names exact target version and boundary receipt.
 **Failure:** Retry the same delivery idempotently; a missing version chain triggers full snapshot/reconciliation.
 
 ### 4.9 Governance across all interactions
@@ -256,6 +256,7 @@ System-level outcomes should distinguish:
 - `RetryableUnavailable`: temporary dependency/storage/transport issue.
 - `AcceptedPending`: durably accepted but asynchronous work incomplete.
 - `Partial`: a read/recall completed with declared omissions/degraded dependencies.
+- `Abstained { reason, missing_evidence_refs }`: metacognitive abstention emitted when `evidence_sufficiency` or `calibrated_confidence` fails threshold or attention budget is exhausted (`CM11-04` / `CM11-06` / `COG-04`); never silently promoted to an affirmative claim.
 - `Conflict`: base/version/semantic conflict requiring reconciliation.
 - `Expired`: operation/delivery no longer valid.
 - `Superseded`: a newer desired version replaces this work.
@@ -319,7 +320,7 @@ Each cross-boundary workflow should carry correlation and causation IDs, actor/p
 - **OPEN:** Canonical protocol message and error schemas (Session H).
 - **OPEN:** Principal identity, authentication, key rotation, and audit redaction details (Session I).
 - **CANDIDATE:** Durable outbox for event and canonical change publication; compare against equivalent recoverable mechanisms.
-- **TO_VALIDATE:** Whether high-impact Recall requires a synchronous Agent-side preflight in each Adapter tier.
+- **DECIDED (`#3201` / `COG-20261209-05` / `GATE-AC-02`):** High-impact preflight admission follows the orthogonal 4×3 (`action_risk_class` × `adapter_tier`) matrix, Stage-0 zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 frozen in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, and `07-agent-integration/adapter-capability-tiers.md`; `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`.
 - **OPEN:** Cross-component audit availability requirements during observability subsystem outage.
 
 ## 13. Decision summary
@@ -329,3 +330,9 @@ Each cross-boundary workflow should carry correlation and causation IDs, actor/p
 - **DECIDED:** Retrieval returns candidates; Activation proposes; MCM commits context; Sync delivers; Adapter applies and acknowledges.
 - **DECIDED:** All external and cross-subsystem calls carry explicit scope, permission, version, correlation, and idempotency semantics as applicable.
 - **OPEN:** Exact protocol, identity, and storage mechanisms remain with the assigned sessions.
+
+## 14. Memory Observer (Owner F subcomponent, D-9 / `#1181`) input/output contract
+
+| Component | Inputs | Outputs | Authoritative state owned | Must not |
+|---|---|---|---|---|
+| Memory Observer (subcomponent of Memory Runtime / Owner F) | Normalized telemetry, observed state changes, retrieval/activation triggers, freshness and uncertainty signals | Bounded signals to F activation/ranking (transient) and E normal Event ingress route (durable memory-producing observations); never canonical writes | Observer cursor/derived state only (no canonical Memory, Event, or ContextVersion authority) | Persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate ContextVersion, issue deliveries (`observer_emits_no_canonical_write`), inspect private Agent internals, or infer outcomes from plans |

@@ -1,0 +1,28 @@
+name: Protection change records
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.event.merge_group.head_sha || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Consolidated into .github/workflows/pr-gate.yml for pull_request/merge_group/push.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  protection-change-records:
+    name: Protection change records
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Run protection-change-records unit tests
+        run: python3 -m unittest -v tests/test_check_protection_change_records.py
+
+      - name: Validate committed protection-change-records ledger
+        run: python3 scripts/governance/check_protection_change_records.py

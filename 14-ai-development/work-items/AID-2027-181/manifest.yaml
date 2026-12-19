@@ -1,0 +1,109 @@
+work_item_id: AID-2027-181
+title: 'docs(security): add 7-domain DSSE Forget attestation, APR-2026 v2 schema, and deepen ADR-TEC-008 (#3383, #3384)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Pure-architecture PR #3465 Session Evidence registration (no crates/**, no invariants beyond I-01..I-24).'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted Session Evidence registration for PR #3465 (AID-2027-181).'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: dc1ef060d3ac9a7d639e4e94993e80a3c9d344f8
+pull_request: 3465
+scope:
+  objective: 'Register AID-2027-181 Session Evidence bundle for PR #3465.'
+  in_scope:
+    - 09-security-governance/approval-records/SCHEMA-v2.md
+    - 09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md
+    - 13-engineering-decisions/adr/ADR-TEC-008.en.md
+    - 13-engineering-decisions/adr/ADR-TEC-008.md
+    - docs/en/09-security-governance/approval-records/SCHEMA-v2.md
+    - docs/en/09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md
+    - docs/zh-CN/09-security-governance/approval-records/SCHEMA-v2.md
+    - docs/zh-CN/09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md
+    - 14-ai-development/work-items/AID-2027-181/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-181/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-181/session-evidence.md
+  out_of_scope:
+    - Modifying crates/**, CI workflows, existing PR docs, or adding invariants beyond I-01..I-24.
+  acceptance_criteria:
+    - 'AID-2027-181 claimed and bound to PR #3465 (umbrella #1872); local validators PASS.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-181/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-181/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-181/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 09-security-governance/approval-records/SCHEMA-v2.md
+    relationship: design
+    blob_sha: cc9ebc3eeb89a2d87ce05db5fb9563fd517ffd5b
+  - path: 09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md
+    relationship: design
+    blob_sha: 69ca9e3ef13bd04567df4818394fdf192f5f21dd
+  - path: 13-engineering-decisions/adr/ADR-TEC-008.en.md
+    relationship: design
+    blob_sha: 8a8e60fa5750019ca946dc725e5b6727589fd8ac
+  - path: 13-engineering-decisions/adr/ADR-TEC-008.md
+    relationship: design
+    blob_sha: d37cf5a5a718a69d0f1a38179fd8514155949dc1
+  - path: docs/en/09-security-governance/approval-records/SCHEMA-v2.md
+    relationship: design
+    blob_sha: 81c69837638c8a86737d2444cff63831027857b7
+  - path: docs/en/09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md
+    relationship: design
+    blob_sha: 3544cdf89cc77d70d9f1cf40a0d3d5c3feb682bd
+  - path: docs/zh-CN/09-security-governance/approval-records/SCHEMA-v2.md
+    relationship: design
+    blob_sha: be5a6f9ffe47294ee07c6f37e5e45abbdbf67be1
+  - path: docs/zh-CN/09-security-governance/forget-cross-domain-attestation-and-inventory-seal-contract.md
+    relationship: design
+    blob_sha: 2ca7160cd5a7bc4009b8ce7d4e7a67512df5beb0
+  - path: 14-ai-development/work-items/AID-2027-181/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-181/prompt-v1.md
+    relationship: reference
+    blob_sha: eb6f7e6f8fbb8e4d2cff9c9b13ba5773ef8b539a
+  - path: 14-ai-development/work-items/AID-2027-181/session-evidence.md
+    relationship: evidence
+    blob_sha: 6d4fb20857874839b392d2c24ce906d8486644c8
+implementation:
+  status: NOT_APPLICABLE
+  summary: Pure-architecture PR provenance bundle.
+  files_changed: []
+  tests:
+    - session_evidence.validate, check_work_item_registry.py, check_session_identity.py --preflight
+session_evidence:
+  - role: 'Worker session for PR #3465 (AID-2027-181).'
+    issue_refs:
+      - '#1872'
+    implementing_ai_session: 8ece108f-fbfa-4d0b-aca8-308032d7a69d
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-181/prompt-v1.md
+    executed_prompt_sha256: 76d8bc417d59cd72b27593f6c8f325ed23c344be2b9992090982d4cee2e39c7a
+    executed_prompt_bytes: 705
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-181/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-181/prompt-v1.md
+prompt_sha256: 76d8bc417d59cd72b27593f6c8f325ed23c344be2b9992090982d4cee2e39c7a
+prompt_bytes: 705
+prompt_file_blob_sha: eb6f7e6f8fbb8e4d2cff9c9b13ba5773ef8b539a
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 8ece108f-fbfa-4d0b-aca8-308032d7a69d
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-181/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-181/prompt-v1.md
+  blocker_reason: Independent reviews, remote CI, and Owner approval remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,151 @@
+work_item_id: AID-2027-112
+title: 'Retire machine-stamped Approved status on 17 zero-overlap Wave 5 docs (PR #3060)'
+class: DOC
+risk: R1
+risk_rationale: 'Retires machine/delegated-stamped decision_status from Approved to Under-Review across 15 unlocked non-retired docs (plus 2 paired mirror last_verification_note syncs for agent-integration-guide.md required by bilingual parity) in 04-memory-compiler and 07-agent-integration, and registers dedicated Work Item provenance for PR #3060. No runtime behavior, Rust code, CI validators, or referenced Issue bodies are modified.'
+status: IN_PROGRESS
+id_status: PROVISIONAL
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: 'User-authorized GOV-DOC-002 Wave 5 provenance cleanup and Work Item binding for PR #3060 (Refs #3039).'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+pull_request: 3903
+scope:
+  objective: 'Retire machine/delegated-stamped decision_status Approved to Under-Review on 6 complete zero-overlap bilingual atomic units (17 docs) for PR #3060 targeting release/2026-12-11 and bind PR #3060 to dedicated Work Item AID-2027-112.'
+  in_scope:
+    - 04-memory-compiler/compiler-overview.md
+    - 04-memory-compiler/compiler-state-and-producer-admission.md
+    - 07-agent-integration/adapter-capability-tiers.md
+    - 07-agent-integration/adapter-capability-tiers.zh-CN.md
+    - 07-agent-integration/agent-integration-guide.md
+    - 07-agent-integration/agent-integration-overview.md
+    - 07-agent-integration/telemetry-model.md
+    - docs/en/04-memory-compiler/compiler-overview.md
+    - docs/en/04-memory-compiler/compiler-state-and-producer-admission.md
+    - docs/en/07-agent-integration/agent-integration-guide.md
+    - docs/en/07-agent-integration/agent-integration-overview.md
+    - docs/en/07-agent-integration/telemetry-model.md
+    - docs/zh-CN/04-memory-compiler/compiler-overview.md
+    - docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md
+    - docs/zh-CN/07-agent-integration/agent-integration-guide.md
+    - docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    - docs/zh-CN/07-agent-integration/telemetry-model.md
+    - 14-ai-development/work-items/AID-2027-112/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-112/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-112/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - 'Editing Issue #3039 body or comments.'
+    - 'Modifying files overlapping PR #3239, PR #3242, or PR #3362.'
+    - Unlocking or merging directly to main.
+  acceptance_criteria:
+    - 'AID-2027-112 has a create-only A claim ref and origin/work-item-claims projection bound to PR #3060.'
+    - Exactly 17 external documentation files (zero overlap with all other OPEN PRs) plus 3 AID-2027-112 files are modified.
+    - scripts/ci/check_work_item_documentation_links.py and scripts/check_bilingual_docs.py pass with 0 violations.
+    - All required and hard-gate CI checks pass on the frozen head commit.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-112/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-112/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-112/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 04-memory-compiler/compiler-overview.md
+    relationship: design
+  - path: 04-memory-compiler/compiler-state-and-producer-admission.md
+    relationship: design
+  - path: 07-agent-integration/adapter-capability-tiers.md
+    relationship: design
+  - path: 07-agent-integration/adapter-capability-tiers.zh-CN.md
+    relationship: design
+  - path: 07-agent-integration/agent-integration-guide.md
+    relationship: reference
+  - path: 07-agent-integration/agent-integration-overview.md
+    relationship: design
+  - path: 07-agent-integration/telemetry-model.md
+    relationship: design
+  - path: docs/en/04-memory-compiler/compiler-overview.md
+    relationship: design
+  - path: docs/en/04-memory-compiler/compiler-state-and-producer-admission.md
+    relationship: design
+  - path: docs/en/07-agent-integration/agent-integration-guide.md
+    relationship: reference
+  - path: docs/en/07-agent-integration/agent-integration-overview.md
+    relationship: design
+  - path: docs/en/07-agent-integration/telemetry-model.md
+    relationship: design
+  - path: docs/zh-CN/04-memory-compiler/compiler-overview.md
+    relationship: design
+  - path: docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md
+    relationship: design
+  - path: docs/zh-CN/07-agent-integration/agent-integration-guide.md
+    relationship: reference
+  - path: docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    relationship: design
+  - path: docs/zh-CN/07-agent-integration/telemetry-model.md
+    relationship: design
+  - path: 14-ai-development/work-items/AID-2027-112/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-112/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-112/session-evidence.md
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: Documentation metadata provenance remediation and Work Item registration only. No Rust or runtime code changes.
+  files_changed:
+    - 04-memory-compiler/compiler-overview.md
+    - 04-memory-compiler/compiler-state-and-producer-admission.md
+    - 07-agent-integration/adapter-capability-tiers.md
+    - 07-agent-integration/adapter-capability-tiers.zh-CN.md
+    - 07-agent-integration/agent-integration-guide.md
+    - 07-agent-integration/agent-integration-overview.md
+    - 07-agent-integration/telemetry-model.md
+    - docs/en/04-memory-compiler/compiler-overview.md
+    - docs/en/04-memory-compiler/compiler-state-and-producer-admission.md
+    - docs/en/07-agent-integration/agent-integration-guide.md
+    - docs/en/07-agent-integration/agent-integration-overview.md
+    - docs/en/07-agent-integration/telemetry-model.md
+    - docs/zh-CN/04-memory-compiler/compiler-overview.md
+    - docs/zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md
+    - docs/zh-CN/07-agent-integration/agent-integration-guide.md
+    - docs/zh-CN/07-agent-integration/agent-integration-overview.md
+    - docs/zh-CN/07-agent-integration/telemetry-model.md
+  tests:
+    - scripts/ci/check_work_item_documentation_links.py
+    - scripts/check_bilingual_docs.py
+    - scripts/check_source_revision_pointers.py
+session_evidence:
+  - role: 'Worker session for PR #3060 Wave 5 provenance cleanup and AID-2027-112 registration.'
+    issue_refs:
+      - '#3039'
+    implementing_ai_session: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-112/prompt-v1.md
+    executed_prompt_sha256: 085e51bc2ea81da29ad19525cdab4fcbcc5b8f55127e38dfb6e58b6756d32856
+    executed_prompt_bytes: 1796
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-112/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-112/prompt-v1.md
+prompt_sha256: 085e51bc2ea81da29ad19525cdab4fcbcc5b8f55127e38dfb6e58b6756d32856
+prompt_bytes: 1796
+prompt_file_blob_sha: 1864a3706471a911154a5485798b66cdc3807d64
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: 6b161711-fc50-83ec-8ed3-7d4c2155b9cc
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-112/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-112/prompt-v1.md
+  blocker_reason: Independent cold-start reviews are conducted post-push on the frozen 40-char HEAD SHA.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

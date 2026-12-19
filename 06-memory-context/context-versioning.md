@@ -4,12 +4,10 @@ document_metadata:
   role: normative-standard
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "aa55ab3764ab0536e2b7f90729bc805fc604fbac8b170ba6eedf969dca3c9a17"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -140,6 +138,25 @@ Applied requires explicit Adapter confirmation that the exact target version is 
 - Delta is not best effort: unknown operation, missing entry, hash mismatch or authorization failure rejects the whole update by default.
 - Replaying a Change Set into a different head requires re-planning and a new Change Set, not blind replay.
 
+### 7.1 Deterministic Delta-to-Full-Snapshot Fallback and Retention Window (Issue #3200)
+
+Delta replay MUST fall back to a **Full Snapshot** whenever the logical OR of six explicit predicates evaluates true, evaluated in deterministic short-circuit order:
+
+`Fallback = C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`
+
+| Order | Predicate | Metric & Unit | Boundary | Fail-Closed Behavior |
+|---|---|---|---|---|
+| 1 | `C_fence` | Active `ForgetFence` or `PermissionEpoch` revocation intersecting base or any retained Delta lineage | Boolean (`true` on match or unknown authority) | **Immediate Delta truncation and Full-Snapshot fallback**; no retained Delta may cross a `ForgetFence` |
+| 2 | `C_integrity` | Base/target `snapshot_hash` verification, operation ID continuity, canonical digest profile check | Any hash/profile mismatch or corrupt/missing op | Reject Delta chain; require Full Snapshot |
+| 3 | `C_schema` | Delta schema version and canonicalization profile compatibility | Unknown or incompatible schema/profile | Reject Delta chain; require Full Snapshot |
+| 4 | `C_span(>50)` | Version span `target_sequence - base_sequence` (integer versions) | Strictly `> 50` | Emit Full Snapshot instead of replaying >50 Deltas |
+| 5 | `C_bytes(>=0.70)` | `sum(delta_serialized_bytes) / full_snapshot_serialized_bytes` (ratio; `full_snapshot_serialized_bytes == 0` fails closed to `true`) | `>= 0.70` | Emit Full Snapshot when Delta chain reaches ≥70% of full size |
+| 6 | `C_replay(>50ms)` | Measured or budget-estimated Delta replay latency (milliseconds) | Strictly `> 50` ms | Emit Full Snapshot when replay exceeds 50ms budget |
+
+- **Three-dimensional Delta retention window (earliest applicable limit wins):** retain per-Context Deltas up to **100 entries**, **24 hours** from commit timestamp, and **`max(4 * full_snapshot_bytes, 16 MiB)`** cumulative serialized bytes. A `ForgetFence` truncates affected Deltas immediately and overrides all retention limits.
+- **Linkage, replay watermark, and atomic switch:** each Delta/Snapshot linkage pins `(base_version_id, target_version_id, base_snapshot_hash, target_snapshot_hash, replay_watermark, forget_fence_cursor)`. Replay MUST verify `Exact Base Snapshot -> Apply Ordered Operations -> Recompute SHA-256 == target_snapshot_hash` before advancing the visible head via atomic CAS; any mismatch or unverifiable fence fails closed with zero partial visibility.
+- **Acceptance gate (`GATE-CTX-03`):** boundary tests MUST cover all six OR predicates (`>50` spans, `>=0.70` bytes, `>50ms` replay, schema, integrity, fence), the `100-entry / 24h / max(4xSnapshot, 16MiB)` retention caps, and immediate `ForgetFence` truncation with zero cross-fence Delta.
+
 ## 8. CAS, concurrency and idempotency
 
 Recommended initial policy: serialize commits per Context, with CAS on Base Version as a defensive check.
@@ -153,19 +170,11 @@ Recommended initial policy: serialize commits per Context, with CAS on Base Vers
 7. Atomically commit Change Set, immutable Version, audit and outbox.
 8. Advance head once; no partial commit.
 
-No automatic merge is assumed. Safe rebase is a new Change Set after re-reading canonical and policy state.
+No automatic or implicit merge is assumed. **SSOT-4 Concurrency Commit Ruling (Issue `#4245`):** **`STRICT_CAS_REJECT` (`max_retries = 0`) is the sole default and Phase 1 mandatory commit mode** — whenever current head differs from `Base Version`, the commit MUST fail closed immediately with `BASE_VERSION_MISMATCH` (provisional `#3116` family: `VERSION_CONFLICT` / `CAS_CONFLICT_ABORT`) and require caller re-read/re-plan. Bounded server-side disjoint three-way reconciliation (`EXPLICIT_DISJOINT_RECONCILE`, `max_retries > 0`, `RECONCILE_CONFLICT_RETRY` in `06-memory-context/context-version-contract-convergence.md` Commit 1 §4) is **strictly opt-in** (disabled by default; never an implicit merge or silent auto-rebase) and permitted ONLY when explicitly negotiated by policy and caller contract under formal slot disjointness `D_head ⊥ D_req`, unchanged `ForgetFence`, and zero `pinned_set`/budget conflict.
 
 ## 9. Delivery lifecycle and late acknowledgements
 
-Prepared → Delivered → Applied; alternatives: Rejected, Expired, Superseded.
-- Prepared: package materialized/authorized, not confirmed sent.
-- Delivered: transport/receiver receipt only.
-- Applied: explicit proof satisfies §6.
-- Rejected: Adapter refused/validation failed.
-- Expired: TTL elapsed before valid application.
-- Superseded: newer target replaces it before application.
-
-Timeout is Unknown, not Rejected or Applied. Query by Delivery ID. Late Applied for a superseded version is historical evidence but cannot roll desired head backward; latest Snapshot may be required before next inference.
+The sole authoritative Delivery Lifecycle State Machine, legal transition table, `Unknown` convergence semantics, `TerminalConflict` fail-closed override, and retirement of legacy fragmented definitions are defined in **§14.2** (Issue #3144). Summary path: `Prepared -> Dispatched -> Received -> Accepted -> Applied` (terminal alternatives: `Rejected`, `Expired`, `Superseded`; non-terminal uncertainty: `Unknown`; read-only conflict override: `TerminalConflict`). Timeout is `Unknown`, never `Rejected` or `Applied`. Late `Applied` for a superseded version is historical evidence only and cannot roll desired head backward.
 
 ## 10. Rollback, supersede and replay
 
@@ -186,6 +195,8 @@ Only Full may set Delivery status Applied under strict semantics. Partial/Bypass
 - **DECIDED:** Applied ties delivery + session + request + capability epoch + final boundary proof.
 - **CANDIDATE:** serialized writer per Context plus CAS.
 - **DECIDED:** ordered SHA-256 `ContextSnapshotCanonicalization-V1` (Issue #3010; unordered FNV-1a draft rejected).
+- **DECIDED:** single authoritative 8-state + `Unknown` + `TerminalConflict` delivery lifecycle state machine (§14.2, Issue #3144); conflicting draft `zz-draft-snapshot-hash-canonicalization.{en,zh-CN}.md` retired and removed.
+- **DECIDED:** deterministic 6-condition OR Delta-to-Full-Snapshot fallback and 3D retention window (§7.1, Issue #3200).
 - **TO_VALIDATE:** snapshot/delta size, retry retention and contention.
 - **OPEN:** proof/digest fields (C/H); canonical revision watermark schema (D/E/F).
 
@@ -472,7 +483,7 @@ The digest is scoped to the declared managed region extracted from the final imm
 
 DeliveryId is stable across retransmission of one logical delivery; DeliveryAttemptId is unique for each attempt. InferenceRequestId is unique per actual submitted inference invocation; a retry that creates a new inference invocation receives a new request ID and new final-submission evidence. ACK identity/digest is immutable; same identity plus same digest is idempotent, same identity plus different digest is conflict.
 
-Delivery lifecycle includes Prepared, Delivered, Applied, Rejected, Expired, Superseded and Unknown. Unknown represents timeout, crash, offline or ambiguous outcome; it is not success. A late Applied ACK may be retained as historical evidence only if its ordering is provable before expiry/supersession/fence/revocation; it cannot restore current Context or roll the desired head backward.
+Delivery lifecycle follows the sole normative §14.2 state machine (retiring legacy `Delivered`): `Prepared`, `Dispatched`, `Received`, `Accepted`, `Applied`, `Rejected`, `Expired`, `Superseded`, `Unknown`, and `TerminalConflict`. `Unknown` represents timeout, crash, offline or ambiguous outcome; it is not success. A late `Applied` ACK MUST be fenced from mutating current Context or rolling the desired head backward, MUST be persisted as a raw immutable audit record (never silently discarded), and is accepted as valid historical `Applied` evidence ONLY when authenticated event time/sequence and authority ordering prove application occurred before invalidation (otherwise preserving `Unknown` per §14.2 `CV-47` / `PG4-03`).
 
 
 ## 14. Phase 3.5 — Normative invalidation and evidence alignment
@@ -483,7 +494,7 @@ The matrix distinguishes logical eligibility from immutable audit retention. **C
 
 | Trigger | ContextEntry | ContextVersion / Snapshot | Delta | Delivery / Pending Delivery | Applied Context Reference |
 |---|---|---|---|---|---|
-| D ForgetFence covers source or transitive lineage | Immediately deny/tombstone matching entry; no new inclusion | Any version whose snapshot contains affected lineage becomes non-serving; retain only governed non-reconstructive audit metadata | Any delta adding/updating/reordering a covered entry is invalid for apply; reject replay | Prepared/Delivered attempts become Superseded or Cancelled where supported; no further apply; already-submitted outcome remains historical | Mark Invalidated for current use; retain historical attestation, never current |
+| D ForgetFence covers source or transitive lineage | Immediately deny/tombstone matching entry; no new inclusion | Any version whose snapshot contains affected lineage becomes non-serving; retain only governed non-reconstructive audit metadata | Any delta adding/updating/reordering a covered entry is invalid for apply; reject replay | `Prepared`/`Dispatched`/`Received`/`Accepted` attempts (retiring legacy `Delivered`) become `Superseded` or `Rejected`/Cancelled where supported; no further apply; already-submitted outcome remains historical | Mark Invalidated for current use; retain historical attestation, never current |
 | I PermissionEpoch revocation/denial or epoch gap | Block affected entry and all protected dereference; do not infer canonical Forget | Version may remain structurally valid but is unauthorized/non-serving under old epoch; rebuild only after fresh authorization | Reject until current authorization and exact base are re-established | Pending attempt is cancelled/superseded; offline/unknown remains Unknown, never Applied | Mark AuthorizationStale/Unknown; old Applied evidence remains historical only |
 | Canonical supersession/revision/retraction from D | Mark StaleRevision/Superseded/Retracted as authoritative result dictates; pin exact old ref, do not silently float to latest | Affected snapshot becomes stale for current planning; rebuild if successor is explicitly validated | Delta based on old source/version is invalid for apply; create new delta from current safe base | Pending delivery superseded; late ACK cannot make old target current | Mark Stale/Invalidated for current use; preserve historical proof |
 | Scope change, scope retirement or binding mismatch | Block entry until exact ownership/applicability scopes re-resolve and authorize | Old scope fingerprint cannot authorize new scope; create new version after full reauthorization | Reject if scope fingerprint/base/recipient differs | Pending delivery cancelled/superseded; do not retarget an old delivery | Mark ScopeStale/Unknown; new session/target needs new attestation |
@@ -500,17 +511,31 @@ Rules:
 
 ### 14.2 Delivery state machine and evidence
 
-Logical DeliveryId identifies one desired delivery. DeliveryAttemptId identifies one transmission/application attempt. **CV-46** — A retry may reuse DeliveryId but MUST use a distinct attempt identity whenever a new attempt is created. A new InferenceRequestId is required for each actual inference invocation.
+This subsection is the **sole normative Delivery Lifecycle State Machine** across `06-memory-context` and `07-agent-integration` (Issue #3144). Logical `DeliveryId` identifies one desired delivery; `DeliveryAttemptId` identifies one transmission/application attempt; complete identity tuple is `(delivery_id, attempt_id, context_version_id)`. **CV-46** — A retry may reuse DeliveryId but MUST use a distinct attempt identity whenever a new attempt is created. A new `InferenceRequestId` is required for each actual inference invocation.
 
-| State | Entry condition / minimum evidence | Allowed next states | Forbidden interpretation |
-|---|---|---|---|
-| Prepared | Immutable target version and package staged privately; current authorization/fence checked; D dependency registration and final visibility gate evidence available before visibility/send | Delivered, Rejected, Expired, Superseded | Not sent; not Applied |
-| Delivered | H/transport receiver receipt bound to DeliveryId + AttemptId + receiver/session; transport receipt persisted | Applied, Rejected, Expired, Superseded, Unknown | Not proof of managed-region materialization or final inference submission |
-| Applied | C final-request predicates plus H integrity-protected evidence bind exact full target to final immutable request; G validates all fields and currentness | Terminal for that attempt; later invalidation creates a separate invalidation/currentness state, not retroactive mutation | Never inferred from Delivered, HTTP success, local buffer write, pre-submit hook or digest alone |
-| Rejected | Authenticated negative ACK / validation failure with reason and attempt identity | New attempt only after correction and current reauthorization; otherwise terminal for attempt | Not retryable success; must not advance applied reference |
-| Expired | Deadline elapsed before valid Full Applied; time source and expiry evidence recorded | New DeliveryId or explicitly authorized fresh attempt after rebuilding current target | Timeout alone is Unknown; expiration cannot be converted to Applied by late ACK |
-| Superseded | Newer Context target, ForgetFence, permission revocation, scope/capability change invalidates attempt before valid application | Terminal for attempt; create a new delivery from current safe version | Cannot return to Prepared/Delivered/Applied-current |
-| Unknown | Timeout, crash, offline Adapter, lost ACK or insufficient evidence; query/reconcile required | Applied only if valid evidence proves application occurred before invalidation and all ordering is provable; otherwise Rejected/Expired/Superseded after reconciliation | Never success; no current Applied pointer |
+| State / Marker | Class | Entry condition / minimum evidence | Allowed next states | Forbidden interpretation |
+|---|---|---|---|---|
+| `Prepared` | Non-terminal | G `DeliveryIntent` and immutable target package staged privately; current I/D auth/fence, D dependency registration, and final visibility gate verified before send | `Dispatched`, `Rejected`, `Expired`, `Superseded`, `Unknown` | Not sent; not `Applied` |
+| `Dispatched` | Non-terminal | H transport handoff record bound to `(delivery_id, attempt_id, context_version_id)` persisted (supersedes legacy `Delivered`) | `Received`, `Rejected`, `Expired`, `Superseded`, `Unknown` | Transport handoff only; not Adapter receipt or `Applied` |
+| `Received` | Non-terminal | H/Adapter authenticated receipt bound to complete tuple | `Accepted`, `Rejected`, `Expired`, `Superseded`, `Unknown` | Receipt only; not validation or `Applied` |
+| `Accepted` | Non-terminal | Adapter validated scope, version, capability, budget, operations + G independent boundary/evidence validation (maps Bug-05 `Verified`) | `Applied`, `Rejected`, `Expired`, `Superseded`, `Unknown` | Validation only; not final inference materialization |
+| `Applied` | Terminal (positive) | C-issued immutable `AppliedAttestation` (`coverage = FULL` / `COMPLETE`) + H integrity evidence independently verified by G at final boundary | Terminal for attempt; later invalidation attaches separate `InvalidatedForCurrentUse` / cross-version `SupersededByNewerVersion` relation without mutating history | Never inferred from `Dispatched`/`Received`/`Accepted`, HTTP 200, buffer write, or digest alone |
+| `Rejected` | Terminal (failure) | Authenticated negative ACK, validation failure, or C/H boundary rejection with typed reason (maps Bug-05 `ApplyFailed`) | Terminal for attempt; retry requires new `attempt_id` after correction and reauthorization | Not retryable success; must not advance applied pointer |
+| `Expired` | Terminal (failure) | TTL/deadline elapsed before valid Full `Applied`; time source and expiry evidence recorded | Terminal for attempt; requires new `DeliveryId` or newly authorized attempt on rebuilt target | Timeout alone is `Unknown`; late ACK cannot promote to current `Applied` |
+| `Superseded` | Terminal (obsolete) | Newer authoritative `ContextVersion`, `ForgetFence`, permission revocation, or scope/capability change invalidates pending attempt before valid application | Terminal for attempt; create new delivery from current safe version | Cannot return to `Prepared`/`Dispatched`/`Applied`-current |
+| `Unknown` | Non-terminal uncertainty | Timeout, crash, offline Adapter, lost ACK, or incomplete/unverifiable evidence; fail-closed | `Applied` ONLY if authenticated, causally ordered proof establishes application before invalidation; else `Rejected`/`Expired`/`Superseded` after reconciliation | Never success; never promotes on timeout; no current `Applied` pointer |
+| `TerminalConflict` | Read-only fail-closed override | Mutually exclusive terminal facts observed for the same `(delivery_id, attempt_id, context_version_id)` (e.g., `Applied` and `Rejected`) | Frozen for attempt; preserve all conflicting facts; progress requires explicit audit and a fresh `attempt_id` | Not a 9th ordinary state; never resolved by arrival order, LWW, or silent overwrite |
+
+**Retirement of the 6 legacy fragmented state machines (Issue #3144):**
+
+| Legacy source | Prior shape | Normative disposition |
+|---|---|---|
+| `context-versioning.md` §9 (legacy 6-state) | Omitted `Dispatched`/`Received`/`Accepted`/`Unknown`/`TerminalConflict` | **Retired**; §9 now delegates directly to §14.2 |
+| `context-versioning.md` §14.2 (legacy 7-state) | Used ambiguous `Delivered`; lacked `Received`/`Accepted`/`TerminalConflict` | **Superseded** by the canonical table above (`Delivered` -> `Dispatched`) |
+| `07-agent-integration/inference-boundary-model.md` §5/§8 | 8-state omitting `Unknown` and `TerminalConflict`; used `Delivered` | **Aligned** to §14.2 (`Delivered` -> `Dispatched`; `Unknown` + `TerminalConflict` explicit) |
+| `07-agent-integration/applied-evidence-contract.md` Bug-05 §4 | 8-state read-only derived view + `TerminalConflict` | **Mapped 1-to-1** (`DeliveryIntended`->`Prepared`, `Dispatched`->`Dispatched`, `Received`->`Received`, `Verified`->`Accepted`, `Applied`->`Applied`, `ApplyFailed`->`Rejected`, `Unknown`->`Unknown`, `SupersededByNewerVersion`->cross-version relation on historical `Applied` / `Superseded` for pending attempts) |
+| `crates/memory-context/src/delivery_lifecycle.rs` | 5-state Rust enum | **NON_CONFORMANT / DEPRECATED_TARGET** (tracked for Phase 2 crate alignment; no `crates/**` change in pure-arch freeze) |
+| `crates/agent-integration` | Dual 7-state and 5-state Rust enums | **NON_CONFORMANT / DEPRECATED_TARGET** (tracked for Phase 2 crate alignment) |
 
 State transitions are per attempt and monotonic in the audit log. A late ACK is accepted as historical evidence only when its authenticated event time/sequence and authority ordering prove it occurred before Expired, Superseded, ForgetFence or revocation. If ordering cannot be proven, preserve Unknown and block current use. **CV-47** — A late ACK for an old target MUST NOT overwrite the Context head, current Applied reference, or a newer attempt's state.
 
@@ -555,7 +580,7 @@ Applied is an immutable historical observation, not a permanent authorization le
 - ChangeSet idempotency is scoped by authenticated Principal + Context + operation family + key/retention window. Same key/same normalized payload hash returns the original outcome and TargetVersion; same key/different hash is IDEMPOTENCY_KEY_REUSE.
 - Delivery ACK idempotency is scoped by authenticated Adapter instance + DeliveryId + AttemptId + ACK identity. Same identity/same digest returns the prior outcome; same identity/different digest is a conflict/security signal.
 - Repeated ACKs do not create a new Applied record or alter the current pointer.
-- Context head advances once per successfully committed ChangeSet. A stale BaseVersion returns conflict and requires re-read/re-plan; no implicit merge.
+- Context head advances once per successfully committed ChangeSet. Under the default and Phase 1 mandatory **`STRICT_CAS_REJECT`** mode (`max_retries = 0`, Issue `#4245`), a stale `BaseVersion` returns `BASE_VERSION_MISMATCH` (`VERSION_CONFLICT`) immediately and requires caller re-read/re-plan with zero implicit merge; server-side bounded disjoint reconciliation (`EXPLICIT_DISJOINT_RECONCILE`, `max_retries > 0`, `RECONCILE_CONFLICT_RETRY` in `context-version-contract-convergence.md` Commit 1 §4) is strictly opt-in, disabled by default, and requires formal `D_head ⊥ D_req` disjointness plus unchanged `ForgetFence`.
 - The G head/version visibility transition for canonical-derived artifacts remains gated by D's dependency registration and PublishDerivedIfFenceCurrent semantics. **CV-48** — The physical transaction/recoverable realization is governed by §13.3 as a subordinate constraint: the ordering is normative and DECIDED, while the physical realization remains an implementation-conformance gate that D and Storage/Consistency MUST specify and independently prove before public visibility is enabled. Until that proof exists, stage privately and do not publish/send. §13.3 controls this relationship; this subsection does not restate it as an open normative choice.
 
 ### 14.6 ChangeSet admission vs. transactional integrity
@@ -570,7 +595,8 @@ Admission and commit integrity are separate requirements. Passing entry admissio
 This subsection freezes the minimal complete Phase 1 Local-first MVCC contract for `06-memory-context` and aligns it with `01-system-architecture/system-boundaries.md`, `03-memory-brain/commit-cursor-semantics.md`, `05-memory-runtime/working-set-and-cache.md`, and `07-agent-integration/applied-evidence-contract.md`:
 
 - **Frozen SHA-256 (`ContextSnapshotCanonicalization-V1`):** The normative canonicalization profile is frozen by §14.7.1; transport/wire encoding remains CANDIDATE. The digest is SHA-256 over the exact domain-separated canonical bytes and exact committed Entry order. The rejected unordered FNV-1a draft remains superseded. Delta application MUST verify `Exact Base Snapshot -> Apply Ordered Operations -> Exact Target Snapshot -> Recompute SHA-256`; G snapshot digest and H/C managed-region digest remain separate domains.
-- **Scoped idempotency & renewable heartbeat lease:** The sole logical idempotency uniqueness scope is `(principal, context_id, operation_family, caller_key)`. Cross-Context global uniqueness on `(principal, caller_key)` is prohibited so independent sessions/Contexts may use local monotonic keys (e.g., `turn-001`) without false collisions; every lookup MUST first authenticate Principal and authorize `context_id` so cross-Context replay or leakage cannot occur. In-progress reservations use Storage-controlled **renewable heartbeat leases** bound to `(owner_id, lease_id, reservation_epoch)` with bounded initial TTL and bounded per-renewal cap measured by Storage's authoritative clock. Only the active unexpired owner matching exact `(owner_id, lease_id, reservation_epoch)` may atomically renew, commit, or abort; takeover is permitted only after expiry and increments `reservation_epoch` with fresh `owner_id`/`lease_id`. Stale, expired, superseded, or aborted owners MUST never commit. Lease renewal MUST NOT reset `outcome_recorded_at` or `committed_outcome_recorded_at` retention anchors. Lease waiting is bounded and fail-closed; maximum wait, retry budget, initial/max backoff, multiplier and jitter are implementation-configurable CANDIDATE parameters under §14.7.3. Exhaustion returns a conflict/retry error, never an uncommitted snapshot.
+- **Scoped idempotency & renewable heartbeat lease:** The sole logical idempotency uniqueness scope is `(principal, context_id, operation_family, caller_key)`. Cross-Context global uniqueness on `(principal, caller_key)` is prohibited (the current `crates/memory-context/src/lib.rs` `commit_change_set` cross-Context key is explicitly marked **NON_CONFORMANT** pending Phase 2 crate remediation) so independent sessions/Contexts may use local monotonic keys (e.g., `turn-001`) without false collisions; every lookup MUST first authenticate Principal and authorize `context_id` so cross-Context replay or leakage cannot occur. In-progress reservations use Storage-controlled **renewable heartbeat leases** bound to `(owner_id, lease_id, reservation_epoch)` with bounded initial TTL and bounded per-renewal cap measured by Storage's authoritative clock. Only the active unexpired owner matching exact `(owner_id, lease_id, reservation_epoch)` may atomically renew, commit, or abort; takeover is permitted only after expiry and increments `reservation_epoch` with fresh `owner_id`/`lease_id`. Stale, expired, superseded, or aborted owners MUST never commit. Lease renewal MUST NOT reset `outcome_recorded_at` or `committed_outcome_recorded_at` retention anchors. Lease waiting is bounded and fail-closed; maximum wait, retry budget, initial/max backoff, multiplier and jitter are implementation-configurable CANDIDATE parameters under §14.7.3. Exhaustion returns a conflict/retry error, never an uncommitted snapshot.
+- **Environment-dependency Fail-Closed predicate (`EnvMatchFailClosed`):** Every Context read, plan, commit, snapshot/delta replay, and delivery admission MUST evaluate `caller_env_ref == context.environment_ref` over full typed environment identity (`tenant_id`, `workspace_id`, `environment_id`, `security_tier`). Missing, mismatched, or unverifiable environment bindings fail closed (`ENVIRONMENT_MISMATCH` / `ENVIRONMENT_UNVERIFIED`) with zero fallback or cross-environment reuse.
 - **Explicit commit invariants:** Every non-genesis commit MUST atomically enforce `Parent.context_id == Child.context_id`, `Child.sequence == Parent.sequence + 1` (genesis is the sole parentless exception), and Entry-level Scope containment: `context.effective_scope ⊆ entry.scope_refs`, evaluated over resolved canonical `ScopeRef` values by full typed identity (never string-prefix matching).
 - **Scope provenance and V1 binding:** `ContextCandidate.scope_refs` is an admission-time resolved projection of the scope references carried by the relevant Claims in the exact immutable canonical `MemoryVersion` identified by `memory_version_id`; caller-supplied scope labels/hints and a mutable `Memory` record are not authoritative. Admission MUST resolve and validate those references against that pinned version, and commit MUST re-resolve the same `memory_version_id` and verify the candidate projection has not changed. The committed `ContextEntryVersion` binds to that immutable source through its existing `memory_version_id`; its frozen 16-field V1 shape intentionally does not inline `scope_refs`. Readers/reconcilers MUST resolve the same pinned `MemoryVersion` to recover the Entry scope set before applying `context.effective_scope ⊆ entry.scope_refs`. Adding `scope_refs` to the serialized/canonical Entry would change the V1 profile and is forbidden; any such schema change requires a separately versioned profile (for example, V2), never a silent V1 mutation.
 - **Unified `ContextReadFence`:** The typed fence is `ContextReadFence { consistency_mode, context_id, context_session_id, session_generation, min_context_sequence, commit_receipt_ref, permission_epoch, forget_fence_cursor }`; `commit_receipt_ref` is mandatory for RYW and `min_context_sequence` is derived from its verified receipt. The authenticated Session identity, atomic Session `MonotonicReads` high-water model, and fail-closed rules are normative in §14.7.2. I `permission_epoch` and D `forget_fence_cursor` remain independently validated opaque values; cross-authority cursor comparison, arithmetic, or merging is forbidden.
@@ -581,9 +607,11 @@ This subsection freezes the minimal complete Phase 1 Local-first MVCC contract f
 
 `ContextSnapshotCanonicalization-V1` is the **normative Canonicalization Profile**, not a transport format. Its identifier MUST be stored with every digest. **Transport/Wire Encoding** (JSON, CBOR, protobuf, etc.) remains implementation-level `CANDIDATE`; a decoder MUST construct the typed model below, and different transports MUST yield identical canonical bytes. Transport bytes and serializer output are never hashed directly.
 
-**Authoritative source model.** The mapping below is checked against `crates/memory-context/src/lib.rs` (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`) and `crates/memory-domain/src/lib.rs` (`OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`). The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
+**Authoritative architectural model.** This pure-architecture specification is the sole normative authority for the canonical snapshot field model (`ContextVersion`, `ContextEntryVersion`, `CanonicalWatermark`, `ContextBudgetSummary`, `ContextTier`, `EntryState`, `ContextVersionId`, `ChangeSetId`, `OpaqueId`, `ActorRef`, `TimeValue`, `TemporalRef`); any downstream implementation (including historical Rust prototypes in `crates/memory-context` and `crates/memory-domain`) MUST conform to this specification rather than serving as authority. The canonical Snapshot is a digest projection: it excludes `ContextVersion.snapshot_ref` and `ContextVersion.snapshot_hash` to avoid self-reference, and adds the committed `entries` Vec as its final field. Thus the projection has 15 fields. The Rust `ContextEntryVersion` has **16 fields**, not 28; the former 28-name design projection is retired as a Rust type claim (the explicit legacy-name reconciliation follows the field tables).
 
 The byte stream begins with the exact ASCII domain-separation prefix `ContextSnapshotCanonicalization-V1` followed by exactly one LF byte (`0x0a`); no BOM, NUL, CR, or extra prefix is permitted. This digest domain is distinct from `agent-integration/managed-region/v1+sha-256` and `agent-integration/applied-attestation/v1`; neither prefix nor digest may be substituted or concatenated across domains. The digest is SHA-256 over the prefix plus the Snapshot object bytes. Its stored form is exactly `sha256:` followed by 64 lowercase hexadecimal characters. A digest never substitutes for trusted issuer, signature, authorization, commit receipt, or currentness verification.
+
+**SSOT-2 Layered Role Separation (`Issue #4243`):** `ContextSnapshotCanonicalization-V1` (the 31-slot binary frame below and its 819-byte test vector `2c4c3b70f418555d8a3671d7ce0e065c3fac4e4274f0a8c41770f4eb08a27c7a`) is frozen as the **sole Phase 1 Local-First MVCC Snapshot Integrity Digest** (`ContextVersion.snapshot_hash`). Forget-fence enforcement on MVCC reads and fallback is carried separately via `ContextReadFence.forget_fence_cursor` (§14.7.2); the V1 31-slot layout and 819-byte test vector remain immutable. `aimba-ctx-snap-sha256-jcs-v1` in `06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md` (`CM18-05` §3) is strictly scoped to a separate layer—the **Cross-Runtime Delta-Fallback & Forget-Fence Projection Digest (`CANDIDATE / NON-GRADUATED` until `GRAD-01..05` pass)**. The two profiles MUST NOT replace, alias, or be compared for equality with each other; verifiers MUST dispatch strictly by explicit profile/`algorithm_id` and fail closed on cross-profile substitution.
 
 ### Enforcement and implementation status
 

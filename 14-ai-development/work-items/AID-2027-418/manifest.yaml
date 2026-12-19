@@ -1,0 +1,96 @@
+work_item_id: AID-2027-418
+title: 'Stage 1 Pure-Arch Contract for Issue #3459 (SR19-05): Split-DB Fencing Epoch Lease Authority, Asymmetric PENDING_D1/D4 Recovery & Zero-Rollback Compensation'
+class: DOC
+risk: R1
+risk_rationale: Pure-Arch Stage 1 additive-only architecture specification and bilingual mirrors plus work-item provenance records. Zero edits to crates/**, runtime code, CI scripts, or contested existing documents. Assessed R1.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: 'AI-assisted Pure-Arch specification authoring for Issue #3459 on branch docs/sr19-05-split-commit-fencing-3459.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3799
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver Stage 1 zero-collision Pure-Arch specification and 1:1 EN/ZH bilingual mirrors for Issue #3459 targeting release/2026-12-11.'
+  in_scope:
+    - Create standalone Stage 1 architecture specification and 1:1 EN/ZH mirrors.
+    - Register AID-2027-418 manifest
+    - prompt snapshot
+    - and session-evidence bundle.
+  out_of_scope:
+    - Modifying crates/**
+    - 14-ai-development/work-items/INDEX.md
+    - main
+    - or contested existing files.
+    - Runtime implementation or Owner normative ratification.
+  acceptance_criteria:
+    - 'AID-2027-418 has official A claim and B projection bound to Issue #3459.'
+    - 'All Issue #3459 contract sections and falsifiable acceptance gates are covered with 1:1 EN/ZH parity.'
+    - Local markdown link integrity
+    - document management
+    - bilingual docs
+    - pure-arch/contract
+    - and test reachability checks pass.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-418/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-418/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-418/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md
+    relationship: reference
+  - path: docs/en/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md
+    relationship: reference
+  - path: docs/zh-CN/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-418/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-418/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-418/manifest.yaml
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Pure-Arch Stage 1 additive-only specification and 1:1 EN/ZH bilingual mirrors for Issue #3459.'
+  files_changed: []
+  tests:
+    - scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - scripts/check_document_management.py --require-changed origin/release/2026-12-11
+    - scripts/check_bilingual_docs.py
+    - scripts/ci/pure_arch_guard.py
+    - scripts/ci/check_rt_contract.py
+    - scripts/ci/check_test_reachability.py
+session_evidence:
+  - role: 'AI-assisted Pure-Arch specification authoring and local gate verification for Issue #3459; no Owner approval or independent review asserted.'
+    issue_refs:
+      - '#1865'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-418/prompt-v1.md
+    executed_prompt_sha256: 6e947a3afe6cf7e6b676dffe8cc2de193bef9500e371295784e4da6385f3301b
+    executed_prompt_bytes: 1102
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_reference_note: Original runtime handle c_1235f532b961e8ac is not a UUID/conv_/ses_ identifier; marked NOT_RECORDED per check_session_identity; independent reviewer separation governed post-push.
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-418/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-418/prompt-v1.md
+prompt_sha256: 6e947a3afe6cf7e6b676dffe8cc2de193bef9500e371295784e4da6385f3301b
+prompt_bytes: 1102
+prompt_file_blob_sha: 8dd62823802f0af89dbaabe8a2648bc2d6a7ea39
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: pending-independent-dual-review
+  evidence_refs: []
+  blocker_reason: Awaiting post-push independent review on PR targeting release/2026-12-11.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

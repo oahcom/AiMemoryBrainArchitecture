@@ -16,6 +16,7 @@ import check_pr_base_release_guard as guard
 
 
 SHA = "a" * 40
+HEAD_SHA = "b" * 40
 ACTIVE = "release/2026-12-07"
 TODAY = date(2026, 12, 7)
 REPO = "oahcom/AiMemoryBrainArchitecture"
@@ -32,14 +33,21 @@ def make_event(
     labels: list[str] | None = None,
     head_repo: str | None = REPO,
     body: str | None = "",
+    base_sha: str | None = SHA,
+    head_sha: str | None = HEAD_SHA,
 ) -> dict:
     head_metadata = {"ref": head}
     if head_repo is not None:
         head_metadata["repo"] = {"full_name": head_repo}
+    if head_sha is not None:
+        head_metadata["sha"] = head_sha
+    base_metadata: dict = {"ref": base, "repo": {"full_name": REPO}}
+    if base_sha is not None:
+        base_metadata["sha"] = base_sha
     return {
         "pull_request": {
             "number": number,
-            "base": {"ref": base, "repo": {"full_name": REPO}},
+            "base": base_metadata,
             "head": head_metadata,
             "labels": [{"name": x} for x in (labels or [])],
             "body": body,
@@ -81,14 +89,32 @@ class GuardTests(unittest.TestCase):
             {"GITHUB_STEP_SUMMARY": str(self.summary_path)},
         ):
             with patch.object(guard, "current_cst_date", return_value=today):
+                def _fake_git(cmd, *args, **kwargs):
+                    if git_error:
+                        raise git_error
+                    if isinstance(cmd, list) and len(cmd) >= 2 and cmd[0] == "git":
+                        sub = cmd[1]
+                        if sub == "ls-remote":
+                            if "refs/heads/main" in cmd:
+                                return subprocess.CompletedProcess(
+                                    cmd, 0, stdout=f"{'a' * 40}\trefs/heads/main\n", stderr=""
+                                )
+                            return completed
+                        if sub == "rev-parse":
+                            return subprocess.CompletedProcess(cmd, 0, stdout="false\n", stderr="")
+                        if sub == "cat-file":
+                            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+                        if sub == "rev-list":
+                            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+                        if sub == "merge-base":
+                            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+                    return completed
+
                 with patch.object(
                     guard.subprocess,
                     "run",
-                    return_value=completed,
-                ) as mocked:
-                    if git_error:
-                        mocked.side_effect = git_error
-
+                    side_effect=_fake_git,
+                ):
                     from contextlib import redirect_stdout, redirect_stderr
                     from io import StringIO
 
@@ -673,10 +699,10 @@ class GuardTests(unittest.TestCase):
         wf_dir = Path(__file__).resolve().parents[2] / ".github" / "workflows"
         workflow = (wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
         pr_gate = (wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
-        self.assertIn("uses: actions/checkout@v4", workflow)
+        self.assertRegex(workflow, r"uses:\s+actions/checkout@[0-9a-f]{40}\b")
         self.assertIn("persist-credentials: false", workflow)
         self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
-        self.assertIn("branches: [main, 'release/**', 'hotfix/**']", pr_gate)
+        self.assertIn("branches: [main, develop, 'release/**', 'hotfix/**']", pr_gate)
         self.assertIn("labeled", pr_gate)
         self.assertIn("unlabeled", pr_gate)
         self.assertIn("check_pr_base_release_guard.py", pr_gate)
@@ -708,6 +734,7 @@ class GuardTests(unittest.TestCase):
         code, out, err = self.run_guard(
             make_event(base="hotfix/2026-12-13", head="fix/urgent-patch"),
             git_error=OSError("Git must not run"),
+            today=date(2026, 12, 13),
         )
         self.assertEqual(code, 0)
         self.assertIn("not main or a release branch", out)
@@ -733,6 +760,223 @@ class GuardTests(unittest.TestCase):
                 )
                 self.assertEqual(code, 1)
                 self.assertIn("invalid hotfix branch", err)
+
+    def test_future_hotfix_head_is_blocked_without_git(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(base="main", head="hotfix/2026-12-16-urgent"),
+            git_error=OSError("Git must not run"),
+            today=date(2026, 12, 15),
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("future hotfix branch", err)
+
+    def test_future_hotfix_base_is_blocked_without_git(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(base="hotfix/2026-12-16", head="fix/urgent-patch"),
+            git_error=OSError("Git must not run"),
+            today=date(2026, 12, 15),
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("future hotfix branch", err)
+
+    def test_invalid_hotfix_base_is_blocked_without_git(self) -> None:
+        for bad_base in ("hotfix/dm02-dm12-event-store-contract", "hotfix/2026-02-30"):
+            with self.subTest(bad_base=bad_base):
+                code, _, err = self.run_guard(
+                    make_event(base=bad_base, head="fix/urgent-patch"),
+                    git_error=OSError("Git must not run"),
+                    today=date(2026, 12, 15),
+                )
+                self.assertEqual(code, 1)
+                self.assertIn("invalid hotfix branch", err)
+
+    def test_hotfix_to_main_missing_sha_fails_closed(self) -> None:
+        for kwargs in ({"base_sha": None}, {"head_sha": None}):
+            with self.subTest(kwargs=kwargs):
+                code, _, err = self.run_guard(
+                    make_event(base="main", head="hotfix/2026-12-15-urgent", **kwargs),
+                    ref("release/2026-12-15"),
+                    today=date(2026, 12, 15),
+                )
+                self.assertEqual(code, 2)
+                self.assertIn("missing verified base/head SHA", err)
+
+    def test_malformed_base_or_head_sha_fails_closed(self) -> None:
+        for kwargs in ({"base_sha": "not-a-sha"}, {"head_sha": "12345"}):
+            with self.subTest(kwargs=kwargs):
+                code, _, err = self.run_guard(
+                    make_event(base="main", head="hotfix/2026-12-15-urgent", **kwargs),
+                    ref("release/2026-12-15"),
+                    today=date(2026, 12, 15),
+                )
+                self.assertEqual(code, 2)
+                self.assertIn(".sha", err)
+
+
+class HotfixLineageGitIntegrationTests(unittest.TestCase):
+    """Real temporary Git repository integration tests for hotfix/* -> main lineage checks."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.origin = root / "origin.git"
+        self.work = root / "work"
+        self.event_path = root / "event.json"
+        self.summary_path = root / "summary.md"
+
+        self._git(root, "init", "--bare", str(self.origin))
+        self._git(root, "clone", str(self.origin), str(self.work))
+        self._git(self.work, "config", "user.name", "Test Bot")
+        self._git(self.work, "config", "user.email", "test@example.com")
+        self._git(self.work, "checkout", "-b", "main")
+        self._commit("base.txt", "base\n", "base commit on main")
+        self.main_sha = self._rev_parse("HEAD")
+        self._git(self.work, "push", "-u", "origin", "main")
+
+        # Create an active release branch ahead of main by two linear commits.
+        self._git(self.work, "checkout", "-b", "release/2026-12-15", "main")
+        self._commit("rel1.txt", "r1\n", "release commit 1")
+        self.rel_commit_1 = self._rev_parse("HEAD")
+        self._commit("rel2.txt", "r2\n", "release commit 2")
+        self.release_sha = self._rev_parse("HEAD")
+        self._git(self.work, "push", "-u", "origin", "release/2026-12-15")
+
+    def _git(self, cwd: Path, *args: str) -> str:
+        proc = subprocess.run(
+            ["git", *args],
+            cwd=cwd,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return proc.stdout.strip()
+
+    def _rev_parse(self, rev: str) -> str:
+        return self._git(self.work, "rev-parse", rev)
+
+    def _commit(self, rel_path: str, content: str, message: str) -> str:
+        path = self.work / rel_path
+        path.write_text(content, encoding="utf-8")
+        self._git(self.work, "add", rel_path)
+        self._git(self.work, "commit", "-m", message)
+        return self._rev_parse("HEAD")
+
+    def _run_real_guard(self, head_ref: str, base_sha: str, head_sha: str) -> tuple[int, str, str]:
+        event = make_event(
+            base="main",
+            head=head_ref,
+            base_sha=base_sha,
+            head_sha=head_sha,
+        )
+        self.event_path.write_text(json.dumps(event), encoding="utf-8")
+        old_cwd = os.getcwd()
+        os.chdir(self.work)
+        try:
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(self.summary_path)}):
+                with patch.object(guard, "current_cst_date", return_value=date(2026, 12, 15)):
+                    from contextlib import redirect_stdout, redirect_stderr
+                    from io import StringIO
+
+                    stdout = StringIO()
+                    stderr = StringIO()
+                    with redirect_stdout(stdout), redirect_stderr(stderr):
+                        code = guard.main([str(self.event_path)])
+                    return code, stdout.getvalue(), stderr.getvalue()
+        finally:
+            os.chdir(old_cwd)
+
+    def test_real_git_clean_hotfix_from_main_passes(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-urgent", "main")
+        head_sha = self._commit("fix.txt", "hotfix\n", "minimal hotfix on main")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-urgent")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-15-urgent", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("verified clean main lineage", out)
+        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
+        self.assertEqual(err, "")
+
+    def test_real_git_clean_hotfix_with_cherry_pick_from_release_passes(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-cp", "main")
+        # Cherry-pick the second release commit onto main (produces a fresh SHA without rel_commit_1 ancestry).
+        self._git(self.work, "cherry-pick", self.release_sha)
+        head_sha = self._rev_parse("HEAD")
+        self.assertNotEqual(head_sha, self.release_sha)
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-cp")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-15-cp", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("verified clean main lineage", out)
+        self.assertEqual(err, "")
+
+    def test_real_git_linear_multi_commit_hotfix_emits_review_boundary_notice(self) -> None:
+        # Multiple linear commits on clean main pass the automated Git-topology guard;
+        # semantic minimality is explicitly delegated to independent review.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-multi", "main")
+        self._commit("fix_part1.txt", "hotfix part 1\n", "hotfix commit 1")
+        head_sha = self._commit("fix_part2.txt", "hotfix part 2\n", "hotfix commit 2")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-multi")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-15-multi", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
+        self.assertEqual(err, "")
+
+    def test_real_git_hotfix_branched_linearly_from_release_is_blocked(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-smuggle", "release/2026-12-15")
+        head_sha = self._commit("fix.txt", "smuggled\n", "hotfix cut from release")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-smuggle")
+
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-smuggle", self.main_sha, head_sha)
+        self.assertEqual(code, 1)
+        self.assertIn("unpromoted commit(s) from release/2026-12-15", err)
+
+    def test_real_git_hotfix_with_merge_commit_is_blocked(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-merged", "main")
+        self._commit("fix.txt", "hotfix\n", "hotfix commit")
+        self._git(self.work, "merge", "--no-ff", "release/2026-12-15", "-m", "merge release into hotfix")
+        head_sha = self._rev_parse("HEAD")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-merged")
+
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-merged", self.main_sha, head_sha)
+        self.assertEqual(code, 1)
+        self.assertIn("merge commit(s)", err)
+
+    def test_real_git_stale_main_hotfix_is_blocked(self) -> None:
+        # Branch hotfix from M0, then advance main to M1 so latest main is not an ancestor of hotfix.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-stale", "main")
+        head_sha = self._commit("fix.txt", "stale hotfix\n", "hotfix cut from older main")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-stale")
+
+        self._git(self.work, "checkout", "main")
+        new_main_sha = self._commit("main_advance.txt", "m1\n", "advance main after hotfix cut")
+        self._git(self.work, "push", "origin", "main")
+
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-stale", new_main_sha, head_sha)
+        self.assertEqual(code, 1)
+        self.assertIn("not based on latest main", err)
+        self.assertIn(new_main_sha[:12], err)
+
+    def test_real_git_stale_event_base_sha_when_remote_main_advances_is_blocked(self) -> None:
+        # Adversarial stale-event test: M0 -> H1, remote main advances to M1, event retains stale base_sha=M0.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-stale-evt", "main")
+        head_sha = self._commit("fix.txt", "stale event hotfix\n", "hotfix cut from M0")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-stale-evt")
+
+        self._git(self.work, "checkout", "main")
+        new_main_sha = self._commit("main_advance_evt.txt", "m1\n", "advance remote main to M1")
+        self._git(self.work, "push", "origin", "main")
+
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-stale-evt", self.main_sha, head_sha)
+        self.assertEqual(code, 1)
+        self.assertIn("not based on latest main", err)
+        self.assertIn(new_main_sha[:12], err)
+
+    def test_real_git_hotfix_missing_head_object_fails_closed(self) -> None:
+        code, _, err = self._run_real_guard("hotfix/2026-12-15-missing", self.main_sha, "f" * 40)
+        self.assertEqual(code, 2)
+        self.assertIn("infrastructure failure", err)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

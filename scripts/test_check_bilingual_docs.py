@@ -287,6 +287,36 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertEqual(code, 1, combined)
         self.assertIn("requires all counterparts changed", combined)
 
+    def _delete_normative_root_file(self, root: Path) -> tuple[str, str]:
+        make_repo(root)
+        target = "06-memory-context/draft-departure-fixture.md"
+        base = commit_file(root, target)
+        git(root, "rm", target)
+        git(root, "commit", "-q", "-m", f"delete {target}")
+        head = git(root, "rev-parse", "HEAD").strip()
+        return base, head
+
+    def test_push_deleting_normative_root_file_does_not_require_pr_exception(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_root_file(root)
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 0, combined)
+        self.assertIn(PUSH_DECLARATION_NOTICE, combined.splitlines())
+        self.assertNotIn("::error::", combined)
+
+    def test_pull_request_deleting_normative_root_file_without_exception_still_fails(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_root_file(root)
+            code, combined = run_gate(root, base, head, event="pull_request")
+        self.assertEqual(code, 1, combined)
+        self.assertIn("BILINGUAL-EXCEPTION: APPROVED", combined)
+
     def test_push_verified_empty_diff_merge_commit_passes(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -306,22 +336,11 @@ class PushEventDeclarationTests(unittest.TestCase):
         self.assertIn("PASS (0 changed paths inspected)", combined)
         self.assertNotIn("::error::", combined)
 
-    def test_push_same_head_still_fails_closed_not_applicable(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
-            head = make_repo(root)
-            code, combined = run_gate(root, head, head, event="push")
-        self.assertEqual(code, 2, combined)
-        self.assertIn("NOT_APPLICABLE", combined)
-        self.assertNotIn("PASS", combined)
-
     def test_push_force_push_rollback_fails_closed_not_applicable(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             older = make_repo(root)
             newer = commit_file(root, "docs/en/00-governance/rollback-fixture.md")
-            # Force-push rollback: HEAD (older) is an ancestor of BASE (newer),
-            # so three-dot BASE...HEAD is empty while two-dot BASE..HEAD is not.
             self.assertEqual(
                 git(root, "diff", "--name-only", f"{newer}...{older}"),
                 "",
@@ -379,6 +398,27 @@ class PushEventDeclarationTests(unittest.TestCase):
             self.assertNotEqual(base, head)
             self.assertEqual(git(root, "diff", "--name-only", base, head), "")
             code, combined = run_gate(root, base, head, event="pull_request")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_push_same_head_still_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            head = make_repo(root)
+            code, combined = run_gate(root, head, head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+    def test_push_force_rewind_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            older_head = make_repo(root)
+            newer_base = commit_file(root, "src/later.txt")
+            self.assertNotEqual(newer_base, older_head)
+            self.assertEqual(git(root, "diff", "--name-only", f"{newer_base}...{older_head}"), "")
+            code, combined = run_gate(root, newer_base, older_head, event="push")
         self.assertEqual(code, 2, combined)
         self.assertIn("NOT_APPLICABLE", combined)
         self.assertNotIn("PASS", combined)

@@ -1,0 +1,3 @@
+Bind standalone Session Evidence work-item bundle AID-2027-997 for oahcom/AiMemoryBrainArchitecture PR #3502 (Tracks #3365, #3367; legacy parent umbrella #1873) on branch feat/issue-3365-3367-pg2-02-04-addenda targeting release/2026-12-10.
+Add only 14-ai-development/work-items/AID-2027-997/{manifest.yaml,prompt-v1.md,session-evidence.md} aligned with PR #3402 AID-2027-124 without modifying any reviewed specification documents, crates/**, or CI scripts.
+Verify check_bilingual_docs.py, check_repository_hygiene.py, and session_evidence.validate exit 0 locally before/after pushing and updating PR #3502 metadata.

@@ -1,0 +1,1 @@
+Author Stage 1 standalone Pure-Arch contract for Issue #3738 (Wave SR24-02, Owner F): 05-memory-runtime/scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md with synchronized docs/en/ and docs/zh-CN/ mirrors, 1:1:1 RFC 2119 parity, [TO_VALIDATE] tags, and AID-2027-416 bundle. Zero modifications to crates/**, scripts/**, 00-governance/**, or INDEX.md.

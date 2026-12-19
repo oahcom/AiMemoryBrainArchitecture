@@ -47,7 +47,7 @@ document_metadata:
 
 - Document ID: ARCH-MODULE-DOC-MAP-001
 - Version: 1.1
-- Status: DECIDED — Non-normative Reference
+- Status: Draft — Non-normative Reference (legacy 14-row carrier table retained solely for `check_module_doc_map.py` CI transition compatibility)
 - English counterpart of: MODULE_DOC_MAP.md
 
 ## 1. Purpose and Authority Boundary
@@ -96,6 +96,8 @@ The table below only records the factual navigation fact "which crate currently 
 | 12 | `docs/zh-CN/12-testing-and-acceptance` | `brain-cli` | Testing and acceptance specification |
 | 13 | `13-engineering-decisions` | `memory-event-store` | Engineering decisions and technical rulings |
 | 14 | `14-ai-development` | `memory-event-store-sqlite` | AI development governance and execution constraints |
+
+**Known Distorted Mapping Disclosure (`#3141`):** Rows 1 (`00-governance -> memory-authorization`), 10 (`09-security-governance -> memory-storage`), 13 (`13-engineering-decisions -> memory-event-store`), and 14 (`14-ai-development -> memory-event-store-sqlite`) are artificial placeholders forced by the legacy 1:1 bijection checker and carry **zero architectural or ownership meaning**. This transitional table will be retired once a separate CI lane removes the bijection requirement in `scripts/ci/check_module_doc_map.py`.
 
 The table's contents and row count do not define, amend, or adjudicate architecture requirements. However, until the current checker removes the corresponding checks, a table change or crate-topology change may still trigger a CI merge-gate failure. Such a failure is an operational repository-process constraint; it does not make the table an architecture specification or grant it architecture decision authority. Any change to architecture requirements must be made in the owning normative specification, never by editing this table.
 
