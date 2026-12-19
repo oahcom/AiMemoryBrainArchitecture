@@ -490,7 +490,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          [ "${{ steps.checkout_base.outcome }}" = "success" ] || { echo "::error::PR Base Release Guard failed closed: trusted base checkout did not succeed." >&2; exit 1; }
+          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            echo "::error::PR Base Release Guard failed closed: trusted base checkout did not succeed." >&2
+            exit 1
+          fi
           if [ ! -f "_trusted_base/scripts/ci/check_pr_base_release_guard.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
