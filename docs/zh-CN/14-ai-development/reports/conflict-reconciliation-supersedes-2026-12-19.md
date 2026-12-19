@@ -60,4 +60,4 @@ document_metadata:
 | PR | 完整 40 位 `commit_sha` | 冲突文件与 L0 无损性核验 |
 |---|---|---|
 | `#4046` | `4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8` | `docs/en/` 与 `docs/zh-CN/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md` 在 `origin/main` 与 `origin/release/2026-12-19` 上 100% 一致；其余 8 个文件无冲突重放。 |
-| `#4338` | `ede6ed2f0bbcb26656a922be7a37aa06cc5ed4fe` | 仅 `.github/workflows/pr-gate.yml`（`allow-main-base` 启动行，已存在于 `origin/main:698`）冲突；`scripts/check_bilingual_docs.py`（`if not push_event:`）与 `scripts/test_check_bilingual_docs.py`（`PushEventDeclarationTests`）无损重放。 |
+| `#4338` | `ede6ed2f0bbcb26656a922be7a37aa06cc5ed4fe` | 仅 `.github/workflows/pr-gate.yml` 冲突，原因是 `origin/main`（`b1a7655e65f7`）尚未引入 `Release Boarding Preflight` 步骤及其 `trusted_ref` 启动逻辑（`origin/main:698` 实际属于 `PR Base Release Guard`）。丢弃该 hunk 不会导致 `origin/main` 已有功能回退，`#4338` 的完整工作流改动（含 `Release Boarding Preflight`）将在 `release/2026-12-19` 全量收敛至 `main` 时一并生效；`scripts/check_bilingual_docs.py`（`if not push_event:`）与 `scripts/test_check_bilingual_docs.py`（`PushEventDeclarationTests`）无损重放。 |
