@@ -5,7 +5,7 @@ document_metadata:
   steward: "NOT_ASSERTED — no Owner act or delegated authorization"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -15,10 +15,11 @@ document_metadata:
       evidence_reference:
         - "Issue #1873"
         - "Issue #874"
+        - "Issue #3122"
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Proposed normative text. No Owner approval or independent conformance verdict is asserted."
+      last_verification_note: "Promoted to Normative SSOT under Issue #3122 (Under-Review). No Owner approval or independent runtime conformance verdict is asserted."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -34,7 +35,7 @@ document_metadata:
       - "MemoryReadPort authentication"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
 ---
 
 # BMCP MCP Transport, JSON-RPC Error and MemoryReadPort Authenticated Read Contract
@@ -45,13 +46,20 @@ This document defines MCP server obligations for standard MCP sessions, JSON-RPC
 
 Agent Integration (C) owns Agent-facing compatibility, MCP dispatch mapping, request correlation, validation, and response mapping; it does not own H wire contracts. MCP Server Runtime owns listener/process lifecycle and Model Context Protocol handling; it does not own canonical memory semantics. Protocol Gateway / BMCP (H) owns the authenticated protocol envelope, version/capability negotiation, wire schemas, transport, ACK encoding, and validation; it does not interpret semantic truth or own memory. An MCP tool call may map to an internal typed operation, but it is not itself a BMCP message. Only operations explicitly crossing the accepted BMCP adapter boundary use H-defined BMCP wire/transport. MCP success does not mean BMCP acceptance, delivery, ACK, or Applied. BMCP does not replace I authorization, D lifecycle/Forget, or G Context authority.
 
-The following areas remain OPEN and are OUT OF SCOPE for this document: multi-Agent sharing; Provider capability profiles; cross-Agent provenance and delegation; portable export/import; and migration compatibility matrices. This document does not define, settle, or claim convergence on any of these areas. Their requirements and disposition remain open for separate specification and review.
+The following areas remain OPEN and are OUT OF SCOPE for this document: multi-Agent sharing; Provider capability profiles; full cross-Agent provenance and delegation protocols (e.g., delegation-token issuance, agent discovery, and provenance graph semantics); portable export/import; and migration compatibility matrices. This document does not define, settle, or claim convergence on any of these areas, whose requirements and disposition remain open for separate specification and review. Within this document's MCP/gateway security boundary, Section 4.4 defines only the minimum fail-closed ingress guardrails when a cross-agent request reaches this gateway.
 
 This document does not prescribe Rust implementations, specific functions, thread models, locking strategies, database implementations, or networking libraries.
 
-MUST, MUST NOT, SHALL, and SHALL NOT in this document express proposed normative requirements.
+MUST, MUST NOT, SHALL, and SHALL NOT in this document express normative requirements per RFC 2119.
 
-This document is currently Draft, Non-Canonical, and Unverified. It does not assert Owner approval of these requirements.
+This document is promoted to `Normative` under Issue #3122 (currently `decision_status: Under-Review`, `Non-Canonical`, and `Unverified`); it does not assert signed Owner approval or verified runtime implementation.
+
+### 1.1 Logical `bmcp://` URI Syntax and MCP Streamable HTTP Transport SSOT Boundary
+
+`08-bmcp-protocol/` is the sole Normative SSOT for logical `bmcp://` URI syntax and the MCP Streamable HTTP transport boundary:
+
+- **Logical URI Syntax:** Logical BMCP resource identifiers follow `bmcp://<authority>/<namespace>/<resource_path>[?<query>]` solely for cross-layer logical resource addressing and protocol referencing; implementations MUST NOT infer an undeclared default port, TLS profile, binary wire framing, or underlying transport handler from a logical `bmcp://` URI.
+- **MCP Streamable HTTP Transport Boundary:** Phase 1 external standard transport is strictly bounded to the MCP Streamable HTTP / JSON-RPC 2.0 boundary defined in this document; binary wire framing and dedicated `bmcp://` client/server transport handlers are explicitly deferred to Phase 2 and remain fully compatible with `#3117`.
 
 ## 2. MCP Transport and Session Boundaries
 
@@ -116,6 +124,31 @@ For a Notification Object, the Streamable HTTP specification for this version do
 
 Each transport binding MUST define its own message boundaries, ordering, and applicable session lifecycle. A receiver MUST NOT impose stdio newline framing on HTTP messages or impose a cross-transport requirement for one persistent physical connection.
 
+### 2.2.2 MCP `2026-07-28` Stateless Handles, `tasks`, CIMD, and OTel `_meta` (Issue #3145)
+
+Building on the self-contained request metadata (§2.2.1) and handshake-free execution (§2.3) rules for MCP `2026-07-28` and later (SEP-2567 / SEP-2575 / SEP-2663 / SEP-414), servers and gateways MUST enforce a stateless request model:
+
+1. **Stateless Discovery & No Session Headers**: Servers MUST NOT require `Mcp-Session-Id` or connection-bound session state; capability discovery MUST be served via stateless `server/discover`.
+2. **Opaque Handles & `CacheableResult`**: Cross-turn cursors (`commit_watermark`, `context_cursor`, `working_set_handle`) and pagination tokens MUST be server-issued, integrity-protected opaque handles. Cacheable read responses MUST use `CacheableResult` with non-negative finite integer `ttlMs` (`0` means immediate expiry / do not cache) and `cacheScope` (`private` / `public`, defaulting to `private` for authenticated memory reads).
+3. **Async Long-Running Tasks (`io.modelcontextprotocol/tasks`, SEP-2663)**: For task-augmented `tools/call` requests (servers MUST NOT emit `CreateTaskResult` for request types that do not support task augmentation), offline consolidation, batch replay, and long-running orchestration MUST negotiate `io.modelcontextprotocol/tasks` via per-request capabilities (failing closed without emitting an unnegotiated task handle if the client does not declare support), return a `CreateTaskResult` discriminated by `resultType: "task"` carrying a high-entropy server-generated `taskId`, enforce caller authentication and authorization on every `tasks/get`, `tasks/update`, and `tasks/cancel` request rather than treating `taskId` as a bearer capability, and MUST NOT hold open HTTP/TCP connections.
+4. **CIMD Authentication**: External client registration and auth discovery MUST use Client ID Metadata Document (CIMD) in place of deprecated DCR; unverified metadata, TLS, or signature failures MUST fail closed.
+5. **OpenTelemetry `_meta` (SEP-414)**: W3C `traceparent` and `tracestate` in `_meta` MUST propagate to audit logs and MUST NOT influence authorization or tenant routing.
+
+### 2.2.3 Streamable HTTP Origin/Host Validation, stdio Allowlist, and OAuth/Config Drift Hardening (SEC12-06 / Issue #3334)
+
+1. **Origin/Host & DNS Rebinding Defense (`CVE-2025-49596`)**:
+   - **Endpoint Bind & `Host` Allowlist**: Local Streamable HTTP endpoints MUST bind strictly to loopback interfaces (`127.0.0.1` / `::1`) and enforce an exact loopback `Host` allowlist (`127.0.0.1`, `[::1]`, `localhost`, with explicit or normalized default port). Gateway Streamable HTTP endpoints MUST enforce an explicit deployment-configured exact `Host` allowlist. Wildcard entries (`*`), suffix/subdomain matching, empty/missing `Host`, and duplicate `Host` headers are prohibited.
+   - **`Origin` Allowlist**: When an `Origin` header is present, endpoints MUST match the canonical `(scheme, host, port)` tuple against an explicit exact `Origin` allowlist (wildcards `*`, `null` origin, and prefix/suffix matching are prohibited). Requests without an `Origin` header MAY be admitted only for non-browser clients when explicitly permitted by endpoint policy; otherwise they MUST be rejected fail-closed.
+   - **Streamable HTTP Failure Semantics**: Missing, malformed, or duplicate `Host` headers MUST fail closed with HTTP `400 Bad Request`; allowlist mismatches (cross-origin, unauthorized `Host`, or DNS rebinding attempts) MUST fail closed with HTTP `403 Forbidden`. Rejected requests MUST NOT execute MCP handlers, establish sessions, or leak allowlist configuration, and MUST emit a security audit event.
+   - **stdio Transport Command Allowlist & Failure Semantics**: stdio transport MUST restrict child-process launch to an explicit allowlist of canonicalized absolute executable paths (resolved after symlink canonicalization) with explicit argument-vector (`argv`) validation and MUST NOT invoke a shell wrapper (`sh -c`, `cmd.exe /c`, or equivalent). Any unlisted executable, symlink escape, or invalid argument vector MUST fail closed with zero child-process spawn, returning a structured rejection error and emitting a security audit event.
+2. **External OAuth Metadata & CIMD URL Constraints (`CVE-2025-6514`)**:
+   - **Scheme, RFC 3986 Syntax & No-Shell Execution**: CIMD and external OAuth metadata discovery URLs MUST use `https://` only and MUST parse strictly as valid RFC 3986 absolute URIs with a non-empty host. Valid RFC 3986 query/path syntax (including `?`, `&`, `=`, `%XX` percent-encoding, and unreserved/sub-delim characters) MUST be accepted rather than rejected by blanket shell-metacharacter filters. Control characters (`0x00–0x1F`, `0x7F`), ASCII whitespace (`CR`/`LF`/`TAB`/space), embedded NUL bytes, malformed percent-encoding, and `userinfo` (`user:pass@`) components MUST be rejected. Discovery and auth flows MUST pass parsed URLs directly to structured HTTP client APIs and MUST NEVER pass or interpolate URLs through a command shell.
+   - **Allowlist, Anti-SSRF & Failure Semantics**: Resolved target hosts MUST match the configured OAuth/CIMD issuer host allowlist (exact host or explicitly configured domain policy; no `*` wildcard) and MUST NOT resolve to loopback, link-local, RFC 1918/ULA private, or unspecified IP ranges (including across HTTP redirects). Any URL validation failure, non-allowlisted host, SSRF hit, TLS/signature failure, or disallowed redirect MUST fail closed immediately—aborting metadata discovery and token issuance without caching unverified metadata—and emit a security audit event.
+3. **Workspace Config Drift Blocking (`CVE-2025-54135` / `54136` / `61590`)**:
+   - **Manifest Digest Verification & Failure Semantics**: Prior to tool/server registration or reload, the runtime MUST compute the SHA-256 digest of `.mcp.json` and managed workspace tool configuration files and verify exact equality against the signed/approved manifest. Any missing approved manifest, unreadable/malformed config file, or SHA-256 mismatch MUST fail closed—blocking tool/server loading without falling back to unverified or stale configuration—and emit a security audit event.
+
+   > **Validation Boundary (Contract Pre-Gate)**: This repository does not yet contain a BMCP Rust/production transport runtime implementation (no `crates/` implementation exists); `scripts/ci/test_bmcp_transport_security_controls.py` is strictly a `SPEC-DEFINED` contract reference guard and bilingual parity unit test, not a substitute for a production runtime, and actual production endpoint enforcement depends on subsequent Rust/runtime implementation.
+
 ### 2.3 Initialization Notifications and Version Scope
 
 For MCP protocol versions `2025-11-25` and earlier, after a successful `initialize` exchange, `notifications/initialized` is a JSON-RPC notification used to signal completion of initialization.
@@ -130,7 +163,7 @@ The notification no-response semantics above apply to all JSON-RPC notifications
 
 After successfully receiving this notification, the server MUST keep the logical session available for subsequent `tools/list` and `tools/call` messages.
 
-MCP protocol version `2026-07-28` and later does not require the `initialize` / `notifications/initialized` handshake. A server implementing those versions MUST NOT reject an otherwise valid self-contained request solely because either handshake message was not sent. If `notifications/initialized` is received as a notification, it remains subject to JSON-RPC notification semantics and MUST NOT produce a response.
+Per Section 2.1, MCP `2026-07-28`+ requests are self-contained without handshake; if `notifications/initialized` is still received as a notification, it remains subject to JSON-RPC notification semantics and MUST NOT produce a response.
 
 ## 3. JSON-RPC Parsing and Error Classification
 
@@ -223,6 +256,40 @@ The server MUST NOT:
 
 A valid Notification Object MUST retain notification no-response semantics; the optional HTTP error payload without an `id` permitted by Section 2.2.1 when a modern Streamable HTTP notification POST is rejected does not constitute a JSON-RPC response to the notification.
 
+## 3.6 `UnsupportedProtocolVersionError` Protocol-Version Negotiation Contract
+
+Version negotiation MUST keep the three independent version axes defined in `08-bmcp-protocol/protocol-index.md` (`BMCP-1.2.17-BASELINE-STATUS-01`) and `08-bmcp-protocol/version-release-policy.yaml` strictly separate:
+
+1. **MCP Wire `protocol_version` (`MCP-Protocol-Version`)**: Negotiated on the northbound MCP transport (`2026-07-28` / `2025-11-25` per Section 2.2.1). Unsupported MCP wire versions MUST fail closed (`-32022` `UnsupportedProtocolVersionError` on MCP `2026-07-28`; `initialize` / `-32602` on MCP `2025-11-25`).
+2. **BMCP Schema Artifact Revision (`schema_artifact_revision`)**: Governed by `08-bmcp-protocol/version-release-policy.yaml`. Only `DECIDED` artifacts in `ACTIVE` lifecycle state that accept new requests (the sole Phase-1 `DECIDED` baseline `bmcp.coc-jf10-unified-1.2.17`, `schema_artifact_revision = "1.2.17"`, `lifecycle_state: ACTIVE`) are eligible; `DRAFT`, `CANDIDATE` (including Phase-2 `1.3.0` feature candidates), `DEPRECATED` without an approved grant, `RETIRED`, and `SUPERSEDED` artifact revisions MUST fail closed and return `UnsupportedProtocolVersionError`. `canonical_current_declaration.status = UNDECLARED` (`NOT DECLARED`) MUST NOT be treated as invalidating the `ACTIVE` Phase-1 baseline `"1.2.17"`.
+3. **BMCP Envelope Wire-Family Grammar (`schema_version`)**: `schema_version = "1.3.0"` (`WIRE_SCHEMA_VERSION = "1.3.0"` in `08-bmcp-protocol/validators/canonical_validator.py`) identifies the envelope wire-family grammar version only and MUST NOT be conflated with Phase-2 `1.3.0` `CANDIDATE` protocol features or rejected when paired with `schema_artifact_revision = "1.2.17"`.
+
+When a client requests an unsupported version on the negotiated axis (or an ineligible BMCP artifact revision in a non-active lifecycle state), the gateway and server MUST fail closed and return a structured `UnsupportedProtocolVersionError` payload:
+
+```json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error_code", "requested_version", "supported_versions", "negotiation_hint"],
+  "properties": {
+    "error_code": { "const": "UNSUPPORTED_PROTOCOL_VERSION" },
+    "requested_version": { "type": "string", "minLength": 1 },
+    "supported_versions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "negotiation_hint": { "type": "string", "minLength": 1 }
+  }
+}
+```
+
+- `error_code` MUST be `"UNSUPPORTED_PROTOCOL_VERSION"`.
+- `requested_version` MUST echo the exact version identifier requested by the client on the negotiated axis.
+- `supported_versions` MUST list only versions currently accepting new requests on that same negotiated axis (supported MCP wire versions for MCP transport negotiation, or `ACTIVE` BMCP `schema_artifact_revision` values such as `"1.2.17"` for BMCP artifact negotiation—never mixing axes, never including `CANDIDATE` / Phase-2 `1.3.0` / `DEPRECATED` / `RETIRED` / `SUPERSEDED` entries, and without claiming `canonical_current_declaration` is declared).
+- `negotiation_hint` MUST provide a non-empty negotiation hint and MUST NOT disclose unapproved internal topology or key status.
+
 ## 4. MemoryReadPort Authenticated-Read Boundary
 
 ### 4.1 Identity Source
@@ -275,6 +342,24 @@ The rejection MUST occur before protected data is read.
 
 The protocol MUST NOT disclose protected content, resource existence, or internal storage diagnostics to an unauthorized caller.
 
+### 4.4 A2A v1.0.0 Cross-Agent Security Red Lines (`contextId` & Multi-Hop OBO)
+
+Strictly as fail-closed gateway/MCP ingress guardrails (without settling full A2A delegation or provenance protocols, which remain OPEN/OUT OF SCOPE per Section 1), servers and gateways receiving cross-agent requests (`A2ABreak` mitigations) MUST enforce:
+
+1. **`contextId` Isolation Ban**: `contextId` is a conversational-context grouping and correlation identifier (per A2A v1.0.0) and MUST NOT substitute for principal authentication, tenant isolation, resource ownership, or Scope authorization; requests relying on `contextId` alone MUST be rejected fail-closed at the gateway before storage/runtime access.
+2. **Gateway OAuth / mTLS Ownership Check**: Every cross-agent request MUST verify caller OAuth/mTLS ownership over the target resource, tenant, and `contextId` at the gateway linearization point; unavailable or indeterminate verification MUST default-deny.
+3. **Fail-Closed Delegated-Call Ingress Check**: Any cross-agent request claiming delegated or multi-hop authority MUST be rejected fail-closed at ingress unless externally governed, verifiable delegation evidence proving non-escalating effective scope is present and validated; this document does NOT define delegation-token schemas, issuance, or provenance-graph semantics (which remain OPEN/OUT OF SCOPE per Section 1).
+   - **PG1-04 Delegation-Token Cryptographic Anchor**: When verifying an externally governed delegation token at ingress, the gateway MUST accept only `Ed25519` or `EcdsaP256Fixed` signatures over payloads canonicalized with `RFC 8785` (JSON Canonicalization Scheme, JCS), and MUST fail closed on undeclared algorithms, algorithm downgrades, or JCS canonicalization mismatches.
+
+### 4.5 MemoryReadPort Non-Canonical Partial-Scope Projection Response Isolation (#1191 Option C / Issue #3101)
+
+Per `09-security-governance/scope-and-revocation-policy.md` §15.1 and `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`, whenever `MemoryReadPort` returns a partial-scope projection (`#1128` Option B / `#1191` Option C), the response contract MUST explicitly discriminate the non-canonical projection from a canonical `MemoryVersion`:
+
+1. **Mandatory discrimination fields**: Every `MemoryReadPort` response carrying a partial-scope projection MUST explicitly set `projection_mode: "PARTIAL_SCOPE_PROJECTION"`, `is_canonical_memory_version: false`, and `aggregate_derivation_policy: "DERIVED_FROM_AUTHORIZED_CLAIMS_ONLY"`.
+2. **Authoritative membership and derivation boundary (`#1191` Option C)**: `claim_revision_refs` is the sole authoritative membership set; `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset, and MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries.
+3. **No canonical reuse**: Clients and downstream context assemblers MUST NOT treat a response with `is_canonical_memory_version: false` as a complete canonical `MemoryVersion` or reuse its identifier as a canonical cache key.
+4. **Fail-closed rejection and deterministic protocol mapping**: Missing or contradictory projection metadata on a partial-scope response MUST fail closed with `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION` (mapped per §5.2 to MCP tool result `IntegrityFailure` with `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`); if the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` / `RevocationPending`, the boundary MUST fail closed with zero partial payload by preserving the deterministic anti-oracle decision selected by the security governance boundary (I) per `09-security-governance/scope-and-revocation-policy.md` §15.1 and mapping it deterministically per §5.1–§5.2 to an MCP tool result (`isError: true`, never a JSON-RPC `error`): `RESOURCE_NOT_FOUND` maps to `NotFound` (`structured_reason: "RESOURCE_NOT_FOUND"`), and `SCOPE_PROJECTION_DENIED` maps to `Unauthorized` (`structured_reason: "SCOPE_PROJECTION_DENIED"`). Protocol layers MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `Unauthorized` or `SCOPE_PROJECTION_DENIED`.
+
 ## 5. Protocol-Visible Mapping of the Six MemoryReadPort Errors
 
 ### 5.1 Uniform Rule
@@ -298,16 +383,18 @@ All six errors MUST NOT be converted into a JSON-RPC `error` object.
 
 Every error MUST terminate the current read operation. Protected data MUST NOT continue to be read after an error occurs.
 
+Partial-scope projection fail-closed verdicts from the security governance boundary (Layer-09 `scope-and-revocation-policy.md` §15.1: `RESOURCE_NOT_FOUND`, `SCOPE_PROJECTION_DENIED`, `NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION`) MUST map deterministically per §5.2 onto these MCP tool-result error types (`isError: true`, never JSON-RPC `error`) while propagating the machine-identifiable `structured_reason` verbatim, without disclosing inaccessible resource existence or overriding anti-oracle decisions.
+
 ### 5.2 MCP Tool-Result Error-Mapping Table
 
-| Error | Protocol-visible result | Terminate current read | Additional requirement |
+| Error | Protocol-visible result (including `structured_reason` mapping) | Terminate current read | Additional requirement |
 |---|---|---|---|
 | `Unknown` | Tool result `Unknown` | Yes | MUST NOT be inferred as `NotFound` or success |
 | `Unavailable` | Tool result `Unavailable` | Yes | MUST NOT be disguised as success or authoritative absence |
 | `InvalidRequest` | Tool result `InvalidRequest` | Yes | MUST NOT continue processing the invalid read request |
-| `Unauthorized` | Tool result `Unauthorized` | Yes | MUST NOT continue reading or disclose protected data |
-| `NotFound` | Tool result `NotFound` | Yes | MUST NOT fabricate nonexistent content |
-| `IntegrityFailure` | Tool result `IntegrityFailure` | Yes | MUST fail closed and MUST NOT return incomplete or unverified content |
+| `Unauthorized` | Tool result `Unauthorized` (carries explicit projection denial `structured_reason: "SCOPE_PROJECTION_DENIED"`) | Yes | MUST NOT continue reading or disclose protected data; carries `SCOPE_PROJECTION_DENIED` ONLY when Layer-09 §15.1 explicitly selects explicit projection denial, and MUST NOT disclose inaccessible resource existence |
+| `NotFound` | Tool result `NotFound` (carries anti-oracle denial `structured_reason: "RESOURCE_NOT_FOUND"`) | Yes | MUST NOT fabricate nonexistent content; when carrying Layer-09 §15.1 anti-oracle `RESOURCE_NOT_FOUND`, MUST return zero partial payload and MUST NOT be overridden with `Unauthorized` / `SCOPE_PROJECTION_DENIED` |
+| `IntegrityFailure` | Tool result `IntegrityFailure` (carries non-canonical projection contract violation `structured_reason: "NON_CANONICAL_PROJECTION_CONTRACT_VIOLATION"`) | Yes | MUST fail closed and MUST NOT return incomplete, metadata-missing/conflicting, or unverified content |
 
 ### 5.3 Error-Layer Separation
 

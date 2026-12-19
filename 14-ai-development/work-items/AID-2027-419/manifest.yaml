@@ -1,0 +1,97 @@
+work_item_id: AID-2027-419
+title: 'Stage 1 Pure-Arch Contract for Issue #3484 (SEC16-01): Phase 2 Decision Cache (12D Key) & Revocable Decision Lease Contract'
+class: DOC
+risk: R1
+risk_rationale: Pure-Arch Stage 1 additive-only architecture specification and bilingual mirrors plus work-item provenance records. Zero edits to crates/**, runtime code, CI scripts, or contested existing documents. Assessed R1.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: USER-PRINCIPAL-DELEGATED
+acceptance_authority: USER-PRINCIPAL-DELEGATED
+attribution: 'AI-assisted Pure-Arch specification authoring for Issue #3484 on branch docs/sec16-01-phase2-decision-cache-3484.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3800
+branch: docs/sec16-01-phase2-decision-cache-3484
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: 'Deliver Stage 1 zero-collision Pure-Arch specification and 1:1 EN/ZH bilingual mirrors for Issue #3484 targeting release/2026-12-11.'
+  in_scope:
+    - Create standalone Stage 1 architecture specification and 1:1 EN/ZH mirrors.
+    - Register AID-2027-419 manifest
+    - prompt snapshot
+    - and session-evidence bundle.
+  out_of_scope:
+    - Modifying crates/**
+    - 14-ai-development/work-items/INDEX.md
+    - main
+    - or contested existing files.
+    - Runtime implementation or Owner normative ratification.
+  acceptance_criteria:
+    - 'AID-2027-419 has official A claim and B projection bound to Issue #3484.'
+    - 'All Issue #3484 contract sections and falsifiable acceptance gates are covered with 1:1 EN/ZH parity.'
+    - Local markdown link integrity
+    - document management
+    - bilingual docs
+    - pure-arch/contract
+    - and test reachability checks pass.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-419/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-419/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-419/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md
+    relationship: reference
+  - path: docs/en/09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md
+    relationship: reference
+  - path: docs/zh-CN/09-security-governance/phase2-decision-cache-12d-and-revocable-lease-contract.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-419/session-evidence.md
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-419/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-419/manifest.yaml
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: 'Pure-Arch Stage 1 additive-only specification and 1:1 EN/ZH bilingual mirrors for Issue #3484.'
+  files_changed: []
+  tests:
+    - scripts/ci/check_markdown_link_integrity.py --tree HEAD
+    - scripts/check_document_management.py --require-changed origin/release/2026-12-11
+    - scripts/check_bilingual_docs.py
+    - scripts/ci/pure_arch_guard.py
+    - scripts/ci/check_rt_contract.py
+    - scripts/ci/check_test_reachability.py
+session_evidence:
+  - role: 'AI-assisted Pure-Arch specification authoring and local gate verification for Issue #3484; no Owner approval or independent review asserted.'
+    issue_refs:
+      - '#1872'
+    implementing_ai_session: 732117ac-9845-427e-9eaf-22e30e698f5f
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-419/prompt-v1.md
+    executed_prompt_sha256: feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9
+    executed_prompt_bytes: 1069
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_reference_note: Recorded executing AI session 732117ac-9845-427e-9eaf-22e30e698f5f verbatim; independent reviewer separation governed post-push.
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-419/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-419/prompt-v1.md
+prompt_sha256: feb32319866c6959da12e7d0d9a90d5370cd6daa299bd6405dff35be6e1c7ca9
+prompt_bytes: 1069
+prompt_file_blob_sha: 2d4263fe8a4e4c1c017de61cee27fa5317fc3a14
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: ai-session:732117ac-9845-427e-9eaf-22e30e698f5f
+  reviewer_identity: pending-independent-dual-review
+  evidence_refs: []
+  blocker_reason: Awaiting post-push independent review on PR targeting release/2026-12-11.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

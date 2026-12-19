@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
+        - "Canonical source blob bde7189a640bd7e7050a70a6452be00e63a02c64 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
@@ -49,13 +49,10 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：41b0127fb2ac0a62d67c0a083e05c6a66d55a527
-- 状态：**DECIDED — Phase 1 Scope、撤销、Epoch 与授权语义；端到端强制执行符合性仍为 TO_VALIDATE**。
+- 源版本：bde7189a640bd7e7050a70a6452be00e63a02c64
+- 状态：**DECIDED（Phase 1）：** 撤销语义、单调递增的 `PermissionEpoch` 推进与传播、按边界区分的重新授权矩阵，以及禁止静默恢复。外部接收方证明与端到端强制执行证据仍为 **OPEN**；这些证据缺口不改变也不降级已裁定的 DECIDED Phase 1 语义。
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
-- Epoch 必须单调递增；授权判定只能使用当前有效 Epoch。RevocationPending、Revoked、Expired、Unknown 均不得授权受保护操作。
-- **DECIDED（Phase 1）：** 已注册密钥/算法版本校验，以及可撤销、有明确边界的旧密钥重叠/宽限与撤销处理均为必需门禁。
-- 外部身份联邦、跨域信任、自动密钥轮换编排及高扇出传播协议为 **CANDIDATE（Phase 2）**，不阻塞 Phase 1。
 - Related：INT-P0-02、INT-P1-03、INT-X-03、INT-X-04。
 
 ## 1. Scope 是领域边界，不是授权
@@ -152,9 +149,11 @@ ScopeRef 必须解析为权威、带版本的注册表条目，包含：
 **按策略域隔离降级与恢复。** 重新同步状态、重试预算、降级和恢复必须按 `(policy_domain, issuer)` 独立分区。单一域截止期限届满不得触发全局断路器、使健康域失效，或阻止所需策略域仍然新鲜的操作。若某操作依赖多个域，只要其中任一必需域处于降级状态，该操作就必须被拒绝；仅依赖健康域的无关操作可以继续。只有在该域自身的权威响应确认 Epoch 新鲜、事件视图截至权威高水位完整连续且受影响 Fence 状态已完成协调后，该域才可恢复健康。不得根据其他域的 Epoch、重连信号、缓存 TTL 或全局健康标志推断恢复。
 
 不得仅因缓存 TTL 尚未过期就使用陈旧缓存条目。TTL 是最长生命周期，不是撤销证明。
-### 4.2 租约
+### 4.2 租约（`CANDIDATE (Phase 2)` —— Phase 1 禁止）
 
-决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
+> **Phase 1 裁决（`#3229`）：** 依据 `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` 与第 14 节（`Phase 1 Stateless Authorization Gate (DECIDED)`），决策租约、跨请求授权缓存与离线有界陈旧模式统一降格为 `CANDIDATE (Phase 2)`，**Phase 1 严禁启用**。
+
+在 Phase 2+（`CANDIDATE (Phase 2)`）中，决策租约绑定 Principal、Actor、操作、资源类别/ID、所有权/适用性 Scopes、受众、用途、策略版本、PermissionEpoch 与到期时间。租约必须短期且不可转让。高风险操作必须在提交/披露时在线检查。离线模式仅可在经批准的有界陈旧策略下服务明确分类的非敏感数据；不得声称受保护 Memory 当前已获授权，也不得确认 Forget 已完成。
 
 ### 4.3 撤销后的重新授权/恢复
 
@@ -303,7 +302,7 @@ ActorRef / ScopeRef 的稳定类型及引用语义以 Owner B 域引用契约为
 
 ### 12. Epoch 高水位与强制复查点
 
-每个消费者必须针对精确策略域+Issuer 维护独立的、连续已应用 PermissionEpoch 最大高水位。它表示所有前置必需事件均已认证、完整并按序应用的最大 Epoch，而不是仅仅观察或接收过的最大 Epoch。消费者必须在以下八个位置复查适用高水位及连续性：准入（接受/启动受保护工作前）；规范提交（提交线性化前）；披露/最终推理（受保护内容、Evidence、Provenance 或受管 Memory 越过披露/最终请求点前）；缓存读/写（读取缓存 ALLOW/受保护结果前，以及发布/更新受保护条目前）；租约复用（每次受保护复用前）；Adapter 应用/重连（应用受管区域前及重连恢复前）；导出（每次受保护导出/交付披露前）；备份/恢复（恢复内容进入服务状态或可访问前）。
+每个消费者必须针对精确策略域+Issuer 维护独立的、连续已应用 PermissionEpoch 最大高水位。它表示所有前置必需事件均已认证、完整并按序应用的最大 Epoch，而不是仅仅观察或接收过的最大 Epoch。消费者必须在以下八个位置复查适用高水位及连续性：准入（接受/启动受保护工作前）；规范提交（提交线性化前）；披露/最终推理（受保护内容、Evidence、Provenance 或受管 Memory 越过披露/最终请求点前）；缓存读/写（跨请求授权决策缓存为 `CANDIDATE (Phase 2)`，Phase 1 按 §14 禁止；读取缓存 ALLOW/受保护结果前及发布/更新受保护条目前）；租约复用（`CANDIDATE (Phase 2)`，Phase 1 按 §14 禁止；每次受保护复用前）；Adapter 应用/重连（应用受管区域前及重连恢复前）；导出（每次受保护导出/交付披露前）；备份/恢复（恢复内容进入服务状态或可访问前）。
 
 事件缺失/不完整、序号缺口、Issuer 不匹配、域映射未知或撤销状态离线，必须使受影响域+Issuer 的高水位进入 `uncertain`。`uncertain` 无论缓存决策、租约或凭据年龄如何，都必须阻断所有受保护操作。不确定期间，消费者必须停止受保护读、写、提交、披露、导出、交付、缓存复用和 Adapter 应用；获取权威事件流及策略状态，认证并对账缺失事件，使受影响决策/缓存/租约失效，并在恢复前建立连续高水位。超时或假设“没有发生撤销”不得清除不确定状态。只有当权威 Issuer 为精确域确立当前决策及适用 Epoch 时，同步重新验证才算有效；无法确立 Issuer 身份或事件完整性必须 Fail-closed。PermissionEpoch、ForgetFence 和 Adapter 能力 Epoch 必须保持独立强类型命名空间，不得合并为标量、跨命名空间比较或互相替代。
 
@@ -325,11 +324,20 @@ ActorRef / ScopeRef 的稳定类型及引用语义以 Owner B 域引用契约为
 
 ### 15. 能力传播与 Break-glass 边界
 
-撤销必须通过三条独立路径传播：(1) Adapter 能力注册撤销必须推进 H 适用能力 Epoch，并立即隔离受影响受管区域；H 不得在该能力下应用/重新应用快照，复用要求已认证 AdapterIdentity、当前能力 Epoch、当前 PermissionEpoch、当前 ForgetFence 和区域协调；不得因为快照或租约仍可用而接受旧能力 Epoch。(2) 授权 grant、撤销或策略变更必须在其策略域+Issuer 下推进受影响 PermissionEpoch，使绑定旧 Epoch 的决策和租约失效，并要求在每个受保护提交/披露点重新授权。(3) 缓存条目必须绑定 PermissionEpoch 和 ForgetFence 版本；适用撤销事件或绑定 Epoch 前进必须立即使受影响条目失效，不得因 TTL 尚在而继续受保护命中。能力 Epoch、PermissionEpoch 和 ForgetFence 必须独立；验证或推进其中一个不得证明另一个有效。
+撤销必须通过三条独立路径传播：(1) Adapter 能力注册撤销必须推进 H 适用能力 Epoch，并立即隔离受影响受管区域；H 不得在该能力下应用/重新应用快照，复用要求已认证 AdapterIdentity、当前能力 Epoch、当前 PermissionEpoch、当前 ForgetFence 和区域协调；不得因为快照或租约仍可用而接受旧能力 Epoch。(2) 授权 grant、撤销或策略变更必须在其策略域+Issuer 下推进受影响 PermissionEpoch，使绑定旧 Epoch 的决策和租约失效，并要求在每个受保护提交/披露点重新授权。(3) 缓存条目（跨请求授权决策缓存与租约为 `CANDIDATE (Phase 2)`，Phase 1 按 §14 禁止）必须绑定 PermissionEpoch 和 ForgetFence 版本；适用撤销事件或绑定 Epoch 前进必须立即使受影响条目失效，不得因 TTL 尚在而继续受保护命中。能力 Epoch、PermissionEpoch 和 ForgetFence 必须独立；验证或推进其中一个不得证明另一个有效。
 
 Break-glass 是独立、短期的人类/管理员路径，不得视为隐式超级用户访问或 Fail-closed 要求的豁免。每次授权必须满足七项条件：自记录激活起最长 15 分钟；非空理由码；可验证审批证据；激活、使用、到期和终止记录可审计；明确限制操作、资源、所有权/适用性 Scope 和受众；激活时记录适用 PermissionEpoch 并在每次受保护操作检查其当前有效性；在最长时限或任何更早的凭据、策略、Session 或 Scope 到期时自动失效。
 
 Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不得绕过 Issuer 验证、身份绑定、Epoch 连续性、撤销检查、ForgetFence 检查或任何 Fail-closed 条件。策略权威不可用、高水位不确定或撤销状态无法验证时，必须阻断受保护 Break-glass 操作。Break-glass 不得隐式授予 `delegate`、验证下游委派或延长/恢复已撤销授予方权限；下游委派必须独立满足第 13 节。Break-glass 不得用于常规自动化、计划任务、后台重试、普通 Adapter 操作或周期性服务授权。自动化操作必须使用可独立验证的 Principal、Scope 和授权；过期 Break-glass 记录不得复用为长期权限。
+
+<a id="partial-scope-projection-and-anti-leakage"></a>
+### 15.1 部分作用域投影与防泄露（#1191 Option C）
+
+部分作用域投影（`#1128` Option B）由 `#1191` Option C 正式提供规范性约束（取代原信息性补充文件 `partial-scope-projection-addendum.md`）：
+
+1. **权威成员集（`#1191` Option C）：** 在任意 `PARTIAL_SCOPE_PROJECTION` MemoryVersion 披露中，`claim_revision_refs` MUST 作为唯一权威成员集合。`entity_refs`、`relation_refs`、`source_refs` 与 `provenance_refs` MUST 仅基于 I 授权可见的 `ClaimRevision` 子集确定性衍生。实现 MUST NOT 将规范 `MemoryVersion` 的引用数组或预计算聚合摘要直接复制到部分作用域投影中。
+2. **空集或不确定状态 Fail-Closed 与确定性防探测错误码选择：** 若已授权 `ClaimRevision` 子集为空，或授权状态处于 `Unknown` / `RevocationPending`，安全治理边界（I）MUST fail-closed（零部分载荷），并依据策略确定性选择错误码（与 §2.1 防探测不可推断约束严格闭合）：（a）对无权探测存在性的调用方或资源级抗枚举场景，无论目标资源是否存在或仅因权限不足被拒绝，I MUST 统一返回防探测错误码 `RESOURCE_NOT_FOUND`，严禁因资源是否存在而切换错误码造成侧信道泄露；（b）仅当调用方已处于经认证且合法的上下文边界内、且治理策略显式启用了显式投影拒绝时，I 方可统一返回 `SCOPE_PROJECTION_DENIED`；上述两种情形均 MUST NOT 泄露任何不可访问资源的存在性或任何敏感错误细节。协议层（含 Layer-08 `MemoryReadPort`，见 `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 及 §5.1–§5.2）MUST 保留 I 的裁决，严禁将防探测 `RESOURCE_NOT_FOUND` 覆盖为 `SCOPE_PROJECTION_DENIED`。
+3. **跨层缓存与 `MemoryReadPort` 隔离：** 非规范部分作用域投影 MUST 在 Runtime 缓存键（`05-memory-runtime/working-set-and-cache.md` §7，通过 `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` 与 `authorized_scope_fingerprint`）以及 `MemoryReadPort` 响应（`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5，通过 `projection_mode: "PARTIAL_SCOPE_PROJECTION"` 与 `is_canonical_memory_version: false`）中与规范 `MemoryVersion` 显式区分，具体契约见 `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`。
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
 ## 16. 凭据新鲜度、密钥轮换与防重放
@@ -338,13 +346,13 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 
 规范化负载编码、受保护头部结构、签名信封和精确待签名字节的构造规则，以 [Principal/Actor 授权契约](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope) 为规范性依据。本节消费该契约，不得定义另一种序列化或签名格式。
 
-- **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。本政策不隐含任何统一数值窗口。
-- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。轮换期间的任何重叠期都必须注册明确的起止边界。退役密钥仅可在该有界重叠期内接受，且必须未被撤销，凭据自身也必须仍在有效期内。未知密钥版本、不支持/已淘汰算法、降级尝试以及重叠期结束后的旧密钥凭据均必须拒绝。撤销优先于重叠期。
+- **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。由本地验证器配置（绝不可由调用方控制）的 `uint64` 时钟偏差上界 `max_clock_skew_sec` 必须满足硬上限 `0 < max_clock_skew_sec <= 300` 秒（`300s` 硬上限；暂定默认基线 `30s` `[TO_VALIDATE]`），并采用带溢出检查的 `uint64` 算术求值（`not_before <= trusted_now.checked_add(max_clock_skew_sec)` 与 `trusted_now < not_after.checked_add(max_clock_skew_sec)`）；`max_clock_skew_sec == 0`、`> 300`、`uint64` 溢出或不可信时钟回拨均必须 Fail-closed 拒绝（`DENY`）。
+- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。新签名与实时受保护请求授权必须使用 `ACTIVE` 密钥及当前 `i_permission_epoch`。轮换期间的任何重叠期都必须注册明确的起止边界（`GRACE`），且处于 `GRACE` 的未撤销旧密钥严格限制于离线只读历史归档/恢复重放验证——严禁用于签署、签发或授权新的实时受保护请求。将 `ACTIVE` 密钥切入 `GRACE` 时必须（MUST）按 `audit-and-exception-governance.md` §1.1 同步锚定经认证的防回滚 `pre-GRACE` 独立 Witness 检查点，显式绑定 `grace_entered_at_checkpoint_seq == checkpoint_payload.checkpoint_seq`、`grace_entered_at_ledger_sequence == checkpoint_payload.covered_ledger_sequence` 与 `grace_entered_at_utc == checkpoint_payload.signed_at_utc`（`<= not_after`）。仅当同时满足以下全部四项条件时，方允许使用未撤销 `GRACE` 密钥进行离线历史重放验证：(1) 验证发生在已注册轮换重叠起止宽限边界之内；(2) 历史操作时间戳已签署在归档记录或证明信封载荷内部，并与该归档记录具备密码学完整性绑定（绝不由调用方提供）；(3) 凭据已签署的 `not_before`/`not_after` 区间覆盖该经认证的历史时间戳（且落于 `[not_before, grace_entered_at_utc)` 内）；(4) 独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1）：该归档记录或证明信封经独立证明包含于上述经认证 `pre-GRACE` Witness 检查点（或更早连续 Witness 检查点，`checkpoint_seq <= grace_entered_at_checkpoint_seq` 且 `sequence_number <= grace_entered_at_ledger_sequence`、时间不晚于 `grace_entered_at_utc`），防止未吊销 `GRACE` 密钥倒签新的历史记录。未知密钥版本、不支持/已淘汰算法、降级尝试、将 `GRACE`/`RETIRED` 密钥用于新签名或实时受保护请求、缺少经认证历史时间戳绑定、缺少或超切点的独立见证 `pre-GRACE` 存在性证明（含倒签 `GRACE` 密钥记录），以及超出已注册宽限边界的旧密钥凭据均必须拒绝。撤销（`REVOKED`）严格优先于宽限/重叠期。
 - **撤销：** 验证器必须确认 Issuer/策略域当前撤销状态，以及连续的 PermissionEpoch/事件高水位。凭据/密钥已撤销、快照过期、事件缺失、序号断档或撤销权威不可用时，即使签名有效、本地 TTL 未过期或先前曾 ALLOW，也必须拒绝请求。
 - **防重放：** Nonce/请求编号在其 Issuer/Principal/受众/操作绑定及有效区间内必须唯一。首次使用必须在受保护操作跨越提交/披露点之前以原子方式登记。重复或过期值必须拒绝。重放状态读取/写入失败或状态不确定时必须拒绝；不得将其当作缓存未命中或新请求。
 - **服务故障与恢复：** 验证超时、服务不可用、响应格式错误或结果不确定时，所有边界都必须拒绝受保护操作。服务恢复后，边界必须认证验证服务、将权威信任与撤销状态核对至连续高水位、使陈旧决策/租约/缓存失效，并在恢复操作前重新授权。不得重放先前的 ALLOW，也不得要求人工删除陈旧状态。
 
-本契约仅冻结验证行为和有界旧密钥接受规则。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
+本契约仅冻结验证行为以及未撤销 `GRACE` 密钥的有界离线历史重放验证（禁止将 `GRACE` 密钥用于新签名和实时受保护请求）。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
 
 <a id="mandatory-adversarial-rejection-cases-a10-2"></a>
 ### 17. 强制攻击对抗拒绝用例（A10-2）
@@ -354,9 +362,13 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 | 签名有效，但 Principal 没有执行目标操作/资源/Scope 的授权 | DENY | 身份与授权绑定 |
 | 凭据或签名密钥已撤销 | DENY | 当前权威 RevocationState / PermissionEpoch |
 | 签名证据陈旧、过期或超出允许的未来时钟偏差 | DENY | 证据新鲜度窗口 |
+| 验证器 `max_clock_skew_sec` 为 `0`、超过 `300` 秒、触发 `uint64` 算术溢出或遭遇不可信时钟回拨 | DENY | 证据新鲜度窗口（`0 < max_clock_skew_sec <= 300s` 及带溢出检查的 `uint64` 算术） |
 | 重放此前已接受的 Nonce/请求编号 | DENY | 原子防重放状态 |
 | 签名使用不支持或已淘汰的算法 | DENY | 已注册密钥/算法版本策略 |
-| 凭据在已注册的重叠/宽限边界之后仍使用退役密钥 | DENY | 有界旧密钥处置 |
+| 凭据使用 `GRACE` 或已退役密钥用于新签名或实时受保护请求 | DENY | 有界旧密钥处置（要求 `ACTIVE` 密钥 + 当前 `i_permission_epoch`） |
+| 离线历史归档/恢复重放使用未撤销 `GRACE` 密钥，但超出已注册宽限边界、缺少经认证且完整性绑定的历史时间戳、凭据相对于该时间戳已过期/尚未生效，或缺少独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1，如倒签 `GRACE` 密钥记录） | DENY | 有界旧密钥处置（`#3220` A1 四条件重放规则 + §1.1 独立见证 `pre-GRACE` 存在性证明） |
+| 签名或重放证明引用未注册或未知的密钥 / 密钥版本 | DENY | 已注册密钥/算法版本策略 |
+| 离线历史归档/恢复重放使用已从 `GRACE` 迁移为 `REVOKED` 的密钥，即使历史时间戳仍处于有效窗口内 | DENY | 当前权威 RevocationState（撤销严格覆盖宽限） |
 
 与在途请求竞态的撤销事件，必须在请求自身的提交/披露线性化点重新检查。如果该点尚未越过，则当前 Epoch 拒绝时请求中止；如果已经越过，则不得声称能追溯回滚已披露字节，但必须停止所有后续受保护工作并审计该竞态。
 
@@ -463,9 +475,11 @@ Each policy domain publishes an ordered epoch/invalidation stream. Consumers sto
 **Domain-isolated degradation and recovery.** Resynchronization state, retry budget, degradation and recovery MUST be keyed independently by `(policy_domain, issuer)`. Expiry of one domain's deadline MUST NOT open a global circuit breaker, invalidate healthy domains, or block operations whose required policy domains remain fresh. An operation that requires multiple domains MUST be rejected if any one of its required domains is degraded; unrelated operations confined to healthy domains MAY continue. A degraded domain returns to healthy only after its own authoritative response confirms a fresh epoch and a complete contiguous event view through the authoritative high-water mark, with the affected fence state reconciled. Recovery MUST NOT be inferred from another domain's epoch, reconnect signal, cache TTL or global health flag.
 
 A stale cache entry cannot be used just because its TTL has not expired. TTL is a maximum lifetime, not revocation proof.
-### 4.2 Leases
+### 4.2 Leases (`CANDIDATE (Phase 2)` — Prohibited in Phase 1)
 
-A decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
+> **Phase 1 Ruling (`#3229`):** Decision leases, cross-request decision caching, and offline bounded-staleness mode are `CANDIDATE (Phase 2)` and **prohibited in Phase 1** per `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md` and §14 (`Phase 1 Stateless Authorization Gate (DECIDED)`).
+
+In Phase 2+ (`CANDIDATE (Phase 2)`), a decision lease is bound to principal, actor, action, resource class/ID, ownership/applicability scopes, audience, purpose, policy version, PermissionEpoch and expiry. Leases are short-lived and non-transferable. High-risk operations require online check at commit/disclosure. Offline mode may serve only explicitly classified non-sensitive data under an approved bounded-staleness policy; it cannot claim current authorization for protected Memory or confirm Forget completion.
 
 ### 4.3 Reinstatement after revocation
 
@@ -618,7 +632,7 @@ Every in-flight protected operation MUST carry authorization context identifying
 
 ### 12. Epoch high-water mark and mandatory recheck points
 
-Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible.
+Each consumer MUST maintain a separate maximum continuously applied PermissionEpoch high-water mark keyed by exact policy domain+issuer. It represents the greatest epoch for which every preceding required event is authenticated, complete and applied in order, NOT the greatest epoch merely observed or received. The consumer MUST recheck its applicable high-water mark and continuity at all eight points: admission before accepting or starting protected work; canonical commit immediately before commit linearization; disclosure/final inference immediately before protected content, evidence, provenance or managed Memory crosses its disclosure/final-request point; cache read/write (`CANDIDATE (Phase 2)` for authorization decision caching — prohibited in Phase 1 per §14) before reading cached ALLOW or protected results and before publishing/updating protected entries; lease reuse (`CANDIDATE (Phase 2)` — prohibited in Phase 1 per §14) before any protected reuse; Adapter apply/reconnect before applying a managed region and before resuming after reconnect; export before each protected export/delivery disclosure; backup/restore before restored content enters serving state or becomes accessible.
 
 A missing or incomplete event, sequence gap, issuer mismatch, unknown domain mapping or offline revocation state MUST put the affected domain+issuer high-water mark into `uncertain`. `uncertain` MUST block every protected operation regardless of cached decision, lease or credential age. While uncertain, consumers MUST stop protected reads, writes, commits, disclosure, export, delivery, cache reuse and Adapter application; obtain authoritative stream and policy state, authenticate and reconcile missing events, invalidate affected decisions/caches/leases and establish a continuous high-water mark before resuming. Timeout or an assumption that no revocation occurred MUST NOT clear uncertainty. Synchronous revalidation counts only when the authoritative issuer establishes the current decision and applicable epoch for the exact domain; inability to establish issuer identity or event completeness MUST fail closed. PermissionEpoch, ForgetFence and Adapter capability epoch MUST remain separate typed namespaces and MUST NOT be combined into a scalar, compared across namespaces or substituted for one another.
 
@@ -640,11 +654,20 @@ Cache reads MUST establish that the bound PermissionEpoch remains current and it
 
 ### 15. Capability propagation and Break-glass boundary
 
-Revocation MUST propagate through three independent paths: (1) Adapter capability registration revocation MUST advance H's applicable capability epoch and immediately quarantine the affected managed region; H MUST NOT apply/reapply snapshots under that capability, and reuse requires authenticated AdapterIdentity, current capability epoch, current PermissionEpoch, current ForgetFence and region reconciliation; an old capability epoch MUST NOT be accepted because a snapshot or lease remains available. (2) Authorization grant, revoke or policy change MUST advance the affected PermissionEpoch under its policy domain+issuer, invalidate decisions and leases bound to the prior epoch, and require reauthorization at each protected commit/disclosure point. (3) Cache entries MUST bind PermissionEpoch and ForgetFence version; an applicable revocation event or bound epoch advancement MUST immediately invalidate affected entries, and a protected hit MUST NOT continue because TTL remains. Capability epoch, PermissionEpoch and ForgetFence MUST remain independent; verification or advancement of one MUST NOT establish another's validity.
+Revocation MUST propagate through three independent paths: (1) Adapter capability registration revocation MUST advance H's applicable capability epoch and immediately quarantine the affected managed region; H MUST NOT apply/reapply snapshots under that capability, and reuse requires authenticated AdapterIdentity, current capability epoch, current PermissionEpoch, current ForgetFence and region reconciliation; an old capability epoch MUST NOT be accepted because a snapshot or lease remains available. (2) Authorization grant, revoke or policy change MUST advance the affected PermissionEpoch under its policy domain+issuer, invalidate decisions and leases bound to the prior epoch, and require reauthorization at each protected commit/disclosure point. (3) Cache entries (`CANDIDATE (Phase 2)` for cross-request authorization decision caching and leases — prohibited in Phase 1 per §14) MUST bind PermissionEpoch and ForgetFence version; an applicable revocation event or bound epoch advancement MUST immediately invalidate affected entries, and a protected hit MUST NOT continue because TTL remains. Capability epoch, PermissionEpoch and ForgetFence MUST remain independent; verification or advancement of one MUST NOT establish another's validity.
 
 Break-glass is a separate, short-lived human/admin path and MUST NOT be treated as implicit superuser access or exemption from fail-closed requirements. Each authorization MUST satisfy all seven conditions: maximum duration of 15 minutes from recorded activation; a non-empty reason code; verifiable approval evidence; auditable activation, use, expiry and termination records; explicit restrictions on actions, resources, ownership/applicability scopes and audience; recording of the applicable PermissionEpoch at activation and checking its current validity at every protected operation; and automatic expiry at the maximum duration or any earlier bound credential, policy, session or scope expiry.
 
 Break-glass MUST NOT authorize outside its explicit action/resource/Scope/audience bindings, bypass issuer verification, identity binding, epoch continuity, revocation checks, ForgetFence checks or any fail-closed condition. An unavailable policy authority, uncertain high-water mark or unverifiable revocation state MUST block protected Break-glass operations. Break-glass MUST NOT implicitly grant `delegate`, validate downstream delegation, or extend/reinstate revoked grantor authority; downstream delegation MUST independently satisfy Section 13. Break-glass MUST NOT be used for routine automation, scheduled jobs, background retries, ordinary Adapter operation or recurring service authorization. Automated operations MUST use independently verifiable Principal, scope and authorization; an expired Break-glass record MUST NOT be reused as standing permission.
+
+<a id="partial-scope-projection-and-anti-leakage"></a>
+### 15.1 Partial-Scope Projection and Anti-Leakage (#1191 Option C)
+
+Partial-scope projection (`#1128` Option B) is governed normatively by `#1191` Option C (superseding the former `partial-scope-projection-addendum.md` informative note):
+
+1. **Authoritative membership (`#1191` Option C):** Within any `PARTIAL_SCOPE_PROJECTION` MemoryVersion disclosure, `claim_revision_refs` MUST be the sole authoritative membership set. `entity_refs`, `relation_refs`, `source_refs`, and `provenance_refs` MUST be deterministically derived strictly from the I-authorized visible `ClaimRevision` subset. Implementations MUST NOT copy canonical `MemoryVersion` reference arrays or precomputed aggregate summaries into a partial-scope projection.
+2. **Fail-closed empty / uncertain visibility and deterministic anti-oracle error selection:** If the authorized `ClaimRevision` subset is empty or authorization state is `Unknown` or `RevocationPending`, the security governance boundary (I) MUST fail closed with zero partial payload and deterministically select the error code by policy (closed with §2.1 anti-oracle non-inference): (a) for callers without existence-probing authority or in resource-level anti-enumeration contexts, I MUST unconditionally return anti-oracle `RESOURCE_NOT_FOUND` regardless of whether the target resource exists or is merely unauthorized (prohibiting existence-dependent error-code switching or side-channel leakage); (b) ONLY when the caller already operates within an authenticated, authorized context boundary AND the governing security policy explicitly enables explicit projection denial MAY I uniformly return `SCOPE_PROJECTION_DENIED`; in both branches, the response MUST NOT disclose the existence of any inaccessible resource or any sensitive detail. Protocol layers (including Layer-08 `MemoryReadPort`, see `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5 and §5.1–§5.2) MUST preserve I's selected code and MUST NOT override an anti-oracle `RESOURCE_NOT_FOUND` with `SCOPE_PROJECTION_DENIED`.
+3. **Cross-layer cache and `MemoryReadPort` isolation:** Non-canonical partial-scope projections MUST be explicitly partitioned from canonical `MemoryVersion` entries in Runtime cache keys (`05-memory-runtime/working-set-and-cache.md` §7, via `projection_kind: CANONICAL | PARTIAL_SCOPE_PROJECTION` and `authorized_scope_fingerprint`) and explicitly discriminated in `MemoryReadPort` responses (`08-bmcp-protocol/mcp-transport-and-memory-read-contract.md` §4.5, via `projection_mode: "PARTIAL_SCOPE_PROJECTION"` and `is_canonical_memory_version: false`), per `09-security-governance/partial-scope-projection-cache-and-read-port-isolation-contract.md`.
 
 
 <a id="credential-freshness-key-rollover-anti-replay"></a>
@@ -654,13 +677,13 @@ Every cryptographically authenticated protected request MUST be evaluated agains
 
 The canonical payload encoding, protected-header structure, signature envelope and exact signing-input byte construction are normative requirements defined by [the Principal/Actor authorization contract](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope). This section consumes that contract and MUST NOT define an alternative serialization or signature format.
 
-- **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. No universal numeric window is implied by this policy.
-- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. Any overlap during rotation MUST have a registered start and end boundary. A retired key MAY be accepted only within that bounded overlap, only while not revoked, and only for credentials whose own validity window remains current. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts and old-key credentials after the overlap end MUST be denied. Revocation takes precedence over overlap.
+- **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. The local verifier-configured (never caller-controlled) `uint64` clock-skew bound `max_clock_skew_sec` MUST satisfy the hard ceiling `0 < max_clock_skew_sec <= 300` seconds (`300s` hard cap; provisional default baseline `30s` `[TO_VALIDATE]`), evaluated using checked `uint64` arithmetic (`not_before <= trusted_now.checked_add(max_clock_skew_sec)` and `trusted_now < not_after.checked_add(max_clock_skew_sec)`); `max_clock_skew_sec == 0`, `> 300`, `uint64` overflow, or untrusted clock rollback MUST fail closed (`DENY`).
+- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. New signing and live protected request authorization MUST use an `ACTIVE` key plus current `i_permission_epoch`. Any overlap during rotation MUST have a registered start and end boundary (`GRACE`), and an unrevoked prior key in `GRACE` is restricted strictly to offline read-only historical archive/recovery replay verification—it MUST NOT sign, issue, or authorize new live protected requests. Transitioning an `ACTIVE` key into `GRACE` MUST synchronously anchor an authenticated, anti-rollback-protected pre-GRACE independent Witness checkpoint (per `audit-and-exception-governance.md` §1.1) explicitly binding `grace_entered_at_checkpoint_seq == checkpoint_payload.checkpoint_seq`, `grace_entered_at_ledger_sequence == checkpoint_payload.covered_ledger_sequence`, and `grace_entered_at_utc == checkpoint_payload.signed_at_utc` (`<= not_after`). Offline historical replay verification with an unrevoked `GRACE` key is permitted ONLY when all four conditions hold: (1) verification occurs inside the registered rotation-overlap start/end grace boundary, (2) the historical operation timestamp is signed inside the archived record or proof envelope payload and cryptographically integrity-bound to that archived record (never caller-supplied), (3) the credential's signed `not_before`/`not_after` interval covers that authenticated historical timestamp (within `[not_before, grace_entered_at_utc)`), and (4) independent Witness pre-GRACE existence proof (`audit-and-exception-governance.md` §1.1): the archived record or proof envelope is independently proven included in that authenticated pre-GRACE Witness checkpoint (or an earlier contiguous Witness checkpoint with `checkpoint_seq <= grace_entered_at_checkpoint_seq` and `sequence_number <= grace_entered_at_ledger_sequence` at/before `grace_entered_at_utc`), preventing an unrevoked `GRACE` key from backdating new historical records. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts, `GRACE`/`RETIRED` keys used for new signing or live protected requests, missing authenticated historical timestamp binding, missing or post-cutover independent Witness pre-GRACE existence proof (including backdated `GRACE`-key records), and old-key credentials outside the registered grace boundary MUST be denied. Revocation (`REVOKED`) strictly overrides grace/overlap.
 - **Revocation:** The verifier MUST establish current issuer/domain revocation state and its continuous PermissionEpoch/event high-water mark. A revoked credential/key, stale snapshot, missing event, sequence gap or unavailable revocation authority MUST deny the request regardless of credential signature validity, local TTL or prior ALLOW.
 - **Anti-replay:** The nonce/request ID MUST be unique within its issuer/principal/audience/action binding and validity interval. First use MUST be atomically recorded before the protected action crosses its commit/disclosure point. Duplicate or expired values MUST be denied. Replay-state read/write failure or uncertain state MUST deny; it MUST NOT be treated as a cache miss or fresh request.
 - **Service failure and recovery:** Verification timeout, service unavailability, malformed response or indeterminate result MUST deny protected operations across all boundaries. After recovery, a boundary MUST authenticate the verifier, reconcile authoritative trust and revocation state through a continuous high-water mark, invalidate stale decisions/leases/caches and reauthorize before resuming. It MUST NOT replay an earlier ALLOW or require manual deletion of stale state.
 
-The contract freezes verification behavior and bounded old-key acceptance only. Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
+The contract freezes verification behavior and bounded offline historical replay verification of unrevoked `GRACE` keys (denying `GRACE` keys for new signing and live protected requests). Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
 
 
 <a id="mandatory-adversarial-rejection-cases-a10-2"></a>
@@ -671,8 +694,12 @@ The contract freezes verification behavior and bounded old-key acceptance only. 
 | Signature is valid but the Principal has no grant for the requested action/resource/Scope | DENY | Identity-to-Authorization Binding |
 | Credential or signing key is revoked | DENY | Current authoritative RevocationState / PermissionEpoch |
 | Signed evidence is stale, expired or outside the permitted future clock skew | DENY | Evidence Freshness Window |
+| Verifier `max_clock_skew_sec` is `0`, exceeds `300` seconds, triggers `uint64` arithmetic overflow, or encounters an untrusted clock rollback | DENY | Evidence Freshness Window (`0 < max_clock_skew_sec <= 300s` & checked `uint64` arithmetic) |
 | A previously accepted nonce/request ID is replayed | DENY | Atomic Anti-Replay state |
 | Signature uses an unsupported or deprecated algorithm | DENY | Registered Key/Algorithm Version policy |
-| Credential uses a retired key after the registered overlap/grace boundary | DENY | Bounded legacy-key handling |
+| Credential uses a `GRACE` or retired key for new signing or a live protected request | DENY | Bounded legacy-key handling (`ACTIVE` key + current `i_permission_epoch` required) |
+| Offline historical archive/recovery replay uses an unrevoked `GRACE` key outside the registered grace boundary, without an authenticated integrity-bound historical timestamp, with an expired/not-yet-valid credential relative to that timestamp, or without an independent Witness pre-GRACE existence proof (`audit-and-exception-governance.md` §1.1, e.g. backdated `GRACE`-key record) | DENY | Bounded legacy-key handling (`#3220` A1 four-condition replay rule + §1.1 Witness pre-GRACE existence proof) |
+| Signature or replay proof references an unregistered or unknown key / key version | DENY | Registered Key/Algorithm Version policy |
+| Offline historical archive/recovery replay uses a key transitioned from `GRACE` to `REVOKED`, even when the historical timestamp lies within the registered validity window | DENY | Current authoritative RevocationState (revocation strictly overrides grace) |
 
 A revocation event that races an in-flight request MUST be checked again at the request's own commit/disclosure linearization point. If that point has not passed, the request aborts when the current epoch denies it; if it has passed, no retroactive rollback of disclosed bytes is claimed, but all subsequent protected work is stopped and the race is audited.

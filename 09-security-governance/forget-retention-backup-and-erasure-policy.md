@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -80,9 +80,16 @@ These states are separate. `Suppressed` does not mean `Cleaned`; `Cleaned` does 
 
 A request is authenticated and authorized against subject rights, resource ownership, scope, purpose, retention, legal hold and delegation. A request can be denied, narrowed, deferred or approved. A successful approval creates a durable operation linked to D's canonical `ForgetOperationId` and monotonically ordered `ForgetFence`.
 
-Recommended high-level phases:
+Recommended high-level phases (I-domain global sequence reconciled with §3.1 and §21):
 
-`Requested → Authorized → SuppressionCommitted → InventorySealed → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
+`Requested → Authorized → InventorySealed → (SuppressionPending) → SuppressionEstablished → CleanupInProgress → CompletionEvaluated → Completed | CompletedWithPolicyException | Failed | Cancelled`
+
+Cross-layer alignment with `01-system-architecture/forget-fence-and-completion-contract.md` §7 and §21 below:
+- `Authorized` is an admission milestone inside §21 `Requested` exit conditions (prior to D fence creation), not a standalone §21 state.
+- `SuppressionCommitted` is D-domain's immediate fence-commit milestone (`01` §7 `FenceEstablished`), distinct from I-domain's global `SuppressionEstablished` state. On the I-plane, I MUST sign `InventorySealed` first before entering the non-enum §3.1 `SuppressionPending` wait sub-status and enters `SuppressionEstablished` only after both signed `InventorySealed` and D's `SuppressionCommitted` (`FenceEstablished`) plus all mandatory boundary confirmations hold.
+- D-domain operational phase order (`Requested → FenceEstablished → InventoryOpen → BarrierDraining → TargetReconciliation → CanonicalSuppressionComplete`) establishes the immediate suppression fence (`FenceEstablished`) before opening dependency inventory (`InventoryOpen`), whereas §21 expresses I-domain global orchestration (`InventorySealed` → `SuppressionEstablished`, holding §3.1 `SuppressionPending` until all mandatory domains confirm); D's fence-first order MUST NOT be reversed.
+- `Cancelled` is an administrative abort/withdrawal alias converging to §21 `Failed` (or pre-admission `Rejected`) with non-erasable audit.
+- D-domain `Blocked` is an operational phase associated with non-terminal suspension (`CleanupInProgress`, `ExternalCopyPending`, `BackupPending`, or `Reopened`) and MUST NOT be treated as an I-domain global terminal state.
 
 The operation phase is not the Memory lifecycle. D's canonical lifecycle semantics remain authoritative. A request cannot be marked completed merely because a canonical Memory lifecycle field changed or a tombstone exists.
 
@@ -93,7 +100,7 @@ At the suppression linearization point:
 - Every read/write/derivation/dereference/delivery path checks the fence before disclosure or commit.
 - E/F/G/H stop exposing or applying affected content, including in-flight work that has not crossed its irreversible boundary.
 - New dependencies cannot be registered against a sealed target without being included in a reopened/reconciled inventory and barrier.
-- If any mandatory enforcement domain cannot confirm fence visibility, the global status is `SuppressionPending`, not successful suppression.
+- **Seal-first prerequisite for `SuppressionPending`:** I MUST sign and durably establish `InventorySealed` before entering `SuppressionPending`; missing or invalid inventory seal evidence MUST prevent entry into `SuppressionPending` (preserving I's seal-first sequence `Requested → InventorySealed → (SuppressionPending) → SuppressionEstablished` without altering D's independent fence-first order `Requested → FenceEstablished → InventoryOpen`). Once `InventorySealed` is signed, if D's `FenceEstablished` commit or any mandatory enforcement domain's fence-visibility confirmation remains outstanding, the global status stays non-terminal `SuppressionPending`, not successful suppression; `SuppressionEstablished` is entered only when both the signed `InventorySealed` and D's committed fence with all mandatory boundary confirmations are established.
 
 The target can be hidden before all replicas/indexes finish cleanup, but no caller may be told that cleanup or physical erasure is complete.
 
@@ -376,6 +383,8 @@ A retained backup is **BackupPending** or an explicitly approved **PolicyExcepti
 | Reinstatement — DECIDED | A previously revoked, forgotten, suppressed or otherwise invalidated entity is requested for restoration | Phase 1 禁止静默恢复；恢复必须以新 provenance 追加新 Revision / Claim（append-only），不得复活旧实体 | New Revision / Claim identity, new provenance, append-only record and authorization evidence |
 
 Transitions are monotonic in audit history. A terminal state is not silently edited. A later target discovery, inventory epoch change affecting coverage, invalid ACK, expired exception, failed restore suppression or evidence-integrity failure creates a new evaluation and Reopened state. Reopened does not erase the prior result; it marks the previous result superseded for current assurance.
+
+**Two-layer D/I alignment note:** This §21 I-domain global state machine maps **many-to-one** (not one-to-one) onto D-domain operational phases in `01-system-architecture/forget-fence-and-completion-contract.md` §7.1: `Requested` aligns with D `Requested` (with `Authorized` as its admission milestone); `InventorySealed` and `SuppressionEstablished` (with §3.1 `SuppressionPending` as a non-enum intermediate wait sub-status between them, not a standalone §21 enum state) reflect I-domain global seal/confirmation views without reversing D's `FenceEstablished → InventoryOpen` order; `BarrierPending` aligns with `BarrierDraining`; the three reconciliation states `TargetCleanupPending`, `ExternalCopyPending`, and `BackupPending` map many-to-one to D's `TargetReconciliation`; and the three evaluation/terminal states `CompletionEvaluated`, `Completed`, and `CompletedWithPolicyException` map many-to-one to D's `CanonicalSuppressionComplete`, with a strict boundary between D-domain local canonical suppression completion (`CanonicalSuppressionComplete`) and I-domain global completion (`Completed` / `CompletedWithPolicyException`, which additionally requires passing §22 global completion hard stops across derived targets, external copies, backups, and exceptions). `Failed` (including pre-admission `Rejected` and §3 `Cancelled`) aligns with D `Failed`, while D-domain `Blocked` is an operational phase associated with non-terminal pending/reopened states (`ExternalCopyPending`, `BackupPending`, `Reopened`) and is not an I-domain global terminal state.
 
 ### 22. Global completion hard stops
 

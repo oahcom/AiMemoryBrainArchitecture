@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Callable
 
@@ -19,6 +19,7 @@ ROOT_KEYS = {
     "artifact_identity",
     "default_artifact_status",
     "allowed_artifact_statuses",
+    "allowed_lifecycle_states",
     "required_signatories",
     "signature_requirements",
     "decision_references",
@@ -59,6 +60,25 @@ VERIFICATION_CONTRACT_KEYS = {
     "revocation", "freshness", "anti_replay", "verification_service_unavailable",
     "indeterminate_result", "runtime_implementation_status",
 }
+VERIFICATION_IMPLEMENTATION_STATUSES = frozenset({
+    "SPECIFIED_PENDING_RUNTIME",
+    "CONTRACT_SPECIFIED",
+    "ENFORCED",
+})
+LIFECYCLE_STATES = (
+    "DRAFT",
+    "CANDIDATE",
+    "ACTIVE",
+    "DEPRECATED",
+    "RETIRED",
+    "SUPERSEDED",
+)
+FROZEN_LIFECYCLE_STATES = frozenset({
+    "ACTIVE",
+    "DEPRECATED",
+    "RETIRED",
+    "SUPERSEDED",
+})
 DECISION_REFERENCE_KEYS = {
     "id",
     "ruling_name",
@@ -71,8 +91,12 @@ FAMILY_KEYS = {"family", "artifacts"}
 ARTIFACT_KEYS = {
     "version",
     "filename",
+    "artifact_path",
     "schema_id",
     "status",
+    "lifecycle_state",
+    "sha256",
+    "frozen_at_utc",
     "decision_reference",
     "signers",
 }
@@ -91,7 +115,7 @@ CANONICAL_CURRENT_KEYS = {
     "artifact",
     "decision_reference",
 }
-CANONICAL_CURRENT_NOT_DECLARED = "NOT_DECLARED"
+CANONICAL_CURRENT_ALLOWED_STATUSES = frozenset({"UNDECLARED", "DECLARED"})
 SUPERSESSION_KEYS = {
     "record_id",
     "artifact",
@@ -101,6 +125,9 @@ SUPERSESSION_KEYS = {
     "content_summary",
     "superseded_sha256",
     "successor_sha256",
+    "compatibility_diff_ref",
+    "migration_guide_ref",
+    "conformance_vector_ref",
     "record_signature",
     "signers",
     "equivalence_evidence_refs",
@@ -131,6 +158,7 @@ FILENAME_RE = re.compile(
 )
 DECISION_REFERENCE_RE = re.compile(r"OWNER_RULING_(\d{8})#([1-9][0-9]*)")
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
+UTC_TIMESTAMP_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z")
 REQUIRED_ROLES = {"H_OWNER", "ARCHITECTURE_OWNER"}
 
 _HEADING_RE = re.compile(r"^(#{1,6})\s+(.*?)\s*$")
@@ -201,6 +229,16 @@ def _valid_date(value: Any) -> bool:
     return re.fullmatch(r"\d{4}-\d{2}-\d{2}", value) is not None
 
 
+def _valid_utc_timestamp(value: Any) -> bool:
+    if not isinstance(value, str) or UTC_TIMESTAMP_RE.fullmatch(value) is None:
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
 def _parse_version(value: Any) -> tuple[int, int, int] | None:
     if not isinstance(value, str):
         return None
@@ -241,6 +279,7 @@ def _validate_repository_ref(
     *,
     require_fragment: bool,
     head_file_reader: HeadFileReader,
+    allow_external_unverified: bool = True,
 ) -> bool:
     """A reference is either EXTERNAL_UNVERIFIED:<id> or path[#anchor] present in HEAD."""
     if not isinstance(ref, str) or not ref.strip():
@@ -248,6 +287,12 @@ def _validate_repository_ref(
         return False
     ref = ref.strip()
     if ref.startswith(EXTERNAL_UNVERIFIED_PREFIX):
+        if not allow_external_unverified:
+            errors.append(
+                f"{where} must be a verifiable repository-relative path "
+                "(EXTERNAL_UNVERIFIED is not permitted)"
+            )
+            return False
         external_id = ref[len(EXTERNAL_UNVERIFIED_PREFIX):].strip()
         if not external_id:
             errors.append(f"{where} has an empty external evidence identifier")
@@ -297,8 +342,6 @@ def _validate_signers(
 
     for index, signer in enumerate(signers):
         location = f"{where}.signers[{index}]"
-        # signed_on is checked below so a missing date receives the same
-        # date-validation diagnostic as a malformed date.
         if not _check_keys(
             signer, {"role", "identity"}, SIGNER_KEYS, location, errors
         ):

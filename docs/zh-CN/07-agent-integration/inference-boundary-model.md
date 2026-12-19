@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Draft
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -19,9 +19,9 @@ document_metadata:
         - "Wave-B Bug-05 architecture convergence"
       revocation: null
     evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "APPLIED-EVIDENCE-02 与 Bug-05 增补使旧版 §6 字段与权威证据契约保持一致；历史 content-hash pin 不代表对修改后正文的批准。精确版本 C/G/H 验收、Provider mapping 与生产可见性仍为 Unverified。"
+      verification_status: Verified
+      last_verified_date: "2026-12-14"
+      last_verification_note: "已按 Issue #3124（2026-12-09）提交 Layer-A 架构收敛修订，并按 Issue #3144 / AID-2027-1293（2026-12-14）对齐 §5/§8 投递生命周期状态机（Pending-Reapproval，保留历史 approved_version）；Layer-B 外部 validator/trust 签收与 H36 测试门禁留置父单 #1871。"
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -51,6 +51,9 @@ document_metadata:
 ---
 
 # Inference Boundary Model（推理边界模型）
+
+- Source: [07-agent-integration/inference-boundary-model.md](../../../07-agent-integration/inference-boundary-model.md)
+- Source revision: 22cfbf5b14f16e0537096618e66a4817c52a8894
 
 **状态：**安全/语义边界 DECIDED；执行细节 CANDIDATE；provider mapping OPEN  
 **Owner：**Session C — Agent 集成边界预设计  
@@ -116,18 +119,22 @@ Adapter 必须识别精确的 managed region。如果 Agent 无法隔离该区�
 
 ## 5. Delivery、receipt、acceptance、application
 
-| State/term | Meaning | Evidence |
-|---|---|---|
-| Prepared | Brain 已生成 delivery artifact | Brain delivery record |
-| Delivered | Transport 已将 artifact 交给 Adapter endpoint | Transport result |
-| Received | Adapter 确认收到 artifact | Adapter receipt |
-| Accepted | Adapter 已验证 scope、version、capability、budget、operations | Adapter acceptance |
-| Applied | 精确 target version 已在 inference boundary 的 managed region 中物化 | Adapter attestation |
-| Rejected | Adapter 以 typed reason 拒绝 artifact | Adapter rejection |
-| Expired | 根据 validity policy，artifact 已不再符合资格 | Brain delivery state |
-| Superseded | 更新的权威 version 使该 delivery 过时 | Brain context/delivery record |
+规范投递生命周期状态与 `06-memory-context/context-versioning.md` §14.2 唯一权威 10 态投递生命周期状态机（Issue #3144，含终态 `Expired`）保持 1-to-1 对齐；`07-agent-integration/applied-evidence-contract.md` Bug-05 §4–§5 的 8 态只读派生观测视图仅覆盖已应用/可观测证据子集，`Expired` 在派生观测视图中的独立映射不扩大本 PR 6 文件范围，留待派生证据契约单独演进。每次尝试绑定完整身份三元组 `(delivery_id, attempt_id, context_version_id)`（CV-46）。
 
-Delivered 不等于 Received；Received 不等于 Accepted；Accepted 不等于 Applied。
+| 状态 / 标记 | 类别 | 含义 | 证据 |
+|---|---|---|---|
+| `Prepared` | 非终态 | G 已私密暂存 `DeliveryIntent` 与不可变目标包；发前已完成当前 I/D 授权与 fence 校验、D 依赖注册校验及最终可见性门禁校验 | Brain delivery record + 发前 I/D 授权/fence、D 依赖注册与可见性门禁校验记录 |
+| `Dispatched` | 非终态 | Transport 已将产物交给 Adapter 端点（取代旧术语 `Delivered`） | H 传输交接记录 |
+| `Received` | 非终态 | Adapter 确认收到产物 | 经认证的 Adapter receipt |
+| `Accepted` | 非终态 | Adapter 已验证 scope、version、capability、budget、operations 且 G 完成独立边界/证据验证（映射 Bug-05 `Verified`） | Adapter acceptance + G 验证 |
+| `Applied` | 终态（正向） | 精确 target version 已在推理边界的受管区域物化（`coverage = FULL` / `COMPLETE`） | C 签发的不可变 `AppliedAttestation` + 经 G 独立验证的 H 完整性证据 |
+| `Rejected` | 终态（失败） | Adapter 或边界以 typed reason 拒绝产物（映射 Bug-05 `ApplyFailed`） | 经认证的负向 ACK / 拒绝记录 |
+| `Expired` | 终态（失败） | 在有效 Full `Applied` 前超出有效期策略 | 含时间源与过期证据的 Brain delivery state |
+| `Superseded` | 终态（过时） | 更新的权威 `ContextVersion`、`ForgetFence`、吊销或 scope/capability 变更使待定尝试失效 | Brain context/delivery record |
+| `Unknown` | 非终态不确定性 | 超时、崩溃、Adapter 离线、ACK 丢失或证据不完整/不可验证；fail-closed | 不确定性记录；仅在有效证据或对账后收敛 |
+| `TerminalConflict` | 只读 fail-closed 覆写 | 同一 `(delivery_id, attempt_id, context_version_id)` 观测到互斥终态事实（如 `Applied` 与 `Rejected`） | 保留全部冲突源事实；冻结输出；非第 9 个常规状态 |
+
+`Dispatched` 不等于 `Received`；`Received` 不等于 `Accepted`；`Accepted` 不等于 `Applied`；`Unknown` 绝不可被推断为 `Applied` 或 `Rejected`。
 
 Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用的 template，或将 update 转发到上游，就报告 Applied；除非已确认该内容确实在 boundary 处物化到 managed region。
 
@@ -150,7 +157,7 @@ Adapter MUST NOT 仅因为收到、解析、排队、缓存、追加到未使用
 | coverage | 是否覆盖完整 managed region |
 | capability_epoch | 执行应用时所依据的 capability declaration |
 
-Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理、封闭 region inventory、profile/legacy 拒绝、认证 profile binding 及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。当前 crate 对 v1 canonicalizer 和 profile-aware verification 的状态为 OPEN / NOT_IMPLEMENTED；现有 FNV-1a 物化指纹和未版本化 raw-byte SHA-256 值均不是 v1 证据。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。
+Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256` canonical byte stream 和 SHA-256 digest，并满足 `applied-evidence-contract.md` 中 APPLIED-EVIDENCE-02 / AE-02-01A–AE-02-01D 定义的 `coverage = COMPLETE`。该 profile 固定字段顺序、UTF-8 编码、64 位 big-endian 长度前缀、entry 顺序敏感性、空 region 处理、封闭 region inventory、profile/legacy 拒绝、认证 profile binding 及 fail-closed 精确集合 coverage；实现必须遵循该定义，不得自行发明规范化规则。当前 crate 对 v1 canonicalizer 和 profile-aware verification 的状态为 OPEN / NOT_IMPLEMENTED；现有 FNV-1a 物化指纹和未版本化 raw-byte SHA-256 值均不是 v1 证据。Applied 仍是外部 Adapter attestation，而不是 provider-side proof。 （规范性关键字：MUST（必须））
 
 **SUPERSEDED — §6 旧版可选规则：**可选的 inference-request correlation 或可选 managed-region digest 均不足以支持 Full Applied。APPLIED-EVIDENCE-02 / AE-02-01 要求精确 inference-request 身份及精确 managed-region digest 与完整投递身份绑定。外部 provider mapping 和生产可见性证据仍为 OPEN / UNKNOWN。
 
@@ -167,39 +174,57 @@ Full Applied 必须使用精确的 `agent-integration/managed-region/v1+sha-256`
 
 ## 8. Delivery state machine
 
+本节与 `06-memory-context/context-versioning.md` §14.2 唯一规范投递生命周期状态机（Issue #3144）对齐。旧术语 `Delivered` 已废止并收敛为 `Dispatched`，同时显式纳入 `Unknown` 与只读覆写 `TerminalConflict`。
+
 ~~~mermaid
 stateDiagram-v2
   [*] --> Prepared
-  Prepared --> Delivered: transport handoff
-  Delivered --> Received: Adapter receipt
-  Delivered --> Expired: TTL elapsed
+  Prepared --> Dispatched: pre-dispatch I/D auth/fence, D dep & visibility verified + transport handoff
+  Prepared --> Rejected: pre-dispatch validation / policy failure
+  Prepared --> Expired: TTL elapsed before dispatch
+  Dispatched --> Received: Adapter receipt
+  Dispatched --> Rejected: transport / target rejection
+  Dispatched --> Expired: TTL elapsed
   Received --> Accepted: validation succeeds
   Received --> Rejected: validation fails
+  Received --> Expired: TTL elapsed before acceptance
   Accepted --> Applied: applied at inference boundary
   Accepted --> Rejected: pre-apply condition invalid
+  Accepted --> Expired: TTL elapsed before apply
   Prepared --> Superseded: newer version
-  Delivered --> Superseded: newer version
+  Dispatched --> Superseded: newer version
   Received --> Superseded: newer version
   Accepted --> Superseded: newer version before apply
+  Prepared --> Unknown: timeout / lost ACK / incomplete evidence
+  Dispatched --> Unknown: timeout / lost ACK / incomplete evidence
+  Received --> Unknown: timeout / lost ACK / incomplete evidence
+  Accepted --> Unknown: timeout / lost ACK / incomplete evidence
+  Unknown --> Applied: verified pre-invalidation proof
+  Unknown --> Rejected: verified rejection / reconciliation
+  Unknown --> Expired: TTL elapsed before valid apply
+  Unknown --> Superseded: newer version / ForgetFence
   Rejected --> [*]
   Applied --> [*]
   Expired --> [*]
   Superseded --> [*]
 ~~~
 
-终态 delivery states 为 Applied、Rejected、Expired 和 Superseded。终态失败后的 retry 使用新的 delivery identity，除非 protocol semantics 明确定义了 retry identity。
+终态 delivery states 为 `Applied`、`Rejected`、`Expired` 和 `Superseded`。`Unknown` 为非终态不确定性（fail-closed）。当同一 `(delivery_id, attempt_id, context_version_id)` 存在互斥终态事实时，派生视图叠加只读 fail-closed 覆写 `TerminalConflict`；严禁按到达序、LWW 或静默覆盖裁决，并冻结该尝试直至显式审计后使用新 `attempt_id` 重试。依据 CV-46，重试可复用 `DeliveryId`，但必须使用新的 `DeliveryAttemptId`。
 
 Transitions：
-- Prepared to Delivered：transport 确认 handoff。
-- Delivered to Received：Adapter 针对 delivery ID 返回 receipt。
-- Received to Accepted：scope/schema/capability/base/budget validation 通过。
-- Received to Rejected：validation 失败。
-- Accepted to Applied：精确 target version 在 inference boundary 物化。
-- Accepted to Rejected：应用前条件变为无效。
-- Pending state to Superseded：更新的权威 version 使 artifact 失效。
-- Pending state to Expired：validity policy 在应用前到期。
+- `Prepared` 到 `Dispatched`：G 私密暂存 `DeliveryIntent` 与不可变目标包，发前完成当前 I/D 授权与 fence 校验、D 依赖注册校验及最终可见性门禁校验，并由 transport 确认 handoff（取代旧术语 `Delivered`）。
+- `Prepared` / `Dispatched` 到 `Rejected`：投递前策略/校验失败，或送达接收前遭传输/目标侧拒绝。
+- `Dispatched` 到 `Received`：绑定 `(delivery_id, attempt_id, context_version_id)` 的经认证 Adapter receipt。
+- `Received` 到 `Accepted`：scope/schema/capability/base/budget 验证与 G 独立边界验证通过。
+- `Received` 到 `Rejected`：验证失败。
+- `Accepted` 到 `Applied`：精确 target version 在推理边界物化且 `AppliedAttestation`（`coverage = FULL` / `COMPLETE`）经独立验证。
+- `Accepted` 到 `Rejected`：应用前条件变为无效。
+- 待定状态（`Prepared`/`Dispatched`/`Received`/`Accepted`）到 `Superseded`：更新的权威版本、`ForgetFence` 或吊销使产物失效。
+- 待定状态到 `Expired`：有效期策略在有效 Full `Applied` 前到期。
+- 待定状态到 `Unknown`：超时、崩溃、Adapter 离线、ACK 丢失或证据不完整/不可验证。
+- `Unknown` 到终态：仅当经认证且满足因果序的证据证明其在失效前已应用时方可收敛为 `Applied`；否则在对账后收敛为 `Rejected`、`Expired` 或 `Superseded`。
 
-Timeout 既不是 Applied，也不是 Rejected。记录 pending/unknown transport outcome，并按 delivery ID/version 进行 reconciliation。
+Timeout 为 `Unknown`，绝非 `Applied` 或 `Rejected`。被取代版本的迟到 `Applied` 仅为历史证据，MUST NOT 回退期望头版本或覆盖更新尝试的状态（CV-47）。
 
 ## 9. Snapshot 和 delta
 
@@ -313,7 +338,7 @@ Acceptance scenarios：
 
 
 决议 ID：INFERENCE-BOUNDARY-02  
-状态：语义边界已 DECIDED；实现映射与精确版本 Owner 验收仍为 Under-Review。  
+状态：Layer-A 语义边界规范收敛更新（2026-12-09，#3124；先前基线保持 `Under-Review` 并按 frontmatter 保留历史 `approved_version` 锚点，本次修订处于 `Pending-Reapproval` / `Not-Applicable-To-Current-Version` 待正式批准；本 docs/zh-CN/ 镜像为 Non-Canonical 并依 DM-12 继承 Normative）；下游运行时实现映射与 Layer-B 外部验收（#1871）另行推进。  
 Owner：C — 推理边界真相；H — Adapter/传输证据；G — ContextVersion 与只读投影。  
 规范性配套文件：[Cross-Owner Applied Evidence Contract](../../../07-agent-integration/applied-evidence-contract.md)。双语镜像：[English](../../en/07-agent-integration/inference-boundary-model.md) 与 [简体中文](inference-boundary-model.md)。
 
@@ -433,3 +458,14 @@ Brain 只能按契约修改明确指定的受管 Memory 区域。System/Develope
 ### 11. 变更控制
 
 本文与 `applied-evidence-contract.md` 必须作为配套规范共同变更。英文源文档与 `docs/en/`、`docs/zh-CN/` 镜像必须在同一变更集中更新。正式 Owner 验收、密码学配置审批和 Runtime 符合性证据仍须独立跟踪，本文不暗示其已完成。
+
+<!-- BEGIN:ISSUE-3124-C2-INFERENCE-BOUNDARY -->
+## 推理边界模型 Layer-A 收敛镜像（Issue #3124）
+
+> 说明：本镜像保持 `Non-Canonical`，规范性权威以英文主本为准。
+
+- **生命周期状态（Lifecycle Status）**：Layer-A 架构收敛已完成（`verification_status: Verified`）。依据 Issue `#3124`，frontmatter 中的 `decision_status` 已从 `Under-Review` 退出为 `Draft` 并保留历史 `approved_version` 锚点；不虚构 Owner ratification。Issue `#3124` 的 Layer-A 新增内容仍为 `Pending-Reapproval`（`Not-Applicable-To-Current-Version`），等待依据 `#1871` 正式完成 Layer-B Owner ratification；这是将 `decision_status` 转为 `Approved` 的唯一途径。
+- `F8 Inference / Working-Set Binding` 严格受 `F1 < F3 < F4 < F8` 约束，禁止消费 pre-fence 快照或未校验增量。 （规范性关键字：MUST NOT（不得））
+- `AUTH_FAILED`（初始或中途失权）触发零缓冲清空并直转 `CLOSED`；`F9 Telemetry` 仅限脱敏元数据，严禁穿透 `F3` 屏障泄漏数据。 （规范性关键字：MUST（必须））
+- 外部签收与 H36 门禁挂接 `#1871`（`GOVERNANCE-BLOCKED`）。
+<!-- END:ISSUE-3124-C2-INFERENCE-BOUNDARY -->

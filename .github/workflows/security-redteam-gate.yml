@@ -1,0 +1,58 @@
+name: Security Redteam Gate (SEC12-06)
+
+on:
+  pull_request:
+    branches: [main, "release/*"]
+    paths:
+      - "02-domain-model/**"
+      - "08-bmcp-protocol/**"
+      - "09-security-governance/**"
+      - "docs/en/02-domain-model/**"
+      - "docs/en/09-security-governance/**"
+      - "docs/zh-CN/02-domain-model/**"
+      - "docs/zh-CN/09-security-governance/**"
+      - "scripts/ci/check_cve_redteam_gate.py"
+      - "scripts/ci/test_check_cve_redteam_gate.py"
+      - ".github/workflows/security-redteam-gate.yml"
+  merge_group:
+    types: [checks_requested]
+  push:
+    branches: [main, "release/*"]
+    paths:
+      - "02-domain-model/**"
+      - "08-bmcp-protocol/**"
+      - "09-security-governance/**"
+      - "docs/en/02-domain-model/**"
+      - "docs/en/09-security-governance/**"
+      - "docs/zh-CN/02-domain-model/**"
+      - "docs/zh-CN/09-security-governance/**"
+      - "scripts/ci/check_cve_redteam_gate.py"
+      - "scripts/ci/test_check_cve_redteam_gate.py"
+      - ".github/workflows/security-redteam-gate.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  cve-redteam-gate:
+    name: G2/G3 CVE Red-Team Regression Gate (9 vectors)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Run 9-vector CVE red-team self-test (G2)
+        run: python3 scripts/ci/check_cve_redteam_gate.py --self-test
+      - name: Verify G2 vectors and G3 security governance contracts
+        run: python3 scripts/ci/check_cve_redteam_gate.py --root .
+      - name: Run CVE red-team gate unit tests
+        run: python3 -m unittest scripts/ci/test_check_cve_redteam_gate.py -v

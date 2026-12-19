@@ -1,0 +1,102 @@
+work_item_id: AID-2027-126
+title: "Add Draft/Candidate JointEpochVector and Reinstatement Provenance Contract (#3381)"
+class: DOC
+risk: LOW
+risk_rationale: >-
+  Pure-architecture Draft/Candidate specification addendum closing DG-OPEN-01
+  and DG-OPEN-02 with zero runtime, Rust, CI, or INDEX.md changes. No Owner
+  ratification or conformance is claimed.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: "AI-assisted architecture specification authoring and provenance packaging for Issue #3381 (PR #3403)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
+pull_request: 3403
+
+scope:
+  objective: >-
+    Deliver a zero-collision Draft/Candidate bilingual specification closing
+    DG-OPEN-01 (JointEpochVector upholding CA-01 and Check->Use/Commit TOCTOU
+    fence) and DG-OPEN-02 (irreversible grant DAG, fresh new_grant_id,
+    append-only ReinstatementProvenanceRecord, permanent tombstone anti-replay,
+    and RT-JE-01..08).
+  in_scope:
+    - "09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md"
+    - "docs/en/09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md"
+    - "docs/zh-CN/09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md"
+    - "14-ai-development/work-items/AID-2027-126/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-126/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-126/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or Issue #3381 / #1872 bodies."
+    - "Editing locked files in #3054, #3259, #3123, or #3360."
+  acceptance_criteria:
+    - "Three 1:1:1 RFC 2119 aligned Draft/Candidate specification files close DG-OPEN-01/02 and RT-JE-01..08."
+    - "Total PR net additions stay <= +470 lines with 0 GOV-DOC-001/002 violations on PR files."
+    - "All local repository validators and Session Evidence checks pass prior to push."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-126/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-126/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-126/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md"
+    relationship: design
+    blob_sha: "6f6ce16c782c090f235b3606427ffbae760a243a"
+  - path: "docs/en/09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/joint-epoch-and-reinstatement-provenance-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-126/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-126/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-126/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-architecture Draft/Candidate specification addendum; no runtime or Rust code modified."
+  files_changed: []
+  tests:
+    - "Local repository validators (bilingual, source pointers, work-item schema/registry/placeholders/identity/base pointers, link integrity, PR body path claims, GOV-DOC-002, and Session Evidence)."
+
+session_evidence:
+  - role: "Authoring and packaging session for Issue #3381 (PR #3403) zero-collision 09-security-governance Draft/Candidate specification addendum."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: "c7679ed7-4137-4473-a2c6-7876b45a3f21"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-126/prompt-v1.md"
+    executed_prompt_sha256: "576268e7cc0682618164b73cc5a440425836969d0dd787564d29777f977e8e93"
+    executed_prompt_bytes: 1436
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-126/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-126/prompt-v1.md"
+prompt_sha256: "576268e7cc0682618164b73cc5a440425836969d0dd787564d29777f977e8e93"
+prompt_bytes: 1436
+prompt_file_blob_sha: "81ece6c3d323ea6df86ad9d7b20b2390f5404a50"
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "c7679ed7-4137-4473-a2c6-7876b45a3f21"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-126/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-126/prompt-v1.md"
+  blocker_reason: "Awaiting independent cold-start reviews and Owner I (with Owner D/G) approval; remote CI pass is not claimed in advance."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

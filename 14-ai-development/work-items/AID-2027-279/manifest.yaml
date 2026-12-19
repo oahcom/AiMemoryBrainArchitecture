@@ -1,0 +1,91 @@
+work_item_id: AID-2027-279
+title: "Pure-arch contract for Issue #3339 (SR15-05): end-to-end data-flow latency budgets, timeout propagation, and activation hysteresis"
+class: DOC
+risk: UNASSESSED
+risk_rationale: >-
+  Adds standalone normative memory-runtime architecture contract and 1:1 EN/ZH mirrors
+  for Issue #3339 with zero overlap against in-flight PRs and zero edits to crates/** or INDEX.md.
+status: CLAIMED
+id_status: CLAIMED
+pull_request: 3715
+branch: arch/issue-3339-sr15-05-dataflow-latency-budget-activation-hysteresis
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized pure-architecture contract delivery for Issue #3339 targeting release/2026-12-10."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: 88ec0983d2d39b085fe346dda07566c610d26a84
+scope:
+  objective: "Specify Reference Profile Tier-1 five-path latency budgets, relative remaining_budget_ms propagation, BackpressureSignal/DegradationReason enums, and activation Temperature Scaling + asymmetric hysteresis deadband for Issue #3339."
+  in_scope:
+    - "05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+    - "docs/en/05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+    - "docs/zh-CN/05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+    - "14-ai-development/work-items/AID-2027-279/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, 14-ai-development/work-items/INDEX.md, or overlapping shared docs."
+  acceptance_criteria:
+    - "All four local validators pass with 0 new violations."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+    relationship: design
+  - path: "docs/en/05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/05-memory-runtime/end-to-end-dataflow-latency-budget-and-activation-hysteresis-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-279/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+    relationship: evidence
+    blob_sha: "be372f85d080b5760431ec50cf59e93b3dcdaba2"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Standalone SR15-05 pure-architecture contract and 1:1 EN/ZH mirrors for Issue #3339 plus AID-2027-279 bundle."
+  files_changed: []
+  tests:
+    - "python3 scripts/test_check_document_management.py"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+session_evidence:
+  - role: "Worker session for Issue #3339 (SR15-05) pure-architecture contract and AID-2027-279 registration."
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+    executed_prompt_sha256: "78fd22d685cda751c3b529d4f8b35762d2986570650cb572f785a54d9d47e0f1"
+    executed_prompt_bytes: 383
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+prompt_sha256: "78fd22d685cda751c3b529d4f8b35762d2986570650cb572f785a54d9d47e0f1"
+prompt_bytes: 383
+prompt_file_blob_sha: "7460ced6b2b4c3cca63b5993132bccf8c5bbecea"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-279/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-279/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -1,0 +1,188 @@
+work_item_id: AID-2027-1242
+title: "Close Issue #3229 Phase 1 stateless per-request authorization cross-document conflict elimination"
+class: DOC/ARCHITECTURE
+risk: R1
+risk_rationale: >-
+  Pure-architecture documentation and CI conflict-matrix validation closure for Issue #3229 targeting release/2026-12-13. Tags §4.2 Leases and §4 Decision cache entries as CANDIDATE (Phase 2) across root/en/zh-CN mirrors, updates 09-security-governance README and ruling §6 sync note, and adds scripts/ci/test_phase1_stateless_auth_conflict_matrix.py. Zero changes to crates/**, benchmarks/**, *.rs, or Cargo.*.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner I (09-security-governance)"
+acceptance_authority: "Architecture Governance (Owner I)"
+attribution: >-
+  Pure-architecture closure and AID-2027-1242 session evidence registration for Issue #3229 targeting release/2026-12-13.
+date: "2026-12-13"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4084
+base_branch: release/2026-12-14
+base_commit_sha: "a3a16224686d6c91e326f868ec3b62c7a06ffc0b"
+
+scope:
+  objective: >-
+    Complete Issue #3229 pure-architecture conflict elimination on release/2026-12-13 by aligning 09-security-governance/scope-and-revocation-policy.md, principal-actor-and-authorization-contract.md, README.md, and phase1-stateless-authorization-ruling-and-adr.md across bilingual mirrors, backed by scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
+  in_scope:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "09-security-governance/README.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - ".github/workflows/test-reachability.yml"
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - ".github/workflows/pr-gate.yml"
+    - "14-ai-development/work-items/AID-2027-1242/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.*."
+  acceptance_criteria:
+    - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py passes."
+    - "check_document_management.py, check_bilingual_docs.py, test_pure_arch_guard.py, check_repository_hygiene.py, and session_evidence.validate pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence-remediation-2026-12-18.md"
+  implementation: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+
+documentation:
+  - path: "14-ai-development/work-items/AID-2027-1242/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    relationship: reference
+    blob_sha: "64d3744343689821ddfd153543a43efd2150ad0d"
+  - path: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    relationship: evidence
+    blob_sha: "ac94a0a18e73f2738e7a5b7b855c41c6a83f0cd6"
+  - path: "14-ai-development/work-items/AID-2027-1242/session-evidence-remediation-2026-12-18.md"
+    relationship: evidence
+    blob_sha: "690e9b89280bb0405c411bb10770a28b2123357d"
+  - path: "09-security-governance/README.md"
+    relationship: normative
+    blob_sha: "e836f0eed653e01c4e9385e61854ab9060ae3ff4"
+  - path: "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    relationship: design
+    blob_sha: "30d32dcc7b26a75f25150a442730a62a9a69f06e"
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: normative
+    blob_sha: "f335576ad59f81bc21b04bfbcd0cd49de825a8ff"
+  - path: "09-security-governance/scope-and-revocation-policy.md"
+    relationship: normative
+    blob_sha: "b3a027b756544f50e04b5fde9d7cbc10c9162753"
+  - path: "docs/en/09-security-governance/README.md"
+    relationship: reference
+    blob_sha: "3f9130f2f15009b0f0966c712614db702dfda145"
+  - path: "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    relationship: reference
+    blob_sha: "c41d9a49942f4f90c97181fed545ffd296518edc"
+  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+    blob_sha: "bf7441dbfe2c342e87f931a1de1d3fa80b036005"
+  - path: "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+    blob_sha: "b18ac0a02601f6842814dfce66d96deaf03c6230"
+  - path: "docs/zh-CN/09-security-governance/README.md"
+    relationship: reference
+    blob_sha: "c7a798b57da90a647931a65821f7f6b06509cd10"
+  - path: "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    relationship: reference
+    blob_sha: "e7d30c30058d836ef7a9fd3ad84fc4e3cd0f1ff0"
+  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: reference
+    blob_sha: "61c463e5b6eff7dc2b0990296e12f28b4c1c3650"
+  - path: "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    relationship: reference
+    blob_sha: "291649b9f8cc9a0e8737855d147eea5db4f40b8a"
+  - path: "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    relationship: code
+    blob_sha: "1443e3950f056e62f86f39cc6675f5cba08190f4"
+  - path: "scripts/ci/config/main-required-contexts.json"
+    relationship: code
+    blob_sha: "64181e2c6919f0d268b90a901a4c5e05d964e27b"
+  - path: ".github/workflows/test-reachability.yml"
+    relationship: code
+    blob_sha: "57131cd54f8b87d40f5cd7ec8f8ccb48d2d17ae5"
+  - path: ".github/workflows/ci-docs-protocol-hygiene.yml"
+    relationship: code
+    blob_sha: "bec4bfbed95a30d7eb144b45a6d60ef4f27f89fa"
+
+  - path: ".github/workflows/pr-gate.yml"
+    relationship: code
+    blob_sha: "c79c83148d000c235065c0956c47ddd9cecb2ac4"
+
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Tagged Phase 2 lease/cache sections as CANDIDATE (Phase 2) in scope-and-revocation-policy.md and principal-actor-and-authorization-contract.md, updated README.md and phase1-stateless-authorization-ruling-and-adr.md §6 sync note across root/en/zh-CN mirrors, and added scripts/ci/test_phase1_stateless_auth_conflict_matrix.py.
+  files_changed:
+    - "09-security-governance/scope-and-revocation-policy.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "09-security-governance/README.md"
+    - "docs/en/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/en/09-security-governance/README.md"
+    - "docs/zh-CN/09-security-governance/scope-and-revocation-policy.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/phase1-stateless-authorization-ruling-and-adr.md"
+    - "docs/zh-CN/09-security-governance/README.md"
+    - "scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "scripts/ci/config/main-required-contexts.json"
+    - ".github/workflows/test-reachability.yml"
+    - ".github/workflows/ci-docs-protocol-hygiene.yml"
+    - ".github/workflows/pr-gate.yml"
+  tests:
+    - "python3 scripts/ci/test_phase1_stateless_auth_conflict_matrix.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-13"
+    - "python3 -m scripts.governance.session_evidence.validate"
+
+session_evidence:
+  - role: "Pure-architecture closure and AID-2027-1242 session provenance for Issue #3229."
+    issue_refs:
+      - "#3229"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    executed_prompt_sha256: "0464b4497d2599e13eb8304d0acc5a7ad1d77c2863aaaf21aa0aeb8ef7d03458"
+    executed_prompt_bytes: 2224
+    prompt_file_blob_sha: "64d3744343689821ddfd153543a43efd2150ad0d"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+prompt_sha256: "0464b4497d2599e13eb8304d0acc5a7ad1d77c2863aaaf21aa0aeb8ef7d03458"
+prompt_bytes: 2224
+prompt_file_blob_sha: "64d3744343689821ddfd153543a43efd2150ad0d"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "gemini-t59-pr4084"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1242/session-evidence-remediation-2026-12-18.md"
+    - "14-ai-development/work-items/AID-2027-1242/prompt-v1.md"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4084#issuecomment-7673294280"
+    - "https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4084#issuecomment-7684466376"
+  blocker_reason: "Prior independent 2x review covered intermediate HEADs (8ab0407926b279b34a1ee7cd4750e9f7fefbb33c and 5aede7cae91f977b7f37a9b236a636783015e0e0); merged commit 27970634675d785ff916a5a899d6c6dc4d86d011 awaits independent retroactive attestation review via this forward-fix PR, so review.status is honestly recorded as PENDING."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

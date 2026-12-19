@@ -1,0 +1,90 @@
+work_item_id: AID-2027-515
+title: "Reconverge B/I/H authority boundary & Fact/Claim freeze addendum (#3103)"
+class: DOC
+risk: UNASSESSED
+risk_rationale: "Pure-architecture documentation PR #3532 for Issue #3103; zero edits to crates/**, CI gates, INDEX.md, or baseline files."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "User-authorized Track AP 1-to-1 work-item backfill for PR #3532 (Issue #3103)."
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-11
+base_commit_sha: "e143000ca5babd2a1c8bd75df840fcf66dd3c216"
+pull_request: 3532
+scope:
+  objective: "Add standalone Pure-Arch normative addendum under 02-domain-model/ with 1:1 EN/ZH mirrors and 1-to-1 Work Item AID-2027-515 for Issue #3103."
+  in_scope:
+    - "02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    - "docs/en/02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    - "docs/zh-CN/02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    - "14-ai-development/work-items/AID-2027-515/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-515/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-515/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, scripts/**, 14-ai-development/work-items/INDEX.md, or any existing baseline specification."
+  acceptance_criteria:
+    - "All files pass GOV-DOC-002, bilingual pairing, repository hygiene, markdown link integrity, and work-item manifest schema checks."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-515/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-515/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-515/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-515/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-515/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-515/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: "Pure-architecture trilingual contract and independent 1-to-1 work-item bundle AID-2027-515 for PR #3532."
+  files_changed:
+    - "02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    - "docs/en/02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+    - "docs/zh-CN/02-domain-model/authority-boundary-and-fact-claim-freeze-addendum.md"
+  tests:
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-10"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+    - "python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD"
+session_evidence:
+  - role: "Track AP 1-to-1 work-item backfill for PR #3532 / AID-2027-515."
+    issue_refs:
+      - "#1866"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-515/prompt-v1.md"
+    executed_prompt_sha256: "8e62af6c29a61753f029d662da206e490a0e96509b06f3bf03ef6dfe102658e6"
+    executed_prompt_bytes: 553
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-515/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-515/prompt-v1.md"
+prompt_sha256: "8e62af6c29a61753f029d662da206e490a0e96509b06f3bf03ef6dfe102658e6"
+prompt_bytes: 553
+prompt_file_blob_sha: "d333b31705e3f2032600f9320706ea9a53b93331"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-515/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-515/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

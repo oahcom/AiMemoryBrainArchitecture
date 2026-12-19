@@ -1,0 +1,643 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://oahcom.github.io/AiMemoryBrainArchitecture/schemas/verification-evidence-envelope.schema.yaml"
+title: "Layer-12 Verification Evidence Envelope Schema"
+description: >-
+  Machine-verifiable schema for Layer-12 testing, formal verification, and DST
+  acceptance evidence. Binds in-toto Statement v1 and SLSA v1.0 Provenance
+  predicates inside the PG2-03 DSSE-v1 + RFC 8785 JCS + Ed25519 signature
+  envelope, enforcing the three-axis verdict model, six anti-vacuous-pass
+  redlines (AV-01..AV-06), and dual-key PROVEN proof requirements.
+schema_version: "1.1.0"
+x-schema-migration:
+  from_version: "1.0.0"
+  to_version: "1.1.0"
+  breaking_changes_for_pass_envelopes:
+    - "Requires statement.predicate.layer12_evidence.acceptance_envelope (aimba.acceptance-envelope.v1) whenever axis_2_execution_integrity == PASS."
+    - "Requires 40-hex statement.predicate.buildDefinition.externalParameters.git_commit_sha bound across all three SHA layers (CFI-01, CFI-02, CFI-06)."
+    - "Enforces real DSSE-v1 payload RFC 8785 JCS byte equality and Ed25519 PAE cryptographic verification via scripts/ci/validate_verification_evidence_envelope.py (DSSE-01..DSSE-03)."
+    - "Requires non-zero 40-hex statement.predicate.layer12_evidence.dst_simulation_ref.commit_sha whenever dst_simulation_ref is a non-null object (mandatory for DST_CHECKED and PROVEN), bound to layer12_evidence.subject_commit_sha (CFI-10), and forbids all-zero 40-hex SHAs across all commit/blob SHA fields (CFI-07..CFI-10)."
+  migration_note: "Pre-1.1.0 envelopes without acceptance_envelope remain valid only for non-PASS verdicts once buildDefinition.externalParameters.git_commit_sha and real DSSE-v1 JCS/Ed25519 signatures are populated; PASS envelopes MUST emit 1.1.0 fields. Historical early-1.1.0 envelopes containing a non-null dst_simulation_ref without commit_sha (including DST_CHECKED and PROVEN envelopes) fail closed under this tightened 1.1.0 schema and MUST be re-issued with dst_simulation_ref.commit_sha matching subject_commit_sha; envelopes with dst_simulation_ref omitted or null remain unaffected."
+governance_anchor:
+  issue: "#3369"
+  work_item: "PG2-06"
+  contract: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+  formal_dst_contract: "13-engineering-decisions/core-invariants-formal-verification-and-dst-contract.md"
+  folded_companion_contract: "13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
+  arbitration_issue: "#4242"
+  signing_profile_reuse: "PG2-03 (DSSE-v1 + RFC 8785 JCS + Ed25519)"
+type: object
+additionalProperties: false
+required:
+  - dsse_envelope
+  - statement
+properties:
+  dsse_envelope:
+    type: object
+    description: >-
+      Outer Dead Simple Signing Envelope (DSSE-v1) strictly reusing PG2-03's
+      RFC 8785 JSON Canonicalization Scheme (JCS) + Ed25519 signing profile.
+      No bespoke signature format is permitted.
+    additionalProperties: false
+    required:
+      - envelope_version
+      - payloadType
+      - payload
+      - canonicalization
+      - signatures
+    properties:
+      envelope_version:
+        type: string
+        const: "DSSE-v1"
+      payloadType:
+        type: string
+        const: "application/vnd.in-toto+json"
+      payload:
+        type: string
+        minLength: 1
+        description: "Base64-encoded RFC 8785 JCS canonical serialization of `statement`."
+      canonicalization:
+        type: string
+        const: "RFC-8785-JCS"
+      signatures:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - keyid
+            - alg
+            - sig
+          properties:
+            keyid:
+              type: string
+              minLength: 1
+            alg:
+              type: string
+              const: "Ed25519"
+            sig:
+              type: string
+              minLength: 1
+              description: "Base64-encoded Ed25519 signature over DSSE PAE(payloadType, payload)."
+
+  statement:
+    type: object
+    description: "in-toto Statement v1 wrapping SLSA v1.0 Provenance and Layer-12 acceptance evidence."
+    additionalProperties: false
+    required:
+      - _type
+      - subject
+      - predicateType
+      - predicate
+    properties:
+      _type:
+        type: string
+        const: "https://in-toto.io/Statement/v1"
+      subject:
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required:
+            - name
+            - digest
+          properties:
+            name:
+              type: string
+              minLength: 1
+              description: "Target repository artifact, crate, or contract identifier."
+            digest:
+              type: object
+              additionalProperties: false
+              required:
+                - gitCommit
+              properties:
+                gitCommit:
+                  type: string
+                  pattern: "^[0-9a-f]{40}$"
+                  not:
+                    const: "0000000000000000000000000000000000000000"
+                  description: "AV-03: Exact 40-char lowercase hex Git commit SHA (UNKNOWN forbidden)."
+                sha256:
+                  type: string
+                  pattern: "^[0-9a-f]{64}$"
+      predicateType:
+        type: string
+        const: "https://slsa.dev/spec/v1.0/provenance"
+      predicate:
+        type: object
+        additionalProperties: false
+        required:
+          - buildDefinition
+          - runDetails
+          - layer12_evidence
+        properties:
+          buildDefinition:
+            type: object
+            additionalProperties: false
+            required:
+              - buildType
+              - externalParameters
+            properties:
+              buildType:
+                type: string
+                minLength: 1
+              externalParameters:
+                type: object
+                additionalProperties: true
+                required:
+                  - git_commit_sha
+                properties:
+                  git_commit_sha:
+                    type: string
+                    pattern: "^[0-9a-f]{40}$"
+                    not:
+                      const: "0000000000000000000000000000000000000000"
+                    description: "AV-03: Exact 40-char lowercase hex Git commit SHA bound in SLSA v1.0 Provenance buildDefinition.externalParameters."
+              resolvedDependencies:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: true
+          runDetails:
+            type: object
+            additionalProperties: false
+            required:
+              - builder
+              - metadata
+            properties:
+              builder:
+                type: object
+                additionalProperties: false
+                required:
+                  - id
+                properties:
+                  id:
+                    type: string
+                    minLength: 1
+              metadata:
+                type: object
+                additionalProperties: false
+                required:
+                  - invocationId
+                  - startedOn
+                  - finishedOn
+                properties:
+                  invocationId:
+                    type: string
+                    minLength: 1
+                  startedOn:
+                    type: string
+                    format: date-time
+                  finishedOn:
+                    type: string
+                    format: date-time
+          layer12_evidence:
+            type: object
+            additionalProperties: false
+            required:
+              - subject_commit_sha
+              - spec_commit_sha
+              - target_invariants
+              - axis_verdicts
+              - anti_vacuous_checks
+              - execution_metrics
+              - redaction_verified
+            properties:
+              subject_commit_sha:
+                type: string
+                pattern: "^[0-9a-f]{40}$"
+                not:
+                  const: "0000000000000000000000000000000000000000"
+                description: "AV-03: Exact 40-char hex commit SHA under test; UNKNOWN or abbreviated SHA fails closed to BLOCKED."
+              spec_commit_sha:
+                type: string
+                pattern: "^[0-9a-f]{40}$"
+                not:
+                  const: "0000000000000000000000000000000000000000"
+                description: "AV-06: Exact 40-char hex commit SHA of the normative specification bound to this evidence."
+              target_invariants:
+                type: array
+                minItems: 1
+                uniqueItems: true
+                items:
+                  type: string
+                  pattern: "^I-(0[1-9]|1[0-9]|2[0-4])$"
+                description: "Bounded to the 24 approved architecture invariants (I-01..I-24)."
+              axis_verdicts:
+                type: object
+                additionalProperties: false
+                required:
+                  - axis_1_spec_readiness
+                  - axis_2_execution_integrity
+                  - axis_3_proof_depth
+                properties:
+                  axis_1_spec_readiness:
+                    type: string
+                    enum:
+                      - TO_VALIDATE
+                      - DESIGN_FROZEN
+                  axis_2_execution_integrity:
+                    type: string
+                    enum:
+                      - NOT_RUN
+                      - BLOCKED
+                      - FAIL
+                      - PASS
+                  axis_3_proof_depth:
+                    type: string
+                    enum:
+                      - UNVERIFIED
+                      - TESTED
+                      - DST_CHECKED
+                      - PROVEN
+              anti_vacuous_checks:
+                type: object
+                description: >-
+                  Six mandatory anti-vacuous-pass redlines (AV-01..AV-06).
+                  Any false value forces Axis 2 to fail closed to BLOCKED and
+                  forbids Axis 3 promotion.
+                additionalProperties: false
+                required:
+                  - AV-01_nonzero_executed_tests
+                  - AV-02_zero_skipped_tests
+                  - AV-03_exact_40hex_commit_sha
+                  - AV-04_assertions_negative_and_reachability_witnesses
+                  - AV-05_no_production_boundary_bypass
+                  - AV-06_spec_commit_sha_fresh
+                properties:
+                  AV-01_nonzero_executed_tests:
+                    type: boolean
+                    description: "True iff executed_test_count >= 1 (forbids 0-test exit-0 pass)."
+                  AV-02_zero_skipped_tests:
+                    type: boolean
+                    description: "True iff skipped_test_count == 0 (forbids SkipTest/conditional skip as pass)."
+                  AV-03_exact_40hex_commit_sha:
+                    type: boolean
+                    description: "True iff subject_commit_sha matches ^[0-9a-f]{40}$ and is not UNKNOWN."
+                  AV-04_assertions_negative_and_reachability_witnesses:
+                    type: boolean
+                    description: "True iff assertion_count >= 1, negative_witness_count >= 1, and reachability_witness_count >= 1."
+                  AV-05_no_production_boundary_bypass:
+                    type: boolean
+                    description: "True iff production_boundary_bypass_detected == false."
+                  AV-06_spec_commit_sha_fresh:
+                    type: boolean
+                    description: "True iff spec_sha_fresh == true (evidence matches current spec_commit_sha)."
+              execution_metrics:
+                type: object
+                additionalProperties: false
+                required:
+                  - executed_test_count
+                  - skipped_test_count
+                  - assertion_count
+                  - negative_witness_count
+                  - reachability_witness_count
+                  - production_boundary_bypass_detected
+                  - spec_sha_fresh
+                properties:
+                  executed_test_count:
+                    type: integer
+                    minimum: 0
+                  skipped_test_count:
+                    type: integer
+                    minimum: 0
+                  assertion_count:
+                    type: integer
+                    minimum: 0
+                  negative_witness_count:
+                    type: integer
+                    minimum: 0
+                  reachability_witness_count:
+                    type: integer
+                    minimum: 0
+                  production_boundary_bypass_detected:
+                    type: boolean
+                  spec_sha_fresh:
+                    type: boolean
+              formal_proof_ref:
+                type:
+                  - object
+                  - "null"
+                description: "Required for Axis 3 PROVEN (Dual-Key 1: TLA+/Quint formal model verification)."
+                additionalProperties: false
+                required:
+                  - tool
+                  - spec_path
+                  - spec_blob_sha
+                  - counterexample_count
+                  - reachability_properties_witnessed
+                properties:
+                  tool:
+                    type: string
+                    enum:
+                      - TLA+
+                      - Quint
+                  spec_path:
+                    type: string
+                    minLength: 1
+                  spec_blob_sha:
+                    type: string
+                    pattern: "^[0-9a-f]{40}$"
+                    not:
+                      const: "0000000000000000000000000000000000000000"
+                  counterexample_count:
+                    type: integer
+                    minimum: 0
+                  reachability_properties_witnessed:
+                    type: integer
+                    minimum: 1
+              dst_simulation_ref:
+                type:
+                  - object
+                  - "null"
+                description: "Required for Axis 3 PROVEN or DST_CHECKED (Dual-Key 2: deterministic simulation testing)."
+                additionalProperties: false
+                required:
+                  - commit_sha
+                  - harness
+                  - seed_range
+                  - fault_profiles
+                  - invariant_violation_count
+                  - reachability_witness_count
+                properties:
+                  commit_sha:
+                    type: string
+                    pattern: "^[0-9a-f]{40}$"
+                    not:
+                      const: "0000000000000000000000000000000000000000"
+                    description: "Exact 40-char lowercase hex Git commit SHA evaluated by the DST harness (MUST equal layer12_evidence.subject_commit_sha)."
+                  harness:
+                    type: string
+                    minLength: 1
+                  seed_range:
+                    type: string
+                    minLength: 1
+                  fault_profiles:
+                    type: array
+                    minItems: 1
+                    items:
+                      type: string
+                      minLength: 1
+                  invariant_violation_count:
+                    type: integer
+                    minimum: 0
+                  reachability_witness_count:
+                    type: integer
+                    minimum: 1
+              acceptance_envelope:
+                type:
+                  - object
+                  - "null"
+                description: >-
+                  Folded GOV-ACC-001 AcceptanceEvidenceEnvelope v1
+                  (aimba.acceptance-envelope.v1) inner predicate profile.
+                  Mandatory whenever axis_2_execution_integrity == PASS
+                  (EVIDENCE_FRESH_VERIFIED); enforces GATE-GOV-ACC-04 and I-22
+                  hardware_workload_profile provenance.
+                additionalProperties: false
+                required:
+                  - schema_version
+                  - envelope_id
+                  - gate_id
+                  - subject_commit_sha
+                  - evaluated_artifact_digests
+                  - case_counts
+                  - hardware_workload_profile
+                  - verifier_identity
+                  - issued_at_utc
+                properties:
+                  schema_version:
+                    type: string
+                    const: "aimba.acceptance-envelope.v1"
+                  envelope_id:
+                    type: string
+                    pattern: "^ENV-[0-9]{8}-[0-9a-f]{8}$"
+                  gate_id:
+                    type: string
+                    minLength: 1
+                  subject_commit_sha:
+                    type: string
+                    pattern: "^[0-9a-f]{40}$"
+                    not:
+                      const: "0000000000000000000000000000000000000000"
+                  evaluated_artifact_digests:
+                    type: array
+                    minItems: 1
+                    items:
+                      type: object
+                      additionalProperties: false
+                      required:
+                        - path
+                        - sha256
+                      properties:
+                        path:
+                          type: string
+                          minLength: 1
+                        sha256:
+                          type: string
+                          pattern: "^[0-9a-f]{64}$"
+                  case_counts:
+                    type: object
+                    additionalProperties: false
+                    required:
+                      - total
+                      - executed
+                      - passed
+                      - failed
+                      - skipped
+                    properties:
+                      total:
+                        type: integer
+                        minimum: 0
+                      executed:
+                        type: integer
+                        minimum: 0
+                      passed:
+                        type: integer
+                        minimum: 0
+                      failed:
+                        type: integer
+                        minimum: 0
+                      skipped:
+                        type: integer
+                        minimum: 0
+                  hardware_workload_profile:
+                    type: object
+                    description: "Mandatory I-22 benchmark/hardware provenance descriptor."
+                    additionalProperties: false
+                    required:
+                      - profile_id
+                      - hardware_spec
+                      - workload_spec
+                    properties:
+                      profile_id:
+                        type: string
+                        minLength: 1
+                      hardware_spec:
+                        type: string
+                        minLength: 1
+                      workload_spec:
+                        type: string
+                        minLength: 1
+                  verifier_identity:
+                    type: string
+                    minLength: 1
+                  issued_at_utc:
+                    type: string
+                    format: date-time
+                    pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]00:00)$"
+              redaction_verified:
+                type: boolean
+                const: true
+                description: "Layer-11 Zero-Leakage Redaction Redline: zero credentials or forgotten plaintext."
+            x-cross-field-invariants:
+              validator: "scripts/ci/validate_verification_evidence_envelope.py"
+              rules:
+                - id: "CFI-01_subject_commit_sha_binding"
+                  description: "Every statement.subject[*].digest.gitCommit MUST equal statement.predicate.layer12_evidence.subject_commit_sha."
+                - id: "CFI-02_acceptance_envelope_commit_sha_binding"
+                  description: "When acceptance_envelope is non-null, acceptance_envelope.subject_commit_sha MUST equal statement.predicate.layer12_evidence.subject_commit_sha."
+                - id: "CFI-03_case_counts_arithmetic"
+                  description: "When acceptance_envelope is non-null, case_counts.executed == case_counts.passed + case_counts.failed and case_counts.total == case_counts.executed + case_counts.skipped."
+                - id: "CFI-04_case_counts_execution_metrics_parity"
+                  description: "When acceptance_envelope is non-null, case_counts.executed == execution_metrics.executed_test_count and case_counts.skipped == execution_metrics.skipped_test_count."
+                - id: "CFI-05_pass_all_cases_passed"
+                  description: "When axis_2_execution_integrity == PASS, case_counts.passed == case_counts.executed == case_counts.total >= 1."
+                - id: "CFI-06_provenance_commit_sha_binding"
+                  description: "statement.predicate.buildDefinition.externalParameters.git_commit_sha MUST equal statement.predicate.layer12_evidence.subject_commit_sha (three-layer SHA binding with statement.subject[*].digest.gitCommit)."
+                - id: "CFI-07_expected_subject_commit_sha_binding"
+                  description: "When an external expected_subject_commit_sha is supplied, layer12_evidence.subject_commit_sha MUST match it (forbids self-declared target commit spoofing)."
+                - id: "CFI-08_spec_commit_sha_and_freshness_binding"
+                  description: "anti_vacuous_checks.AV-06_spec_commit_sha_fresh MUST match execution_metrics.spec_sha_fresh, and when expected_spec_commit_sha is supplied, layer12_evidence.spec_commit_sha MUST match it."
+                - id: "CFI-09_formal_proof_spec_blob_sha_binding"
+                  description: "When formal_proof_ref is non-null and expected_spec_blob_sha or repo_root is supplied, formal_proof_ref.spec_blob_sha MUST match the independent Git blob SHA at spec_commit_sha:spec_path."
+                - id: "CFI-10_dst_simulation_commit_sha_binding"
+                  description: "When dst_simulation_ref is non-null, dst_simulation_ref.commit_sha MUST equal layer12_evidence.subject_commit_sha."
+                - id: "DSSE-01_payload_jcs_binding"
+                  description: "dsse_envelope.payload MUST strictly Base64/Base64url-decode to exact RFC 8785 JCS canonical UTF-8 bytes of statement."
+                - id: "DSSE-02_signature_encoding_and_length"
+                  description: "Every dsse_envelope.signatures[*].sig MUST strictly Base64/Base64url-decode to an exact 64-byte raw Ed25519 signature."
+                - id: "DSSE-03_ed25519_pae_verification"
+                  description: "Full cryptographic verification requires a trust root and at least one trusted keyid whose Ed25519 signature verifies over DSSEv1 PAE(payloadType, decoded_payload)."
+            allOf:
+              - if:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_2_execution_integrity:
+                          const: PASS
+                then:
+                  required:
+                    - acceptance_envelope
+                  properties:
+                    acceptance_envelope:
+                      type: object
+                      properties:
+                        case_counts:
+                          properties:
+                            total:
+                              minimum: 1
+                            executed:
+                              minimum: 1
+                            passed:
+                              minimum: 1
+                            failed:
+                              const: 0
+                            skipped:
+                              const: 0
+                    anti_vacuous_checks:
+                      properties:
+                        AV-01_nonzero_executed_tests:
+                          const: true
+                        AV-02_zero_skipped_tests:
+                          const: true
+                        AV-03_exact_40hex_commit_sha:
+                          const: true
+                        AV-04_assertions_negative_and_reachability_witnesses:
+                          const: true
+                        AV-05_no_production_boundary_bypass:
+                          const: true
+                        AV-06_spec_commit_sha_fresh:
+                          const: true
+                    execution_metrics:
+                      properties:
+                        executed_test_count:
+                          minimum: 1
+                        skipped_test_count:
+                          const: 0
+                        assertion_count:
+                          minimum: 1
+                        negative_witness_count:
+                          minimum: 1
+                        reachability_witness_count:
+                          minimum: 1
+                        production_boundary_bypass_detected:
+                          const: false
+                        spec_sha_fresh:
+                          const: true
+              - if:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_3_proof_depth:
+                          const: PROVEN
+                then:
+                  required:
+                    - formal_proof_ref
+                    - dst_simulation_ref
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_1_spec_readiness:
+                          const: DESIGN_FROZEN
+                        axis_2_execution_integrity:
+                          const: PASS
+                    formal_proof_ref:
+                      type: object
+                      properties:
+                        counterexample_count:
+                          const: 0
+                        reachability_properties_witnessed:
+                          minimum: 1
+                    dst_simulation_ref:
+                      type: object
+                      properties:
+                        invariant_violation_count:
+                          const: 0
+                        reachability_witness_count:
+                          minimum: 1
+              - if:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_3_proof_depth:
+                          const: TESTED
+                then:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_2_execution_integrity:
+                          const: PASS
+              - if:
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_3_proof_depth:
+                          const: DST_CHECKED
+                then:
+                  required:
+                    - dst_simulation_ref
+                  properties:
+                    axis_verdicts:
+                      properties:
+                        axis_2_execution_integrity:
+                          const: PASS
+                    dst_simulation_ref:
+                      type: object
+                      properties:
+                        invariant_violation_count:
+                          const: 0
+                        reachability_witness_count:
+                          minimum: 1

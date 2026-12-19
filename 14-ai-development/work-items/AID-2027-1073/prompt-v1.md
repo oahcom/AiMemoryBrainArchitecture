@@ -1,0 +1,7 @@
+Converge Issue #1160 ([DOMAIN MODEL] Clarify Evidence attestation kind versus canonical Fact semantics) on oahcom/AiMemoryBrainArchitecture targeting release/2026-12-12 (base c72d25639571977d978ce85e9683b10e2ee5b4bd):
+
+1. Record Owner Decision D-2 normatively in 02-domain-model/epistemic-and-temporal-semantics.md (§4.3 + GATE-EPI-04), reconciling 02-domain-model/core-entities.md (§5A, §8) and 02-domain-model/relationships-and-provenance.md (§4, §5A) together with their EN and ZH-CN mirrors and synced Source revision / 源版本 blob SHAs.
+2. Cover all five D-2 rules and red cases: external source domain with issuer + artifact_digest for evidence_kind=attestation; derivation distinction between Evidence and Fact/FactRevision; hard fail-closed prohibition on citing a Fact/FactRevision as Evidence (fact_revision_citing_fact_as_evidence_rejected); single canonical EvidenceRef deduplication keyed on (issuer, artifact_digest) (duplicate_external_attestation_yields_one_evidence_ref); and unified authorization/Forget propagation via EvidenceLink.
+3. Claim 1-to-1 Work Item AID-2027-1073 via scripts/ci/claim_work_item.py and author manifest.yaml, prompt-v1.md, and session-evidence.md.
+4. Preserve pure-architecture boundary: zero changes to crates/** and 14-ai-development/work-items/INDEX.md.
+5. Pass all local governance, bilingual parity, source-revision, and repository hygiene gates before opening the PR and running 3-party 6-dim review.
