@@ -59,8 +59,8 @@ document_metadata:
 ## 2. #4046 — 完整内容保留
 
 - #4046 的第一父差异恰好包含 10 个路径：两个 BMCP 规范正文、对应的四份 EN/zh-CN 镜像、一份一致性测试，以及三份 Work Item 证据文件。该提交不修改 `crates/**`、`benchmarks/**`、Rust 源码、Cargo 清单或 workflow 路径。
-- 与已核验分支 tip 的 blob 比较显示：7/10 个路径在 release 与 main 之间逐字节一致。其余三个路径为 `production-read-path-authority-and-restore-fence-gating-contract.md` 的规范根目录、英文和简中版本；这三个路径在 #4046 提交中的 blob 均与 `origin/main` 完全一致。因此，#4046 的全部路径内容均已在两个目标分支至少一侧保留，无需重放 #4046 的内容。
-- 三份 registry contract blob 在 release 与 main 上相同；三份 production-read-path blob 已在 main 上按 #4046 的内容保留；一致性测试和 Work Item 文件在两个分支上均一致。
+- 精确 blob 对比显示：10 个路径中有 7 个 #4046 提交 blob 与 `origin/main` 完全一致，分别是规范根目录、EN、zh-CN 三份 `production-read-path-authority-and-restore-fence-gating-contract.md`、一致性测试及三份 Work Item 证据文件。
+- 其余 3/10 个路径是根目录、EN、zh-CN 三份 `bmcp-operation-registry-and-error-crosswalk-contract.md`。它们当前在 `origin/release/2026-12-19` 与 `origin/main` 上的 blob 完全一致（依次为 `0c4be1caae1b36c10ee45333b39da9faf74453a5`、`99eb5b61645afddb50b1d99e9c6cc0bdf54706a7`、`a6042c0b5c6e3e1a4ea1b0c3d5e6a5902f29c657`）。这些演进后的 blob 虽不同于 #4046 提交 blob，但后续 #4251/#4257 更新的是幂等 6 元组与 `-32020` 定义，并未移除 #4046 的新增内容。对三份当前 blob 的直接检查确认：Owner D/E 条目、`-32033` 的 Owner I/D/G/H 与披露前拒绝语义，以及 `-32035` 的 Owner H/G 与可重试存储锁/准入语义均仍然存在；协议错误与工具执行错误的区分也得到保留。因此，7 个 commit-to-main 精确一致路径，加上 3 个已演进但 release/main 完全一致的 registry 镜像，完整保留了 #4046 的全部 10 个路径语义。
 
 ## 3. #4338 — 路径级冲突与零丢失重放
 
