@@ -150,3 +150,4 @@ This contract changes no executable implementation and does not prescribe physic
 | `N-RP-06` | Cross-process serialization coordinator unavailable or lock timeout | Lock acquisition fails or `uncertain` state (Rank 0 / 5s bound) | Fail-closed zero-byte abort; no local cache fallback | `WATERMARK_UNAVAILABLE` / `-32033` | `COORDINATOR_UNAVAILABLE` |
 | `N-RP-07` | Concurrent restore transition | Storage projection enters `RESTORE_FENCED` or `UNKNOWN` before emission | Fail-closed zero-byte abort (`RESTORE_FENCED`) | `WATERMARK_UNAVAILABLE` / `-32033` | `RESTORE_FENCED` |
 | `N-RP-08` | Snapshot or lock-order violation | `SnapshotId` 4-tuple mismatch or split `D1.a`/`D1.b` / reverse lock acquisition | Discard private staging; zero-byte abort | `STALE_FENCE_ABORT` / `-32033` | `SNAPSHOT_INCONSISTENT` |
+<!-- Aimba-Supersedes-Reconciliation: #3971 (57752862f0ec8f6a526a3575615e8c2d487c012e) -->

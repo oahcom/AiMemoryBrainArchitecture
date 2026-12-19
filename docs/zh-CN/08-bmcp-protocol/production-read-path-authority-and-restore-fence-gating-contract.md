@@ -43,7 +43,7 @@ document_metadata:
 ---
 
 - Source: [规范源文档](../../../08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md)
-- Source revision: 998cd4b700c6073e47e56858d13e1a1f96a0c3af
+- Source revision: 68fb4aef5852cd948f5a98472ce282309d607dbb
 
 # 生产读取路径权威与恢复围栏门控契约
 
@@ -153,3 +153,4 @@ H -> I -> D -> 存储受保护读取路径上的每类内部阻断条件，都�
 | `N-RP-06` | 跨进程串行协调者不可用或锁超时 | 锁获取失败或进入 `uncertain` 态（Rank 0 / 5s 上限） | Fail-Closed 零字节中止；禁止回退本地缓存 | `WATERMARK_UNAVAILABLE` / `-32033` | `COORDINATOR_UNAVAILABLE` |
 | `N-RP-07` | 并发恢复状态转换 | 发射前存储投影进入 `RESTORE_FENCED` 或 `UNKNOWN` | Fail-Closed 零字节中止（`RESTORE_FENCED`） | `WATERMARK_UNAVAILABLE` / `-32033` | `RESTORE_FENCED` |
 | `N-RP-08` | 快照或锁序违规 | `SnapshotId` 四元组失配，或拆分 `D1.a`/`D1.b` 快照与逆序加锁 | 丢弃私有暂存；零字节中止 | `STALE_FENCE_ABORT` / `-32033` | `SNAPSHOT_INCONSISTENT` |
+<!-- Aimba-Supersedes-Reconciliation: #3971 (57752862f0ec8f6a526a3575615e8c2d487c012e) -->
