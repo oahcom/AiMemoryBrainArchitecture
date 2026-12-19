@@ -326,3 +326,4 @@ flowchart TD
 - **DECIDED：** Context Delivery 与 Applied 不同；版本缺口必须协调/发送 Full Snapshot。
 - **DECIDED：** Forget 是受治理的多目标工作流；Context Remove 不等于 Forget。
 - **CANDIDATE：** 基于 Outbox 的事件调度、Push-first 遥测、异步 Context Delivery 和 Generation Fence 次级索引。
+<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->
