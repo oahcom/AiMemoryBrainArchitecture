@@ -77,3 +77,4 @@ document_metadata:
 - `GATE-SR21-05-04`: Self-loop and 3-cycle dependency graphs terminate deterministically under cycle-safe BFS with zero nondeterminism (`I-20`/`I-22`).
 - `GATE-SR21-05-05`: Depth, node, and wall-clock overflows all enter `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` while blocking deep-descendant reads/restores (`I-20`).
 - `GATE-SR21-05-06`: Chunked-drain crash recovery idempotence, retry-exhaustion `SCOPE_QUARANTINE_FENCED` escalation, and `I-23`/`I-24` bilingual parity pass.
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

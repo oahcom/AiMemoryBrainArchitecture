@@ -50,7 +50,7 @@ document_metadata:
 # 权威读快照租约、围栏前进中止与有界抑制传播图遍历契约（`SR23-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- 源文件版本：d1f577dbc06f00e79722f5d9582e7d92e0e24f31
+- 源文件版本：cd1d7a8cd64a5e0404ef98fc0ea41142dec8c7b8
 - 英文对应：[Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3604` / `SR23-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`）。
 
@@ -70,3 +70,4 @@ document_metadata:
   - `GATE-SR23-05-04`：深/宽抑制遍历执行批次/前沿/深度上限并支持幂等重启（`I-16`）。
   - `GATE-SR23-05-05`：`SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` 与 `SCOPE_QUARANTINE_FENCED`（`FAILED_NEEDS_INTERVENTION`）状态均保持 `ActiveSuppressionFence` 武装（`I-20`）。
   - `GATE-SR23-05-06`：EN/ZH-CN 镜像对齐满足 `I-23`/`I-24`。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

@@ -95,3 +95,4 @@ In **Phase 1 Mode A** (single-file `brain.sqlite` under `SQLiteDurabilityProfile
 ## 7. Authoritative References
 - Martin Kleppmann, [How to do distributed locking (Fencing Tokens)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html); Microservices.io, [Transactional Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html).
 - AWS Builders' Library, [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/); Stripe, [Idempotent Requests](https://docs.stripe.com/api/idempotent_requests); AWS SQS, [Dead-Letter Queue Redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html).
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

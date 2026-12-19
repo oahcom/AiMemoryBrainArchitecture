@@ -53,7 +53,7 @@ document_metadata:
 # Forget Fence Atomicity — Part 3: Phase 3.6 Linearization and Proof Matrix
 
 - Document ID: D-FORGET-GATE-001-P3
-- Source revision: 2facf35cb686642053f6ee11b63404f443522dca
+- Source revision: ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 3 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6 linearization and proof-matrix material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
 - Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `2facf35cb686642053f6ee11b63404f443522dca`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 3 部分 — Phase 3.6 线性化与证明矩阵](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
@@ -293,3 +293,4 @@ The following branch HEADs were queried before this D-owned Phase 3.6 edit. Blob
 Related branch tips also freshly discovered: B `66adf6bdcf5ec69a146fe75afe20ce3b85af8448`; C `a585307222b0169c007915c25ff8ed0da517f3e4`; F `f86f9b536ea69d8e0fbb4bf290c7023ef0eada76`; G `557c68fd863f73dd09f6fccb3b9e920740db2e9c`; H `1ee65928f123d92a4758b0de09bc8d6df1e46253`; main `8a6414158c9c056c1638222534e1993d1bbc99d2`. These are dependency context, not cross-module approval.
 
  
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

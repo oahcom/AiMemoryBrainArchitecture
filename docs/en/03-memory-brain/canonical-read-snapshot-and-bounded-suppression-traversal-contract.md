@@ -50,7 +50,7 @@ document_metadata:
 # Canonical Read Snapshot Lease, Fence-Advance Abort, and Bounded Suppression Traversal Contract (`SR23-05`)
 
 - Source: [Canonical root contract](../../../03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
-- Source revision: d1f577dbc06f00e79722f5d9582e7d92e0e24f31
+- Source revision: cd1d7a8cd64a5e0404ef98fc0ea41142dec8c7b8
 - Chinese counterpart: [权威读快照租约、围栏前进中止与有界抑制传播图遍历契约](../../zh-CN/03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3604` / `SR23-05`; binds to `I-13`, `I-16`, `I-20`, `I-22`, `I-23`, `I-24`).
 
@@ -70,3 +70,4 @@ document_metadata:
   - `GATE-SR23-05-04`: Deep/wide suppression traversal enforces batch/frontier/depth caps and idempotent restart (`I-16`).
   - `GATE-SR23-05-05`: `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` and `SCOPE_QUARANTINE_FENCED` (`FAILED_NEEDS_INTERVENTION`) keep `ActiveSuppressionFence` armed (`I-20`).
   - `GATE-SR23-05-06`: EN/ZH-CN parity satisfies `I-23`/`I-24`.
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

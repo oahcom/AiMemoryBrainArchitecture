@@ -53,7 +53,7 @@ document_metadata:
 # Forget Fence Atomicity — Part 4: JF-10 / COC Owner Decisions
 
 - Document ID: D-FORGET-GATE-001-P4
-- Source revision: 2facf35cb686642053f6ee11b63404f443522dca
+- Source revision: ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 4 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6.2 JF-10 / COC Owner-decision material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
 - Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `2facf35cb686642053f6ee11b63404f443522dca`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 4 部分 — JF-10 / COC Owner 决议](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
@@ -149,3 +149,4 @@ D accepts the bridge's prospective-participant ordering and barrier requirements
 - **Phase 1 Specification Closure vs Runtime Verification:** Phase 1 `JF-10` specification semantics (`SQLiteDurabilityProfile-V1` + `PublicationGateCommitProof` + unified state machines) are **SPEC_CONVERGED**; distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity are explicitly **`PHASE2_DEFERRED`** and do not block Phase 1 specification convergence. Runtime conformance suites (`D36`, `JF10-01..13`, Storage crash/fault injection) remain **`NOT RUN / RUNTIME_UNVERIFIED`**; no production activation is authorized without runtime evidence.
 
 > **Design-Stage Approval Boundary (2026-12-10 Pure-Arch Convergence):** This specification establishes the converged Phase 1 architecture contract and Owners A–I ownership boundaries only (strictly preserving canonical invariants `I-01`–`I-24`; zero invariants beyond `I-01`–`I-24`). It does not assert implementation conformance, runtime verification, storage transaction/CAS proof, authorization freshness, or global erasure completion. `CR-P1-01` and `JF-10` remain runtime-implementation unverified until independently evidenced and accepted by the responsible owners.
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

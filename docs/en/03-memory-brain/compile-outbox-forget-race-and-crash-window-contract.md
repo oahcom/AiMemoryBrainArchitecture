@@ -48,7 +48,7 @@ document_metadata:
 # Compile Outbox vs. Forget Fence Race, 5 Crash-Window Atomic Commit, and Authoritative DLQ Replay Contract
 
 - Source: [Normative source specification](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
-- Source revision: 79e0b650e87cef4da00902e2185c36c5a9f3118f
+- Source revision: d5836391b95fc44c88227f19bc20623f3a984c15
 - Owner: Owner D (Primary: authoritative publication & atomic transaction boundary); Owner E (Compile Outbox lease & backoff); Owner I (final publication & DLQ real-time authorization).
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3406` (`SEC14-03`); umbrella `#1872`; invariants `I-16`, `I-20`, `I-23`, `I-24`.
 - Baseline anchor: closes all 7 `UNRESOLVED — E/D/I` gaps in `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md` (§2.5 `Proposed State Model`, `Required Durability and Recovery Properties`, and `UNRESOLVED — E/D/I Owner Decisions Required`).
@@ -97,3 +97,4 @@ In **Phase 1 Mode A** (single-file `brain.sqlite` under `SQLiteDurabilityProfile
 ## 7. Authoritative References
 - Martin Kleppmann, [How to do distributed locking (Fencing Tokens)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html); Microservices.io, [Transactional Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html).
 - AWS Builders' Library, [Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/); Stripe, [Idempotent Requests](https://docs.stripe.com/api/idempotent_requests); AWS SQS, [Dead-Letter Queue Redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html).
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

@@ -54,7 +54,7 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：2facf35cb686642053f6ee11b63404f443522dca
+- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
@@ -167,3 +167,4 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 D-local 文档验收要求：Operation Contract 清晰无歧义；Register/Fence 两种结果的排序明确；PublishReceipt 最低 Evidence 完整；全部十种 Fault/Race Scenario 的预期结果确定。本文仅满足文档/设计规范标准。
 
 本文不证明 D API 已存在、E 已消费最终批准 Schema、Storage Atomicity 已实现、任何 Fault Test 已通过、H/F/G 符合要求、I 已批准 Global Policy，或 Forget 已端到端/物理完成。D-REV-P1-003 仍为 Integration-open，直到 Owner 实现和 Conformance Evidence 经审查。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

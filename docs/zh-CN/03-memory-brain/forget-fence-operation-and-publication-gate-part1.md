@@ -54,7 +54,7 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：2facf35cb686642053f6ee11b63404f443522dca
+- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
 - 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
@@ -205,3 +205,4 @@ Registration 与 Fence Installation **MUST** 在共享 D Consistency Boundary �
 | 并发/结果不明确 | 按稳定 ID/Digest 解析；由权威顺序决定上述两种结果之一 | 仅当 Registration Commit 早于 Fence Point 时纳入 | Unknown 保持 Private，不能 Publish |
 
 不存在一种合法结果可以让已接受 Registration 不在捕获的 High-water 中。也不存在一种合法结果可以让 Fence 后针对被覆盖 Source 的普通 Work 获得 Accepted。如果实现无法证明哪一个 Operation 先线性化，则必须返回/保留 UNKNOWN，并在 Reconciliation 前阻止 Execution/Publication。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->
