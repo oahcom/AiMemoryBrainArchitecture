@@ -1,5 +1,6 @@
 """Regression tests for push-before SHA resolution in repository-hygiene.yml and pr-gate.yml."""
 # Supersedes reconciliation: #4300 (bb997e805a784025dbd5f1e74531b38327c77b1c)
+# Supersedes reconciliation: #4069 (913e505c7326c550158380e293509ec44ea17678)
 
 from __future__ import annotations
 
