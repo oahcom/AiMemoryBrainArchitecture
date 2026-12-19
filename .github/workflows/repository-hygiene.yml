@@ -29,6 +29,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      # Force-push and unreachable before-SHA fallback for release-staging/*
+      # (originally added in #4069 / 913e505c7326) is delegated to
+      # scripts/ci/ci_segment_lib.sh::resolve_push_before_sha.
       - name: Resolve effective push before SHA
         id: push-before
         env:
