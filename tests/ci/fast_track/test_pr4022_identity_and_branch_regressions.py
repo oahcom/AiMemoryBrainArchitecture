@@ -25,6 +25,9 @@ from scripts.ci.fast_track import serial_automerge_engine
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
+FIXED_NOW = datetime(2026, 12, 12, 9, 0, 0, tzinfo=timezone.utc)
+
+
 class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
     def test_r2_p1_cross_account_non_owner_impersonation_rejected(self) -> None:
         head_sha = "a" * 40
@@ -65,6 +68,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
                 trusted_logins_by_owner={"I": frozenset({"oahcom"})},
                 allowed_roles_by_owner={"I": frozenset({"owner:i"})},
             ),
+            now=FIXED_NOW,
         )
         self.assertFalse(v_untrusted["eligible"])
         self.assertEqual(v_untrusted["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
@@ -85,6 +89,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
             ratchet_context=owner_ack_validator.SessionIdentityRatchetContext(
                 allowed_roles_by_owner={"I": frozenset({"owner:i"})},
             ),
+            now=FIXED_NOW,
         )
         self.assertFalse(v_empty["eligible"])
         self.assertEqual(v_empty["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
@@ -131,6 +136,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
                 trusted_session_ids_by_owner={"I": frozenset({bound_sid})},
                 allowed_roles_by_owner={"I": frozenset({"owner:i"})},
             ),
+            now=FIXED_NOW,
         )
         self.assertFalse(v_unbound["eligible"])
         self.assertEqual(v_unbound["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
@@ -153,6 +159,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
                 trusted_logins_by_owner={"I": frozenset({"oahcom"})},
                 allowed_roles_by_owner={"I": frozenset({"owner:i"})},
             ),
+            now=FIXED_NOW,
         )
         self.assertFalse(v_missing_map["eligible"])
         self.assertEqual(v_missing_map["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
@@ -177,6 +184,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
                 trusted_logins_by_owner={"I": frozenset({"oahcom"})},
                 trusted_session_ids_by_owner={"I": frozenset({bound_sid})},
             ),
+            now=FIXED_NOW,
         )
         self.assertFalse(v_no_role["eligible"])
         self.assertEqual(v_no_role["fast_track_status"], "FALLBACK_TO_TRAIN_STRICT_REVIEW")
@@ -248,6 +256,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
             reviews=_review_with_sid(unbound_sid),
             comments=[],
             ratchet_context=ctx,
+            now=FIXED_NOW,
         )
         self.assertFalse(v_unbound["eligible"])
         self.assertIn("owner:I:unbound_shared_owner_session_id", v_unbound["failures"])
@@ -265,6 +274,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
             reviews=_review_with_sid(bound_sid_a),
             comments=[],
             ratchet_context=ctx,
+            now=FIXED_NOW,
         )
         self.assertFalse(v_cross_owner["eligible"])
         self.assertIn("owner:I:unbound_shared_owner_session_id", v_cross_owner["failures"])
@@ -290,6 +300,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
             reviews=_review_with_sid(bound_sid_i),
             comments=[],
             ratchet_context=ctx_no_producer,
+            now=FIXED_NOW,
         )
         self.assertFalse(v_no_producer["eligible"])
         self.assertIn("owner:I:missing_ratchet_producer_session_ids", v_no_producer["failures"])
@@ -307,6 +318,7 @@ class TestPR4022IdentityAndReleaseBranchRegressions(unittest.TestCase):
             reviews=_review_with_sid(bound_sid_i),
             comments=[],
             ratchet_context=ctx,
+            now=FIXED_NOW,
         )
         self.assertTrue(v_valid["eligible"])
         self.assertEqual(
