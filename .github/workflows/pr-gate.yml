@@ -38,7 +38,7 @@ jobs:
     steps:
       - name: Checkout PR head with full history
         if: github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.base_ref != 'main' && !startsWith(github.base_ref, 'hotfix/') && !startsWith(github.head_ref, 'hotfix/')
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
@@ -108,7 +108,7 @@ jobs:
 
       - name: Checkout repository
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -386,7 +386,7 @@ jobs:
           printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
             "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         with:
           persist-credentials: false
@@ -450,7 +450,7 @@ jobs:
       - name: Checkout PR head with full history
         id: checkout_head
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -473,7 +473,7 @@ jobs:
         id: checkout_base
         if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
         continue-on-error: true
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
           path: _trusted_base
