@@ -31,7 +31,7 @@ document_metadata:
   authority:
     canonical_status: "Canonical"
     canonical_scope: "ADR-001 canonical Fact/Claim separation model (Option A + I1), mutable Fact aggregate CAS/lifecycle, immutable ClaimRevision/FactRevision lineage, and physical DDL deferral boundary"
-    canonical_scope_id: "domain-model/adr/adr-001-fact-claim-canonical-model"
+    canonical_scope_id: "domain-model/adr-001-fact-claim-canonical-model"
     canonical_scope_keywords:
       - "adr-001"
       - "fact-claim"

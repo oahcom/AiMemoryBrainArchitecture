@@ -31,7 +31,7 @@ document_metadata:
   authority:
     canonical_status: "Non-Canonical"
     canonical_scope: "ADR-001 规范 Fact/Claim 分离模型（Option A + I1）、可变 Fact 聚合 CAS 与生命周期、不可变 ClaimRevision/FactRevision 血缘及物理 DDL 延迟冻结边界"
-    canonical_scope_id: "domain-model/adr/adr-001-fact-claim-canonical-model"
+    canonical_scope_id: "domain-model/adr-001-fact-claim-canonical-model"
     canonical_scope_keywords:
       - "adr-001"
       - "fact-claim"
@@ -51,7 +51,7 @@ document_metadata:
 # ADR-001：Fact 与 Claim 规范模型（`B-ADR-FACT-CLAIM-001` / `INT-P0-01`）
 
 - 源规范：[根级完整 ADR 规范](../../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md)
-- 源文件版本：926974a070309d41d26b54e091209c0d84d0fcc1
+- 源文件版本：06fc4b0ecc5deec5b0c0da893aa45a9d0ae42f2b
 - 英文对应：[ADR-001: Fact and Claim Canonical Model](../../../en/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md)
 - 状态：`Under-Review` / `Unverified`（语义模型 **DECIDED FOR CONVERGENCE：Option A + I1**；物理 DDL / 线缆 Schema **OPEN / DEFERRED**）
 

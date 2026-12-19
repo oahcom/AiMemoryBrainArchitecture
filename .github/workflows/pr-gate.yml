@@ -2,7 +2,7 @@ name: PR Gate (3-Job Consolidated)
 
 on:
   pull_request:
-    branches: [main, develop, 'release/**', 'hotfix/**']
+    branches: [main, 'release/**', 'hotfix/**']
     types: [opened, synchronize, reopened, edited, labeled, unlabeled, ready_for_review]
   merge_group:
     types: [checks_requested]
