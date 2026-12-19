@@ -76,3 +76,13 @@ document_metadata:
 | `#3209` | `f57ed70c859b0d061adc09b797e630a065c19847` | Pre-cutoff (`3fe59d5f1497`) ancestor superseded by `#4320` and converged in `02-domain-model/*`. |
 | `#3259` | `dee449a0c0aa676ce77725ca1186e21c4ae57a5d` | Pre-cutoff (`3fe59d5f1497`) ancestor superseded by `#4320` and converged in `scope-and-revocation-policy.md`. |
 | `#3867` | `6404a74845efdd87206e45c1b2ee5f7af72f5c15` | Already cherry-picked onto `origin/main` as `1b3faa24475b47bad3cb12a7524018a8e56e4b5a`; explicit supersedes trailer closes its 4-file replay conflict. |
+## 3. PR `#4373` (`d033c9838b70`) Governance Isolation & Supersession Status (`release/2026-12-20`)
+
+- **Why `#4373` carried `release-ejected` + `needs-owner-triage`**: After merging to `release/2026-12-19` (`d033c9838b70f3dba798f8a56cd891ad00c3e4b8`, `2026-12-19T07:30:47Z`), 11 of its 18 retroactively attested historical commits (`#3971`, `#4027`, `#4139`, `#4153`, `#3944`, `#4046`, `#4069`, `#4150`, `#4147`, `#3950`, `#3918`) triggered `cherry_pick_conflict_after_main_hotfix` on `origin/main`, causing repeated `attested_pair_a_ejected_atomic_rollback:#4153` loops. At `2026-12-19T08:35:49Z`, `release-ejected` was applied to exclude `#4373` from `_collect_verified_attestors` and break the rollback loop.
+- **No remaining re-attestation needed**: All 18 historical commits referenced in `#4373` are now individually reconciled on `origin/release/2026-12-20` (`b1b25bee424d`) or `origin/main` (`0093722b8f8e`):
+  - `#3971` (`57752862f0`) -> `#4378` (`7f51f6aee1`); `#4027` (`9743196158`) -> `#4377` (`0532c4dfd9`); `#4046` (`4aacef5c8a`) -> `#4380` (`ef721c9b44`); `#4069` (`913e505c73`) -> `#4379` (`2e950b9e71`) / `ce97abdda8`.
+  - `#4139` (`2eb476c385`), `#4153` (`55a7c8be50`), `#4150` (`78febcaf24`), `#4147` (`21a5cdb933`) -> `#4376` (`dd84a1bde3`).
+  - `#4023`/`#4187` (`b3b798357d`) -> `#4359` (`aec35490cc`); `#3950` (`a36c675db3`) -> `#4367` (`5e0e4f1ad1`); `#3918` (`077af476a5`) -> `#4384` (`67298100d1`) / `17c74386a4`.
+  - `#3944` (`3cb5d790b7`) -> `origin/main` (`69c2df1e79`, `39e3061f1c`, `682124aadd`); `#3945` (`5a90c23746`) -> `origin/main` (`72850312da`, `682124aadd`); `#3867` (`6404a74845`) -> `origin/main` (`1b3faa2447`).
+  - Pre-cutoff ancestors `#3187` (`46283e232b`), `#3463` (`3f63f546a4`), `#3209` (`f57ed70c85`), `#3259` (`dee449a0c0`) remain covered by `#4320` (`supersedes-wave-a-3187-3463-3883-3209-3259-3841-3353-reconciliation-2026-12-19.md`).
+- **Clean supersession**: This follow-up PR declares `Aimba-Supersedes-Commit: d033c9838b70f3dba798f8a56cd891ad00c3e4b8` without re-attaching `aimba-retroactive-attestation`, preserving this trilingual work record cleanly while eliminating the Bucket A missing-supersedes gap for `#4373`.
