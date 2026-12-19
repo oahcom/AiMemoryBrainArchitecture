@@ -53,7 +53,7 @@ document_metadata:
 # Forget Fence 原子性 — 第 4 部分：JF-10 / COC Owner 决议
 
 - 文档 ID：D-FORGET-GATE-001-P4
-- 源文件版本：2facf35cb686642053f6ee11b63404f443522dca
+- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 4 — JF-10 / COC Owner Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 4 部分，对应 Phase 3.6.2 JF-10 / COC Owner 决议内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
@@ -150,3 +150,4 @@ D 接受 Bridge 的 Prospective-participant Ordering 和 Barrier 要求与现有
 - **Phase 1 规范闭环与运行时验证边界：** Phase 1 `JF-10` 规范语义（`SQLiteDurabilityProfile-V1` + `PublicationGateCommitProof` + 统一状态机）已达到 **SPEC_CONVERGED**；分布式 XA `prepared-XID` / COC 法定人数 / 多 PolicyDomain 原子性显式标记为 **`PHASE2_DEFERRED`**，不阻塞 Phase 1 规范收敛。运行时一致性套件（`D36`、`JF10-01..13`、Storage 崩溃/故障注入）仍为 **`NOT RUN / RUNTIME_UNVERIFIED`**；未获运行时证据前不得授权生产激活。
 
 > **设计阶段批准边界（2026-12-10 Pure-Arch Convergence）：** 本规范仅确立已收敛的 Phase 1 架构契约与 Owners A–I 权责边界（严格遵循规范不变量 `I-01`–`I-24`；零新增 `I-01`–`I-24` 之外的不变量），不声称实现一致性、运行时验证、存储事务/CAS 证明、授权新鲜度或全局擦除已完成。`CR-P1-01` 与 `JF-10` 在获得负责 Owner 独立举证与验收前仍保持运行时实现未验证状态。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

@@ -48,7 +48,7 @@ document_metadata:
 # Compile Outbox 与 Forget Fence 竞态、5 崩溃窗口原子提交与权威 DLQ 重放契约
 
 - 源规范：[规范性原文](../../../03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md)
-- 源版本：79e0b650e87cef4da00902e2185c36c5a9f3118f
+- 源版本：d5836391b95fc44c88227f19bc20623f3a984c15
 - 责任人：Owner D（主责：权威发布与原子事务边界）；Owner E（编译 Outbox 租约与退避）；Owner I（最终发布与 DLQ 实时鉴权）。
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3406`（`SEC14-03`）；同域政策前伞单 `#1872`；不变量 `I-16`、`I-20`、`I-23`、`I-24`。
 - 基线锚点：全量收口 `05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`（§2.5 `Proposed State Model`、`Required Durability and Recovery Properties` 与 `UNRESOLVED — E/D/I Owner Decisions Required`）全部 7 项 `UNRESOLVED — E/D/I` 缺口。
@@ -97,3 +97,4 @@ document_metadata:
 ## 7. 权威一手参考证据
 - Martin Kleppmann，[How to do distributed locking (Fencing Tokens)](https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html)；Microservices.io，[Transactional Outbox Pattern](https://microservices.io/patterns/data/transactional-outbox.html)。
 - AWS Builders' Library，[Timeouts, retries, and backoff with jitter](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)；Stripe，[Idempotent Requests](https://docs.stripe.com/api/idempotent_requests)；AWS SQS，[Dead-Letter Queue Redrive](https://docs.aws.amazon.com/AWSSimpleQueueService/latest/SQSDeveloperGuide/sqs-configure-dead-letter-queue-redrive.html)。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

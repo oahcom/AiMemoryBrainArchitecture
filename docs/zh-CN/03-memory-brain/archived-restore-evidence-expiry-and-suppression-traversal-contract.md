@@ -50,7 +50,7 @@ document_metadata:
 # 归档记忆恢复前置校验、证据过期隔离与有界抑制依赖图遍历契约（`SR21-05`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
-- 源文件版本：2450ec7b2bf775479522643636d594a2ecbc5a6d
+- 源文件版本：87b071e74b7bfd8d787845a556f935291d87957a
 - 英文对应：[Archived Restore Prechecks, Evidence Expiry Quarantine, and Bounded Suppression Traversal Contract](../../en/03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3518` / `SR21-05` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-06`、`I-13`、`I-16`、`I-20`、`I-22`、`I-23`、`I-24`，不变量集合保持不变）。
 
@@ -62,3 +62,4 @@ document_metadata:
 
 - 与 `03-memory-brain/canonical-read-snapshot-and-bounded-suppression-traversal-contract.md` §3 共享单一规范有界抑制遍历状态机与 `ERR_SUPP_TRAV_*` 错误码体系：Phase 0 `FENCE_ARMED`（`O(1)` 原子安装 `ActiveSuppressionFence`）-> Phase 1 `DRAINING_CHUNKED_FENCED`（确定性防环字典序 BFS、`visited` 集、`cycle_edges_detected` 与持久化 `checkpoint_frontier_cursor`）-> `COMPLETED`；统一 `[TO_VALIDATE]` 上限（`max_traversal_depth: 16`、`max_visited_nodes` / `max_total_nodes_per_job: 100000`、`max_traversal_wall_clock_ms` 及分批上限 `500/2000/4096/20ms`）；溢出严禁静默截断，原子转入 `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` 并两级升级至 `DRAINING_CHUNKED_FENCED` 与 `SCOPE_QUARANTINE_FENCED`（别名 `FAILED_NEEDS_INTERVENTION`，P0 告警），`COMPLETED` 前严禁撤除 `ActiveSuppressionFence`。
 - `GATE-SR21-05-01..06` 验证 3 跳僵尸恢复阻断、过期证据隔离、Epoch/CAS 竞态、防环 BFS、溢出围栏封闭及崩溃恢复与 `I-23`/`I-24`。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

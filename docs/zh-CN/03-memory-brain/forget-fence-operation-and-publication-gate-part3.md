@@ -53,7 +53,7 @@ document_metadata:
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：2facf35cb686642053f6ee11b63404f443522dca
+- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
@@ -291,3 +291,4 @@ D 拒绝任何允许以下行为的实现：
 | I Global Forget Inventory and Completion Evidence | I | session-i-security-governance-2026-11-16 | d52cd47972bd9d1d17f0fe6f2ab09646d084a80b | 09-security-governance/global-forget-target-inventory-and-completion-evidence.md | 9100061fa986fb6676656169de3fcf9fc1c72664 | Artifact Exists；CANDIDATE；跨 Owner Conformance OPEN |
 
 同期发现的依赖分支 HEAD：B 66adf6bdcf5ec69a146fe75afe20ce3b85af8448；C a585307222b0169c007915c25ff8ed0da517f3e4；F f86f9b536ea69d8e0fbb4bf290c7023ef0eada76；G 557c68fd863f73dd09f6fccb3b9e920740db2e9c；H 1ee65928f123d92a4758b0de09bc8d6df1e46253；main 8a6414158c9c056c1638222534e1993d1bbc99d2。这些是依赖上下文，不代表跨模块批准。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

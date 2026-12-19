@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - Source: [Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- Source revision: 5d3aebbc9849c784aaf175184d7b940cd0fcccf7
+- Source revision: e217f9a3cd22a9e9744041f5fb66ba24260ec2ce
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease Fencing and Authority Boundary Contract (Unified SSOT)
 
 - Status: **Draft Proposed Contract / Informative (Pending Owner D/E/G Ratification)**
@@ -121,3 +121,4 @@ Every Phase 1 SQLite write transaction MUST open with `BEGIN IMMEDIATE`, enforce
 | Tier 2 (Runtime Evidence) | Crash, power-loss, NTP wall-clock-jump immunity, and `SQLITE_BUSY` fault-injection tests | Downstream runtime verification evidence (`NOT RUN`); NOT claimed by this Phase 1 design contract. |
 
 Negative Fail-Closed vectors: (1) stale `lease_epoch` commit MUST fail with `LEASE_EPOCH_STALE`; (2) duplicate commit on a `COMMITTED` intent MUST return `ALREADY_COMMITTED`; (3) lock contention MUST surface `STORAGE_BUSY_RETRYABLE`; (4) any forbidden transaction-interior I/O or external wait MUST fail fast with `ERR_LOCK_HOLD_VIOLATION` and zero partial writes; (5) NTP wall-clock jump (forward or backward) MUST NOT trigger premature lease expiry or stall monotonic orphan reclamation; (6) after process/host restart (`boot_id` or `clock_epoch` changes), any non-terminal intent from a prior clock domain MUST immediately become `EXPIRED`/preemptable with `storage_fencing_clock` advanced (never surviving via raw cross-restart `lease_deadline_mono_ms` comparison), and re-lease MUST rebase `(boot_id, clock_epoch)` before computing a new deadline.
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->
