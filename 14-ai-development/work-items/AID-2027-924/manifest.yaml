@@ -1,0 +1,126 @@
+work_item_id: AID-2027-924
+title: 'docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765)'
+class: DOC
+risk: UNASSESSED
+risk_rationale: 'Backfills 1-to-1 Work Item AID-2027-924 for PR #3877 (Issue #3765); zero edits to crates/** or INDEX.md. No human Owner risk assessment is recorded.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'Track CN2 1-to-1 Work Item registration for PR #3877 (Issue #3765) targeting release/2026-12-11.'
+date: '2026-12-10'
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3877
+base_branch: release/2026-12-11
+base_commit_sha: 1f8951c616543f016acb9291eaf81462b4ef7876
+scope:
+  objective: 'Deliver PR #3877 (docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765)) with 1-to-1 Work Item AID-2027-924 traceability.'
+  in_scope:
+    - 06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    - docs/en/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    - docs/zh-CN/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    - 06-memory-context/context-reconciliation.md
+    - docs/en/06-memory-context/context-reconciliation.md
+    - docs/zh-CN/06-memory-context/context-reconciliation.md
+    - 06-memory-context/context-version-immutability-decision.md
+    - docs/en/06-memory-context/context-version-immutability-decision.md
+    - docs/zh-CN/06-memory-context/context-version-immutability-decision.md
+    - scripts/bilingual-baseline.txt
+    - scripts/ci/baselines/bilingual-docs.txt
+    - 14-ai-development/work-items/AID-2027-924/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-924/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-924/session-evidence.md
+  out_of_scope:
+    - Modifying crates/** or 14-ai-development/work-items/INDEX.md.
+    - Unlocking or merging directly into main.
+  acceptance_criteria:
+    - 'AID-2027-924 has a create-only A claim ref bound to PR #3877 and Issue #3765.'
+    - All PR paths are explicitly declared in manifest.yaml and pass all local validators and SE_LIVE with rc=0.
+evidence:
+  record: 14-ai-development/work-items/AID-2027-924/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-924/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-924/session-evidence.md
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: 06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    relationship: design
+  - path: docs/en/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    relationship: reference
+  - path: 06-memory-context/context-reconciliation.md
+    relationship: design
+  - path: docs/en/06-memory-context/context-reconciliation.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-reconciliation.md
+    relationship: reference
+  - path: 06-memory-context/context-version-immutability-decision.md
+    relationship: design
+  - path: docs/en/06-memory-context/context-version-immutability-decision.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/context-version-immutability-decision.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-924/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-924/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-924/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IMPLEMENTED
+  summary: 'docs(memory-context): CM19-05 context reconciliation saga, 11-class drift matrix, G-CON-01..07 & CVI-01..08 contract (Closes #3765) plus 1-to-1 AID-2027-924 Work Item bundle.'
+  files_changed:
+    - 06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    - docs/en/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    - docs/zh-CN/06-memory-context/context-reconciliation-saga-drift-classification-and-cvi-conformance-contract.md
+    - 06-memory-context/context-reconciliation.md
+    - docs/en/06-memory-context/context-reconciliation.md
+    - docs/zh-CN/06-memory-context/context-reconciliation.md
+    - 06-memory-context/context-version-immutability-decision.md
+    - docs/en/06-memory-context/context-version-immutability-decision.md
+    - docs/zh-CN/06-memory-context/context-version-immutability-decision.md
+    - scripts/bilingual-baseline.txt
+    - scripts/ci/baselines/bilingual-docs.txt
+  tests:
+    - python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json
+    - python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline 1f8951c616543f016acb9291eaf81462b4ef7876
+    - python3 scripts/ci/check_session_identity.py --preflight --base-ref 1f8951c616543f016acb9291eaf81462b4ef7876
+    - python3 scripts/ci/check_work_item_placeholders.py
+    - python3 scripts/ci/check_repository_hygiene.py --base 1f8951c616543f016acb9291eaf81462b4ef7876 --head HEAD
+    - python3 scripts/check_bilingual_docs.py
+    - python3 scripts/check_source_revision_pointers.py
+    - python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD
+session_evidence:
+  - role: 'Worker session for PR #3877 (Refs #3765, umbrella #1870) and AID-2027-924 registration.'
+    issue_refs:
+      - '#3765'
+      - '#1870'
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-924/prompt-v1.md
+    executed_prompt_sha256: 3bbf566ce586f09fac8b61e719ff0fac25953cc7df6bff707ff36669bda37744
+    executed_prompt_bytes: 881
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-924/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-924/prompt-v1.md
+prompt_sha256: 3bbf566ce586f09fac8b61e719ff0fac25953cc7df6bff707ff36669bda37744
+prompt_bytes: 881
+prompt_file_blob_sha: 1f5c6d3c9fb48dae084def59aa7d7cfd14edee8a
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-924/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-924/prompt-v1.md
+  blocker_reason: Independent cold-start reviews and Owner acceptance are not claimed by this Work Item.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+branch: docs/issue-3765-cm19-05-reconciliation-saga-cvi

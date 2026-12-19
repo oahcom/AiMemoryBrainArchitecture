@@ -5,21 +5,19 @@ document_metadata:
   role: guide
   lifecycle:
     approval:
-      decision_status: Approved
-      approver: "Architecture Governance"
-      decision_date: "2026-12-01"
-      approved_version:
-        scheme: content-hash
-        value: "54abfd57d86f288ee6b5d040dc2c297eef37c57ebe473dec6950b4ba351511b2"
+      decision_status: Under-Review
+      approver: null
+      decision_date: null
+      approved_version: null
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Verified
-      last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: c372dc0f8a725ccfd972887c6c8631542c94665d. Approval remains Draft; evidence verification remains Unverified."
+      verification_status: Unverified
+      last_verification_note: "Retired machine-stamped Approved status per GOV-DOC-002; synced with canonical system-overview.md (#3141)."
     usage_status: Active
-    modification_status: Pending-Reapproval
+    modification_status: Modified
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System architecture overview guide"
@@ -138,7 +136,7 @@ These states are distinct:
 Acceptance does not mean a memory has been formed, and compilation does not mean indexing has completed.
 
 ### 4.3 Memory Runtime — serving memory during interaction
-It retrieves candidate memories, evaluates activation value, maintains bounded working sets, and provides recommendations to the Context Manager. Runtime does not own Canonical Memory or Context Version authority.
+It observes normalized telemetry through its named **Memory Observer** subcomponent (Owner F, D-9 / Issue `#1181`), retrieves candidate memories, evaluates activation value, maintains bounded working sets, and provides recommendations to the Context Manager. Durable, memory-producing observations route to Owner E's normal Event ingress, while transient interaction-time signals stay inside F/G. Neither Runtime nor Memory Observer owns Canonical Memory, Event persistence, or Context Version authority (`observer_emits_no_canonical_write`).
 
 ### 4.4 Memory Context — the memory view needed for a task
 It is neither the entire memory database nor the full prompt. It is a scoped, versioned set of memories assembled by the Brain for an Agent, task, environment, permission context, and budget. The Brain applies Add, Update, Remove, Replace, Reorder, and Compact operations to the region it manages. Changes take effect at the agreed next inference-context assembly boundary.
@@ -176,6 +174,8 @@ Agent Telemetry (task and environment signals)
         ↓
 BMCP
         ↓
+Memory Observer (Owner F subcomponent; bounded signals only)
+        ↓
 Retrieval & Activation
         ↓
 Context Planner / Editor
@@ -190,6 +190,8 @@ Applied Acknowledgement
 ~~~
 
 Applied proves that the Adapter applied the corresponding version at the agreed boundary. It does not prove that the model noticed, understood, or followed the memory.
+
+Proactive preflight admission, Stage-0 zero-LLM transition throttling (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), the `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 (`#3201` / `COG-20261209-05` / `GATE-AC-02`) are governed by `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` and `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, where `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`.
 
 ### 5.3 Forget and revocation
 

@@ -5,7 +5,7 @@ document_metadata:
   role: index
   lifecycle:
     approval:
-      decision_status: Approved
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -42,7 +42,7 @@ document_metadata:
       - navigation
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     source: "09-security-governance/README.md"
 ---
@@ -70,6 +70,7 @@ AID-2026-109 仅恢复由 F4、F6、F7 缺口映射出的五份政策/契约文�
 - [Principal、ActorRef 与授权契约](principal-actor-and-authorization-contract.md)
 - [Scope 与撤销政策](scope-and-revocation-policy.md)
 - [安全与身份概览](security-and-identity-overview.md)
+- [Phase 1 无状态授权裁决与 ADR](phase1-stateless-authorization-ruling-and-adr.md)
 
 ---
 
@@ -171,3 +172,75 @@ DG-DEV-01 仅在此登记、未就地改写：本片只追加章节，不改动�
 | 外部联邦与密钥轮换的 Phase-2 决策 | Architecture Owner | Owner Ruling 2026-12-01 |
 
 本页只登记存在性、偏差与所有权，不宣称符合性、不宣称 Owner 验收、不宣称任何运行时测试结果。
+## 威胁模型、APR-v2 供应链防篡改与 CVE 红队门禁（`#3334`）
+
+- **威胁模型与 CVE 回归向量**：[`threat-model-and-adversarial-test-plan.md`](./threat-model-and-adversarial-test-plan.md) §7 登记全部 9 组红队回归向量：`RT-CVE-49596`、`RT-CVE-6514`、`RT-CVE-32711`、`RT-CVE-54135`、`RT-CVE-53109`、`RT-CVE-67644`、`RT-CVE-64439`、`RT-CVE-68664`、`RT-CVE-33017`。
+- **SQLite 适配器 CVE 加固**：[`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md) 规范过滤键正则白名单、`realpath` + 分隔符前缀与禁多态反序列化条款。
+- **CVE 红队 CI 门禁**：`scripts/ci/check_cve_redteam_gate.py`、`.github/workflows/security-redteam-gate.yml` 与 [`02-domain-model/sqlite-adapter-cve-hardening-addendum.md`](../02-domain-model/sqlite-adapter-cve-hardening-addendum.md)（APR-v2 DSSE/Sigstore 侧车与校验器由父 PR `#3960` 独立交付）。
+
+## 扩展纯架构安全契约（恢复集之外）
+
+以下纯架构设计规范与 AID-2026-109 恢复的五份文档并列索引，不改变其恢复范围或 `DG-DEV-01` 记录：
+
+- [零信任记忆写入管线与检索侧信道硬防线契约](zero-trust-memory-write-and-retrieval-side-channel-contract.md)（`Draft`、`Unverified`、`Non-Canonical`、`Informative`；Issue `#3880` 替代 `#3149`，已接线至 [威胁模型与对抗测试计划](threat-model-and-adversarial-test-plan.md) `ADV-14`）。
+
+## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
+
+- **主规范权威与废弃旧稿清单**：核心主规范：`security-and-identity-overview.md`、`principal-actor-and-authorization-contract.md`、`scope-and-revocation-policy.md`、`forget-retention-backup-and-erasure-policy.md`、`threat-model-and-adversarial-test-plan.md`、`global-forget-target-inventory-and-completion-evidence.md`。废弃旧稿清单：`partial-scope-projection-addendum.md`（`usage_status: Superseded`；63 份 Active + 1 份 Superseded = 64/64 全量建索）。
+- **本次补全建索的生效伴随契约（新增 56 份；总计 64/64 全量建索）**：
+  - `anti-replay-nonce-window-and-pre-commit-recheck-contract.md`（`Non-Canonical` / `Normative`）
+  - `audit-and-exception-governance.md`（`Non-Canonical` / `Informative`）
+  - `backup-catalog-pitr-quarantine-and-dr-anti-resurrection-contract.md`（`Candidate` / `Normative`）
+  - `backup-erasure-schedule-and-external-copy-attestation-contract.md`（`Candidate` / `Normative`）
+  - `break-glass-emergency-authorization-contract.md`（`Canonical` / `Normative`）
+  - `cedar-policy-bundle-signing-evaluation-bounds-and-schema-drift-contract.md`（`Candidate` / `Normative`）
+  - `closed-world-producer-inventory-and-ghost-writer-defense-contract.md`（`Non-Canonical` / `Informative`）
+  - `confidential-runtime-tee-attestation-and-encrypted-retrieval-contract.md`（`Non-Canonical` / `Informative`）
+  - `cryptographic-erasure-key-hierarchy-and-media-proof-contract.md`（`Non-Canonical` / `Normative`）
+  - `delegation-attenuation-confused-deputy-and-cascading-revocation-contract.md`（`Non-Canonical` / `Normative`）
+  - `di-authority-proof-envelope-and-key-rotation-contract.md`（`Non-Canonical` / `Informative`）
+  - `embedding-inversion-membership-inference-and-vector-privacy-contract.md`（`Canonical` / `Normative`）
+  - `envelope-encryption-worm-crypto-erasure-and-rats-contract.md`（`Canonical` / `Normative`）
+  - `external-issuer-federation-kms-key-rotation-and-cross-domain-trust-contract.md`（`Non-Canonical` / `Normative`）
+  - `external-recipient-registry-onward-erasure-and-webhook-revocation-contract.md`（`Non-Canonical` / `Normative`）
+  - `forget-anti-rollback-recovery-addendum.md`（`Non-Canonical` / `Informative`）
+  - `forget-cross-domain-attestation-and-inventory-seal-contract.md`（`Non-Canonical` / `Informative`）
+  - `forget-legal-hold-retention-conflict-and-exception-lifecycle-contract.md`（`Non-Canonical` / `Normative`）
+  - `forget-restore-independent-witness-acceptance-matrix.md`（`Candidate` / `Normative`）
+  - `global-forget-inventory-completeness-and-cross-owner-evidence-contract.md`（`Non-Canonical` / `Informative`）
+  - `global-forget-legal-hold-and-completion-envelope-v2-contract.md`（`Candidate` / `Normative`）
+  - `global-forget-shared-envelope-owner-alignment-and-signoff-contract.md`（`Candidate` / `Normative`）
+  - `i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md`（`Non-Canonical` / `Informative`）
+  - `inference-provider-cache-isolation-and-external-forget-escalation-contract.md`（`Candidate` / `Normative`）
+  - `jcs-utf16-signing-parity-and-privileged-write-admission-contract.md`（`Candidate` / `Normative`）
+  - `joint-epoch-and-reinstatement-provenance-contract.md`（`Candidate` / `Normative`）
+  - `local-hardware-witness-keychain-attestation-and-offline-lease-contract.md`（`Non-Canonical` / `Normative`）
+  - `local-process-boundary-ipc-sandbox-and-secret-zeroization-contract.md`（`Candidate` / `Normative`）
+  - `memory-egress-taint-flow-and-exfiltration-barrier-contract.md`（`Non-Canonical` / `Normative`）
+  - `memory-poisoning-sleeper-trigger-and-sybil-ranking-defense-contract.md`（`Candidate` / `Normative`）
+  - `memory-poisoning-taint-lattice-and-i12-isolation-contract.md`（`Non-Canonical` / `Informative`）
+  - `multi-policy-domain-forget-atomicity-and-saga-compensation-contract.md`（`Candidate` / `Normative`）
+  - `non-reconstructive-observability-telemetry-minimization-and-support-bundle-contract.md`（`Non-Canonical` / `Normative`）
+  - `parametric-unlearning-adapter-invalidation-and-backflow-firewall-contract.md`（`Candidate` / `Normative`）
+  - `partial-scope-projection-addendum.md`（`Non-Canonical` / `Informative`）
+  - `partial-scope-projection-cache-and-read-port-isolation-contract.md`（`Candidate` / `Normative`）
+  - `partial-scope-projection-digest-and-side-channel-defense-contract.md`（`Candidate` / `Normative`）
+  - `partial-scope-projection-security-and-adversarial-conformance-harness-contract.md`（`Non-Canonical` / `Normative`）
+  - `phase1-key-algorithm-versioning-and-grace-revocation-contract.md`（`Candidate` / `Normative`）
+  - `phase1-policy-domain-permission-epoch-monotonicity-contract.md`（`Candidate` / `Normative`）
+  - `phase1-stateless-authorization-enforcement-and-conformance-contract.md`（`Candidate` / `Normative`）
+  - `phase1-trusted-key-lifecycle-and-verifier-fail-closed-contract.md`（`Candidate` / `Normative`）
+  - `phase2-decision-cache-12d-and-revocable-lease-contract.md`（`Candidate` / `Informative`）
+  - `phase2-federation-and-kms-rotation-contract.md`（`Non-Canonical` / `Informative`）
+  - `phase2-permission-epoch-partitioning-and-high-fanout-revocation-contract.md`（`Non-Canonical` / `Informative`）
+  - `policy-exception-breakglass-dual-control-and-expiry-contract.md`（`Non-Canonical` / `Normative`）
+  - `producer-identity-environment-binding-and-accepted-receipt-security-contract.md`（`Non-Canonical` / `Normative`）
+  - `publish-gate-revocation-freshness-and-commit-linearization-contract.md`（`Candidate` / `Normative`）
+  - `restore-fenced-witness-crypto-erasure-and-rats-contract.md`（`Canonical` / `Normative`）
+  - `scope-dag-ancestor-deny-ceiling-and-ttl-ratification-contract.md`（`Candidate` / `Normative`）
+  - `security-conformance-evidence-and-accepted-receipt-contract.md`（`Candidate` / `Normative`）
+  - `signed-audit-ledger-witness-checkpoint-and-failclosed-recovery-contract.md`（`Non-Canonical` / `Normative`）
+  - `silent-reinstatement-prevention-and-provenance-independence-contract.md`（`Non-Canonical` / `Normative`）
+  - `subject-export-third-party-redaction-and-audit-bundle-privacy-contract.md`（`Non-Canonical` / `Normative`）
+  - `untrusted-memory-instruction-hierarchy-and-prompt-delimitation-contract.md`（`Candidate` / `Normative`）
+  - `zero-trust-delegation-channel-binding-and-epoch-causality-contract.md`（`Non-Canonical` / `Informative`）

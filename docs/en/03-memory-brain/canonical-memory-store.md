@@ -23,7 +23,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
+      last_verification_note: "§17 rewritten in-place to bind Forget Fence authority solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md; temporary conflict banner removed. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -36,7 +36,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (historical candidate; Fence boundary controlled by AID-2026-089)"
+    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (Forget Fence authority bound solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md)"
     canonical_scope_id: "memory-brain/canonical-memory-store"
     canonical_scope_keywords:
       - canonical-memory-store
@@ -51,9 +51,6 @@ document_metadata:
     zh-CN: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
 ---
 # Canonical Memory Store
-
-> **AUTHORITY-BOUNDARY & STATUS NOTICE.** Per the `GOV-DOC-002` metadata block above, this document is classified as `normative_status: Normative` and `usage_status: Active`, while its approval and change-control state remains `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, and `approval_applicability: Not-Applicable-To-Current-Version` (`canonical_status: Candidate` on the authoritative source; `Non-Canonical` on language mirrors) — normative classification is distinct from approval completion, and this notice does not assert Owner D or cross-owner final approval. Its historical §17 Fence-owner wording has been superseded by `AID-2026-089` (PR #1232, merge commit `d914e8a1f8a1ba24c21c41a9249489d544388185`): D is the sole logical issuer of `ForgetOperation` identity/state and `ForgetFence` generation/cursor; Storage-local fence rows are D-derived, rebuildable projections; I owns authorization, global policy and Global Forget Completion. Do not interpret §17 as granting I Fence issuance or Storage independent Fence authority. Any cross-authority D/I joint clause marked `Pending Joint D/I Ratification` (including the proposed §9 retention invariant `tombstone_retention_ttl > max_backup_retention_ttl`; see proposed bilateral boundary clarification in `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4) remains explicitly proposed and non-binding until explicitly ratified by both Owner D and Owner I.
-
 
 **Status:** Authority and immutability DECIDED; detailed record layouts and transaction implementation CANDIDATE pending engineering validation.  
 **Related blockers:** INT-P0-01, INT-P0-02, INT-P0-03, INT-P0-04, INT-P1-02, INT-P1-06; DM-001..DM-013.
@@ -96,7 +93,7 @@ No independent truth adjudication, extraction, embedding generation, retrieval r
 
 All records have typed IDs, schema_version, ownership ScopeRef, applicable ScopeRefs, actor/time metadata and content digest where content-bearing. A version snapshot stores canonical object references as typed references, not free-form IDs. Sensitive Evidence content may be stored separately behind stricter authorization; the MemoryVersion stores only authorized ContentRefs and integrity digests.
 
-Claim and Fact persistence is explicitly **ADR-BLOCKED** under INT-P0-01. Until approved, this document permits only a neutral PropositionRef/opaque proposal envelope in non-frozen interfaces; do not generate DDL, public schema, stable cross-module wire fields, or immutable Fact/Claim object identities from either alternative. Candidate revision model: stable Claim identity plus immutable ClaimRevision IDs, each revision tied to one or more MemoryVersions; this remains CANDIDATE under INT-P1-02.
+The semantic model for Claim and Fact is converged by landed `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` (Option A + I1: `Claim` vs `Fact` separation with stable identity, mutable aggregate `aggregate_revision`, and immutable `ClaimRevision`/`FactRevision` linked to `MemoryVersion`s). Physical DDL, storage table layout, and cross-module wire encoding remain **OPEN** until physical schema ratification; until then, non-frozen interfaces continue using the neutral `PropositionRef`/opaque proposal envelope (`03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md`, `SR22-01`) with zero premature DDL or wire freeze.
 
 ## 7. State Machine
 
@@ -128,7 +125,12 @@ Commit sequence:
 - No cross-scope reference is accepted without explicit authorized sharing.
 - Projection lag never changes canonical truth.
 - LifecycleEvent is the unique transition authority (resolves DM-008 candidate).
-- Forget does not silently rewrite history; governed erasure makes payload unavailable while retaining only the frozen **non-reconstructive Tombstone field set** (`tombstone_id`, `tenant_id`, `partition_id`, `target_type`, `target_id_or_digest`, `forget_operation_id`, `forget_fence_generation`, `target_set_digest`, `i_permission_epoch`, `created_at_utc`, `tombstone_retention_ttl` — zero plaintext, zero reversible payload, embeddings, or snippets). Separately, to prevent zombie data resurrection on old-backup restore, **`tombstone_retention_ttl > max_backup_retention_ttl`** is recorded as a **proposed target invariant (Pending Joint D/I Ratification; non-binding until explicitly ratified by both Owner D and Owner I — not unilaterally `DECIDED` by Owner D; see proposed bilateral boundary clarification in `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4)**, where `max_backup_retention_ttl` is defined by **Owner I**'s authoritative retention policy as the explicit, finite, strictly positive maximum retention ceiling (`max(...)`) across all governed backup/snapshot/archive/legal-hold classes attested by verifiable backup-catalog evidence (`09-security-governance/forget-anti-rollback-recovery-addendum.md`). Independently of that unratified joint inequality, unknown, unbounded, or unattested backup retention ceilings are governed solely by **Owner I**'s fail-closed quarantine policy in `09-security-governance/forget-anti-rollback-recovery-addendum.md` (informative cross-reference only; not a D-issued normative requirement). By contrast, under the proposed D/I joint target above (non-binding until explicitly ratified by both Owner D and Owner I), any restore candidate whose backup age is `>= tombstone_retention_ttl` (or whose tombstones have been purged) is proposed to fail closed and remain quarantined upon bilateral ratification; Owner D retains sole authority over canonical Tombstone semantics and Owner I retains authority over retention policy and backup-catalog evidence.
+- Forget does not silently rewrite history; governed erasure makes payload unavailable while retaining only a **non-reconstructive Tombstone field set** (zero plaintext, zero reversible payload, embeddings, or snippets) governed under an explicit **bilateral D/I field-authority mapping per `AID-2026-001`** (`14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §§2, 4):
+  - **D-owned canonical Tombstone fields (`DECIDED`, Owner D domain only):** `tombstone_id`, `tenant_id`, `partition_id`, `target_type`, `target_id_or_digest`, `forget_operation_id`, `forget_fence_generation`, `target_set_digest`, `created_at_utc`. Owner D owns canonical Tombstone identity, lifecycle, and `ForgetFence` semantics for these fields.
+  - **Cross-domain / Owner I-owned fields carried on Tombstone (`PENDING JOINT D/I RATIFICATION` per `AID-2026-001` §§2, 4 — NOT unilaterally `DECIDED` by Owner D):**
+    - `i_permission_epoch`: **Owner I-owned** authorization/revocation epoch anchor consumed opaquely by D (Owner D MUST NOT mint, advance, or redefine `i_permission_epoch`; its cross-domain field/authority binding on canonical Tombstone remains pending bilateral D/I ratification).
+    - `tombstone_retention_ttl`: **Joint D/I boundary** (Owner D persists the non-reconstructive retention field; **Owner I** owns retention/legal-hold policy and ceiling derivation; its cross-domain binding and acceptance criteria remain pending bilateral D/I ratification).
+  - Separately, to prevent zombie data resurrection on old-backup restore, **`tombstone_retention_ttl > max_backup_retention_ttl`** is recorded as a **proposed target invariant (Pending Joint D/I Ratification; non-binding until explicitly ratified by both Owner D and Owner I — not unilaterally `DECIDED` by Owner D; see `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4)**, where `max_backup_retention_ttl` is defined by **Owner I**'s authoritative retention policy as the explicit, finite, strictly positive maximum retention ceiling (`max(...)`) across all governed backup/snapshot/archive/legal-hold classes attested by verifiable backup-catalog evidence (`09-security-governance/forget-anti-rollback-recovery-addendum.md`). Independently of that unratified joint inequality, unknown, unbounded, or unattested backup retention ceilings are governed solely by **Owner I**'s fail-closed quarantine policy in `09-security-governance/forget-anti-rollback-recovery-addendum.md` (informative cross-reference only; not a D-issued normative requirement). By contrast, under the proposed D/I joint target above (non-binding until explicitly ratified by both Owner D and Owner I), any restore candidate whose backup age is `>= tombstone_retention_ttl` (or whose tombstones have been purged) is proposed to fail closed and remain quarantined upon bilateral ratification; Owner D retains sole authority over D-owned canonical Tombstone semantics and Owner I retains sole authority over `i_permission_epoch`, retention policy, and backup-catalog evidence.
 
 ## 10. Interfaces
 
@@ -172,7 +174,7 @@ Record commit sequence, parent/result version, request digest, actor/scope IDs, 
 
 ## 17. Dependencies
 
-Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for proposal contract; F for read/projection semantics; G for pinned MemoryVersion references; H for ActorRef/wire identity; I for authorization, Forget retention/erasure policy and anti-rollback Witness governance; physical storage execution role under Owners D and I for transaction, backup and recovery execution (no tenth Owner exists outside Owners A–I).
+Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for proposal contract; F for read/projection semantics; G for pinned MemoryVersion references; H for ActorRef/wire identity; I for authorization, global retention/erasure policy, Global Forget Completion, and anti-rollback Witness governance. Forget Fence authority is bound solely to `AID-2026-089` and `01-system-architecture/forget-fence-and-completion-contract.md`: Owner D is the sole logical issuer of `ForgetOperation` identity/state and `ForgetFence` generation/cursor; Storage-local fence rows are D-derived, rebuildable projections; physical storage execution operates under Owners D and I for transaction, backup, and recovery execution without independent Fence authority (no tenth Owner exists outside Owners A–I).
 
 ## 18. Open Questions
 
@@ -180,8 +182,8 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 - CANDIDATE: stable Claim ID + immutable ClaimRevision; confirm with E/F/G.
 - OPEN: transaction/outbox implementation and atomicity guarantees.
 - DECIDED: `CanonicalCommitCursor` defines a tenant/shard-partition partial order only; cursors from different partitions are incomparable (see `01-system-architecture/system-boundaries.md` §§15.6–15.8 and `03-memory-brain/commit-cursor-semantics.md` §10).
-- DECIDED (Phase 1 D-domain non-reconstructive Tombstone field set): frozen non-reconstructive Tombstone fields (§9).
-- PENDING JOINT D/I RATIFICATION (cross-authority anti-resurrection retention invariant): `tombstone_retention_ttl > max_backup_retention_ttl` (§9) is a **proposed target invariant (Pending Joint D/I Ratification; non-binding until explicitly ratified by both Owner D and Owner I — not unilaterally `DECIDED`)**; jurisdiction-specific legal retention overrides remain governed by Owner I policy.
+- DECIDED (Phase 1 D-owned non-reconstructive Tombstone field subset only): `tombstone_id`, `tenant_id`, `partition_id`, `target_type`, `target_id_or_digest`, `forget_operation_id`, `forget_fence_generation`, `target_set_digest`, `created_at_utc` (§9).
+- PENDING JOINT D/I RATIFICATION (bilateral D/I Tombstone field-authority mapping & cross-authority anti-resurrection retention invariant per `AID-2026-001`): the cross-domain inclusion/binding of Owner I-owned `i_permission_epoch` and policy-governed `tombstone_retention_ttl` on canonical Tombstone, together with the proposed target invariant `tombstone_retention_ttl > max_backup_retention_ttl` (§9), remain **Pending Joint D/I Ratification (non-binding until explicitly ratified by both Owner D and Owner I — not unilaterally `DECIDED`)**; `i_permission_epoch` semantics and jurisdiction-specific legal retention overrides remain governed solely by Owner I policy.
 - TO_VALIDATE: storage engines, snapshot cadence, read/write and recovery benchmarks.
 
 
@@ -195,7 +197,7 @@ This section supersedes any earlier untyped use of “sequence”, “watermark�
 | `AggregateRevision` | D; one aggregate identity (Memory, Entity, Relation, etc.) | Monotonic revision number within that aggregate. It is not globally comparable and does not imply a commit-stream position. A committed revision also carries its `CanonicalCommitCursor`. |
 | `LifecycleEventCursor` | D; one Memory lifecycle stream | Tuple `(memory_id, lifecycle_event_sequence, event_id)`; sequence is contiguous within that Memory's append-only lifecycle stream. Each event also records its enclosing `CanonicalCommitCursor`. |
 | `IndexWatermark` | F; one index/channel/partition | Tuple `(index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)`. It means the partition has accounted for every canonical commit through the stated prefix; it is not a D commit cursor and never proves Forget completion. |
-| `ForgetFenceCursor` | D canonical Forget authority; operation + affected target set | Tuple `(forget_operation_id, fence_generation, target_set_digest)`; generation is monotonically allocated by D. It establishes a suppression epoch, not a commit position or index watermark. |
+| `ForgetFenceCursor` | D canonical Forget authority; operation + affected target set | Tuple `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`; generation is monotonically allocated by D. It establishes a suppression epoch, not a commit position or index watermark. |
 
 A ContextVersion remains G-owned and is not any of the above. BMCP delivery/request identifiers remain H-owned. I's permission/revocation epoch remains I-owned. No D contract defines their wire encoding.
 

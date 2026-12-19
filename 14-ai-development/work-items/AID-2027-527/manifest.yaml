@@ -1,0 +1,101 @@
+work_item_id: AID-2027-527
+title: "PR #3561: Add compaction boundary, forget backref, and monotonic CAS contract (#3099)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Standalone Pure-Arch bilingual normative specification for Issue #3099
+  plus AID-2027-527 governance evidence bundle. Zero changes to crates/**,
+  14-ai-development/work-items/INDEX.md, or branch protection.
+status: IMPLEMENTED
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "user-authorized operator (delegated by account owner)"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3561
+base_branch: release/2026-12-11
+base_commit_sha: "88ec0983d2d39b085fe346dda07566c610d26a84"
+prompt_file: "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+prompt_sha256: "f2143b836c3b4d1f6177daf6cefa69e93b64b752e0c526a73c3e34d28687ed60"
+prompt_bytes: 881
+prompt_file_blob_sha: "010c8e2a590418194ec258b495a17e77f67f0b33"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: NOT_VERIFIED
+
+scope:
+  objective: >-
+    Add compaction boundary, forget backref, and monotonic CAS contract across canonical and bilingual mirrors for Issue
+    #3099 / PR #3561, and register AID-2027-527 session evidence.
+  in_scope:
+    - "06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    - "docs/en/06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    - "docs/zh-CN/06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    - "14-ai-development/work-items/AID-2027-527/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Branch protection rulesets or repository settings"
+  acceptance_criteria:
+    - "AID-2027-527 is claimed in A authority and projected in B ledger."
+    - "Local work-item manifest schema, documentation links, session identity, and placeholder checks pass with zero new violations."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+  implementation: "06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+
+documentation:
+  - path: "06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-527/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1870"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+    executed_prompt_sha256: "f2143b836c3b4d1f6177daf6cefa69e93b64b752e0c526a73c3e34d28687ed60"
+    executed_prompt_bytes: 881
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added standalone Pure-Arch normative contract for context compaction registration boundary, forget backref invalidation, and monotonic CAS high-water mark with EN/ZH mirrors, and registered AID-2027-527 evidence.
+  files_changed:
+    - "06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    - "docs/en/06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    - "docs/zh-CN/06-memory-context/compaction-boundary-forget-backref-and-monotonic-cas-contract.md"
+    - "14-ai-development/work-items/AID-2027-527/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+  tests:
+    - "Local governance validators: check_work_item_manifest_schema.py, check_work_item_documentation_links.py, check_session_identity.py --preflight, check_work_item_placeholders.py, and precheck_pr_body.py."
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-527/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-527/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+  reviewed_base_sha: "acf223d174a5894b200f029751b61f0e90e15177"
+  reviewed_head_sha: null

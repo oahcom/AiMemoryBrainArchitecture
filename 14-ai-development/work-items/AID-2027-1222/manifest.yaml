@@ -1,0 +1,105 @@
+work_item_id: AID-2027-1222
+title: "Handle release-staging force-push EVENT_BEFORE safely in prompt-commit-trace (PR #4054)"
+class: GOV
+risk: LOW
+risk_rationale: >-
+  Fixes release-staging/* force-push EVENT_BEFORE resolution in .github/workflows/gates.yml (jobs.work-item-manifest-schema (pct_resolve_base)) by falling back to git merge-base HEAD_SHA origin/main only for force-pushed release-staging/* branches while preserving strict fail-closed exit 2 on main and release/*, adds workflow tests, and registers AID-2027-1222 session evidence for PR #4054. Zero changes to crates/** or release_train*.py.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner A (.github & scripts/ci)"
+acceptance_authority: "Architecture Governance (Owner A)"
+attribution: >-
+  Implementation and AID-2027-1222 session evidence registration for PR #4054 targeting release/2026-12-13.
+
+date: "2026-12-12"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 4054
+base_branch: release/2026-12-13
+base_commit_sha: "2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3"
+
+scope:
+  objective: >-
+    Resolve a reachable origin/main merge-base on force-pushed release-staging/* branches in .github/workflows/gates.yml (jobs.work-item-manifest-schema (pct_resolve_base)) while keeping strict fail-closed behavior on main and release/*, add unit tests in scripts/ci/test_check_prompt_commit_trace_base_resolution.py, and bind AID-2027-1222 session evidence for PR #4054.
+  in_scope:
+    - ".github/workflows/gates.yml"
+    - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
+    - "14-ai-development/work-items/AID-2027-1222/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/** or scripts/ci/release_train*.py."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py passes."
+    - "Session Evidence, repository hygiene, manifest parse, PR body path claims, and work-item claim gates pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: ".github/workflows/gates.yml"
+    relationship: implementation
+    blob_sha: "3a648843231e59a1be4f248181bb64642d8684b5"
+  - path: "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
+    relationship: code
+    blob_sha: "e1f775d8ecd5814bd860b49af63598365aac29d9"
+  - path: "14-ai-development/work-items/AID-2027-1222/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
+    relationship: reference
+    blob_sha: "b3336f3afe2f7deb84242c50e32bac820dff36a0"
+  - path: "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+    relationship: evidence
+    blob_sha: "167a3251482241e8507ecbcdb221a4406918d4cb"
+
+implementation:
+  status: IN_PROGRESS
+  summary: >-
+    Injected EVENT_FORCED and REF_NAME into prompt-commit-trace base resolution in .github/workflows/gates.yml to fall back safely to git merge-base HEAD_SHA origin/main on force-pushed release-staging/* branches, preserved strict fail-closed exit 2 on main and release/*, added RED->GREEN workflow tests in scripts/ci/test_check_prompt_commit_trace_base_resolution.py, and registered AID-2027-1222 provenance records.
+  files_changed:
+    - ".github/workflows/gates.yml"
+    - "scripts/ci/test_check_prompt_commit_trace_base_resolution.py"
+  tests:
+    - "python3 -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_check_prompt_commit_trace_base_resolution scripts.ci.test_run_captured -v"
+    - "python3 -m scripts.governance.session_evidence.validate"
+    - "python3 scripts/ci/check_repository_hygiene.py --base 2cf0ae521e10e93bd58289a4d2dc4d00aa0838f3 --head HEAD"
+
+session_evidence:
+  - role: "Implementation and AID-2027-1222 session provenance closure for PR #4054."
+    issue_refs: []
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
+    executed_prompt_sha256: "e9388586471d2a6ea5eea93aed87cf54b56435a8035497d740f5d0bee020d764"
+    executed_prompt_bytes: 1944
+    prompt_file_blob_sha: "b3336f3afe2f7deb84242c50e32bac820dff36a0"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
+prompt_sha256: "e9388586471d2a6ea5eea93aed87cf54b56435a8035497d740f5d0bee020d764"
+prompt_bytes: 1944
+prompt_file_blob_sha: "b3336f3afe2f7deb84242c50e32bac820dff36a0"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1222/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1222/prompt-v1.md"
+  blocker_reason: "Remote CI completion and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

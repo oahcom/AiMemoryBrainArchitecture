@@ -1,0 +1,121 @@
+work_item_id: AID-2027-700
+title: "docs(08-bmcp-protocol): unify Cluster 5 PRs #3184 + #3881 under Option A (Closes #3925)"
+class: DOC/ARCH
+risk: R1
+risk_rationale: >-
+  Documentation and architecture specification rollup convergence on PR #3926
+  (consolidating #3184 and #3881 under Option A). Zero runtime Rust code changes;
+  assessed as R1.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: "Pending independent review and release-train merge on release/2026-12-11"
+attribution: "User-authorized AI-assisted Work Item registration for PR #3926 (AID-2027-700)."
+date: "2026-12-11"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3926
+base_branch: release/2026-12-11
+base_commit_sha: "b469602acc90fcf0d2a78b3ac8b3c7c5539f08e2"
+prompt_file: "14-ai-development/work-items/AID-2027-700/prompt-v1.md"
+prompt_sha256: "033fd6c348edf0e720466ffa7fe7e166d87adfae8c72e500c6167f3636cb13ad"
+prompt_bytes: 1189
+prompt_file_blob_sha: "9166509c6af17ce720480334916459e687f15223"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+scope:
+  objective: >-
+    Converge Cluster 5 08-bmcp-protocol architecture specifications (unifying
+    PR #3184 and PR #3881 under Option A) and maintain an independent 1-to-1
+    governance work-item provenance bundle (AID-2027-700) for PR #3926.
+  in_scope:
+    - "Deliver unified Option A 08-bmcp-protocol architecture documentation updates for PR #3926."
+    - "Provide complete independent 1-to-1 AID-2027-700 3-piece governance bundle bound to PR #3926."
+  out_of_scope:
+    - "Modifying crates/** or runtime Rust implementation."
+    - "Modifying 14-ai-development/work-items/INDEX.md."
+  acceptance_criteria:
+    - "All repository hygiene, work-item claim, uniqueness, documentation links, bilingual docs, source pointer, path claims, session evidence, and session identity checks pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2027-700/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-700/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-700/session-evidence.md"
+
+documentation:
+  - path: "08-bmcp-protocol/engineering-memory-data-contract.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/engineering-memory-data-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/errata/1.2.17-errata-01-owner-snapshot-i-inventory-epoch-alias.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-contract.zh-CN.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/h-rj-hw-01-typed-watermark-and-fence-binding-derivation-appendix.zh-CN.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.en.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/mcp-transport-and-memory-read-contract.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/protocol-index.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/protocol-index.zh-CN.md"
+    relationship: normative
+  - path: "08-bmcp-protocol/schema-nonempty-audit.md"
+    relationship: reference
+  - path: "08-bmcp-protocol/schema-nonempty-audit.zh-CN.md"
+    relationship: reference
+  - path: "08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/protocol-index.md"
+    relationship: normative
+  - path: "docs/en/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/protocol-index.md"
+    relationship: normative
+  - path: "docs/zh-CN/08-bmcp-protocol/version-lifecycle-state-machine.md"
+    relationship: normative
+  - path: "14-ai-development/work-items/AID-2027-700/session-evidence.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-700/prompt-v1.md"
+    relationship: reference
+
+implementation:
+  status: NOT_STARTED
+  summary: "Documentation-only Cluster 5 architecture rollup PR #3926 (unifying #3184 and #3881)."
+  files_changed: []
+  tests: []
+
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1865"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-700/prompt-v1.md"
+    executed_prompt_sha256: "033fd6c348edf0e720466ffa7fe7e166d87adfae8c72e500c6167f3636cb13ad"
+    executed_prompt_bytes: 1189
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-700/session-evidence.md"
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "AI-assisted author-side specification; local operator applied and verified"
+  reviewer_identity: Architecture Governance
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-700/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-700/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
