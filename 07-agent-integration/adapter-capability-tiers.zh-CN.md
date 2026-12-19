@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Under-Review"
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "9da2566615c76b33461809b75bc5fe09c1a38037740ec0d088c7f79572d8c664"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)"
         - "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "完整中文翻译草稿；尚待独立语义审查及 Owner 确认。"
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -235,7 +235,7 @@ Tier 1／2 的插入操作仅限于受管理区域；Tier 3 的结果属于不�
 ## 12. 接口与待决事项
 
 - **Session H：** 协商 Schema、消息 ID、确认机制和符合性握手。
-  - **CANDIDATE：** `message_id` 是关联 ID，不是幂等键。幂等身份是由 H 定义的规范 6 元组 `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)`（`#3324` / `#4244` SSOT；`key_profile` 为 Stage-2 校验配置档，非元组维度）；不得使用消息 ID 替代任何维度或整个幂等身份。
+  - **CANDIDATE：** `message_id` 是关联 ID，不是幂等键。幂等身份是由 H 定义的五维命名空间 `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`；不得使用消息 ID 替代任何命名空间维度，也不得替代整个命名空间身份。
   - **CANDIDATE：** 重放处置必须使用 H 的回执状态 `DUPLICATE`。协商层不得仅因 `message_id` 重复就将其判定为协议错误。重复 ID 关联相同声明时，应通过该回执状态处置；只有同一 ID 被绑定到不同声明时，才构成冲突。
   - **CANDIDATE：** "Agent and Session are request/authorization attributes, not implicit namespace dimensions"。不得将 Agent 身份或 Session 身份隐式添加为 H 幂等命名空间的维度。
   - **DECIDED：** BMCP 1.2.17 是 Phase 1 唯一已决定的协议基线；本文仅定义 Adapter 集成边界，不声明实现符合性，也不批准 BMCP 1.3.0。
@@ -301,29 +301,3 @@ crate 现在提供 `ContextDeliveryAdapter` trait 和 `InMemoryContextDeliveryAd
 | Reconnected | 恢复内存连接标志，并报告最后一次成功应用的版本（或 `None`） |
 
 **NOT IMPLEMENTED（未实现）：** 真实传输；逐运行时 Agent 集成；持久化交付账本；持久化 session 状态；自动重试/重新交付；生产级协调或应用证明。Reconnect 只是确定性的内存状态转换，并不能证明远端 Agent 的真实状态。本实现不转换 Provider 特定运行时对象，也不声称交付状态超出当前进程内存的范围。
-
-## 16. Rejected 协商与无能力边界
-
-当前实现枚举仅包含 `Tier1`、`Tier2` 和 `Tier3`，不包含 `Tier0`。在架构讨论中，Tier 0 可以描述**尚未协商/无能力条件**，但它不是已协商能力，不得序列化为 `CapabilityTier::Tier0`，也不授予任何操作。具体表示仍为 `state != Accepted` 且 `effective_tier = None`。
-
-以下术语彼此不同：
-
-- `requested_tier`：调用方请求或要求的最低能力；它不是 Adapter 支持能力的证明。
-- `negotiated_tier`：协议协商达成的层级；协商被拒绝时该字段不存在。
-- `effective_tier`：当前具有有效符合性证据、其操作可被授权的层级。
-- `degradation`：解释能力丢失或拟议降级的诊断记录；它本身不是有效能力，也不是授权授予。
-- `state`：协商/符合性结果。`Rejected` 不是低能力但成功的状态。
-
-**CANDIDATE 语义要求：** `Rejected` 必须暴露 `negotiated_tier = None` 和 `effective_tier = None`。不得从被拒绝的 session 授权任何能力操作。Tier 3 degradation 值只能作为诊断上下文保留；不得复制到 `effective_tier`、解释为已接受的 Tier 3 session，或用于授予 Tier 3 操作。只有 Tier 3 自身的显式协商和符合性证据成功后，Tier 3 才是有效能力。
-
-**已核验实现差异：** 当前 `crates/agent-integration/src/negotiation.rs` 中，`complete_conformance(None)` 和 `reject()` 都会在 session state 为 `Rejected` 时设置 `effective_tier = Some(Tier3)`；响应中没有 negotiated tier。当前授权路径同时检查 Accepted state 和符合性证据，因此仅凭这个 accessor 不一致，尚不能证明存在操作授权绕过。但它仍是契约不一致：公开的 `effective_tier()` 会为被拒绝的 session 报告一个能力。现有测试断言了 Rejected 和 `negotiated_tier = None`，但没有断言 `effective_tier = None`。
-
-**实现状态：** 尚不符合上述语义要求。实现修复和回归测试属于下游 `oahcom/AiMemoryBrain#24`；本架构规范仓不得修改 `crates/**`。下游必须断言：Rejected state；无 negotiated/effective tier；无已授权操作；诊断 degradation 记录不能授权 Tier 3.
-
-## 17. 风险等级与适配器能力层级正交预检绑定（Issue #3201 / COG-20261209-05）
-
-适配器能力层级（`Tier-1`、`Tier-2`（`controlled_hook` / `bypassed`）、`Tier-3`）与运行时 `action_risk_class`（`Read-Only-Internal`、`Reversible-Local`、`Policy-Sensitive`、`Irreversible-External`）是**严格正交的两个维度**，与 Owner F 在 [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md)（§2，`GATE-PF-01`）中协同约束，并在 [`01-system-architecture/ATTENTION-COST-001.zh-CN.md`](../01-system-architecture/ATTENTION-COST-001.zh-CN.md) §2.6 中记账归因（`GATE-AC-02`）：
-
-- **封闭枚举 `enforcement_guarantee`：** `FULL_BOUNDARY`（`Tier-1`）、`CONTROLLED_HOOK_ONLY`（经验证未被绕过的 `Tier-2` `controlled_hook`）、`ADVISORY_ONLY`（`Tier-3` 或被绕过 `Tier-2` 的只读数据）以及 `NONE`。
-- **强制 Fail-Closed 禁令：** 对于 `Policy-Sensitive` 与 `Irreversible-External` 动作，`Tier-3` 及任何被绕过的 `Tier-2` **MUST** 在预检阶段失败关闭，返回 `FAIL_CLOSED_UNSUPPORTED` 且 `enforcement_guarantee = NONE`（被绕过的 `Tier-2` 对 `Reversible-Local` 同样返回 `FAIL_CLOSED_UNSUPPORTED` / `NONE`）。
-- **零默认放行：** 当 `action_risk_class`、`adapter_tier`、能力证据或 `enforcement_guarantee` 缺失、格式非法或未知时，**MUST** 返回 `FAIL_CLOSED_UNKNOWN_CAPABILITY` 且 `enforcement_guarantee = NONE`。

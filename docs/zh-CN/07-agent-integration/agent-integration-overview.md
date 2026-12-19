@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -92,7 +92,7 @@ flowchart LR
   subgraph BrainSide["Memory Brain 域"]
     PG[BMCP Integration Gateway]
     T[Telemetry Normalization]
-    O[Memory Observer (Owner F)]
+    O[Memory Observer]
     R[Retrieval and Activation]
     C[Memory Context Manager]
     S[Context Synchronization]
@@ -107,7 +107,7 @@ flowchart LR
 
 **DECIDED — Brain 拥有：**
 - Canonical Memory 语义、身份、生命周期、Provenance 和 Governance。
-- 运行时观察（`Memory Observer`，Owner F / Memory Runtime 命名子组件，依 D-9 / `#1181` 仅发射有界信号，严禁规范写入或修改 `ContextVersion`，`observer_emits_no_canonical_write`）、Memory 选择与激活策略。
+- Memory 选择与激活策略。
 - 每个受管 Memory Context 的权威版本序列。
 - Brain 资源的 Scope 与 Permission 决策。
 
@@ -144,7 +144,6 @@ Adapter 不拥有 Canonical Memory、Activation Policy 或权威 Context Version
 | 规划和行动选择 | — | 主责 | — | — |
 | Telemetry 来源 | 消费 | 主责 | 映射 | 提供观察 |
 | Telemetry 语义 | 定义 | 提供 | 映射 | 提供观察 |
-| 运行时观察（Memory Observer，Owner F） | 主责（Owner F 子组件；仅发有界信号；持久化记忆观察路由至 E 正常入口） | — | 传输规范化遥测 | 提供观察 |
 | Retrieval 和 Activation | 主责 | 可请求 | 传输 | — |
 | Context Version 权威 | 主责 | — | 跟踪 Applied Version | — |
 | Inference Context 应用 | 定义目标 | 发起 Inference | 执行 | — |
@@ -450,21 +449,14 @@ Reconnect 时，先处理当前 I Authorization/PermissionEpoch 和 D ForgetFenc
 | 路径 | Blob SHA |
 |---|---|
 | `07-agent-integration/agent-integration-overview.md` | `073ff4ddf71fbcaf959107bb06ab724bfa48e63b` |
-| `07-agent-integration/adapter-capability-tiers.md` | `95afd7cb57a21f6735e1500201e893efdcf933e5` |
-| `07-agent-integration/inference-boundary-model.md` | `f1f9667aa8ad3fd93acffa6d1d73b5813b752658` |
-| `07-agent-integration/applied-evidence-contract.md` | `75fadf36ac280cdd2539b6d8d0936dd481af21c3` |
-| `07-agent-integration/delivery-replay-and-currentness.md` | `a0aad7fe1725073311ea9582fa03fa281ae8bc7b` |
-| `07-agent-integration/context-staging-and-cache-policy.md` | `60402926111c5d1ff59268de2bcb27c26871933b` |
+| `07-agent-integration/adapter-capability-tiers.md` | `60bce314c36313a14dffe476a6f2a5cf7aa03b37` |
+| `07-agent-integration/inference-boundary-model.md` | `e2d5cb6abd9ec40da6e3680531de5944fc8b14df` |
 | `07-agent-integration/telemetry-model.md` | `9bb4a77e4bd79caaf3e1faeaf77c6b42858998f0` |
 | `docs/en/07-agent-integration/agent-integration-guide.md` | `c4e076887634a9e8e46df076efb0f4b70d816e0a` |
 | `docs/zh-CN/07-agent-integration/agent-integration-guide.md` | `b68f90f70ccf0c79bc8063e70b9a084b605ba9bf` |
 
 额外的非规范翻译与实现参考 Pin：
-- Capability Tier 中文阅读翻译：`07-agent-integration/adapter-capability-tiers.zh-CN.md`，Blob `e86235dc4c67c3298ae2fce029c1d0cbb21ae773`；仅为翻译，不是第二规范源。
-- Applied Evidence EN/ZH reader mirrors: `docs/en/07-agent-integration/applied-evidence-contract.md` Blob `ae6463b4da58d6a6162582f924876b38ed0bc4ed`; `docs/zh-CN/07-agent-integration/applied-evidence-contract.md` Blob `744a52f61c89f3865afb891cb71d79d13677f646`.
-- Inference Boundary EN/ZH mirrors: `docs/en/07-agent-integration/inference-boundary-model.md` Blob `868a7fe34cead46adffdd5e1639e844bb4333a16`; `docs/zh-CN/07-agent-integration/inference-boundary-model.md` Blob `883cbf9a40f77102734ef45d991c8bc88e9145b3`.
-- Delivery Replay ZH mirror Blob `c021552949d96265151cc3a1bc793b12ea42f7f2`; Context cache ZH mirror Blob `1812ca3f478c2a396e331dcce20b167705ef8ce5`.
-
+- Capability Tier 中文阅读翻译：`07-agent-integration/adapter-capability-tiers.zh-CN.md`，Blob `85a77163d1761a38074678983ad8d89ccf25d040`；仅为翻译，不是第二规范源。
 - PR #487 Reference Model README：`crates/agent-integration/README.md`，Blob `ee68705248f80972232ebf28a4713554f377908e`。
 - PR #487 确定性 Reference Model 实现：`crates/agent-integration/src/lib.rs`，Blob `125ebfb382a43c8e7ea79b547f86eaa7b611e202`。这些仅是有限内存 Reference Evidence，不是生产 Adapter/Runtime 证明。
 

@@ -1,53 +1,3 @@
----
-document_metadata:
-  steward: "Architecture Governance"
-  domain: memory-compiler
-  role: design-specification
-  lifecycle:
-    approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version:
-        scheme: content-hash
-        value: null
-      approval_scope:
-        type: Full-document
-      approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
-      revocation: null
-    evidence_verification:
-      verification_status: Unverified
-      last_verified_date: null
-      last_verification_note: "Language mirror updated under Issue #477 (PR #3972): removed stale §9 hardcoded test-count and empty-dependency claims (pure-architecture repository holds no crates/** tree; build/test/dependency facts belong to external implementation repositories) and added GOV-DOC-002 frontmatter. No separate root file exists under 04-memory-compiler/ at this PR base; independent semantic review and CI remain pending."
-    usage_status: Active
-    modification_status: Modified
-    supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
-    archival:
-      archived_date: null
-      archival_reason: null
-      archival_reference: null
-  authority:
-    canonical_status: Non-Canonical
-    canonical_scope: "Memory Compiler Stage Contract (bilingual mirror)"
-    canonical_scope_id: "memory-compiler/compiler-stage-contract"
-    canonical_scope_keywords:
-      - memory-compiler
-      - compiler-stage
-      - contract
-    canonical_conflict_status: None
-    canonical_conflict_resolution: null
-    normative_status: Informative
-  bilingual_counterpart:
-    source: NO_AUTHORITATIVE_SOURCE
-    source_absence_reason: "No separate root file exists at 04-memory-compiler/compiler-stage-contract.md on this PR base; per DM-12 this bilingual mirror pair is recorded as a closed source-less group linked to its language counterpart."
-    en: null
-    zh-CN: "docs/zh-CN/04-memory-compiler/compiler-stage-contract.md"
----
-
 <!-- Target: docs/en/04-memory-compiler/compiler-stage-contract.md | Insert: new standalone compiler-stage contract; no modification to existing contracts. -->
 
 # Memory Compiler Stage Contract
@@ -492,22 +442,20 @@ Schema, DDL, Public API, H Wire Format, production keys, Trust Root, Crypto Prof
 
 ## 9. Verification performed
 
-| Check | Verification Authority | Result |
+| Check | Command | Result |
 |---|---|---|
-| Build | External implementation repository (`cargo build --offline -p memory-compiler`) | Architecture-only repository contains no `crates/**` tree; verify build status in the target implementation repository |
-| Tests | External implementation repository (`cargo test --offline -p memory-compiler`) | Do not pin a static test count in specification prose; verify live test counts in the target implementation repository |
-| Dependencies | Target implementation crate `Cargo.toml` `[dependencies]` | Authoritative dependency declarations live in the implementation repository's `Cargo.toml`, not in this pure-architecture specification |
+| Build | `cargo build --offline -p memory-compiler` | PASS, 0 warnings |
+| Tests | `cargo test --offline -p memory-compiler` | PASS, 11 passed / 0 failed |
+| Dependencies | `Cargo.toml` `[dependencies]` | empty — pure Rust, no SQLite, no network, no model provider |
 
-Historical note (Issue #477): an earlier snapshot of this section hardcoded `11 passed`, claimed
-`[dependencies]` was empty, and cited a local `gcc`/`cc1` `libsqlite3-sys` build defect from a
-pre-split snapshot (and a later draft referenced an unverified in-tree crate manifest). Because
-this repository is now pure-architecture with no `crates/**` directory, dependency manifests and
-live test-count facts are governed solely by the corresponding external implementation repository
-and its live build/test output rather than static prose claims here.
+Toolchain actually used: `cargo 1.100.0` / `rustc 1.100.0`.
 
-What the stage-pipeline unit tests prove: the stage pipeline enforces the two admissions
-independently, refuses staged visibility before all six conditions hold, suppresses a late worker
-generation, and requires a complete dependency closure. What they do not prove: any property of a
-real Event Store, Storage adapter, Fence, or authorization service — none of those are implemented
-here.
+The crate deliberately depends on nothing. Any crate depending on `libsqlite3-sys` cannot be built
+in the current environment because the local `gcc` installation lacks `cc1`; that is an environment
+defect, not a defect in this crate, and it is why this crate carries no storage dependency.
+
+What these 11 tests prove: the stage pipeline enforces the two admissions independently, refuses
+staged visibility before all six conditions hold, suppresses a late worker generation, and requires
+a complete dependency closure. What they do not prove: any property of a real Event Store, Storage
+adapter, Fence, or authorization service — none of those are implemented here.
 

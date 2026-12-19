@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 5293fe7e941eb19a89b046613473aceaecf1585e
+- 源版本： 6bdf7d9412785bae01a6ab4ede38ea5a98260973
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -70,7 +70,7 @@ Relation 是类型化领域引用之间的类型化边。它不是文本共同�
 - qualifiers：结构化角色、模态、环境和来源元数据。
 - valid_time：关系成立的可选时间区间。
 - epistemic_status：关系的认知状态。
-- evidence_refs：历史兼容的裸 `EvidenceRef` 引用列表；在评估语义下为非权威字段——消费方 MUST NOT 仅凭裸 `evidence_refs` 推断支持、反驳、限定或强度；权威结构化关联与评估语义必须经由按 `02-domain-model/relation-evidence-association-and-assessment-contract.md` 精确锁定的 `(evidence_link_ref, assessment_ref)` 对表达。
+- evidence_refs：支持/反驳/限定引用。
 - scope_refs：适用范围和可见范围。
 - lifecycle_state：proposed、active、superseded、retracted。
 
@@ -93,12 +93,6 @@ Relation 是类型化领域引用之间的类型化边。它不是文本共同�
 - 查找 MUST 针对固定的不可变注册表快照确定性解析；禁止非确定性回退或静默命名空间强制转换。
 - **Fail-Closed 写入行为：** 任何试图使用未知、未登记、版本不兼容、无法解析或未授权关系类型（无论位于 `aimba.core.rel/*` 还是 `ext.<org>.<pack>/*`）的写入 MUST fail-closed（`FAIL_CLOSED`），返回结构化校验错误并实现零部分写入。
 
-**已登记核心内核关系条目（规范性要求）：**
-
-| `registry_id` | `namespace` | `relation_type` | `semver` | 兼容版本范围 | 方向性与端点约束 | 符号标签（非权威简写） |
-|---|---|---|---|---|---|---|
-| `aimba.core.rel` | `aimba.core.rel` | `aimba.core.rel/supersedes_retraction` | `1.0.0` | `>=1.0.0, <2.0.0` | 有向（`ReinstatementLink`：后继 `Claim` / `ClaimRevision` -> 不可变 `Retracted` 记录）；非对称；禁止自环；受 `02-domain-model/epistemic-and-temporal-semantics.md` §2.1 约束 | `SUPERSEDES_RETRACTION`（仅作行文/诊断简写；写入路径中裸用无版本 `SUPERSEDES_RETRACTION` MUST 依 `GATE-DOM-02` 执行 fail-closed 拒绝） |
-
 ## 3. Relation 基数与生命周期
 
 Relation 通常是多对多。唯一性取决于 Relation Type、Scope 和有效时间重叠情况。端点可以是 Entity、Claim、Event、Memory 或其他已声明对象类型。
@@ -108,9 +102,9 @@ Relation 通常是多对多。唯一性取决于 Relation Type、Scope 和有效
 - superseded：被后继关系取代；旧关系仍保留历史。
 - retracted：由授权主体以明确原因撤回；Evidence/History 仍保留。
 
-依据 Owner Decision `D-1`（`#1159`，`02-domain-model/relation-revision-identity-and-historical-reference-contract.md`），对单一逻辑 `Relation` 的语义更新 MUST 在同一稳定 `RelationRef` 下通过期望版本头指针推进追加新的不可变 `RelationRevision`（`RelationRevisionRef`、`parent_revision_ref`、单调递增 `revision`）——严禁就地修改先前修订，也严禁为常规语义更新生成新的 `RelationRef`。时间重叠的变更必须显式处理冲突（陈旧期望头指针 MUST fail-closed 拒绝）。`MemoryVersion.relation_refs` 对所有状态相关的关系引用 MUST 钉定精确的 `RelationRevisionRef`；明确意图读取裸 `RelationRef` 实时头状态的消费者 MUST 使用独立字段名（如 `current_relation_ref` 或 `live_relation_ref`），严禁重载 `relation_refs`。
+更新应创建不可变修订或后继边。时间重叠的变更必须显式处理冲突。
 
-**Relation 端点生命周期与引用完整性规范契约。** 任一 active `Relation` 的任一端点发生 merge 或 split 时，所有受影响的 active `Relation` MUST 在单笔原子事务中于其既有 `RelationRef` 链上通过 `parent_revision_ref` 追加新的不可变 `RelationRevision`（`lifecycle_state = superseded`），并 MUST 写入指向替代 `Relation` 记录（一条或多条，`RelationRef` / `RelationRevisionRef`）及后继 `Entity` 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 `Relation` MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。当端点 `split` 需要多条后继 `Relation` 记录（1 对 N 拓扑）时，每条替代边作为独立 `RelationRef` 初始化（`revision = 1`、`parent_revision_ref = null`），并显式记录指向被取代 `RelationRevisionRef` 的前驱血缘与映射；该端点拆分多后继转换是与 `02-domain-model/relation-revision-identity-and-historical-reference-contract.md` §§3–4.4 对齐的受控拓扑边界，不放宽单 `RelationRef` 线性修订链对语义更新的约束。每次跨 `RelationRef` 的合并/拆分转换 MUST 在同一原子 CAS 提交中写入不可变 `RelationTopologyTransition` 记录（`transition_id`、`transition_kind`、`predecessor_revision_refs`、`successor_revision_refs`、`endpoint_successor_mapping`、`reason`/`provenance_ref`），与链内 `parent_revision_ref` 严格分离。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active `Relation` MUST 在既有 `RelationRef` 链上追加 `retracted` `RelationRevision`，并记录原因和转换时间；历史 `RelationRevision` 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
+**Relation 端点生命周期与引用完整性规范契约。** 任一 active Relation 的任一端点发生 merge 或 split 时，所有受影响的 active Relation MUST 在单笔原子事务中转为 `superseded`，并 MUST 写入指向替代 Relation 记录（一条或多条）及后继 Entity 端点的显式 successor 引用，其中必须包含无歧义的端点到后继端点映射。旧 Relation MUST NOT 继续保持 `active`，也 MUST NOT 通过原地静默改写端点来重定向。Split MAY 需要多条后继 Relation；每条后继 Relation 及其映射 MUST 显式记录。任一端点 retired 或逻辑删除（不包括物理 Forget）时，所有受影响的 active Relation MUST 转为 `retracted`，并记录原因和转换时间；历史 Relation 记录 MUST 保留且可追溯，MUST NOT 物理删除。所有受影响 Relation 转换及后继记录 MUST 由权威单写者仲裁，使用 CAS 提交，重试时保持幂等，并实现零部分写入。若 successor、端点映射、原因或适用边界无法确定或验证，操作 MUST fail-closed，保持权威 Relation 状态不变，并保留可审计的失败记录。这些逻辑生命周期规则与物理 Forget/redaction 边界不同；MUST NOT 从 `retired`、`merged`、`split`、`superseded` 或 `retracted` 推断发生物理 Forget。
 
 
 ## 4. Evidence 模型
@@ -124,17 +118,13 @@ Evidence 是用于支持、反驳或限定 Claim/Relation 的来源材料或观�
 - 收集者身份和可选完整性 Digest；
 - Scope 引用和可用状态。
 
-`EvidenceLink.role` 是唯一权威的角色归属字段，用于定义 Evidence 相对于其精确目标修订的角色。角色词汇包括 `supporting`（支持）、`contradicting`（反驳）、`qualifying`（限定）、`contextual`（上下文）和 `context_only`（仅供上下文参考）；其他角色值由 EvidenceLink 角色词汇统一治理（其中 `qualifying` 显式限定 Claim/Relation 修订而不隐含或触发 `supporting` 推断）。Evidence 本身 MUST NOT 拥有 evidential role 字段。
+`EvidenceLink.role` 是唯一权威的角色归属字段，用于定义 Evidence 相对于其精确目标修订的角色。角色词汇包括 `supporting`（支持）、`contradicting`（反驳）、`contextual`（上下文）和 `context_only`（仅供上下文参考）；其他角色值由 EvidenceLink 角色词汇统一治理。Evidence 本身 MUST NOT 拥有 evidential role 字段。
 
 历史 `Evidence.evidential_role` 值仅可作为迁移线索，不得视为权威角色。如果历史值无法唯一映射到具体的 EvidenceLink 及其精确目标修订，迁移后的角色 MUST 标记为 `UNKNOWN`；不得推断为支持。
 
 一条 Evidence 可以通过不同的 EvidenceLink 关联多个 Claim。每条 EvidenceLink 独立记录适用于其精确目标的角色；不得从 Evidence 记录本身推断角色或强度。
 
-**DECIDED（Owner 裁决 D-2，`#1160`）：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品，携带 `issuer` 与 `artifact_digest`，与 Brain 派生的 `Fact`/`FactRevision` 严格区分。在同一已声明的 `normalization_profile_version` 下，同一外部证明制品被捕获为 `Evidence` 时 MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 依 `02-domain-model/core-entities.md` §8 经 `CanonicalSourceIdentity` 规范化得出，其中 Owner I `PrincipalRef` 身份解析与具体准入期源注册表映射属于跨 Owner 接口；跨不同 `normalization_profile_version` 时严禁隐式合并，仅当在该已登记源注册表/规范化 profile 接口下存在显式、不可变且可审计的跨版本映射声明时方可跨版本去重）解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`），基于其构建的 `Fact` 通过 `EvidenceLinkRef` 指向该共享 `EvidenceRef` 而不重复捕获。
-
 **DECIDED：** Evidence 不是 Truth Score。指向可变外部 URL 的 Locator 不保证构成持久证据。如果禁止保留来源，或来源不可用，应保留允许的元数据并准确标记可用状态。
-
-**DECIDED（Owner 决策 D-2 / Issue `#1169`）：** 面向 Relation 的 Evidence 关联与评估复用同一套统一参数化 `EvidenceLink` 契约，而非引入并行的 Relation 专用关联类型，并精确锚定不可变的 `RelationRevisionRef` 目标（当前为前向引用、待 `#1159` 在 `02-domain-model/core-entities.md` §7 正式冻结的 `(relation_id, revision_id)` 不可变元组契约；在 `#1159` 冻结前，消费者 MUST NOT 假定 `core-entities.md` §7 已定义 `RelationRevisionRef`）与 `(evidence_link_ref, assessment_ref)` 评估修订，支持独立于 `supporting` 的显式 `role = qualifying` 并保持 `#1160` 来源溯源域边界（允许 `evidence_kind=attestation` 作为 `EvidenceRef`；严禁（MUST NOT）将规范 `Fact` 记录绑定为 `EvidenceRef`）；完整规范条款与确定性验证向量见 `02-domain-model/relation-evidence-association-and-assessment-contract.md`。
 
 ## 5. Provenance 模型
 
@@ -179,8 +169,6 @@ FactRevision MUST 权威引用一个或多个精确 ClaimRevisionRef、EvidenceL
 
 FactRevision 与 ClaimRevision 之间的关系是明确的受治理引用，不是隐式的当前 Head 关系。
 
-**DECIDED（Owner 裁决 D-2，`#1160`）——Fact 到 Evidence 无环边界：** `Fact` 或 `FactRevision` MUST NOT 被其他 `FactRevision`、`Claim` 或 `Relation` 作为 `Evidence` 引用（无论是通过 `Evidence.source_ref` 还是 `EvidenceLink`）；任何此类尝试均 MUST 执行 fail-closed 硬拒绝（`fact_revision_citing_fact_as_evidence_rejected`），确保 `FactRevision -> EvidenceLink -> Evidence` 严格无环。依赖遍历将按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（在同一已声明的 `normalization_profile_version` 下去重，跨版本仅当在 `02-domain-model/core-entities.md` §8 已登记源注册表/规范化 profile 接口下存在显式、不可变且可审计的跨版本映射声明时方可归并）去重的外部证明 `EvidenceRef` 视作共享源叶节点。**跨 Owner 权威边界（`PROPOSED / PENDING D/I RATIFICATION`）：** 与 `02-domain-model/core-entities.md`（「跨 Owner 权威边界（Owner B / Owner D / Owner I）」）及 §13 一致，Owner B 仅规定上述领域层无环引用与共享源叶节点不变量；拟议的跨 Owner 执行与决策行为——即按调用方在读取时执行主体级访问授权（Owner I `09-security-governance/scope-and-revocation-policy.md` 下的 `DENY` 或单一主体权限收回）而不修改全局 `Evidence.availability_state`，以及在来源级 `Forget`（Owner D）、外部 attestation 撤回或显式受治理全局撤回（Owner I）时更新 `Evidence.availability_state` 并按 §12.3.1 支撑资格丧失规则向下传播——仍归类为 **`PROPOSED / PENDING D/I RATIFICATION`**，在显式记录 D/I 双边批准前不单方面约束或取代 Owner D 或 Owner I。
-
 Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
 历史谱系不构成读取已遗忘内容的授权。
@@ -189,12 +177,11 @@ Forget 依赖发现 MUST 遍历这些引用及其已登记的派生对象。
 
 血缘压缩 MAY 仅借助权威 `LineageCompactionCheckpoint` 记录对中间派生链进行汇总，并保留精确的来源身份与 Forget 依赖完整性。
 
-- **精确 `Set<CanonicalSourceIdentity>` 保留：** 在常规压缩过程中，`LineageCompactionCheckpoint` MUST 完整精确保留 `Set<CanonicalSourceIdentity>`（§6 定义的规范三元组 `(identity_namespace, normalized_key, normalization_profile_version)`），实现零假阳性与零假阴性。受下文授权 Forget 擦除与不可变替代契约约束，Forget 后替代检查点 MUST 仅对所有未擦除成员精确保留 `Set<CanonicalSourceIdentity>` 成员集合；已擦除成员 MUST 被移除并仅以策略允许的非内容 tombstone 或 `ERASED_INVALIDATED` 替代记录表示，受影响的 `A2-4` 判定 MUST 保持为 `UNKNOWN`，且 MUST NOT 为满足 Forget 前的原始集合相等性而保留或重建任何已擦除身份。
+- **精确 `Set<CanonicalSourceIdentity>` 保留：** `LineageCompactionCheckpoint` MUST 在压缩前后精确保留 `Set<CanonicalSourceIdentity>`（§6 定义的规范三元组 `(identity_namespace, normalized_key, normalization_profile_version)`），实现零假阳性与零假阴性。
 - **严禁概率型成员结构：** 明确禁止将 Bloom Filter 及任何其他概率型或有损成员结构（包括 Cuckoo Filter、HyperLogLog、Sketch 或有损哈希摘要）作为血缘成员判定、来源独立性校验或 Forget 依赖决策的权威依据。
-- **保留 `forget_dependency_index_refs`：** `LineageCompactionCheckpoint` MUST 在压缩、检查点持久化及崩溃恢复全程完整保留 `forget_dependency_index_refs`。压缩 MUST NOT 丢弃、弱化或切断 Forget 依赖引用（受下文授权 Forget 擦除/替代条款约束，未擦除成员的既有依赖引用 MUST 保持完整，仅在授权 Forget 替代时裁剪已擦除条目）。
-- **检查点必需契约与确定性重建：** 每个 `LineageCompactionCheckpoint` MUST 持久化 `checkpoint_id`、`target_ref`、`covered_provenance_refs`、精确的 `canonical_source_identities`（`Set<CanonicalSourceIdentity>`）、精确的 `canonical_source_version_identities`（`Set<CanonicalSourceVersionIdentity>` 及其受治理的 profile/映射版本）、精确的 `provenance_ancestor_closure_refs`（覆盖压缩派生链的权威 Provenance 祖先可达性闭包）、`forget_dependency_index_refs`、`integrity_digest` 与 `created_at`（Forget 后替代检查点中的已擦除成员按如下契约以策略允许的非内容 tombstone 或 `ERASED_INVALIDATED` 状态表示）。对于所有未擦除成员，给定相同的前置检查点与规范 Provenance 记录，重建 MUST 具备确定性，在加载与恢复时校验 `integrity_digest`，并完整复现 §6 全部三个排除维度（规范来源身份、规范来源版本身份与共同 Provenance 祖先）上的精确 `A2-4` 成对独立性判定；已擦除或 tombstone 脱敏成员 MUST NOT 被重建，且受影响的 `A2-4` 判定 MUST 保持为 `UNKNOWN`。
-- **成员无法证明时 Fail-Closed：** 凡无法证明未擦除成员的精确 `Set<CanonicalSourceIdentity>` 成员集合、`canonical_source_version_identities`/profile 映射、权威 Provenance 祖先闭包、`forget_dependency_index_refs` 或检查点完整性（缺失、损坏、截断或无法验证，但不包括受影响 `A2-4` 判定保持 `UNKNOWN` 的授权 Forget 后 tombstone 或 `ERASED_INVALIDATED` 替代条目），操作 MUST fail-closed（`FAIL_CLOSED`），阻止压缩提交、将 `A2-4` 独立性资格保持为 `UNKNOWN`（MUST NOT 提升为独立支持）、拒绝任何不安全的 Forget 排除或来源独立性假设，并要求从权威规范 Provenance 记录确定性重建。
-- **授权 Forget 擦除与隐私安全不可变检查点替换（§6/§9/§13 协调契约）：** 每个已持久化的 `LineageCompactionCheckpoint` 版本永久不可变，MUST NOT 原地修改。原始个人标识（如电子邮箱、私有消息 ID 或原始外部账户句柄）MUST NOT 原样持久化于不可变 `LineageCompactionCheckpoint` 中。在拟议的 Owner I 隐私分类与假名化策略（`09-security-governance/**`，按 §13 归类为 `PROPOSED / PENDING D/I RATIFICATION`）下，不可变检查点仅可在存在经授权且策略允许的非内容不透明/假名化谱系键时替换 `CanonicalSourceIdentity.normalized_key`，且该替代键 MUST 由具备显式受治理 profile/映射版本语义的确定性保等映射生成（确保指向同一规范来源的引用保持精确的 `CanonicalSourceIdentity` 相等性，从而绝不改变 `A2-4` 成对独立性判定）。在双边 Owner I 批准完成前，或凡无法依据经授权的 Owner I 策略证明 `normalized_key` 可安全用于不可变持久化、或无法证明精确 `CanonicalSourceIdentity` 相等性保持时，不可变压缩 MUST fail-closed 将该成员排除出不可变压缩（保留未压缩的权威记录并将受影响的 `A2-4` 判定保持为 `UNKNOWN`，而非原样持久化原始个人标识或生成不完整的检查点）。允许保留的非内容 tombstone 元数据（`checkpoint_id`、`superseded_checkpoint_id`、`erasure_epoch`、`forget_operation_id`、`invalidated_member_count`，以及经授权且策略允许的非内容谱系键）与可擦除字段（所有携带或关联可擦除身份的检查点字段，含 `target_ref`、`covered_provenance_refs`、`normalized_key`、`canonical_source_version_identities`、`provenance_ancestor_closure_refs` 与 `forget_dependency_index_refs`；已擦除成员引用 MUST 裁剪或按策略脱敏，无法证明则生成 `ERASED_INVALIDATED`，tombstone MUST NOT 旁路保留已遗忘引用）明确分离。当授权 Forget 操作与已持久化不可变检查点覆盖的任一成员存在交集时，Forget MUST NOT 原地修改旧检查点，而 MUST：（1）生成新的不可变替代 `LineageCompactionCheckpoint`（将已擦除成员替换为策略允许的非内容 tombstone、重新计算 `integrity_digest` 并更新/裁剪 `forget_dependency_index_refs`），若无法确定性重建剩余未擦除成员，则生成不可变 `ERASED_INVALIDATED` tombstone 替代记录；（2）在同一原子 Forget 一致性边界内对活跃检查点指针执行原子 CAS 版本切换（以期望的 `superseded_checkpoint_id`/版本为条件）并同步更新 `forget_dependency_index_refs`，且在报告无条件 Forget `Completed` 前执行被替代 Forget 前不可变检查点版本的物理清除或加密擦除（若适用 `09-security-governance/forget-retention-backup-and-erasure-policy.md` 中经授权的 Owner I 保留例外，完成态 MUST 为 `CompletedWithPolicyException`，绝不得视作物理擦除 `Completed`）；（3）若原子 CAS 切换与适用的授权擦除或保留例外完成条件全部满足前发生崩溃或失败，须 fail-closed（MUST NOT 过早报告 `Completed` 或 `CompletedWithPolicyException`；旧检查点在满足该条件前持续受 D-fence 隔离，绝不重新暴露已遗忘内容，且幂等前向恢复会识别同一 `forget_operation_id`/`superseded_checkpoint_id` 下已提交的替代指针而绝不回退，并完成幂等擦除）。任何下游消费者遇到 `ERASED_INVALIDATED` 或 tombstone 脱敏替代检查点时，MUST 将受影响的 `A2-4` 成对独立性判定保持为 `UNKNOWN`（MUST NOT 将已擦除/脱敏成员提升为独立支持，亦不得重建已遗忘内容）。跨 Owner 权威边界：Owner B 仅规定领域级检查点不可变性、替代记录与下游 `UNKNOWN` 不变量；具体的 Owner D 原子 Forget/CAS/D-fence 执行义务与 Owner I 隐私分类、假名化及保留策略规则按 §13 归类为 `PROPOSED / PENDING D/I RATIFICATION`，在记录明确的双边 D/I 批准前不单方面约束 Owner D 或 Owner I。
+- **保留 `forget_dependency_index_refs`：** `LineageCompactionCheckpoint` MUST 在压缩、检查点持久化及崩溃恢复全程完整保留 `forget_dependency_index_refs`。压缩 MUST NOT 丢弃、弱化或切断 Forget 依赖引用。
+- **检查点必需契约与确定性重建：** 每个 `LineageCompactionCheckpoint` MUST 持久化 `checkpoint_id`、`target_ref`、`covered_provenance_refs`、精确的 `canonical_source_identities`（`Set<CanonicalSourceIdentity>`）、精确的 `canonical_source_version_identities`（`Set<CanonicalSourceVersionIdentity>` 及其受治理的 profile/映射版本）、精确的 `provenance_ancestor_closure_refs`（覆盖压缩派生链的权威 Provenance 祖先可达性闭包）、`forget_dependency_index_refs`、`integrity_digest` 与 `created_at`。给定相同的前置检查点与规范 Provenance 记录，重建 MUST 具备确定性，在加载与恢复时校验 `integrity_digest`，并完整复现 §6 全部三个排除维度（规范来源身份、规范来源版本身份与共同 Provenance 祖先）上的精确 `A2-4` 成对独立性判定。
+- **成员无法证明时 Fail-Closed：** 凡无法证明精确 `Set<CanonicalSourceIdentity>` 成员集合、`canonical_source_version_identities`/profile 映射、权威 Provenance 祖先闭包、`forget_dependency_index_refs` 或检查点完整性（缺失、损坏、截断或无法验证），操作 MUST fail-closed（`FAIL_CLOSED`），阻止压缩提交、将 `A2-4` 独立性资格保持为 `UNKNOWN`（MUST NOT 提升为独立支持）、拒绝任何不安全的 Forget 排除或来源独立性假设，并要求从权威规范 Provenance 记录确定性重建。
 
 ## 6. Evidence Strength 与独立性
 
@@ -240,7 +227,7 @@ Provenance 边必须与目标 Version 原子提交，或通过 Transactional Out
 
 Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据、派生 Memory、Relation、Index、Cache、Context 和 Backup。关系图用于发现依赖，但不得仅为了证明删除而继续保留被禁止的个人内容。
 
-**DECIDED：** 血缘元数据与删除审计元数据必须和来源内容分开治理。需要擦除时，只能保留不能重建已遗忘内容且被策略允许的 Tombstone 元数据。 当授权 Forget 与已持久化的 `LineageCompactionCheckpoint` 存在交集时，Owner B 的领域级不变量（检查点不可变性、非内容 tombstone 分离与下游 `UNKNOWN` 独立性保持）按 §5B 适用，而跨 Owner 的 Owner D 原子 Forget/CAS/D-fence/擦除执行义务与 Owner I 隐私分类、保留例外及加密擦除规则按 §13 仍处于 `PROPOSED / PENDING D/I RATIFICATION` 状态。
+**DECIDED：** 血缘元数据与删除审计元数据必须和来源内容分开治理。需要擦除时，只能保留不能重建已遗忘内容且被策略允许的 Tombstone 元数据。
 
 ## 10. 安全、性能与验收
 
@@ -282,7 +269,7 @@ Forget 可以删除/去标识化来源 Payload、摘录、Provenance 元数据�
 ## 12. EvidenceLink、Provenance DAG 与撤回决议规范条款（Bug-03）
 
 ### 12.1 独立记录边界
-Evidence（来源级）拥有 evidence_id、来源身份/引用、kind、payload/locator、采集/记录时间、完整性摘要、采集者、Scope 和来源可用/撤回状态。EvidenceLink（关联级）拥有唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/限定/上下文/仅供上下文参考（`supporting`/`contradicting`/`qualifying`/`contextual`/`context_only`）角色、可选评估引用、创建时间、active/retracted/invalidated 生命周期及终止时间/原因。Provenance（因果级）拥有 provenance_id、target_ref、直接 source_edges、derivation_kind、method/version、derived_at、input_digest_refs、parent_provenance_refs 和不完整时的 unavailable_reason。三者身份、字段和生命周期独立。EvidenceLink 的失效或撤回严格为单向操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。源 Evidence 的撤回是正向传播触发事件：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。该传播仅更新关联 EvidenceLink 记录；MUST NOT 修改原始 Evidence 记录本体。任何较早规范文档（包括 `domain-model-overview`）中将 target-specific evidence role 赋予 Evidence 的表述，均由本契约取代。Evidence MUST NOT 承载 target-specific role；该角色唯一属于具有独立标识的 EvidenceLink。历史实现中已存在于 Evidence 上的 role 字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支持计数、撤回重算或 Fact 准入判定。
+Evidence（来源级）拥有 evidence_id、来源身份/引用、kind、payload/locator、采集/记录时间、完整性摘要、采集者、Scope 和来源可用/撤回状态。EvidenceLink（关联级）拥有唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选评估引用、创建时间、active/retracted/invalidated 生命周期及终止时间/原因。Provenance（因果级）拥有 provenance_id、target_ref、直接 source_edges、derivation_kind、method/version、derived_at、input_digest_refs、parent_provenance_refs 和不完整时的 unavailable_reason。三者身份、字段和生命周期独立。EvidenceLink 的失效或撤回严格为单向操作，MUST NOT 回写、改变或以其他方式修改原始 Evidence 记录本体。源 Evidence 的撤回是正向传播触发事件：所有引用该精确 Evidence 且当前有效的 EvidenceLink MUST 确定性转为 `INVALIDATED`。该传播仅更新关联 EvidenceLink 记录；MUST NOT 修改原始 Evidence 记录本体。任何较早规范文档（包括 `domain-model-overview`）中将 target-specific evidence role 赋予 Evidence 的表述，均由本契约取代。Evidence MUST NOT 承载 target-specific role；该角色唯一属于具有独立标识的 EvidenceLink。历史实现中已存在于 Evidence 上的 role 字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支持计数、撤回重算或 Fact 准入判定。
 ### 12.2 Phase 1 DAG 决议；Phase 2 延期
 Phase 1 直接因果 Provenance 引用已明确关闭为严格 DAG。每条记录声明目标和直接输入；禁止 self-parent 与 self-source。环检测 MUST 在一个统一的有向因果图上执行，其节点身份 MUST 包含 `target_ref` 所指向的已解析对象身份及其对应的 `provenance_id`。该图 MUST 将每条 Provenance 记录与其精确目标对象身份进行一致关联。以下两类边 MUST 同时纳入同一环检测图：(a) `parent_provenance_refs`，表示从父 Provenance 到子 Provenance 的有向派生边；(b) `source_edges` 所声明的因果来源关系，表示从来源对象到派生目标对象的有向边。两类边 MUST 规范化并合并到同一张图中，不得分别检查或分开执行环检测。每个 Phase 1 因果 Provenance 写事务 MUST 在权威串行化仲裁边界内，针对最新已提交图评估合并后的因果图。任何通过父 Provenance 关系与来源对象关系组合形成的环 MUST 被拒绝并 MUST FAIL_CLOSED，包括单独检查任一边集合时不存在、但合并后形成的环。无法解析的节点身份、无法解析的 `target_ref` 或 `parent_provenance_refs`、未声明或越界关系，以及无法将端点解析到统一图中的来源边，均 MUST fail-closed。事务 MUST 拒绝任何 self-parent、self-source、组合因果环、无法解析的目标或越界因果边，并 MUST 提交零部分写入。环检测及其对应的 Provenance 写入 MUST 在同一原子事务中完成。发生冲突后的重试 MUST 重新加载最新已提交图，并在再次尝试写入前重新计算两类边合并后的环检测。完整规范图类别表示、图持久化和高级全图遍历仍为 OPEN（Phase 2）。Phase 2 延期 MUST NOT 削弱 Phase 1 统一因果 DAG 写入时必须无环的约束。Phase 1 的 cycle-safe lineage traversal 仅是防御性遍历护栏，不授权写入因果环；完整图遍历仍属于 Phase 2 边界。Phase 1 不要求图数据库或全图遍历。
 
@@ -358,4 +345,4 @@ Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REAS
 - **Owner D（Memory Brain 架构师）：** 对 D 域归属的规范记忆生命周期执行、Forget 执行、逻辑 Fence 与 Cursor 语义以及可见性发布门禁（`03-memory-brain/**`）保留唯一决策权威。
 - **Owner I（安全与治理架构师）：** 对身份认证、授权（`AuthorizationDecisionRef` 签发与策略评估）、`PermissionEpoch`、撤销以及保留/全局 Forget 策略治理（`09-security-governance/**`）保留唯一决策权威。持久化层校验或存储 `AuthorizationDecisionRef` 绝不转移或伪造 Owner I 授权权威。
 - **跨 Owner 物理一致性层（`10-storage-consistency/**`）：** `10-storage-consistency/**` 为跨 Owner 物理一致性与存储执行层（物理事务执行与证据），其机制必须尊重各逻辑 Owner 的独立权威（D 的逻辑 Fence/Cursor、E 的编译器/准入、G 的 ContextVersion/交付、I 的授权/PermissionEpoch/保留策略），绝不替代或转移任何逻辑 Owner 权威。
-- **限定范围的批准状态（`PROPOSED / PENDING D/I RATIFICATION`）：** 上述 Owner B 已闭环的领域级义务在 Owner B 领域模型范围内保持既有规范权威。仅严格限定于 Bug-03 A2-4 及 §5B（`LineageCompactionCheckpoint` Forget 擦除/替代）中跨越 Owner D 或 Owner I 权威边界的跨 Owner 执行与决策部分——具体包括跨越规范存储边界的 D 域 Forget/撤回执行、检查点原子 CAS 替代/清除与传播、D 域逻辑栅栏（fencing）代次生成与可见性发布门禁，以及 I 域授权、撤销、`normalized_key` 隐私分类/假名化与保留策略决策门禁——归类为 **`PROPOSED / PENDING D/I RATIFICATION`**；在记录明确的双边 D/I 批准前，不单方面确立、冻结或替代 Owner D 或 Owner I 规范契约。
+- **限定范围的批准状态（`PROPOSED / PENDING D/I RATIFICATION`）：** 上述 Owner B 已闭环的领域级义务在 Owner B 领域模型范围内保持既有规范权威。仅严格限定于 Bug-03 A2-4 中跨越 Owner D 或 Owner I 权威边界的跨 Owner 执行与决策部分——具体包括跨越规范存储边界的 D 域 Forget/撤回执行与传播、D 域逻辑栅栏（fencing）代次生成与可见性发布门禁，以及 I 域授权、撤销与保留策略决策门禁——归类为 **`PROPOSED / PENDING D/I RATIFICATION`**；在记录明确的双边 D/I 批准前，不单方面确立、冻结或替代 Owner D 或 Owner I 规范契约。

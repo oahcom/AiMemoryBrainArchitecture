@@ -147,13 +147,9 @@ Reconnect processes current I authorization/PermissionEpoch and D ForgetFence/re
 Live main snapshot at the start of this rebase/validation batch: `5a1964fa77f6dff024c8cef9e4e6a43f3bd051af`.
 
 - C normative source `07-agent-integration/agent-integration-overview.md`: Blob `073ff4ddf71fbcaf959107bb06ab724bfa48e63b` before this follow-up.
-- C capability tiers `07-agent-integration/adapter-capability-tiers.md`: Blob `95afd7cb57a21f6735e1500201e893efdcf933e5`.
-- C capability-tier Chinese translation (Non-Canonical): `07-agent-integration/adapter-capability-tiers.zh-CN.md`, Blob `e86235dc4c67c3298ae2fce029c1d0cbb21ae773`.
-- C inference boundary `07-agent-integration/inference-boundary-model.md`: Blob `f1f9667aa8ad3fd93acffa6d1d73b5813b752658`.
-- C Applied Evidence contract `07-agent-integration/applied-evidence-contract.md`: Blob `75fadf36ac280cdd2539b6d8d0936dd481af21c3`; EN/ZH reader mirrors: `ae6463b4da58d6a6162582f924876b38ed0bc4ed` / `744a52f61c89f3865afb891cb71d79d13677f646`.
-- C Delivery Replay/currentness proposal `07-agent-integration/delivery-replay-and-currentness.md`: Blob `a0aad7fe1725073311ea9582fa03fa281ae8bc7b`; ZH mirror: `c021552949d96265151cc3a1bc793b12ea42f7f2`; Under-Review / Informative.
-- C Context staging/cache policy `07-agent-integration/context-staging-and-cache-policy.md`: Blob `60402926111c5d1ff59268de2bcb27c26871933b`; ZH mirror: `1812ca3f478c2a396e331dcce20b167705ef8ce5`.
-
+- C capability tiers `07-agent-integration/adapter-capability-tiers.md`: Blob `60bce314c36313a14dffe476a6f2a5cf7aa03b37`.
+- C capability-tier Chinese translation (Non-Canonical): `07-agent-integration/adapter-capability-tiers.zh-CN.md`, Blob `85a77163d1761a38074678983ad8d89ccf25d040`.
+- C inference boundary `07-agent-integration/inference-boundary-model.md`: Blob `e2d5cb6abd9ec40da6e3680531de5944fc8b14df`.
 - C telemetry `07-agent-integration/telemetry-model.md`: Blob `9bb4a77e4bd79caaf3e1faeaf77c6b42858998f0`.
 - PR #487 in-memory reference-model README/source: Blobs `ee68705248f80972232ebf28a4713554f377908e` / `125ebfb382a43c8e7ea79b547f86eaa7b611e202`; eight tests, no production transport or Runtime proof.
 - H current protocol index: Blob `a5b64941cdc783b385348de1b22e0eaace2c003d`; H Applied evidence addenda: `afa294bc42a8488e4569e6a8bdf5437c7a90e247` and `7b73491c765091728af6f5306b9efd502cf7f30a`.
@@ -161,7 +157,5 @@ Live main snapshot at the start of this rebase/validation batch: `5a1964fa77f6df
 - G ContextVersion: Blob `1bfe7f1891e1f9da1ff7508f4e25a11bbf7f649b`; G Applied/Forget reconciliation: `aa3afa73d8a76cc6f025839c52bfbff6a983046a`.
 - E Event Store contract: Blob `17b14591d76160a7c125903b41e7dae014c3c5df`.
 - D/I semantic decisions: Issue #429 comments `7060243632` / `7060259541`; H logical decisions: PR #428 comments `7060190878` / `7060264372`.
-
-- Umbrella `#1871` (`U-07-AGENT`) convergence & Layer-B exit ledger (Non-Canonical / Informative): `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.md` (zh-CN sibling: `07-agent-integration/agent-integration-umbrella-1871-convergence-and-ratification-ledger.zh-CN.md`).
 
 The four C source documents remain the normative source baseline. This guide pair is explanatory and does not replace them.

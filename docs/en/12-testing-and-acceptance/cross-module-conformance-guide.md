@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "Architecture Governance"
+  steward: "A — Principal Integration"
   domain: testing-acceptance
   role: guide
   lifecycle:
@@ -8,7 +8,6 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Unverified
-      last_verification_note: "English mirror anchored to canonical root 12-testing-and-acceptance/cross-module-conformance-guide.md (Issue #3112 AC-1)."
     usage_status: Active
     modification_status: Modified
   authority:
@@ -16,55 +15,33 @@ document_metadata:
     canonical_conflict_status: None
     normative_status: Normative
   bilingual_counterpart:
-    source: "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    source: "NO_AUTHORITATIVE_SOURCE"
+    source_absence_reason: "No non-mirror authoritative counterpart exists: this document is published only as the docs/en and docs/zh-CN mirror pair, and the root-level decision register does not carry a copy of it."
     en: null
     zh-CN: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
 ---
 
+
+
+
 # Cross-Module Conformance & Fault-Injection Guide
 
 - Document ID: DOC-TEST-001
-- Version: 1.2
+- Version: 1.0
 - Coordinator: A — Principal Integration
 - Contributors: B/C/D/E/F/G/H/I, Storage/Consistency, Testing/QA, Engineering
-- Source: [Cross-Module Conformance & Fault-Injection Guide](../../../12-testing-and-acceptance/cross-module-conformance-guide.md)
-- Source revision: 13adeec854e1370fa89aa0881b1aec086c8de2f5
+- Source: A owner branch, Phase 3 Cross-Module Conformance and Fault-Injection Plan
 - Chinese counterpart: [跨模块一致性与故障注入指南](../../zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md)
 - Status: TO_VALIDATE test design; no test is claimed executed or passed
 
 ## 1. What counts as test evidence
 
-### 1.1 Unified Three-Axis Verdict State Machine (Canonical Convergence)
-
-To eliminate divergence across legacy `DOC-TEST-001`, `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, and `scripts/ci/schemas/rt_verdict_v2.schema.json`, every Layer-12 test suite and `RT-01..RT-20` gate MUST be evaluated across three orthogonal axes (fail-closed):
-
-| Axis | Allowed states | Unique transition & fail-closed rules |
-|---|---|---|
-| **Axis 1: Design Readiness** | `TO_VALIDATE` → `DESIGN_FROZEN` | Orthogonal to Axis 2. `TO_VALIDATE` allows Axis 2 to record `PASS` for candidate runs, but MUST NEVER promote Axis 3 to `PROVEN`. Transition to `DESIGN_FROZEN` requires domain Owner + Architecture Governance sign-off bound to an exact 40-hex `spec_commit_sha`. |
-| **Axis 2: Execution & Evidence Integrity** | `NOT_RUN` \| `BLOCKED` \| `FAIL` \| `PASS` | `NOT_RUN` applies strictly when target 40-hex `subject_commit_sha` has not been executed. `FAIL` requires a reproducible counterexample. `PASS` requires versioned test code/procedure, declared environment, deterministic fixture, expected & actual results, redacted logs/artifacts, reproducible rerun, and all anti-vacuous redlines `AV-01..AV-06`. Missing dependency/path, 0-test exit-0 (`AV-01`), skipped tests (`AV-02`), `UNKNOWN`/non-40-hex SHA (`AV-03`), 0-assertion or missing negative/reachability witnesses (`AV-04`), production-boundary mock bypass (`AV-05`), or stale `spec_commit_sha` (`AV-06`) MUST fail closed to `BLOCKED`. |
-| **Axis 3: Proof Depth / Coverage** | `UNVERIFIED` \| `TESTED` \| `DST_CHECKED` \| `PROVEN` | Regular executable tests cap at `TESTED` (legacy ledger `PARTIAL`). Deterministic simulation testing alone caps at `DST_CHECKED`. Promotion to `PROVEN` is permitted ONLY when `Axis 1 == DESIGN_FROZEN` AND `Axis 2 == PASS` (`AV-01..AV-06` green) AND `evidence_freshness == FRESH` (`commit_sha == ledger_baseline_sha`) AND dual-key formal (`TLA+`/`Quint` zero counterexamples) + DST zero-violation evidence exist. |
-
-### 1.2 Deterministic Legacy & Machine-Contract Mapping
-
-| Legacy / Machine Source | Source State | Canonical Three-Axis / CI Gate Mapping |
-|---|---|---|
-| Legacy `DOC-TEST-001` v1.0 | `TO_VALIDATE` | Axis 1 `TO_VALIDATE` (retired from Axis 2 execution states) |
-| Legacy `DOC-TEST-001` v1.0 | `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` | Axis 2 `NOT_RUN` / `BLOCKED` / `FAIL` / `PASS` (subject to `AV-01..AV-06`) |
-| `rt-evidence-ledger.md` | `UNVERIFIED` / `PARTIAL` / `PROVEN` | Axis 3 `UNVERIFIED` / `TESTED` / `PROVEN` |
-| `rt_verdict_v2.schema.json` | `claim_status` (`VERIFIED`/`UNVERIFIED`/`FALSIFIED`) + `evidence_freshness` (`FRESH`/`STALE`) | Drives fail-closed `gate_action` (`PASS`/`BLOCK_RELEASE`/`FAIL`) and `exit_code` (`0`/`1`/`2`, matching `rt_verdict_v2.py`); see deterministic matrix below |
-
-The table below defines the normative 1:1 deterministic state mapping across `rt_verdict_v2.schema.json`, `00-governance/schemas/verification-evidence-envelope.schema.yaml` (`axis_verdicts`, `anti_vacuous_checks`, `redaction_verified`), and the Three-Axis Verdict State Machine:
-
-| `rt_verdict_v2` (`claim_status` + `evidence_freshness`) | `gate_action` / `exit_code` | Axis 1 (`Design Readiness` / `axis_1_spec_readiness`) | Axis 2 (`Execution & Evidence Integrity` / `axis_2_execution_integrity`) | Axis 3 (`Proof Depth` / `axis_3_proof_depth`) & `PROVEN` Promotion Gate |
-|---|---|---|---|---|
-| `FALSIFIED` + `FRESH` or `STALE` | `FAIL` / `1` | Orthogonal (`TO_VALIDATE` or `DESIGN_FROZEN`) | `FAIL` (reproducible counterexample) | `UNVERIFIED` (or capped below `PROVEN`; falsified claims forbid promotion) |
-| `UNVERIFIED` + `FRESH` (`unexpected_unverified > 0`) | `FAIL` / `1` | Orthogonal | `BLOCKED` (unexpected unverified gate) | `UNVERIFIED` (forbids `PROVEN`) |
-| `UNVERIFIED` + `FRESH` (`unexpected_unverified == 0`) | `BLOCK_RELEASE` / `2` | Orthogonal | `NOT_RUN` (if `subject_commit_sha` never ran) or `BLOCKED` (if any `AV-01..AV-06` fails, empty/incomplete gates, or missing deps) | `UNVERIFIED` (or `TESTED`/`DST_CHECKED` for partial valid subsets; forbids `PROVEN`) |
-| `VERIFIED` + `STALE` (or `AV-06_spec_commit_sha_fresh == false`) | `BLOCK_RELEASE` / `2` | Orthogonal | `BLOCKED` (fail-closed per `AV-06` staleness rule) | Downgraded to `UNVERIFIED` (forbids `PROVEN`) |
-| `VERIFIED` + `FRESH` (all 20 gates `PASS`, `AV-01..AV-06 == true`, `redaction_verified == true`) | `PASS` / `0` | `TO_VALIDATE` | `PASS` | Capped at `TESTED` (regular tests) or `DST_CHECKED` (DST alone); `TO_VALIDATE` MUST NEVER promote to `PROVEN` |
-| `VERIFIED` + `FRESH` (all 20 gates `PASS`, `AV-01..AV-06 == true`, `redaction_verified == true`) | `PASS` / `0` | `DESIGN_FROZEN` (Owner + Arch Gov sign-off bound to 40-hex `spec_commit_sha`) | `PASS` | `TESTED` / `DST_CHECKED`; promotes to **`PROVEN`** ONLY when BOTH zero-counterexample `TLA+`/`Quint` formal proof AND zero-violation DST evidence (`dst_provenance`) exist |
-
-Cross-references: [`12-testing-and-acceptance/README.md`](../../../12-testing-and-acceptance/README.md) (`DOC-TEST-000`), [`12-testing-and-acceptance/invariant-coverage-matrix.md`](../../../12-testing-and-acceptance/invariant-coverage-matrix.md) (`DOC-TEST-002`), and `13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md`.
+Allowed result states:
+- NOT_RUN — no execution evidence.
+- BLOCKED — cannot execute because an implementation/dependency is absent.
+- FAIL — reproducible counterexample.
+- PASS — only with versioned test code/procedure, declared environment, deterministic fixture, expected and actual results, logs/artifact reference, and reproducible rerun.
+- TO_VALIDATE — candidate test design or contract awaiting review.
 
 Static document consistency is not runtime conformance. A test plan does not prove a test passed. A documented architecture or transaction boundary does not establish that the runtime implements that boundary.
 
@@ -155,18 +132,4 @@ A design review, document diff, or green static lint is not sufficient for concu
 4. Run security and anti-resurrection fault suites.
 5. Run representative performance/resource benchmarks after correctness-critical behavior stabilizes.
 
-## 6. Layer-12 consolidated authority index
-
-With `12-testing-and-acceptance/` registered in `NORMATIVE_ROOTS` and `00-governance/document-scope-registry.yaml`, the previously scattered testing and acceptance assets are consolidated under one explicit precedence hierarchy (historical records are preserved without deletion):
-
-| Asset tier | Repository path | Authority role & boundary |
-|---|---|---|
-| **L12-0 Canonical Root Index (Root)** | `12-testing-and-acceptance/README.md` (`DOC-TEST-000`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/README.md` | Authoritative Layer-12 root entry point unifying all Layer-12 testing and acceptance assets. |
-| **L12-A Conformance Guide (Root)** | `12-testing-and-acceptance/cross-module-conformance-guide.md` (`DOC-TEST-001`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/cross-module-conformance-guide.md` | Authoritative Layer-12 root for the unified Three-Axis Verdict State Machine, `AV-01..AV-06` redlines, `TC-01..TC-12` suites, critical fault-injection scenarios, and PASS evidence fields (this document). |
-| **L12-B Bidirectional Invariant Matrix (Root)** | `12-testing-and-acceptance/invariant-coverage-matrix.md` (`DOC-TEST-002`) + mirrors `docs/{en,zh-CN}/12-testing-and-acceptance/invariant-coverage-matrix.md` | Authoritative Layer-12 root for `I-01..I-24` ↔ `TC-01..TC-12` ↔ `RT-01..RT-20` bidirectional traceability and falsifiable pure-architecture closure criteria. |
-| **L12-C Governance & Verdict State Machine** | `13-engineering-decisions/layer-12-testing-and-acceptance-governance.{md,en.md}`, `00-governance/schemas/verification-evidence-envelope.schema.yaml` | Engineering decision record and `in-toto`/`SLSA` + `DSSE-v1` evidence envelope schema for the three-axis verdict state machine and `AV-01..AV-06`. |
-| **L12-D Live RT Evidence Ledger & Verdict v2** | `13-engineering-decisions/rt-evidence-ledger.{md,en.md}`, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, `scripts/ci/rt_gates_provenance.py` | Single authoritative source for live `RT-01..RT-20` verdicts, baseline SHAs, and fail-closed three-axis CI checks (replaces Rust-era `scripts/ci/rt_contract.json` and `scripts/ci/rt_gates.json` retired in `#4131` De-Rust). |
-| **L12-E Adversarial Scenario Catalogue** | `docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md` | Cross-layer fault-injection and adversarial scenario catalog (`Draft` / `Unverified`) feeding `DOC-TEST-001` test design. |
-| **L12-F Historical Storage Acceptance Record** | `00-governance/implementation-evidence/2026-11-26-a-i-storage-acceptance-matrix.md` | Historical storage acceptance work record (`work-record`); does not constitute normative approval or live runtime PASS evidence. |
-
-See [`12-testing-and-acceptance/invariant-coverage-matrix.md`](../../../12-testing-and-acceptance/invariant-coverage-matrix.md) (`DOC-TEST-002`) and [`docs/architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md`](../../architecture-convergence/ARCH-CONVERGENCE-001-ADVERSARIAL-TEST-MATRIX.md) for the bidirectional invariant traceability matrix and adversarial fault-injection scenarios.
+See the [A owner branch conformance plan](https://github.com/oahcom/AiMemoryBrainArchitecture/blob/session-a-integration-2026-11-16/reviews/integration/cross-module-conformance-plan.md) for the detailed test catalogue.

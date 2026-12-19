@@ -6,9 +6,11 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "d461da87654a5d8fe16b3f5fe9e7de329ece029b6283881b4548e74b6745fb3b"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -44,12 +46,10 @@ document_metadata:
 - Status: DECIDED for the Phase 1 implementation contract
 - Owner: Memory Domain Model (MB-01)
 - Scope: logical domain semantics; not storage DDL, wire encoding, deployment topology, indexing, extraction algorithms, or LLM behavior
-- Historical Phase-2 Retirement (DM-14): `02-domain-model/phase-2-domain-extension.md` and `02-domain-model/phase-2-domain-extension.zh-CN.md` are retired DM-14 content-frozen `historical-archive` records formally superseded by `02-domain-model/domain-extension-boundary.md` and its companion Phase-2 contracts; do not edit or treat them as active normative rules.
-
 ## 1. Decision
 Phase 1 uses these canonical domain objects:
 
-Event, Memory, MemoryVersion, Claim, ClaimRevision, Fact, FactRevision, Entity, Relation, RelationRevision, Evidence, Provenance, MemorySource, MemoryContext, ContextEntry, ScopeRef, ActorRef, and TemporalRef.
+Event, Memory, MemoryVersion, Claim, ClaimRevision, Fact, FactRevision, Entity, Relation, Evidence, Provenance, MemorySource, MemoryContext, ContextEntry, ScopeRef, ActorRef, and TemporalRef.
 
 Claim and Fact are distinct canonical domain objects.
 
@@ -172,7 +172,7 @@ Memory identity does not change when content is revised, consolidated, supersede
 ### 3.3 MemoryVersion
 MemoryVersion is an immutable semantic snapshot.
 
-Required semantics: memory_version_id, memory_id, monotonic version_number, created_at, claims, entity_refs, relation_refs (exact immutable `RelationRevisionRef` pins per Owner Decision `D-1` / `#1159`; bare live-head `RelationRef` reads MUST use a separate field name), source_refs, provenance_refs.
+Required semantics: memory_version_id, memory_id, monotonic version_number, created_at, claims, entity_refs, relation_refs, source_refs, provenance_refs.
 
 A candidate Memory may temporarily have no Claim; canonical commit must satisfy its owning subsystem's acceptance rules.
 
@@ -188,40 +188,21 @@ Phase 1 epistemic statuses: Observed, Reported, Inferred, Verified, Disputed, Re
 ### 3.5 Entity
 Entity is an identity-bearing referent.
 
-Required semantics: `entity_id`, `scope`, `entity_type`, `identity_status`, stable identity metadata, `identity_evidence_refs` (required on every Entity identity revision per `#1116`), optional canonical label and aliases.
+Required semantics: entity_id, scope, entity_type, stable identity metadata, optional canonical label and aliases.
 
 A mention, string occurrence, or embedding is not an Entity by itself.
-
-**DECIDED (Owner Decision, Issue `#1167` & `#1205` — Entity Identity Status Transitions, Immutable Extension Revisions & Historical Reference Resolution; Owner D persistence mechanism remains `B-P2-XO-03: PENDING CROSS-OWNER DECISION`):**
-- **Immutable `EntityIdentityRevision`, `EntityProfileRevision` parent chains, and deterministic historical reads (`#1116`, `#1205`):** Reconciling `#1108`/`#1112`/`#1115`/`#1116` and `#1205` (immutable extension revisions without a separate first-class `EntityVersion` type), every `Entity` carries append-only immutable `EntityIdentityRevision` records (`revision_id`, `entity_id`, `parent_revision_id?`, monotonic `revision_seq`, `identity_status`, non-empty `identity_evidence_refs`, `transition_reason`, `actor_ref`, `scope_refs`, `authorization_decision_ref`, `recorded_at`, pinned `profile_revision_ref`, and merge/split lineage refs) and append-only immutable `EntityProfileRevision` records (`profile_revision_id`, `entity_id`, `parent_profile_revision_id?`, monotonic `profile_revision_seq`, `canonical_label`, `aliases`, `external_identifiers`, `recorded_at`, `actor_ref`, `scope_refs`, `authorization_decision_ref`, defined in `02-domain-model/core-entities.md` §6). `Entity.current_version_id` and `Entity.current_profile_revision_id` are current-head pointers only (never mutating prior revision identities and never serving as the complete history model), making `Entity.canonical_label`, `aliases`, and `external_identifiers` read-only projections of the current profile head. Profile-only updates MUST append a new immutable `EntityProfileRevision` linked via `parent_profile_revision_id` and advance `Entity.current_profile_revision_id` without mutating prior revisions (concrete concurrency/commit protocol owned by Owner D under `B-P2-XO-03: PENDING CROSS-OWNER DECISION`). Historical `Claim`/`Relation` endpoints pin stable `EntityRef` and explicit immutable `profile_revision_ref` (and/or `identity_revision_ref`) where historical state matters; historical reads by explicit revision reference MUST deterministically resolve to that exact immutable revision and MUST NOT silently follow current-head advancement (`#1116`, `#1205`).
-- **Canonical enum and allowed vs. forbidden transitions (fail-closed):** The five canonical `identity_status` enum values are lowercase `provisional`, `resolved`, `merged`, `split`, and `retired` (PascalCase prose names are display labels only). The ONLY allowed transitions are:
-  - `provisional → resolved`
-  - `resolved → merged`
-  - `resolved → split`
-  - `resolved → retired`
-  All other transitions MUST be rejected fail-closed, including leaving any terminal state (`merged`, `split`, `retired`) and any direct `provisional → merged` transition (`provisional_entity_cannot_be_merge_source`).
-- **Serving semantics by status:**
-  - `provisional`: readable and rankable, **NOT authoritative for joins** (MUST NOT serve as an authoritative join key or merge source).
-  - `resolved`: authoritative for serving, joins, and authorized merge/split/retire transitions.
-  - `merged`: redirects to the surviving `Entity` via explicit redirect edge.
-  - `split`: resolves ONLY through explicit `predecessor → successor` lineage edges (never by implicit default successor selection).
-  - `retired`: not served in ordinary queries, while remaining resolvable by historical reference for audit and provenance.
-- **Mandatory transition prerequisites:** Every allowed transition MUST record non-empty `identity_evidence_refs`, explicit transition `reason`, authorized `actor`, and verified `Scope`/Permission authorization bound via an immutable Owner I `AuthorizationDecisionRef` (`authorization_decision_ref`, re-validated against the active `PermissionEpoch` at commit time for both identity transitions and protected profile-only updates; newly created Entities start in `provisional`, or in `resolved` only when the initial revision satisfies the same evidence, reason, actor, Scope, and `AuthorizationDecisionRef` prerequisites) on the new immutable `EntityIdentityRevision`.
-- **Redirect, never rewrite (`entity_merge_redirects_without_rewriting_history`), and non-normative deferred split-allocation boundary:** On `resolved → merged`, references to the merged `entity_id` resolve via an immutable redirect edge to the surviving `Entity`; historical references inside committed `Memory Version`, `Claim`, `Relation`, and provenance records MUST NEVER be rewritten. On `resolved → split`, explicit `predecessor → successor` lineage edges (`len(child_entity_refs) >= 2`) are recorded without rewriting committed historical records. **Non-normative deferred boundary (`#1108` / pending Owner ratification; `#1167` does not decide merge/split allocation policy):** Candidate per-reference `SplitAllocationRecord` disposition mechanics (`ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS`, `ERR_ENTITY_SPLIT_COVERAGE_INCOMPLETE`, `quarantine_ticket_ref`, `supersedes_allocation_id`, and non-heuristic allocation) are tracked outside `#1167`'s authority in `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` and `#1108`, remaining non-normative until independent Owner ratification.
-- **Domain-side concurrency/idempotency invariants and Owner D persistence boundary (`B-P2-XO-03: PENDING CROSS-OWNER DECISION`):** At the domain-semantic level, concurrent Entity identity transitions and profile-only updates MUST NOT silently overwrite one another, MUST NOT commit an identity transition against a stale `profile_revision_ref`, MUST NOT expose partial canonical state, and MUST preserve deterministic atomic idempotent replay for both identity transitions and profile-only updates (with `canonical_request_digest` covering `expected_profile_revision_id` and `target_profile_revision_ref_or_digest`: matching-digest replay returns the committed revision/profile revision, and conflicting-digest replay fails closed without mutating state). Downstream Canonical Reference Migration MUST NEVER rewrite committed historical records or roll back a committed `EntityIdentityRevision`. Consistent with `B-P2-XO-03` (`PENDING CROSS-OWNER DECISION`, `02-domain-model/domain-extension-boundary.md` and `02-domain-model/phase-2-domain-extension.md`), Owner B freezes only these domain-side invariants; Owner D confirms and owns the canonical commit, concurrency, and outbox/migration persistence mechanism. Accordingly, joint dual-pointer CAS on `(expected_version_id, expected_profile_revision_id)` (or monotonic `Entity.aggregate_version`), single-transaction atomic write-set bundling (including the durable idempotency record and proposed `EntityMigrationOutboxEvent` handoff), and asynchronous at-least-once `(event_id, revision_id)` outbox consumption are recorded here strictly as **proposed B-side candidate inputs to Owner D**, pending cross-owner ratification under `B-P2-XO-03`.
-- **No in-place reinstatement:** A `retired` identity MUST NEVER be resurrected in place (`retired → resolved` or `retired → provisional` is hard-rejected). Returning a retired referent MUST create a new `Entity` identity with explicit provenance/lineage referencing the retired predecessor.
 
 ### 3.6 Relation
 Relation is a typed association.
 
-Required semantics: stable `RelationRef` (`relation_id`), immutable parented `RelationRevision` (`RelationRevisionRef`, `parent_revision_ref`, monotonic `revision` per `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`), relation_type, typed endpoints, scope, optional temporal_ref, optional evidence/provenance references.
+Required semantics: relation_id, relation_type, typed endpoints, scope, optional temporal_ref, optional evidence/provenance references.
 
 Co-occurrence alone does not create a Relation. If an association has its own role, time, scope, evidence, or lifecycle, represent it as an explicit association object.
 
 ### 3.7 Evidence
 Evidence is source material or an observation that supports, refutes, or qualifies a Claim.
 
-Required semantics: evidence_id, scope, source_ref, captured_at, integrity/reference metadata.
+Required semantics: evidence_id, scope, source_ref, captured_at, evidence_role, integrity/reference metadata.
 
 Evidence may have stricter access controls than a derived Memory. Evidence is never replaced by a confidence score.
 
@@ -440,40 +421,6 @@ For each FactRevision, enumerate:
 Dependency enumeration MUST be complete before declaring the relevant Forget operation complete.
 
 Unknown or incomplete dependency sets remain blocked.
-
-**SYNC-03 — Dependency closure and Forget terminal states**
-
-Dependency closure completeness is a mandatory
-precondition for every Forget terminal state.
-
-- An incomplete, unknown, or unverified dependency
-  closure MUST prevent declaration of every terminal
-  state, including Failed and Cancelled. The operation
-  MUST remain non-terminal until the authoritative
-  dependency inventory and required dispositions
-  are resolved.
-- Completed MUST be declared only when the complete
-  direct and transitive dependency closure is established
-  and every registered dependency and every applicable
-  logical component satisfies its Completed disposition.
-- CompletedWithPolicyException MUST identify every
-  component and dependency covered by an exception,
-  every approved residual state, the approving I
-  governance authority, and the supporting evidence.
-  An exception MUST NOT substitute for dependency
-  enumeration or authorize an otherwise forbidden
-  visibility transition.
-- Failed and Cancelled MUST provide an auditable
-  completion, suppression, cancellation, or quarantine
-  disposition for every dependency in the registered
-  closure. Disposition of the initiating object alone
-  MUST NOT establish either terminal state.
-- Every terminal declaration MUST be supported by
-  authoritative evidence sufficient to reconcile the
-  complete dependency closure with the corresponding
-  terminal-state component dispositions.
-- UNKNOWN MUST remain non-final. Missing or conflicting
-  dependency evidence MUST fail closed.
 
 #### 3. Shared Fact visibility
 

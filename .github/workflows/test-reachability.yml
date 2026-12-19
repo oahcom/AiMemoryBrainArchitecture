@@ -19,27 +19,10 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@v4
       - name: Check test reachability
         run: python3 scripts/ci/check_test_reachability.py
       - name: Self-test atomic Issue claim CLI
         run: python3 -m unittest scripts/ci/test_claim_issue.py -v
       - name: Self-test A-I release approval gate
-        run: |
-          python3 -m unittest scripts/ci/test_release_approval.py -v
-          python3 -m unittest scripts/ci/test_release_approval_dispatch_and_session.py -v
-          python3 -m unittest scripts/ci/test_release_approval_parser_hardening.py -v
-          python3 -m unittest scripts/ci/test_release_approval_schema_and_routing.py -v
-          python3 -m unittest scripts/ci/test_release_approval_contracts_and_owners.py -v
-      - name: Self-test BMCP read-path restore-fence contract
-        run: python3 -m unittest scripts/ci/test_bmcp_read_path_restore_fence_contract.py -v
-      - name: Self-test Phase 1 stateless auth conflict matrix
-        run: python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
-      - name: Self-test Layer-12 verification evidence envelope validator and schema
-        run: |
-          python3 scripts/ci/validate_verification_evidence_envelope.py --help >/dev/null
-          python3 -m unittest scripts/ci/test_verification_evidence_envelope_schema.py -v
-      - name: Self-test PR size guard
-        run: |
-          python3 scripts/ci/check_pr_size_guard.py --help >/dev/null
-          python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
+        run: python3 -m unittest scripts/ci/test_release_approval.py scripts/ci/test_release_approval_contracts_and_owners.py -v

@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 981218be91222be8bd32336eab22d3a0a8187254
+- 源版本： e2a64196d246f65f44d09c44be62c7ff7206d14a
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -110,7 +110,7 @@ Accepted 不代表已验证真实性。Planned/Predicted 不是 Outcome。同一
 | author_kind / author_ref | Enum + ActorRef，必填 | compiler、lifecycle_manager、authorized_user、governance、migration |
 | change_reason | Enum/string，必填 | extraction、consolidation、correction、verification、retraction、migration |
 | claims | ClaimSnapshot[]，必填 | 不可变命题集合 |
-| entity_refs / relation_refs | OpaqueId[] / RelationRevisionRef[]，必填 | 明确的类型化 Entity 引用（`entity_refs`）；`relation_refs` 依据 Owner Decision D-1（#1159）钉定精确不可变 `RelationRevisionRef`，严禁与裸实时头 `RelationRef` 重载（实时头读取须使用 `current_relation_ref` / `live_relation_ref` 等独立字段；无法确定性还原的 D-1 之前旧版 `OpaqueId` 须显式保持 `UNKNOWN`，严禁静默绑定实时头） |
+| entity_refs / relation_refs | OpaqueId[]，必填 | 明确的类型化引用 |
 | provenance_refs | OpaqueId[]，必填 | 来源血缘或明确的不可用原因 |
 | content_digest | String，必填 | Canonical 语义内容摘要 |
 | schema_version | String，必填 | Domain Schema 版本 |
@@ -135,8 +135,6 @@ FactRevision 不可变，并权威引用一个或多个精确、不可变的 Cla
 
 Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 
-**Owner 裁决 D-2（`#1160`）——严禁将 Fact 作为 Evidence 引用：** `Fact` 或 `FactRevision` 是 Brain 派生的受治理结论，MUST NOT 被任何 `Claim`、`Relation` 或其他 `FactRevision` 作为 `Evidence` 引用（以 fail-closed 硬拒绝以防止自证循环；红例 `fact_revision_citing_fact_as_evidence_rejected`）。当同一外部证明制品既被捕获为 `Evidence`（`evidence_kind=attestation`）又被表示为 `Fact` 时，两者保持独立记录，并通过 `EvidenceLinkRef` 共享按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 依下文 §8「CanonicalSourceIdentity 建立契约」在声明的 `normalization_profile_version` 下规范化得出；跨 `normalization_profile_version` 严禁隐式合并，仅当该跨 Owner 准入注册表接口下存在显式、不可变且可审计的跨版本映射声明时方可跨版本去重）去重的唯一规范 `EvidenceRef`（参见 `02-domain-model/epistemic-and-temporal-semantics.md` §4.3）。
-
 本逻辑实体定义不批准 DDL 或物理 Schema。
 ## 6. Entity（实体）
 
@@ -144,42 +142,35 @@ Fact 不是 Verified Claim 的别名，也不是客观真理标志。
 |---|---|---|
 | entity_id | OpaqueId，必填 | 稳定且永不复用 |
 | entity_type | String/enum，必填 | person、organization、project、agent、device、place、artifact、environment、concept |
-| canonical_label | String，必填 | 首选展示名称（`current_profile_revision_id` 所指不可变 `EntityProfileRevision` 的只读当前投影） |
-| aliases | AliasRecord[]，必填 | 带时间和 Scope 限定的别名（`current_profile_revision_id` 所指不可变 `EntityProfileRevision` 的只读当前投影） |
-| identity_status | Enum，必填 | 规范小写枚举 `provisional`、`resolved`、`merged`、`split`、`retired`（`current_version_id` 所指 `EntityIdentityRevision` 的当前投影） |
+| canonical_label | String，必填 | 首选展示名称 |
+| aliases | AliasRecord[]，必填 | 带时间和 Scope 限定的别名 |
+| identity_status | Enum，必填 | provisional、resolved、merged、split、retired |
 | scope_refs | ScopeRef[]，必填 | 命名空间 |
-| external_identifiers | ExternalId[]，必填 | 带命名空间的标识符；唯一性受 Scope 限定（`current_profile_revision_id` 所指不可变 `EntityProfileRevision` 的只读当前投影） |
+| external_identifiers | ExternalId[]，必填 | 带命名空间的标识符；唯一性受 Scope 限定 |
 | created_at | Instant，必填 | 创建时间 |
-| current_version_id | OpaqueId，必填 | 指向当前活跃不可变 `EntityIdentityRevision`（`revision_id`）的 current-head 指针；仅表示当前选定修订，不覆写既有修订且不替代完整历史模型（`#1205`） |
-| current_profile_revision_id | OpaqueId，必填 | 指向当前活跃不可变 `EntityProfileRevision`（`profile_revision_id`）的 current-head 指针；仅表示当前选定档案修订，推进时不覆写历史修订（`#1205`；拟议实体级联合 CAS 机制待 Owner D 在 `B-P2-XO-03: PENDING CROSS-OWNER DECISION` 下确认） |
-| merged_into_entity_id | OpaqueId，可空 | `identity_status == merged` 时必填（由当前 `EntityIdentityRevision` 投影） |
-| identity_evidence_refs | OpaqueId[]，必填 | 归属于每条不可变 `EntityIdentityRevision` 的非空身份解析证据或暂定原因（`#1116`；此处为当前修订投影） |
+| current_version_id | OpaqueId，必填 | 当前身份/档案版本 |
+| merged_into_entity_id | OpaqueId，可空 | 合并时必填 |
+| identity_evidence_refs | OpaqueId[]，必填 | 身份解析证据或暂定原因 |
 
-**不可变 `EntityIdentityRevision` 与 `EntityProfileRevision` 扩展修订链（`#1116`、`#1167`、`#1205`；Owner 决策 `DECIDED`）及非规范性延迟拆分分配边界（`#1108`）：** 依据 `#1205` Owner 裁定，Entity 历史采用不可变 extension revision 表示，暂不引入独立的一等 `EntityVersion` 类型。每次身份状态变更均追加一条不可变 `EntityIdentityRevision`，归属字段 `(revision_id, entity_id, parent_revision_id?, revision_seq, identity_status, identity_evidence_refs, transition_reason, actor_ref, scope_refs, authorization_decision_ref, recorded_at, profile_revision_ref, merged_into_entity_id?, split_successor_refs?)`——具备稳定且不可变的 `revision_id`、明确的所属 `entity_id`、指向前序身份修订的 `parent_revision_id`（仅首个修订可空）以及按实体严格单调递增的 `revision_seq`——并推进 current-head 指针 `Entity.current_version_id` 且不覆写既有修订。`Entity` 上的描述性档案属性（`canonical_label`、`aliases`、`external_identifiers`）均为 current-head 指针 `Entity.current_profile_revision_id` 所指活跃不可变 `EntityProfileRevision`（归属字段 `(profile_revision_id, entity_id, parent_profile_revision_id?, profile_revision_seq, canonical_label, aliases, external_identifiers, recorded_at, actor_ref, scope_refs, authorization_decision_ref)`，具备稳定不可变的 `profile_revision_id`、明确所属 `entity_id`、指向前序档案修订的 `parent_profile_revision_id`（仅首个档案修订可空）以及按实体严格单调递增的 `profile_revision_seq`）的只读投影。仅档案变更（`identity_status` 不变）MUST 追加新的不可变 `EntityProfileRevision`，严禁修改或覆写既有 `EntityIdentityRevision` 或 `EntityProfileRevision`，同时每条 `EntityIdentityRevision.profile_revision_ref` 固定绑定该身份修订生效时的档案快照，并将 identity evidence 与 merge/split lineage 关联至对应修订。**Current-head 与确定性历史读取契约（`#1205`）：** `Entity.current_version_id` 与 `Entity.current_profile_revision_id` 仅表示当前选定修订指针，MUST NOT 被当作完整历史模型或改变既有修订身份；历史 `Claim`/`Relation` 端点固定绑定稳定的 `EntityRef`（标识“谁”），在断言语义依赖历史档案或身份状态时显式固定绑定不可变 `profile_revision_ref`（及/或 `identity_revision_ref`），按显式修订引用执行的历史读取 MUST 确定性解析到该精确不可变修订，且 MUST NOT 因 current-head 前移而静默切换至新版本。**领域侧并发不变量与 Owner D 持久化边界（`B-P2-XO-03: PENDING CROSS-OWNER DECISION`）：** 在领域语义层，并发身份转换与仅档案更新 MUST NOT 静默互相覆盖、MUST NOT 绑定陈旧 `profile_revision_ref` 提交、MUST 绑定不可变 Owner I `AuthorizationDecisionRef`（`authorization_decision_ref`，身份转换与受保护仅档案更新在提交时均须对照当前活跃 `PermissionEpoch` 重新校验）、MUST NOT 暴露部分规范写入，且 MUST 维持确定性幂等重放语义（同摘要重放返回已提交结果，冲突摘要 fail-closed）。依据 `B-P2-XO-03`（`PENDING CROSS-OWNER DECISION`，见 `02-domain-model/domain-extension-boundary.md` 与 `02-domain-model/phase-2-domain-extension.md`），Owner B 仅冻结上述领域侧不变量，规范提交、并发控制与迁移交接持久化机制归属并由 Owner D 确认；以下条目仅作为**提交给 Owner D 的 B 侧候选输入（非 Owner B 规范性存储强制要求）**：(a) 对联合前置条件 `(expected_version_id, expected_profile_revision_id)`（或等价单调 `Entity.aggregate_version`）执行实体级乐观 CAS 以串行化身份与档案写入；(b) 单事务原子提交新修订、指针推进、不可变重定向/拆分/分配边、持久化幂等记录 `(entity_id, request_identity, idempotency_key, canonical_request_digest, committed_revision_id, committed_profile_revision_id?)`，其中 `canonical_request_digest` MUST 覆盖 `expected_profile_revision_id` 与 `target_profile_revision_ref_or_digest`（同时适用于身份转换与仅档案更新，确保仅档案更新具备一致的原子幂等提交、同摘要重放返回已提交 `committed_profile_revision_id` 以及冲突摘要 fail-closed 拒绝语义） 以及拟议交接记录 `EntityMigrationOutboxEvent(event_id, entity_id, revision_id, transition_kind, redirect_or_split_edges, created_at)`；(c) Owner D 的 Canonical Reference Migration 按 `(event_id, revision_id)` 去重并以至少一次重试及重复/乱序消重机制异步消费 `EntityMigrationOutboxEvent`。无论 Owner D 在 `B-P2-XO-03` 下最终批准何种持久化机制，下游迁移均 MUST NEVER 改写已提交历史记录或回滚已提交的 `EntityIdentityRevision`。**非规范性延迟拆分分配边界（`resolved → split`；`#1108` / 待 Owner 批准；`#1167` 不裁决 Merge/Split 分配策略）：** 在 `resolved → split` 时，须记录显式 `predecessor → successor` 血缘边（`len(child_entity_refs) >= 2`）而不改写已提交历史记录。候选按引用 `SplitAllocationRecord` 处置机制（`ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS`、`ERR_ENTITY_SPLIT_COVERAGE_INCOMPLETE`、`quarantine_ticket_ref`、`supersedes_allocation_id` 及禁止启发式分配）仍作为非规范性延迟边界，由 `#1108` 与 `02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md` 跟踪，待独立 Owner 批准。
+名称相同不能证明身份相同。Merge/Split 必须保留 Redirect、历史和可审计的引用迁移记录。
 
-名称相同不能证明身份相同。依据 Owner 决策（`#1167` / `#1205`，载于 `02-domain-model/domain-model-overview.md` §3.5），`identity_evidence_refs` 为每条 `EntityIdentityRevision` 上的必填非空字段（`#1116`）；规范 `identity_status` 枚举值为小写 `provisional | resolved | merged | split | retired`，仅允许 `provisional → resolved`、`resolved → merged`、`resolved → split`、`resolved → retired`（离开 `merged`/`split`/`retired` 终态以及 `provisional → merged` 均硬性拒绝，`provisional_entity_cannot_be_merge_source`）。`provisional` 可读可排序但不可作为权威关联键；`resolved` 为权威状态；`merged` 通过不可变重定向边解析且严禁改写历史引用（`entity_merge_redirects_without_rewriting_history`）；`split` 仅通过显式 `predecessor → successor` 边解析且不改写历史记录（拆分分配策略延迟至 `#1108`）；`retired` 不在常规查询中提供服务、保留历史引用可解析性且禁止原地恢复（回归须创建带血缘的新 `Entity` 身份）。
-
-## 7. Relation 与 RelationRevision（关系及修订）
+## 7. Relation（关系）
 
 | 字段 | 类型/是否可空 | 含义与约束 |
 |---|---|---|
-| relation_id | RelationRef（OpaqueId），必填 | 稳定关系身份（依据 Owner Decision D-1 / #1159 跨语义修订保持不可变） |
-| relation_revision_ref | RelationRevisionRef，必填 | 指向某一精确 Relation 状态的不可变修订身份 |
-| parent_revision_ref | RelationRevisionRef，可空 | 仅初始修订（`revision = 1`）为空；其余指向紧邻前驱 `RelationRevisionRef` |
-| revision | PositiveInteger，必填 | 单个 `RelationRef` 内单调递增，永不复用 |
+| relation_id | OpaqueId，必填 | 稳定关系身份 |
 | relation_type | String，必填 | 受控的类型化词汇 |
-| relation_type_version | SemVer / RegistrySnapshotRef，必填 | 按 RelationRevision 不可变冻结的关系类型定义词汇版本（依据 #1106 / #1159；同时提供时以 `RegistrySnapshotRef` 优先，裸 `SemVer` 须唯一解析至不可变快照） |
 | subject_ref / object_ref | TypedObjectRef，必填 | 类型化端点 |
 | directionality | Enum，必填 | directed、symmetric、inverse-paired |
 | qualifiers | TypedMap，必填 | 角色、模态、环境、来源 |
 | valid_time | TimeInterval，可空 | 声明的有效区间 |
 | epistemic_status | Enum，必填 | 认知状态词汇 |
-| evidence_refs | OpaqueId[]，必填 | 历史兼容的裸 `EvidenceRef` 列表；在评估语义下为非权威字段——消费方 MUST NOT 仅凭裸 `evidence_refs` 推断支持、反驳、限定语义（qualification）或强度；权威评估语义以按 `02-domain-model/relation-evidence-association-and-assessment-contract.md` 精确锁定的 `(evidence_link_ref, assessment_ref)` 对为准 |
+| evidence_refs | OpaqueId[]，必填 | 支持/反驳引用 |
 | scope_refs | ScopeRef[]，必填 | 适用范围/可见范围 |
 | lifecycle_state | Enum，必填 | proposed、active、superseded、retracted |
 | created_at | Instant，必填 | 记录创建时间 |
 
-Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。依据 `02-domain-model/relation-revision-identity-and-historical-reference-contract.md`（`#1159`，Owner Decision `D-1`），稳定标识包含 `RelationRef`、`relation_type` 名称与 `scope_refs`；所有语义与生命周期属性均按 `RelationRevision` 不可变冻结，仅允许通过期望版本头指针校验推进，严禁就地修改；跨 `RelationRef` 的 Entity 合并/拆分血缘通过独立的不可变 `RelationTopologyTransition` 记录（`transition_id`、`transition_kind`、`predecessor_revision_refs`、`successor_revision_refs`、`endpoint_successor_mapping`）表达，与链内 `parent_revision_ref` 严格区分。
+Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一性约束。共同出现不等于 Relation。
 
 ## 8. Evidence（证据）
 
@@ -199,14 +190,10 @@ Relation Type 必须声明允许的端点类型、逆向/对称语义和唯一�
 | source_reliability_ref | OpaqueId，可空 | 独立的来源可靠性评估 |
 | scope_refs | ScopeRef[]，必填 | Evidence 访问范围 |
 | availability_state | Enum，必填 | ACTIVE、RESTRICTED、EXPIRED、FORGOTTEN、EXTERNAL_UNAVAILABLE、RETRACTED；来源撤回 MUST 将 Evidence 转为不可逆的 `RETRACTED`。该状态属于来源级生命周期；EvidenceLink 的 `INVALIDATED` 属于独立的关联级生命周期，两者不得混淆。来源撤回时，引用该 Evidence 的有效 EvidenceLink MUST 转为 `INVALIDATED`，但该转换 MUST NOT 改变 EvidenceLink 生命周期以外的来源级状态。 |
-| issuer | ExternalIssuerId / PrincipalRef（Owner I 治理引用），可空（`evidence_kind=attestation` 时必填） | Brain 治理范围之外的外部签发方或采集系统标识；当 `evidence_kind=attestation` 时 MUST 非空（Owner Decision D-2，`#1160`）。Owner B 仅定义该领域层外部签发方槽位；当以 `PrincipalRef` 传入时，其身份结构、认证及规范身份解析均归属 Owner I 权威（`09-security-governance/principal-actor-and-authorization-contract.md`），Owner B 不认证、不等同亦不重定义 `PrincipalRef` 语义。 |
-| artifact_digest | Hash，可空（`evidence_kind=attestation` 时必填） | 外部签发或采集制品载荷本身的密码学摘要（区别于覆盖已存储 `Evidence` 记录封装/表示层的 `integrity_digest`）；当 `evidence_kind=attestation` 时 MUST 非空（Owner Decision D-2，`#1160`） |
 
-Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting`、`qualifying`、`contextual` 和 `context_only` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色（`qualifying` 独立于 `supporting` 与 `contradicting`，MUST NOT 计入支撑）。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
+Evidence 记录属于来源级对象，MUST NOT 持有目标特定的证据角色。`supporting`、`contradicting` 和 `contextual` 专属于 EvidenceLink 关联级角色，因为同一 Evidence 对不同目标可以具有不同角色。EvidenceLink.role 是支撑计数和撤回重新评估的唯一权威字段。
 
 **历史 Evidence 角色规范的明确取代：** 任何较早规范文档（包括 `02-domain-model/domain-model-overview.md`）中将目标特定的 `evidence_role` 或等价证据角色归属于 Evidence 的表述，均由本契约明确取代（superseded）。Evidence MUST NOT 承载或拥有目标特定角色。该角色唯一属于具有独立身份的 EvidenceLink，并 MUST 根据该 EvidenceLink 所引用的精确目标修订进行判定。历史实现中存储在 Evidence 上的角色字段仅可作为 migration-only 历史数据保留，MUST NOT 参与支撑计数、撤回重新评估或 Fact 准入判定。需要保留时，迁移 MUST 将历史值作为非权威元数据保存；未经明确且唯一可验证的目标映射，MUST NOT 将历史值静默提升为权威 EvidenceLink 角色。
-
-**Owner 裁决 D-2（`#1160`）——`evidence_kind=attestation` 外部来源域、`CanonicalSourceIdentity` 映射与去重：** `evidence_kind=attestation` 表示在 Brain 治理之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或日志），并携带非空 `issuer` 与 `artifact_digest`，绝非 Brain 派生的 `Fact`/`FactRevision`。`artifact_digest` 为外部制品不可变载荷本身的密码学摘要，而 `integrity_digest` 为已存储 `Evidence` 记录封装/表示层的完整性摘要。对于 `evidence_kind=attestation`，`(issuer, artifact_digest)` MUST 依据下文「CanonicalSourceIdentity 建立契约」（`02-domain-model/core-entities.md` §8 及 `02-domain-model/relationships-and-provenance.md` §5B）在声明的 `normalization_profile_version` 下确定性映射为 `CanonicalSourceIdentity = (identity_namespace, normalized_key, normalization_profile_version)`：(a) `issuer` MUST 在准入时经 Evidence 准入裁决方已登记的源注册记录及规范化 profile 解析为唯一规范的 `canonical_issuer_id`（引用下文「CanonicalSourceIdentity 建立契约」；当 `issuer` 以 Owner I 治理的 `PrincipalRef` 传入时，其身份结构、认证及主体到签发方的规范化解析属于受 `09-security-governance/principal-actor-and-authorization-contract.md` 约束的 Owner B/I 接口边界，且具体的源注册表/外部签发方目录 Schema 及跨 profile 等价映射契约属于跨 Owner 接口，归类为 `PROPOSED / PENDING CROSS-OWNER RATIFICATION`，不由 Owner B 单方面冻结）；(b) 仅当输入符合已声明的已登记 `normalization_profile_version`（例如对已识别 `<hash_alg>` 的大小写十六进制确定性折叠）时，`artifact_digest` MUST 确定性规范化为规范 `<hash_alg>:<lowercase_hex>` 格式（例如对不可变外部制品载荷字节计算的 `sha256:<64位小写十六进制>`）；(c) `identity_namespace = "external-attestation:" + canonical_issuer_id`、`normalized_key = canonical_artifact_digest`；(d) 任何无法解析的 `issuer`、未验证或未映射的 `PrincipalRef`、未登记或未识别的摘要算法、缺失算法前缀、不可验证的非规范摘要编码或跨签发方规范化冲突 MUST 保持为 `UNKNOWN`（fail-closed），且 MUST NOT 并入或伪造任何 `CanonicalSourceIdentity`。因此，在同一个已声明的 `normalization_profile_version` 下，同一外部证明制品被多次或经由别名捕获为 `Evidence` 时，MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)` 去重为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）；跨不同 `normalization_profile_version` 时严禁隐式合并，仅当在已登记的源注册表/规范化 profile 接口（下文「CanonicalSourceIdentity 建立契约」）下存在显式、不可变且可审计的跨版本映射声明时，方可归并至同一规范 `EvidenceRef`；基于其构建的 `Fact` 通过 `EvidenceLinkRef` 引用同一 `EvidenceRef` 而不重复捕获。**跨 Owner 权威边界（`PROPOSED / PENDING D/I RATIFICATION`）：** 与下文「跨 Owner 权威边界（Owner B / Owner D / Owner I）」一致，Owner B 在此处的 `DECIDED` 范围仅覆盖领域层的 `Evidence`/`Fact` 分离与 `CanonicalSourceIdentity` 去重语义；涉及跨 Owner 的执行、身份解析与决策义务——具体包括 Owner I 的 `PrincipalRef` 身份/校验契约（`09-security-governance/principal-actor-and-authorization-contract.md`）、具体的准入期源注册表/外部签发方目录映射契约、Owner D 在该单一共享 `Evidence` 记录（`Evidence.availability_state`）上执行来源级 Forget/撤回传播，以及 Owner I 的主体级访问授权（`09-security-governance/scope-and-revocation-policy.md`，按调用方评估而不修改全局 `Evidence.availability_state`）与显式受治理全局撤销的区分——归类为 `PROPOSED / PENDING D/I RATIFICATION`，在显式记录 D/I 双边批准前不单方面约束或取代 Owner D（`03-memory-brain/**`）或 Owner I（`09-security-governance/**`）权威契约。
 
 Evidence 不是 Confidence 分数。仅有一个可变 URL 不能保证证据持久可靠。
 
@@ -393,8 +380,8 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 |---|---|---|
 | Claim / ClaimRevision | 稳定 claim_id/ClaimRef；每个不可变 ClaimRevision 拥有独立修订身份、父修订引用、命题、认知状态、有效时间、精确 Evidence/Provenance 引用及 Scope | Claim 身份持续存在；修订不可变。未验证、有争议、已取代、被拒绝是认知/修订状态，不构成 Fact 准入。 |
 | Fact / FactRevision | 独立稳定 FactRef；不可变 FactRevision 绑定精确 ClaimRevisionRef、EvidenceLink 引用、Provenance 引用、Scope、Attestor、Method/Version 和 AuthorizationDecisionRef | Fact 生命周期状态唯一归属于可变 Fact 聚合，绝不归属于不可变 FactRevision。聚合 MUST 持久化且仅允许 `ACTIVE`、`UNSUPPORTED`、`REASSESSMENT_REQUIRED`、`INVALIDATED` 四种 `lifecycle_state`，单调递增的 `aggregate_revision`，以及单独保存的当前不可变 `current_fact_revision_ref`。每次聚合变更 MUST 递增 `aggregate_revision`。CAS MUST 以 `expected_revision` 对应当前 `aggregate_revision`；MUST NOT 使用 FactRevisionRef 作为 CAS token。`INVALIDATED` 必须经过独立明确的治理决定。可见性 MUST 仅以权威 Fact 聚合为唯一依据，并携带 fencing generation。读取方和投影 MUST 验证当前聚合修订及 fencing generation；无法验证、无法确认新鲜度或顺序时 MUST fail-closed。任何支持资格丧失的来源可用性转换一经提交，所有可能受影响的 Fact MUST 立即激活可见性保护。只有基于最新已提交来源可用状态完成全部受影响 EvidenceLink 与 Fact 支撑状态的全量重算，并将聚合及可见性状态原子提交后，才可解除保护。新增支撑 MUST NOT 自动使 `UNSUPPORTED` 恢复为 `ACTIVE`；必须先进入 `REASSESSMENT_REQUIRED`，再完成重新评估、独立授权、有效 V3 Attestation 和成功的聚合 CAS，方可恢复 `ACTIVE`。陈旧或竞争状态转换 MUST 被拒绝并记录审计。 | 独立治理的已采信断言，不是客观真理标志；仅独立、有效且角色为 supporting 的 EvidenceLink 计入支撑；contradicting（反驳型）和 contextual（上下文型）关联 MUST NOT 计入。此类支撑全部丧失时按确定性撤回规则改变可见性/状态。A2-4 中，独立有效支撑 EvidenceLink MUST 满足 `EvidenceLink.lifecycle_state = ACTIVE`、角色为 `supporting`，并引用 `availability_state = ACTIVE` 的来源级 Evidence。独立性按来源级成对判定：只有引用不同 `evidence_id` 且不同、可验证的 `source_identity` 的链接才可互相计为独立支撑；引用同一 Evidence 或具有相同 `source_identity` 的链接 MUST NOT 互相计为独立支撑。 |
-| Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs、issuer（`evidence_kind=attestation` 时必填）、artifact_digest（`evidence_kind=attestation` 时必填） | 来源身份和来源版本身份是独立规范化引用。每次来源侧可用性转换至 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，MUST 在 Evidence 记录本体上持久化权威当前可用状态及元数据，并向所有引用该来源的有效 EvidenceLink 触发正向传播；仅 `RETRACTED` 状态不可逆。 |
-| EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/限定（qualifying）/上下文/仅上下文（context_only）角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
+| Evidence（来源级） | evidence_id、evidence_kind、source_ref、source_identity、source_version_identity、payload_ref/locator、observed_at、recorded_at、collector_ref、integrity_digest、source_reliability_ref、scope_refs | 来源身份和来源版本身份是独立规范化引用。每次来源侧可用性转换至 `RESTRICTED`、`EXPIRED`、`FORGOTTEN`、`EXTERNAL_UNAVAILABLE` 或 `RETRACTED`，MUST 在 Evidence 记录本体上持久化权威当前可用状态及元数据，并向所有引用该来源的有效 EvidenceLink 触发正向传播；仅 `RETRACTED` 状态不可逆。 |
+| EvidenceLink（关联级） | 唯一 evidence_link_id、精确 evidence_ref、精确目标修订引用、支持/反驳/上下文角色、可选 assessment_ref、created_at | 独立 active/retracted/invalidated 关联生命周期，并记录 ended_at/reason。EvidenceLink 失效或撤回 MUST NOT 回写、改变或以其他方式篡改原始 Evidence 记录本体。正向传播仅更新 EvidenceLink 记录状态。 |
 | Provenance（因果级） | provenance_id、target_ref、直接 source_edges、derivation_kind、method_ref/version、derived_at、input_digest_refs、parent_provenance_refs、不完整时的 unavailable_reason | 不可变派生记录。新派生创建新的 Provenance 记录；绝不改写既有血缘。 |
 
 五类记录拥有不同身份、字段归属和生命周期。引用必须绑定精确不可变修订；Evidence 是来源材料，EvidenceLink 是绑定目标的关联，Provenance 记录派生过程，不代表证据强度或授权。
@@ -423,7 +410,7 @@ Phase 1 采用 Option A+I1。**Claim** 是带归属信息的命题，可能未�
 
 1. **权威记录与唯一写入归属。** Resolution 是权威准入决策记录，且每条记录恰有一个 Resolution-authority 写入方。AuthorizationDecisionRef MUST 不可变，并解析到恰有一个 authorization-authority 写入方的权威授权决策记录。V3 Attestation 是独立权威证明记录，恰由一个获授权的 Attestation 签发方/写入方写入。可变 Fact 聚合（包括 aggregate_revision、生命周期状态和当前 FactRevisionRef）按每个 FactRef 恰有一个串行化写入方。FactRevision 不可变且仅追加；只有该 Fact 聚合的授权写入方可以追加修订，任何写入方 MUST NOT 更新或删除既有修订。每个 EvidenceRef 的来源身份、可用状态和撤回元数据恰有一个 Evidence/source-authority 写入方。每个 EvidenceLink 生命周期针对其目标聚合恰有一个串行化 association/Fact-domain 写入方。可见性和 fencing generation 恰有一个权威 visibility/fencing 发布方；缓存、索引和投影绝非权威写入方。每条幂等记录在端口边界恰有一个 request-identity 所有者。上述归属 MUST 实际强制执行；同一记录的竞争权威写入方 MUST NOT 被接受。
 
-2. **完整事务参与者。** 每个领域事务 MUST 纳入所有为验证而读取状态或被操作改变状态的权威记录及其权威方，并纳入持久化提交/幂等元数据。Fact 准入参与者：Resolution；通过 AuthorizationDecisionRef 解析的权威授权决策；V3 Attestation；目标 Fact 聚合；新建不可变 FactRevision；幂等记录。Fact 准入还 MUST 纳入并验证完整的权威支撑读取集：由 ClaimRevisionRef 标识的精确被引用 ClaimRevision；每条精确支撑 EvidenceLink 记录及其权威生命周期状态；以及每条支撑来源 Evidence 记录及其权威当前 availability_state。即使这些记录不被修改，它们仍是事务参与者。端口 MUST 解析并固定精确的修订及支撑记录身份；MUST NOT 替换为更新的 ClaimRevision、不同的 EvidenceLink、缓存的生命周期数据或陈旧的 Evidence 可用状态快照。源侧支持资格丧失可用性转换参与者：来源 Evidence 权威可用状态及元数据；源侧 fail-closed 保护状态；持久化传播意图/工作记录；源侧幂等记录。单 Fact 下游传播参与者（每个受影响 FactRef 各自一个独立事务）：该 Fact 的完整受影响 EvidenceLink 集合；该 Fact 聚合及修订状态；对应可见性/fencing 状态；持久化的聚合级审计/幂等记录。不同 Fact 聚合 MUST NOT 成为同一个下游传播事务的参与者。重评估/恢复参与者：重评估结果；所需授权决策及 V3 Attestation；目标 Fact 聚合及其 CAS 修订；可见性/fencing 状态；幂等记录。端口 MUST 为完整受影响 Fact 集合持久化待处理传播工作：在 Phase 1 中该集合于源侧提交前依据最新已提交权威状态确定，而在 Phase 2+ 信念修正撤回草案（`02-domain-model/belief-revision-and-evidence-retraction-protocol.md` §3；信息性草案，待 Owner B/D 批准并晋升为规范性文档后生效）中，提议在严格保持阶段一四组件写集边界的前提下，以 `RetractEvent(evidence_id, retraction_epoch)` Outbox 记录及针对 `retraction_epoch` 及之前线性化的全部 Fact 的水位门控完整发现取代提交前枚举；随后每个单 Fact 传播事务 MUST 确定且纳入该 Fact 的完整参与者集合。任何单 Fact 事务中的必需参与者缺失、不可用、无法验证或未加入事务，均使该 Fact 单元无效；端口 MUST 拒绝该单元且 MUST NOT 提交该 Fact 单元的任何子集。不同 Fact 聚合不得成为同一个下游事务的参与者。
+2. **完整事务参与者。** 每个领域事务 MUST 纳入所有为验证而读取状态或被操作改变状态的权威记录及其权威方，并纳入持久化提交/幂等元数据。Fact 准入参与者：Resolution；通过 AuthorizationDecisionRef 解析的权威授权决策；V3 Attestation；目标 Fact 聚合；新建不可变 FactRevision；幂等记录。Fact 准入还 MUST 纳入并验证完整的权威支撑读取集：由 ClaimRevisionRef 标识的精确被引用 ClaimRevision；每条精确支撑 EvidenceLink 记录及其权威生命周期状态；以及每条支撑来源 Evidence 记录及其权威当前 availability_state。即使这些记录不被修改，它们仍是事务参与者。端口 MUST 解析并固定精确的修订及支撑记录身份；MUST NOT 替换为更新的 ClaimRevision、不同的 EvidenceLink、缓存的生命周期数据或陈旧的 Evidence 可用状态快照。源侧支持资格丧失可用性转换参与者：来源 Evidence 权威可用状态及元数据；源侧 fail-closed 保护状态；持久化传播意图/工作记录；源侧幂等记录。单 Fact 下游传播参与者（每个受影响 FactRef 各自一个独立事务）：该 Fact 的完整受影响 EvidenceLink 集合；该 Fact 聚合及修订状态；对应可见性/fencing 状态；持久化的聚合级审计/幂等记录。不同 Fact 聚合 MUST NOT 成为同一个下游传播事务的参与者。重评估/恢复参与者：重评估结果；所需授权决策及 V3 Attestation；目标 Fact 聚合及其 CAS 修订；可见性/fencing 状态；幂等记录。端口 MUST 在源侧提交前依据最新已提交权威状态确定完整受影响 Fact 集合，并将待处理传播意图持久化；随后每个单 Fact 传播事务 MUST 确定且纳入该 Fact 的完整参与者集合。任何单 Fact 事务中的必需参与者缺失、不可用、无法验证或未加入事务，均使该 Fact 单元无效；端口 MUST 拒绝该单元且 MUST NOT 提交该 Fact 单元的任何子集。不同 Fact 聚合不得成为同一个下游事务的参与者。
 
 3. **精确的全有或全无写集。** 以下为完整最低写集；实现改变的任何其他权威记录 MUST 一并加入同一原子提交。
    - **(a) Fact 准入：** Resolution + AuthorizationDecisionRef 及其解析出的权威授权决策 + V3 Attestation + Fact 聚合初始创建或 aggregate_revision 推进及当前修订指针 + 新的不可变 FactRevision + 包含 request identity、canonical digest 和结果的持久幂等记录。以上 MUST 全有或全无地提交。

@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：2facf35cb686642053f6ee11b63404f443522dca
+- 源文件版本：cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `cb2c00c1c86bc438c2f4bff3c5352467e9cb2b08`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 
@@ -116,14 +116,12 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 | RegisterProducerWork vs InstallForgetFence | 两个操作在同一 Authority/Lineage 排序域中的 Commit | Registration 先：Accepted Sequence s 纳入且 s <= 捕获 H。Fence 先：普通 Work 被拒绝/隔离或仅 Cleanup-only。不存在已 Accepted 但未捕获 Work | RegistrationReceipt + Sequence + Digest；ForgetFence Receipt + Generation + 不可变 H + Install Cursor；共享顺序/Commit Evidence |
 | RegisterDerivedDependency vs InstallForgetFence | 完整 Dependency Set 在相同适用 Fence 排序域中的 Commit | Dependency 先：完整 Artifact/Edge 已持久化并纳入 Fence Reconciliation；Fence 先：覆盖 Lineage 的 Registration 被拒绝/隔离，Artifact 保持 Private | DependencyRegistrationReceipt + 完整 Lineage Digest + Inventory Position；Fence Receipt/H；Commit Order |
 | PublishDerivedIfFenceCurrent vs InstallForgetFence | 与 Fence Installation 排序的原子/可线性化 Visibility Commit | Publish 先：Artifact 在 Fence 前已可见，必须纳入 Dependency/Barrier Inventory 以便抑制/协调。Fence 先：Publish 被拒绝/隔离。不存在第三种状态 | PublicationReceipt + Visibility Commit Identity；权威 Fence Receipt/Generation；Dependency Receipt；Serialized Commit Trace |
-| PublishDerivedIfFenceCurrent vs Permission Revocation | Phase 1 Mode A：共享 `brain.sqlite` `BEGIN IMMEDIATE` 串行化点（`authz_revocation_fence(policy_domain_id PK, current_revocation_epoch, current_authz_fence_token)`），Owner I 撤权原子推进 `current_revocation_epoch`/`current_authz_fence_token`，Txn 2 原子执行 CAS `current_revocation_epoch <= attested_revocation_epoch` 且 `current_authz_fence_token == authz_fence_token` | Revocation 先（CAS 失败）：fail-closed 拒绝/中止且零可见性。Publication 先（CAS 成功）：发布严格线性化于撤权之前；后续撤权按 I Policy 向未来生效。任何过期、时钟域/租约纪元失配或无法证明状态保持隐藏 | I `permission_attestation`（`attested_revocation_epoch`、`authz_fence_token`、`attestation_mode`、`boot_id`、`clock_epoch`、`lease_epoch`、`expires_at_mono_ms`、`valid_at_intent_id`）、`authz_revocation_fence` CAS 追踪与 `PublicationGateCommitProof`。Phase 1 Mode A 规范 SPEC_CONVERGED；Phase 2+ 跨服务分布式排序 `PHASE2_DEFERRED`；运行时验证 `NOT RUN` |
+| PublishDerivedIfFenceCurrent vs Permission Revocation | Final Visibility Commit 必须依据 I 定义的撤销新鲜度语义，消费/校验 I 权威的当前 Authorization Decision | Revocation 先：拒绝。Publication 先：在 Commit Point 已获授权；后续撤销按 I Policy 向未来生效。如果无法确定当前性/顺序，保持 Private | I Decision Ref + PermissionEpoch + Principal/Scope Binding + Decision Freshness Proof；Publication Commit Record。跨服务精确排序仍由 I/Storage OPEN |
 | CompleteProducerWork vs Crash Recovery | D Barrier Ledger 中不可变 Terminal Disposition 的 Commit | Terminal 先提交：Recovery 返回相同 Terminal Receipt。Terminal 前崩溃：Work 仍开放，Recovery 使用同一 WorkItemId 协调。不得从消失推断 Terminal | ProducerWorkTerminalReceipt + 最终 AttemptId/LeaseEpoch + Output Accounting Digest + Terminal Commit Cursor |
 | 不确定结果后的 ResolveProducerWork | 对原始稳定 ID/Digest 的权威一致读取 | 返回原 Receipt/State 或 UNKNOWN；Lookup 不创建第二个 Operation | Lookup Key、原 Digest、权威 Ledger Snapshot/Version 和返回 Receipt |
 | ReconcileForgetBarrier | 对不可变 Barrier/Dependency/Target Checkpoint 的一致读取 | DRAINED 仅对准确命名的 Checkpoint 有效；后续 Evidence 创建新 Checkpoint 或重新打开 Proof | BarrierSnapshotReceipt、Registry Version、High-water、Dependency Inventory Position、Reconciliation Receipt 和未解决数量 |
 
-**Permission 竞争限定（Phase 1 Mode A 闭合线性化）：** D 不拥有 I 的 PermissionEpoch 或撤权策略。在 Phase 1 Mode A（`SQLiteDurabilityProfile-V1`）下，Owner I 撤权与 Txn 2 可见性提交之间的跨边界串行化契约已通过 `brain.sqlite` 共享 `authz_revocation_fence` 行的原子 CAS 闭合（`SPEC_CONVERGED`；零 TOCTOU）。陈旧缓存 ALLOW、调用方自报 Epoch 或与 `ForgetFenceGeneration` 做数值比较永远不够。Phase 2+ 跨服务分布式撤权排序划归 `PHASE2_DEFERRED`，Tier 2 运行时故障注入验证仍为 `NOT RUN / RUNTIME_UNVERIFIED`（验证前保持 fail-closed）。
-
-**Phase 1 Txn 2 闭合授权线性化与原子 CAS 契约（Issue #4245）：** 在 Phase 1 Mode A `SQLiteDurabilityProfile-V1`（Txn 1 准备隐藏意图 -> Rank 0 锁外 Owner I 授权 -> Txn 2 原子可见性提交，且 `BEGIN IMMEDIATE` 内零外部 RPC）下，严禁仅靠本地 `PermissionEpoch` 高水位证明 Owner I 在 Txn 2 提交点的最新权威状态。Owner I 对 `policy_domain_id` 的每次撤权在完成前必须原子推进 `brain.sqlite` 中 `authz_revocation_fence.current_revocation_epoch` 并轮换 `current_authz_fence_token`。Txn 2 必须消费 Owner I 签名的 `permission_attestation`（`{ policy_domain_id, permission_epoch_opaque, attested_revocation_epoch, authz_fence_token, decision_ref, decision_nonce, valid_at_intent_id, boot_id, clock_epoch, lease_epoch, expires_at_mono_ms, attestation_mode }`），显式绑定至 `(boot_id, clock_epoch, lease_epoch)` 并采用两种互斥显式模式之一：(a) `CONTIGUOUS_WATERMARK`（Owner I 有界新鲜度窗口内无缺口连续 `revocation_seq_watermark`，且已物化至 `authz_revocation_fence`）；或 (b) `SYNC_REVALIDATION_CREDENTIAL`（当本地流连续性存在任何缺口、延迟、断连或过期时使用，由 Rank 0 同步权威重验签发绑定 `intent_id`、`attested_revocation_epoch`、`authz_fence_token`、`(boot_id, clock_epoch, lease_epoch)` 与单调过期时间 `expires_at_mono_ms` 的短时凭据，不再要求本地存在连续失效流）。在 Txn 2 `BEGIN IMMEDIATE` 内部，门禁必须校验签名、`valid_at_intent_id == intent_id`、时钟域与租约纪元精确相等（`permission_attestation.boot_id == storage_clock_domain.current_boot_id`、`permission_attestation.clock_epoch == storage_clock_domain.clock_epoch` 且 `permission_attestation.lease_epoch == current_intent.lease_epoch` —— 且对于编译发件箱支撑的发布，须依据 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` §2 原子 1:1 绑定不变量同步满足端到端身份、不可变发件箱主键/载荷摘要与租约相等：`incoming.compile_intent_id == current_outbox.compile_intent_id == current_intent.intent_id == permission_attestation.valid_at_intent_id`、`incoming.outbox_id == current_outbox.outbox_id`、`incoming.payload_digest == current_outbox.payload_digest` 且 `incoming.lease_fence_token == current_outbox.lease_fence_token == current_intent.lease_epoch == permission_attestation.lease_epoch`，任何不匹配或偏离均立即 fail-closed 并以 `LEASE_EPOCH_STALE` 拒绝）、在该 `(boot_id, clock_epoch)` 域内的未过期单调边界（`now_mono_ms <= expires_at_mono_ms`）、按模式执行的新鲜度校验（仅 `CONTIGUOUS_WATERMARK` 要求连续流），并执行共享原子 CAS 断言 `authz_revocation_fence.current_revocation_epoch <= attested_revocation_epoch` 且 `authz_revocation_fence.current_authz_fence_token == authz_fence_token`（零 TOCTOU）。任何重启（`boot_id` 或 `clock_epoch` 变更）或续租/重租（`lease_epoch` 递增）均使旧证明失效并强制在 Rank 0 重新授权，消除跨重启或续租后单调时钟读数回落导致过期凭证误判有效的窗口。任何 CAS 失配、时钟域/租约纪元失配、过期或无法证明的状态必须 fail-closed 并保持暂存产物与意图隐藏（不可见；严禁发布）。
+**Permission 竞争限定：** D 不拥有 I 的 PermissionEpoch 或 Revocation Ordering。D 要求 I 提供权威、当前、可用于 Commit 的 Decision。陈旧缓存 ALLOW、调用方自报 Epoch 或数值比较永远不够。在 I 与 Storage 明确规定并证明 Revocation Freshness 如何绑定最终 Visibility Commit 之前，该部分 CR-P1-01 仍为 OPEN，实现必须 Fail-closed。
 
 ## 3. Producer Work 状态机
 
@@ -150,8 +148,7 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 - CapturedByBarrier → Staged：Fence 前已运行 Work 可以继续 Staging，但不因此获得 Publish Permission；Final Gate 仍然适用。
 - Staged → DependencyRegistered：仅在完整必需 Dependency Set 拥有持久 Receipt 后。
 - DependencyRegistered → PublishEligible：仅在当前 Work/Attempt/Lease、Source Revision、Scope、Fence 和 Permission 检查通过后。
-- PublishEligible → Published：仅在原子/可线性化 Visibility Commit、已提交 `PublicationReceipt` 与 `PublicationGateCommitProof`（`intent_state = COMMITTED_VISIBLE`）时。
-- PublishEligible → Suppressed | Rejected | RetryPending：强制撤销/回滚迁移，当 `ForgetFenceCursor` 前进、`PermissionEpoch` 撤销/失效、租约过期或原子可见性提交前血缘校验失败时触发（保持 `intent_state = ABORTED_HIDDEN`）。
+- PublishEligible → Published：仅在原子/可线性化 Visibility Commit 和已提交 PublicationReceipt 时。
 - 任意非终态 → Suppressed：仅在具有持久抑制/隔离 Evidence，并证明没有任何 Attempt 以后还能 Publish 时。
 - 任意 Admission/Gate State → Rejected：仅在具有持久类型化拒绝 Receipt 时。
 - Registered/CapturedByBarrier/Staged/DependencyRegistered → RetryPending：必须保留 WorkItemId 和 Lineage；旧 Attempt/Lease 失效。
@@ -172,7 +169,7 @@ FenceGeneration 和 PermissionEpoch 是由不同 Authority 拥有的独立类型
 最终 Visibility Commit 前，以下条件必须全部成立：
 
 1. **Current Fence：** D 为 Artifact、每个 Source Ancestor 和准确 Target/Version Family 确定最新适用 ForgetFence。Fence Unknown/不可用即拒绝。
-2. **Current Permission：** I 根据自己的 Policy Domain 语义确定当前 PermissionEpoch 和 Authorization Decision；在 Phase 1 Mode A Txn 2 最终提交时，门禁必须消费绑定 `intent_id` 的 `permission_attestation`（`CONTIGUOUS_WATERMARK` 或 `SYNC_REVALIDATION_CREDENTIAL` 模式）并原子通过共享 `authz_revocation_fence` CAS（`current_revocation_epoch <= attested_revocation_epoch` 且 `current_authz_fence_token == authz_fence_token`，零 TOCTOU）；仅靠本地 `PermissionEpoch` 高水位不足以证明最新状态。陈旧、已撤销、CAS 失配、过期、Unknown 或不可用即拒绝并保持产物隐藏（fail-closed；严禁发布）。
+2. **Current Permission：** I 根据自己的 Policy Domain 语义确定当前 PermissionEpoch 和 Authorization Decision。陈旧、已撤销、Unknown 或不可用即拒绝。
 3. **Principal Binding：** 认证 Principal/ProducerIdentity 由 I/H Trust Mechanism 验证；Payload Identity 不是证明。
 4. **Scope Authorization：** 每个 Source/Target ScopeRef 都有效，并且已针对认证 Principal 和 Producer Operation 授权。Scope 不匹配或 Binding 缺失即拒绝。
 5. **Work State：** WorkItemId 已持久登记、未终结、具有正确 Forget Barrier Disposition，且 Producer Class 已获准执行该操作。
@@ -187,7 +184,6 @@ FenceGeneration 和 PermissionEpoch 是由不同 Authority 拥有的独立类型
 - 把 D Fence Receipt 当作 I Permission；
 - 把 I Permission Decision 当作 D Fence 豁免；
 - 在 Visibility Commit 时不重新验证当前 Fence/Permission，仍接受旧的一次性 Token；
-- 在 Txn 2 提交时仅凭本地 `PermissionEpoch` 高水位，或省略共享 `authz_revocation_fence` 原子 CAS（`current_revocation_epoch <= attested_revocation_epoch` 与 `current_authz_fence_token == authz_fence_token`）；
 - 任何必需检查 Unknown 时暴露 Artifact。
 
 ## 5. Storage 语义要求（与实现无关）
@@ -254,7 +250,7 @@ D 拒绝任何允许以下行为的实现：
 | 不可变 Barrier High-water | 语义 DECIDED | 必须消费 Fence Snapshot 并保留 Work Identity | 同一 Transaction 已提议 | 实现 OPEN |
 | Dependency Registration 完整性 | 语义 DECIDED | 要求完整 Lineage/Receipt；API 细节 OPEN | Atomic Complete-set Write 已提议 | 实现 OPEN |
 | Publish/Fence Linearization | 语义 DECIDED | 要求 Final Gate 和 Hidden Staging；跨边界 Gate OPEN | 单一 Commit/Visibility Pointer 已提议；未证明 | P0 OPEN |
-| Final Commit 时 PermissionEpoch | D 要求 I 权威当前 Decision | 消费 `permission_attestation`（`CONTIGUOUS_WATERMARK` / `SYNC_REVALIDATION_CREDENTIAL`） | Phase 1 Mode A 在 Txn 2 中针对共享 `authz_revocation_fence` 执行原子 CAS（`SPEC_CONVERGED`） | Phase 1 Mode A SPEC_CONVERGED；Phase 2+ `PHASE2_DEFERRED`；运行时 `NOT RUN` |
+| Final Commit 时 PermissionEpoch | D 要求 I 权威当前 Decision | I Decision Mapping 已请求/未确认 | 必须将 Decision Freshness 绑定 Visibility Commit | I + Storage OPEN |
 | Lease/Retry/DLQ/Recovery | D Terminal/Barrier 语义 DECIDED | Work/Attempt Lifecycle 已描述 | Durable Lease Epoch/Recovery 已提议 | NOT VERIFIED |
 | Index Rebuild / Adapter Replay / Context Consumer | D 要求边界处执行相同 Fence/Lineage 检查 | F/G/H 拥有执行和 Evidence | Visibility Predicate 必须防止绕过 | F/G/H OPEN |
 | Global Inventory 和 Completion | D 只提供 Canonical Barrier Result | E 提供 Producer Evidence | Storage 提供 Backup/Restore Evidence | I OPEN |

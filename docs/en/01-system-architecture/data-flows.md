@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -40,13 +40,12 @@ document_metadata:
     en: null
     zh-CN: "docs/zh-CN/01-system-architecture/data-flows.md"
 ---
-
 # System Data Flows
 
 - Document ID: SYS-DATA-FLOWS-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/data-flows.md)
-- Source revision: 388fc47b9bc1177651b86823a44cbb56c9243603
+- Source revision: 6a7d913a56de59efacb65499748f91ca49023483
 - Chinese counterpart: [系统数据流](../../zh-CN/01-system-architecture/data-flows.md)
 - Status: DECIDED for ownership and semantic boundaries; CANDIDATE for scheduling/transport choices; TO_VALIDATE for quantitative targets
 
@@ -139,7 +138,7 @@ sequenceDiagram
   participant A as Agent
   participant AD as Agent Adapter
   participant G as BMCP Gateway
-  participant O as Memory Observer (Owner F)
+  participant O as Memory Observer
   participant R as Retrieval Engine
   participant P as Activation Policy
   participant M as MCM
@@ -164,7 +163,7 @@ sequenceDiagram
 
 ### 4.1 Telemetry-to-context semantics
 
-Telemetry is evidence about Agent-reported state, not direct Brain introspection. Brain may update its task/environment model and assess memory needs. Brain cannot infer that an intended action happened solely from a plan or pending-action field. `Memory Observer` is a named subcomponent of Owner F (`Memory Runtime`, D-9 / Issue `#1181`) rather than an independent owner: transient interaction-time signals stay inside F/G and are never persisted as Events, whereas durable memory-producing observations route to Owner E's normal Event ingress. Memory Observer emits bounded signals only and MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (`observer_emits_no_canonical_write`).
+Telemetry is evidence about Agent-reported state, not direct Brain introspection. Brain may update its task/environment model and assess memory needs. Brain cannot infer that an intended action happened solely from a plan or pending-action field.
 
 **CANDIDATE:** Asynchronous pre-activation for ordinary task progression plus synchronous preflight Recall for declared high-impact/high-risk transitions. Thresholds and trigger classes require validation; no scoring weights are fixed here.
 
@@ -189,7 +188,7 @@ On reconnect, Adapter reports its last known applied context/version and support
 - If Adapter reports a version ahead or conflicting context identity, stop incremental application and reconcile explicitly.
 - If an old delivery is no longer current, mark it Superseded and send current state.
 
-**DECIDED (Sole Normative SSOT for Context-Sync `DF-03`, Issue `#4246` / `#3200`):** Version gaps never silently advance Applied. Deterministic Context-Sync Delta-to-Full-Snapshot fallback and default retention are normatively bound exclusively to `06-memory-context/context-versioning.md` §7.1 (Issue #3200): Full-Snapshot fallback triggers on the 6-condition OR predicate `C_fence | C_integrity | C_schema | C_span(>50) | C_bytes(>=0.70) | C_replay(>50ms)`; default Delta retention is bounded by the 3D window (**100 entries**, **24 hours**, **`max(4 * full_snapshot_bytes, 16 MiB)`**, earliest limit wins); and any intersecting `ForgetFence` triggers immediate Delta truncation with zero cross-fence Delta. Companion contracts `SR19-01` (`event-ordering-out-of-order-and-delta-retention-contract.md`, HA/hard upper-bound compaction ceilings & release barrier) and `SR21-02` (`delta-retention-horizon-and-snapshot-fallback-compaction-contract.md`, chunked transfer & pre-seal scrub) defer default Context-Sync fallback/retention values to this `DF-03` SSOT. Canonical Store logical snapshot cadence (`10,000` commits / `3600s` in `03-memory-brain/snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md` / `SR16-05`) governs Owner D canonical storage checkpoints and is strictly distinct from Context-Sync `DF-03`.
+**DECIDED:** Version gaps never silently advance Applied. **OPEN:** Exact retention horizon for delta history and full-snapshot fallback threshold.
 
 ## 5. Forget / retention data flow
 
@@ -307,16 +306,16 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 11. Attempt unauthorized Recall/Forget; no protected data or side effect leaks.
 12. Deliver stale Environment observation; freshness/valid-time handling prevents it silently overriding newer state.
 
-## 12. Decision and open-question register
+## 12. Open questions
 
 | ID | Status | Question |
 |---|---|---|
 | DF-01 | OPEN | Exact event ordering guarantees per source and behavior for out-of-order observations. |
 | DF-02 | CANDIDATE | Physically separate ingress and recall queues; validate under contention/failure. |
-| DF-03 | DECIDED | Deterministic six-condition Delta-to-Full-Snapshot fallback and three-dimensional Delta retention are defined in `06-memory-context/context-versioning.md` §7.1 (Issue #3200). |
+| DF-03 | OPEN | Define delta retention window and snapshot compaction policy. |
 | DF-04 | OPEN | Define Forget completion semantics for offline replicas and immutable backups. |
 | DF-05 | TO_VALIDATE | Set p50/p95/p99 budgets for acceptance, recall, sync, and forgetting. |
-| DF-06 | DECIDED | Orthogonal 4×3 (`action_risk_class` × `adapter_tier`) preflight matrix, Stage-0 zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`), `ATTENTION-COST-001` §2.6 runtime ledger, and read-only `SufficiencyReport` v2 are frozen in `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` and `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` (`#3201` / `COG-20261209-05` / `GATE-AC-02`); `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`. |
+| DF-06 | OPEN | Define which risk classes require synchronous preflight Recall. |
 
 ## 13. Decision summary
 

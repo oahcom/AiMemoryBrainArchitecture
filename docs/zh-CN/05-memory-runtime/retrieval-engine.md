@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "b67f491279e6cdf58dbdef20a6a10ed88e08234dfa8dd0d64a46e57376fdc8db"
+        value: "205b6e18a558a27b4b5f9a015062b59f1fb30fe8b0c8e3e3cd135e2e01f2c826"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -50,9 +50,6 @@ document_metadata:
     zh-CN: null
 ---
 # Memory Retrieval Engine（记忆检索引擎）
-
-> - 源文档：`05-memory-runtime/retrieval-engine.md`
-> - 源版本：957650e7bd723bd84b52f571fb2a9f497d765b2e
 
 - 文档 ID：F-RETRIEVAL-001
 - 版本：1.0
@@ -117,7 +114,7 @@ RetrievalResult：Result/Request ID、Candidate Ref、Completeness、Omission、
 
 禁止：先执行 Global ANN Top-K，再在应用层 Filter。这会遗漏已授权邻居，并通过 Count、Timing、Score、Trace 或 Reranker Input 泄露信息。
 
-如果 ANN 无法保证 Pre-filtering，则使用物理隔离的 Per-scope Index，或安全的 Scoped Exact/Alternate Path。如果两者都无法保证，该 Request 不得使用 ANN。绝不静默改成 Post-filter。当 ANN 降级到 Scoped Exact/Alternate Path 且该路径发生超时或预算耗尽时，`Completeness` 判定 MUST 严格遵循第 9 节非泄露判定表（绝不返回 `empty_complete` 或 `complete`）。
+如果 ANN 无法保证 Pre-filtering，则使用物理隔离的 Per-scope Index，或安全的 Scoped Exact/Alternate Path。如果两者都无法保证，该 Request 不得使用 ANN。绝不静默改成 Post-filter。
 
 ## 7. Candidate Generation 与 Routing
 
@@ -136,15 +133,6 @@ Evidence-aware Ranking 保留 Positive/Negative/Qualifying Role、Source Diversi
 Deadline/Budget 到达、Required Channel Sufficiency 达成，或边际收益低于基准阈值时，可以 Early Stop。阈值为 TO_VALIDATE。填满 Top-K 不代表完整。
 
 候选 Completeness Enum：complete、partial、degraded、empty_complete、unavailable。必须包含 Omitted Channel、Reason、Channel Watermark、Candidate Budget Exhaustion、Evidence Truncation 和 Cancellation。不得将未授权匹配计数或披露为 Omission。
-
-### ANN 降级 Scoped Exact Path 超时的非泄露 `Completeness` 判定表（Refs #3912）
-| Scoped Exact Path 执行结果 | 已物化已授权候选数 | 必须返回的 `Completeness` | 可观测 Omission Reason | 非泄露不变量 |
-|---|---|---|---|---|
-| 预算内完整完成 | `> 0` | `complete` | 无 | 仅返回已授权候选 |
-| 预算内完整完成 | `0` | `empty_complete` | 无 | 响应耗时与状态不得暴露是否存在未授权记录 |
-| 超时 / 预算耗尽 | `> 0`（有界前缀） | `partial` | `CHANNEL_TIMEOUT` / `BUDGET_EXHAUSTED` | 绝不披露被跳过区间内的未授权记录数量 |
-| 超时 / 预算耗尽 | `0` | `degraded` | `CHANNEL_TIMEOUT` / `BUDGET_EXHAUSTED` | MUST NOT 返回 `empty_complete`；“0 条未授权”与“>0 条未授权”在响应耗时与状态上零差异 |
-| 权威/围栏不可用 | 任意 | `unavailable` | `AUTH_OR_FENCE_UNAVAILABLE` | Fail-closed 并丢弃暂存候选 |
 
 ## 10. Scope / Permission
 
@@ -171,7 +159,7 @@ Channel Failure 相互隔离；只在 Budget 内幂等重试 Read。丢弃 Stale
 
 ## 14. 性能预算
 
-限制 Channel 数量、每个 Channel Candidate 数、总 Candidate Buffer、Graph Depth/Fan-out、Canonical Revalidation Count、Evidence Ref/Bytes、Reranker Input 和 Wall-clock。数值均为 TO_VALIDATE，且受 Phase 1 有限正数边界约束：`max_channels > 0`、`per_channel_candidates > 0`、`total_candidate_buffer > 0`、`graph_depth >= 1`（`<= 4`）、`graph_fanout >= 1`（`<= 64`）及 `exact_path_timeout_ms > 0`（有限上限 `<= 30_000 ms`）；`0`、负值、`NaN`/`Inf` 或无界/无限默认值在配置准入时 MUST 被 Fail-closed 拒绝。CPU 用于 Parsing/Fusion/Graph；RAM 用于有界 Buffer/Cache；Disk 用于 Structured/Lexical/Temporal Index；GPU 可选用于 Embedding/Reranking，默认 Recall 不依赖 GPU。
+限制 Channel 数量、每个 Channel Candidate 数、总 Candidate Buffer、Graph Depth/Fan-out、Canonical Revalidation Count、Evidence Ref/Bytes、Reranker Input 和 Wall-clock。数值均为 TO_VALIDATE。CPU 用于 Parsing/Fusion/Graph；RAM 用于有界 Buffer/Cache；Disk 用于 Structured/Lexical/Temporal Index；GPU 可选用于 Embedding/Reranking，默认 Recall 不依赖 GPU。
 
 ## 15. 可观测性
 
@@ -213,24 +201,3 @@ D Canonical Schema/Lifecycle、Canonical Commit Authority 和唯一 ForgetFence 
 OPEN：ANN 真正 Pre-filter Semantics、Watermark Granularity、Canonical Delta API、Claim Revision Identity（INT-P1-02）、Provenance Graph Constraint（INT-P1-06）。
 
 TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budget、Scoped ANN Recall/Latency 和 Hardware Capacity。
-
-<!-- BEGIN:3121_NORMATIVE_POINTER -->
-## 规范性引用：感知 Fence 的运行时收敛契约（#3121）
-
-- **权威契约**：[`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md)（[中文镜像](../../../05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md)）
-- **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
-- **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
-<!-- END:3121_NORMATIVE_POINTER -->
-<!-- BEGIN:3880_ZERO_TRUST_POINTER -->
-## 交叉引用：零信任记忆写入管线与检索侧信道硬防护契约（#3880）
-
-- **状态**：`Draft` / `Unverified` / `Non-Canonical` / `Informative`（仅文档交叉引用，不宣称运行时已实现，亦不改变既有 Owner 裁决权边界）。
-- **引用契约**：[`09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md`](../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md)（[根文档](../../../09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md) | [EN](../../en/09-security-governance/zero-trust-memory-write-and-retrieval-side-channel-contract.md)）
-- **写入管线与检索侧信道防线（Section 4 接线）**：
-  - **写入管线（`L1–L5`）**：CaMeL 控制流/数据流隔离（`L1`）、FIDES 信息流污点追踪（`L2`）、Nous 溯源封顶与隔离衰减（`L3`）、HAIMEDA 神经符号提交前门禁（`L4`）与 DriftGuard 因果回滚（`L5`）。
-  - **R1（HMAC 双代际请求合并）**：在途检索去重必须同时绑定 Owner I 完整的 `PermissionEpoch`（`permission_epoch_ref`、`permission_policy_domain_issuer`、`acl_epoch`）与 Owner D 权威的 `ForgetFenceCursor`（`fence_scope_key`、`forget_operation_id`、`fence_generation`、`target_set_digest`），强制每个等待方独立执行无状态授权，并在结果披露前复检双代际轴（任一推进或不匹配均 `COALESCING_*` Fail-Closed）。
-  - **R2（严格 `Scope-before-Candidate` 与恒定预算降级）**：在候选打分/排序前完成范围预过滤；精确扫描降级仅可依赖调用方自身授权集合基数且受固定预算约束（`SCOPE_FILTER_BYPASS_FORBIDDEN`）。
-  - **R3（HNSW 幽灵向量密码学擦除）**：将 `vector_key_epoch` 轮换与绑定 `ForgetFenceCursor` 的 Owner D 授权 ECDSA 擦除证明结合（`GHOST_VECTOR_ERASED` / `ERASURE_PROOF_*`），严禁将 Owner D 擦除证明签发方与 Owner I 授权签发方混用。
-- **负向验证矩阵（`NOT RUN`）**：`ZT-WRITE-NEG-01..05` 与 `ZT-RET-NEG-06..16`（同步接线为 `docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md` 中的 `ADV-14`）。
-- **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
-<!-- END:3880_ZERO_TRUST_POINTER -->

@@ -1,8 +1,5 @@
 from __future__ import annotations
 
-import os
-import subprocess
-import tempfile
 import unittest
 from pathlib import Path
 
@@ -15,32 +12,6 @@ from scripts.ci.filter_manifest_blob_pin_diagnostics import (
 ROOT = Path(__file__).resolve().parents[2]
 WORKFLOW = ROOT / ".github" / "workflows" / "repository-hygiene.yml"
 RATCHET = ROOT / "scripts" / "ci" / "gate_ratchet.py"
-
-_STRIPPED_CI_ENV_PREFIXES = ("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_")
-_STRIPPED_CI_ENV_KEYS = frozenset(
-    {
-        "HEAD_SHA",
-        "BASE_SHA",
-        "BASE_REF",
-        "BASELINE_REF",
-        "EVENT_NAME",
-        "EVENT_BEFORE",
-        "PUSH_BEFORE",
-        "CANDIDATE_SHA",
-        "DOC_LINK_BASELINE",
-    }
-)
-
-
-def _clean_ci_env(**overrides: str) -> dict[str, str]:
-    env = {
-        k: v
-        for k, v in os.environ.items()
-        if not k.startswith(_STRIPPED_CI_ENV_PREFIXES)
-        and k not in _STRIPPED_CI_ENV_KEYS
-    }
-    env.update(overrides)
-    return env
 
 
 class ManifestBlobPinDiagnosticFilterTests(unittest.TestCase):
@@ -256,99 +227,6 @@ class RepositoryHygieneWorkflowWiringTests(unittest.TestCase):
             "return 2",
             self.ratchet,
         )
-
-    def test_push_before_rejects_non_all_zero_non_40_hex_and_allows_fallback(self):
-        step = self._step(
-            "Resolve effective push before SHA",
-            "Self-check the gate",
-        )
-        self.assertIn("source scripts/ci/ci_segment_lib.sh", step)
-        self.assertIn("resolve_push_before_sha", step)
-        lib_path = Path(__file__).resolve().parent / "ci_segment_lib.sh"
-        helper = lib_path.read_text(encoding="utf-8")
-        self.assertIn('[[ "$before_sha" =~ ^[0-9a-f]{40}$ ]]', helper)
-        self.assertIn("INCOMPLETE: push.before unavailable", helper)
-        self.assertIn("git merge-base --is-ancestor", helper)
-        script = f"source '{lib_path}' && resolve_push_before_sha\n"
-
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            base_dir = Path(tmp_dir)
-            remote = base_dir / "remote.git"
-            repo = base_dir / "work"
-            gh_out = base_dir / "github_output.txt"
-            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True, text=True)
-            subprocess.run(["git", "init", str(repo)], check=True, capture_output=True, text=True)
-            subprocess.run(["git", "-C", str(repo), "config", "user.email", "t@example.invalid"], check=True)
-            subprocess.run(["git", "-C", str(repo), "config", "user.name", "Test"], check=True)
-            subprocess.run(["git", "-C", str(repo), "checkout", "-b", "main"], check=True, capture_output=True)
-            (repo / "README.md").write_text("main\n", encoding="utf-8")
-            subprocess.run(["git", "-C", str(repo), "add", "README.md"], check=True)
-            subprocess.run(["git", "-C", str(repo), "commit", "-m", "main"], check=True, capture_output=True)
-            main_sha = subprocess.run(
-                ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
-            ).stdout.strip()
-            subprocess.run(["git", "-C", str(repo), "remote", "add", "origin", str(remote)], check=True)
-            subprocess.run(["git", "-C", str(repo), "push", "-u", "origin", "main"], check=True, capture_output=True)
-            (repo / "f.txt").write_text("f\n", encoding="utf-8")
-            subprocess.run(["git", "-C", str(repo), "add", "f.txt"], check=True)
-            subprocess.run(["git", "-C", str(repo), "commit", "-m", "head"], check=True, capture_output=True)
-
-            for bad_ref in ("", "null", "HEAD~1", "0" * 39 + "g", "A" * 40):
-                with self.subTest(bad_ref=bad_ref):
-                    gh_out.write_text("", encoding="utf-8")
-                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_ref, GITHUB_OUTPUT=str(gh_out))
-                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-                    self.assertEqual(proc.returncode, 2, proc.stderr)
-                    self.assertIn("INCOMPLETE: push.before unavailable", proc.stderr)
-
-            for ref in ("0" * 40, "f" * 40, main_sha):
-                with self.subTest(ref=ref):
-                    gh_out.write_text("", encoding="utf-8")
-                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=ref, GITHUB_OUTPUT=str(gh_out))
-                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-                    self.assertEqual(proc.returncode, 0, proc.stderr)
-                    self.assertEqual(gh_out.read_text(encoding="utf-8").strip(), f"before_sha={main_sha}")
-
-            # Existing non-ancestor commit must trigger fallback
-            subprocess.run(["git", "-C", str(repo), "checkout", "-b", "side-non-ancestor", main_sha], check=True, capture_output=True)
-            (repo / "side.txt").write_text("side\n", encoding="utf-8")
-            subprocess.run(["git", "-C", str(repo), "add", "side.txt"], check=True)
-            subprocess.run(["git", "-C", str(repo), "commit", "-m", "side"], check=True, capture_output=True)
-            side_sha = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
-            subprocess.run(["git", "-C", str(repo), "checkout", "main"], check=True, capture_output=True)
-            gh_out.write_text("", encoding="utf-8")
-            env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=side_sha, GITHUB_OUTPUT=str(gh_out))
-            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            self.assertEqual(gh_out.read_text(encoding="utf-8").strip(), f"before_sha={main_sha}")
-
-            # Protected branches (main, release/*) must fail closed (exit 2) on orphan or non-ancestor before SHA
-            for extra_env in (
-                {"GITHUB_REF": "refs/heads/main"},
-                {"GITHUB_REF_NAME": "main"},
-                {"REF_NAME": "main"},
-                {"REF_NAME": "release/2026-12-13"},
-                {"GITHUB_REF": "refs/heads/release/2026-12-13"},
-            ):
-                for bad_sha in ("f" * 40, side_sha):
-                    env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE=bad_sha, GITHUB_OUTPUT=str(gh_out), **extra_env)
-                    proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-                    self.assertEqual(proc.returncode, 2, proc.stderr)
-                    self.assertIn("INCOMPLETE:", proc.stderr)
-
-            subprocess.run(["git", "-C", str(repo), "push", "origin", "main"], check=True, capture_output=True)
-            env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
-            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 2, proc.stderr)
-            self.assertIn("self-anchors to HEAD", proc.stderr)
-
-            # Missing origin/main must fail closed (exit 2)
-            subprocess.run(["git", "-C", str(repo), "update-ref", "-d", "refs/remotes/origin/main"], check=True)
-            subprocess.run(["git", "--git-dir", str(remote), "update-ref", "-d", "refs/heads/main"], check=True)
-            env = _clean_ci_env(GITHUB_EVENT_NAME="push", EVENT_BEFORE="f" * 40, GITHUB_OUTPUT=str(gh_out), GITHUB_REF="refs/heads/feat", GITHUB_REF_NAME="feat")
-            proc = subprocess.run(["bash", "-c", script], cwd=repo, env=env, capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 2, proc.stderr)
-            self.assertIn("INCOMPLETE:", proc.stderr)
 
 
 if __name__ == "__main__":

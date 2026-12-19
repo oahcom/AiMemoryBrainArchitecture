@@ -1,6 +1,5 @@
 ---
 document_metadata:
-  steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
   role: normative-standard
   lifecycle:
@@ -39,7 +38,7 @@ document_metadata:
   bilingual_counterpart:
     source: null
     en: "docs/en/14-ai-development/AI-EXEC-002.md"
-    zh-CN: "docs/zh-CN/14-ai-development/AI-EXEC-002.md"
+    zh-CN: null
 ---
 # AI-EXEC-002 — AI Prompt Execution Rules
 # AI 开发提示词执行细则

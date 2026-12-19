@@ -25,8 +25,7 @@ document_metadata:
     supersession:
       supersedes:
         - "02-domain-model/phase-2-domain-extension.md"
-        - "02-domain-model/phase-2-domain-extension.zh-CN.md"
-      supersession_reason: "Supersedes frozen historical-archive documents 02-domain-model/phase-2-domain-extension.md and its normative semantic peer 02-domain-model/phase-2-domain-extension.zh-CN.md with the updated domain extension boundary specification from PR #3078 per GOV-DOC-002."
+      supersession_reason: "Supersedes frozen historical-archive document 02-domain-model/phase-2-domain-extension.md with the updated domain extension boundary specification from PR #3078 per GOV-DOC-002."
       effective_date: "2026-12-10"
     archival:
       archived_date: null

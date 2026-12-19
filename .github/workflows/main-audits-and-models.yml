@@ -34,15 +34,15 @@ jobs:
       contents: read
     steps:
       - name: Check out repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          # Do not persist credentials on disk; read-only fetches pass ephemeral auth headers.
-          persist-credentials: false
+          # Keep checkout credentials available for explicit read-only fetches
+          # in the claim-authority-drift check (contents: read only).
 
       - name: Set up Python
         id: setup_python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: pip
@@ -229,13 +229,10 @@ jobs:
         if: always() && !cancelled() && steps.python_deps.outcome == 'success'
         continue-on-error: true
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           # An empty A namespace is legal; for-each-ref will return no records.
-          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          if ! git -c "http.https://github.com/.extraheader=${auth_header}" fetch --no-tags origin \
+          if ! git fetch --no-tags origin \
             '+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*'; then
             echo "::error::Cannot fetch A claim refs; verdict is INCOMPLETE"
             exit 2
@@ -246,12 +243,9 @@ jobs:
         if: always() && !cancelled() && steps.claim_drift_fetch_a.outcome == 'success'
         continue-on-error: true
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          auth_header="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
-          if ! git -c "http.https://github.com/.extraheader=${auth_header}" fetch --no-tags origin \
+          if ! git fetch --no-tags origin \
             '+refs/heads/work-item-claims:refs/remotes/origin/work-item-claims'; then
             echo "::error::Cannot fetch B work-item-claims ref; verdict is INCOMPLETE"
             exit 2

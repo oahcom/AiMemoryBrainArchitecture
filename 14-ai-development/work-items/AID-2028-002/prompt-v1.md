@@ -1,3 +1,0 @@
-为 AMBA（oahcom/AiMemoryBrainArchitecture）push 门禁补齐非祖先/孤儿 github.event.before 回退至 merge-base HEAD origin/main 的防御性根因修复（Issue #4101，AID-2028-002）：
-1. 在 .github/workflows/repository-hygiene.yml（Resolve effective push before SHA）与 .github/workflows/gates.yml（Prompt-to-commit trace 与 Bilingual docs coverage ratchet）的 push 分支中，除全零 SHA 外，当 40 位 hex 的 github.event.before 本地不可解析（! git cat-file -e）或非 HEAD 祖先（! git merge-base --is-ancestor）时，显式输出 notice 并回退到 git merge-base HEAD origin/main；若 origin/main 不可解析或 merge-base 为空仍保持 fail-closed exit 2。
-2. 严禁修改 crates/**、benchmarks/**、*.rs、Cargo.*，单文件严格 < 1,000 行，本地模拟全零/正常祖先/孤儿/非祖先/无 origin/main 场景并跑通既有门禁测试。

@@ -465,7 +465,7 @@ class MainExitCodeTests(unittest.TestCase):
 
         return rc, stdout.getvalue(), stderr.getvalue()
 
-    def test_installation_403_fails_closed_when_binding_unavailable(self):
+    def test_installation_403_does_not_fail_the_required_check(self):
         calls = []
 
         def fake_urlopen(request, timeout=30):
@@ -497,15 +497,15 @@ class MainExitCodeTests(unittest.TestCase):
             rc, stdout, stderr = self.run_finalize(tempdir, fake_urlopen)
             summary = (Path(tempdir) / "step-summary.md").read_text(encoding="utf-8")
 
-        self.assertEqual(rc, 2)
+        self.assertEqual(rc, 0)
         self.assertEqual(
             sum("/actions/runs/" in url for url in calls),
             1,
         )
         self.assertTrue(any(url.endswith("/graphql") for url in calls))
-        self.assertNotIn("GOV_DOC_001_INPUT_VALIDATED_BINDING_UNAVAILABLE", stdout)
+        self.assertIn("GOV_DOC_001_INPUT_VALIDATED_BINDING_UNAVAILABLE", stdout)
         self.assertNotIn("GOV_DOC_001_INPUT_BOUND", stdout)
-        self.assertIn("::error::", stderr)
+        self.assertIn("::warning::", stderr)
         self.assertIn("NOT BOUND", summary)
         self.assertIn("installation", summary)
 

@@ -67,16 +67,9 @@ def split_table_cells(line: str) -> list[str]:
 
 def audit_entries():
     entries = set()
-    audit_files = [AUDIT] + [
-        AUDIT.parent / f"schema-nonempty-audit-c-part{idx}.md"
-        for idx in range(1, 7)
-    ]
-    all_lines: list[str] = []
-    for audit_path in audit_files:
-        if not audit_path.is_file():
-            raise FileNotFoundError(f"audit table not found: {audit_path}")
-        all_lines.extend(audit_path.read_text(encoding="utf-8").splitlines())
-    for line in all_lines:
+    if not AUDIT.is_file():
+        raise FileNotFoundError(f"audit table not found: {AUDIT}")
+    for line in AUDIT.read_text(encoding="utf-8").splitlines():
         if not line.startswith("|"):
             continue
         cells = [cell.replace("\\|", "|") for cell in split_table_cells(line)]

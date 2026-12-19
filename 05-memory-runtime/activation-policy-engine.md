@@ -10,7 +10,7 @@ document_metadata:
       decision_date: "2026-12-01"
       approved_version:
         scheme: content-hash
-        value: "99de3e99b71530e60c8e6d0719e525849fb2ee25d7745d1c0117352afa9d886e"
+        value: "8e3c83a4644866887217fa92a1ab0056b99c41373a81bce3b03a3a5489fc0f58"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
@@ -72,12 +72,12 @@ A memory can exist but be irrelevant; relevant but invalid; valid but unsafe to 
 D is the sole logical ForgetFence issuer and canonical-commit authority; only D issues/advances `ForgetFenceGeneration`/`ForgetFenceCursor`. I owns authorization, `PermissionEpoch`, revocation, and global Forget policy/completion, and MUST NOT issue/advance D's fence. E owns compilation and derived-index projection/publication. F only consumes D/I authority and maintains local `IndexWatermark` and `runtime-local invalidation generation`. G alone owns `ContextVersion`. These are opaque owner/domain-scoped strong types: cross-type/authority comparison, conversion, increment, or substitution MUST NOT occur. Before cache reads, candidate admission, activation output, queue dequeue, final serialization, and G handoff, F MUST revalidate current I PermissionEpoch and D ForgetFence through their respective authorities; notifications, cancellation, eviction, and local invalidation are optimizations, never safety proof.
 
 ## 4. Inputs / Outputs
-Inputs: authorized CandidateMemory; task/environment/session signals (`environment_scope_id`, `session_id`); explicit Recall purpose (`recall_purpose`); partition-scoped `IndexWatermark`/`index_generation` (for index-derived features and `freshness/index lag`); read-only Context summary/version hint from G; budget hint; policy/config version; I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor`.
+Inputs: authorized CandidateMemory; task/environment/session signals; explicit Recall purpose; read-only Context summary/version hint from G; budget hint; policy/config version; I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor`.
 
 Output ActivationRecommendation: candidate/version refs; decision (CANDIDATE: recommend_now, recommend_deferred, exclude, require_explicit_recall); reason codes and per-factor evidence; urgency/expiry/refresh hints; estimated token/byte cost; unresolved conflict/evidence warnings; policy version and freshness timestamp. G may accept, reject, transform, compact or defer. Recommendation is not ContextEntry or Context Version.
 
 ## 5. Data Model
-ActivationFeatures: semantic_relevance; entity_match_strength; temporal_relevance/validity; decision_impact/task criticality; risk/sensitivity; context_coverage_gap; lifecycle eligibility; epistemic status; method-qualified confidence; source trust; evidence support/refute/qualify balance; provenance completeness; injection cost; freshness/index lag (bound to the evaluated partition-scoped `IndexWatermark`/`index_generation`); duplicate/context-present state.
+ActivationFeatures: semantic_relevance; entity_match_strength; temporal_relevance/validity; decision_impact/task criticality; risk/sensitivity; context_coverage_gap; lifecycle eligibility; epistemic status; method-qualified confidence; source trust; evidence support/refute/qualify balance; provenance completeness; injection cost; freshness/index lag; duplicate/context-present state.
 
 ActivationDecision: policy_id/version, candidate ref, outcome, reason list, feature snapshot, uncertainty, evaluated_at, expires_at, I `PermissionEpoch` and D `ForgetFenceGeneration`/`ForgetFenceCursor`.
 
@@ -123,7 +123,7 @@ Only authorized candidates enter policy evaluation. Recheck I `PermissionEpoch` 
 Recommendation binds exact Memory Version and policy version. If canonical version, lifecycle, valid-time, policy, I `PermissionEpoch` or Forget fence changes before handoff, mark stale and re-evaluate. Expiry is a hint, not canonical TTL. G independently validates before Context commit.
 
 ## 12. Cache Semantics
-Cache strictly deterministic pre-decision feature/score computations (aligned normatively with `05-memory-runtime/activation-two-stage-decision-and-conflict-preservation-contract.md` §3, `working-set-and-cache.md` §7, `retrieval-engine.md` §12, `scope-and-revocation-policy.md` §9, and `SR19-03` §3). Every cache entry MUST be keyed by the unified 16-tuple `H(tenant_id, scope_id, environment_scope_id, session_id, recall_purpose, i_permission_epoch, d_forget_fence_gen, index_watermark_gen, claim_id, metadata_version, policy_epoch, task_taxonomy, budget_bucket, query_task_fingerprint, context_summary_version, temporal_time_bucket)` (superseding the incomplete 12-tuple)—where `(environment_scope_id, session_id)` bind environment/session isolation, `recall_purpose` binds the explicit Recall purpose authorization/intent dimension, `index_watermark_gen` MUST canonically encode the composite partition-generation identity `(index_partition_id, index_generation)` (or an equivalent collision-free partition-bound composite identifier) binding the partition-scoped `IndexWatermark`/`index_generation` governing `ActivationFeatures` (`freshness/index lag` and precomputed index scalars) so distinct index partitions reusing the same generation number can never collide, `(claim_id, metadata_version)` explicitly binds candidate version, `policy_epoch` binds policy version, `i_permission_epoch` binds Owner I `PermissionEpoch`, `d_forget_fence_gen` binds D `ForgetFenceGeneration`/`ForgetFenceCursor`, and `(query_task_fingerprint, context_summary_version, temporal_time_bucket)` bind semantic and temporal freshness. Omitting any isolation, purpose, index-watermark/partition, or freshness dimension—or sharing cache entries across tenants, scopes, environments, sessions, Recall purposes, permission epochs, forget fences, index partitions / `IndexWatermark`/`index_generation` states, Context summary versions, or temporal buckets—is strictly prohibited (`I-13`, `I-20`). Invalidate on canonical version/lifecycle, `IndexWatermark`/`index_generation` advancement, Evidence/Provenance update, Context version, policy, revocation, Forget, and environment/session/purpose/task change. Final Context decisions MUST NEVER be cached.
+Cache deterministic feature computations keyed by candidate version, query/task fingerprint, Context summary version, policy version, I `PermissionEpoch`, D `ForgetFenceGeneration`/`ForgetFenceCursor` and temporal time bucket. Invalidate on canonical version/lifecycle, Evidence/Provenance update, Context version, policy, revocation, Forget and environment/task change. Never cache final Context decisions.
 
 ## 13. Failure Handling
 Missing required safety metadata: fail closed or require explicit Recall. Optional feature source failure: emit explicit uncertainty/partial feature set only if policy permits. G unavailable: no Context mutation is inferred. Unknown policy version rejects activation.
@@ -142,21 +142,3 @@ Exists but irrelevant; relevant but expired; valid but disputed; suitable but no
 
 ## 18. Dependencies and Open Questions
 D lifecycle/Claim/Conflict/Trust; E freshness/Provenance update feed; G Context summary/budget/acceptance; I risk/sensitivity policy and revocation; H trusted request envelope. OPEN: policy scope/task taxonomy, Conflict Set shape, Evidence rubric, G context sufficiency signal. TO_VALIDATE: weights, thresholds, utility calibration, risk trade-offs and activation benefit.
-
-<!-- BEGIN:3121_NORMATIVE_POINTER -->
-## Normative Reference: Fence-Aware Runtime Convergence (#3121)
-
-- **Authoritative Contract**: [`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md) ([中文镜像](./phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.zh-CN.md))
-- **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
-- **Applies To**: `05-memory-runtime/activation-policy-engine.md`
-<!-- END:3121_NORMATIVE_POINTER -->
-
-<!-- BEGIN:3201_NORMATIVE_POINTER -->
-## Normative Reference: 4×3 Preflight, Stage-0 Gate, Attention-Cost Ledger & SufficiencyReport v2 (#3201 / COG-20261209-05)
-
-- **Authoritative Runtime Contracts**:
-  - [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](./preflight-matrix-and-stage0-transition-gate-contract.md) — Orthogonal 4×3 `(action_risk_class × adapter_tier)` preflight decision matrix (`GATE-PF-01`), `enforcement_guarantee` (`FULL_BOUNDARY` | `CONTROLLED_HOOK_ONLY` | `ADVISORY_ONLY` | `NONE`), mandatory `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Tier-3` and bypassed `Tier-2` on `Policy-Sensitive` and `Irreversible-External`, Stage-0 zero-LLM 5-class transition gate, and 3 backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`; `GATE-PF-02`).
-  - [`05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`](./attention-cost-ledger-and-sufficiency-v2-contract.md) and [`01-system-architecture/ATTENTION-COST-001.en.md`](../01-system-architecture/ATTENTION-COST-001.en.md) §2.6 — Runtime attention-cost ledger (`attention_budget_units`, `ATTENTION_BUDGET_EXCEEDED`, `UNACCOUNTED_TRANSITION_REJECTED`; `GATE-AC-01`, `GATE-AC-02`) and read-only `SufficiencyReport` v2 (`GATE-MC-01`).
-- **Mandatory Invariants**: `I-05`, `I-07`, `I-14`, `I-20`, `I-23`, `I-24`; zero default-allow on unknown risk/tier/capability; `SufficiencyReport` v2 is strictly read-only/advisory and MUST NOT mutate Claims or authorize external actions.
-- **Applies To**: `05-memory-runtime/activation-policy-engine.md`
-<!-- END:3201_NORMATIVE_POINTER -->

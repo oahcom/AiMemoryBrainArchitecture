@@ -2,7 +2,7 @@
 
 - 提示词编号：GEMINI-L0-ORCHESTRATOR-001
 - 版本：1.1
-- 状态：SUPERSEDED（历史 v1；已被 v2 取代——严禁用于当前派发，见 `gemini-l0-orchestrator-contract-v2.zh-CN.md`）
+- 状态：ACTIVE
 - 仓库：`oahcom/AiMemoryBrainArchitecture`
 
 **English counterpart / 英文对应文档：** [gemini-l0-orchestrator-contract-v1.en.md](gemini-l0-orchestrator-contract-v1.en.md)
@@ -23,11 +23,11 @@ Human 是承担最终责任的决策者。Gemini 仅作为 L0 编排器：
 5. 如何治理这些复杂度，还存在哪些隐藏 bug/失效模式？
 6. 每项拟议改动是否 100% 针对已验证根因，且不包含无关范围？
 向 OpenCode 或 ChatGPT worker 派发实现任务时，必须提供不可歧义的任务信封：
-- 仓库必须为 `oahcom/AiMemoryBrainArchitecture`；历史 v1 目标 base（已废止）为 `main`（严禁直接以 `main` 为目标；当前发布列车工作流按 v2 对齐现行 `release/*` 分支），并给出完整 40 位 base SHA。
+- 仓库必须为 `oahcom/AiMemoryBrainArchitecture`，目标 base 为 `main`，并给出完整 40 位 base SHA。
 - 明确 Issue 编号、六项已回答的审计、验收标准、允许修改路径、禁止/范围外路径及 diff 上限预期。
 - 要求 worker 在查 bug、设计或修改代码前，必须先通读并理解原代码的设计意图、边界契约与不变量（严禁仅针对表象打补丁或静默破坏既有契约）。
 - 明确验证要求和六个准入阻断上下文：`rust-workspace-test`、`BMCP conformance suite (hard gate)`、`GOV-DOC-001 structural checks`、`rt-gates`、`crate-layering`、`Test reachability`。
-- 历史 v1 规则（已被 v2 取代）：worker 曾创建目标为 `main` 的 PR（现行发布列车规范严禁以 `main` 为目标，须按 v2 对齐现行 `release/*` 分支）；适用时在 PR 正文标注 `BILINGUAL-MANIFEST: COMPLETE`；报告精确 HEAD 和变更文件；随后**停止在 PR 阶段**。不得合并、自审、批准发布或扩大范围。
+- Worker 必须创建目标为 `main` 的 PR；适用时在 PR 正文标注 `BILINGUAL-MANIFEST: COMPLETE`；报告精确 HEAD 和变更文件；随后**停止在 PR 阶段**。不得合并、自审、批准发布或扩大范围。
 - L0 独立检查 PR 元数据、变更路径、精确 HEAD 和必选检查结论。只有上述六个必选上下文阻断准入；无关/提示性检查不能替代它们。
 
 ## 3. 三方六维、连续两轮零缺陷审查

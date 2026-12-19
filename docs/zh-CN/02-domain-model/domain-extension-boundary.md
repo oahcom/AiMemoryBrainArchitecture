@@ -51,8 +51,6 @@ document_metadata:
 
 # Phase 2 领域扩展规格
 
-- Source: [`02-domain-model/domain-extension-boundary.md`](../../../02-domain-model/domain-extension-boundary.md)
-- Source revision: 138d32c44b541713a97ba30b3b8b5705590852d5
 - Work Item：GAP-05 / GAP-BASELINE-001
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 仅规格；不代表实现、Schema 冻结或验收

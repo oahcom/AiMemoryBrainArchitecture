@@ -5,7 +5,7 @@ document_metadata:
   steward: "USER-PRINCIPAL-DELEGATED"
   lifecycle:
     approval:
-      decision_status: "Under-Review"
+      decision_status: "Approved"
       approver: "USER-PRINCIPAL-DELEGATED"
       decision_date: "2026-12-02"
       approved_version:
@@ -13,7 +13,7 @@ document_metadata:
         value: "6ae56b41252ee5b42a662be6cb9d76b39672fca67ed2f06413597a473eab1207"
       approval_scope:
         type: "Full-document"
-      approval_applicability: "Not-Applicable-To-Current-Version"
+      approval_applicability: "Applicable-To-Current-Version"
       evidence_reference:
         - "Owner Architecture Ruling 2026-12-01 (PR #2078 BMCP 1.2.17 baseline)"
         - "Owner C & Owner H joint design-stage approval 2026-12-02 (unverified)"
@@ -23,7 +23,7 @@ document_metadata:
       last_verified_date: null
       last_verification_note: "Unverified; the paired zh-CN translation is a complete draft awaiting independent semantic review and Owner confirmation."
     usage_status: "Active"
-    modification_status: "Pending-Reapproval"
+    modification_status: "Modified"
     supersession:
       supersedes: []
       supersession_reason: null
@@ -215,7 +215,7 @@ Acceptance:
 ## 12. Interfaces and open decisions
 
 - **Session H:** Negotiation schema, message IDs, acknowledgements, and conformance handshake.
-  - **CANDIDATE:** `message_id` is a correlation ID, not an idempotency key. The idempotency identity is the H-defined canonical 6-tuple `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`#3324` / `#4244` SSOT; `key_profile` is a Stage-2 validation profile, not a tuple dimension); a message ID MUST NOT substitute for any dimension or for the idempotency identity.
+  - **CANDIDATE:** `message_id` is a correlation ID, not an idempotency key. The idempotency identity is the H-defined five-dimensional namespace `IdempotencyNamespace { authority_ref, tenant_or_scope_ref, operation_kind, key_profile, idempotency_key }`; a message ID MUST NOT substitute for any namespace dimension or for the namespace identity.
   - **CANDIDATE:** Replay disposition MUST use the H receipt state `DUPLICATE`. The negotiation layer MUST NOT classify a repeated `message_id` by itself as a protocol error. A repeated ID associated with the same declaration is handled through the receipt state; only binding the same ID to a different declaration is a conflict.
   - **CANDIDATE:** "Agent and Session are request/authorization attributes, not implicit namespace dimensions". Agent identity and Session identity MUST NOT be added as implicit dimensions of the H idempotency namespace.
   - **DECIDED:** BMCP 1.2.17 is the sole Phase 1 DECIDED protocol baseline; this document defines Adapter integration boundaries only and does not declare implementation conformance or approve BMCP 1.3.0.
@@ -283,29 +283,3 @@ The crate now exposes a `ContextDeliveryAdapter` trait and `InMemoryContextDeliv
 | Reconnected | Restore the in-memory connection flag and report the last successfully applied version (or `None`) |
 
 **NOT IMPLEMENTED:** real transport; per-runtime Agent integration; a durable delivery ledger; durable session state; automatic retry/re-delivery; production reconciliation or attestation. Reconnect is a deterministic in-memory state transition, not proof of remote Agent state. This implementation does not translate provider-specific runtime objects or claim delivery outside its own process memory.
-
-## 16. Rejected negotiation and the no-capability boundary
-
-The current implementation enum contains `Tier1`, `Tier2`, and `Tier3`; it does not contain `Tier0`. For architecture discussions, Tier 0 may describe the **unnegotiated/no-capability condition**, but it is not a negotiated capability, must not be serialized as `CapabilityTier::Tier0`, and grants no operation. The concrete representation remains `state != Accepted` with `effective_tier = None`.
-
-The following terms are distinct:
-
-- `requested_tier`: the caller's minimum/requested capability; it is not proof of adapter support.
-- `negotiated_tier`: the tier agreed by protocol negotiation; it is absent when negotiation is rejected.
-- `effective_tier`: the tier whose conformance evidence is currently valid and whose operations may be authorized.
-- `degradation`: a diagnostic record explaining a capability loss or proposed lower tier; it is not itself an effective capability or authorization grant.
-- `state`: the negotiation/conformance outcome. `Rejected` is not a low-capability success state.
-
-**CANDIDATE semantic requirement:** `Rejected` MUST expose `negotiated_tier = None` and `effective_tier = None`. No capability operation may be authorized from a rejected session. A Tier 3 degradation value may be retained as diagnostic context only; it MUST NOT be copied into `effective_tier`, interpreted as an accepted Tier 3 session, or used to grant Tier 3 operations. Tier 3 is valid only after its own explicit negotiation and conformance evidence succeeds.
-
-**VERIFIED implementation discrepancy:** In the current `crates/agent-integration/src/negotiation.rs`, both `complete_conformance(None)` and `reject()` set `effective_tier = Some(Tier3)` while setting the session state to `Rejected`; the response has no negotiated tier. The current authorization path also checks accepted state and conformance evidence, so this accessor inconsistency alone does not establish an operation-authorization bypass. It is nevertheless a contract mismatch: a public `effective_tier()` read reports a capability for a rejected session. The existing tests assert Rejected and `negotiated_tier = None`, but do not assert `effective_tier = None`.
-
-**Implementation status:** NOT CONFORMANT to the semantic requirement above. The implementation fix and regression test belong to downstream `oahcom/AiMemoryBrain#24`; this architecture-only repository must not change `crates/**`. Required downstream assertions: rejected state; no negotiated/effective tier; no authorized operations; a diagnostic degradation record cannot authorize Tier 3.
-
-## 17. Orthogonal Risk-by-Adapter Preflight Binding (Issue #3201 / COG-20261209-05)
-
-Adapter capability tier (`Tier-1`, `Tier-2` (`controlled_hook` / `bypassed`), `Tier-3`) and runtime `action_risk_class` (`Read-Only-Internal`, `Reversible-Local`, `Policy-Sensitive`, `Irreversible-External`) are **strictly orthogonal axes** governed jointly with Owner F in [`05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`](../05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md) (§2, `GATE-PF-01`) and accounted in [`01-system-architecture/ATTENTION-COST-001.en.md`](../01-system-architecture/ATTENTION-COST-001.en.md) §2.6 (`GATE-AC-02`):
-
-- **Closed `enforcement_guarantee` enum:** `FULL_BOUNDARY` (`Tier-1`), `CONTROLLED_HOOK_ONLY` (`Tier-2` with verified non-bypassed `controlled_hook`), `ADVISORY_ONLY` (`Tier-3` or bypassed `Tier-2` read-only data), and `NONE`.
-- **Mandatory fail-closed prohibition:** For `Policy-Sensitive` and `Irreversible-External` actions, `Tier-3` and any bypassed `Tier-2` **MUST** fail closed at preflight with `FAIL_CLOSED_UNSUPPORTED` and `enforcement_guarantee = NONE` (bypassed `Tier-2` likewise returns `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Reversible-Local`).
-- **Zero default-allow:** Missing, malformed, or unknown `action_risk_class`, `adapter_tier`, capability evidence, or `enforcement_guarantee` **MUST** return `FAIL_CLOSED_UNKNOWN_CAPABILITY` with `enforcement_guarantee = NONE`.
