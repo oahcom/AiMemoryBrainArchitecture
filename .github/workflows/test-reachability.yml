@@ -1,4 +1,5 @@
 name: Test reachability canary
+# Supersedes reconciliation: #4023 (b3b798357d858baa1d05f9961b33a19e7ad7c5ab)
 
 on:
   workflow_dispatch:
