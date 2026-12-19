@@ -152,7 +152,7 @@ Phase 1 是一致性契约所述的单节点 Local-first 嵌入式配置。不�
 
 ## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
 
-- **主规范权威与废弃旧稿清单**：核心根目录规范：`storage-physical-consistency-contract.md`、`five-domain-physical-consistency-and-lock-order.md`、`storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`、`unified-forget-restore-fenced-witness-contract.md`（Canonical 伴随契约：`fts5-physical-erasure-tokenization-and-conformance-contract.md`、`global-admission-barrier-cas-linearizability-and-failover-contract.md`、`phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`）。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active）。
+- **主规范权威与废弃旧稿清单**：核心根目录规范：`storage-physical-consistency-contract.md`、`five-domain-physical-consistency-and-lock-order.md`、`storage-ownership-atomicity-sc13-and-profile-promotion-contract.md`、`unified-forget-restore-fenced-witness-contract.md`（Canonical 伴随契约：`fts5-physical-erasure-tokenization-and-conformance-contract.md`、`global-admission-barrier-cas-linearizability-and-failover-contract.md`；`phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md` 依据 Issue `#4245` 为 `Non-Canonical` / `Informative` 对齐垫片，指向 `sqlite-durability-profile-v1-intent-lease-fencing-contract.md`）。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active）。
 - **本次补全建索的生效伴随契约（新增 20 份；总计 24/24 全量建索）**：
   - `authoritative-four-axis-watermark-and-version-fence-contract.md`（`Non-Canonical` / `Normative`）
   - `content-addressed-blob-gc-and-schema-migration-contract.md`（`Candidate` / `Normative`）
@@ -164,7 +164,7 @@ Phase 1 是一致性契约所述的单节点 Local-first 嵌入式配置。不�
   - `phase-1-eventstore-outbox-and-watermark-contract.md`（`Candidate` / `Informative`）
   - `phase-1-forget-projection-and-recovery-contract.md`（`Candidate` / `Informative`）
   - `phase-1-storage-authority-and-boundary-contract.md`（`Candidate` / `Informative`）
-  - `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`（`Canonical` / `Normative`）
+  - `phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md`（`Non-Canonical` / `Informative` 对齐垫片 -> `sqlite-durability-profile-v1-intent-lease-fencing-contract.md`）
   - `physical-consistency-acceptance-fts5-promotion-and-df05-budget-contract.md`（`Candidate` / `Normative`）
   - `schema-versioning-and-fail-closed-migration-contract.md`（`Non-Canonical` / `Normative`）
   - `split-commit-fencing-epoch-and-compensation-recovery-contract.md`（`Candidate` / `Informative`）

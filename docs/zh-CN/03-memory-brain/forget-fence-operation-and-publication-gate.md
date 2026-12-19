@@ -41,7 +41,7 @@ document_metadata:
       - "publication-gate"
     canonical_conflict_status: "None"
     canonical_conflict_resolution: null
-    normative_status: "Informative"
+    normative_status: "Normative"
   bilingual_counterpart:
     source: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
     en: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
