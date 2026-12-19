@@ -1,0 +1,78 @@
+---
+document_metadata:
+  domain: ai-development
+  role: work-record
+  steward: "Architecture Governance"
+  bilingual_counterpart:
+    source: "14-ai-development/reports/supersedes-rel19-remaining-blocking-ancestors-2026-12-19.md"
+    en: "docs/en/14-ai-development/reports/supersedes-rel19-remaining-blocking-ancestors-2026-12-19.md"
+  lifecycle:
+    approval:
+      decision_status: Draft
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: Full-document
+      approval_applicability: Not-Applicable-To-Current-Version
+      evidence_reference:
+        - "14-ai-development/reports/supersedes-rel19-remaining-blocking-ancestors-2026-12-19.md"
+      revocation: null
+    evidence_verification:
+      verification_status: Unverified
+      last_verified_date: "2026-12-19"
+      last_verification_note: "针对 release/2026-12-19 上剩余 15 个未覆盖 blocking_ancestors（#3971、#4027、#4139、#4153、#3944、#3945、#4046、#4069、#4150、#4147、#3187、#3463、#3209、#3259、#3867）的零丢失 supersedes 与追溯鉴证对账记录。"
+    usage_status: Active
+    modification_status: Modified
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: Non-Canonical
+    canonical_scope: "针对 release/2026-12-19 上剩余 15 个未覆盖 blocking_ancestors 的零丢失 supersedes 与追溯鉴证对账记录。"
+    canonical_scope_id: "ai-development/supersedes-rel19-remaining-blocking-ancestors-2026-12-19"
+    canonical_scope_keywords:
+      - "conflict-reconciliation"
+      - "supersedes"
+      - "retroactive-attestation"
+      - "release-train"
+      - "release-2026-12-19"
+    canonical_conflict_status: None
+    canonical_conflict_resolution: null
+    normative_status: Informative
+---
+
+# 零丢失 Supersedes 与追溯鉴证对账记录 — 剩余阻塞祖先提交（`release/2026-12-19`）
+
+## 1. 对账摘要
+
+- 已基于 `origin/main`（`b1a7655e65f71af5e8c4ae68e69ef16acb66e988`）与 `origin/release/2026-12-19`（`c862553ea3ad53339837afb3aa94e633b6776de3`）完成核验。
+- `git merge-tree --write-tree origin/release/2026-12-19 origin/main` 返回树对象 `3b31703a4861f13bfb49dc6d726c6f81e9b7f48a`，对全部 15 个剩余未覆盖 `blocking_ancestors` 涉及路径零冲突。
+- 严格避开已被前 5 路认领的全部 33 项提交（`#3991`、`#3996`、`#3998`、`#4212`、`#4066`、`#3918`、`#3935`、`#4018`、`#3934`、`#3970`、`#3964`、`#4029`、`#4044`、`#4023`、`#3950`、`#3863`、`#3865`、`#4064`、`#4187`、`#4300`、`#3379`、`#4048`、`#4230`、`#4238`、`#4304`、`#4317`、`#4325`、`#4337`、`#4339`、`#4338`、`#4045`、`#4058`、`27cfd2cf2da0`），避免跨路冲突。
+- 跨重叠祖先提交的同文件历史修改（`pr-gate.yml`、`pr-issue-lifecycle.yml`、`repository-hygiene.yml`、`scope-and-revocation-policy.md`、`production-read-path-authority-and-restore-fence-gating-contract.md`、`relationships-and-provenance.md`、`data-flows.md`、`bmcp-operation-registry-and-error-crosswalk-contract.md`）已通过同步合并 `49351a7ffd` 与前向修复 PR（`#4322`、`#4355`、`#4349`、`#4352`）在 `origin/release/2026-12-19`（`c862553ea3`）和 `origin/main`（`b1a7655e65`）上完成收敛。
+- 本 PR 仅在 `14-ai-development/reports/` 与 `docs/{en,zh-CN}/14-ai-development/reports/` 下新增 3 个双语治理工作记录文件，对 `origin/main` 零路径冲突，且不修改任何 `crates/**`、`benchmarks/**`、`*.rs`、`Cargo.*` 或 `.github/workflows/**` 文件。
+
+## 2. 覆盖的阻塞祖先提交清单（15 个提交）
+
+| PR | 被替代 `commit_sha`（`release/2026-12-19`） | 状态与同文件归并原因 |
+|---|---|---|
+| `#3971` | `57752862f0ec8f6a526a3575615e8c2d487c012e` | 无冲突文件完整保留；7 个冲突文档路径已通过 `#4046`、`#4221`、`#4322`、`#4329` 与同步合并 `49351a7ffd` 收敛。 |
+| `#4027` | `9743196158394f449e2545ee8b7e347fe1545ab4` | 无冲突文件完整保留；17 个冲突 DM-14/文档路径已通过 `#4140`、`#4145`、`#4195`、`#4329`、`#4355` 与同步合并 `49351a7ffd` 收敛。 |
+| `#4139` | `2eb476c385780d7b4ba3b63bfcb9ee2a8873b7b0` | 3-Job PR Gate 合并改动已通过 `#4141`、`#4145`、`#4157`、`#4327` 与 `#4331` 吸收至 `origin/main`。 |
+| `#4153` | `55a7c8be500d5f32b8f4b2b3dee8e8c5a5afc574` | `scripts/ci/run_pr_gate_segments_456.sh` 完整保留（`bash -n` 通过）；`.github/workflows/pr-gate.yml` 已在 `origin/main` 与 `release/2026-12-19` 上收敛。 |
+| `#3944` | `3cb5d790b7a691a71e0ee47bae594baf9eba9428` | 汇总祖先提交已通过 `#4322`（`b1a7655e65`）与 `#4336` 对账至 `origin/main`，merge-tree 零冲突。 |
+| `#3945` | `5a90c237461a029f376342a98040eaf6b5ee104d` | 汇总祖先提交已通过 `#4334` 与同步合并 `49351a7ffd` 对账；已删除的历史工作流（`api-golden-refresh.yml`、`bench.yml`、`rust-phase1.yml`）在 `origin/main` 保持移除。 |
+| `#4046` | `4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8` | BMCP 读路径错误对照一致性测试已在本地通过；2 个镜像文档冲突已通过 `#4350` 与同步合并 `49351a7ffd` 收敛。 |
+| `#4069` | `913e505c7326c550158380e293509ec44ea17678` | 已通过 `5d9d7cde0d90` 与 `#4318` 落地 `origin/main`；`test_repository_hygiene_push_before.py` 已在本地通过。 |
+| `#4150` | `78febcaf24700c3fd0e26daef2bafa8063cf7b93` | `pr-gate.yml` 与 manifest 指针校验已通过 `#4321` 及 `origin/main`（`b1a7655e65`）收敛。 |
+| `#4147` | `21a5cdb93329abb76d74fb3b9d251877d5a929a6` | `pr-gate.yml`、`pr-issue-lifecycle.yml` 与债务/生命周期测试已通过 `#4321` 收敛；本地单测全部通过。 |
+| `#3187` | `46283e232ba6c43248e7d03e11c18b585fb9311b` | 树等价截断点（`3fe59d5f1497`）之前的祖先提交，已由 `#4320` 声明替代并在 `production-read-path-authority-and-restore-fence-gating-contract.md` 中收敛。 |
+| `#3463` | `3f63f546a4313f268290abcd1398d328d57a6cdd` | 树等价截断点（`3fe59d5f1497`）之前的祖先提交，已由 `#4320` 声明替代并在 `scope-and-revocation-policy.md` 中收敛。 |
+| `#3209` | `f57ed70c859b0d061adc09b797e630a065c19847` | 树等价截断点（`3fe59d5f1497`）之前的祖先提交，已由 `#4320` 声明替代并在 `02-domain-model/*` 中收敛。 |
+| `#3259` | `dee449a0c0aa676ce77725ca1186e21c4ae57a5d` | 树等价截断点（`3fe59d5f1497`）之前的祖先提交，已由 `#4320` 声明替代并在 `scope-and-revocation-policy.md` 中收敛。 |
+| `#3867` | `6404a74845efdd87206e45c1b2ee5f7af72f5c15` | 已通过 cherry-pick `1b3faa24475b47bad3cb12a7524018a8e56e4b5a` 落地 `origin/main`；补齐显式 supersedes 声明以关闭其 4 文件重放冲突。 |
