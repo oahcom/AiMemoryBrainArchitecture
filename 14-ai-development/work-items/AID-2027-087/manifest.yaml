@@ -1,3 +1,4 @@
+# Supersedes reconciliation: #3865 (6c3920fec2f262f94f244b522cb6fb25adc3738a) - already converged identically on origin/main
 work_item_id: AID-2027-087
 title: "PR #3214: Converge TimeValue, retraction/reinstatement, and four-axis calibration contract (#3197)"
 class: DOC
