@@ -54,7 +54,7 @@ document_metadata:
 
 - Document ID: D-FORGET-GATE-001-P1
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 2facf35cb686642053f6ee11b63404f443522dca
+- Source revision: ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 1 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to source sections 1–5. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
 - Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `2facf35cb686642053f6ee11b63404f443522dca`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [Part 1 — 遗忘栅栏原子性、Producer Admission 与发布 Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
@@ -206,3 +206,4 @@ Registration and fence installation MUST serialize on a shared D consistency bou
 
 There is no valid result in which accepted registration is absent from captured high-water. There is no valid result in which post-fence ordinary work for a covered source is accepted. If implementation cannot prove which operation linearized first, return/retain UNKNOWN and block execution/publication until reconciliation.
 
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

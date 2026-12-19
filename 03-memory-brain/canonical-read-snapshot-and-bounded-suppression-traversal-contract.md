@@ -81,3 +81,4 @@ document_metadata:
 - `GATE-SR23-05-04`: Deep/wide graph suppression enforces batch/frontier/depth caps and supports idempotent restart (`I-16`).
 - `GATE-SR23-05-05`: Overflow/failure transitioning to `SUPPRESSION_TRAVERSAL_OVERFLOW_FENCED` or `SCOPE_QUARANTINE_FENCED` (`FAILED_NEEDS_INTERVENTION`) keeps `ActiveSuppressionFence` armed (`I-20`).
 - `GATE-SR23-05-06`: Bilingual `docs/en/` & `docs/zh-CN/` parity (`I-23`/`I-24`) passes.
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

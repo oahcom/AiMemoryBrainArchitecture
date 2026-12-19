@@ -52,7 +52,7 @@ document_metadata:
 ---
 
 - 源规范：[Canonical source](../../../10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md)
-- 源版本：5d3aebbc9849c784aaf175184d7b940cd0fcccf7
+- 源版本：e217f9a3cd22a9e9744041f5fb66ba24260ec2ce
 
 # Phase 1 SQLiteDurabilityProfile-V1 Intent/Lease 围栏与权限边界契约（统一 SSOT）
 
@@ -122,3 +122,4 @@ Owner D（`03-memory-brain`）是 `CanonicalCommitCursor` 与 `ForgetFence` 的�
 | Tier 2（运行时实证） | 崩溃、掉电、NTP 挂钟跳变免疫与 `SQLITE_BUSY` 故障注入测试 | 下游运行时验证实证（`NOT RUN`）；本 Phase 1 设计契约不主张已达成。 |
 
 Fail-Closed 负向向量：(1) 陈旧 `lease_epoch` 提交 MUST 以 `LEASE_EPOCH_STALE` 失败；(2) 对 `COMMITTED` 意图的重复提交 MUST 返回 `ALREADY_COMMITTED`；(3) 锁竞争 MUST 返回 `STORAGE_BUSY_RETRYABLE`；(4) 任何禁止的事务内 I/O 或外部等待 MUST 以 `ERR_LOCK_HOLD_VIOLATION` 快速失败且零部分写入；(5) NTP 挂钟向前或向后跳变 MUST NOT 触发过早租约过期或阻塞单调孤儿回收；(6) 进程/宿主机重启后（`boot_id` 或 `clock_epoch` 变更），旧时钟域下任何非终态意图 MUST 立即转为 `EXPIRED`/可抢占并推进 `storage_fencing_clock`（绝不允许通过跨重启裸 `lease_deadline_mono_ms` 比较继续存活），且重租 MUST 重新定基 `(boot_id, clock_epoch)` 后再计算新期限。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

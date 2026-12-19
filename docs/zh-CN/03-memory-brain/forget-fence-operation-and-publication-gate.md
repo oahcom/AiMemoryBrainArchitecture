@@ -56,7 +56,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：2facf35cb686642053f6ee11b63404f443522dca
+- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：Phase 1 纯架构规范契约已收敛（`SQLiteDurabilityProfile-V1`、统一状态机与 `PublicationGateCommitProof`）；多域 XA/COC 显式标记为 `PHASE2_DEFERRED`；运行时实现与故障注入执行仍为 `NOT RUN / RUNTIME_UNVERIFIED`。
@@ -169,3 +169,4 @@ document_metadata:
 1. **统一状态机（§4 与 Phase 3.6 §3）：** 冻结唯一规范的 8 态 `ForgetOperation` 枚举（6 个正向推进阶段 `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加可重开 `Blocked` 与终态失败处置 `Failed`）与 10 态 `ProducerWork` 枚举（`Registered`..`Terminal`），并补齐 `PublishEligible -> Suppressed | Rejected | RetryPending` 撤销回退边。
 2. **`PublicationGateCommitProof`（§7.1）：** 显式分离 `fence_cursor: ForgetFenceCursor` 与 `permission_attestation`，并在 `AIMBA-TRUST-CHAIN` 下绑定 Phase 1 短事务持久化 Intent 字段（`intent_id`、`fencing_lease_epoch`、`intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`）。
 3. **Phase 1 与 `PHASE2_DEFERRED` 解耦（Phase 3.6.2）：** 将 Phase 1 `SQLiteDurabilityProfile-V1` 与分布式 XA `prepared-XID` / COC 法定人数 / 多策略域原子性（`PHASE2_DEFERRED`）彻底解耦，解除 Phase 1 `JF-10` 规范收口死锁，同时如实保持运行时执行套件为 `NOT RUN / RUNTIME_UNVERIFIED`。
+<!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->
