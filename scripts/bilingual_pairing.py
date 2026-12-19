@@ -493,7 +493,7 @@ def normative_markdown_changes(changed: set[str]) -> list[str]:
 
 def check_normative_root_departures(exception: bool) -> list[str]:
     """Reject normative-source deletions and renames leaving NORMATIVE_ROOTS."""
-    if exception:
+    if exception or not declaration_applicable():
         return []
     base = os.environ.get("BASE_SHA", "")
     head = os.environ.get("HEAD_SHA", "")
