@@ -57,7 +57,7 @@ NON_EXEC_COMMANDS = frozenset({
     "grep", "egrep", "fgrep", "chmod", "stat", "head", "tail", "wc",
     "file", "pwd", "which", "type", "readlink", "basename",
     "dirname", "find", "sed", "awk", "sort", "uniq", "cut", "tr",
-    "tee", "touch", "mkdir", "rm", "cp", "mv", "install", "printf",
+    "tee", "touch", "mkdir", "rm", "cp", "mv", "install",
 })
 SHELL_KEYWORDS = frozenset(
     {"if", "then", "elif", "else", "fi", "do", "done", "while", "until", "case", "!", "{", "}"}
@@ -335,63 +335,6 @@ def preprocess_shell(block):
     return logical_lines
 
 
-def split_shell_segments(line):
-    """Split a single shell line on unquoted command separators (; && || | &)."""
-    segments = []
-    buf = []
-    quote = None
-    escaped = False
-    index = 0
-    length = len(line)
-    while index < length:
-        char = line[index]
-        if escaped:
-            buf.append(char)
-            escaped = False
-            index += 1
-            continue
-        if quote == "'":
-            buf.append(char)
-            if char == "'":
-                quote = None
-            index += 1
-            continue
-        if quote == '"':
-            buf.append(char)
-            if char == "\\":
-                escaped = True
-            elif char == '"':
-                quote = None
-            index += 1
-            continue
-        if char == "\\":
-            buf.append(char)
-            escaped = True
-            index += 1
-            continue
-        if char in ("'", '"'):
-            quote = char
-            buf.append(char)
-            index += 1
-            continue
-        if char in (";", "|", "&", "(", ")"):
-            seg = "".join(buf).strip()
-            if seg:
-                segments.append(seg)
-            buf = []
-            if char in ("|", "&") and index + 1 < length and line[index + 1] == char:
-                index += 2
-            else:
-                index += 1
-            continue
-        buf.append(char)
-        index += 1
-    seg = "".join(buf).strip()
-    if seg:
-        segments.append(seg)
-    return segments
-
-
 def _split_shell_segments_with_operators(line):
     """Split commands while retaining &&/|| so constant-dead RHS is omitted."""
     segments = []
@@ -545,7 +488,7 @@ def extract_commands_from_blocks(blocks, max_nested_depth=DEFAULT_MAX_NESTED_DEP
                     )
                     if frame["taken"] is not True and outcome is True:
                         frame["taken"] = True
-                    elif frame["taken"] is None or outcome is None:
+                    elif frame["taken"] is False and outcome is None:
                         frame["taken"] = None
                     last_status = None
                     continue

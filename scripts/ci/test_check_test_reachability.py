@@ -345,6 +345,19 @@ class ReachabilityTest(unittest.TestCase):
         code, out, err = run(self.root)
         self.assertEqual(code, 0, out + err)
 
+    def test_elif_unknown_cannot_reopen_else_after_true_branch(self):
+        commands = extract_commands_from_blocks([
+            "if true; then echo yes; elif [ -f x ]; then echo no; "
+            "else python3 pkg/test_x.py; fi"
+        ])
+        self.assertFalse(
+            any(
+                tokens[:1] == ["python3"] and "pkg/test_x.py" in tokens
+                for _, tokens in commands
+            ),
+            commands,
+        )
+
     def test_auto_trigger_override_rejects_manual_reusable_and_unknown_events(self):
         for trigger in ("workflow_dispatch", "workflow_call", "not_a_github_event"):
             with self.subTest(trigger=trigger):
