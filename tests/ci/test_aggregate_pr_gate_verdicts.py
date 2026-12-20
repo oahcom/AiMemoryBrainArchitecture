@@ -1,0 +1,205 @@
+"""Real-bash regression tests for PR-gate verdict aggregators."""
+
+from __future__ import annotations
+
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+GOV = ROOT / "scripts/ci/aggregate_gov_doc_001_verdict.sh"
+REACH = ROOT / "scripts/ci/aggregate_test_reachability_verdict.sh"
+
+
+def run_script(script: Path, values: dict[str, str]) -> subprocess.CompletedProcess[str]:
+    with tempfile.TemporaryDirectory(prefix="aimba-verdict-") as tmp:
+        summary = Path(tmp) / "summary.md"
+        env = {**os.environ, **values, "GITHUB_STEP_SUMMARY": str(summary)}
+        result = subprocess.run(
+            ["bash", str(script)], cwd=ROOT, env=env, text=True,
+            capture_output=True, check=False,
+        )
+        result.summary = summary.read_text(encoding="utf-8") if summary.exists() else ""
+        return result
+
+
+class AggregateGovDocVerdictTests(unittest.TestCase):
+    def outcomes(self) -> dict[str, str]:
+        return {
+            "EVENT_NAME": "pull_request",
+            "EVENT_ACTION": "synchronize",
+            "PR_BASE_CHANGED": "false",
+            "OUT_PUSH_BEFORE": "success",
+            "OUT_SETUP_PYTHON": "success",
+            "OUT_PYTHON_DEPS": "success",
+            "OUT_APR_DSSE_GATE": "success",
+            "OUT_PR_CONTEXT": "success",
+            "OUT_GOV_DOC_001": "success",
+            "OUT_REPO_HYGIENE": "success",
+            "OUT_MANIFEST_SCHEMA": "success",
+            "OUT_GOV_DOC_002": "success",
+            "OUT_PURE_ARCH": "success",
+            "OUT_WORK_ITEM_CLAIM": "success",
+            "OUT_CM18_03": "success",
+            "OUT_PROT_RECORDS": "success",
+            "OUT_ACTIONLINT": "success",
+            "OUT_ZIZMOR": "success",
+            "OUT_UPLOAD_PCT": "failure",
+        }
+
+    def test_clean_head_passes_and_artifact_upload_remains_advisory(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "OUT_GOV_DOC_002": "failure",
+            "OUT_ACTIONLINT": "failure",
+            "OUT_ZIZMOR": "failure",
+            "OUT_UPLOAD_PCT": "failure",
+        })
+        result = run_script(GOV, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("Upload prompt-commit-trace snapshots", result.summary)
+        self.assertIn("GOV-DOC-002", result.summary)
+        self.assertIn("actionlint", result.summary)
+        self.assertIn("zizmor", result.summary)
+        self.assertIn("Required hard gate GOV-DOC-001 structural checks passed", result.stdout)
+
+    def test_each_promoted_check_failure_and_unexpected_skip_fails(self) -> None:
+        keys = (
+            "OUT_REPO_HYGIENE", "OUT_MANIFEST_SCHEMA",
+            "OUT_PURE_ARCH", "OUT_WORK_ITEM_CLAIM", "OUT_CM18_03",
+            "OUT_PROT_RECORDS",
+            "OUT_APR_DSSE_GATE", "OUT_GOV_DOC_001",
+        )
+        for key in keys:
+            for outcome in ("failure", "skipped"):
+                with self.subTest(key=key, outcome=outcome):
+                    values = self.outcomes()
+                    values[key] = outcome
+                    result = run_script(GOV, values)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_only_verified_event_conditions_allow_pr_specific_skips(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "EVENT_NAME": "workflow_dispatch",
+            "OUT_PR_CONTEXT": "skipped",
+            "OUT_PURE_ARCH": "skipped",
+            "OUT_WORK_ITEM_CLAIM": "skipped",
+        })
+        result = run_script(GOV, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_manifest_segments_may_skip_only_for_body_only_edit(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "EVENT_NAME": "pull_request",
+            "EVENT_ACTION": "edited",
+            "PR_BASE_CHANGED": "false",
+            "OUT_MANIFEST_SCHEMA": "skipped",
+            "OUT_GOV_DOC_002": "skipped",
+            "OUT_PURE_ARCH": "skipped",
+            "OUT_WORK_ITEM_CLAIM": "skipped",
+        })
+        result = run_script(GOV, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+
+class AggregateTestReachabilityVerdictTests(unittest.TestCase):
+    def outcomes(self) -> dict[str, str]:
+        return {
+            "GITHUB_EVENT_NAME": "pull_request",
+            "FAST_PASS": "false",
+            "PR_BASE_REF": "release/2026-12-20",
+            "PR_HEAD_REF": "feature/issue",
+            "PR_IS_DRAFT": "false",
+            "AIMBA_REQUIRE_UNVERIFIED_INDEX": "1",
+            "OUT_CHECKOUT_HEAD": "success",
+            "OUT_SETUP_PYTHON": "success",
+            "OUT_PYTHON_DEPS": "success",
+            "OUT_CHECKOUT_BASE": "success",
+            "OUT_PR_BASE_RELEASE_GUARD": "success",
+            "OUT_TEST_REACHABILITY": "success",
+            "OUT_CLEAN_MERGE_BASE_TESTS": "success",
+            "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS": "success",
+            "OUT_ISSUE_CLOSURE_UNIT_TESTS": "success",
+            "OUT_FAST_TRACK_WORKFLOW_TESTS": "success",
+            "OUT_RELEASE_BOARDING_PREFLIGHT_TESTS": "success",
+            "OUT_RELEASE_PR_OWNER_GATE_TESTS": "success",
+            "OUT_RELEASE_BOARDING_PREFLIGHT": "success",
+            "OUT_RELEASE_PR_OWNER_GATE": "success",
+            "OUT_PR_ISSUE_LINKAGE_UNIT_TESTS": "success",
+            "OUT_PR_ISSUE_LINKAGE": "success",
+            "OUT_PR_FILE_OVERLAP_GUARD": "success",
+        }
+
+    def test_required_checks_pass(self) -> None:
+        result = run_script(REACH, self.outcomes())
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_hard_gate_failure_and_unexpected_skip_fail(self) -> None:
+        for key in (
+            "OUT_TEST_REACHABILITY", "OUT_CLEAN_MERGE_BASE_TESTS",
+            "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS", "OUT_PR_BASE_RELEASE_GUARD",
+            "OUT_PR_ISSUE_LINKAGE",
+        ):
+            for outcome in ("failure", "skipped"):
+                with self.subTest(key=key, outcome=outcome):
+                    values = self.outcomes()
+                    values[key] = outcome
+                    result = run_script(REACH, values)
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
+    def test_fast_pass_only_permits_steps_gated_by_verified_fast_pass(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "FAST_PASS": "true",
+            "OUT_CHECKOUT_HEAD": "skipped",
+            "OUT_TEST_REACHABILITY": "skipped",
+            "OUT_CLEAN_MERGE_BASE_TESTS": "skipped",
+            "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS": "skipped",
+            "OUT_ISSUE_CLOSURE_UNIT_TESTS": "skipped",
+            "OUT_FAST_TRACK_WORKFLOW_TESTS": "skipped",
+            "OUT_RELEASE_BOARDING_PREFLIGHT_TESTS": "skipped",
+            "OUT_RELEASE_PR_OWNER_GATE_TESTS": "skipped",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_draft_and_nonprotected_event_skips_are_explicit(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "PR_IS_DRAFT": "true",
+            "OUT_RELEASE_BOARDING_PREFLIGHT": "skipped",
+            "OUT_RELEASE_PR_OWNER_GATE": "skipped",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+        values = self.outcomes()
+        values.update({
+            "GITHUB_EVENT_NAME": "push",
+            "PR_BASE_REF": "release/2026-12-20",
+            "OUT_CHECKOUT_BASE": "skipped",
+            "OUT_PR_ISSUE_LINKAGE": "skipped",
+            "OUT_PR_ISSUE_LINKAGE_UNIT_TESTS": "skipped",
+            "OUT_RELEASE_BOARDING_PREFLIGHT": "skipped",
+            "OUT_RELEASE_PR_OWNER_GATE": "skipped",
+            "OUT_PR_BASE_RELEASE_GUARD": "skipped",
+            "OUT_PR_FILE_OVERLAP_GUARD": "skipped",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_protected_release_requires_issue_linkage_by_default(self) -> None:
+        values = self.outcomes()
+        values.pop("AIMBA_REQUIRE_UNVERIFIED_INDEX")
+        values["OUT_PR_ISSUE_LINKAGE"] = "skipped"
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX=1", result.stdout + result.stderr)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

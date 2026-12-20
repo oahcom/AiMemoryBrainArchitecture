@@ -678,8 +678,15 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 msg=f"step {untrusted_id} after non-continue-on-error trusted gates must include !cancelled()",
             )
 
-        self.assertIn("release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}", agg_step)
-        self.assertIn("release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}", agg_step)
+        self.assertEqual(agg_step.strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        agg_env = agg_step_obj.get("env", {})
+        self.assertEqual(agg_env.get("OUT_RELEASE_PR_OWNER_GATE_TESTS"), "${{ steps.release_pr_owner_gate_tests.outcome }}")
+        self.assertEqual(agg_env.get("OUT_RELEASE_PR_OWNER_GATE"), "${{ steps.release_pr_owner_gate.outcome }}")
+        verdict_script = (
+            Path(__file__).resolve().parents[2] / "scripts" / "ci" / "aggregate_test_reachability_verdict.sh"
+        ).read_text(encoding="utf-8")
+        self.assertIn("release_pr_owner_gate_tests=${OUT_RELEASE_PR_OWNER_GATE_TESTS:-}", verdict_script)
+        self.assertIn("release_pr_owner_gate=${OUT_RELEASE_PR_OWNER_GATE:-}", verdict_script)
 
 
     def test_duplicate_run_1_receipts_with_new_head_still_blocks_for_run_2(self) -> None:

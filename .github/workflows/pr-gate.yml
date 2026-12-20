@@ -165,7 +165,6 @@ jobs:
       - name: GOV-DOC-001 structural checks and Check Run binding
         id: seg_gov_doc_001
         if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         env:
           CHECK_RUN_NAME: GOV-DOC-001 structural checks
@@ -184,7 +183,8 @@ jobs:
       - name: Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002
         id: seg_repository_hygiene
         if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
+        # Segments 4/5/6 are all hard gates; per-segment outcomes remain available
+        # to aggregate_gov_doc_001_verdict.sh even when an earlier segment fails.
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -243,7 +243,6 @@ jobs:
       - name: Segment 7 - pure-arch-guard
         id: seg_pure_arch_guard
         if: always() && !cancelled() && github.event_name == 'pull_request' && !(github.event.action == 'edited' && github.event.changes.base == null) && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -261,7 +260,6 @@ jobs:
       - name: Segment 8 - work-item-id-claim
         id: seg_work_item_id_claim
         if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -309,7 +307,6 @@ jobs:
       - name: Conditional - CM18-03 contract checks
         id: seg_cm18_03_contract
         if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -319,34 +316,37 @@ jobs:
       - name: Conditional - Protection change records
         id: seg_protection_change_records
         if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
           DIFF_BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
         run: bash scripts/ci/run_protection_change_records_step.sh
 
-      - name: Advisory - actionlint
+      - name: Required - actionlint
         id: actionlint
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         run: bash scripts/ci/run_pr_gate_actionlint_step.sh
-      - name: Advisory - zizmor
+      - name: Required - zizmor
         id: zizmor
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           version: "1.33.1"
           advanced-security: false
           online-audits: false
+          # Scope this hard gate to the workflow changed by this issue; other
+          # workflows retain their independent security findings and owners.
+          inputs: .github/workflows/pr-gate.yml
           config: .github/zizmor.yml
 
       - name: Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         env:
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_ACTION: ${{ github.event.action || '' }}
+          PR_BASE_CHANGED: ${{ github.event.changes.base != null }}
           OUT_PUSH_BEFORE: ${{ steps.push_before.outcome }}
           OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
@@ -401,6 +401,7 @@ jobs:
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
         with:
           node-version: 22
+          package-manager-cache: false
 
       - name: Install conformance Node dependencies
         if: needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -459,7 +460,6 @@ jobs:
       - name: Set up Python (for advisory checks)
         id: setup_python
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
@@ -467,13 +467,11 @@ jobs:
       - name: Install pinned YAML parser
         id: python_deps
         if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5" # synced main 852594c841ef
 
       - name: Checkout trusted base revision in isolated directory
         id: checkout_base
         if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
-        continue-on-error: true
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.sha }}
@@ -637,7 +635,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           AIMBA_UNVERIFIED_INDEX_REF: ${{ vars.AIMBA_UNVERIFIED_INDEX_REF || 'refs/heads/ci/unverified-index' }}
-          AIMBA_REQUIRE_UNVERIFIED_INDEX: ${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}
+          AIMBA_REQUIRE_UNVERIFIED_INDEX: ${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}
           AIMBA_SESSION_PROVENANCE_DB: ${{ vars.AIMBA_SESSION_PROVENANCE_DB || '' }}
         shell: bash
         run: |
@@ -714,14 +712,12 @@ jobs:
       - name: Check test reachability
         id: test_reachability
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         run: python3 scripts/ci/check_test_reachability.py
 
       - name: Clean merge-base fast-pass unit tests
         id: clean_merge_base_tests
         if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
-        run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py
+        run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py tests/ci/test_aggregate_pr_gate_verdicts.py
 
       - name: Self-check and resolve PR context
         id: pr_context
@@ -745,7 +741,6 @@ jobs:
       - name: Required context execution tests (hard gate)
         id: required_context_execution_tests
         if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -830,7 +825,6 @@ jobs:
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
         if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -854,6 +848,7 @@ jobs:
         run: bash scripts/ci/run_fast_track_owner_ack_step.sh
 
       - name: Upload Fast-Track Owner ACK verdict artifact
+        id: upload_fast_track_owner_ack
         if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.fast_track_owner_ack.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -894,106 +889,32 @@ jobs:
           FAST_PASS: ${{ needs.fast-pass-gate.outputs.fast_pass || 'false' }}
           PR_BASE_REF: ${{ github.base_ref }}
           PR_HEAD_REF: ${{ github.head_ref }}
-        run: |
-          set -euo pipefail
-          {
-            echo "## Test reachability — Consolidated Summary"
-            echo ""
-            echo "### Required Hard Gate (blocking)"
-            echo "| Check | Outcome | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          hard_failed=()
-          hard_pairs=(
-            "checkout_head=${{ steps.checkout_head.outcome }}"
-            "test_reachability=${{ steps.test_reachability.outcome }}"
-            "clean_merge_base_tests=${{ steps.clean_merge_base_tests.outcome }}"
-            "required_context_execution_tests=${{ steps.required_context_execution_tests.outcome }}"
-            "release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}"
-            "release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}"
-            "release_pr_owner_gate_tests=${{ steps.release_pr_owner_gate_tests.outcome }}"
-            "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
-          )
-          if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-            hard_pairs+=("PR-Issue linkage unit tests=${{ steps.pr_issue_linkage_unit_tests.outcome }}")
-            hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
-            if [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
-              hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
-            fi
-          fi
-          for pair in "${hard_pairs[@]}"; do
-            label="${pair%%=*}"
-            val="${pair#*=}"
-            case "$val" in
-              success) status="PASS" ;;
-              skipped)
-                if [ "$label" = "release_pr_owner_gate" ] || [ "$label" = "release_boarding_preflight" ]; then
-                  status="SKIPPED"
-                elif [ "$FAST_PASS" = "true" ]; then
-                  status="SKIPPED (fast-pass)"
-                else
-                  status="FAIL"; hard_failed+=("${label} (${val:-unknown})")
-                fi
-                ;;
-              *) status="FAIL"; hard_failed+=("${label} (${val:-unknown})") ;;
-            esac
-            echo "| ${label} | \`${val:-unknown}\` | **${status}** |" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-          {
-            echo ""
-            echo "### Advisory Checks (non-blocking, continue-on-error)"
-            echo "| Check | Outcome | Status |"
-            echo "|---|---|---|"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          advisory_pairs=(
-            "setup_python=${{ steps.setup_python.outcome }}"
-            "python_deps=${{ steps.python_deps.outcome }}"
-            "pr_context=${{ steps.pr_context.outcome }}"
-            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}"
-            "Required context drift=${{ steps.required_context_drift.outcome }}"
-            "checkout_base=${{ steps.checkout_base.outcome }}"
-            "Session Evidence self-test=${{ steps.se_selftest.outcome }}"
-            "Session Evidence validate=${{ steps.se_validate.outcome }}"
-            "Session Evidence bind=${{ steps.se_bind.outcome }}"
-            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}"
-            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"
-            "PR File Overlap Guard=${{ steps.pr_file_overlap_guard.outcome }}"
-          )
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ] || ! { [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; }; then
-            advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
-          fi
-          for pair in "${advisory_pairs[@]}"; do
-            label="${pair%%=*}"
-            val="${pair#*=}"
-            case "$val" in
-              success) status="PASS" ;;
-              skipped) status="SKIPPED" ;;
-              *) status="WARN (non-blocking)"; echo "::warning::Advisory check '${label}' finished with outcome=${val:-unknown} (non-blocking)." ;;
-            esac
-            echo "| ${label} | \`${val:-unknown}\` | ${status} |" >> "$GITHUB_STEP_SUMMARY"
-          done
-
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
-            hard_failed+=("Trusted-base checkout required for PR-Issue linkage and Same-Issue Remediation Gate (${{ steps.checkout_base.outcome || 'unknown' }})")
-          fi
-
-          if [ "${{ github.event_name }}" = "pull_request" ] && [ "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}" != "0" ] && [ "${{ steps.pr_issue_linkage.outcome }}" != "success" ]; then
-            hard_failed+=("Same-Issue Remediation Gate required by AIMBA_REQUIRE_UNVERIFIED_INDEX (${{ steps.pr_issue_linkage.outcome || 'unknown' }})")
-          fi
-
-          if [ "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}" = "true" ] && [ "${{ steps.pr_issue_linkage.outcome }}" != "success" ]; then
-            hard_failed+=("Same-Issue Remediation Gate (${{ steps.pr_issue_linkage.outcome || 'unknown' }})")
-          fi
-
-          if [ "$FAST_PASS" = "true" ] && { [[ "${PR_BASE_REF:-}" == hotfix/* ]] || [[ "${PR_HEAD_REF:-}" == hotfix/* ]]; }; then
-            hard_failed+=("hotfix/* PRs cannot use clean merge-base fast-pass (base=${PR_BASE_REF:-none}, head=${PR_HEAD_REF:-none})")
-          fi
-
-          if [ "${#hard_failed[@]}" -gt 0 ]; then
-            echo "::error::Required hard gate Test reachability failed: ${hard_failed[*]}"
-            exit 1
-          fi
-          echo "Required hard gate Test reachability passed (advisory outcomes recorded in step summary)."
+          PR_IS_DRAFT: ${{ github.event.pull_request.draft || false }}
+          AIMBA_REQUIRE_UNVERIFIED_INDEX: ${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}
+          OUT_CHECKOUT_HEAD: ${{ steps.checkout_head.outcome }}
+          OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
+          OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUT_CHECKOUT_BASE: ${{ steps.checkout_base.outcome }}
+          OUT_PR_BASE_RELEASE_GUARD: ${{ steps.pr_base_release_guard.outcome }}
+          OUT_TEST_REACHABILITY: ${{ steps.test_reachability.outcome }}
+          OUT_CLEAN_MERGE_BASE_TESTS: ${{ steps.clean_merge_base_tests.outcome }}
+          OUT_REQUIRED_CONTEXT_EXECUTION_TESTS: ${{ steps.required_context_execution_tests.outcome }}
+          OUT_ISSUE_CLOSURE_UNIT_TESTS: ${{ steps.issue_closure_unit_tests.outcome }}
+          OUT_FAST_TRACK_WORKFLOW_TESTS: ${{ steps.fast_track_workflow_tests.outcome }}
+          OUT_RELEASE_BOARDING_PREFLIGHT_TESTS: ${{ steps.release_boarding_preflight_tests.outcome }}
+          OUT_RELEASE_PR_OWNER_GATE_TESTS: ${{ steps.release_pr_owner_gate_tests.outcome }}
+          OUT_RELEASE_BOARDING_PREFLIGHT: ${{ steps.release_boarding_preflight.outcome }}
+          OUT_RELEASE_PR_OWNER_GATE: ${{ steps.release_pr_owner_gate.outcome }}
+          OUT_PR_ISSUE_LINKAGE_UNIT_TESTS: ${{ steps.pr_issue_linkage_unit_tests.outcome }}
+          OUT_PR_ISSUE_LINKAGE: ${{ steps.pr_issue_linkage.outcome }}
+          OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED: ${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}
+          OUT_PR_FILE_OVERLAP_GUARD: ${{ steps.pr_file_overlap_guard.outcome }}
+          OUT_BRANCH_FRESHNESS: ${{ steps.branch_freshness.outcome }}
+          OUT_REQUIRED_CONTEXT_DRIFT: ${{ steps.required_context_drift.outcome }}
+          OUT_SE_SELFTEST: ${{ steps.se_selftest.outcome }}
+          OUT_SE_VALIDATE: ${{ steps.se_validate.outcome }}
+          OUT_SE_BIND: ${{ steps.se_bind.outcome }}
+          OUT_SESSION_IDENTITY_RATCHET: ${{ steps.session_identity_ratchet.outcome }}
+          OUT_FAST_TRACK_OWNER_ACK: ${{ steps.fast_track_owner_ack.outcome }}
+          OUT_UPLOAD_FAST_TRACK_OWNER_ACK: ${{ steps.upload_fast_track_owner_ack.outcome }}
+        run: bash scripts/ci/aggregate_test_reachability_verdict.sh

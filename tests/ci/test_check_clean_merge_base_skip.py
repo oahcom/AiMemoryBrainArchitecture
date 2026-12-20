@@ -55,32 +55,40 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
             {"name": "Fast-pass audit log", "conclusion": "skipped"},
             {"name": "Checkout repository", "conclusion": "success"},
             {"name": "GOV-DOC-001 structural checks and Check Run binding", "conclusion": "success"},
+            {"name": "G1 APR-v2 DSSE Anti-Tamper Gate", "conclusion": "success"},
+            {"name": "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002", "conclusion": "success"},
             {"name": "Segment 7 - pure-arch-guard", "conclusion": "skipped"},
             {"name": "Segment 8 - work-item-id-claim", "conclusion": "skipped"},
             {"name": "Conditional - CM18-03 contract checks", "conclusion": "skipped"},
             {"name": "Conditional - Protection change records", "conclusion": "skipped"},
+            {"name": "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
         reach_steps = [
             {"name": "Fast-pass audit log", "conclusion": "skipped"},
             {"name": "Checkout PR head with full history", "conclusion": "success"},
             {"name": "Check test reachability", "conclusion": "success"},
             {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "skipped"},
+            {"name": "Aggregate Test reachability verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
     else:
         gov_steps = [
             {"name": "Fast-pass audit log", "conclusion": "skipped"},
             {"name": "Checkout repository", "conclusion": "success"},
             {"name": "GOV-DOC-001 structural checks and Check Run binding", "conclusion": "success"},
+            {"name": "G1 APR-v2 DSSE Anti-Tamper Gate", "conclusion": "success"},
+            {"name": "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002", "conclusion": "success"},
             {"name": "Segment 7 - pure-arch-guard", "conclusion": "success"},
             {"name": "Segment 8 - work-item-id-claim", "conclusion": "success"},
             {"name": "Conditional - CM18-03 contract checks", "conclusion": "success"},
             {"name": "Conditional - Protection change records", "conclusion": "success"},
+            {"name": "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
         reach_steps = [
             {"name": "Fast-pass audit log", "conclusion": "skipped"},
             {"name": "Checkout PR head with full history", "conclusion": "success"},
             {"name": "Check test reachability", "conclusion": "success"},
             {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "success"},
+            {"name": "Aggregate Test reachability verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
     return [
         {"name": "GOV-DOC-001 structural checks", "status": "completed", "conclusion": "success", "steps": gov_steps},
@@ -239,6 +247,58 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         dec_conf = self._eval(_git(self.repo, "rev-parse", "HEAD"), before_sha=p1_conf)
         self.assertFalse(dec_conf.fast_pass)
         self.assertIn("conflicts", dec_conf.reason)
+
+    def test_promoted_gov_checks_are_not_continue_on_error_masked(self) -> None:
+        import yaml
+
+        wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
+        wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+        steps = {step.get("id"): step for step in wf["jobs"]["gov-doc-001"]["steps"]}
+        required_ids = (
+            "apr_dsse_gate", "seg_gov_doc_001", "seg_repository_hygiene",
+            "seg_pure_arch_guard", "seg_work_item_id_claim",
+            "seg_cm18_03_contract", "seg_protection_change_records",
+            "actionlint", "zizmor",
+        )
+        for step_id in required_ids:
+            with self.subTest(step_id=step_id):
+                self.assertIn(step_id, steps)
+                self.assertIsNot(steps[step_id].get("continue-on-error"), True)
+        verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_gov_doc_001_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn("Repository hygiene=${OUT_REPO_HYGIENE:-}", verdict_script)
+        self.assertIn("Work Item manifest schema=${OUT_MANIFEST_SCHEMA:-}", verdict_script)
+
+    def test_parent1_pr_gate_rejects_missing_new_hard_gate_steps_and_failed_conclusions(self) -> None:
+        complete = _complete_jobs()
+        gov = complete[0]
+        for required_name in (
+            "G1 APR-v2 DSSE Anti-Tamper Gate",
+            "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
+            "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
+        ):
+            with self.subTest(missing=required_name):
+                mutated = [dict(job) for job in complete]
+                mutated[0] = {**gov, "steps": [step for step in gov["steps"] if step["name"] != required_name]}
+                self.assertFalse(fp._is_complete_pr_gate_run(mutated))
+        for failed_name in (
+            "G1 APR-v2 DSSE Anti-Tamper Gate",
+            "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
+            "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
+        ):
+            with self.subTest(failed=failed_name):
+                mutated = [dict(job) for job in complete]
+                steps = [dict(step) for step in gov["steps"]]
+                next(step for step in steps if step["name"] == failed_name)["conclusion"] = "failure"
+                mutated[0] = {**gov, "steps": steps}
+                self.assertFalse(fp._is_complete_pr_gate_run(mutated))
+        # Masked continue-on-error failure (conclusion=success, outcome=failure) must also be rejected.
+        mutated_masked = [dict(job) for job in complete]
+        masked_steps = [dict(step) for step in gov["steps"]]
+        target = next(step for step in masked_steps if step["name"] == "Segment 7 - pure-arch-guard")
+        target["conclusion"] = "success"
+        target["outcome"] = "failure"
+        mutated_masked[0] = {**gov, "steps": masked_steps}
+        self.assertFalse(fp._is_complete_pr_gate_run(mutated_masked))
 
     def test_parent1_checks_strict_pr_binding_suite_app_and_id_validation(self) -> None:
         merge_sha = self._merge_base_cleanly()
@@ -502,7 +562,7 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         req_ctx_idx = pr_gate.index("id: required_context_execution_tests\n")
         self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[req_ctx_idx : req_ctx_idx + 140])
         cmb_idx = pr_gate.index("id: clean_merge_base_tests\n")
-        self.assertIn("continue-on-error: true", pr_gate[cmb_idx : cmb_idx + 220])
+        self.assertNotIn("continue-on-error: true", pr_gate[cmb_idx : cmb_idx + 220])
 
 
     def test_main_pull_request_synchronize_event_payload_integration(self) -> None:
@@ -677,7 +737,9 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertFalse(fp.is_safe_docs_only_path("14-ai-development/work-items/AID-2027-1293/manifest.yaml"))
         wf_text = (Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml").read_text(encoding="utf-8")
         self.assertIn("FAST_PASS: ${{ needs.fast-pass-gate.outputs.fast_pass || 'false' }}", wf_text)
-        self.assertIn('elif [ "$FAST_PASS" = "true" ]; then', wf_text)
+        verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn('FAST_PASS="${FAST_PASS:-false}"', verdict_script)
+        self.assertIn('[ "$FAST_PASS" = "true" ]', verdict_script)
 
     def test_rename_from_high_risk_to_docs_is_blocked_with_no_renames(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -765,7 +827,9 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         agg_steps = [s for s in jobs["test-reachability"]["steps"] if str(s.get("name", "")).startswith("Aggregate ")]
         self.assertEqual(len(agg_steps), 1)
         agg_run = agg_steps[0]["run"]
-        self.assertEqual(agg_run.count('if [ "$FAST_PASS" = "true" ]; then'), 1)
+        self.assertEqual(agg_run, "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        verdict_script = (REPO_ROOT / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn('[ "$FAST_PASS" = "true" ]', verdict_script)
         owner_gate_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_pr_owner_gate"]
         self.assertEqual(len(owner_gate_steps), 1)
         self.assertIn("_owner_gate_repo", owner_gate_steps[0]["run"])
@@ -779,170 +843,23 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         self.assertIn("PR_HEAD_SHA", preflight_steps[0].get("env", {}))
 
     def test_aggregate_bash_behavior_fast_pass_with_unverified_index_required(self) -> None:
-        import re
         import yaml
 
         wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         wf = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
         agg_steps = [
-            s
-            for s in wf["jobs"]["test-reachability"]["steps"]
-            if str(s.get("name", "")).startswith("Aggregate ")
+            step for step in wf["jobs"]["test-reachability"]["steps"]
+            if str(step.get("name", "")).startswith("Aggregate ")
         ]
         self.assertEqual(len(agg_steps), 1)
-        template = agg_steps[0]["run"]
-
-        def run_aggregate(
-            *,
-            fast_pass: str,
-            event_name: str,
-            base_ref: str,
-            head_ref: str = "feat/sample",
-            require_unverified_index: str,
-            step_outcomes: dict[str, str],
-            remediation_enforced: str = "false",
-        ) -> subprocess.CompletedProcess[str]:
-            def _replace(match: re.Match[str]) -> str:
-                expr = match.group(1).strip()
-                if expr == "github.event_name":
-                    return event_name
-                if expr == "vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'":
-                    return require_unverified_index or "0"
-                if expr == "steps.pr_issue_linkage.outputs.remediation_enforced || 'false'":
-                    return remediation_enforced or "false"
-                m_step = re.fullmatch(
-                    r"steps\.([A-Za-z0-9_-]+)\.outcome(?:\s*\|\|\s*'([^']*)')?",
-                    expr,
-                )
-                if m_step:
-                    step_id, default_val = m_step.group(1), m_step.group(2)
-                    val = step_outcomes.get(step_id, "")
-                    return val if val else (default_val or "")
-                raise AssertionError(f"Unexpected GHA expression in Aggregate step: {expr!r}")
-
-            rendered = re.sub(r"\$\{\{\s*(.*?)\s*\}\}", _replace, template)
-            self.assertNotIn("${{", rendered)
-            with tempfile.TemporaryDirectory() as tmp:
-                summary_file = Path(tmp) / "summary.md"
-                env = {
-                    **os.environ,
-                    "GITHUB_EVENT_NAME": event_name,
-                    "FAST_PASS": fast_pass,
-                    "PR_BASE_REF": base_ref,
-                    "PR_HEAD_REF": head_ref,
-                    "GITHUB_STEP_SUMMARY": str(summary_file),
-                }
-                return subprocess.run(
-                    ["bash", "-c", rendered],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-
-        all_skipped_outcomes = {
-            "checkout_head": "skipped",
-            "test_reachability": "skipped",
-            "clean_merge_base_tests": "skipped",
-            "required_context_execution_tests": "skipped",
-            "release_boarding_preflight_tests": "skipped",
-            "release_boarding_preflight": "skipped",
-            "release_pr_owner_gate_tests": "skipped",
-            "release_pr_owner_gate": "skipped",
-            "test_pr_issue_lifecycle": "skipped",
-            "pr_issue_linkage": "skipped",
-            "pr_base_release_guard": "skipped",
-            "pr_issue_lifecycle_tests": "skipped",
-            "pr_issue_linkage_unit_tests": "skipped",
-            "setup_python": "success",
-            "python_deps": "success",
-            "pr_context": "skipped",
-            "branch_freshness": "skipped",
-            "required_context_drift": "skipped",
-            "checkout_base": "success",
-            "se_selftest": "skipped",
-            "se_validate": "skipped",
-            "se_bind": "skipped",
-            "session_identity_ratchet": "skipped",
-            "fast_track_owner_ack": "skipped",
-        }
-
-        # 1. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must FAIL closed (cannot bypass mandatory remediation gate).
-        res_fp = run_aggregate(
-            fast_pass="true",
-            event_name="pull_request",
-            base_ref="release/2026-12-15",
-            require_unverified_index="1",
-            step_outcomes=all_skipped_outcomes,
+        self.assertEqual(agg_steps[0]["run"], "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertEqual(
+            agg_steps[0]["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"],
+            "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}",
         )
-        self.assertEqual(res_fp.returncode, 1, msg=f"stdout={res_fp.stdout}\nstderr={res_fp.stderr}")
-        self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX", res_fp.stdout + res_fp.stderr)
-
-        # 1b. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=0 + pr_issue_linkage=skipped must PASS.
-        res_fp_opt_out = run_aggregate(
-            fast_pass="true",
-            event_name="pull_request",
-            base_ref="release/2026-12-15",
-            require_unverified_index="0",
-            step_outcomes=all_skipped_outcomes,
-        )
-        self.assertEqual(res_fp_opt_out.returncode, 0, msg=f"stdout={res_fp_opt_out.stdout}\nstderr={res_fp_opt_out.stderr}")
-        self.assertIn("Required hard gate Test reachability passed", res_fp_opt_out.stdout)
-
-        # 1c. FAST_PASS=true + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=success must PASS.
-        verified_fp_outcomes = {**all_skipped_outcomes, "pr_issue_linkage": "success"}
-        res_fp_verified = run_aggregate(
-            fast_pass="true",
-            event_name="pull_request",
-            base_ref="release/2026-12-15",
-            require_unverified_index="1",
-            step_outcomes=verified_fp_outcomes,
-        )
-        self.assertEqual(res_fp_verified.returncode, 0, msg=f"stdout={res_fp_verified.stdout}\nstderr={res_fp_verified.stderr}")
-        self.assertIn("Required hard gate Test reachability passed", res_fp_verified.stdout)
-
-        # 2. FAST_PASS=false + AIMBA_REQUIRE_UNVERIFIED_INDEX=1 + pr_issue_linkage=skipped must FAIL closed.
-        non_fp_outcomes = {k: "success" for k in all_skipped_outcomes}
-        non_fp_outcomes["pr_issue_linkage"] = "skipped"
-        res_no_fp = run_aggregate(
-            fast_pass="false",
-            event_name="pull_request",
-            base_ref="release/2026-12-15",
-            require_unverified_index="1",
-            step_outcomes=non_fp_outcomes,
-        )
-        self.assertEqual(res_no_fp.returncode, 1, msg=f"stdout={res_no_fp.stdout}\nstderr={res_no_fp.stderr}")
-        self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX", res_no_fp.stdout + res_no_fp.stderr)
-
-        # 3. FAST_PASS=true + checkout_base=failure must still FAIL closed.
-        bad_base_outcomes = {**all_skipped_outcomes, "checkout_base": "failure"}
-        res_bad_base = run_aggregate(
-            fast_pass="true",
-            event_name="pull_request",
-            base_ref="release/2026-12-15",
-            require_unverified_index="1",
-            step_outcomes=bad_base_outcomes,
-        )
-        self.assertEqual(res_bad_base.returncode, 1, msg=f"stdout={res_bad_base.stdout}\nstderr={res_bad_base.stderr}")
-        self.assertIn("Trusted-base checkout required", res_bad_base.stdout + res_bad_base.stderr)
-
-        # 4. FAST_PASS=true on hotfix/* base or head must FAIL closed (defense-in-depth).
-        for hotfix_base, hotfix_head in (
-            ("hotfix/2026-12-18", "fix/urgent"),
-            ("main", "hotfix/2026-12-18"),
-            ("release/2026-12-18", "hotfix/2026-12-18"),
-        ):
-            with self.subTest(hotfix_base=hotfix_base, hotfix_head=hotfix_head):
-                res_hf = run_aggregate(
-                    fast_pass="true",
-                    event_name="pull_request",
-                    base_ref=hotfix_base,
-                    head_ref=hotfix_head,
-                    require_unverified_index="0",
-                    step_outcomes=all_skipped_outcomes,
-                )
-                self.assertEqual(res_hf.returncode, 1, msg=f"stdout={res_hf.stdout}\nstderr={res_hf.stderr}")
-                self.assertIn("hotfix/*", res_hf.stdout + res_hf.stderr)
+        script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn('AIMBA_REQUIRE_UNVERIFIED_INDEX="${AIMBA_REQUIRE_UNVERIFIED_INDEX:-1}"', script)
+        self.assertIn('Same-Issue Remediation Gate required by AIMBA_REQUIRE_UNVERIFIED_INDEX', script)
 
 
 if __name__ == "__main__":

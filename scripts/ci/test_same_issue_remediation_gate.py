@@ -118,7 +118,10 @@ class SameIssueRemediationGateTests(unittest.TestCase):
         self.assertIn("--require-unverified-index", val_step["run"])
         self.assertIn("--require-remediation-evidence --require-session-provenance", val_step["run"])
         agg_step = next(s for s in tr_steps if str(s.get("name", "")).startswith("Aggregate Test reachability"))
-        self.assertIn("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}", agg_step["run"])
+        self.assertEqual(agg_step["run"].strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertEqual(agg_step["env"]["OUT_PR_ISSUE_LINKAGE"], "${{ steps.pr_issue_linkage.outcome }}")
+        verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn("Validate PR-Issue linkage=${OUT_PR_ISSUE_LINKAGE:-}", verdict_script)
 
         with tempfile.TemporaryDirectory() as td:
             repo = _init_repo(Path(td))

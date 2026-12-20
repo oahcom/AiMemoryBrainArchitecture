@@ -262,10 +262,10 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             self.assertIn("REMEDIATION_ADMITTED", audit or "")
 
     def test_p1_production_sqlite_provenance_author_auth_and_fail_closed_workflow_default(self) -> None:
-        # 1. Verify workflow defaults to safe bootstrap ('0') while keeping strict Fail-Closed when required or provisioned
+        # 1. Verify workflow defaults fail-closed ('1') while still allowing explicit AIMBA_REQUIRE_UNVERIFIED_INDEX=0 override
         wf_path = Path(__file__).resolve().parents[2] / ".github/workflows/pr-gate.yml"
         wf_text = wf_path.read_text(encoding="utf-8")
-        self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'", wf_text)
+        self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1'", wf_text)
         self.assertIn("Fail-Closed: unable to fetch required unverified index ref", wf_text)
         self.assertIn("--session-provenance-db", wf_text)
         self.assertIn("--require-session-provenance", wf_text)
@@ -450,16 +450,18 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         step = next(s for s in validate_job["steps"] if s.get("name") == "Validate PR-Issue linkage")
         self.assertEqual(
             step["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"],
-            "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0' }}",
+            "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}",
         )
         self.assertNotIn("python3 -m unittest", step["run"])
         self.assertIn("refusing to execute untrusted PR head code", step["run"])
         self.assertIn("Fail-Closed: trusted base validator $validator is absent", step["run"])
         agg_step = next(s for s in validate_job["steps"] if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
-        self.assertIn("steps.pr_issue_linkage_unit_tests.outcome", agg_step["run"])
-        self.assertIn("steps.checkout_base.outcome", agg_step["run"])
-        self.assertIn("vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '0'", agg_step["run"])
-        self.assertIn("steps.pr_issue_linkage.outputs.remediation_enforced", agg_step["run"])
+        self.assertEqual(agg_step["run"].strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        agg_env = agg_step["env"]
+        self.assertEqual(agg_env["OUT_PR_ISSUE_LINKAGE_UNIT_TESTS"], "${{ steps.pr_issue_linkage_unit_tests.outcome }}")
+        self.assertEqual(agg_env["OUT_CHECKOUT_BASE"], "${{ steps.checkout_base.outcome }}")
+        self.assertEqual(agg_env["AIMBA_REQUIRE_UNVERIFIED_INDEX"], "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}")
+        self.assertEqual(agg_env["OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED"], "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}")
         run_script = step["run"]
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -716,8 +718,9 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         agg_step = next(s for s in steps if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
         self.assertIn('echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"', validate_step["run"])
         self.assertIn('echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"', validate_step["run"])
-        self.assertIn("steps.pr_issue_linkage.outputs.remediation_enforced", agg_step["run"])
-        self.assertIn('hard_failed+=("Same-Issue Remediation Gate', agg_step["run"])
+        self.assertEqual(agg_step["env"]["OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED"], "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}")
+        verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn('hard_failed+=("Same-Issue Remediation Gate', verdict_script)
 
     def test_p1_workflow_missing_trusted_base_fails_closed_when_enforced(self) -> None:
         import subprocess
@@ -942,11 +945,10 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)"
         )
         agg_run = agg_step["run"]
-        unconditional_guard = (
-            'if [ "${{ github.event_name }}" = "pull_request" ] '
-            '&& [ "${{ steps.checkout_base.outcome }}" != "success" ]; then'
-        )
-        self.assertIn(unconditional_guard, agg_run)
+        self.assertEqual(agg_run.strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertEqual(agg_step["env"]["OUT_CHECKOUT_BASE"], "${{ steps.checkout_base.outcome }}")
+        verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn('if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; } && [ "${OUT_CHECKOUT_BASE:-}" != "success" ]; then', verdict_script)
 
 
 if __name__ == "__main__":
