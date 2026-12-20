@@ -49,7 +49,10 @@ def _pr_entry(number: int = PR_NUM, base_ref: str = BASE_REF) -> dict:
 def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False) -> list[dict[str, object]]:
     if fast_pass:
         gov_steps = [{"name": "Fast-pass audit log", "conclusion": "success"}]
-        reach_steps = [{"name": "Fast-pass audit log", "conclusion": "success"}]
+        reach_steps = [
+            {"name": "Fast-pass audit log", "conclusion": "success"},
+            {"name": "Aggregate Test reachability verdict (hard-gate vs advisory)", "conclusion": "success"},
+        ]
     elif skip_edited_guards:
         gov_steps = [
             {"name": "Fast-pass audit log", "conclusion": "skipped"},
@@ -101,11 +104,17 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
         if fast_pass
         else [{"name": name, "conclusion": "success"} for name in fp._BMCP_FULL_STEPS]
     )
-    return [
+    jobs = [
         {"name": "GOV-DOC-001 structural checks", "status": "completed", "conclusion": "success", "steps": gov_steps},
         {"name": "BMCP conformance suite (hard gate)", "status": "completed", "conclusion": "success", "steps": bmcp_steps},
         {"name": "Test reachability", "status": "completed", "conclusion": "success", "steps": reach_steps},
     ]
+    # GET /actions/runs/{run_id}/jobs returns status/conclusion on each step.
+    # Model those documented REST fields in every success fixture.
+    for job in jobs:
+        for step in job["steps"]:
+            step.setdefault("status", "completed")
+    return jobs
 
 
 def _green_runs(
@@ -306,23 +315,35 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 next(step for step in steps if step["name"] == failed_name)["conclusion"] = "failure"
                 mutated[0] = {**gov, "steps": steps}
                 self.assertFalse(fp._is_complete_pr_gate_run(mutated))
-        # Masked continue-on-error failure (conclusion=success, outcome=failure)
-        # must also be rejected for every newly promoted gate.
-        for masked_name in (
-            "G1 APR-v2 DSSE Anti-Tamper Gate",
-            "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
-            "Required - actionlint",
-            "Required - zizmor",
-            "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
-        ):
-            with self.subTest(masked=masked_name):
-                mutated_masked = [dict(job) for job in complete]
-                masked_steps = [dict(step) for step in gov["steps"]]
-                target = next(step for step in masked_steps if step["name"] == masked_name)
-                target["conclusion"] = "success"
-                target["outcome"] = "failure"
-                mutated_masked[0] = {**gov, "steps": masked_steps}
-                self.assertFalse(fp._is_complete_pr_gate_run(mutated_masked))
+    def test_rest_step_status_and_conclusion_are_authoritative(self) -> None:
+        complete = _complete_jobs()
+        gov = dict(complete[0])
+
+        # Real REST shape: conclusion=success and status=completed, with no
+        # undocumented outcome property. A successful conclusion is accepted;
+        # the workflow contract test separately proves required steps cannot
+        # opt into continue-on-error masking.
+        self.assertTrue(fp._is_complete_pr_gate_run(complete))
+
+        for field, value in (("status", "in_progress"), ("status", None), ("conclusion", None), ("conclusion", "failure")):
+            with self.subTest(field=field, value=value):
+                mutated = [dict(job) for job in complete]
+                steps = [dict(step) for step in gov["steps"]]
+                target = next(step for step in steps if step["name"] == "Required - actionlint")
+                if value is None:
+                    target.pop(field, None)
+                else:
+                    target[field] = value
+                mutated[0] = {**gov, "steps": steps}
+                self.assertFalse(fp._is_complete_pr_gate_run(mutated))
+
+        # Optional outcome is checked defensively if supplied by a non-REST
+        # caller, but it is not part of the realistic REST fixture above.
+        defensive = [dict(job) for job in complete]
+        defensive_steps = [dict(step) for step in gov["steps"]]
+        next(step for step in defensive_steps if step["name"] == "Required - actionlint")["outcome"] = "failure"
+        defensive[0] = {**gov, "steps": defensive_steps}
+        self.assertFalse(fp._is_complete_pr_gate_run(defensive))
 
     def test_parent1_bmcp_requires_full_steps_or_fast_pass_audit_log(self) -> None:
         for label, bmcp_steps in (
@@ -356,16 +377,27 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         complete[2] = reach
         self.assertFalse(fp._is_complete_pr_gate_run(complete))
 
-    def test_parent1_bmcp_masked_step_failure_blocks_fast_pass(self) -> None:
+    def test_parent1_bmcp_requires_fast_pass_audit_log_in_rest_payload(self) -> None:
         complete = _complete_jobs(fast_pass=True)
         bmcp = dict(complete[1])
         bmcp["steps"] = [{
             "name": "BMCP conformance checks",
             "status": "completed",
             "conclusion": "success",
-            "outcome": "failure",
         }]
+        # REST conclusion=success is all the endpoint can prove. Hard-required
+        # steps are protected from masking by the workflow contract test.
         complete[1] = bmcp
+        self.assertFalse(fp._is_complete_pr_gate_run(complete))
+
+    def test_parent1_fast_pass_requires_test_reachability_verdict_aggregation(self) -> None:
+        complete = _complete_jobs(fast_pass=True)
+        reach = dict(complete[2])
+        reach["steps"] = [
+            step for step in reach["steps"]
+            if step["name"] != "Aggregate Test reachability verdict (hard-gate vs advisory)"
+        ]
+        complete[2] = reach
         self.assertFalse(fp._is_complete_pr_gate_run(complete))
 
     def test_parent1_checks_strict_pr_binding_suite_app_and_id_validation(self) -> None:
@@ -895,7 +927,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         agg_steps = [s for s in jobs["test-reachability"]["steps"] if str(s.get("name", "")).startswith("Aggregate ")]
         self.assertEqual(len(agg_steps), 1)
         agg_run = agg_steps[0]["run"]
-        self.assertEqual(agg_run, "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_run)
+        self.assertIn('bash "$aggregator"', agg_run)
         verdict_script = (REPO_ROOT / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
         self.assertIn('[ "$FAST_PASS" = "true" ]', verdict_script)
         owner_gate_steps = [s for s in jobs["test-reachability"]["steps"] if s.get("id") == "release_pr_owner_gate"]
@@ -920,7 +953,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             if str(step.get("name", "")).startswith("Aggregate ")
         ]
         self.assertEqual(len(agg_steps), 1)
-        self.assertEqual(agg_steps[0]["run"], "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_steps[0]["run"])
+        self.assertIn('bash "$aggregator"', agg_steps[0]["run"])
         self.assertEqual(
             agg_steps[0]["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"],
             "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}",
