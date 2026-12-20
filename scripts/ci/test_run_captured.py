@@ -327,6 +327,121 @@ time.sleep(60)
                     runner.kill()
                     runner.wait(timeout=3)
 
+    def test_sigterm_during_stderr_forwarding_kills_detached_grandchild(self):
+        if os.name != "posix":
+            self.skipTest("process-group and signal assertions require POSIX")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.txt"
+            pid_path = Path(temporary_directory) / "grandchild.pid"
+            stdout_payload = b"captured-stdout-intact\n"
+            stderr_payload = b"large-stderr-grandchild-leak\n" + (b"y" * (2 * 1024 * 1024))
+            child = r"""
+import subprocess, sys
+pid_path = sys.argv[1]
+grandchild = subprocess.Popen(
+    [sys.executable, "-c", "import time; time.sleep(60)"],
+    stdin=subprocess.DEVNULL,
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL,
+)
+with open(pid_path, "w", encoding="utf-8") as pid_file:
+    pid_file.write(str(grandchild.pid))
+sys.stdout.buffer.write(b"captured-stdout-intact\n")
+sys.stdout.buffer.flush()
+sys.stderr.buffer.write(b"large-stderr-grandchild-leak\n" + b"y" * (2 * 1024 * 1024))
+sys.stderr.buffer.flush()
+"""
+            libc = ctypes.CDLL(None, use_errno=True)
+            previous_subreaper = ctypes.c_int()
+            if libc.prctl(37, ctypes.byref(previous_subreaper), 0, 0, 0) != 0:
+                self.skipTest("Linux child-subreaper state query is unavailable")
+            if libc.prctl(36, 1, 0, 0, 0) != 0:
+                self.skipTest("Linux child-subreaper support is required")
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "30"
+            env["RUN_CAPTURED_KILL_GRACE_SECONDS"] = "0.2"
+            env["RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS"] = "0.2"
+            grandchild_pid = None
+            runner = None
+            try:
+                runner = subprocess.Popen(
+                    [
+                        sys.executable,
+                        str(RUNNER),
+                        str(output_path),
+                        "--",
+                        sys.executable,
+                        "-c",
+                        child,
+                        str(pid_path),
+                    ],
+                    cwd=REPOSITORY_ROOT,
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                )
+                stderr_prefix = os.read(runner.stderr.fileno(), 4096)
+                self.assertTrue(stderr_prefix, "wrapper did not begin forwarding child stderr")
+                self.assertTrue(pid_path.exists(), "child did not publish grandchild PID")
+                grandchild_pid = int(pid_path.read_text(encoding="utf-8").strip())
+                # Let the wrapper block forwarding the remaining 2 MiB stderr,
+                # then send SIGTERM and resume draining stderr.
+                time.sleep(0.1)
+                runner.send_signal(signal.SIGTERM)
+                stdout, stderr_tail = runner.communicate(timeout=10)
+                self.assertEqual(
+                    runner.returncode,
+                    128 + signal.SIGTERM,
+                    stdout.decode(errors="replace")
+                    + (stderr_prefix + stderr_tail).decode(errors="replace"),
+                )
+                self.assertIn(
+                    f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signal.SIGTERM}".encode(),
+                    stdout,
+                )
+                self.assertEqual(stderr_prefix + stderr_tail, stderr_payload)
+                self.assertEqual(output_path.read_bytes(), stdout_payload)
+                deadline = time.monotonic() + 2.0
+                while True:
+                    try:
+                        waited_pid, _ = os.waitpid(grandchild_pid, os.WNOHANG)
+                    except ChildProcessError:
+                        waited_pid = 0
+                    if waited_pid == grandchild_pid:
+                        break
+                    try:
+                        os.kill(grandchild_pid, 0)
+                    except ProcessLookupError:
+                        break
+                    if time.monotonic() >= deadline:
+                        self.fail(
+                            f"grandchild PID {grandchild_pid} survived deferred SIGTERM "
+                            "during stderr forwarding"
+                        )
+                    time.sleep(0.02)
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(grandchild_pid, 0)
+            finally:
+                if runner is not None and runner.poll() is None:
+                    runner.kill()
+                    runner.wait(timeout=3)
+                if grandchild_pid is None and pid_path.exists():
+                    try:
+                        grandchild_pid = int(pid_path.read_text(encoding="utf-8").strip())
+                    except ValueError:
+                        grandchild_pid = None
+                if grandchild_pid is not None:
+                    try:
+                        os.kill(grandchild_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        os.waitpid(grandchild_pid, os.WNOHANG)
+                    except ChildProcessError:
+                        pass
+                libc.prctl(36, previous_subreaper.value, 0, 0, 0)
+
+
 
     def test_signal_during_popen_is_deferred_until_child_can_be_reaped(self):
         if os.name != "posix":

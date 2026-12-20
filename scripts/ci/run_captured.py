@@ -212,6 +212,10 @@ def main(argv=None):
         if not deferred_signals:
             return None
         signum = deferred_signals[0]
+        for sig in previous_handlers:
+            signal.signal(sig, signal.SIG_IGN)
+        if proc is not None:
+            _terminate_process_group(proc, grace_seconds, drain_timeout_seconds)
         _log_failure(
             f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signum}",
             stdout,
