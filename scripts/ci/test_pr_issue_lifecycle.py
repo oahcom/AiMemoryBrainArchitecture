@@ -671,6 +671,31 @@ class LifecycleTestSuite(unittest.TestCase):
         self.assertIn("PR-Issue linkage unit tests=${{ steps.pr_issue_linkage_unit_tests.outcome }}", agg_step["run"])
         self.assertNotIn("sync_issue_lifecycle", agg_step["run"])
 
+    def test_pr_gate_concurrency_preserves_inflight_checks_on_metadata_events(self) -> None:
+        import yaml
+
+        wf_dir = Path(__file__).resolve().parents[2] / ".github/workflows"
+        pr_gate_doc = yaml.safe_load((wf_dir / "pr-gate.yml").read_text(encoding="utf-8"))
+        on_cfg = pr_gate_doc[True] if True in pr_gate_doc else pr_gate_doc["on"]
+        pr_types = set(on_cfg["pull_request"]["types"])
+        for required_type in ("opened", "synchronize", "reopened", "edited", "labeled", "unlabeled", "ready_for_review"):
+            self.assertIn(required_type, pr_types)
+        conc = pr_gate_doc["concurrency"]
+        self.assertEqual(conc["group"], "pr-gate-${{ github.event.pull_request.number || github.ref }}")
+        self.assertEqual(
+            conc["cancel-in-progress"],
+            "${{ github.event_name == 'pull_request' && github.event.action == 'synchronize' }}",
+        )
+        # Verify the expression semantics across PR actions and non-PR events.
+        def eval_cancel(event_name: str, action: str | None) -> bool:
+            return event_name == "pull_request" and action == "synchronize"
+
+        self.assertTrue(eval_cancel("pull_request", "synchronize"))
+        for non_cancelling in ("opened", "reopened", "edited", "labeled", "unlabeled", "ready_for_review"):
+            self.assertFalse(eval_cancel("pull_request", non_cancelling))
+        for other_event in ("merge_group", "push", "workflow_dispatch"):
+            self.assertFalse(eval_cancel(other_event, None))
+
 
 if __name__ == "__main__":
     unittest.main()
