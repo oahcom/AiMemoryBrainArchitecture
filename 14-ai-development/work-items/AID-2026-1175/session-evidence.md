@@ -49,6 +49,8 @@ Repository: `oahcom/AiMemoryBrainArchitecture`.
 - **Head branch:** `docs/issue-1175-scope-algebra-stage2`.
 - **Worktree:** `/home/ubuntu/worktrees/amba-issue-1175-stage2`.
 - **AID:** `AID-2026-1175`.
+- **Pull request:** [#4427](https://github.com/oahcom/AiMemoryBrainArchitecture/pull/4427), targeting `release/2026-12-20`; verified `OPEN` with no labels at the initial PR-head check. The PR was already open on this exact branch/head when discovered, so no duplicate PR was created.
+- **Initial PR head at discovery:** `a1a7ed5b19020ef39961b09e3bee77c35662f5ad`; the current head is verified from PR metadata and reported in the task completion result.
 - **Claim result:** `CLAIMED`, GitHub create-ref HTTP status `201`; claim commit `78edb14cd96ac3eabe1eae676ca43f1ccd52af17`; candidate ref cleanup HTTP status `204`.
 - **Claim evidence:** `refs/heads/aid-claims/AID-2026-1175`, bound to Issue `#1175` and the task branch.
 
@@ -103,6 +105,7 @@ These are local gates only. No remote CI result, independent review, Owner appro
 
 ## 6. Current disposition
 
-- **Disposition:** `IMPLEMENTED` — the documentation pointer updates and Work Item records are committed locally; all requested local gates passed after correcting the bilingual PR-body declaration.
-- **Not asserted:** remote CI completion, independent review, Owner approval, merge, or release readiness. `review.status` remains `PENDING`.
-- **Final PR / head SHA:** to be recorded after push and PR creation; the PR head is the authoritative final commit reference.
+- **Disposition:** `IMPLEMENTED` — the documentation pointer updates and Work Item records are committed and included in open PR #4427; all requested local gates passed after correcting the bilingual PR-body declaration.
+- **PR state:** `OPEN`; the required remote CI workflows were pending at the last status check. `review.status` remains `PENDING`.
+- **Not asserted:** independent review, Owner approval, merge, or release readiness.
+- **Current PR head SHA:** use the live PR metadata and the final task completion result as the authoritative value; this file records the initial head at PR discovery without creating a self-referential hash.
