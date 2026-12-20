@@ -16,6 +16,10 @@ READ_TIMEOUT_ENV = "GIT_BATCH_READ_TIMEOUT_SECONDS"
 CLOSE_GRACE_ENV = "GIT_BATCH_CLOSE_GRACE_SECONDS"
 
 
+class GitBatchEOFError(EOFError, RuntimeError):
+    """Unexpected cat-file EOF preserving I/O and fail-closed contracts."""
+
+
 def _bounded_float(name: str, default: float, minimum: float, maximum: float) -> float:
     raw = os.environ.get(name)
     try:
@@ -118,7 +122,7 @@ class GitBatchReader:
             except BlockingIOError:
                 continue
             if not chunk:
-                raise EOFError("unexpected EOF from git cat-file")
+                raise GitBatchEOFError("unexpected EOF from git cat-file")
             buffer.extend(chunk)
         return bytes(result)
 
@@ -137,7 +141,7 @@ class GitBatchReader:
             except BlockingIOError:
                 continue
             if not chunk:
-                raise EOFError("unexpected EOF from git cat-file")
+                raise GitBatchEOFError("unexpected EOF from git cat-file")
             buffer.extend(chunk)
             if len(buffer) > 8192:
                 raise RuntimeError("git cat-file header exceeded 8192 bytes")

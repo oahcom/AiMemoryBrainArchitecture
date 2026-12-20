@@ -256,7 +256,10 @@ class Git:
         self._verified_commits: dict[str, str] = {}
         self._object_type_cache: dict[str, str | None] = {}
         self._ancestor_cache: dict[tuple[str, str], bool] = {}
-        self._batch_reader = GitBatchReader(root)
+        try:
+            self._batch_reader = GitBatchReader(root)
+        except ValueError as exc:
+            raise Incomplete(f"invalid Git batch reader configuration: {exc}") from exc
 
     def close(self) -> None:
         self._batch_reader.close()
