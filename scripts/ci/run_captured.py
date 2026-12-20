@@ -208,6 +208,17 @@ def main(argv=None):
             return
         raise _CapturedSignal(signum)
 
+    def deferred_signal_exit_code(stdout, stderr):
+        if not deferred_signals:
+            return None
+        signum = deferred_signals[0]
+        _log_failure(
+            f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signum}",
+            stdout,
+            stderr,
+        )
+        return 128 + signum
+
     # Install handlers before Popen: a signal delivered while Popen is
     # creating the new session is remembered and handled immediately after
     # the process reference becomes available.
@@ -274,22 +285,23 @@ def main(argv=None):
         returncode = proc.wait()
         _write_output(output_path, stdout)
 
-        if deferred_signals:
-            signum = deferred_signals[0]
-            _log_failure(
-                f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signum}",
-                stdout,
-                stderr,
-            )
-            return 128 + signum
+        interrupted_exit_code = deferred_signal_exit_code(stdout, stderr)
+        if interrupted_exit_code is not None:
+            return interrupted_exit_code
 
         if returncode == 0:
             if stderr:
                 sys.stderr.buffer.write(stderr)
                 sys.stderr.buffer.flush()
+            interrupted_exit_code = deferred_signal_exit_code(stdout, stderr)
+            if interrupted_exit_code is not None:
+                return interrupted_exit_code
             return 0
 
         _log_failure(f"CAPTURED COMMAND EXIT CODE: {returncode}", stdout, stderr)
+        interrupted_exit_code = deferred_signal_exit_code(stdout, stderr)
+        if interrupted_exit_code is not None:
+            return interrupted_exit_code
         return returncode
     except _CapturedSignal as exc:
         # Catch signals delivered after communicate() returns but before the

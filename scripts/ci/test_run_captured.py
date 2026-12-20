@@ -280,6 +280,54 @@ time.sleep(60)
                 reader.join(timeout=2)
 
 
+    def test_sigterm_during_stderr_forwarding_is_deferred_and_reported(self):
+        if os.name != "posix":
+            self.skipTest("signal assertions require POSIX")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.txt"
+            stderr_payload = b"large-stderr-forwarding-regression\n" + (b"x" * (2 * 1024 * 1024))
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "30"
+            runner = subprocess.Popen(
+                [
+                    sys.executable,
+                    str(RUNNER),
+                    str(output_path),
+                    "--",
+                    sys.executable,
+                    "-c",
+                    "import sys; sys.stderr.buffer.write(b'large-stderr-forwarding-regression\\n' + b'x' * (2 * 1024 * 1024)); sys.stderr.buffer.flush()",
+                ],
+                cwd=REPOSITORY_ROOT,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+            try:
+                stderr_prefix = os.read(runner.stderr.fileno(), 4096)
+                self.assertTrue(stderr_prefix, "wrapper did not begin forwarding child stderr")
+                # The 2 MiB write cannot fit in the pipe. Leave it undrained
+                # long enough for the wrapper to block, then deliver SIGTERM.
+                time.sleep(0.1)
+                runner.send_signal(signal.SIGTERM)
+                stdout, stderr_tail = runner.communicate(timeout=10)
+                self.assertEqual(
+                    runner.returncode,
+                    128 + signal.SIGTERM,
+                    stdout.decode(errors="replace") + (stderr_prefix + stderr_tail).decode(errors="replace"),
+                )
+                self.assertIn(
+                    f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signal.SIGTERM}".encode(),
+                    stdout,
+                )
+                self.assertEqual(stderr_prefix + stderr_tail, stderr_payload)
+                self.assertEqual(output_path.read_bytes(), b"")
+            finally:
+                if runner.poll() is None:
+                    runner.kill()
+                    runner.wait(timeout=3)
+
+
     def test_signal_during_popen_is_deferred_until_child_can_be_reaped(self):
         if os.name != "posix":
             self.skipTest("signal race assertion requires POSIX")
