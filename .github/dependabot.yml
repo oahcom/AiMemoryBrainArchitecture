@@ -7,6 +7,21 @@ updates:
       interval: "weekly"
     cooldown:
       default-days: 7
-    open-pull-requests-limit: 5
+    # Disable version-update PRs against main: this repository routes all PRs
+    # through daily release/YYYY-MM-DD branches, not main. Security alerts remain independent.
+    open-pull-requests-limit: 0
+    labels:
+      - "no-issue-required"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      - dependency-name: "*"
+        update-types:
+          - "version-update:semver-major"
     commit-message:
       prefix: "ci(deps)"
