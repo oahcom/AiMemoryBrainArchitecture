@@ -5,14 +5,15 @@ document_metadata:
   role: "design-specification"
   lifecycle:
     approval:
-      decision_status: "Draft"
+      decision_status: "Under-Review"
       approver: null
       decision_date: null
       approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference: []
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-123/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -29,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "D-E closed-world producer inventory seal, work admission linearization, lease/DLQ fence guard, transitive dependency closure, and typed D/I publication gate addendum"
     canonical_scope_id: "memory-brain/forget-fence-producer-admission-and-gate-contract-addendum"
     canonical_scope_keywords:
@@ -48,9 +49,9 @@ document_metadata:
 ---
 # Forget Fence Producer Admission, Linearization & Publication Gate Addendum
 
-- Status: **Draft / Candidate** (Proposed normative target for Issue #3376; non-SSOT until merged and Owner-approved).
+- Status: **Under-Review / Non-Canonical Mirror** (Proposed normative target for Issue #3376; pending Owner approval; zero runtime/CI conformance claimed).
 - Source: [Normative source specification](../../../03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md)
-- Source revision: bf2a8e25878e654b071d6d7040455656c80843cc
+- Source revision: dd1fd9f0b31eaf2b110522ac8fc91d9199b45054
 - Scope: Zero-collision addendum to [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md); does not touch `#3050`-locked files, `INDEX.md`, or `crates/**`, and strictly preserves the 24 canonical invariants (`I-01..I-24`).
 
 ## 1. Authority Boundaries & RFC 2119 Conventions

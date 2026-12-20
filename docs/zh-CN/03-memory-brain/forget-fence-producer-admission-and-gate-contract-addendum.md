@@ -5,14 +5,15 @@ document_metadata:
   role: "design-specification"
   lifecycle:
     approval:
-      decision_status: "Draft"
+      decision_status: "Under-Review"
       approver: null
       decision_date: null
       approved_version: null
       approval_scope:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
-      evidence_reference: []
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2027-123/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -29,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Non-Canonical"
     canonical_scope: "D-E closed-world producer inventory seal, work admission linearization, lease/DLQ fence guard, transitive dependency closure, and typed D/I publication gate addendum"
     canonical_scope_id: "memory-brain/forget-fence-producer-admission-and-gate-contract-addendum"
     canonical_scope_keywords:
@@ -48,9 +49,9 @@ document_metadata:
 ---
 # 遗忘栅栏生产者准入、线性化与发布门禁增补规范
 
-- 状态：**Draft / Candidate**（Issue #3376 拟议规范性架构目标；合入并通过 Owner 批准前非最终 SSOT）。
+- 状态：**Under-Review / Non-Canonical 镜像**（Issue #3376 拟议规范性架构目标；待 Owner 批准；不宣称运行时实现或 CI 已执行）。
 - 源规范：[规范性原文](../../../03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md)
-- 源版本：bf2a8e25878e654b071d6d7040455656c80843cc
+- 源版本：dd1fd9f0b31eaf2b110522ac8fc91d9199b45054
 - 范围：对 [forget-fence-operation-and-publication-gate.md](forget-fence-operation-and-publication-gate.md) 的零碰撞增补；零触碰 `#3050` 锁定文件、`INDEX.md` 或 `crates/**`，并严格遵守 24 条规范不变量（`I-01..I-24`）。
 
 ## 1. 权威边界与 RFC 2119 规范约定
