@@ -139,9 +139,13 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 
 NOT_FOUND_OR_NOT_VISIBLE；STALE_VERSION；IDEMPOTENCY_CONFLICT；INVALID_REFERENCE；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_SCHEMA；PROVENANCE_INCOMPLETE；CONTENT_DIGEST_MISMATCH；LIFECYCLE_EVENT_ORDER_ERROR；OUTBOX_LAG；HISTORY_UNAVAILABLE_DUE_TO_FORGET。错误必须结构化且符合信息披露安全要求。
 
+关于 CAS 竞争、4 级 Outbox 反压、Keyset 分页与懒加载 Evidence 解引用的类型化错误码（`CAS_VERSION_CONFLICT`、`CAS_RETRY_EXHAUSTED`、`BACKPRESSURE_ADVISORY`、`OUTBOX_LAG_THROTTLED`、`OUTBOX_SATURATED`、`INVALID_PAGINATION_MODE`、`EVIDENCE_BUDGET_EXCEEDED`、`EVIDENCE_AUTHZ_DENIED`），参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
+
 ## 12. 一致性
 
 Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Commit Receipt、操作包含时的 Lifecycle Event，以及 Outbox Intent。如果所选 Storage 无法原子提交全部内容，必须使用带恢复标记的持久化 Prepare/Commit 协议；不得将部分提交的 Version 暴露为 Canonical。Outbox Consumer 采用 At-least-once；Event ID 和 Aggregate Version 保证处理幂等。Index 和 Graph Projection 可由 Canonical Record 加保留的 Event/Provenance History 重建。
+
+关于规范提交的 4 步单次本地 ACID 事务边界与事务内零外部 RPC/推理规则，参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
 
 ## 13. 安全 / Scope
 
@@ -150,6 +154,8 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 ## 14. 性能考量
 
 **CANDIDATE：** 采用追加式 Version 加紧凑 Current Projection；周期性 Snapshot 可以加速历史折叠，但仍属于派生数据。测量写放大、Snapshot 大小、CAS 竞争、Outbox 滞后、历史查询成本、Scope Filter 开销和重建吞吐。限制历史分页；除非明确请求，不加载 Evidence Payload。
+
+关于双表物理布局（`memory_versions_append_only` / `memory_current_projection` 单行 `<= 2,048 B`）、Keyset As-Of 分页（严禁 `OFFSET`）以及懒加载 `ContentRef` 解引用预算（`<= 16` 项 / `<= 1 MiB`），参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
 
 ## 15. 可观测性
 
@@ -178,6 +184,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - DECIDED（仅限 Phase 1 Owner D 独占的非可重建 Tombstone 字段子集）：`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`created_at_utc`（§9）。
 - 待 D/I 联合验收（Pending Joint D/I Ratification，依 `AID-2026-001` 的双边 D/I Tombstone 字段权责映射与跨权威防复活保留期不变量）：Owner I 拥有的 `i_permission_epoch` 与受策略治理的 `tombstone_retention_ttl` 在规范 Tombstone 上的跨领域纳入/绑定，连同提议目标不变量 `tombstone_retention_ttl > max_backup_retention_ttl`（§9），均保持**待 D/I 联合验收（在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`）**；`i_permission_epoch` 语义及特定法域的法定保留期覆盖规则仍完全由 Owner I 策略治理。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
+- CANDIDATE / UNVERIFIED（`SR20-02`，`#3469`）：双表规范版本物理布局、CAS 竞争退避/写合并、4 级 Outbox 反压、Keyset As-Of 分页与懒加载 `ContentRef` 解引用详见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`Under-Review` / `Unverified` / `Candidate`，待 Owner D 与运行时一致性验收）。
 
 ## Phase 3 整改 — 规范 Cursor 边界
 
