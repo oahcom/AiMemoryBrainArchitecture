@@ -15,6 +15,7 @@ jobs:
   generate-and-attest:
     name: Generate and attest baseline digest
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write
@@ -92,6 +93,7 @@ jobs:
   publish-baseline-digest:
     name: Publish baseline digest branch
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs:
       - generate-and-attest
     permissions:

@@ -3,6 +3,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import os
 from pathlib import Path
 
 
@@ -83,6 +84,69 @@ class RunCapturedTests(unittest.TestCase):
                 output_path.read_text(encoding="utf-8"),
                 '{"ok": true}\n',
             )
+
+    def test_timeout_env_bounds_child_and_returns_124(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.json"
+            child = (
+                "import sys, time; "
+                "sys.stdout.write('partial\\n'); sys.stdout.flush(); "
+                "time.sleep(10)"
+            )
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "0.5"
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(RUNNER),
+                    str(output_path),
+                    "--",
+                    sys.executable,
+                    "-c",
+                    child,
+                ],
+                cwd=REPOSITORY_ROOT,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 124)
+            self.assertIn("CAPTURED COMMAND TIMED OUT AFTER 0.5s", result.stdout)
+            self.assertIn("partial", output_path.read_text(encoding="utf-8"))
+
+    def test_invalid_timeout_env_fails_closed_with_exit_2(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.json"
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "0"
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    str(RUNNER),
+                    str(output_path),
+                    "--",
+                    sys.executable,
+                    "-c",
+                    "print('should not run')",
+                ],
+                cwd=REPOSITORY_ROOT,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+                timeout=10,
+                check=False,
+            )
+
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("INVALID RUN_CAPTURED_TIMEOUT_SECONDS", result.stderr)
+            self.assertFalse(output_path.exists())
 
 
 if __name__ == "__main__":

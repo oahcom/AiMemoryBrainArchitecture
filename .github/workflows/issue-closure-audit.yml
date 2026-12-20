@@ -32,6 +32,7 @@ jobs:
   audit:
     name: Issue closure audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     concurrency:
       group: ${{ github.workflow }}-enforcement
       cancel-in-progress: false
