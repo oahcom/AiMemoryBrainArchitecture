@@ -635,7 +635,7 @@ jobs:
 
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
-        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && (needs.fast-pass-gate.outputs.fast_pass != 'true' || ((startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || github.base_ref == 'main') && (vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1') != '0'))
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && (needs.fast-pass-gate.outputs.fast_pass != 'true' || ((startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || github.base_ref == 'main' || github.base_ref == '') && (vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1') != '0'))
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
@@ -686,8 +686,11 @@ jobs:
               echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is confirmed absent on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
             elif [ "$index_ref_state" = "absent" ]; then
               remediation_enforced=true
+              if [ -n "${GITHUB_OUTPUT:-}" ]; then
+                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
+              fi
               echo "::error::Fail-Closed: unable to fetch required unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} (confirmed absent on origin; AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
-              extra_args+=(--unverified-index-ref "${AIMBA_UNVERIFIED_INDEX_REF}" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+              exit 1
             else
               remediation_enforced=true
               if [ -n "${GITHUB_OUTPUT:-}" ]; then

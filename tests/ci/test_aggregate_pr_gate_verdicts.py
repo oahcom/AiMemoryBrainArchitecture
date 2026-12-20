@@ -219,6 +219,27 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("release_pr_owner_gate (unexpected skipped)", result.stdout + result.stderr)
 
+    def test_empty_pr_base_ref_cannot_fast_pass_skip_issue_linkage(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "PR_BASE_REF": "",
+            "FAST_PASS": "true",
+            "OUT_PR_ISSUE_LINKAGE": "skipped",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Same-Issue Remediation Gate required", result.stdout + result.stderr)
+
+    def test_empty_pr_base_ref_requires_base_release_guard(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "PR_BASE_REF": "",
+            "OUT_PR_BASE_RELEASE_GUARD": "skipped",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("PR Base Release Guard (unexpected skipped)", result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

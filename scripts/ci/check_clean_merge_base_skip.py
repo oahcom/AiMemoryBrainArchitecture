@@ -237,6 +237,9 @@ def _is_complete_pr_gate_run(jobs: list[dict[str, Any]]) -> bool:
         job = by_name.get(req)
         if not job or job.get("status") != "completed" or job.get("conclusion") != "success":
             return False
+    bmcp_steps = _step_conclusions(by_name["BMCP conformance suite (hard gate)"])
+    if _has_failing_step(bmcp_steps):
+        return False
     gov_steps = _step_conclusions(by_name["GOV-DOC-001 structural checks"])
     if _has_failing_step(gov_steps):
         return False

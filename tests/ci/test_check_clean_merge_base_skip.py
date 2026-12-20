@@ -317,6 +317,18 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 mutated_masked[0] = {**gov, "steps": masked_steps}
                 self.assertFalse(fp._is_complete_pr_gate_run(mutated_masked))
 
+    def test_parent1_bmcp_masked_step_failure_blocks_fast_pass(self) -> None:
+        complete = _complete_jobs(fast_pass=True)
+        bmcp = dict(complete[1])
+        bmcp["steps"] = [{
+            "name": "BMCP conformance checks",
+            "status": "completed",
+            "conclusion": "success",
+            "outcome": "failure",
+        }]
+        complete[1] = bmcp
+        self.assertFalse(fp._is_complete_pr_gate_run(complete))
+
     def test_parent1_checks_strict_pr_binding_suite_app_and_id_validation(self) -> None:
         merge_sha = self._merge_base_cleanly()
         base_two = _green_runs()[:2]

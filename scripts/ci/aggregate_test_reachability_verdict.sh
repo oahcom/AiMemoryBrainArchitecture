@@ -10,7 +10,7 @@ AIMBA_REQUIRE_UNVERIFIED_INDEX="${AIMBA_REQUIRE_UNVERIFIED_INDEX:-1}"
 OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED="${OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED:-false}"
 
 is_protected_base_guard_target=false
-if [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
+if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -z "$PR_BASE_REF" ]; } || [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
   is_protected_base_guard_target=true
 fi
 
@@ -122,7 +122,7 @@ if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merg
   hard_failed+=("Trusted-base checkout required for PR-Issue linkage and Same-Issue Remediation Gate (${OUT_CHECKOUT_BASE:-unknown})")
 fi
 
-if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && { [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || [ "$PR_BASE_REF" = "main" ]; } && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" != "0" ] && [ "${OUT_PR_ISSUE_LINKAGE:-}" != "success" ]; then
+if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && { [ -z "$PR_BASE_REF" ] || [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || [ "$PR_BASE_REF" = "main" ]; } && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" != "0" ] && [ "${OUT_PR_ISSUE_LINKAGE:-}" != "success" ]; then
   hard_failed+=("Same-Issue Remediation Gate required by AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX} (${OUT_PR_ISSUE_LINKAGE:-unknown})")
 fi
 
