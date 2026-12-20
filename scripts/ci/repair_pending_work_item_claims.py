@@ -73,32 +73,47 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         env = dict(os.environ)
+        env["GIT_AUTHOR_NAME"] = env.get("GIT_AUTHOR_NAME") or "github-actions[bot]"
+        env["GIT_AUTHOR_EMAIL"] = (
+            env.get("GIT_AUTHOR_EMAIL") or
+            "41898282+github-actions[bot]@users.noreply.github.com"
+        )
+        env["GIT_COMMITTER_NAME"] = env.get("GIT_COMMITTER_NAME") or "github-actions[bot]"
+        env["GIT_COMMITTER_EMAIL"] = (
+            env.get("GIT_COMMITTER_EMAIL") or
+            "41898282+github-actions[bot]@users.noreply.github.com"
+        )
         # claim_work_item.py deliberately uses origin; override only its URL so
         # --remote remains supported without changing the projection contract.
         env["GIT_CONFIG_COUNT"] = str(int(env.get("GIT_CONFIG_COUNT", "0")) + 1)
         slot = int(env["GIT_CONFIG_COUNT"]) - 1
         env[f"GIT_CONFIG_KEY_{slot}"] = "remote.origin.url"
         env[f"GIT_CONFIG_VALUE_{slot}"] = remote_url
+        failures = []
         for aid in selected:
-            result = subprocess.run(
-                [sys.executable, str(CLAIM_TOOL), "--id", aid,
-                 "--repair-projection", "--repository",
-                 os.environ.get("GITHUB_REPOSITORY", "oahcom/AiMemoryBrainArchitecture"),
-                 "--ref", args.ref], cwd=root, env=env, text=True,
-                capture_output=True, timeout=timeout, check=False,
-            )
+            try:
+                result = subprocess.run(
+                    [sys.executable, str(CLAIM_TOOL), "--id", aid,
+                     "--repair-projection", "--repository",
+                     os.environ.get("GITHUB_REPOSITORY", "oahcom/AiMemoryBrainArchitecture"),
+                     "--ref", args.ref], cwd=root, env=env, text=True,
+                    capture_output=True, timeout=timeout, check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                failures.append(f"repair {aid} could not complete: {exc}")
+                continue
             if result.stdout:
                 print(result.stdout, end="")
             if result.stderr:
                 print(result.stderr, file=sys.stderr, end="")
             if result.returncode != 0:
-                raise AuthorityIncompleteError(
-                    f"repair {aid} failed with exit {result.returncode}"
-                )
+                failures.append(f"repair {aid} failed with exit {result.returncode}")
         if len(ids) > limit:
-            raise AuthorityIncompleteError(
-                f"repair limit reached; {len(ids) - limit} pending item(s) remain"
-            )
+            failures.append(f"repair limit reached; {len(ids) - limit} pending item(s) remain")
+        if failures:
+            for failure in failures:
+                print(f"REPAIR INCOMPLETE: {failure}", file=sys.stderr)
+            return 2
         return 0
     except (AuthorityIncompleteError, OSError, subprocess.TimeoutExpired, ValueError,
             KeyError, TypeError) as exc:

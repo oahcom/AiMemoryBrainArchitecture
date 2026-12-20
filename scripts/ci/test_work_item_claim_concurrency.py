@@ -429,7 +429,31 @@ def test_automated_pending_projection_repair_preserves_a_and_is_idempotent(
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
     assert git(bare, "rev-parse", f"refs/heads/aid-claims/{aid}") == a_sha
 
-    assert repair.main(["--repo-root", str(work)]) == 0
+    # Exercise the actual entry point with no system/global/repository Git
+    # identity, matching a fresh Actions runner after checkout.
+    git(work, "config", "--local", "--unset", "user.name")
+    git(work, "config", "--local", "--unset", "user.email")
+    empty_home = tmp_path / "empty-home"
+    empty_home.mkdir()
+    empty_xdg = tmp_path / "empty-xdg"
+    empty_xdg.mkdir()
+    env = dict(os.environ)
+    env.update({
+        "HOME": str(empty_home),
+        "XDG_CONFIG_HOME": str(empty_xdg),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GITHUB_REPOSITORY": "owner/repo",
+    })
+    for key in list(env):
+        if key == "GIT_CONFIG_COUNT" or key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_")):
+            env.pop(key)
+    for key in ("GIT_AUTHOR_NAME", "GIT_AUTHOR_EMAIL", "GIT_COMMITTER_NAME", "GIT_COMMITTER_EMAIL"):
+        env.pop(key, None)
+
+    command = [sys.executable, str(CI / "repair_pending_work_item_claims.py"),
+               "--repo-root", str(work)]
+    result = subprocess.run(command, cwd=work, env=env, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
     assert git(bare, "rev-parse", f"refs/heads/aid-claims/{aid}") == a_sha
     ledger = git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
     import yaml
@@ -439,9 +463,46 @@ def test_automated_pending_projection_repair_preserves_a_and_is_idempotent(
     assert projected[0]["reservation"]["ref"] == f"refs/heads/aid-claims/{aid}"
     assert projected[0]["reservation"]["ref_commit_sha"] == a_sha
 
-    assert repair.main(["--repo-root", str(work)]) == 0
+    result = subprocess.run(command, cwd=work, env=env, text=True, capture_output=True)
+    assert result.returncode == 0, result.stdout + result.stderr
     assert git(bare, "rev-parse", f"refs/heads/aid-claims/{aid}") == a_sha
     assert len(yaml.safe_load(git(bare, "show", f"{claim.REF}:{claim.REGISTRY}"))["claims"]) == 1
+
+
+def test_automated_pending_repair_continues_after_one_item_fails(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    baseline = work / reconcile.DEFAULT_ORPHAN_BASELINE
+    baseline.parent.mkdir(parents=True, exist_ok=True)
+    baseline.write_text("# empty\n", encoding="utf-8")
+    git(work, "add", "-A")
+    git(work, "commit", "-m", "add reconciliation baseline")
+    git(work, "push", "origin", "main")
+    git(bare, "update-ref", claim.REF, git(bare, "rev-parse", "refs/heads/main"))
+    failed_aid = "AID-2026-4408"
+    succeeding_aid = "AID-2026-4409"
+    make_a_claim(other, failed_aid)
+    make_a_claim(other, succeeding_aid)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+
+    real_run = subprocess.run
+    attempted = []
+
+    def fail_first_claim(command, **kwargs):
+        if len(command) > 1 and command[1] == str(repair.CLAIM_TOOL):
+            attempted.append(command[3])
+            if command[3] == failed_aid:
+                return subprocess.CompletedProcess(command, 1, "", "injected failure")
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(repair.subprocess, "run", fail_first_claim)
+    assert repair.main(["--repo-root", str(work)]) == 2
+    assert attempted == [failed_aid, succeeding_aid]
+    assert "repair AID-2026-4408 failed with exit 1" in capsys.readouterr().err
+    ledger = git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
+    assert succeeding_aid in ledger
+    assert failed_aid not in ledger
 
 
 @pytest.mark.parametrize("value", ["0", "51", "not-an-integer"])
