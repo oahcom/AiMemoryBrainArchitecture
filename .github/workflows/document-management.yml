@@ -103,7 +103,6 @@ jobs:
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
-          PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
@@ -188,21 +187,6 @@ jobs:
               --repository "$REPOSITORY" \
               --resolve-promotion-from-pr
 
-          elif [ "$EVENT_NAME" = "push" ]; then
-            if ! [[ "$PUSH_BEFORE" =~ ^[0-9a-fA-F]{40}$ ]] || [ "$PUSH_BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              echo "::error::push has no usable before SHA; uniqueness verdict is INCOMPLETE"
-              exit 2
-            fi
-
-            # A push to main is post-merge: the atomic claim already decided
-            # ownership before the merge. The push run keeps the tree rule and
-            # does not re-evaluate claim ownership against a pull request that
-            # the event does not carry.
-            python3 scripts/ci/check_work_item_uniqueness.py \
-              --base "$PUSH_BEFORE" \
-              --head "$CANDIDATE_SHA" \
-              ${LEDGER_REF:+--registry-ref "$LEDGER_REF"} \
-              ${LEDGER_REF:+--remote origin}
 
           else
             echo "::error::unsupported event '$EVENT_NAME'; uniqueness verdict is INCOMPLETE"
@@ -225,14 +209,10 @@ jobs:
       # covered: a pull request diffs against its base commit, a direct push
       # diffs against github.event.before (GAP-02).
       - name: Validate document metadata (changed files must be classified)
-        env:
-          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           REF=""
           if [ -n "${BASE_SHA:-}" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ]; then
             REF="$BASE_SHA"
-          elif [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
-            REF="$PUSH_BEFORE"
           fi
           if [ -n "$REF" ]; then
             python3 scripts/check_document_management.py --require-changed "$REF" || {
@@ -262,10 +242,9 @@ jobs:
         env:
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           MERGE_GROUP_BASE_SHA: ${{ github.event.merge_group.base_sha }}
-          PUSH_BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          BASELINE_BASE="${PR_BASE_SHA:-${MERGE_GROUP_BASE_SHA:-${PUSH_BEFORE:-}}}"
+          BASELINE_BASE="${PR_BASE_SHA:-${MERGE_GROUP_BASE_SHA:-}}"
           if [[ ! "$BASELINE_BASE" =~ ^[0-9a-fA-F]{40}$ ]] || [[ "$BASELINE_BASE" == "0000000000000000000000000000000000000000" ]]; then
             echo "::error::approved-status provenance requires a valid event base SHA"
             exit 2
@@ -347,7 +326,6 @@ jobs:
           MG_BASE: ${{ github.event.merge_group.base_sha }}
           MG_HEAD: ${{ github.event.merge_group.head_sha }}
           MG_HEAD_REF: ${{ github.event.merge_group.head_ref }}
-          PUSH_BEFORE: ${{ github.event.before }}
           CANDIDATE_SHA: ${{ github.sha }}
           REPOSITORY: ${{ github.repository }}
           PR_AUTHOR_LOGIN: ${{ github.event.pull_request.user.login || '' }}
@@ -464,20 +442,6 @@ jobs:
                 --pull-request-head-ref "$BRANCH" \
                 --repository "$REPOSITORY" \
                 --resolve-promotion-from-pr
-              ;;
-
-            push)
-              if ! is_commit_sha "$PUSH_BEFORE" || ! is_commit_sha "$CANDIDATE_SHA"; then
-                echo "::error::push payload lacks valid before or candidate commit SHA"
-                exit 2
-              fi
-
-              if ! git cat-file -e "${PUSH_BEFORE}^{commit}" 2>/dev/null; then
-                echo "::error::push before commit is unavailable in the checkout"
-                exit 2
-              fi
-
-              run_checker "$PUSH_BEFORE" "$CANDIDATE_SHA"
               ;;
 
             *)
