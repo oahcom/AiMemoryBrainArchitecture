@@ -276,6 +276,9 @@ class Git:
                 except Exception:
                     try:
                         proc.kill()
+                        proc.wait(timeout=2)
+                    except subprocess.TimeoutExpired:
+                        pass
                     except Exception:
                         pass
             for pipe in (proc.stdout, proc.stderr):
