@@ -23,7 +23,7 @@ is_hard_skip_allowed() {
       ;;
     release_pr_owner_gate)
       # Runs on all non-draft pull_request events targeting release/* (never skipped by fast-pass).
-      [ "$PR_IS_DRAFT" = "true" ] || { [ -n "$GITHUB_EVENT_NAME" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; } || [[ "$PR_BASE_REF" != release/* ]]
+      [ "$PR_IS_DRAFT" = "true" ] || { [ -n "$GITHUB_EVENT_NAME" ] && [ "$GITHUB_EVENT_NAME" != "pull_request" ]; } || { [ -n "$PR_BASE_REF" ] && [[ "$PR_BASE_REF" != release/* ]]; }
       ;;
     *)
       [ "$FAST_PASS" = "true" ]

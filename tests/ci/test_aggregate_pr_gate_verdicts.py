@@ -204,6 +204,21 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX=1", result.stdout + result.stderr)
 
+    def test_fast_pass_cannot_skip_required_release_issue_linkage_by_default(self) -> None:
+        values = self.outcomes()
+        values.pop("AIMBA_REQUIRE_UNVERIFIED_INDEX")
+        values.update({"FAST_PASS": "true", "OUT_PR_ISSUE_LINKAGE": "skipped"})
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX=1", result.stdout + result.stderr)
+
+    def test_empty_pr_base_ref_cannot_skip_release_owner_gate(self) -> None:
+        values = self.outcomes()
+        values.update({"PR_BASE_REF": "", "OUT_RELEASE_PR_OWNER_GATE": "skipped"})
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("release_pr_owner_gate (unexpected skipped)", result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

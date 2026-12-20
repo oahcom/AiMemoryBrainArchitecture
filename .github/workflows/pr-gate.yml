@@ -630,7 +630,7 @@ jobs:
 
       - name: Validate PR-Issue linkage
         id: pr_issue_linkage
-        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && (needs.fast-pass-gate.outputs.fast_pass != 'true' || ((startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || github.base_ref == 'main') && (vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1') != '0'))
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
