@@ -704,3 +704,4 @@ The contract freezes verification behavior and bounded offline historical replay
 
 A revocation event that races an in-flight request MUST be checked again at the request's own commit/disclosure linearization point. If that point has not passed, the request aborts when the current epoch denies it; if it has passed, no retroactive rollback of disclosed bytes is claimed, but all subsequent protected work is stopped and the race is audited.
 <!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->
+<!-- aimba-supersedes-reconcile: 27970634675d785ff916a5a899d6c6dc4d86d011 (#4084, #4425) -->
