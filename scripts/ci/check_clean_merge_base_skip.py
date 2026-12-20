@@ -187,6 +187,8 @@ _GOV_DOC_FULL_STEPS = (
     "Segment 8 - work-item-id-claim",
     "Conditional - CM18-03 contract checks",
     "Conditional - Protection change records",
+    "Required - actionlint",
+    "Required - zizmor",
     "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
 )
 _REACHABILITY_FULL_STEPS = (

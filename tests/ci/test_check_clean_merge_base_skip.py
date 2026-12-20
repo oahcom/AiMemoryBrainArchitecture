@@ -61,6 +61,8 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
             {"name": "Segment 8 - work-item-id-claim", "conclusion": "skipped"},
             {"name": "Conditional - CM18-03 contract checks", "conclusion": "skipped"},
             {"name": "Conditional - Protection change records", "conclusion": "skipped"},
+            {"name": "Required - actionlint", "conclusion": "success"},
+            {"name": "Required - zizmor", "conclusion": "success"},
             {"name": "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
         reach_steps = [
@@ -81,6 +83,8 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
             {"name": "Segment 8 - work-item-id-claim", "conclusion": "success"},
             {"name": "Conditional - CM18-03 contract checks", "conclusion": "success"},
             {"name": "Conditional - Protection change records", "conclusion": "success"},
+            {"name": "Required - actionlint", "conclusion": "success"},
+            {"name": "Required - zizmor", "conclusion": "success"},
             {"name": "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
         reach_steps = [
@@ -274,6 +278,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         for required_name in (
             "G1 APR-v2 DSSE Anti-Tamper Gate",
             "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
+            "Required - actionlint",
+            "Required - zizmor",
             "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
         ):
             with self.subTest(missing=required_name):
@@ -283,6 +289,8 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         for failed_name in (
             "G1 APR-v2 DSSE Anti-Tamper Gate",
             "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
+            "Required - actionlint",
+            "Required - zizmor",
             "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
         ):
             with self.subTest(failed=failed_name):
@@ -291,14 +299,23 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 next(step for step in steps if step["name"] == failed_name)["conclusion"] = "failure"
                 mutated[0] = {**gov, "steps": steps}
                 self.assertFalse(fp._is_complete_pr_gate_run(mutated))
-        # Masked continue-on-error failure (conclusion=success, outcome=failure) must also be rejected.
-        mutated_masked = [dict(job) for job in complete]
-        masked_steps = [dict(step) for step in gov["steps"]]
-        target = next(step for step in masked_steps if step["name"] == "Segment 7 - pure-arch-guard")
-        target["conclusion"] = "success"
-        target["outcome"] = "failure"
-        mutated_masked[0] = {**gov, "steps": masked_steps}
-        self.assertFalse(fp._is_complete_pr_gate_run(mutated_masked))
+        # Masked continue-on-error failure (conclusion=success, outcome=failure)
+        # must also be rejected for every newly promoted gate.
+        for masked_name in (
+            "G1 APR-v2 DSSE Anti-Tamper Gate",
+            "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
+            "Required - actionlint",
+            "Required - zizmor",
+            "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
+        ):
+            with self.subTest(masked=masked_name):
+                mutated_masked = [dict(job) for job in complete]
+                masked_steps = [dict(step) for step in gov["steps"]]
+                target = next(step for step in masked_steps if step["name"] == masked_name)
+                target["conclusion"] = "success"
+                target["outcome"] = "failure"
+                mutated_masked[0] = {**gov, "steps": masked_steps}
+                self.assertFalse(fp._is_complete_pr_gate_run(mutated_masked))
 
     def test_parent1_checks_strict_pr_binding_suite_app_and_id_validation(self) -> None:
         merge_sha = self._merge_base_cleanly()
