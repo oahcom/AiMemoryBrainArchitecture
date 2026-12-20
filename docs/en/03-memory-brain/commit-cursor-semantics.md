@@ -53,7 +53,7 @@ document_metadata:
 - Document ID: D-CURSOR-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: 2e8e3a7da0cff26f7730772f8914ece295b0dc9b
+- Source revision: 1a71be62e5f939377ae2957065f04d31176ed101
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [Normative source specification](../../../03-memory-brain/commit-cursor-semantics.md)
 - Chinese counterpart: [Canonical Commit 与 Cursor 语义](../../zh-CN/03-memory-brain/commit-cursor-semantics.md)
@@ -72,7 +72,7 @@ D issues CanonicalCommitCursor independently within each tenant/shard partition.
 | CanonicalCommitCursor | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence) | D | Successful canonical transactions ordered only within the exact tenant/shard partition under the same authority and epoch | Cross-partition/authority/epoch order, Index application, Context state, Forget suppression or physical deletion |
 | AggregateRevision | (aggregate_type, aggregate_id, revision_sequence) | D | Immutable revisions of one aggregate | Global order across aggregates |
 | LifecycleEventCursor | (memory_id, lifecycle_event_sequence, event_id) | D | Append-only lifecycle events for one Memory | Aggregate revision or cross-aggregate order without its commit cursor |
-| IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | F | Contiguous canonical commit prefix accounted for by one index partition | That every target is deleted/suppressed or that Forget is complete |
+| IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) *(Draft / Candidate `SR17-02`, `#3411`, `Unverified` / `SPECIFIED / NOT RUN`: see [`canonical-delta-api-and-snapshot-replay-contract.md`](./canonical-delta-api-and-snapshot-replay-contract.md) for the extended 6-tuple shape adding `watermark_health` with unified 5-state FSM `HEALTHY \| LAGGING \| GAP_HEALING \| STALLED_GAP \| REBUILDING` shared with `SR18-02`)* | F | Contiguous canonical commit prefix accounted for by one index partition | That every target is deleted/suppressed or that Forget is complete |
 | ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest) | D | Monotonic suppression fence for exact target set/lineage | A commit position, index progress, G ContextVersion or I policy epoch |
 | ContextVersion | G-owned immutable version ref/sequence | G | Desired managed Context state | Canonical Memory revision or Adapter application |
 | DeliveryId / AdapterEpoch / InferenceRequestId | H/C-owned identifiers | H/C | Delivery and final inference-boundary correlation | Canonical commit order |
@@ -103,7 +103,7 @@ A read at cursor N is scoped to the exact authority, epoch and tenant/shard part
 
 Within each exact `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` partition, the committed sequence is contiguous; no authority-wide or cross-partition continuity is defined. A gap observed by a consumer means it has not accounted for every committed transaction, not that the canonical authority skipped an aborted transaction. Consumers persist the last contiguous applied cursor and resume exclusively after it. Delivery is at-least-once; stable event/operation IDs make replay idempotent. An out-of-order event can be staged, but the contiguous watermark cannot advance over it.
 
-Outbox intent is committed with canonical data. Publication can be delayed, duplicated or retried; publication order is not allowed to redefine canonical order. A consumer's private transport offset is not a CanonicalCommitCursor. If an event is missing, the consumer requests replay/reconciliation; if canonical history retention prevents replay, it loads a consistent snapshot tagged with its base cursor and continues after that cursor. No consumer may silently reset to latest while claiming continuity.
+Outbox intent is committed with canonical data. Publication can be delayed, duplicated or retried; publication order is not allowed to redefine canonical order. A consumer's private transport offset is not a CanonicalCommitCursor. If an event is missing, the consumer requests replay/reconciliation; if canonical history retention prevents replay, it loads a consistent snapshot tagged with its base cursor and continues after that cursor. No consumer may silently reset to latest while claiming continuity. For the Draft / Candidate (`Unverified`, `SPECIFIED / NOT RUN`, pending Owner D/F/E acceptance) specification of `CanonicalDeltaRead`, the 4-phase `SnapshotBootstrapHandshake` (`reset to latest` forbidden), and typed fail-closed errors (`HISTORY_COMPACTED`, `GAP_DETECTED`, `EPOCH_MISMATCH`, `CURSOR_DIGEST_MISMATCH`, `PARTITION_MISMATCH`, `FUTURE_CURSOR`), see [`canonical-delta-api-and-snapshot-replay-contract.md`](./canonical-delta-api-and-snapshot-replay-contract.md) (`SR17-02`, `#3411`).
 
 ### 4.1 Cold compaction watermark, cursor monotonicity, and tombstone decoupling
 
@@ -118,7 +118,7 @@ LifecycleEvent is append-only and authoritative for lifecycle transitions. Its s
 
 F owns IndexWatermark. It is scoped to a named index/channel partition and records the highest contiguous CanonicalCommitCursor for which all relevant changes have been accounted for, including explicit no-op/irrelevant coverage. If a relevant commit is delayed, failed or schema-incompatible, the watermark stops before it. Rebuild starts from a consistent snapshot cursor and replays subsequent canonical commits. The index must not emit a candidate from a segment until canonical eligibility and current ForgetFence are rechecked.
 
-A watermark is a freshness/completeness signal only. It is not a proof that a target is absent, that a cache was cleared, that Context was reconciled, or that physical erasure occurred.
+A watermark is a freshness/completeness signal only. It is not a proof that a target is absent, that a cache was cleared, that Context was reconciled, or that physical erasure occurred. For the Draft / Candidate (`Unverified`, `SPECIFIED / NOT RUN`, pending Owner D/F/E acceptance) 6-tuple `IndexWatermark` (`watermark_health` unified 5-state FSM `HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING` shared with `SR18-02`, orthogonal to read-response `freshness_status = DEGRADED_STALE`), `CanonicalDeltaRead`, 4-phase `SnapshotBootstrapHandshake` (`reset to latest` forbidden), and typed fail-closed errors (`HISTORY_COMPACTED`, `GAP_DETECTED`, `EPOCH_MISMATCH`, `CURSOR_DIGEST_MISMATCH`, `PARTITION_MISMATCH`, `FUTURE_CURSOR`), see [`canonical-delta-api-and-snapshot-replay-contract.md`](./canonical-delta-api-and-snapshot-replay-contract.md) (`SR17-02`, `#3411`).
 
 ## 7. ForgetFence semantics
 
