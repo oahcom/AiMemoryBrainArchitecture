@@ -144,15 +144,36 @@ H receives opaque typed references only; wire representation belongs to H. I sup
 
 ## 11. Error Handling
 
-NOT_FOUND_OR_NOT_VISIBLE; STALE_VERSION; IDEMPOTENCY_CONFLICT; INVALID_REFERENCE; SCOPE_MISMATCH; PERMISSION_DENIED; INVALID_SCHEMA; PROVENANCE_INCOMPLETE; CONTENT_DIGEST_MISMATCH; LIFECYCLE_EVENT_ORDER_ERROR; OUTBOX_LAG; HISTORY_UNAVAILABLE_DUE_TO_FORGET. Errors are structured and disclosure-safe.
+NOT_FOUND_OR_NOT_VISIBLE; STALE_VERSION; IDEMPOTENCY_CONFLICT; INVALID_REFERENCE; SCOPE_MISMATCH; PERMISSION_DENIED; INVALID_SCHEMA; PROVENANCE_INCOMPLETE; CONTENT_DIGEST_MISMATCH; LIFECYCLE_EVENT_ORDER_ERROR; OUTBOX_LAG; HISTORY_UNAVAILABLE_DUE_TO_FORGET; SERIALIZATION_CONFLICT; SNAPSHOT_EXPIRED; EPOCH_FENCED. Errors are structured and disclosure-safe.
 
 For typed CAS contention, 4-level outbox backpressure, keyset pagination, and lazy evidence dereference error codes (`CAS_VERSION_CONFLICT`, `CAS_RETRY_EXHAUSTED`, `BACKPRESSURE_ADVISORY`, `OUTBOX_LAG_THROTTLED`, `OUTBOX_SATURATED`, `INVALID_PAGINATION_MODE`, `EVIDENCE_BUDGET_EXCEEDED`, `EVIDENCE_AUTHZ_DENIED`), see `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`SR20-02`, `#3469`, `Under-Review` / `Unverified` / `Candidate`).
+
+### 11.1 Structured Concurrency, Read-Snapshot Lease, and Epoch Error Enumeration (SR15-01)
+
+Aligned with `03-memory-brain/commit-cursor-semantics.md` §3.1, canonical read/write paths MUST emit the following structured concurrency and lease errors:
+
+| Error code | Trigger condition | Retry / recovery contract |
+|---|---|---|
+| `SERIALIZATION_CONFLICT` | Lost CAS, expected aggregate-head mismatch, or SSI rw-antidependency conflict on a causal multi-key canonical write. | Caller MAY retry only under the original idempotency key (`commit_identity` / operation ID) after re-reading fresh state; MUST NOT consume a `CanonicalCommitCursor` or `AggregateRevision`. |
+| `SNAPSHOT_EXPIRED` | Read transaction or assembled read snapshot exceeded its lease / `max_read_snapshot_ttl` (`30s`, sub-code `ERR_SNAP_EXPIRED_REACQUIRE`), its history retention window expired, or its cut was invalidated by `ForgetFenceCursor` advancement (sub-code `ERR_SNAP_FENCE_ADVANCE_ABORT`). | Caller MUST obtain a fresh cursor/snapshot handle and retry; silent fallback to latest (`READ COMMITTED`) or unbounded WAL/log pinning is forbidden. |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`, writer lease, or governing `PermissionEpoch` advanced past the caller's stale epoch (read-snapshot sub-code `ERR_SNAP_PERM_EPOCH_REVOKED`). | Permanently rejected for the fenced lease/epoch; automatic blind retry under the stale epoch is **strictly forbidden** (caller must re-acquire current authority/policy epoch). |
 
 ## 12. Consistency
 
 Canonical transaction boundary includes identity/version rows, current pointer, commit receipt, lifecycle event if part of the operation, and outbox intent. If the selected storage cannot atomically commit all, use a durable prepare/commit protocol with recovery markers; do not expose a partially committed version as canonical. Outbox consumers are at-least-once; event IDs and aggregate version make processing idempotent. Indexes and graph projections are rebuildable from canonical records plus retained event/provenance history.
 
 For the 4-step single local ACID transaction boundary and zero external RPC/inference rule covering canonical commits, see `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`SR20-02`, `#3469`, `Under-Review` / `Unverified` / `Candidate`).
+
+### 12.1 SSI Isolation, SQLite WAL Read-Snapshot TTL, Cold Compaction, and Tombstone Decoupling (SR15-01)
+
+1. **Serializable Snapshot Isolation (SSI) conflict boundary (`I-01`, `I-16`, `I-17`):** Plain Snapshot Isolation permits cross-key Write Skew anomalies. Any canonical transaction performing causal multi-key reads and writes within a partition MUST enforce SSI conflict detection (SIRead/rw-antidependency tracking or equivalent serializable CAS validation on expected aggregate heads) before commit; conflicting transactions MUST abort with `SERIALIZATION_CONFLICT` without consuming a `CanonicalCommitCursor` or `AggregateRevision`.
+2. **SQLite WAL read-snapshot anti-pinning TTL (`max_read_snapshot_ttl`):** Long-lived read transactions pin SQLite WAL checkpoints and cause unbounded WAL growth. Aligned with SR15-06 WAL bounds (`64 MiB` soft / `256 MiB` hard) and `03-memory-brain/commit-cursor-semantics.md` §3.1, every read transaction and assembled read snapshot enforces a **No-Renewal Policy** with default lease `default_read_snapshot_lease_ms = 5000 [TO_VALIDATE]` and hard ceiling `max_read_snapshot_ttl = 30s` (`30000 ms`, never exceeded). Exceeding the lease or `30s` ceiling MUST immediately invalidate the snapshot and reject further reads with `SNAPSHOT_EXPIRED` (`ERR_SNAP_EXPIRED_REACQUIRE`) so WAL checkpoints can reclaim below the `64 MiB` soft threshold; silent downgrade to latest state or implicit cursor refresh is forbidden.
+3. **Cold compaction watermark and non-zero `CanonicalCommitCursor.sequence` invariant (`I-01`, `I-16`, `I-17`):** Cold compaction MAY fold committed historical records into Snapshot Stripes only strictly below an explicit partition-local `compaction_watermark_seq`. Cold compaction MUST NOT reset, zero, or decrement `CanonicalCommitCursor.sequence` — including across full-history compaction or node restart. All post-compaction commits MUST continue strictly monotonically above the highest previously committed sequence in that partition.
+4. **Anti-resurrection Canonical Forget Tombstone decoupling (`I-20`, `#3329`/`#3333`):** Canonical Forget Tombstones MUST remain strictly decoupled from cold-compaction Snapshot Stripes and derived ANN/index soft-delete tombstones. Cold compaction MUST NOT physically purge or drop a protected Canonical Forget Tombstone before its statutory/policy retention window and anti-resurrection barrier conditions are satisfied; replaying compacted Snapshot Stripes together with post-watermark commits MUST guarantee zero resurrection of forgotten targets.
+5. **Falsifiable verification gates (normative contract criteria; current implementation conformance remains OPEN):**
+   - **Gate-SR15-01-A (WAL read-snapshot anti-pinning):** Inject a long-lived read transaction `> 30s` alongside 10,000 concurrent writes; assert termination at `max_read_snapshot_ttl` with `SNAPSHOT_EXPIRED` and WAL reclamation below the `64 MiB` soft threshold within 2 subsequent checkpoint cycles.
+   - **Gate-SR15-01-B (Cursor monotonicity & tombstone survival):** Trigger cold compaction and restart recovery; assert `CanonicalCommitCursor.sequence` remains strictly monotonically increasing (never zeroed/decremented) with 100% survival of protected Canonical Forget Tombstones and zero resurrection on replay.
+   - **Gate-SR15-01-C (Metadata & bilingual parity):** CI verifies zero `Non-Canonical` / `Normative vs Informative` metadata contradictions and 100% index coverage across `03-memory-brain/` and `docs/{en,zh-CN}/03-memory-brain/`.
 
 ## 13. Security / Scope
 

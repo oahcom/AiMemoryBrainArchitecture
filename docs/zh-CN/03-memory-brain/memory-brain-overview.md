@@ -156,11 +156,11 @@ Claim Epistemic Status 独立存在：Observed、Reported、Inferred、Verified�
 
 ## 11. 错误处理
 
-稳定错误类别：NOT_FOUND_OR_NOT_VISIBLE；SCOPE_UNRESOLVED；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_TRANSITION；STALE_VERSION；IDEMPOTENCY_CONFLICT；DUPLICATE_ID；INVALID_REFERENCE；EVIDENCE_UNAVAILABLE；PROVENANCE_INCOMPLETE；CONFLICT_REQUIRES_RECONCILIATION；FORGET_IN_PROGRESS；FORGET_PARTIAL；SCHEMA_UNSUPPORTED；INVARIANT_VIOLATION。错误详情必须最小化，以防止对象存在性泄漏和侧信道泄漏。
+稳定错误类别：NOT_FOUND_OR_NOT_VISIBLE；SCOPE_UNRESOLVED；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_TRANSITION；STALE_VERSION；IDEMPOTENCY_CONFLICT；DUPLICATE_ID；INVALID_REFERENCE；EVIDENCE_UNAVAILABLE；PROVENANCE_INCOMPLETE；CONFLICT_REQUIRES_RECONCILIATION；FORGET_IN_PROGRESS；FORGET_PARTIAL；SCHEMA_UNSUPPORTED；INVARIANT_VIOLATION；SERIALIZATION_CONFLICT；SNAPSHOT_EXPIRED；EPOCH_FENCED。错误详情必须最小化，以防止对象存在性泄漏和侧信道泄漏。
 
 ## 12. 一致性
 
-Canonical Commit、不可变 Version 可见性、Lifecycle 转换记录和 Outbox/Change-feed Entry 必须原子完成，或具有等价的可恢复语义。Index、Graph Projection、Cache 和 Search Document 都是派生且可重建的。Current Pointer 通过 Compare-and-swap 推进。Change-feed 消费者跟踪单调 Canonical Sequence/Watermark，并拒绝陈旧投影。
+Canonical Commit、不可变 Version 可见性、Lifecycle 转换记录和 Outbox/Change-feed Entry 必须原子完成，或具有等价的可恢复语义。Index、Graph Projection、Cache 和 Search Document 都是派生且可重建的。Current Pointer 通过 Compare-and-swap 推进，其中 SSI 冲突检测（`SERIALIZATION_CONFLICT`）、读快照 TTL 防钉死（`max_read_snapshot_ttl = 30s` → `SNAPSHOT_EXPIRED`）、旧纪元围栏（`EPOCH_FENCED`）以及冷压缩游标禁归零单调性与权威遗忘墓碑解耦规则，由 [canonical-memory-store.md](canonical-memory-store.md)（§11.1、§12.1）与 [commit-cursor-semantics.md](commit-cursor-semantics.md)（§3.1、§4.1、§10.1）作规范性定义。Change-feed 消费者跟踪单调 Canonical Sequence/Watermark，并拒绝陈旧投影。
 
 ## 13. 安全 / Scope
 
