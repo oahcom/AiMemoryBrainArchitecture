@@ -54,10 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P2
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
+- 源文件版本：8085f3e2b861c899cb8973efe1af940cf567c0c0
 - 对应英文：[Part 2 — Derivative Visibility, Evidence, Fault Matrix and Decisions](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 2 部分，对应源文件第 6–11 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `8085f3e2b861c899cb8973efe1af940cf567c0c0`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 6–11 节
 
 ## 6. 派生物可见性的原子边界
@@ -137,7 +137,7 @@ ACK 丢失时，使用相同稳定 Operation ID/Digest 调用 ResolveProducerWor
 | 3 | Work 已登记；Artifact 私有 Staged；Dependency Receipt 已持久化 | Publish 前 Crash | Artifact 保持 Private；Recovery 使用相同 ID 并重新检查 Fence/Permission | 重启/Replay 时 Staged Artifact 可见 |
 | 4 | Publish 已 Commit；响应丢失 | E 用相同 PublicationOperationId Retry | 返回相同 PublicationReceipt；Visibility 与已提交 Receipt 一致 | 重复发布，或无 Receipt 的可见 Artifact |
 | 5 | Work 在 Attempt A / Lease L1 下已 Lease | Lease 过期；Worker B 用 Attempt B / Lease L2 Retry | 相同 WorkItemId/Lineage；旧 Attempt 被 Fence；新 Attempt 刷新 Permission/Fence | 过期自动关闭 Barrier，或旧 Attempt 发布 |
-| 6 | Work 在 DLQ；Registration 仍开放 | Operator/System Replay Item | 相同 WorkItemId/Lineage、新 AttemptId；重新授权/检查 Fence；Barrier 仍开放 | 新建未跟踪 Admission，或将 DLQ 当成 Terminal |
+| 6 | Work 在 DLQ（`DLQ_PARKED`）；Registration 仍开放 | Operator/System Replay Item，或活跃 `ForgetFence` 覆盖该工作项的源血缘 | Replay 时：相同 WorkItemId/Lineage、新 AttemptId，重新授权/检查 Fence，Barrier 仍开放。受活跃 `ForgetFence` 覆盖时：受权栅栏抑制自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`）撤销重放路径并提交 `ProducerWorkTerminalReceipt`，无需人工重放 | 新建未跟踪 Admission、仅因 DLQ 停放当成 Terminal，或等待人工重放 DLQ 导致 `BARRIER_OPEN` 永久死锁 |
 | 7 | Dependency Inventory 已包含 Artifact Lineage | Index/Backfill/Rebuild 重放旧 Staged/Visible Data | Rebuild 使用已提交 Publication State 和当前 Fence；受覆盖 Artifact 在 Index Visibility 前被抑制 | Replay 未重新检查 Fence 就使 Artifact 可见 |
 | 8 | Artifact 在 Fence G 时已 Staged 且 Dependency Registered | Final Publish 前 Fence 推进到 G+1 | Final Gate 看到最新 Fence 并拒绝/隔离；没有 Visibility Commit | Staging 时观察到的 G 授权后续 Publication |
 | 9 | Admission 时观察到 PermissionEpoch P | Final Publish 前 I 撤销/推进 Policy | Final Gate 的 I Decision 拒绝/标记过期；Artifact 保持 Private | 与 FenceGeneration 数值比较，或把 Admission Epoch 当成永久授权 |
