@@ -1770,23 +1770,25 @@ Vector Index 不得绕过统一写事务协调器，也不得通过独立连接�
 ### 双语权威与 Fail-Closed 冲突仲裁规则
 - **唯一规范源（Normative SSOT）**：[`architecture-freeze-v3-contract.en.md`](./architecture-freeze-v3-contract.en.md)（`canonical_status: Canonical`、`normative_status: Normative`、`decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version`、`usage_status: Active`）。
 - **中文对照本（Informative Mirror）**：本文件 `architecture-freeze-v3-contract.md`（`canonical_status: Non-Canonical`、`normative_status: Informative`、`decision_status: Under-Review`、`modification_status: Pending-Reapproval`、`approval_applicability: Not-Applicable-To-Current-Version`、`usage_status: Active`）。
-- **Fail-Closed 仲裁规则**：面对 `.md`（1791 行，修订前基线行数 / pre-revision baseline）与 `.en.md`（1145 行，修订前基线行数 / pre-revision baseline）之间的 646 行修订前基线篇幅与结构差异，任何翻译歧义或未覆盖条款一律必须（MUST）以 `.en.md` Normative SSOT 为准，不得（MUST NOT）将 `.en.md` 降级为 `Informative`；未进入 `.en.md` 的旧中文草稿措辞统一标记为 `RETIRE_AS_SUPERSEDED`。
+- **Fail-Closed 仲裁规则**：在 `origin/release/2026-12-20`（`cd84910d7818f7a6f4a1b071615864a873e807ad`）上实测修订前基线为 `.md` **1,792 行**（1,200 非空行、592 空行）vs `.en.md` **1,146 行**（771 非空行、375 空行），精确结构差异为 **+646 行**（**+429** 非空行 + **+217** 空行），且 `OD-*`/`BR-*`/`NT-*`/`RT-*`/`V3-CL-*` ID 差异为 **0**。任何翻译歧义或未覆盖条款一律必须（MUST）以 `.en.md` Normative SSOT 为准，不得（MUST NOT）将 `.en.md` 降级为 `Informative`；未进入 `.en.md` 的旧中文草稿措辞统一标记为 `RETIRE_AS_SUPERSEDED`。
+- **本次修订（`#3116`）已关闭的对等性缺口**：(1) 修正 `.en.md` `§6` 与 frontmatter `verification_status: "Verified"` 的矛盾（文档/元数据核验已于 `2026-12-09` 完成，运行时测试与 `RT-01`–`RT-20` 门禁仍为 `Pending`）；(2) 在 `.en.md` `§5` 补齐精确标识符 `ARCHITECTURE_REVIEW_FREEZE`（`LIFTED`）；(3) 在 `.en.md` `§3 #2181`（`BR-02b`）与附录 A `BR-02b` 补齐 `verified_generation`；(4) 在 `.en.md` `§3 #2186`（`NT-07/NT-08`）与附录 B `NT-08` 补齐 `InputParity`、`PhaseParity`、`IdentityParity`、`EffectParity`。
 
 ### 1-to-1 条款处置台账
 
-| 条款 ID | 主题 | EN 节锚点 | ZH 节锚点 | 处置标签 | 仲裁说明 |
-| --- | --- | --- | --- | --- | --- |
-| `V3-CL-01` | Sources & Approval Provenance | `#sources-and-status` | `#来源与状态` | `INFORMATIVE_ONLY` | 来源与审批背景仅作参考；权威状态以 `document_metadata` 为准。 |
-| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `§1` | `§1` | `PROMOTE_TO_EN_SSOT` | 范围、权威层级与 Phase 1/2 适用性以 `.en.md` `§1` 为唯一规范源。 |
-| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `§2` | `§2` | `PROMOTE_TO_EN_SSOT` | Owner 签核决议 `OD-01..OD-04` 以 `.en.md` `§2` 为准并保持 1-to-1 对照。 |
-| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `§3` `#2180` | `3.1` | `PROMOTE_TO_EN_SSOT` | Workspace DAG 与单 `SqliteUnitOfWork` 约束以 `.en.md` `§3 #2180` 为准。 |
-| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `§3` `#2181` | `3.2` + 已知债务 | `PROMOTE_TO_EN_SSOT` | Fence 权威、`BR-02`/`BR-02b` 与已知债务以 `.en.md` `§3 #2181` 为准。 |
-| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `§3` `#2182` | `3.3` | `PROMOTE_TO_EN_SSOT` | 两阶段遗忘（`T1/T2`）、`L1-L4` 与词法回退以 `.en.md` `§3 #2182` 为准。 |
-| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `§3` `#2183` | `3.4` | `PROMOTE_TO_EN_SSOT` | 投影阶段、`ThinkingView` 与双层 Prompt/Wire 以 `.en.md` `§3 #2183` 为准。 |
-| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `§3` `#2184` | `3.5` | `PROMOTE_TO_EN_SSOT` | 校准套件与 `[pending empirical calibration]` 标注以 `.en.md` `§3 #2184` 为准。 |
-| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `§3` `#2185` | `3.6` | `PROMOTE_TO_EN_SSOT` | 时序语义、`FactRevision -> ClaimRevision` 与 CAS/Lease 以 `.en.md` `§3 #2185` 为准。 |
-| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `§3` `#2186` | `3.7` | `PROMOTE_TO_EN_SSOT` | BMCP Phase 1 只读边界、`BR-05`/`BR-05b` 与 `NT-07`/`NT-08` 以 `.en.md` `§3 #2186` 为准。 |
-| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `§4–§6` | `§4–§6` | `PROMOTE_TO_EN_SSOT` | `RT-01..RT-20`、解冻后硬约束与校验状态以 `.en.md` `§4–§6` 为准。 |
-| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `Appendix A–C` | `附录 A–C` | `PROMOTE_TO_EN_SSOT` | 附录 A–C（`BR-01..07`、`NT-01..10`、`#2206`）以 `.en.md` `Appendix A–C` 为准。 |
-| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `Appendix D` | `附录 D` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | `.md` 详尽中文展开仅作 `INFORMATIVE_ONLY` 辅助；未进入 `.en.md` 的旧草稿措辞标记为 `RETIRE_AS_SUPERSEDED`，任何冲突一律以 `.en.md` 为准。 |
+| 条款 ID | 主题 | EN 行号区间 | ZH 行号区间 | 差异（总行 / 非空行） | 处置标签 | 仲裁说明 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `V3-CL-01` | Sources & Approval Provenance | `1–61` (61L) | `1–58` (58L) | `-3L` / `-5 nb` | `INFORMATIVE_ONLY` | 来源与审批背景仅作参考；权威状态以 `document_metadata` 为准。 |
+| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `62–91` (30L) | `59–98` (40L) | `+10L` / `+7 nb` | `PROMOTE_TO_EN_SSOT` | 强制 Phase 1/2 适用边界；中文 `§1.4` 展开表述为 `INFORMATIVE_ONLY`。 |
+| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `92–147` (56L) | `99–153` (55L) | `-1L` / `0 nb` | `PROMOTE_TO_EN_SSOT` | `OD-01..OD-04` 非空行精确对等（各 `33 nb`）。 |
+| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `148–219` (72L) | `154–230` (77L) | `+5L` / `+3 nb` | `PROMOTE_TO_EN_SSOT` | 绑定 `.en.md` `§3 #2180`；中文 `验收门禁` 汇总为 `INFORMATIVE_ONLY`。 |
+| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `220–382` (163L) | `231–393` (163L) | `0L` / `+2 nb` | `PROMOTE_TO_EN_SSOT` | 已将 `verified_generation` 晋升至 `.en.md` `BR-02b`；已知债务 1-to-1 对齐。 |
+| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `383–456` (74L) | `394–504` (111L) | `+37L` / `+20 nb` | `PROMOTE_TO_EN_SSOT` | 中文详尽步骤排版（`+17` 空行、`+20 nb`）为 `INFORMATIVE_ONLY`。 |
+| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `457–565` (109L) | `505–673` (169L) | `+60L` / `+40 nb` | `PROMOTE_TO_EN_SSOT` | 中文子表与展开列表（`+20` 空行、`+40 nb`）为 `INFORMATIVE_ONLY`。 |
+| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `566–610` (45L) | `674–723` (50L) | `+5L` / `+3 nb` | `PROMOTE_TO_EN_SSOT` | `[pending empirical calibration]` 标记以 `.en.md` `§3 #2184` 为准。 |
+| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `611–648` (38L) | `724–787` (64L) | `+26L` / `+15 nb` | `PROMOTE_TO_EN_SSOT` | 中文展开措辞（`+11` 空行、`+15 nb`）为 `INFORMATIVE_ONLY`。 |
+| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `649–747` (99L) | `788–913` (126L) | `+27L` / `+20 nb` | `PROMOTE_TO_EN_SSOT` | 已将 `InputParity`/`PhaseParity`/`IdentityParity`/`EffectParity` 晋升至 `.en.md` `NT-08`。 |
+| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `748–808` (61L) | `914–1055` (142L) | `+81L` / `+57 nb` | `PROMOTE_TO_EN_SSOT` | 已将 `ARCHITECTURE_REVIEW_FREEZE` 晋升至 `.en.md` `§5` 并修正 `§6` 元数据矛盾。 |
+| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `809–932` (124L) | `1056–1578` (523L) | `+399L` / `+267 nb` | `PROMOTE_TO_EN_SSOT` | 占总差异 `61.8%`：对相同 ID（`BR-01..07`、`NT-01..10`、`#2206`）的中文扩写为 `INFORMATIVE_ONLY`；`verified_generation` 与 4 项 `NT-08` 标识符已晋升至 `.en.md`。 |
+| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `933–1146` (214L) | `1579–1792` (214L) | `0L` / `0 nb` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | 行数与非空行数精确对等（各 `214L`、`143 nb`）；未进入 `.en.md` 的旧草稿措辞统一按 `RETIRE_AS_SUPERSEDED` 退役。 |
+| **合计** | **全部 13 项条款（修订前基线）** | **`1–1146` (1,146L)** | **`1–1792` (1,792L)** | **`+646L` / `+429 nb`（`+217` 空行）** | **100% 已核销** | **646 行差异 100% 归档；规范 ID 零缺失。** |
 <!-- END #3116-V3-CLAUSE-DISPOSITION-LEDGER-ZH -->

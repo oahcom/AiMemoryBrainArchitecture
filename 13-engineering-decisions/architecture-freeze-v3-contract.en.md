@@ -272,7 +272,7 @@ A mismatch, stale value, or unknown field must fail closed. Evidence must not be
 ### 4. BR-02b — Separate Persisted and Verified Index Watermarks
 The persisted `memory-storage::IndexWatermark` and runtime-verified `memory-runtime::DerivedIndexWatermark` are distinct types with distinct responsibilities.
 
-There must be one auditable, explicit, pure conversion boundary between them. The conversion must preserve gaps and unknown states rather than fabricating a verified generation or defaulting `has_gap` to `false`.
+There must be one auditable, explicit, pure conversion boundary between them. The conversion must preserve gaps and unknown states rather than fabricating `verified_generation` or defaulting `has_gap` to `false`.
 
 Neither type may be substituted for the other, and a persisted watermark alone must not be treated as proof of verified index freshness.
 
@@ -738,10 +738,10 @@ Parity CI must check:
 - Schema <-> Dispatch.
 - Catalog <-> Authorization.
 - OutputSchema <-> ActualReturn.
-- Input parity.
-- Phase parity.
-- Identity parity.
-- Effect parity.
+- `InputParity` (input definition parity).
+- `PhaseParity` (phase restriction parity).
+- `IdentityParity` (identity requirement parity).
+- `EffectParity` (operation effect parity).
 
 Unknown or unauthorized tools must fail closed.
 
@@ -774,7 +774,7 @@ All gates below are acceptance requirements. Their status remains `Pending` unti
 
 # §5 Hard Constraints That Remain Effective After Unfreezing
 
-Lifting the architecture review freeze authorizes execution. It does not cancel, weaken, or supersede the approved architecture decisions or their hard safety constraints.
+Setting `ARCHITECTURE_REVIEW_FREEZE` to `LIFTED` authorizes execution. It does not cancel, weaken, or supersede the approved architecture decisions or their hard safety constraints.
 
 The following constraints remain in effect:
 
@@ -804,7 +804,7 @@ Unless separately supported by verifiable evidence:
 - No RT-01–RT-20 acceptance gate is claimed to have passed merely because it appears in this document.
 - No runtime numeric parameter marked `[pending empirical calibration]` is claimed to have been calibrated.
 
-The evidence-verification status in the document metadata is therefore `Unverified`. Verification must be established through reproducible implementation and test evidence, with results recorded against the relevant acceptance gates.
+The document metadata `evidence_verification.verification_status` is `"Verified"` solely for contract-text and metadata consistency (last verified `2026-12-09` under `#3116`). Implementation, integration tests, crash-recovery checks, physical erasure, benchmarks, and all `RT-01`–`RT-20` gates remain unverified (`Pending`) until supported by reproducible evidence.
 
 # Appendix A — Red-Team Findings (BR-01–BR-07)
 
@@ -818,7 +818,7 @@ Verified read evidence must not be forgeable through external construction, dese
 
 ## BR-02b — Persisted and Verified Index Watermark Separation
 
-`memory-storage::IndexWatermark` and `memory-runtime::DerivedIndexWatermark` are distinct. Their conversion must occur through one auditable pure boundary that preserves gaps and unknown states. A persisted watermark must not be promoted to verified runtime evidence by inventing a generation or defaulting `has_gap` to `false`.
+`memory-storage::IndexWatermark` and `memory-runtime::DerivedIndexWatermark` are distinct. Their conversion must occur through one auditable pure boundary that preserves gaps and unknown states. A persisted watermark must not be promoted to verified runtime evidence by fabricating `verified_generation` or defaulting `has_gap` to `false`.
 
 ## BR-03 — D Fence Authority and Read-Only Storage Projections
 
@@ -888,7 +888,7 @@ A single `tool_catalog.rs` must define the tool descriptors used for listing, di
 
 ## NT-08 — BMCP Catalog and Runtime Parity
 
-CI must verify parity across Schema and Dispatch, Catalog and Authorization, OutputSchema and actual return values, input definitions, phase restrictions, identity, and effects. Listing a tool does not replace runtime authorization. Unknown or unauthorized tools must fail closed.
+CI must verify parity across Schema and Dispatch, Catalog and Authorization, OutputSchema and actual return values, `InputParity` (input definitions), `PhaseParity` (phase restrictions), `IdentityParity` (identity requirements), and `EffectParity` (operation effects). Listing a tool does not replace runtime authorization. Unknown or unauthorized tools must fail closed.
 
 ## NT-09 — Cache Policy Semantic Equivalence
 
@@ -1124,23 +1124,25 @@ This change only reconciles historical Appendix D descriptions with current fact
 ### Bilingual Authority & Fail-Closed Conflict Arbitration
 - **Normative SSOT**: `13-engineering-decisions/architecture-freeze-v3-contract.en.md` (`canonical_status: Canonical`, `normative_status: Normative`, `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, `usage_status: Active`).
 - **Informative Mirror**: `13-engineering-decisions/architecture-freeze-v3-contract.md` (`canonical_status: Non-Canonical`, `normative_status: Informative`, `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, `usage_status: Active`).
-- **Fail-Closed Arbitration Rule**: In any ambiguity, translation discrepancy, or coverage gap between the `.md` (1791L, pre-revision baseline) and `.en.md` (1145L, pre-revision baseline) texts (646L pre-revision baseline structural delta), `.en.md` MUST prevail as the sole Normative SSOT. `.en.md` MUST NOT be downgraded to `Informative`; unpromoted legacy Chinese draft wording not incorporated into `.en.md` is retired under `RETIRE_AS_SUPERSEDED`.
+- **Fail-Closed Arbitration Rule**: Measured on `origin/release/2026-12-20` (`cd84910d7818f7a6f4a1b071615864a873e807ad`), the pre-reconciliation baseline is `.md` **1,792L** (1,200 non-blank, 592 blank) vs `.en.md` **1,146L** (771 non-blank, 375 blank) — an exact **+646L** structural delta (**+429** non-blank + **+217** blank lines), with **0** divergent `OD-*`/`BR-*`/`NT-*`/`RT-*`/`V3-CL-*` IDs. In any ambiguity, translation discrepancy, or coverage gap, `.en.md` MUST prevail as the sole Normative SSOT. `.en.md` MUST NOT be downgraded to `Informative`; unpromoted legacy Chinese draft wording not incorporated into `.en.md` is retired under `RETIRE_AS_SUPERSEDED`.
+- **Parity Gaps Closed in This Revision (`#3116`)**: (1) Reconciled `§6` metadata contradiction (`verification_status: "Verified"` for document/metadata consistency vs `Pending` runtime tests/gates); (2) promoted exact identifier `ARCHITECTURE_REVIEW_FREEZE` (`LIFTED`) to `§5`; (3) promoted `verified_generation` to `§3 #2181` (`BR-02b`) and Appendix A `BR-02b`; (4) promoted `InputParity`, `PhaseParity`, `IdentityParity`, `EffectParity` to `§3 #2186` (`NT-07/NT-08`) and Appendix B `NT-08`.
 
 ### 1-to-1 Clause Disposition Ledger
 
-| Clause ID | Topic | EN Section Anchor | ZH Section Anchor | Disposition | Arbitration & Notes |
-| --- | --- | --- | --- | --- | --- |
-| `V3-CL-01` | Sources & Approval Provenance | `#sources-and-status` | `#来源与状态` | `INFORMATIVE_ONLY` | Provenance metadata only; non-normative status pointers defer to `document_metadata`. |
-| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `§1` | `§1` | `PROMOTE_TO_EN_SSOT` | Enforces Phase 1/2 applicability boundary under `.en.md` as sole SSOT. |
-| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `§2` | `§2` | `PROMOTE_TO_EN_SSOT` | Owner sign-off decisions frozen in `.en.md` `§2` with 1-to-1 ZH parity. |
-| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `§3` `#2180` | `3.1` | `PROMOTE_TO_EN_SSOT` | Workspace DAG & single `SqliteUnitOfWork` bound to `.en.md` `§3 #2180`. |
-| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `§3` `#2181` | `3.2` + 已知债务 | `PROMOTE_TO_EN_SSOT` | Fence authority, `BR-02`/`BR-02b`, and known debt aligned to `.en.md` `§3 #2181`. |
-| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `§3` `#2182` | `3.3` | `PROMOTE_TO_EN_SSOT` | Two-stage forget (`T1/T2`), `L1-L4`, and lexical fallback governed by `.en.md` `§3 #2182`. |
-| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `§3` `#2183` | `3.4` | `PROMOTE_TO_EN_SSOT` | Projection stages, `ThinkingView`, and two-layer prompt/wire aligned to `.en.md` `§3 #2183`. |
-| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `§3` `#2184` | `3.5` | `PROMOTE_TO_EN_SSOT` | Calibration suite and explicit `[pending empirical calibration]` markers governed by `.en.md` `§3 #2184`. |
-| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `§3` `#2185` | `3.6` | `PROMOTE_TO_EN_SSOT` | Temporal semantics, `FactRevision -> ClaimRevision`, and CAS/Lease governed by `.en.md` `§3 #2185`. |
-| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `§3` `#2186` | `3.7` | `PROMOTE_TO_EN_SSOT` | BMCP Phase 1 read-only boundary, `BR-05`/`BR-05b`, and `NT-07`/`NT-08` governed by `.en.md` `§3 #2186`. |
-| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `§4–§6` | `§4–§6` | `PROMOTE_TO_EN_SSOT` | `RT-01..RT-20`, post-unfreeze constraints, and verification rules governed by `.en.md` `§4–§6`. |
-| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `Appendix A–C` | `附录 A–C` | `PROMOTE_TO_EN_SSOT` | `BR-01..07`, `NT-01..10`, and `#2206` normative matrices governed by `.en.md` `Appendix A–C`. |
-| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `Appendix D` | `附录 D` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | Verbose ZH expansion in `.md` is `INFORMATIVE_ONLY`; unpromoted legacy draft phrasing not present in `.en.md` is `RETIRE_AS_SUPERSEDED`; conflicts resolve to `.en.md`. |
+| Clause ID | Topic | EN Range (Lines) | ZH Range (Lines) | Delta (L / Non-Blank) | Disposition | Arbitration & Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `V3-CL-01` | Sources & Approval Provenance | `1–61` (61L) | `1–58` (58L) | `-3L` / `-5 nb` | `INFORMATIVE_ONLY` | Provenance metadata only; authoritative status defers to `document_metadata`. |
+| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `62–91` (30L) | `59–98` (40L) | `+10L` / `+7 nb` | `PROMOTE_TO_EN_SSOT` | Enforces Phase 1/2 boundary; ZH `§1.4` prose expansion is `INFORMATIVE_ONLY`. |
+| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `92–147` (56L) | `99–153` (55L) | `-1L` / `0 nb` | `PROMOTE_TO_EN_SSOT` | Exact non-blank parity (`33 nb` each) for `OD-01..OD-04`. |
+| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `148–219` (72L) | `154–230` (77L) | `+5L` / `+3 nb` | `PROMOTE_TO_EN_SSOT` | Bound to `.en.md` `§3 #2180`; ZH `验收门禁` recap is `INFORMATIVE_ONLY`. |
+| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `220–382` (163L) | `231–393` (163L) | `0L` / `+2 nb` | `PROMOTE_TO_EN_SSOT` | `verified_generation` promoted to EN `BR-02b`; Known Debt 1-to-1 aligned. |
+| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `383–456` (74L) | `394–504` (111L) | `+37L` / `+20 nb` | `PROMOTE_TO_EN_SSOT` | Verbose ZH step formatting (`+17` blank, `+20 nb`) is `INFORMATIVE_ONLY`. |
+| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `457–565` (109L) | `505–673` (169L) | `+60L` / `+40 nb` | `PROMOTE_TO_EN_SSOT` | Verbose ZH sub-tables/bullets (`+20` blank, `+40 nb`) are `INFORMATIVE_ONLY`. |
+| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `566–610` (45L) | `674–723` (50L) | `+5L` / `+3 nb` | `PROMOTE_TO_EN_SSOT` | Explicit `[pending empirical calibration]` markers governed by `.en.md` `§3 #2184`. |
+| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `611–648` (38L) | `724–787` (64L) | `+26L` / `+15 nb` | `PROMOTE_TO_EN_SSOT` | Verbose ZH phrasing (`+11` blank, `+15 nb`) is `INFORMATIVE_ONLY`. |
+| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `649–747` (99L) | `788–913` (126L) | `+27L` / `+20 nb` | `PROMOTE_TO_EN_SSOT` | `InputParity`/`PhaseParity`/`IdentityParity`/`EffectParity` promoted to EN `NT-08`. |
+| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `748–808` (61L) | `914–1055` (142L) | `+81L` / `+57 nb` | `PROMOTE_TO_EN_SSOT` | `ARCHITECTURE_REVIEW_FREEZE` promoted to EN `§5`; `§6` metadata contradiction fixed. |
+| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `809–932` (124L) | `1056–1578` (523L) | `+399L` / `+267 nb` | `PROMOTE_TO_EN_SSOT` | `61.8%` of total delta: expanded ZH commentary on identical IDs (`BR-01..07`, `NT-01..10`, `#2206`) is `INFORMATIVE_ONLY`; `verified_generation` & 4 `NT-08` parity names promoted to EN. |
+| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `933–1146` (214L) | `1579–1792` (214L) | `0L` / `0 nb` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | Exact line/non-blank parity (`214L`, `143 nb` each); unpromoted legacy draft phrasing retired under `RETIRE_AS_SUPERSEDED`. |
+| **Total** | **All 13 Clauses (Pre-Reconciliation Baseline)** | **`1–1146` (1,146L)** | **`1–1792` (1,792L)** | **`+646L` / `+429 nb` (`+217` blank)** | **100% Accounted** | **100% of 646L delta reconciled; `0` missing normative IDs.** |
 <!-- END #3116-V3-CLAUSE-DISPOSITION-LEDGER -->
