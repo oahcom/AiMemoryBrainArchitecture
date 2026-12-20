@@ -53,7 +53,7 @@ document_metadata:
 # Storage Physical Consistency Contract — Candidate
 
 - Source: [10-storage-consistency/storage-physical-consistency-contract.md](../../../10-storage-consistency/storage-physical-consistency-contract.md)
-- Source revision: 88c5cede6c382692222536f520e5fbb3f9e53cf1
+- Source revision: 0a22abe956f608755415309ae14babe37f51298c
 - Status: **Candidate / Normative; Pending Re-approval**
 - Authority note: this remains a Candidate contract pending re-approval. `SQLiteDurabilityProfile-V1` is a Phase 1 design freeze only; this document does not claim runtime implementation conformance, crash/power-loss evidence, or production durability.
 
