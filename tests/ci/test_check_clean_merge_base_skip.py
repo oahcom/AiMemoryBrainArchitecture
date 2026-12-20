@@ -94,9 +94,14 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
             {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "success"},
             {"name": "Aggregate Test reachability verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
+    bmcp_steps = (
+        [{"name": "Fast-pass audit log", "conclusion": "success"}]
+        if fast_pass
+        else [{"name": name, "conclusion": "success"} for name in fp._BMCP_FULL_STEPS]
+    )
     return [
         {"name": "GOV-DOC-001 structural checks", "status": "completed", "conclusion": "success", "steps": gov_steps},
-        {"name": "BMCP conformance suite (hard gate)", "status": "completed", "conclusion": "success", "steps": []},
+        {"name": "BMCP conformance suite (hard gate)", "status": "completed", "conclusion": "success", "steps": bmcp_steps},
         {"name": "Test reachability", "status": "completed", "conclusion": "success", "steps": reach_steps},
     ]
 
@@ -316,6 +321,29 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 target["outcome"] = "failure"
                 mutated_masked[0] = {**gov, "steps": masked_steps}
                 self.assertFalse(fp._is_complete_pr_gate_run(mutated_masked))
+
+    def test_parent1_bmcp_requires_full_steps_or_fast_pass_audit_log(self) -> None:
+        for label, bmcp_steps in (
+            ("empty", []),
+            ("skipped", [{"name": name, "conclusion": "skipped"} for name in fp._BMCP_FULL_STEPS]),
+            (
+                "incomplete",
+                [
+                    {
+                        "name": name,
+                        "status": "in_progress" if name == fp._BMCP_FULL_STEPS[1] else "completed",
+                        "conclusion": "success",
+                    }
+                    for name in fp._BMCP_FULL_STEPS
+                ],
+            ),
+        ):
+            with self.subTest(bmcp_steps=label):
+                complete = _complete_jobs(fast_pass=True)
+                bmcp = dict(complete[1])
+                bmcp["steps"] = bmcp_steps
+                complete[1] = bmcp
+                self.assertFalse(fp._is_complete_pr_gate_run(complete))
 
     def test_parent1_bmcp_masked_step_failure_blocks_fast_pass(self) -> None:
         complete = _complete_jobs(fast_pass=True)

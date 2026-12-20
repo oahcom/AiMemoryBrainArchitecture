@@ -178,6 +178,11 @@ def fetch_pr_gate_check_suite_ids(
     return frozenset({sid})
 
 
+_BMCP_FULL_STEPS = (
+    "Check protocol index against schema message types",
+    "Check version release policy and self-tests",
+    "Run the full conformance suite",
+)
 _GOV_DOC_FULL_STEPS = (
     "Checkout repository",
     "GOV-DOC-001 structural checks and Check Run binding",
@@ -222,7 +227,9 @@ def _step_conclusions(job: dict[str, Any]) -> dict[str, str]:
 
 def _has_failing_step(step_map: dict[str, str]) -> bool:
     return any(
-        val in _FAILING_STEP_CONCLUSIONS or val.startswith("masked:")
+        val in _FAILING_STEP_CONCLUSIONS
+        or val.startswith("masked:")
+        or val.startswith("incomplete:")
         for val in step_map.values()
     )
 
@@ -240,6 +247,10 @@ def _is_complete_pr_gate_run(jobs: list[dict[str, Any]]) -> bool:
     bmcp_steps = _step_conclusions(by_name["BMCP conformance suite (hard gate)"])
     if _has_failing_step(bmcp_steps):
         return False
+    bmcp_ok = (
+        bmcp_steps.get("Fast-pass audit log") == "success"
+        or all(bmcp_steps.get(step) == "success" for step in _BMCP_FULL_STEPS)
+    )
     gov_steps = _step_conclusions(by_name["GOV-DOC-001 structural checks"])
     if _has_failing_step(gov_steps):
         return False
@@ -254,7 +265,7 @@ def _is_complete_pr_gate_run(jobs: list[dict[str, Any]]) -> bool:
         reach_steps.get("Fast-pass audit log") == "success"
         or all(reach_steps.get(s) == "success" for s in _REACHABILITY_FULL_STEPS)
     )
-    return gov_ok and reach_ok
+    return bmcp_ok and gov_ok and reach_ok
 
 
 def _run_matches_pr(run: dict[str, Any], pr_number: int, base_ref: str) -> bool:
