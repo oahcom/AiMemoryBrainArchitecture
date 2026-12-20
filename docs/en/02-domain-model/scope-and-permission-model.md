@@ -5,7 +5,7 @@ document_metadata:
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -45,9 +45,9 @@ document_metadata:
 - Document ID: DOMAIN-SCOPE-PERMISSION-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/scope-and-permission-model.md)
-- Source revision: fa054dbbe7b980fd5efc6d0749db8a9fd3d0aafa
+- Source revision: 2e3d67e15130083fc10fd998cf1ab00ec6d08e8a
 - Chinese counterpart: [Scope 与 Permission 模型](../../zh-CN/02-domain-model/scope-and-permission-model.md)
-- Status: Draft (aligned with frontmatter `decision_status: Draft`; separation and isolation, non-credential `ScopeRef` semantics, single ownership, and no implicit inheritance semantically converged with `09-security-governance` and invariant `I-13`, formal Owner approval pending; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN)
+- Status: Under-Review (aligned with frontmatter `decision_status: Under-Review`; separation and isolation, non-credential `ScopeRef` semantics, single ownership, no implicit inheritance, and stateless `UNBOUND -> VALIDATED | REJECTED` domain structural validation semantically converged with `09-security-governance` and invariant `I-13`, formal Owner B + Chief A approval pending; policy language and role/attribute model, issuer federation and external I/H Owner ratification OPEN)
 - Owner: Domain Model defines semantics; Scope, Permission & Governance Engine enforces them
 
 ## 1. Purpose
@@ -177,7 +177,7 @@ Canonical action vocabulary should include:
 - scope.share / scope.manage
 - audit.read
 
-**Informative Cross-Reference (Runtime Evaluation, Enforcement & Revocation):** Runtime policy evaluation verdicts (including default-deny handling, explicit grant resolution, ancestor deny ceilings, and revocation semantics) are owned and governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` and `09-security-governance/principal-actor-and-authorization-contract.md`), not issued as normative requirements by `02-domain-model`. Full policy DSL syntax is deferred to Phase 2.
+**Informative Cross-Reference (Runtime Evaluation, Enforcement & Revocation):** Runtime policy evaluation verdicts—including default-deny handling (`SCOPE_DENIED` on absence of an explicit grant), explicit grant resolution, ancestor `Deny` ceilings (`SCOPE_DENIED` unconditionally overriding any child/descendant `Allow`, including multi-parent diamond DAGs), and revocation semantics—are owned and governed exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §2.2 / `DAG-TT-07` and `09-security-governance/principal-actor-and-authorization-contract.md`), not issued as normative requirements by `02-domain-model`. Full policy DSL syntax is deferred to Phase 2.
 
 Conceptually, runtime permission enforcement and revocation re-checks across ingress, canonical read, Evidence/source dereference, mutation and lifecycle transitions, activation/context delivery, export/sharing/Forget/audit, and asynchronous worker re-execution are governed by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §3–§5). Prior authorization of a queued item does not by itself constitute a domain-model guarantee of execution-time permission.
 
@@ -274,12 +274,13 @@ PR #3041 attempted to close port-boundary authority binding and scope hierarchy 
 - Permission policy DSL / policy language syntax (deferred to Phase 2).
 - Distributed multi-node consensus or multi-authority federation (deferred to Phase 2).
 
-## 16. `ScopeContext` Domain Boundary (Runtime Port Flow Delegated)
+## 16. `ScopeContext` Domain Boundary and Stateless Port-Boundary Validation (`UNBOUND -> VALIDATED | REJECTED`)
 
-Within the `02-domain-model` authority boundary, every scoped domain operation requires an explicit, structurally valid `ScopeContext` carrying a registered closed `ScopeKind` and acyclic parent-child bindings (§17).
+Within the `02-domain-model` authority boundary, every scoped domain operation requires an explicit, structurally valid `ScopeContext` carrying a registered closed `ScopeKind`, explicit required dimensions, and acyclic parent-child bindings (§17).
 
-- **Mandatory Domain Invariant (`03-memory-brain` Boundary):** `03-memory-brain` MUST NOT implicitly infer, default, or fabricate a missing or ambiguous `ScopeContext`. Requests lacking a structurally valid `ScopeContext` cannot enter domain execution.
-- **Informative Cross-Reference (Runtime Port Flow, Caching, and Pre-Audit Blocking):** Inbound port runtime state-machine execution flow, cross-request authorization cache / decision-lease adjudication, and pre-execution audit-blocking enforcement rules lie outside `02-domain-model` authority and are delegated exclusively to `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`) and `08-bmcp-protocol` (Owner H; see `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`).
+- **Single-Request Stateless Structural Validation Contract (`UNBOUND -> VALIDATED | REJECTED`):** Each inbound request enters domain-side structural `ScopeContext` validation in the `UNBOUND` state and transitions statelessly per request into either `VALIDATED` (all typed `Scope` references resolve, required dimensions including `Environment` are present and versioned, and §17.1 DAG edges are legal and acyclic) or `REJECTED` (`SCOPE_INVALID`, `SCOPE_CYCLE_DETECTED`, or `UNVERSIONED_ENVIRONMENT_SCOPE`). Domain structural validation is strictly per-request and does not establish authorization or cross-request validity.
+- **Mandatory Domain Invariant (`03-memory-brain` Boundary):** `03-memory-brain` MUST NOT implicitly infer, default, or fabricate a missing or ambiguous `ScopeContext`. Requests remaining `UNBOUND` or transitioning to `REJECTED` cannot enter domain execution.
+- **Informative Cross-Reference (Runtime Port Flow, Caching, and Pre-Audit Blocking):** Runtime execution of the full authorization state machine (`UNBOUND -> VALIDATED | REJECTED`, including mandatory pre-commit/pre-disclosure `VALIDATED -> REJECTED` rechecks), default-deny and ancestor-deny enforcement (`SCOPE_DENIED`), cross-request authorization cache / decision-lease adjudication, and pre-execution audit-blocking enforcement rules (`AUDIT_UNAVAILABLE`) lie outside `02-domain-model` authority and are delegated exclusively to `09-security-governance` (Owner I; see `09-security-governance/phase1-stateless-authorization-ruling-and-adr.md`, `09-security-governance/phase1-stateless-authorization-enforcement-and-conformance-contract.md`, and `09-security-governance/scope-and-revocation-policy.md`) and `08-bmcp-protocol` (Owner H; see `08-bmcp-protocol/mcp-transport-and-memory-read-contract.md`).
 
 ## 17. 8-ScopeKind Closed Enumeration and Structural DAG Constraints
 
@@ -306,7 +307,7 @@ Rows represent the **Parent `ScopeKind`** and columns represent the **Child `Sco
 
 - **Structural Rejections (Owned by `02-domain-model`):** Any cycle or self-reference in parent-child resolution MUST be rejected structurally with `SCOPE_CYCLE_DETECTED`. Any `Forbidden` parent-child edge, missing required `Environment` dimension, or unregistered `ScopeKind` (including a raw `Tenant` kind) MUST be rejected structurally with `SCOPE_INVALID`.
 - **DECIDED — No Implicit Parent/Child Permission Inheritance:** A valid parent-child DAG edge in §17.1 expresses structural namespace containment only and MUST NOT transfer or broaden authorization. Ancestor `Allow` grants MUST NOT implicitly cascade downward to child Scopes; any authorization across parent/child Scopes requires explicit policy/grant evaluation under `09-security-governance` (Owner I) consistent with §5.1 and invariant `I-13`.
-- **Informative Cross-Reference (Runtime Policy Evaluation):** Runtime policy evaluation rules (including default-deny semantics, explicit grant resolution, and ancestor deny ceilings) are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md`), subject to the no-implicit-inheritance boundary above.
+- **Informative Cross-Reference (Runtime Policy Evaluation & `SCOPE_DENIED`):** Runtime policy evaluation rules—including default-deny (`SCOPE_DENIED` when no explicit grant exists), explicit grant resolution, and explicit ancestor `Deny` ceilings (`SCOPE_DENIED` overriding any descendant `Allow` across single-path or multi-parent diamond DAGs)—are owned exclusively by `09-security-governance` (Owner I; see `09-security-governance/scope-and-revocation-policy.md` §2.2 / `DAG-TT-07`), subject to the no-implicit-inheritance boundary above.
 
 ### 17.3 Structural Compatibility Truth Table (Domain Boundary)
 
@@ -329,6 +330,6 @@ The table below freezes pure `02-domain-model` structural compatibility cases ac
 | Vector ID | Structural Fault / Negative Input | Expected Structural Outcome |
 |---|---|---|
 | `SP-NEG-01` | Unregistered `ScopeKind` (e.g., raw `Tenant`), missing required `Environment` dimension, or `Forbidden` parent-child edge (`Session -> Task`) | Structurally rejected (`SCOPE_INVALID`); invalid scope fails structural validation prior to entering domain scope-resolution output (runtime downstream execution blocking is delegated to Owner I/H). |
-| `SP-NEG-02` | *(Delegated to Owner I)* Runtime audit-sink I/O failure on `VALIDATED` or `REJECTED` paths | Governed exclusively by `09-security-governance/scope-and-revocation-policy.md` §6.1: `VALIDATED` path pre-execution audit failure transitions to `REJECTED` and returns `AUDIT_UNAVAILABLE` (fail-closed, zero silent allow); `REJECTED` path audit failure preserves the original denial error code (never masked) and increments the mandatory `scope_audit_write_failure_total` metric. |
+| `SP-NEG-02` | *(Delegated to Owner I)* Runtime audit-sink I/O failure on `VALIDATED` or `REJECTED` paths | Governed exclusively by `09-security-governance/scope-and-revocation-policy.md` §6.1: `VALIDATED` path pre-execution audit failure transitions to `REJECTED` and returns `AUDIT_UNAVAILABLE` (fail-closed, zero silent allow); `REJECTED` path audit failure preserves the original denial error code (e.g., `SCOPE_DENIED`, `SCOPE_INVALID`, or `SCOPE_CYCLE_DETECTED`; never masked) and increments the mandatory `scope_audit_write_failure_total` metric. |
 | `SP-NEG-03` | Cyclic `parent_scope_ids` / `parent_scope_id` chain (`T1 -> T2 -> T1`) or same-ID self-reference (`T1 -> T1`) | Structurally rejected (`SCOPE_CYCLE_DETECTED`); traversal halts immediately without infinite recursion. |
-| `DM-SP-NEG-04` | Missing or ambiguous `ScopeContext` at `03-memory-brain` inbound boundary | Structurally rejected (`SCOPE_INVALID`); `03-memory-brain` MUST NOT infer, default, or fabricate `ScopeContext`. |
+| `DM-SP-NEG-04` | Missing or ambiguous `ScopeContext` at `03-memory-brain` inbound boundary | Structurally rejected (`UNBOUND -> REJECTED`, `SCOPE_INVALID`); `03-memory-brain` MUST NOT infer, default, or fabricate `ScopeContext`. |
