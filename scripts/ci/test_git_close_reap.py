@@ -51,7 +51,7 @@ class GitCloseReapTests(unittest.TestCase):
         git.close()
 
         self.assertIsNone(git._batch_proc)
-        self.assertIsNotNone(proc.poll())
+        # Git.close() must reap the child; do not call poll(), which reaps it.
         self.assertEqual(proc.returncode, -signal.SIGKILL)
         # Verify no un-reaped zombie remains for this PID.
         with self.assertRaises(ChildProcessError):

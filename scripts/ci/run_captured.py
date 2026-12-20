@@ -1,19 +1,31 @@
-
 #!/usr/bin/env python3
 """Run a command, save stdout to a file, and expose failures in CI logs.
 
 The output file retains stdout exactly, including when the child exits
 non-zero. Successful stdout is not duplicated into the job log. Stderr is
 forwarded on success; on failure both streams and the exit code are logged.
+On POSIX, the command runs in its own process group so timeouts and outer
+termination signals clean up the complete subprocess tree.
 """
 
+import math
 import os
 from pathlib import Path
+import signal
 import subprocess
 import sys
+import time
 
 DEFAULT_TIMEOUT_SECONDS = 600.0
 MAX_TIMEOUT_SECONDS = 3600.0
+DEFAULT_KILL_GRACE_SECONDS = 2.0
+MAX_KILL_GRACE_SECONDS = 10.0
+
+
+class _CapturedSignal(Exception):
+    def __init__(self, signum: int) -> None:
+        super().__init__(signum)
+        self.signum = signum
 
 
 def _resolve_timeout_seconds() -> float | None:
@@ -28,7 +40,7 @@ def _resolve_timeout_seconds() -> float | None:
             file=sys.stderr,
         )
         return None
-    if value <= 0 or value > MAX_TIMEOUT_SECONDS or value != value:
+    if not math.isfinite(value) or value <= 0 or value > MAX_TIMEOUT_SECONDS:
         print(
             f"INVALID RUN_CAPTURED_TIMEOUT_SECONDS: {raw!r} (must be in (0, {MAX_TIMEOUT_SECONDS}])",
             file=sys.stderr,
@@ -37,12 +49,91 @@ def _resolve_timeout_seconds() -> float | None:
     return value
 
 
-def _to_bytes(data) -> bytes:
-    if data is None:
-        return b""
-    if isinstance(data, bytes):
-        return data
-    return str(data).encode("utf-8", errors="replace")
+def _resolve_kill_grace_seconds() -> float:
+    raw = os.environ.get("RUN_CAPTURED_KILL_GRACE_SECONDS")
+    if raw is None or not raw.strip():
+        return DEFAULT_KILL_GRACE_SECONDS
+    try:
+        value = float(raw.strip())
+    except ValueError:
+        return DEFAULT_KILL_GRACE_SECONDS
+    if not math.isfinite(value):
+        return DEFAULT_KILL_GRACE_SECONDS
+    return min(max(value, 0.0), MAX_KILL_GRACE_SECONDS)
+
+
+def _signal_process_group(proc: subprocess.Popen[bytes], signum: int) -> None:
+    if os.name == "posix":
+        try:
+            os.killpg(proc.pid, signum)
+        except ProcessLookupError:
+            pass
+    elif proc.poll() is None:
+        try:
+            proc.send_signal(signum)
+        except ProcessLookupError:
+            pass
+
+
+def _process_group_exists(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _terminate_process_group(
+    proc: subprocess.Popen[bytes], grace_seconds: float
+) -> tuple[bytes, bytes]:
+    deadline = time.monotonic() + grace_seconds
+    _signal_process_group(proc, signal.SIGTERM)
+    try:
+        captured = proc.communicate(timeout=grace_seconds)
+    except subprocess.TimeoutExpired:
+        _signal_process_group(proc, signal.SIGKILL)
+        captured = proc.communicate()
+    else:
+        # A descendant may close inherited pipes and outlive the direct child.
+        # In that case communicate() can finish before the grace period; keep
+        # the group isolated until the deadline, then kill any remaining member.
+        if os.name == "posix" and _process_group_exists(proc.pid):
+            remaining = deadline - time.monotonic()
+            if remaining > 0:
+                time.sleep(remaining)
+            if _process_group_exists(proc.pid):
+                _signal_process_group(proc, signal.SIGKILL)
+    finally:
+        # communicate() normally reaps the direct child; wait() is also safe
+        # when it has already been reaped and makes the ownership explicit.
+        proc.wait()
+    return captured
+
+
+def _write_output(path: Path, stdout: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(stdout)
+
+
+def _log_failure(message: str, stdout: bytes, stderr: bytes) -> None:
+    sys.stdout.write(f"{message}\n")
+    sys.stdout.write("----- CAPTURED COMMAND STDOUT BEGIN -----\n")
+    sys.stdout.flush()
+    if stdout:
+        sys.stdout.buffer.write(stdout)
+        if not stdout.endswith(b"\n"):
+            sys.stdout.buffer.write(b"\n")
+    sys.stdout.write("----- CAPTURED COMMAND STDOUT END -----\n")
+    sys.stdout.write("----- CAPTURED COMMAND STDERR BEGIN -----\n")
+    sys.stdout.flush()
+    if stderr:
+        sys.stdout.buffer.write(stderr)
+        if not stderr.endswith(b"\n"):
+            sys.stdout.buffer.write(b"\n")
+    sys.stdout.write("----- CAPTURED COMMAND STDERR END -----\n")
+    sys.stdout.flush()
 
 
 def main(argv=None):
@@ -59,72 +150,75 @@ def main(argv=None):
     timeout_seconds = _resolve_timeout_seconds()
     if timeout_seconds is None:
         return 2
+    grace_seconds = _resolve_kill_grace_seconds()
 
     try:
-        completed = subprocess.run(
+        proc = subprocess.Popen(
             command,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            check=False,
-            timeout=timeout_seconds,
+            start_new_session=(os.name == "posix"),
         )
-    except subprocess.TimeoutExpired as exc:
-        stdout_bytes = _to_bytes(exc.stdout)
-        stderr_bytes = _to_bytes(exc.stderr)
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        output_path.write_bytes(stdout_bytes)
-        sys.stdout.write(
-            f"CAPTURED COMMAND TIMED OUT AFTER {timeout_seconds:g}s\n"
-        )
-        sys.stdout.write("----- CAPTURED COMMAND STDOUT BEGIN -----\n")
-        sys.stdout.flush()
-        if stdout_bytes:
-            sys.stdout.buffer.write(stdout_bytes)
-            if not stdout_bytes.endswith(b"\n"):
-                sys.stdout.buffer.write(b"\n")
-        sys.stdout.write("----- CAPTURED COMMAND STDOUT END -----\n")
-        sys.stdout.write("----- CAPTURED COMMAND STDERR BEGIN -----\n")
-        sys.stdout.flush()
-        if stderr_bytes:
-            sys.stdout.buffer.write(stderr_bytes)
-            if not stderr_bytes.endswith(b"\n"):
-                sys.stdout.buffer.write(b"\n")
-        sys.stdout.write("----- CAPTURED COMMAND STDERR END -----\n")
-        sys.stdout.flush()
-        return 124
     except OSError as exc:
         print(f"CAPTURED COMMAND COULD NOT START: {exc}", file=sys.stderr)
         return 127
 
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_bytes(completed.stdout)
+    previous_handlers = {}
 
-    if completed.returncode == 0:
-        if completed.stderr:
-            sys.stderr.buffer.write(completed.stderr)
+    def handle_outer_signal(signum, _frame):
+        raise _CapturedSignal(signum)
+
+    for signum in (signal.SIGTERM, signal.SIGINT):
+        try:
+            previous_handlers[signum] = signal.getsignal(signum)
+            signal.signal(signum, handle_outer_signal)
+        except ValueError:
+            # signal.signal is only available from the main interpreter thread.
+            previous_handlers.pop(signum, None)
+
+    try:
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout_seconds)
+        except subprocess.TimeoutExpired:
+            for signum in previous_handlers:
+                signal.signal(signum, signal.SIG_IGN)
+            stdout, stderr = _terminate_process_group(proc, grace_seconds)
+            _write_output(output_path, stdout)
+            _log_failure(
+                f"CAPTURED COMMAND TIMED OUT AFTER {timeout_seconds:g}s",
+                stdout,
+                stderr,
+            )
+            return 124
+        except _CapturedSignal as exc:
+            for signum in previous_handlers:
+                signal.signal(signum, signal.SIG_IGN)
+            stdout, stderr = _terminate_process_group(proc, grace_seconds)
+            _write_output(output_path, stdout)
+            _log_failure(
+                f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {exc.signum}",
+                stdout,
+                stderr,
+            )
+            return 128 + exc.signum
+        finally:
+            for signum, previous in previous_handlers.items():
+                signal.signal(signum, previous)
+    except OSError as exc:
+        print(f"CAPTURED COMMAND COULD NOT COMPLETE: {exc}", file=sys.stderr)
+        return 127
+
+    returncode = proc.wait()
+    _write_output(output_path, stdout)
+
+    if returncode == 0:
+        if stderr:
+            sys.stderr.buffer.write(stderr)
             sys.stderr.buffer.flush()
         return 0
 
-    sys.stdout.write(
-        f"CAPTURED COMMAND EXIT CODE: {completed.returncode}\n"
-    )
-    sys.stdout.write("----- CAPTURED COMMAND STDOUT BEGIN -----\n")
-    sys.stdout.flush()
-    if completed.stdout:
-        sys.stdout.buffer.write(completed.stdout)
-        if not completed.stdout.endswith(b"\n"):
-            sys.stdout.buffer.write(b"\n")
-    sys.stdout.write("----- CAPTURED COMMAND STDOUT END -----\n")
-    sys.stdout.write("----- CAPTURED COMMAND STDERR BEGIN -----\n")
-    sys.stdout.flush()
-    if completed.stderr:
-        sys.stdout.buffer.write(completed.stderr)
-        if not completed.stderr.endswith(b"\n"):
-            sys.stdout.buffer.write(b"\n")
-    sys.stdout.write("----- CAPTURED COMMAND STDERR END -----\n")
-    sys.stdout.flush()
-
-    return completed.returncode
+    _log_failure(f"CAPTURED COMMAND EXIT CODE: {returncode}", stdout, stderr)
+    return returncode
 
 
 if __name__ == "__main__":
