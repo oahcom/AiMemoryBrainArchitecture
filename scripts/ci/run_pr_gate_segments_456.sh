@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Required PR Gate subprocess tests run before the metadata-only fast path too.
-python -m unittest scripts.ci.test_run_captured scripts.ci.test_git_close_reap -v
+python -m unittest scripts.ci.test_run_captured scripts.ci.test_git_batch_reader scripts.ci.test_git_close_reap -v
 
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ "$GITHUB_EVENT_ACTION" = "edited" ] && [ "${GITHUB_EVENT_BASE_CHANGED:-false}" != "true" ]; then
   echo "::notice::pull_request:edited fast-path (base unchanged) — running PR-body path-claims check only."

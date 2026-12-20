@@ -104,32 +104,33 @@ class GitBatchReaderTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             pidfile = root / "grandchild.pid"
+            child_script = "import signal, time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)"
             script = (
                 "import pathlib, signal, subprocess, sys, time\n"
-                "child = subprocess.Popen([sys.executable, '-c', \\\"import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(60)\\\"])\n"
+                f"child = subprocess.Popen([sys.executable, '-c', {child_script!r}])\n"
                 f"pathlib.Path({str(pidfile)!r}).write_text(str(child.pid))\n"
                 "signal.signal(signal.SIGTERM, signal.SIG_IGN)\n"
                 "time.sleep(60)\n"
             )
             env = self._fake_git(root, script)
-            with mock.patch.dict(os.environ, {**env, READ_TIMEOUT_ENV: "0.1", CLOSE_GRACE_ENV: "0.05"}):
+            with mock.patch.dict(os.environ, {**env, READ_TIMEOUT_ENV: "2", CLOSE_GRACE_ENV: "0.05"}):
                 reader = GitBatchReader(root)
                 with self.assertRaises(TimeoutError):
                     reader.batch_check("hang")
                 self.assertIsNone(reader._processes["check"])
-            if pidfile.exists():
-                pid = int(pidfile.read_text())
-                deadline = time.monotonic() + 2
-                while time.monotonic() < deadline:
-                    try:
-                        state = Path(f"/proc/{pid}/stat").read_text().split()[2]
-                    except FileNotFoundError:
-                        break
-                    if state == "Z":
-                        break
-                    time.sleep(0.02)
-                else:
-                    self.fail(f"grandchild {pid} survived process-group SIGKILL")
+            self.assertTrue(pidfile.exists(), "fake git never reported its grandchild PID")
+            pid = int(pidfile.read_text())
+            deadline = time.monotonic() + 2
+            while time.monotonic() < deadline:
+                try:
+                    state = Path(f"/proc/{pid}/stat").read_text().split()[2]
+                except FileNotFoundError:
+                    break
+                if state == "Z":
+                    break
+                time.sleep(0.02)
+            else:
+                self.fail(f"grandchild {pid} survived process-group SIGKILL")
 
 
 if __name__ == "__main__":

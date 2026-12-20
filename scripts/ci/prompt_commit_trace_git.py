@@ -16,7 +16,6 @@ except ImportError:
     from git_batch_reader import GitBatchReader
 from pathlib import Path
 
-_VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 PLACEHOLDERS = {
     "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
