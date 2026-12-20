@@ -392,10 +392,11 @@ The following transition model is a candidate for E/D/I review, not a claim that
 | Processing -> Compiled | Successful durable publication | Exact Event/WorkItem binding and durable publication evidence |
 | Pending -> Suppressed | Applicable D Forget Fence | Authoritative D fence validation |
 | Processing -> Suppressed | Forget races with processing | Fence validation and rejection of late publication |
-| Processing -> DeadLetter | Permanent validation failure or exhausted retry policy | Durable failure classification and attempt evidence |
+| Processing -> RejectedSchemaInvalid / RejectedAuthzRevoked | Permanent validation or authorization failure (`ERR_SCHEMA_INVALID`, `ERR_AUTHZ_REVOKED`; `ERR_FORGET_FENCE_SUPERSEDED` transitions directly to `Suppressed` / `SupersededByForget`) | Durable permanent failure classification; MUST NOT retry and MUST NOT enter `DeadLetter` (`DEAD_LETTERED`) |
+| Processing -> DeadLetter | Exhausted retry policy on retryable transient lock/IO/downstream faults only (not permanent validation failures) | Durable failure classification, retry exhaustion evidence, and attempt evidence |
 | DeadLetter -> new Pending attempt | Explicit authorized replay | New attempt identity, current I authorization and D Forget revalidation |
 
-`Compiled` and `Suppressed` MUST be irreversible terminal outcomes for the corresponding accepted intent.
+`Compiled` (`PUBLISHED`), `Suppressed` (`SupersededByForget`), `RejectedSchemaInvalid`, and `RejectedAuthzRevoked` MUST be irreversible terminal outcomes for the corresponding accepted intent.
 
 `DeadLetter` MUST be excluded from ordinary pending work. Any authorized replay MUST create a separately identifiable attempt and MUST NOT erase the previous attempt's failure evidence.
 
@@ -414,7 +415,7 @@ E's eventual contract MUST establish:
 7. Explicit retryable versus permanent failure classification.
 8. Restart recovery from durable state rather than process-local memory.
 9. DLQ replay that preserves prior attempt history.
-10. Queries that exclude Compiled, Suppressed and DeadLetter from ordinary eligible work.
+10. Queries that exclude all irreversible terminal states (`Compiled`/`PUBLISHED`, `Suppressed`/`SupersededByForget`, `RejectedSchemaInvalid`, `RejectedAuthzRevoked`) and `DeadLetter` (`DEAD_LETTERED`) from ordinary eligible work.
 
 The V3 single-SQLite-file and shared SqliteUnitOfWork constraints apply where these records participate in the same Phase 1 durable transaction. Independent transaction coordinators and false atomicity claims are prohibited.
 
@@ -422,7 +423,7 @@ The V3 single-SQLite-file and shared SqliteUnitOfWork constraints apply where th
 
 All seven compile-outbox E/D/I architecture decisions previously marked `UNRESOLVED` here are closed at the Stage 1 architecture-contract layer by `03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md` (Issue `#3406`, `SEC14-03`; invariants `I-16`, `I-20`, `I-23`, `I-24`; state-name alignment `Pending`=`PENDING`, `Processing`=`IN_FLIGHT`, `Compiled`=`PUBLISHED`, `Suppressed`=`SupersededByForget`, `DeadLetter`=`DEAD_LETTERED`, plus permanent rejection terminals `RejectedSchemaInvalid` and `RejectedAuthzRevoked`):
 
-- **Lease expiry, fencing, and renewal policy (§2):** strictly monotonic `lease_fence_token: u64` incremented on every claim or preemption, enforced at commit with 1:1 `compile_intent_id` / `outbox_id` / `payload_digest` / `lease_epoch` binding (stale holders fail closed with `LEASE_EPOCH_STALE`), and bounded lease limits `lease_ttl_ms = 30_000`, `max_renewals = 3`, `max_total_lease_duration_ms = 120_000`.
+- **Lease expiry, fencing, and renewal policy (§2, §4 step 1):** strictly monotonic `lease_fence_token: u64` incremented on every claim or preemption, enforced at commit with 1:1 `compile_intent_id` / `outbox_id` / `payload_digest` / `lease_epoch` binding (stale holders fail closed with `LEASE_EPOCH_STALE`), and bounded lease limits `lease_ttl_ms = 30_000`, `max_renewals = 3`, `max_total_lease_duration_ms = 120_000`.
 - **Retryable vs. permanent error taxonomy (§3):** 2xN classification where `ERR_FORGET_FENCE_SUPERSEDED` transitions directly to `SupersededByForget` and `ERR_SCHEMA_INVALID` / `ERR_AUTHZ_REVOKED` transition directly to `RejectedSchemaInvalid` / `RejectedAuthzRevoked` (permanent terminals: MUST NOT retry and MUST NOT enter `DEAD_LETTERED`); only retryable transient lock/IO/downstream faults may retry and enter `DEAD_LETTERED` upon exhaustion.
 - **Maximum retry count and backoff policy (§3):** single-layer Full Jitter backoff (`base = 1s`, `cap = 60s`, `max_attempts = 5`) with a 10% retry token-bucket budget; `DEAD_LETTERED` is entered only after exhausting all 5 attempts.
 - **Authoritative DLQ replay actor and authorization operation (§5):** `CompileOutboxReplayOperator` MAY replay only `DEAD_LETTERED` entries, minting a fresh UUIDv7 `AttemptId` while preserving `origin_attempt_id` and prior attempt failure evidence, after Rank 0 lock-free synchronous Owner I real-time authorization and Owner D real-time `ForgetFence` re-verification (otherwise terminalizing to `RejectedAuthzRevoked` or `SupersededByForget`; blind redrive is prohibited).
