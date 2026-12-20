@@ -45,7 +45,7 @@ document_metadata:
 - Document ID: DOMAIN-REL-PROV-001
 - Version: 1.0
 - Source: [Normative source specification](../../../02-domain-model/relationships-and-provenance.md)
-- Source revision: 5293fe7e941eb19a89b046613473aceaecf1585e
+- Source revision: 552f1fbf582f75ac3ec33ee41dbe8a268a3a6c58
 - Chinese counterpart: [关系与来源链模型](../../zh-CN/02-domain-model/relationships-and-provenance.md)
 - Status: Core semantics, two-tier SemVer relation vocabulary, GRADE `EvidenceStrengthTier` orthogonality, and exact non-probabilistic lineage compaction DECIDED (Phase 1 / `COG-20261209-02`); full canonical graph representation/persistence/traversal OPEN (Phase 2)
 - Owner: Memory Domain Model, with Evidence & Provenance and Entity/Relationship Managers executing the contracts
@@ -166,6 +166,8 @@ Context Entry is a presentation/reference, not a new canonical derivation. If co
 ### Memory Source
 
 A typed provenance edge with memory_source_id, typed source_ref (versioned where possible), source_role (primary, supporting, contradicting, context), optional locator, scope, and creation time.
+
+**Stage-2 legacy reconciliation note (`#1168`, `Draft / Candidate / Unverified`):** The legacy wording above assigning `locator`, `scope`, and creation time to `Memory Source` is under reconciliation and defers to `02-domain-model/memory-source-provenance-contract.md` (currently `Draft / Candidate / Unverified`, `canonical_conflict_status: Under-Review`, `normative_status: Informative`; formal supersession and normative promotion require Owner B ratification). Under that candidate contract, `Provenance` (`Provenance.source_edges[]`) is the sole derivation-lineage authority, `MemorySource` is a constrained specialization bound 1-to-1 via immutable `provenance_edge_ref = (provenance_id, edge_index)` re-stating only `memory_source_id`, `source_ref`, and `source_role` (`role`), and source-level `locator`, `Scope`, creation/recording time, availability, and integrity digest authority remain exclusively owned by `Evidence` (per §12.1, with optional edge-local `locator_spans[]` on `Provenance.source_edges[]`). Consumers MUST NOT treat `MemorySource` as an independent competing lineage graph or authoritative carrier of `locator`, `scope`, or creation time; orphan `MemorySource` records (`ORPHAN_MEMORY_SOURCE_REJECTED`) and any edge divergence (`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`) fail closed.
 
 ### Derivation record
 
