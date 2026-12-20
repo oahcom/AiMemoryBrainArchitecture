@@ -829,4 +829,97 @@ jobs:
 
       - name: Run PR-Issue linkage and remediation unit tests
         id: pr_issue_linkage_unit_tests
-        if: always() && !cancelled() 
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
+
+      - name: Fast-Track workflow regression unit tests
+        id: fast_track_workflow_tests
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        shell: bash
+        run: bash scripts/ci/run_pr_gate_fast_track_workflow_tests_step.sh
+
+      - name: Validate Fast-Track Owner ACKs
+        id: fast_track_owner_ack
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: bash scripts/ci/run_fast_track_owner_ack_step.sh
+
+      - name: Upload Fast-Track Owner ACK verdict artifact
+        id: upload_fast_track_owner_ack
+        if: always() && !cancelled() && github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && steps.fast_track_owner_ack.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fast-track-owner-ack-verdict
+          path: |
+            ${{ runner.temp }}/fast_track_ack_verdict.v1.json
+            ${{ runner.temp }}/fast_track_ack_status.md
+          if-no-files-found: ignore
+
+      - name: Release Boarding Preflight unit tests
+        id: release_boarding_preflight_tests
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/ci/test_check_pr_base_release_guard.py
+          python3 -m unittest scripts/ci/test_release_diff_fingerprint.py -v
+          python3 -m unittest scripts/ci/test_check_release_boarding_preflight.py -v
+
+      - name: Release PR Owner Gate unit tests
+        id: release_pr_owner_gate_tests
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.checkout_base.outcome }}" = "success" ] && [ -f "_trusted_base/scripts/ci/test_check_release_pr_owner_gate.py" ]; then
+            python3 _trusted_base/scripts/ci/test_check_release_pr_owner_gate.py
+          fi
+          python3 scripts/ci/test_markdown_strip.py
+          python3 scripts/ci/test_check_release_pr_owner_gate.py
+
+      - name: Aggregate Test reachability verdict (hard-gate vs advisory)
+        if: always() && !cancelled()
+        shell: bash
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          FAST_PASS: ${{ needs.fast-pass-gate.outputs.fast_pass || 'false' }}
+          PR_BASE_REF: ${{ github.base_ref }}
+          PR_HEAD_REF: ${{ github.head_ref }}
+          PR_IS_DRAFT: ${{ github.event.pull_request.draft || false }}
+          AIMBA_REQUIRE_UNVERIFIED_INDEX: ${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}
+          OUT_CHECKOUT_HEAD: ${{ steps.checkout_head.outcome }}
+          OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
+          OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUT_CHECKOUT_BASE: ${{ steps.checkout_base.outcome }}
+          OUT_PR_BASE_RELEASE_GUARD: ${{ steps.pr_base_release_guard.outcome }}
+          OUT_TEST_REACHABILITY: ${{ steps.test_reachability.outcome }}
+          OUT_CLEAN_MERGE_BASE_TESTS: ${{ steps.clean_merge_base_tests.outcome }}
+          OUT_REQUIRED_CONTEXT_EXECUTION_TESTS: ${{ steps.required_context_execution_tests.outcome }}
+          OUT_ISSUE_CLOSURE_UNIT_TESTS: ${{ steps.issue_closure_unit_tests.outcome }}
+          OUT_FAST_TRACK_WORKFLOW_TESTS: ${{ steps.fast_track_workflow_tests.outcome }}
+          OUT_RELEASE_BOARDING_PREFLIGHT_TESTS: ${{ steps.release_boarding_preflight_tests.outcome }}
+          OUT_RELEASE_PR_OWNER_GATE_TESTS: ${{ steps.release_pr_owner_gate_tests.outcome }}
+          OUT_RELEASE_BOARDING_PREFLIGHT: ${{ steps.release_boarding_preflight.outcome }}
+          OUT_RELEASE_PR_OWNER_GATE: ${{ steps.release_pr_owner_gate.outcome }}
+          OUT_PR_ISSUE_LINKAGE_UNIT_TESTS: ${{ steps.pr_issue_linkage_unit_tests.outcome }}
+          OUT_PR_ISSUE_LINKAGE: ${{ steps.pr_issue_linkage.outcome }}
+          OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED: ${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}
+          OUT_PR_FILE_OVERLAP_GUARD: ${{ steps.pr_file_overlap_guard.outcome }}
+          OUT_BRANCH_FRESHNESS: ${{ steps.branch_freshness.outcome }}
+          OUT_REQUIRED_CONTEXT_DRIFT: ${{ steps.required_context_drift.outcome }}
+          OUT_SE_SELFTEST: ${{ steps.se_selftest.outcome }}
+          OUT_SE_VALIDATE: ${{ steps.se_validate.outcome }}
+          OUT_SE_BIND: ${{ steps.se_bind.outcome }}
+          OUT_SESSION_IDENTITY_RATCHET: ${{ steps.session_identity_ratchet.outcome }}
+          OUT_FAST_TRACK_OWNER_ACK: ${{ steps.fast_track_owner_ack.outcome }}
+          OUT_UPLOAD_FAST_TRACK_OWNER_ACK: ${{ steps.upload_fast_track_owner_ack.outcome }}
+        run: bash scripts/ci/aggregate_test_reachability_verdict.sh
