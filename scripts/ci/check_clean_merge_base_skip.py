@@ -200,6 +200,7 @@ _REACHABILITY_FULL_STEPS = (
     "Checkout PR head with full history",
     "Check test reachability",
     "PR Base Release Guard (enforce-release-base)",
+    "Release PR Owner Gate",
     "Aggregate Test reachability verdict (hard-gate vs advisory)",
 )
 

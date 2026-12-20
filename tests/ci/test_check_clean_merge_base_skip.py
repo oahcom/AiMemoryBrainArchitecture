@@ -70,6 +70,7 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
             {"name": "Checkout PR head with full history", "conclusion": "success"},
             {"name": "Check test reachability", "conclusion": "success"},
             {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "skipped"},
+            {"name": "Release PR Owner Gate", "conclusion": "success"},
             {"name": "Aggregate Test reachability verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
     else:
@@ -92,6 +93,7 @@ def _complete_jobs(*, fast_pass: bool = False, skip_edited_guards: bool = False)
             {"name": "Checkout PR head with full history", "conclusion": "success"},
             {"name": "Check test reachability", "conclusion": "success"},
             {"name": "PR Base Release Guard (enforce-release-base)", "conclusion": "success"},
+            {"name": "Release PR Owner Gate", "conclusion": "success"},
             {"name": "Aggregate Test reachability verdict (hard-gate vs advisory)", "conclusion": "success"},
         ]
     bmcp_steps = (
@@ -344,6 +346,15 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
                 bmcp["steps"] = bmcp_steps
                 complete[1] = bmcp
                 self.assertFalse(fp._is_complete_pr_gate_run(complete))
+
+    def test_parent1_missing_release_owner_gate_disables_fast_pass(self) -> None:
+        complete = _complete_jobs()
+        reach = dict(complete[2])
+        reach["steps"] = [
+            step for step in reach["steps"] if step["name"] != "Release PR Owner Gate"
+        ]
+        complete[2] = reach
+        self.assertFalse(fp._is_complete_pr_gate_run(complete))
 
     def test_parent1_bmcp_masked_step_failure_blocks_fast_pass(self) -> None:
         complete = _complete_jobs(fast_pass=True)

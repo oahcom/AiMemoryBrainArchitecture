@@ -254,9 +254,10 @@ jobs:
           source scripts/ci/ci_segment_lib.sh
           init_segment "pure-arch-guard"
           base_wt="${RUNNER_TEMP:-/tmp}/pure-arch-guard-base"
-          # Trap variables must expand when the EXIT trap runs.
-          # shellcheck disable=SC2016
-          trap 'git worktree remove --force "$base_wt" >/dev/null 2>&1 || rm -rf "$base_wt"' EXIT
+          cleanup_pure_arch_base_worktree() {
+            git worktree remove --force "$base_wt" >/dev/null 2>&1 || rm -rf "$base_wt"
+          }
+          trap cleanup_pure_arch_base_worktree EXIT
           run_check "pure_arch_guard_enforce" bash -euo pipefail -c 'git worktree add --detach "$1" "$BASE_SHA" >/dev/null 2>&1 && (cd "$1" && python3 scripts/ci/pure_arch_guard.py)' _ "$base_wt"
           run_check "test_pure_arch_guard" env PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_pure_arch_guard.py -v
           finish_segment
