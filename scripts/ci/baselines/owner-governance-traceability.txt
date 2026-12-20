@@ -13,7 +13,6 @@
 # Four additional steward entries represent measured Draft metadata defects.
 # These entries remain fatal until their source documents are repaired.
 # Preserve this explanatory header when replacing the entries.
-APPROVAL_AUTHORITY_UNRESOLVED	14-ai-development/prompts/global/chatgpt-session-contract-v2.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/req02-fts5-vs-like-decision.md

@@ -355,7 +355,7 @@ def write_baseline() -> int:
             print(
                 "baseline write refused: cannot prove the new baseline only "
                 "shrinks because the current baseline is missing: "
-                f"{_g("BASELINE_PATH", BASELINE_PATH).relative_to(_g("ROOT", ROOT))}",
+                f"{_g('BASELINE_PATH', BASELINE_PATH).relative_to(_g('ROOT', ROOT))}",
                 file=sys.stderr,
             )
             return 2
