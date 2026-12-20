@@ -12,7 +12,8 @@ document_metadata:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3468 (SR20-01): English mirror of producer barrier registry, 10-state ProducerWork attempt fencing, DLQ BARRIER_OPEN governance, and immutable BarrierReconciliationReceipt late-derivative chain"
+        - "14-ai-development/work-items/AID-2027-1055/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-994/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -47,10 +48,10 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
-- Source revision: b430ae40aaadbef8ea8d0d6a90e4906e8b3f9163
+- Source revision: 2234c624b9967cc44997f74f65f29cda4f4f5e51
 - Source: [Canonical root contract](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md).
 - Chinese counterpart: [生产者屏障注册表、DLQ 治理与迟到派生对账契约](../../zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- Status: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` via a zero-collision Stage-1 standalone contract, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; introduces **no new canonical invariants** and **0** physical Rust/crate line bindings; no tenth Owner exists outside Owners A–I).
+- Status: `Under-Review` / `Non-Canonical Mirror` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; pending Owner approval; zero runtime/CI conformance claimed; complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` via a zero-collision Stage-1 standalone contract, never touches `#3254`, consumes `SR19-02` `#3456` `authoritative_forget_fence_generation`, strictly binds to canonical invariants `I-16`, `I-20`, `I-22`, `I-23`/`I-24`, and `GOV-DOC-001`/`GOV-DOC-002`; introduces **no new canonical invariants** and **0** physical Rust/crate line bindings; no tenth Owner exists outside Owners A–I).
 - Cross-layer epoch isolation: `attempt_id` is strictly scoped to a single `ProducerWork` unit and MUST NOT be conflated, cast, or numerically compared with `barrier_epoch`, `fencing_epoch`, `authoritative_forget_fence_generation`, `PermissionEpoch`, or `CanonicalCommitCursor`.
 
 ## 1. Authoritative `ProducerClass` Registry Completeness & Fail-Closed Admission
