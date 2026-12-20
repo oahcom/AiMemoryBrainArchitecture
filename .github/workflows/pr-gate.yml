@@ -688,7 +688,7 @@ jobs:
               if [ -n "${GITHUB_OUTPUT:-}" ]; then
                 echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
               fi
-              if ! git fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index"; then
+              if ! git -C _trusted_base -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index"; then
                 echo "::error::Fail-Closed: remote unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} exists on origin but git fetch failed." >&2
                 exit 1
               fi
@@ -726,7 +726,7 @@ jobs:
           if [ -n "${GITHUB_OUTPUT:-}" ]; then
             echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"
           fi
-          "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
+          "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" --repo-root _trusted_base "${extra_args[@]}"
 
       - name: Check test reachability
         id: test_reachability

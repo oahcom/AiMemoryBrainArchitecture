@@ -50,6 +50,11 @@ class CleanMergeBaseWorkflowContractTests(unittest.TestCase):
         self.assertIn("git -C _trusted_base", linkage["run"])
         self.assertIn("ls-remote --exit-code --refs origin", linkage["run"])
         self.assertNotIn("git ls-remote --exit-code --refs origin", linkage["run"])
+        self.assertIn(
+            'git -C _trusted_base -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --depth=1 origin',
+            linkage["run"],
+        )
+        self.assertIn('--repo-root _trusted_base', linkage["run"])
 
     def test_fast_pass_aggregator_executes_without_workspace_checkout(self) -> None:
         reach_steps = self.workflow["jobs"]["test-reachability"]["steps"]
@@ -111,25 +116,69 @@ class CleanMergeBaseWorkflowContractTests(unittest.TestCase):
             self.assertIn("Required hard gate Test reachability passed", result.stdout)
 
     def test_issue_linkage_remote_works_from_trusted_checkout_only(self) -> None:
+        reach_steps = self.workflow["jobs"]["test-reachability"]["steps"]
+        linkage = next(step for step in reach_steps if step.get("id") == "pr_issue_linkage")
+        run = linkage["run"]
+        self.assertIn('git -C _trusted_base -c "http.https://github.com/.extraheader=${auth_hdr}" fetch', run)
+        self.assertIn('--repo-root _trusted_base', run)
+
         with tempfile.TemporaryDirectory() as temp_dir:
             workspace = Path(temp_dir)
             remote = workspace / "origin.git"
+            seed = workspace / "seed"
             trusted = workspace / "_trusted_base"
             subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            subprocess.run(["git", "init", str(seed)], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(seed), "config", "user.email", "ci@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(seed), "config", "user.name", "CI Test"], check=True)
+            index = {
+                "schema_version": 1,
+                "release_branch": "release/2026-12-20",
+                "watermark_sha": "a" * 40,
+                "entries": [],
+            }
+            import json
+            (seed / "unverified-index.json").write_text(json.dumps(index) + "\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(seed), "add", "unverified-index.json"], check=True)
+            subprocess.run(["git", "-C", str(seed), "commit", "-m", "seed index"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(seed), "branch", "-M", "ci/unverified-index"], check=True)
+            subprocess.run(["git", "-C", str(seed), "remote", "add", "origin", str(remote)], check=True)
+            subprocess.run(["git", "-C", str(seed), "push", "origin", "ci/unverified-index"], check=True, capture_output=True)
             subprocess.run(["git", "clone", str(remote), str(trusted)], check=True, capture_output=True)
             self.assertFalse((workspace / ".git").exists())
-            result = subprocess.run(
+
+            auth = "AUTHORIZATION: basic dGVzdA=="
+            fetch = subprocess.run(
                 [
                     "git", "-C", "_trusted_base",
-                    "-c", "http.https://github.com/.extraheader=AUTHORIZATION: basic dGVzdA==",
-                    "ls-remote", "--exit-code", "--refs", "origin", "refs/heads/ci/unverified-index",
+                    "-c", f"http.https://github.com/.extraheader={auth}",
+                    "fetch", "--depth=1", "origin",
+                    "refs/heads/ci/unverified-index:refs/remotes/origin/ci/unverified-index",
                 ],
                 cwd=workspace,
                 capture_output=True,
                 text=True,
                 check=False,
             )
-            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertEqual(fetch.returncode, 0, fetch.stderr)
+            resolved = subprocess.run(
+                ["git", "-C", "_trusted_base", "rev-parse", "--verify", "refs/remotes/origin/ci/unverified-index"],
+                cwd=workspace,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(resolved.returncode, 0, resolved.stderr)
+            self.assertTrue(resolved.stdout.strip())
+
+            from unverified_index import load_unverified_index_from_git_ref
+
+            loaded = load_unverified_index_from_git_ref(
+                trusted, "refs/remotes/origin/ci/unverified-index",
+                expected_release_branch="release/2026-12-20",
+            )
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded.release_branch, "release/2026-12-20")
 
     def test_required_rest_steps_are_completed_success_and_not_continue_on_error(self) -> None:
         jobs = self.workflow["jobs"]
