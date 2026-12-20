@@ -661,7 +661,7 @@ jobs:
 
           index_ref_state="error"
           ls_rc=0
-          auth_hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          auth_hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN:-}" | base64 -w0)"
           git -C _trusted_base -c "http.https://github.com/.extraheader=${auth_hdr}" \
             ls-remote --exit-code --refs origin "${AIMBA_UNVERIFIED_INDEX_REF}" >/dev/null 2>&1 || ls_rc=$?
           if [ "$ls_rc" -eq 0 ]; then
@@ -692,7 +692,7 @@ jobs:
                 echo "::error::Fail-Closed: remote unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} exists on origin but git fetch failed." >&2
                 exit 1
               fi
-              extra_args+=(--unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+              extra_args+=(--repo-root _trusted_base --unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
             elif [ "$index_ref_state" = "absent" ] && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
               echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is confirmed absent on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
             elif [ "$index_ref_state" = "absent" ]; then
@@ -726,7 +726,7 @@ jobs:
           if [ -n "${GITHUB_OUTPUT:-}" ]; then
             echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"
           fi
-          "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" --repo-root _trusted_base "${extra_args[@]}"
+          "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
 
       - name: Check test reachability
         id: test_reachability

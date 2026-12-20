@@ -678,7 +678,10 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 msg=f"step {untrusted_id} after non-continue-on-error trusted gates must include !cancelled()",
             )
 
-        self.assertEqual(agg_step.strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_step)
+        self.assertIn("aggregator=scripts/ci/aggregate_test_reachability_verdict.sh", agg_step)
+        self.assertIn('if [ ! -f "$aggregator" ]; then', agg_step)
+        self.assertIn('bash "$aggregator"', agg_step)
         agg_env = agg_step_obj.get("env", {})
         self.assertEqual(agg_env.get("OUT_RELEASE_PR_OWNER_GATE_TESTS"), "${{ steps.release_pr_owner_gate_tests.outcome }}")
         self.assertEqual(agg_env.get("OUT_RELEASE_PR_OWNER_GATE"), "${{ steps.release_pr_owner_gate.outcome }}")

@@ -456,7 +456,10 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         self.assertIn("refusing to execute untrusted PR head code", step["run"])
         self.assertIn("Fail-Closed: trusted base validator $validator is absent", step["run"])
         agg_step = next(s for s in validate_job["steps"] if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
-        self.assertEqual(agg_step["run"].strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_step["run"])
+        self.assertIn("aggregator=scripts/ci/aggregate_test_reachability_verdict.sh", agg_step["run"])
+        self.assertIn('if [ ! -f "$aggregator" ]; then', agg_step["run"])
+        self.assertIn('bash "$aggregator"', agg_step["run"])
         agg_env = agg_step["env"]
         self.assertEqual(agg_env["OUT_PR_ISSUE_LINKAGE_UNIT_TESTS"], "${{ steps.pr_issue_linkage_unit_tests.outcome }}")
         self.assertEqual(agg_env["OUT_CHECKOUT_BASE"], "${{ steps.checkout_base.outcome }}")
@@ -855,10 +858,12 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             git_shim = shim_dir / "git"
             git_shim.write_text(
                 f"#!/usr/bin/env bash\n"
-                f"if [ \"${{1:-}}\" = \"fetch\" ]; then\n"
-                f"  echo 'simulated fetch transport failure' >&2\n"
-                f"  exit 128\n"
-                f"fi\n"
+                f"for arg in \"$@\"; do\n"
+                f"  if [ \"$arg\" = \"fetch\" ]; then\n"
+                f"    echo 'simulated fetch transport failure' >&2\n"
+                f"    exit 128\n"
+                f"  fi\n"
+                f"done\n"
                 f"exec \"{real_git}\" \"$@\"\n",
                 encoding="utf-8",
             )
@@ -945,7 +950,10 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)"
         )
         agg_run = agg_step["run"]
-        self.assertEqual(agg_run.strip(), "bash scripts/ci/aggregate_test_reachability_verdict.sh")
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_run)
+        self.assertIn("aggregator=scripts/ci/aggregate_test_reachability_verdict.sh", agg_run)
+        self.assertIn('if [ ! -f "$aggregator" ]; then', agg_run)
+        self.assertIn('bash "$aggregator"', agg_run)
         self.assertEqual(agg_step["env"]["OUT_CHECKOUT_BASE"], "${{ steps.checkout_base.outcome }}")
         verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
         self.assertIn('if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] || [ "$GITHUB_EVENT_NAME" = "merge_group" ]; } && [ "${OUT_CHECKOUT_BASE:-}" != "success" ]; then', verdict_script)
