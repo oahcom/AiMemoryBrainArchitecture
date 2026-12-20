@@ -459,6 +459,67 @@ class ReachabilityTest(unittest.TestCase):
         self.assertIn("0 unreachable", err)
         self.assertIn("1 gate scripts, 0 unwired", err)
 
+    def test_inspection_command_arguments_do_not_reach_tests_or_wire_gates(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        gate = self.gate("scripts/ci/check_fake_gate.py")
+        self.auto_workflow(
+            "      - run: |\n"
+            "          cat pkg/test_x.py %s\n"
+            "          grep needle pkg/test_x.py %s\n"
+            "          head -n 2 pkg/test_x.py\n"
+            "          tail -n 2 %s\n"
+            "          wc -l pkg/test_x.py\n"
+            "          ls pkg/test_x.py %s\n"
+            "          stat pkg/test_x.py %s\n"
+            "          file pkg/test_x.py\n"
+            "          git diff -- pkg/test_x.py %s\n"
+            "          git show HEAD:pkg/test_x.py\n"
+            "          git log -- pkg/test_x.py\n"
+            "          python3 -m pytest --ignore pkg/test_x.py\n"
+            "          python3 -m pytest --ignore %s\n"
+            "          echo pkg/test_x.py %s\n"
+            "          printf '%%s' pkg/test_x.py\n"
+            "          diff -u pkg/test_x.py %s\n"
+            "          sha256sum pkg/test_x.py %s\n"
+            "          cp pkg/test_x.py %s\n"
+            "          mv pkg/test_x.py %s\n"
+            "          rm -f pkg/test_x.py %s\n"
+            "          chmod +x pkg/test_x.py %s\n"
+            "          touch pkg/test_x.py %s\n"
+            "          sed -n '1p' pkg/test_x.py\n"
+            "          awk '{print}' %s\n"
+            % ((gate,) * 16)
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pkg/test_x.py", out)
+        self.assertIn(gate, out)
+        self.assertIn("1 of 1 test files", err)
+        self.assertIn("::error::Gate wiring", err)
+
+    def test_execution_wrappers_still_reach_tests_and_gate_scripts(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        gate = self.gate("scripts/check_wrapped_gate.py")
+        nested = self.root / "scripts" / "ci" / "run_nested.sh"
+        nested.parent.mkdir(parents=True, exist_ok=True)
+        nested.write_text(
+            "python3 pkg/test_x.py\npython3 %s\n" % gate,
+            encoding="utf-8",
+        )
+        self.auto_workflow(
+            "      - run: |\n"
+            "          env python3 pkg/test_x.py\n"
+            "          exec python3 pkg/test_x.py\n"
+            "          timeout 10s python3 pkg/test_x.py\n"
+            "          xargs python3 pkg/test_x.py\n"
+            "          bash scripts/ci/run_nested.sh\n"
+            "          env python3 %s\n" % gate
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("1 test files, 1 reachable, 0 unreachable", err)
+        self.assertIn("1 gate scripts, 0 unwired", err)
+
     def test_gate_in_a_block_scalar_run_is_wired_by_basename(self):
         self.gate("scripts/ci/check_thing.py")
         self.auto_workflow(

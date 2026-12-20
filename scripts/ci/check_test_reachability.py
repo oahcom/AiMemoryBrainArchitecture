@@ -59,6 +59,7 @@ from reachability_workflow_parser import (  # noqa: E402
     extract_commands_from_blocks,
     extract_exec_tokens,
     extract_triggers,
+    _execution_targets,
     is_disabled_if,
     load_config,
     normalize_token,
@@ -335,28 +336,29 @@ def collectability_calls(commands):
     """[(kind, path token)] for python invocations that name a test file."""
     calls = []
     for _, tokens in commands:
-        for index, token in enumerate(tokens):
-            if not PYTHON_RE.match(Path(token).name):
+        if not tokens or not PYTHON_RE.match(Path(tokens[0]).name):
+            continue
+        invocation = _python_invocation(tokens)
+        if invocation is None:
+            continue
+        kind, target, next_index = invocation
+        rest = tokens[next_index:]
+        if kind == "module" and target == "unittest":
+            if rest[:1] == ["discover"]:
                 continue
-            invocation = _python_invocation(tokens[index:])
-            if invocation is None:
-                continue
-            kind, target, next_index = invocation
-            rest = tokens[index + next_index:]
-            if kind == "module" and target == "unittest":
-                calls.extend(
-                    ("ZERO_COLLECTION", normalize_token(arg))
-                    for arg in rest
-                    if arg.endswith(".py") and not arg.startswith("-")
-                )
-            elif kind == "module" and target == "pytest":
-                calls.extend(
-                    ("PYTEST_ZERO", normalize_token(arg))
-                    for arg in rest
-                    if arg.endswith(".py") and not arg.startswith("-")
-                )
-            elif kind == "script" and target.endswith(".py"):
-                calls.append(("MISSING_ENTRYPOINT", normalize_token(target)))
+            calls.extend(
+                ("ZERO_COLLECTION", normalize_token(arg))
+                for arg in _execution_targets(tokens)
+                if arg.endswith(".py") and not arg.startswith("-")
+            )
+        elif kind == "module" and target == "pytest":
+            calls.extend(
+                ("PYTEST_ZERO", normalize_token(arg))
+                for arg in _execution_targets(tokens)
+                if arg.endswith(".py") and not arg.startswith("-")
+            )
+        elif kind == "script" and target.endswith(".py"):
+            calls.append(("MISSING_ENTRYPOINT", normalize_token(target)))
     return calls
 
 

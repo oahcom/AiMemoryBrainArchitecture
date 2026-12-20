@@ -429,6 +429,33 @@ def _unwrap_command_tokens(tokens):
                 else:
                     break
             continue
+        if tok == "run_check":
+            idx += 2
+            continue
+        if tok == "exec":
+            idx += 1
+            if idx < length and tokens[idx] == "-a":
+                idx += 2
+            continue
+        if tok == "timeout":
+            idx += 1
+            while idx < length and tokens[idx].startswith("-"):
+                option = tokens[idx]
+                idx += 1
+                if option in ("-k", "--kill-after", "-s", "--signal") and idx < length:
+                    idx += 1
+            if idx < length and not tokens[idx].startswith("-"):
+                idx += 1
+            continue
+        if tok == "xargs":
+            idx += 1
+            value_options = {"-a", "-d", "-E", "-I", "-L", "-n", "-P", "-s"}
+            while idx < length and tokens[idx].startswith("-"):
+                option = tokens[idx]
+                idx += 1
+                if option in value_options and idx < length:
+                    idx += 1
+            continue
         if tok in ("command", "builtin"):
             wrapper = tok
             idx += 1
@@ -449,6 +476,84 @@ def _unwrap_command_tokens(tokens):
             continue
         break
     return tokens[idx:]
+
+
+def _positional_targets(tokens, value_options=()):
+    """Return positional operands, excluding option values and option flags."""
+    targets = []
+    skip_value = False
+    for token in tokens:
+        if skip_value:
+            skip_value = False
+            continue
+        option = token.split("=", 1)[0]
+        if token.startswith("-"):
+            if option in value_options and "=" not in token:
+                skip_value = True
+            continue
+        targets.append(token)
+    return targets
+
+
+def _execution_targets(tokens):
+    """Return only script/module operands that an invocation actually executes.
+
+    Arbitrary command arguments are data, not evidence that a test or gate ran.
+    """
+    command = _unwrap_command_tokens(tokens)
+    if not command:
+        return []
+    head = Path(command[0]).name
+    args = command[1:]
+    if head in SHELL_INTERPRETERS:
+        for index, token in enumerate(args):
+            if token == "-c":
+                return []
+            if token == "--":
+                return args[index + 1:index + 2]
+            if not token.startswith("-"):
+                return [token]
+        return []
+    if head in ("source", "."):
+        return args[:1]
+    if re.match(r"^(?:python(?:3(?:\.\d+)?)?(?:\.exe)?|py)$", head):
+        index = 0
+        while index < len(args):
+            token = args[index]
+            if token == "-m":
+                if index + 1 >= len(args):
+                    return []
+                module = args[index + 1]
+                if module == "unittest" and args[index + 2:index + 3] == ["discover"]:
+                    return []
+                if module in ("unittest", "pytest"):
+                    options = {"-s", "--start-directory", "-p", "--pattern", "-t",
+                               "--top-level-directory", "-k", "--test-name-pattern",
+                               "-c", "--config-file", "--rootdir", "--ignore",
+                               "--confcutdir", "--basetemp", "-m", "--maxfail"}
+                    return _positional_targets(args[index + 2:], options)
+                return [module]
+            if token == "-c" or token in ("-h", "--help", "-V", "--version"):
+                return []
+            if token in ("-X", "-W", "-Q", "--check-hash-based-pycs"):
+                index += 2
+                continue
+            if token.startswith("-"):
+                index += 1
+                continue
+            return [token]
+        return []
+    if head in ("pytest", "unittest"):
+        if head == "unittest" and args[:1] == ["discover"]:
+            return []
+        options = {"-s", "--start-directory", "-p", "--pattern", "-t",
+                   "--top-level-directory", "-k", "--test-name-pattern",
+                   "-c", "--config-file", "--rootdir", "--ignore",
+                   "--confcutdir", "--basetemp", "-m", "--maxfail"}
+        return _positional_targets(args, options)
+    if head in NON_EXEC_COMMANDS:
+        return []
+    return command[:1]
 
 
 def extract_commands_from_blocks(blocks, max_nested_depth=DEFAULT_MAX_NESTED_DEPTH):
@@ -558,7 +663,10 @@ def extract_commands_from_blocks(blocks, max_nested_depth=DEFAULT_MAX_NESTED_DEP
                         if (
                             head in SHELL_INTERPRETERS
                             or head in ("source", ".")
-                            or variable_re.search(unwrapped[0])
+                            or any(
+                                variable_re.search(target)
+                                for target in _execution_targets(unwrapped)
+                            )
                         ):
                             active_loop["shell_invoked"] = True
 
@@ -668,23 +776,23 @@ def _invoked_shell_script(tokens):
 
 
 def extract_exec_tokens(commands):
-    """Return the set of exact executable shell tokens (raw + normalized)."""
+    """Return exact script/module targets from executable command positions."""
     tokens = set()
-    for _, cmd_tokens in commands:
-        skip_next = False
-        for tok in cmd_tokens:
-            if skip_next:
-                skip_next = False
+    for segment, command_tokens in commands:
+        if segment == "__loop_items__":
+            continue
+        targets = (
+            command_tokens
+            if segment == "__loop_shell_items__"
+            else _execution_targets(command_tokens)
+        )
+        for target in targets:
+            if not target:
                 continue
-            if tok == "--ignore":
-                skip_next = True
-                continue
-            if tok.startswith("--ignore="):
-                continue
-            if not tok:
-                continue
-            tokens.add(tok)
-            norm = normalize_token(tok)
+            tokens.add(target)
+            norm = normalize_token(target)
             if norm:
                 tokens.add(norm)
+                if "/" in norm:
+                    tokens.add(Path(norm).name)
     return tokens
