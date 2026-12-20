@@ -201,7 +201,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("COMPENSATION_MANIFEST_PATH: fast-track-compensation-manifest.json", wf_text)
         self.assertIn('--compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"', wf_text)
-        self.assertIn("actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4", wf_text)
+        self.assertIn("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2", wf_text)
         self.assertIn("path: fast-track-compensation-manifest.json", wf_text)
 
     def test_p1_4_empty_run_pr_numbers_fails_closed_in_automerge_workflow(self) -> None:
