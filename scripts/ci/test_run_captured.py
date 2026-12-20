@@ -1,3 +1,6 @@
+import contextlib
+import ctypes
+import io
 import os
 import signal
 import subprocess
@@ -207,6 +210,142 @@ time.sleep(60)
                     self.fail(f"grandchild PID {grandchild_pid} is still alive or unreaped")
                 time.sleep(0.02)
             print(f"GRANDCHILD_REAPED pid={grandchild_pid} after process-group timeout")
+
+
+    def test_signal_during_popen_is_deferred_until_child_can_be_reaped(self):
+        if os.name != "posix":
+            self.skipTest("signal race assertion requires POSIX")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.txt"
+            real_popen = subprocess.Popen
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "30"
+            env["RUN_CAPTURED_KILL_GRACE_SECONDS"] = "0.1"
+            env["RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS"] = "0.2"
+
+            def signal_before_popen_returns(*args, **kwargs):
+                proc = real_popen(*args, **kwargs)
+                # The OS child exists, but main() has not received its Popen
+                # object yet: this reproduces the original race window.
+                os.kill(os.getpid(), signal.SIGTERM)
+                return proc
+
+            with mock.patch.dict(os.environ, env):
+                with mock.patch.object(
+                    run_captured.subprocess,
+                    "Popen",
+                    side_effect=signal_before_popen_returns,
+                ):
+                    with contextlib.redirect_stdout(io.StringIO()):
+                        with contextlib.redirect_stderr(io.StringIO()):
+                            returncode = run_captured.main(
+                                [
+                                    str(output_path),
+                                    "--",
+                                    sys.executable,
+                                    "-c",
+                                    "import time; time.sleep(60)",
+                                ]
+                            )
+
+            self.assertEqual(returncode, 128 + signal.SIGTERM)
+            self.assertTrue(output_path.exists())
+
+
+    def test_timeout_bounds_drain_when_grandchild_escapes_with_setsid(self):
+        if os.name != "posix":
+            self.skipTest("setsid process assertions require POSIX")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.txt"
+            pid_path = Path(temporary_directory) / "escaped.pid"
+            ready_path = Path(temporary_directory) / "escaped.ready"
+            child = r"""
+import os, subprocess, sys, time
+pid_path, ready_path = sys.argv[1:3]
+grandchild_code = (
+    "import os,time; os.setsid(); "
+    f"open({ready_path!r}, 'w').write('ready'); time.sleep(60)"
+)
+grandchild = subprocess.Popen([sys.executable, "-c", grandchild_code])
+with open(pid_path, "w", encoding="utf-8") as pid_file:
+    pid_file.write(str(grandchild.pid))
+deadline = time.monotonic() + 3
+while not os.path.exists(ready_path) and time.monotonic() < deadline:
+    time.sleep(0.01)
+if not os.path.exists(ready_path):
+    raise RuntimeError("setsid grandchild did not become ready")
+print(grandchild.pid, flush=True)
+time.sleep(60)
+"""
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "0.35"
+            env["RUN_CAPTURED_KILL_GRACE_SECONDS"] = "0.15"
+            env["RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS"] = "0.3"
+            started = time.monotonic()
+            grandchild_pid = None
+            libc = ctypes.CDLL(None, use_errno=True)
+            if libc.prctl(36, 1, 0, 0, 0) != 0:  # PR_SET_CHILD_SUBREAPER
+                self.skipTest("Linux child-subreaper support is required for deterministic cleanup")
+            try:
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        str(RUNNER),
+                        str(output_path),
+                        "--",
+                        sys.executable,
+                        "-c",
+                        child,
+                        str(pid_path),
+                        str(ready_path),
+                    ],
+                    cwd=REPOSITORY_ROOT,
+                    env=env,
+                    stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                    timeout=5,
+                    check=False,
+                )
+                elapsed = time.monotonic() - started
+                if pid_path.exists():
+                    grandchild_pid = int(pid_path.read_text(encoding="utf-8"))
+                self.assertIsNotNone(grandchild_pid, "escaped grandchild PID was not recorded")
+                self.assertEqual(result.returncode, 124, result.stdout + result.stderr)
+                self.assertLess(elapsed, 4.0, result.stdout + result.stderr)
+                self.assertIn("CAPTURED COMMAND TIMED OUT", result.stdout)
+                self.assertIn("pipes remained open after process-group SIGKILL", result.stderr)
+                self.assertIn("escaped descendant may still be running", result.stderr)
+            finally:
+                if grandchild_pid is None and pid_path.exists():
+                    grandchild_pid = int(pid_path.read_text(encoding="utf-8"))
+                if grandchild_pid is not None:
+                    try:
+                        os.kill(grandchild_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    deadline = time.monotonic() + 3
+                    while time.monotonic() < deadline:
+                        try:
+                            waited_pid, _ = os.waitpid(grandchild_pid, os.WNOHANG)
+                        except ChildProcessError:
+                            break
+                        if waited_pid == grandchild_pid:
+                            break
+                        time.sleep(0.02)
+                    else:
+                        self.fail(f"escaped grandchild PID {grandchild_pid} was not reaped")
+                libc.prctl(36, 0, 0, 0, 0)  # Restore PR_SET_CHILD_SUBREAPER.
+
+    def test_drain_timeout_env_is_clamped_to_five_seconds(self):
+        with mock.patch.dict(os.environ, {"RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS": "999"}):
+            self.assertEqual(
+                run_captured._resolve_drain_timeout_seconds(),
+                5.0,
+            )
+        with mock.patch.dict(os.environ, {"RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS": "-1"}):
+            self.assertEqual(run_captured._resolve_drain_timeout_seconds(), 0.1)
+
 
     def test_outer_sigterm_kills_and_reaps_real_process_tree(self):
         if os.name != "posix":

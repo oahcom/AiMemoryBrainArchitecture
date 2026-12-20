@@ -20,6 +20,8 @@ DEFAULT_TIMEOUT_SECONDS = 600.0
 MAX_TIMEOUT_SECONDS = 3600.0
 DEFAULT_KILL_GRACE_SECONDS = 2.0
 MAX_KILL_GRACE_SECONDS = 10.0
+DEFAULT_DRAIN_TIMEOUT_SECONDS = 1.0
+MAX_DRAIN_TIMEOUT_SECONDS = 5.0
 
 
 class _CapturedSignal(Exception):
@@ -62,6 +64,19 @@ def _resolve_kill_grace_seconds() -> float:
     return min(max(value, 0.0), MAX_KILL_GRACE_SECONDS)
 
 
+def _resolve_drain_timeout_seconds() -> float:
+    raw = os.environ.get("RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS")
+    if raw is None or not raw.strip():
+        return DEFAULT_DRAIN_TIMEOUT_SECONDS
+    try:
+        value = float(raw.strip())
+    except ValueError:
+        return DEFAULT_DRAIN_TIMEOUT_SECONDS
+    if not math.isfinite(value):
+        return DEFAULT_DRAIN_TIMEOUT_SECONDS
+    return min(max(value, 0.1), MAX_DRAIN_TIMEOUT_SECONDS)
+
+
 def _signal_process_group(proc: subprocess.Popen[bytes], signum: int) -> None:
     if os.name == "posix":
         try:
@@ -86,30 +101,59 @@ def _process_group_exists(pgid: int) -> bool:
 
 
 def _terminate_process_group(
-    proc: subprocess.Popen[bytes], grace_seconds: float
+    proc: subprocess.Popen[bytes],
+    grace_seconds: float,
+    drain_timeout_seconds: float,
 ) -> tuple[bytes, bytes]:
     deadline = time.monotonic() + grace_seconds
     _signal_process_group(proc, signal.SIGTERM)
     try:
-        captured = proc.communicate(timeout=grace_seconds)
+        proc.communicate(timeout=grace_seconds)
     except subprocess.TimeoutExpired:
         _signal_process_group(proc, signal.SIGKILL)
-        captured = proc.communicate()
     else:
         # A descendant may close inherited pipes and outlive the direct child.
-        # In that case communicate() can finish before the grace period; keep
-        # the group isolated until the deadline, then kill any remaining member.
         if os.name == "posix" and _process_group_exists(proc.pid):
             remaining = deadline - time.monotonic()
             if remaining > 0:
                 time.sleep(remaining)
             if _process_group_exists(proc.pid):
                 _signal_process_group(proc, signal.SIGKILL)
-    finally:
-        # communicate() normally reaps the direct child; wait() is also safe
-        # when it has already been reaped and makes the ownership explicit.
-        proc.wait()
-    return captured
+
+    stdout = b""
+    stderr = b""
+    try:
+        stdout, stderr = proc.communicate(timeout=drain_timeout_seconds)
+    except subprocess.TimeoutExpired as exc:
+        # An escaped descendant (for example, one that called setsid()) can
+        # keep inherited pipes open after the original process group is dead.
+        stdout = exc.output or b""
+        stderr = exc.stderr or b""
+        print(
+            "WARNING: subprocess pipes remained open after process-group "
+            f"SIGKILL; closing captured pipes after {drain_timeout_seconds:g}s "
+            "(an escaped descendant may still be running)",
+            file=sys.stderr,
+            flush=True,
+        )
+        for pipe in (proc.stdout, proc.stderr):
+            if pipe is not None:
+                try:
+                    pipe.close()
+                except OSError:
+                    pass
+
+    # Never let pipe EOF or an escaped descendant make direct-child reaping
+    # unbounded. SIGKILL has already been sent to the original process group.
+    try:
+        proc.wait(timeout=drain_timeout_seconds)
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+        proc.wait(timeout=drain_timeout_seconds)
+    return stdout, stderr
 
 
 def _write_output(path: Path, stdout: bytes) -> None:
@@ -151,23 +195,20 @@ def main(argv=None):
     if timeout_seconds is None:
         return 2
     grace_seconds = _resolve_kill_grace_seconds()
-
-    try:
-        proc = subprocess.Popen(
-            command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            start_new_session=(os.name == "posix"),
-        )
-    except OSError as exc:
-        print(f"CAPTURED COMMAND COULD NOT START: {exc}", file=sys.stderr)
-        return 127
-
+    drain_timeout_seconds = _resolve_drain_timeout_seconds()
     previous_handlers = {}
+    process_ref = [None]
+    deferred_signals = []
 
     def handle_outer_signal(signum, _frame):
+        if process_ref[0] is None:
+            deferred_signals.append(signum)
+            return
         raise _CapturedSignal(signum)
 
+    # Install handlers before Popen: a signal delivered while Popen is
+    # creating the new session is remembered and handled immediately after
+    # the process reference becomes available.
     for signum in (signal.SIGTERM, signal.SIGINT):
         try:
             previous_handlers[signum] = signal.getsignal(signum)
@@ -178,11 +219,29 @@ def main(argv=None):
 
     try:
         try:
+            proc = subprocess.Popen(
+                command,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                start_new_session=(os.name == "posix"),
+            )
+        except OSError as exc:
+            print(f"CAPTURED COMMAND COULD NOT START: {exc}", file=sys.stderr)
+            return 127
+
+        try:
+            # Keep assignment inside the signal-catching region. A signal
+            # between Popen returning and this assignment is deferred above.
+            process_ref[0] = proc
+            if deferred_signals:
+                raise _CapturedSignal(deferred_signals[0])
             stdout, stderr = proc.communicate(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
             for signum in previous_handlers:
                 signal.signal(signum, signal.SIG_IGN)
-            stdout, stderr = _terminate_process_group(proc, grace_seconds)
+            stdout, stderr = _terminate_process_group(
+                proc, grace_seconds, drain_timeout_seconds
+            )
             _write_output(output_path, stdout)
             _log_failure(
                 f"CAPTURED COMMAND TIMED OUT AFTER {timeout_seconds:g}s",
@@ -193,7 +252,9 @@ def main(argv=None):
         except _CapturedSignal as exc:
             for signum in previous_handlers:
                 signal.signal(signum, signal.SIG_IGN)
-            stdout, stderr = _terminate_process_group(proc, grace_seconds)
+            stdout, stderr = _terminate_process_group(
+                proc, grace_seconds, drain_timeout_seconds
+            )
             _write_output(output_path, stdout)
             _log_failure(
                 f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {exc.signum}",
@@ -201,24 +262,24 @@ def main(argv=None):
                 stderr,
             )
             return 128 + exc.signum
-        finally:
-            for signum, previous in previous_handlers.items():
-                signal.signal(signum, previous)
+
+        returncode = proc.wait()
+        _write_output(output_path, stdout)
+
+        if returncode == 0:
+            if stderr:
+                sys.stderr.buffer.write(stderr)
+                sys.stderr.buffer.flush()
+            return 0
+
+        _log_failure(f"CAPTURED COMMAND EXIT CODE: {returncode}", stdout, stderr)
+        return returncode
     except OSError as exc:
         print(f"CAPTURED COMMAND COULD NOT COMPLETE: {exc}", file=sys.stderr)
         return 127
-
-    returncode = proc.wait()
-    _write_output(output_path, stdout)
-
-    if returncode == 0:
-        if stderr:
-            sys.stderr.buffer.write(stderr)
-            sys.stderr.buffer.flush()
-        return 0
-
-    _log_failure(f"CAPTURED COMMAND EXIT CODE: {returncode}", stdout, stderr)
-    return returncode
+    finally:
+        for signum, previous in previous_handlers.items():
+            signal.signal(signum, previous)
 
 
 if __name__ == "__main__":
