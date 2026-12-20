@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261220T162324Z-720ac187fd08
+work_item_id: AID-2028-014
+actor: oahcom0831-design
+created_at: '2026-12-20T16:23:32Z'
+reason: 'Bind AID-2028-014 claim to PR #4430'
+related_pr: 4430
+claim_ref_sha: 9b03ddf0d11c02143825155f3f67f15ca936667b
+issue_number: 4158
+source_branch: ci/issue-4158-persist-credentials
+repository: oahcom/AiMemoryBrainArchitecture
