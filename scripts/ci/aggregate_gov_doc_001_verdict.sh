@@ -16,7 +16,7 @@ is_hard_skip_allowed() {
     pr_context)
       [ "$EVENT_NAME" = "workflow_dispatch" ]
       ;;
-    "Work Item manifest schema"|"CM18-03 contract"|"Protection change records")
+    "Work Item manifest schema"|"GOV-DOC-002"|"CM18-03 contract"|"Protection change records")
       [ "$pr_edited_no_base_change" = "true" ]
       ;;
     "pure-arch-guard")
@@ -49,10 +49,13 @@ hard_pairs=(
   "GOV-DOC-001=${OUT_GOV_DOC_001:-}"
   "Repository hygiene=${OUT_REPO_HYGIENE:-}"
   "Work Item manifest schema=${OUT_MANIFEST_SCHEMA:-}"
+  "GOV-DOC-002=${OUT_GOV_DOC_002:-}"
   "pure-arch-guard=${OUT_PURE_ARCH:-}"
   "work-item-id-claim=${OUT_WORK_ITEM_CLAIM:-}"
   "CM18-03 contract=${OUT_CM18_03:-}"
   "Protection change records=${OUT_PROT_RECORDS:-}"
+  "actionlint=${OUT_ACTIONLINT:-}"
+  "zizmor=${OUT_ZIZMOR:-}"
 )
 for pair in "${hard_pairs[@]}"; do
   label="${pair%%=*}"
@@ -78,14 +81,9 @@ done
   echo "| Check | Outcome | Status |"
   echo "|---|---|---|"
 } >> "$GITHUB_STEP_SUMMARY"
-# Bounded advisory boundary verified on clean release/2026-12-20 HEAD:
-# - GOV-DOC-002: pre-existing DM-12 attestation debt (4 files)
-# - actionlint / zizmor: external tool/download dependency + pre-existing workflow lint/audit debt
-# - Upload prompt-commit-trace snapshots: artifact upload (non-gating)
+# The only non-blocking boundary is artifact upload. Every hygiene, schema,
+# governance, guard, claim, and workflow-security verdict is a required gate.
 advisory_pairs=(
-  "GOV-DOC-002=${OUT_GOV_DOC_002:-}"
-  "actionlint=${OUT_ACTIONLINT:-}"
-  "zizmor=${OUT_ZIZMOR:-}"
   "Upload prompt-commit-trace snapshots=${OUT_UPLOAD_PCT:-}"
 )
 for pair in "${advisory_pairs[@]}"; do

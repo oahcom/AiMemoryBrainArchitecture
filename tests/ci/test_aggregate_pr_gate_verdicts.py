@@ -51,12 +51,7 @@ class AggregateGovDocVerdictTests(unittest.TestCase):
 
     def test_clean_head_passes_and_artifact_upload_remains_advisory(self) -> None:
         values = self.outcomes()
-        values.update({
-            "OUT_GOV_DOC_002": "failure",
-            "OUT_ACTIONLINT": "failure",
-            "OUT_ZIZMOR": "failure",
-            "OUT_UPLOAD_PCT": "failure",
-        })
+        values["OUT_UPLOAD_PCT"] = "failure"
         result = run_script(GOV, values)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("Upload prompt-commit-trace snapshots", result.summary)
@@ -68,6 +63,7 @@ class AggregateGovDocVerdictTests(unittest.TestCase):
     def test_each_promoted_check_failure_and_unexpected_skip_fails(self) -> None:
         keys = (
             "OUT_REPO_HYGIENE", "OUT_MANIFEST_SCHEMA",
+            "OUT_GOV_DOC_002", "OUT_ACTIONLINT", "OUT_ZIZMOR",
             "OUT_PURE_ARCH", "OUT_WORK_ITEM_CLAIM", "OUT_CM18_03",
             "OUT_PROT_RECORDS",
             "OUT_APR_DSSE_GATE", "OUT_GOV_DOC_001",
@@ -104,6 +100,14 @@ class AggregateGovDocVerdictTests(unittest.TestCase):
         })
         result = run_script(GOV, values)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_actionlint_and_zizmor_skips_are_never_advisory(self) -> None:
+        for key in ("OUT_ACTIONLINT", "OUT_ZIZMOR"):
+            with self.subTest(key=key):
+                values = self.outcomes()
+                values[key] = "skipped"
+                result = run_script(GOV, values)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
 
 
 class AggregateTestReachabilityVerdictTests(unittest.TestCase):
