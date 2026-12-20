@@ -274,6 +274,15 @@ def main(argv=None):
         returncode = proc.wait()
         _write_output(output_path, stdout)
 
+        if deferred_signals:
+            signum = deferred_signals[0]
+            _log_failure(
+                f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signum}",
+                stdout,
+                stderr,
+            )
+            return 128 + signum
+
         if returncode == 0:
             if stderr:
                 sys.stderr.buffer.write(stderr)

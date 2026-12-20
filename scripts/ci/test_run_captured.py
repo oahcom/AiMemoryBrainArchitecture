@@ -6,6 +6,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from pathlib import Path
@@ -210,6 +211,73 @@ time.sleep(60)
                     self.fail(f"grandchild PID {grandchild_pid} is still alive or unreaped")
                 time.sleep(0.02)
             print(f"GRANDCHILD_REAPED pid={grandchild_pid} after process-group timeout")
+
+
+    def test_sigterm_during_normal_output_write_is_deferred_and_reported(self):
+        if os.name != "posix":
+            self.skipTest("FIFO and signal assertions require POSIX")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.fifo"
+            captured_path = Path(temporary_directory) / "captured.bin"
+            os.mkfifo(output_path)
+            payload = b"deferred-signal-regression\n" + (b"x" * (2 * 1024 * 1024))
+            env = dict(os.environ)
+            env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "30"
+            runner = subprocess.Popen(
+                [
+                    sys.executable,
+                    str(RUNNER),
+                    str(output_path),
+                    "--",
+                    sys.executable,
+                    "-c",
+                    "import sys; sys.stdout.buffer.write(b'deferred-signal-regression\\n' + b'x' * (2 * 1024 * 1024))",
+                ],
+                cwd=REPOSITORY_ROOT,
+                env=env,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                text=True,
+            )
+            reader_errors = []
+
+            def read_fifo_and_signal():
+                try:
+                    with output_path.open("rb") as fifo, captured_path.open("wb") as captured:
+                        first_chunk = fifo.read(4096)
+                        self.assertTrue(first_chunk, "runner did not write captured stdout")
+                        captured.write(first_chunk)
+                        # Opening the FIFO is only possible after communicate()
+                        # returned and normal finalization began. Keep the
+                        # writer blocked while delivering the real OS signal.
+                        runner.send_signal(signal.SIGTERM)
+                        time.sleep(0.1)
+                        while True:
+                            chunk = fifo.read(65536)
+                            if not chunk:
+                                break
+                            captured.write(chunk)
+                except BaseException as exc:
+                    reader_errors.append(exc)
+
+            reader = threading.Thread(target=read_fifo_and_signal, daemon=True)
+            reader.start()
+            try:
+                stdout, stderr = runner.communicate(timeout=10)
+                reader.join(timeout=5)
+                self.assertFalse(reader.is_alive(), "FIFO reader did not finish")
+                self.assertEqual(reader_errors, [])
+                self.assertEqual(runner.returncode, 128 + signal.SIGTERM, stdout + stderr)
+                self.assertIn(
+                    f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {signal.SIGTERM}",
+                    stdout,
+                )
+                self.assertEqual(captured_path.read_bytes(), payload)
+            finally:
+                if runner.poll() is None:
+                    runner.kill()
+                    runner.wait(timeout=3)
+                reader.join(timeout=2)
 
 
     def test_signal_during_popen_is_deferred_until_child_can_be_reaped(self):
