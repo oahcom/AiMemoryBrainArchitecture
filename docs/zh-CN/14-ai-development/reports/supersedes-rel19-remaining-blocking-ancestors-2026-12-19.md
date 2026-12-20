@@ -76,3 +76,14 @@ document_metadata:
 | `#3209` | `f57ed70c859b0d061adc09b797e630a065c19847` | 树等价截断点（`3fe59d5f1497`）之前的祖先提交，已由 `#4320` 声明替代并在 `02-domain-model/*` 中收敛。 |
 | `#3259` | `dee449a0c0aa676ce77725ca1186e21c4ae57a5d` | 树等价截断点（`3fe59d5f1497`）之前的祖先提交，已由 `#4320` 声明替代并在 `scope-and-revocation-policy.md` 中收敛。 |
 | `#3867` | `6404a74845efdd87206e45c1b2ee5f7af72f5c15` | 已通过 cherry-pick `1b3faa24475b47bad3cb12a7524018a8e56e4b5a` 落地 `origin/main`；补齐显式 supersedes 声明以关闭其 4 文件重放冲突。 |
+## 3. PR `#4373`（`d033c9838b70`）治理隔离与替代状态（`release/2026-12-20`）
+
+- **`#4373` 携带 `release-ejected` + `needs-owner-triage` 的根因**：在合入 `release/2026-12-19`（`d033c9838b70f3dba798f8a56cd891ad00c3e4b8`，`2026-12-19T07:30:47Z`）后，其 `aimba-retroactive-attestation` 中包含的 18 项历史提交里有 11 项（`#3971`、`#4027`、`#4139`、`#4153`、`#3944`、`#4046`、`#4069`、`#4150`、`#4147`、`#3950`、`#3918`）在 `origin/main` 上触发 `cherry_pick_conflict_after_main_hotfix`，导致反复出现 `attested_pair_a_ejected_atomic_rollback:#4153` 回滚循环。`2026-12-19T08:35:49Z` 已人工打标 `release-ejected`，将 `#4373` 移出 `_collect_verified_attestors` 以打破回滚循环。
+- **无需重新追溯鉴证**：`#4373` 引用的全部 18 项历史提交现均已在 `origin/release/2026-12-20`（`b1b25bee424d`）或 `origin/main`（`0093722b8f8e`）上完成逐项对账：
+  - `#3971`（`57752862f0`）-> `#4378`（`7f51f6aee1`）；`#4027`（`9743196158`）-> `#4377`（`0532c4dfd9`）；`#4046`（`4aacef5c8a`）-> `#4380`（`ef721c9b44`）；`#4069`（`913e505c73`）-> `#4379`（`2e950b9e71`）/ `ce97abdda8`。
+  - `#4139`（`2eb476c385`）、`#4153`（`55a7c8be50`）、`#4150`（`78febcaf24`）、`#4147`（`21a5cdb933`）-> `#4376`（`dd84a1bde3`）。
+  - `#4023`（`b3b798357d858baa1d05f9961b33a19e7ad7c5ab`）与 `#4187`（`265266496c461481f61311c3674238dc8a89ff3c`）-> `#4359`（`aec35490cc9051bbd56dc74973026eedd7e47a67`）；`#3950`（`a36c675db3`）-> `#4367`（`5e0e4f1ad1`）；`#3918`（`077af476a5`）-> `#4384`（`67298100d1`）/ `17c74386a4`。
+  - `#3944`（`3cb5d790b7a691a71e0ee47bae594baf9eba9428`）-> `#4326`（`d2f093addda049805c91702ba730a17ade6227d9`；Wave B 追溯鉴证，在 `origin/main` 上的重放提交为 `682124aadd`）及 `#4336`（`105fc73b5ab08c81530f86dcf4a3776ca1b1cf4a`；Wave C5 已验证 supersedes 对账，在 `origin/main` 上的重放提交为 `69c2df1e79`）；`#3945`（`5a90c23746`）-> `origin/main`（`72850312da`、`682124aadd`）；`#3867`（`6404a74845`）-> `origin/main`（`1b3faa2447`）。
+  - 另需单独区分：`#4330`（`9483a79ca80f978c43ff25d6b5b2af1793ed6015`；在 `origin/main` 上的重放提交为 `39e3061f1cc19d54a7263021107278f33e83821d`）对账的是裸提交 `27cfd2cf2da0508a7efb6a5e746615be8608c1e1`；它不是 `#3944` 的对账锚点，也不属于 `#4373` 引用的 18 项历史 PR。
+  - 截断点前祖先提交 `#3187`（`46283e232b`）、`#3463`（`3f63f546a4`）、`#3209`（`f57ed70c85`）、`#3259`（`dee449a0c0`）仍由 `#4320`（`supersedes-wave-a-3187-3463-3883-3209-3259-3841-3353-reconciliation-2026-12-19.md`）覆盖。
+- **干净替代**：本后续 PR 仅声明 `Aimba-Supersedes-Commit: d033c9838b70f3dba798f8a56cd891ad00c3e4b8`，不再附带 `aimba-retroactive-attestation`，在完整保留三语治理工作记录的同时消除 `#4373` 的 Bucket A 缺失 supersedes 标记缺口。
