@@ -1,0 +1,410 @@
+"""Real-Git regression tests for work-item claim concurrency boundaries."""
+from __future__ import annotations
+
+import os
+import subprocess
+import tempfile
+from pathlib import Path
+
+import pytest
+
+CI = Path(__file__).resolve().parent
+import sys
+sys.path.insert(0, str(CI))
+import claim_work_item as claim
+import check_work_item_claims as checker
+import audit_stale_work_item_claims as auditor
+from test_claim_work_item_id import GitFixture, manifest, record_for
+import reconcile_work_item_claims as reconcile
+
+
+def git(repo: Path, *args: str) -> str:
+    result = subprocess.run(["git", "-C", str(repo), *args], text=True,
+                            capture_output=True, check=True)
+    return result.stdout.strip()
+
+
+def repo_pair(root: Path) -> tuple[Path, Path, Path]:
+    bare = root / "remote.git"
+    work = root / "work"
+    other = root / "other"
+    subprocess.run(["git", "init", "--bare", str(bare)], check=True, capture_output=True)
+    subprocess.run(["git", "init", "-b", "main", str(work)], check=True, capture_output=True)
+    git(work, "config", "user.name", "Test")
+    git(work, "config", "user.email", "test@example.com")
+    (work / claim.REGISTRY).parent.mkdir(parents=True, exist_ok=True)
+    (work / claim.REGISTRY).write_text("schema_version: 2\nclaims: []\n", encoding="utf-8")
+    git(work, "add", "-A")
+    git(work, "commit", "-m", "initial")
+    git(work, "remote", "add", "origin", str(bare))
+    git(work, "push", "origin", "main")
+    git(bare, "symbolic-ref", "HEAD", "refs/heads/main")
+    subprocess.run(["git", "clone", str(bare), str(other)], check=True, capture_output=True)
+    for repo in (work, other):
+        git(repo, "config", "user.name", "Test")
+        git(repo, "config", "user.email", "test@example.com")
+    return bare, work, other
+
+
+def make_a_claim(other: Path, aid: str) -> str:
+    record = other / f"scripts/ci/aid-claims/records/{aid}.yaml"
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(
+        f"schema_version: 1\nwork_item_id: {aid}\nstatus: CLAIMED\nclaim:\n  pull_request_number: 123\n  issue_number: 4408\n",
+        encoding="utf-8",
+    )
+    git(other, "add", "-A")
+    git(other, "commit", "-m", f"A claim {aid}")
+    sha = git(other, "rev-parse", "HEAD")
+    git(other, "push", "origin", f"HEAD:refs/heads/aid-claims/{aid}")
+    return sha
+
+
+def test_project_a_claim_retries_real_cas_race_and_converges(tmp_path: Path, monkeypatch) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    claim_commit = make_a_claim(other, aid)
+    git(other, "checkout", "-B", "concurrent", "origin/main")
+    (other / "concurrent.txt").write_text("winner\n", encoding="utf-8")
+    git(other, "add", "-A")
+    git(other, "commit", "-m", "concurrent B writer")
+    winner = git(other, "rev-parse", "HEAD")
+
+    real_git = claim.git
+    concurrent_push_done = False
+    production_pushes = 0
+
+    def race_on_first_push(*args, **kwargs):
+        nonlocal concurrent_push_done, production_pushes
+        if args and args[0] == "push":
+            production_pushes += 1
+            if not concurrent_push_done:
+                git(other, "push", "origin", f"{winner}:{claim.REF}")
+                concurrent_push_done = True
+        return real_git(*args, **kwargs)
+
+    monkeypatch.setattr(claim, "git", race_on_first_push)
+    monkeypatch.setenv("AIMBA_PROJECTION_BACKOFF_MS", "0")
+    args = type("Args", (), {
+        "id": aid, "ref": claim.REF, "registry": claim.REGISTRY,
+        "pull_request": 123, "repository": "owner/repo",
+    })()
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(work)
+        claim.project_a_claim(args, {"claim_commit": claim_commit})
+    finally:
+        os.chdir(old_cwd)
+
+    assert concurrent_push_done
+    assert production_pushes == 2
+    assert git(bare, "rev-parse", claim.REF) != winner
+    ledger = git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
+    assert aid in ledger
+    assert git(bare, "show", f"{claim.REF}:concurrent.txt") == "winner"
+
+
+def test_project_a_claim_retries_fetch_ls_remote_snapshot_race(tmp_path: Path, monkeypatch) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    claim_commit = make_a_claim(other, aid)
+    base = git(bare, "rev-parse", "refs/heads/main")
+    git(other, "push", "origin", f"{base}:{claim.REF}")
+    git(other, "checkout", "-B", "concurrent", "origin/main")
+    (other / "concurrent.txt").write_text("winner\n", encoding="utf-8")
+    git(other, "add", "-A")
+    git(other, "commit", "-m", "advance B between fetch and ls-remote")
+    winner = git(other, "rev-parse", "HEAD")
+
+    real_git = claim.git
+    raced = False
+    ls_remote_calls = 0
+    production_pushes = 0
+
+    def race_before_remote_census(*args, **kwargs):
+        nonlocal raced, ls_remote_calls, production_pushes
+        if args and args[0] == "ls-remote":
+            ls_remote_calls += 1
+            if not raced:
+                git(other, "push", "origin", f"{winner}:{claim.REF}")
+                raced = True
+        elif args and args[0] == "push":
+            production_pushes += 1
+        return real_git(*args, **kwargs)
+
+    monkeypatch.setattr(claim, "git", race_before_remote_census)
+    monkeypatch.setenv("AIMBA_PROJECTION_RETRIES", "2")
+    monkeypatch.setenv("AIMBA_PROJECTION_BACKOFF_MS", "0")
+    args = type("Args", (), {
+        "id": aid, "ref": claim.REF, "registry": claim.REGISTRY,
+        "pull_request": 123, "repository": "owner/repo",
+    })()
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(work)
+        claim.project_a_claim(args, {"claim_commit": claim_commit})
+    finally:
+        os.chdir(old_cwd)
+
+    assert raced
+    assert ls_remote_calls == 2
+    assert production_pushes == 1
+    assert git(bare, "rev-parse", f"{claim.REF}^") == winner
+    assert aid in git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
+    assert git(bare, "show", f"{claim.REF}:concurrent.txt") == "winner"
+
+
+def test_project_a_claim_fails_fast_on_non_cas_push_error(tmp_path: Path, monkeypatch) -> None:
+    _, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    claim_commit = make_a_claim(other, aid)
+    real_git = claim.git
+    push_calls = 0
+
+    def reject_with_hook_error(*args, **kwargs):
+        nonlocal push_calls
+        if args and args[0] == "push":
+            push_calls += 1
+            return subprocess.CompletedProcess(
+                ["git", *args], 1, b"", b"remote: hook declined\nfatal: failed to push some refs\n"
+            )
+        return real_git(*args, **kwargs)
+
+    monkeypatch.setattr(claim, "git", reject_with_hook_error)
+    monkeypatch.setenv("AIMBA_PROJECTION_BACKOFF_MS", "0")
+    args = type("Args", (), {
+        "id": aid, "ref": claim.REF, "registry": claim.REGISTRY,
+        "pull_request": 123, "repository": "owner/repo",
+    })()
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(work)
+        with pytest.raises(claim.Incomplete, match="without a compare-and-swap rejection"):
+            claim.project_a_claim(args, {"claim_commit": claim_commit})
+    finally:
+        os.chdir(old_cwd)
+    assert push_calls == 1
+
+
+def test_git_timeout_setting_is_bounded_and_shared_with_reconciler(monkeypatch, tmp_path: Path) -> None:
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append(kwargs)
+        return subprocess.CompletedProcess(command, 0, b"", b"")
+
+    monkeypatch.setattr(claim.subprocess, "run", fake_run)
+    monkeypatch.setenv("AIMBA_GIT_TIMEOUT_SECONDS", "17")
+    claim.git("status")
+    reconcile._git(tmp_path, "status")
+    assert [call["timeout"] for call in calls] == [17, 17]
+
+    monkeypatch.setenv("AIMBA_GIT_TIMEOUT_SECONDS", "121")
+    with pytest.raises(claim.Configuration, match="AIMBA_GIT_TIMEOUT_SECONDS"):
+        claim.git("status")
+    with pytest.raises(reconcile.AuthorityIncompleteError, match="AIMBA_GIT_TIMEOUT_SECONDS"):
+        reconcile._git(tmp_path, "status")
+
+
+def test_claim_checker_uses_post_fetch_local_ref_snapshot(tmp_path: Path, monkeypatch) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    first_sha = make_a_claim(other, aid)
+    monkeypatch.setattr(checker, "_GIT_CWD", str(work))
+    checker.fetch_claim_refs(str(bare))
+    # Remote changes after fetch; enumeration must still report fetched SHA.
+    record = other / f"scripts/ci/aid-claims/records/{aid}.yaml"
+    record.write_text(record.read_text() + "# advanced\n", encoding="utf-8")
+    git(other, "add", "-A")
+    git(other, "commit", "-m", "advance A")
+    second_sha = git(other, "rev-parse", "HEAD")
+    git(other, "push", "origin", f"{second_sha}:refs/heads/aid-claims/{aid}")
+    snapshot = checker.list_claim_refs(str(bare))
+    assert snapshot[aid] == first_sha
+    assert snapshot[aid] != second_sha
+
+
+def test_repair_pending_projects_real_a_ref_and_isolates_temp_index(tmp_path: Path, monkeypatch) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    make_a_claim(other, aid)
+    scratch = tmp_path / "private-temp"
+    scratch.mkdir(mode=0o700)
+    monkeypatch.setenv("TMPDIR", str(scratch))
+    tempfile.tempdir = str(scratch)
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(work)
+        result = claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"])
+        assert result == 0
+        projected = git(bare, "rev-parse", claim.REF)
+        assert claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"]) == 0
+    finally:
+        os.chdir(old_cwd)
+        tempfile.tempdir = None
+    assert result == 0
+    assert git(bare, "show-ref", "--verify", claim.REF)
+    ledger = git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
+    assert aid in ledger
+    assert list(scratch.iterdir()) == []
+    assert git(bare, "rev-parse", claim.REF) == projected
+
+
+def test_repair_pending_rejects_conflicting_existing_b_row(tmp_path: Path, monkeypatch) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    make_a_claim(other, aid)
+    git(other, "checkout", "-B", "conflicting-b", "origin/main")
+    ledger_path = other / claim.REGISTRY
+    ledger_path.write_text(
+        "schema_version: 2\nclaims:\n"
+        f"  - work_item_id: {aid}\n"
+        "    status: CLAIMED\n"
+        "    repository: owner/repo\n"
+        "    pull_request: 123\n"
+        f"    owner_work_item: {aid}\n"
+        "    reservation:\n"
+        f"      ref: refs/heads/aid-claims/{aid}\n"
+        "      ref_commit_sha: conflicting-sha\n",
+        encoding="utf-8",
+    )
+    git(other, "add", claim.REGISTRY)
+    git(other, "commit", "-m", "conflicting B row")
+    git(other, "push", "origin", f"HEAD:{claim.REF}")
+    old_cwd = Path.cwd()
+    try:
+        os.chdir(work)
+        result = claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"])
+    finally:
+        os.chdir(old_cwd)
+    assert result == 3
+    assert "conflicting-sha" in git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
+
+
+def test_reconciliation_detects_real_ref_mutation_during_three_way_read(tmp_path: Path, monkeypatch) -> None:
+    repo = tmp_path / "repo"
+    subprocess.run(["git", "init", "-b", "main", str(repo)], check=True, capture_output=True)
+    git(repo, "config", "user.name", "Test")
+    git(repo, "config", "user.email", "test@example.com")
+    baseline = repo / reconcile.DEFAULT_ORPHAN_BASELINE
+    baseline.parent.mkdir(parents=True, exist_ok=True)
+    baseline.write_text("# empty\n", encoding="utf-8")
+    bpath = repo / reconcile.DEFAULT_B_PATH
+    bpath.parent.mkdir(parents=True, exist_ok=True)
+    bpath.write_text("schema_version: 2\nclaims: []\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-m", "base")
+    first = git(repo, "rev-parse", "HEAD")
+    git(repo, "update-ref", reconcile.DEFAULT_B_REF, first)
+    tree = git(repo, "rev-parse", "HEAD^{tree}")
+    second = subprocess.run(["git", "-C", str(repo), "commit-tree", tree, "-p", first, "-m", "concurrent"],
+                            text=True, capture_output=True, check=True).stdout.strip()
+    original = reconcile.read_authority_b
+    changed = False
+    def mutate_after_b_read(*args, **kwargs):
+        nonlocal changed
+        result = original(*args, **kwargs)
+        if not changed:
+            git(repo, "update-ref", reconcile.DEFAULT_B_REF, second)
+            changed = True
+        return result
+    monkeypatch.setattr(reconcile, "read_authority_b", mutate_after_b_read)
+    monkeypatch.setenv("AIMBA_RECONCILE_RETRIES", "2")
+    policy = repo / "policy.yaml"
+    policy.write_text("schema_version: 1\npolicy_id: TEST\ncardinality:\n  default_max_aids_per_pr: 1\napproved_batch_prs: {}\nowner_adjudication_queue: []\n", encoding="utf-8")
+    assert reconcile.main(["--repo-root", str(repo), "--policy", str(policy)]) == 0
+
+
+def test_audit_fetches_claim_refs_before_listing_local_snapshot(tmp_path: Path) -> None:
+    fixture = GitFixture()
+    original_state = (checker._GIT_CWD, checker._PR_STATES, checker._BRANCH_PRS)
+    try:
+        fixture.write("README.md", "base\n")
+        fixture.commit("initial base")
+        aid = "AID-2026-4408"
+        fixture.write(f"14-ai-development/work-items/{aid}/manifest.yaml", manifest(aid))
+        fixture.write("14-ai-development/work-items/INDEX.md", f"| [{aid}]({aid}/manifest.yaml) | registered |\n")
+        base = fixture.commit(f"register {aid} on base")
+        claim_sha = fixture.claim(
+            aid,
+            record_for(aid, claim={"pull_request_number": 1689, "source_branch": "feat/4408"}),
+        )
+        report = auditor.audit_claims(
+            base_ref=base,
+            remote=fixture.path,
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo=fixture.path,
+            pr_states={1689: "MERGED"},
+        )
+        assert report["stale_count"] == 0
+        assert report["counts"].get(auditor.RETIRED_HISTORICAL) == 1
+        assert report["records"][0]["work_item_id"] == aid
+        assert checker.list_claim_refs(fixture.path)[aid] == claim_sha
+    finally:
+        checker._GIT_CWD, checker._PR_STATES, checker._BRANCH_PRS = original_state
+        fixture.close()
+
+
+def test_claim_main_timeout_returns_incomplete_exit_code(tmp_path: Path, monkeypatch, capsys) -> None:
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs.get("timeout", 1))
+
+    monkeypatch.setattr(claim.subprocess, "run", timeout)
+    monkeypatch.chdir(tmp_path)
+    result = claim.main(["--id", "AID-2026-4408", "--issue", "4408", "--repository", "owner/repo"])
+    assert result == 2
+    assert "OUTCOME: PENDING" in capsys.readouterr().out
+
+
+def test_repair_projection_subprocess_timeout_returns_b_pending(
+    tmp_path: Path, monkeypatch, capsys
+) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    make_a_claim(other, aid)
+    real_run = claim.subprocess.run
+
+    def timeout_on_projection_index(command, **kwargs):
+        if len(command) > 1 and command[1] == "read-tree":
+            raise subprocess.TimeoutExpired(command, kwargs.get("timeout", 1))
+        return real_run(command, **kwargs)
+
+    monkeypatch.setattr(claim.subprocess, "run", timeout_on_projection_index)
+    monkeypatch.chdir(work)
+    result = claim.main(
+        ["--id", aid, "--repair-pending", "--repository", "owner/repo"]
+    )
+    output = capsys.readouterr().out
+    assert result == 2
+    assert "B_PROJECTION_PENDING" in output
+    assert "OUTCOME: PENDING" in output
+    absent = real_run(
+        ["git", "-C", str(bare), "show-ref", "--verify", claim.REF],
+        capture_output=True,
+        text=True,
+    )
+    assert absent.returncode != 0
+
+
+def test_reconcile_git_timeout_returns_incomplete_exit_code(tmp_path: Path, monkeypatch, capsys) -> None:
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired(args[0], kwargs.get("timeout", 1))
+
+    monkeypatch.setattr(reconcile.subprocess, "run", timeout)
+    result = reconcile.main(["--repo-root", str(tmp_path)])
+    assert result == 2
+    assert "INCOMPLETE:" in capsys.readouterr().err
+
+
+def test_reconcile_retry_exhaustion_returns_incomplete_exit_code(tmp_path: Path, monkeypatch, capsys) -> None:
+    monkeypatch.setenv("AIMBA_RECONCILE_RETRIES", "2")
+    monkeypatch.setenv("AIMBA_RECONCILE_BACKOFF_MS", "0")
+    digests = iter(("before-1", "after-1", "before-2", "after-2"))
+    monkeypatch.setattr(reconcile, "snapshot_digest", lambda *args, **kwargs: next(digests))
+    monkeypatch.setattr(reconcile, "load_policy", lambda path: {})
+    monkeypatch.setattr(reconcile, "read_authority_a", lambda *args, **kwargs: ({}, "a"))
+    monkeypatch.setattr(reconcile, "read_authority_b", lambda *args, **kwargs: ([], "b", "bd"))
+    monkeypatch.setattr(reconcile, "read_tree_work_items", lambda *args, **kwargs: (set(), "tree"))
+    result = reconcile.main(["--repo-root", str(tmp_path)])
+    assert result == 2
+    assert "retries=2" in capsys.readouterr().err
