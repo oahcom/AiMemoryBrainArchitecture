@@ -26,6 +26,18 @@ DEFAULT_AUTO_TRIGGERS = (
     "merge_group",
     "schedule",
 )
+# Only events which GitHub can emit without a human explicitly dispatching a
+# workflow (or a reusable-workflow caller) may establish automatic reachability.
+ALLOWED_AUTO_TRIGGERS = frozenset({
+    "branch_protection_rule", "check_run", "check_suite", "create",
+    "delete", "deployment", "deployment_status", "discussion",
+    "discussion_comment", "fork", "gollum", "issue_comment", "issues",
+    "label", "merge_group", "milestone", "page_build", "pull_request",
+    "pull_request_review", "pull_request_review_comment",
+    "pull_request_target", "push", "registry_package", "release",
+    "repository_dispatch", "schedule", "status", "watch", "workflow_run",
+})
+MAX_AUTO_TRIGGER_ENV_BYTES = 512
 ENV_AUTO_TRIGGERS = "AIMBA_REACHABILITY_AUTO_TRIGGERS"
 ENV_MAX_SHELL_DEPTH = "AIMBA_REACHABILITY_MAX_SHELL_DEPTH"
 ENV_MAX_WORKFLOW_CALL_DEPTH = "AIMBA_REACHABILITY_MAX_WORKFLOW_CALL_DEPTH"
@@ -99,11 +111,27 @@ def load_config():
     if raw_triggers is None or not raw_triggers.strip():
         triggers = frozenset(DEFAULT_AUTO_TRIGGERS)
     else:
+        if len(raw_triggers.encode("utf-8")) > MAX_AUTO_TRIGGER_ENV_BYTES:
+            raise OSError(
+                "%s exceeds %d bytes"
+                % (ENV_AUTO_TRIGGERS, MAX_AUTO_TRIGGER_ENV_BYTES)
+            )
         triggers = frozenset(
             item.strip() for item in raw_triggers.split(",") if item.strip()
         )
         if not triggers:
             raise OSError("%s must specify at least one trigger" % ENV_AUTO_TRIGGERS)
+        disallowed = triggers - ALLOWED_AUTO_TRIGGERS
+        if disallowed:
+            raise OSError(
+                "%s contains non-automatic or unsupported trigger(s): %s; "
+                "allowed automatic triggers: %s"
+                % (
+                    ENV_AUTO_TRIGGERS,
+                    ", ".join(sorted(disallowed)),
+                    ", ".join(sorted(ALLOWED_AUTO_TRIGGERS)),
+                )
+            )
     return ReachabilityConfig(
         auto_triggers=triggers,
         max_shell_depth=_parse_non_negative_int_env(
@@ -364,6 +392,59 @@ def split_shell_segments(line):
     return segments
 
 
+def _split_shell_segments_with_operators(line):
+    """Split commands while retaining &&/|| so constant-dead RHS is omitted."""
+    segments = []
+    buf = []
+    quote = None
+    escaped = False
+    operator = ";"
+    index = 0
+    while index < len(line):
+        char = line[index]
+        if escaped:
+            buf.append(char)
+            escaped = False
+            index += 1
+            continue
+        if quote:
+            buf.append(char)
+            if quote == '"' and char == "\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            index += 1
+            continue
+        if char == "\\":
+            buf.append(char)
+            escaped = True
+            index += 1
+            continue
+        if char in ("'", '"'):
+            quote = char
+            buf.append(char)
+            index += 1
+            continue
+        if char in ";|&()":
+            segment = "".join(buf).strip()
+            if segment:
+                segments.append((segment, operator))
+            buf = []
+            if char in "&|" and index + 1 < len(line) and line[index + 1] == char:
+                operator = char * 2
+                index += 2
+            else:
+                operator = char
+                index += 1
+            continue
+        buf.append(char)
+        index += 1
+    segment = "".join(buf).strip()
+    if segment:
+        segments.append((segment, operator))
+    return segments
+
+
 def tokenize_segment(segment):
     """Tokenize a shell command segment using shlex with a safe fallback."""
     try:
@@ -386,7 +467,7 @@ def normalize_token(token):
 
 
 def _unwrap_command_tokens(tokens):
-    """Strip leading shell keywords, env assignments, and `env` wrapper args."""
+    """Strip shell/env wrappers and unwrap command/builtin invocations."""
     idx = 0
     length = len(tokens)
     while idx < length:
@@ -405,6 +486,24 @@ def _unwrap_command_tokens(tokens):
                 else:
                     break
             continue
+        if tok in ("command", "builtin"):
+            wrapper = tok
+            idx += 1
+            if (
+                wrapper == "command"
+                and idx < length
+                and tokens[idx] in ("-v", "-V")
+            ):
+                return []
+            while idx < length and tokens[idx].startswith("-"):
+                if tokens[idx] == "--":
+                    idx += 1
+                    break
+                if wrapper == "command" and tokens[idx] == "-p":
+                    idx += 1
+                    continue
+                break
+            continue
         break
     return tokens[idx:]
 
@@ -415,10 +514,64 @@ def extract_commands_from_blocks(blocks, max_nested_depth=DEFAULT_MAX_NESTED_DEP
 
     def _visit(text, depth):
         active_loop = None
+        conditions = []
+        last_status = None
         for logical in preprocess_shell(text):
-            for segment in split_shell_segments(logical):
+            for segment, operator in _split_shell_segments_with_operators(logical):
                 tokens = tokenize_segment(segment)
                 if not tokens:
+                    continue
+                keyword = tokens[0]
+                if keyword == "if":
+                    condition = tokens[1:] == ["true"] or tokens[1:] == ["false"]
+                    outcome = (tokens[1] == "true") if condition else None
+                    parent_active = all(c["active"] for c in conditions)
+                    conditions.append({
+                        "parent": parent_active,
+                        "taken": outcome,
+                        "active": parent_active and outcome is not False,
+                    })
+                    if condition:
+                        last_status = outcome
+                        continue
+                    tokens = tokens[1:]
+                if keyword == "elif" and conditions:
+                    frame = conditions[-1]
+                    outcome = tokens[1] == "true" if tokens[1:] in (["true"], ["false"]) else None
+                    frame["active"] = (
+                        frame["parent"]
+                        and frame["taken"] is not True
+                        and outcome is not False
+                    )
+                    if frame["taken"] is not True and outcome is True:
+                        frame["taken"] = True
+                    elif frame["taken"] is None or outcome is None:
+                        frame["taken"] = None
+                    last_status = None
+                    continue
+                if keyword == "else" and conditions:
+                    frame = conditions[-1]
+                    frame["active"] = frame["parent"] and frame["taken"] is not True
+                    frame["taken"] = True
+                    tokens = tokens[1:]
+                    if not tokens:
+                        last_status = None
+                        continue
+                if keyword == "fi" and conditions:
+                    conditions.pop()
+                    last_status = None
+                    continue
+                if keyword == "then":
+                    tokens = tokens[1:]
+                    if not tokens:
+                        continue
+                if not tokens:
+                    continue
+                if conditions and not all(frame["active"] for frame in conditions):
+                    continue
+                if operator == "&&" and last_status is False:
+                    continue
+                if operator == "||" and last_status is True:
                     continue
                 if tokens[0] == "for" and "in" in tokens[2:]:
                     in_idx = tokens.index("in", 2)
@@ -441,9 +594,14 @@ def extract_commands_from_blocks(blocks, max_nested_depth=DEFAULT_MAX_NESTED_DEP
                     continue
                 unwrapped = _unwrap_command_tokens(tokens)
                 if not unwrapped:
+                    last_status = None
                     continue
                 head = Path(unwrapped[0]).name
                 if head in NON_EXEC_COMMANDS:
+                    last_status = (
+                        True if head == "true"
+                        else False if head == "false" else None
+                    )
                     continue
 
                 if active_loop is not None:
@@ -462,6 +620,10 @@ def extract_commands_from_blocks(blocks, max_nested_depth=DEFAULT_MAX_NESTED_DEP
                             active_loop["shell_invoked"] = True
 
                 results.append((segment, unwrapped))
+                last_status = (
+                    True if head == "true"
+                    else False if head == "false" else None
+                )
                 if depth >= max_nested_depth:
                     continue
 

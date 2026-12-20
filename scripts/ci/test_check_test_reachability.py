@@ -23,6 +23,7 @@ from reachability_workflow_parser import (  # noqa: E402
     ENV_MAX_SHELL_DEPTH,
     ENV_MAX_WORKFLOW_CALL_DEPTH,
     ENV_MAX_YAML_BYTES,
+    ENV_AUTO_TRIGGERS,
     extract_commands_from_blocks,
     extract_exec_tokens,
     load_config,
@@ -288,6 +289,79 @@ class ReachabilityTest(unittest.TestCase):
         self.assertEqual(code, 1, out + err)
         self.assertIn("pkg/test_x.py", out)
         self.assertIn(gate, out)
+
+    def test_command_and_builtin_wrappers_do_not_turn_inspection_into_execution(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        self.auto_workflow(
+            "      - run: |\n"
+            "          command echo pkg/test_x.py\n"
+            "          command -v python3 pkg/test_x.py\n"
+            "          command -V python3 pkg/test_x.py\n"
+            "          builtin echo pkg/test_x.py\n"
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 1, out + err)
+        self.assertIn("pkg/test_x.py", out)
+
+    def test_command_wrapper_still_executes_real_test_command(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        self.auto_workflow(
+            "      - run: |\n"
+            "          command -- python3 pkg/test_x.py\n"
+            "          command -p python3 pkg/test_x.py\n"
+            "          builtin -- python3 pkg/test_x.py\n"
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+
+    def test_statically_unreachable_shell_branches_do_not_make_tests_reachable(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        dead_blocks = (
+            "false && python3 pkg/test_x.py\n",
+            "true || python3 pkg/test_x.py\n",
+            "if false; then python3 pkg/test_x.py; fi\n",
+            "if false; then\n  python3 pkg/test_x.py\nfi\n",
+            "if false; then echo no; elif false; then python3 pkg/test_x.py; else echo no; fi\n",
+            "if true; then echo yes; else python3 pkg/test_x.py; fi\n",
+            "if true; then echo yes;\nelse\n  python3 pkg/test_x.py\nfi\n",
+        )
+        for index, block in enumerate(dead_blocks):
+            with self.subTest(block=block):
+                self.auto_workflow(
+                    "      - run: |\n" + "".join(
+                        "          " + line for line in block.splitlines(keepends=True)
+                    ), name="dead-%d.yml" % index
+                )
+                code, out, err = run(self.root)
+                self.assertEqual(code, 1, out + err)
+                self.assertIn("pkg/test_x.py", out)
+
+    def test_statically_live_else_branch_and_elif_false_are_scanned(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        self.auto_workflow(
+            "      - run: |\n"
+            "          if false; then echo no; elif false; then echo no; else python3 pkg/test_x.py; fi\n"
+        )
+        code, out, err = run(self.root)
+        self.assertEqual(code, 0, out + err)
+
+    def test_auto_trigger_override_rejects_manual_reusable_and_unknown_events(self):
+        for trigger in ("workflow_dispatch", "workflow_call", "not_a_github_event"):
+            with self.subTest(trigger=trigger):
+                with patch.dict(os.environ, {ENV_AUTO_TRIGGERS: trigger}):
+                    with self.assertRaisesRegex(OSError, "non-automatic or unsupported"):
+                        load_config()
+
+    def test_auto_trigger_override_accepts_allowlisted_automatic_events(self):
+        with patch.dict(os.environ, {ENV_AUTO_TRIGGERS: "push, workflow_run"}):
+            self.assertEqual(load_config().auto_triggers, frozenset({"push", "workflow_run"}))
+
+    def test_real_checker_fails_closed_for_manual_trigger_override(self):
+        self.write_test("if __name__ == '__main__': pass\n")
+        self.auto_workflow("      - run: python3 pkg/test_x.py\n")
+        code, out, err = run(self.root, {ENV_AUTO_TRIGGERS: "workflow_dispatch"})
+        self.assertEqual(code, 2, out + err)
+        self.assertIn("workflow_dispatch", err)
 
     def test_for_items_count_only_when_loop_body_executes_the_variable(self):
         self.write_test("def test_x(): pass\n")
