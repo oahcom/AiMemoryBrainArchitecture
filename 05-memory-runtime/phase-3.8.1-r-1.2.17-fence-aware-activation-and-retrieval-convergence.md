@@ -418,21 +418,19 @@ E's eventual contract MUST establish:
 
 The V3 single-SQLite-file and shared SqliteUnitOfWork constraints apply where these records participate in the same Phase 1 durable transaction. Independent transaction coordinators and false atomicity claims are prohibited.
 
-#### UNRESOLVED — E/D/I Owner Decisions Required
+#### Cross-Referenced E/D/I Contract Closure (Issue #3406 / SEC14-03)
 
-The currently supplied V3 freeze contract and consolidated #1131 requirement do not establish:
+All seven compile-outbox E/D/I architecture decisions previously marked `UNRESOLVED` here are closed at the Stage 1 architecture-contract layer by `03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md` (Issue `#3406`, `SEC14-03`; invariants `I-16`, `I-20`, `I-23`, `I-24`; state-name alignment `Pending`=`PENDING`, `Processing`=`IN_FLIGHT`, `Compiled`=`PUBLISHED`, `Suppressed`=`SupersededByForget`, `DeadLetter`=`DEAD_LETTERED`, plus permanent rejection terminals `RejectedSchemaInvalid` and `RejectedAuthzRevoked`):
 
-- exact lease expiry and renewal policy;
-- retryable/permanent error taxonomy;
-- maximum retry count and backoff policy;
-- authoritative DLQ replay actor and authorization operation;
-- exact publication-completion evidence schema;
-- the complete crash-window proof for publication versus outbox terminalization;
-- the exact serialization contract between D Forget advancement and E processing.
+- **Lease expiry, fencing, and renewal policy (§2):** strictly monotonic `lease_fence_token: u64` incremented on every claim or preemption, enforced at commit with 1:1 `compile_intent_id` / `outbox_id` / `payload_digest` / `lease_epoch` binding (stale holders fail closed with `LEASE_EPOCH_STALE`), and bounded lease limits `lease_ttl_ms = 30_000`, `max_renewals = 3`, `max_total_lease_duration_ms = 120_000`.
+- **Retryable vs. permanent error taxonomy (§3):** 2xN classification where `ERR_FORGET_FENCE_SUPERSEDED` transitions directly to `SupersededByForget` and `ERR_SCHEMA_INVALID` / `ERR_AUTHZ_REVOKED` transition directly to `RejectedSchemaInvalid` / `RejectedAuthzRevoked` (permanent terminals: MUST NOT retry and MUST NOT enter `DEAD_LETTERED`); only retryable transient lock/IO/downstream faults may retry and enter `DEAD_LETTERED` upon exhaustion.
+- **Maximum retry count and backoff policy (§3):** single-layer Full Jitter backoff (`base = 1s`, `cap = 60s`, `max_attempts = 5`) with a 10% retry token-bucket budget; `DEAD_LETTERED` is entered only after exhausting all 5 attempts.
+- **Authoritative DLQ replay actor and authorization operation (§5):** `CompileOutboxReplayOperator` MAY replay only `DEAD_LETTERED` entries, minting a fresh UUIDv7 `AttemptId` while preserving `origin_attempt_id` and prior attempt failure evidence, after Rank 0 lock-free synchronous Owner I real-time authorization and Owner D real-time `ForgetFence` re-verification (otherwise terminalizing to `RejectedAuthzRevoked` or `SupersededByForget`; blind redrive is prohibited).
+- **Publication-completion evidence schema (§4 step 4):** `PublicationCompletionEvidence` validated against JSON Schema Draft 2020-12 (`$schema: https://json-schema.org/draft/2020-12/schema`, `additionalProperties: false`, required fields: `event_id`, `compile_intent_id`, `work_item_id`, `attempt_id`, `lease_fence_token`, `published_version_id`, `forget_fence_epoch`, `canonical_commit_cursor`, `committed_at_utc`) committed alongside `PublicationGateCommitProof`.
+- **Crash-window proof for publication vs. outbox terminalization (§4):** Phase 1 Mode A single-store `AtomicWriteUnitOfWork` short `BEGIN IMMEDIATE` exclusive write transaction (`max_write_txn_ms = 50 ms`, zero lock-held external RPCs per Rank 0) executing the 5-step atomic commit across all 5 crash windows (`$C_1..C_5$`: pre-fence check, post-fence read, pre-derived write, post-derived/pre-outbox write, pre-commit durable log flush) with idempotent WAL recovery.
+- **Serialization contract between D Forget advancement and E processing (§4, §6):** bilateral `$T_{forget}/T_{pub}$` total-order serialization barrier on the shared `brain.sqlite` `BEGIN IMMEDIATE` linearization boundary between Owner D's `InstallForgetFence` and `AtomicWriteUnitOfWork` (`PublishDerivedIfFenceCurrent`), combined with atomic `authz_revocation_fence` CAS closing the Rank 0-to-Txn 2 TOCTOU window and verified by red-team gates `GATE-SEC-OBX-01..06`.
 
-These details MUST NOT be silently promoted from CANDIDATE to Approved.
-
-Until resolved, no implementation or conformance claim may be inferred from this architecture amendment.
+Authority and lifecycle boundaries remain unchanged: `03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md` is a Stage 1 `CANDIDATE` architecture contract pending Owner D/E/I adjudication and runtime verification, and F remains a non-owning consumer. These details MUST NOT be silently promoted from `CANDIDATE` to `Approved`, and no implementation or runtime conformance claim may be inferred from this architecture amendment (see §1.3 and §5 item 15).
 
 ## 3. Normative requirements
 
@@ -636,3 +634,4 @@ Any required fact not supplied by the applicable authority remains `NOT_SUPPLIED
 |---|---|---|
 | 2026-12-01 | BMCP 1.2.17 | Initial Phase 3.8.1-R runtime-side amendment defining F's normative consumption and enforcement of D-authoritative `ForgetFenceGeneration` and `forgetFenceCurrentnessProof` across activation, retrieval, scheduling, Working Set, and cache paths (Owner F/R design-stage approval 2026-12-02). |
 | 2026-12-09 | Pure-Arch #3121 | Pure-architecture specification approved by Architecture Governance and architecture-verified under #3121 for the current `approved_version` (English primary: `Canonical / Normative`; Chinese sidecar: `Non-Canonical / Informative`), adding §1.4 deterministic fence-aware convergence contract bound to #3116 32-code SSOT. Downstream code implementation and runtime test acceptance remain incomplete (see §1.3, §5.1, and §5.4). |
+| 2026-12-20 | Issue #3406 (SEC14-03) | Closed the §2.5 compile-outbox `UNRESOLVED — E/D/I Owner Decisions Required` block by cross-referencing the landed Stage 1 `CANDIDATE` contract `03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md` (`lease_fence_token`, `ERR_FORGET_FENCE_SUPERSEDED`, 5 crash windows `$C_1..C_5$`, `$T_{forget}/T_{pub}$` serialization, `PublicationCompletionEvidence`, and `CompileOutboxReplayOperator` DLQ replay authority) without altering F's non-owning boundary or claiming Owner approval/implementation conformance. |
