@@ -242,6 +242,15 @@ pid5=$!
     python3 scripts/ci/test_work_item_claims.py
     python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
   '
+  run_check "automatic_workflow_stranded_test_suites" python3 -m pytest -q \
+    scripts/ai_worker/test_prepare_task.py \
+    scripts/ci/test_check_prompt_commit_trace_base_resolution.py \
+    scripts/ci/test_document_management_fetch_auth.py \
+    scripts/ci/test_release_approval_contracts_and_owners.py \
+    scripts/ci/test_release_approval_dispatch_and_session.py \
+    scripts/ci/test_release_approval_parser_hardening.py \
+    scripts/ci/test_release_approval_schema_and_routing.py \
+    scripts/ci/test_work_item_uniqueness_ownership.py
   run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
   run_check "work_item_uniqueness" bash -euo pipefail -c '
     if [ "$EVENT_NAME" = "workflow_dispatch" ]; then echo "::notice::workflow_dispatch: skipping event-bound work-item uniqueness diff check"; exit 0; fi

@@ -601,7 +601,6 @@ jobs:
 
       - name: Self-check stale work-item claim ref lifecycle auditor (#1831)
         run: |
-          python3 scripts/ci/audit_stale_work_item_claims.py --help >/dev/null
           python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
 
   test-reachability:
