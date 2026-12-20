@@ -104,7 +104,8 @@ jobs:
           FP_REASON: ${{ needs.fast-pass-gate.outputs.reason }}
         run: |
           echo "FAST-PASS: ${FP_REASON} (p1=${FP_P1}, p2=${FP_P2}, tree=${FP_TREE})"
-          # shellcheck disable=SC2016 # Keep the printf format literal; values are supplied as arguments.
+          # Keep the printf format literal; values are supplied as arguments.
+          # shellcheck disable=SC2016
           printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
             "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
@@ -253,7 +254,8 @@ jobs:
           source scripts/ci/ci_segment_lib.sh
           init_segment "pure-arch-guard"
           base_wt="${RUNNER_TEMP:-/tmp}/pure-arch-guard-base"
-          # shellcheck disable=SC2016 # Trap variables must expand when the EXIT trap runs.
+          # Trap variables must expand when the EXIT trap runs.
+          # shellcheck disable=SC2016
           trap 'git worktree remove --force "$base_wt" >/dev/null 2>&1 || rm -rf "$base_wt"' EXIT
           run_check "pure_arch_guard_enforce" bash -euo pipefail -c 'git worktree add --detach "$1" "$BASE_SHA" >/dev/null 2>&1 && (cd "$1" && python3 scripts/ci/pure_arch_guard.py)' _ "$base_wt"
           run_check "test_pure_arch_guard" env PYTHONPATH=scripts/ci python3 -m unittest scripts/ci/test_pure_arch_guard.py -v
@@ -279,7 +281,8 @@ jobs:
           source scripts/ci/ci_segment_lib.sh
           init_segment "work-item-id-claim"
           run_check "test_claim_tools" env -u GITHUB_TOKEN -u GH_TOKEN PYTHONPATH=scripts/ci python -m unittest scripts/ci/test_claim_work_item_id.py scripts/ci/test_check_work_item_claims_in_base.py scripts/ci/test_reconcile_work_item_claims.py scripts/ci/test_reconcile_work_item_claims_edge_cases.py scripts/ci/test_release_promotion_work_item_claims.py scripts/ci/test_rollup_work_item_claim_inheritance.py scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py scripts/ci/test_rollup_fetch_open_pr_work_items.py
-          # shellcheck disable=SC2016 # The quoted command body is intentionally evaluated by child bash.
+          # The quoted command body is intentionally evaluated by child bash.
+          # shellcheck disable=SC2016
           run_check "verify_work_item_id_claims" bash -euo pipefail -c '
             git fetch origin "+refs/heads/aid-claims/*:refs/remotes/origin/aid-claims/*" || { echo "::error::cannot fetch refs/heads/aid-claims/*; verdict is INCOMPLETE"; exit 2; }
             test -n "${CANDIDATE_SHA}" && test -n "${PR_NUMBER:-}" || exit 2
@@ -387,7 +390,8 @@ jobs:
           FP_REASON: ${{ needs.fast-pass-gate.outputs.reason }}
         run: |
           echo "FAST-PASS: ${FP_REASON} (p1=${FP_P1}, p2=${FP_P2}, tree=${FP_TREE})"
-          # shellcheck disable=SC2016 # Keep the printf format literal; values are supplied as arguments.
+          # Keep the printf format literal; values are supplied as arguments.
+          # shellcheck disable=SC2016
           printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
             "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
@@ -450,7 +454,8 @@ jobs:
           FP_REASON: ${{ needs.fast-pass-gate.outputs.reason }}
         run: |
           echo "FAST-PASS: ${FP_REASON} (p1=${FP_P1}, p2=${FP_P2}, tree=${FP_TREE})"
-          # shellcheck disable=SC2016 # Keep the printf format literal; values are supplied as arguments.
+          # Keep the printf format literal; values are supplied as arguments.
+          # shellcheck disable=SC2016
           printf '### Clean Merge-Base Fast-Pass\n\n- **Reason**: %s\n- **Parent 1**: `%s`\n- **Parent 2**: `%s`\n- **Tree SHA**: `%s`\n' \
             "${FP_REASON}" "${FP_P1}" "${FP_P2}" "${FP_TREE}" >> "$GITHUB_STEP_SUMMARY"
 
