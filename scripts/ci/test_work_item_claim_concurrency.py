@@ -16,6 +16,7 @@ import check_work_item_claims as checker
 import audit_stale_work_item_claims as auditor
 from test_claim_work_item_id import GitFixture, manifest, record_for
 import reconcile_work_item_claims as reconcile
+import repair_pending_work_item_claims as repair
 
 
 def git(repo: Path, *args: str) -> str:
@@ -408,3 +409,45 @@ def test_reconcile_retry_exhaustion_returns_incomplete_exit_code(tmp_path: Path,
     result = reconcile.main(["--repo-root", str(tmp_path)])
     assert result == 2
     assert "retries=2" in capsys.readouterr().err
+
+
+def test_automated_pending_projection_repair_preserves_a_and_is_idempotent(
+    tmp_path: Path, monkeypatch
+) -> None:
+    bare, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    # Supply the reconciliation baseline, then establish an empty B projection.
+    baseline = work / reconcile.DEFAULT_ORPHAN_BASELINE
+    baseline.parent.mkdir(parents=True, exist_ok=True)
+    baseline.write_text("# empty\n", encoding="utf-8")
+    git(work, "add", "-A")
+    git(work, "commit", "-m", "add reconciliation baseline")
+    git(work, "push", "origin", "main")
+    git(bare, "update-ref", claim.REF, git(bare, "rev-parse", "refs/heads/main"))
+    # Authority B exists but lacks the row: this is the interrupted A_ref_only state.
+    a_sha = make_a_claim(other, aid)
+    monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
+    assert git(bare, "rev-parse", f"refs/heads/aid-claims/{aid}") == a_sha
+
+    assert repair.main(["--repo-root", str(work)]) == 0
+    assert git(bare, "rev-parse", f"refs/heads/aid-claims/{aid}") == a_sha
+    ledger = git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
+    import yaml
+    rows = yaml.safe_load(ledger)["claims"]
+    projected = [row for row in rows if row["work_item_id"] == aid]
+    assert len(projected) == 1
+    assert projected[0]["reservation"]["ref"] == f"refs/heads/aid-claims/{aid}"
+    assert projected[0]["reservation"]["ref_commit_sha"] == a_sha
+
+    assert repair.main(["--repo-root", str(work)]) == 0
+    assert git(bare, "rev-parse", f"refs/heads/aid-claims/{aid}") == a_sha
+    assert len(yaml.safe_load(git(bare, "show", f"{claim.REF}:{claim.REGISTRY}"))["claims"]) == 1
+
+
+@pytest.mark.parametrize("value", ["0", "51", "not-an-integer"])
+def test_automated_pending_repair_limit_fails_closed(
+    tmp_path: Path, monkeypatch, value: str
+) -> None:
+    _, work, _ = repo_pair(tmp_path)
+    monkeypatch.setenv("AIMBA_REPAIR_MAX_ITEMS", value)
+    assert repair.main(["--repo-root", str(work), "--dry-run"]) == 2

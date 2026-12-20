@@ -5,6 +5,7 @@ on:
     branches: [main, "release/*"]
     paths:
       - "scripts/ci/claim_work_item.py"
+      - "scripts/ci/repair_pending_work_item_claims.py"
       - "scripts/ci/claim_work_item_id*.py"
       - "scripts/ci/claim_work_item_id_lifecycle_tests.py"
       - "scripts/ci/check_work_item_claims.py"
@@ -70,6 +71,9 @@ jobs:
           python3 -m pytest -q
           scripts/ci/test_work_item_claim_concurrency.py
           scripts/ci/test_audit_stale_work_item_claims.py
+
+      - name: Smoke-test bounded remediation runner
+        run: python3 scripts/ci/repair_pending_work_item_claims.py --help
 
       - name: Verify repository test reachability
         run: |
