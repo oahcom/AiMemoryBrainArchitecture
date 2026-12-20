@@ -199,9 +199,11 @@ def main(argv=None):
     previous_handlers = {}
     process_ref = [None]
     deferred_signals = []
+    cleanup_started = [False]
+    proc = None
 
     def handle_outer_signal(signum, _frame):
-        if process_ref[0] is None:
+        if process_ref[0] is None or cleanup_started[0]:
             deferred_signals.append(signum)
             return
         raise _CapturedSignal(signum)
@@ -237,6 +239,7 @@ def main(argv=None):
                 raise _CapturedSignal(deferred_signals[0])
             stdout, stderr = proc.communicate(timeout=timeout_seconds)
         except subprocess.TimeoutExpired:
+            cleanup_started[0] = True
             for signum in previous_handlers:
                 signal.signal(signum, signal.SIG_IGN)
             stdout, stderr = _terminate_process_group(
@@ -250,6 +253,7 @@ def main(argv=None):
             )
             return 124
         except _CapturedSignal as exc:
+            cleanup_started[0] = True
             for signum in previous_handlers:
                 signal.signal(signum, signal.SIG_IGN)
             stdout, stderr = _terminate_process_group(
@@ -263,6 +267,10 @@ def main(argv=None):
             )
             return 128 + exc.signum
 
+        # From this point onward, signals are recorded rather than raised;
+        # a signal in the tiny communicate-return handoff is caught by the
+        # outer _CapturedSignal handler below.
+        cleanup_started[0] = True
         returncode = proc.wait()
         _write_output(output_path, stdout)
 
@@ -274,6 +282,24 @@ def main(argv=None):
 
         _log_failure(f"CAPTURED COMMAND EXIT CODE: {returncode}", stdout, stderr)
         return returncode
+    except _CapturedSignal as exc:
+        # Catch signals delivered after communicate() returns but before the
+        # normal finalization guard is set. Never let them escape main().
+        cleanup_started[0] = True
+        for signum in previous_handlers:
+            signal.signal(signum, signal.SIG_IGN)
+        if proc is None:
+            return 128 + exc.signum
+        stdout, stderr = _terminate_process_group(
+            proc, grace_seconds, drain_timeout_seconds
+        )
+        _write_output(output_path, stdout)
+        _log_failure(
+            f"CAPTURED COMMAND INTERRUPTED BY SIGNAL {exc.signum}",
+            stdout,
+            stderr,
+        )
+        return 128 + exc.signum
     except OSError as exc:
         print(f"CAPTURED COMMAND COULD NOT COMPLETE: {exc}", file=sys.stderr)
         return 127

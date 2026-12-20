@@ -406,6 +406,94 @@ time.sleep(60)
             with self.assertRaises(ProcessLookupError):
                 os.kill(grandchild_pid, 0)
 
+    def test_second_sigterm_during_cleanup_does_not_interrupt_reaping_or_output(self):
+        if os.name != "posix":
+            self.skipTest("process-group assertions require POSIX")
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "captured.txt"
+            pid_path = Path(temporary_directory) / "processes.txt"
+            cleanup_path = Path(temporary_directory) / "cleanup.started"
+            child = r"""
+import os, signal, subprocess, sys, time
+child_pid = os.getpid()
+grandchild = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+with open(sys.argv[1], "w", encoding="utf-8") as stream:
+    stream.write(f"{child_pid} {grandchild.pid}")
+print(f"captured-before-cleanup {grandchild.pid}", flush=True)
+def on_term(_signum, _frame):
+    with open(sys.argv[2], "w", encoding="utf-8") as stream:
+        stream.write("cleanup")
+    time.sleep(60)
+signal.signal(signal.SIGTERM, on_term)
+time.sleep(60)
+"""
+            libc = ctypes.CDLL(None, use_errno=True)
+            previous_subreaper = ctypes.c_int()
+            if libc.prctl(37, ctypes.byref(previous_subreaper), 0, 0, 0) != 0:
+                self.skipTest("Linux child-subreaper state query is unavailable")
+            if libc.prctl(36, 1, 0, 0, 0) != 0:
+                self.skipTest("Linux child-subreaper support is required")
+            runner = None
+            grandchild_pid = None
+            try:
+                env = dict(os.environ)
+                env["RUN_CAPTURED_TIMEOUT_SECONDS"] = "30"
+                env["RUN_CAPTURED_KILL_GRACE_SECONDS"] = "0.35"
+                env["RUN_CAPTURED_DRAIN_TIMEOUT_SECONDS"] = "0.2"
+                runner = subprocess.Popen(
+                    [sys.executable, str(RUNNER), str(output_path), "--",
+                     sys.executable, "-c", child, str(pid_path), str(cleanup_path)],
+                    cwd=REPOSITORY_ROOT, env=env,
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                )
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and not pid_path.exists():
+                    time.sleep(0.01)
+                self.assertTrue(pid_path.exists(), "child did not publish process IDs")
+                child_pid, grandchild_pid = map(int, pid_path.read_text().split())
+                runner.send_signal(signal.SIGTERM)
+                deadline = time.monotonic() + 5
+                while time.monotonic() < deadline and not cleanup_path.exists():
+                    time.sleep(0.01)
+                self.assertTrue(cleanup_path.exists(), "first signal did not enter process cleanup")
+                runner.send_signal(signal.SIGTERM)
+                stdout, stderr = runner.communicate(timeout=8)
+                self.assertEqual(runner.returncode, 128 + signal.SIGTERM, stdout + stderr)
+                self.assertIn("INTERRUPTED BY SIGNAL", stdout)
+                self.assertIn("captured-before-cleanup", output_path.read_text(encoding="utf-8"))
+                with self.assertRaises(ProcessLookupError):
+                    os.kill(child_pid, 0)
+                deadline = time.monotonic() + 3
+                while time.monotonic() < deadline:
+                    try:
+                        waited_pid, _ = os.waitpid(grandchild_pid, os.WNOHANG)
+                    except ChildProcessError:
+                        waited_pid = 0
+                    if waited_pid == grandchild_pid:
+                        break
+                    try:
+                        os.kill(grandchild_pid, 0)
+                    except ProcessLookupError:
+                        break
+                    time.sleep(0.02)
+                else:
+                    self.fail(f"grandchild PID {grandchild_pid} remained alive or unreaped")
+                print(f"SECOND_SIGTERM_CLEANUP_REAPED child={child_pid} grandchild={grandchild_pid}")
+            finally:
+                if runner is not None and runner.poll() is None:
+                    runner.kill()
+                    runner.wait(timeout=3)
+                if grandchild_pid is not None:
+                    try:
+                        os.kill(grandchild_pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        os.waitpid(grandchild_pid, os.WNOHANG)
+                    except ChildProcessError:
+                        pass
+                libc.prctl(36, previous_subreaper.value, 0, 0, 0)
+
     def test_kill_grace_env_is_clamped_to_safe_upper_bound(self):
         with mock.patch.dict(os.environ, {"RUN_CAPTURED_KILL_GRACE_SECONDS": "9999"}):
             self.assertEqual(
