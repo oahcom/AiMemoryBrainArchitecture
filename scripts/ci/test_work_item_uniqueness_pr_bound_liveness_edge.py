@@ -261,6 +261,7 @@ class ExistingManifestAndNullBoundBProjectionTests(unittest.TestCase):
         with (
             unittest.mock.patch.object(checker, "resolve_commit", side_effect=["base_sha", "head_sha"]),
             unittest.mock.patch.object(checker, "git", return_value=""),
+            unittest.mock.patch.object(checker, "blob_at", return_value=None),
             unittest.mock.patch.object(checker, "build_id_map", side_effect=[(base_map, []), (head_map, [])]),
             unittest.mock.patch.object(checker, "load_authoritative_registry", return_value=([b_claim], "origin/work-item-claims")),
             unittest.mock.patch.object(checker, "list_aid_claim_refs", return_value={self.WORK_ITEM_ID: self.CLAIM_REF_SHA}),
@@ -302,6 +303,7 @@ class ExistingManifestAndNullBoundBProjectionTests(unittest.TestCase):
         with (
             unittest.mock.patch.object(checker, "resolve_commit", side_effect=["base_sha", "head_sha"]),
             unittest.mock.patch.object(checker, "git", return_value=""),
+            unittest.mock.patch.object(checker, "blob_at", return_value=None),
             unittest.mock.patch.object(checker, "build_id_map", side_effect=[(base_map, []), (head_map, [])]),
             unittest.mock.patch.object(checker, "load_authoritative_registry", return_value=([b_claim], "origin/work-item-claims")),
             unittest.mock.patch.object(checker, "list_aid_claim_refs", return_value={self.WORK_ITEM_ID: self.CLAIM_REF_SHA}),
