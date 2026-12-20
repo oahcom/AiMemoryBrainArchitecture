@@ -65,6 +65,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The GitHub-hosted runner is ephemeral. Install the pinned dependencies
       # into a job-local venv so the suite does not depend on image-global state.
@@ -132,6 +134,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # merge_group: github.sha is the queue candidate head; pull_request:
           # the PR head. Never the base. Full history is required by prompt-to-commit
           # trace, work-item registry prompt pins, and bilingual ratchet.
