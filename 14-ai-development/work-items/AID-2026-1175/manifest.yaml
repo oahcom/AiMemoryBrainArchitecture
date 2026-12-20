@@ -1,0 +1,126 @@
+work_item_id: AID-2026-1175
+title: "Stage-2 Scope composition algebra backlinks in domain extension boundary (#1175)"
+class: DOC
+risk: LOW
+risk_rationale: >-
+  Pointer-only architecture documentation update. It adds explicit references
+  to an existing Under-Review/Candidate/Unverified Scope algebra specification
+  while preserving the OPEN decision and all source document authority states.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: "Owner B (Domain Model)"
+acceptance_authority: "aimba-release-train (release/2026-12-20)"
+attribution: >-
+  User-authorized Stage-2 documentation task for AMBA Issue #1175; AID claimed
+  by oahcom0831-design through the create-only aid-claims ref.
+date: "2026-12-20"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-20
+base_commit_sha: "fc9a78eff56a5ee847ba397003186f6e64fd731b"
+
+scope:
+  objective: >-
+    Add fail-closed Stage-2 cross-reference pointers from the canonical and
+    existing EN/ZH-CN domain-extension-boundary documents to the formal Scope
+    composition algebra contract, without changing any authority or approval
+    status and without closing Scope algebra: OPEN.
+  in_scope:
+    - "02-domain-model/domain-extension-boundary.md"
+    - "docs/en/02-domain-model/domain-extension-boundary.md"
+    - "docs/zh-CN/02-domain-model/domain-extension-boundary.md"
+    - "14-ai-development/work-items/AID-2026-1175/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+  out_of_scope:
+    - "crates/** and all runtime or implementation code"
+    - "00-governance/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "Frozen DM-14 phase-2-domain-extension*.md documents"
+    - "02-domain-model/scope-and-permission-model.md"
+    - "02-domain-model/formal-scope-composition-algebra-contract.md and its mirrors"
+    - "Any approval, canonical promotion, formal freeze, or ADR decision"
+  acceptance_criteria:
+    - "The ScopeRef boundary statement links to the formal algebra contract in all three boundary documents."
+    - "The open-decisions entry links to the formal algebra contract in all three boundary documents."
+    - "The referenced formal contract is explicitly identified as Under-Review / Candidate / Unverified."
+    - "Boundary document metadata remains Draft / Unverified / Non-Canonical."
+    - "Scope algebra remains OPEN pending formal freeze and ADR sign-off."
+    - "No prohibited path is changed; all changed files retain LF line endings and remain below the 1,000-line limit."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "02-domain-model/domain-extension-boundary.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/domain-extension-boundary.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/domain-extension-boundary.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+    relationship: evidence
+
+session_evidence:
+  - role: IMPLEMENTER
+    issue_refs:
+      - "#1175"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+    executed_prompt_sha256: "11c09755929e206ebd495440c631c5f62c9a2bf36d667aa613ab847ff821fdde"
+    executed_prompt_bytes: 3750
+    executed_prompt_provenance: NOT_VERIFIED
+    session_reference_status: NOT_EXPOSED_BY_PLATFORM
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+prompt_sha256: "11c09755929e206ebd495440c631c5f62c9a2bf36d667aa613ab847ff821fdde"
+prompt_bytes: 3750
+prompt_file_blob_sha: "d2ea7ca4c06357288b4862387b1a7ccd25f960e3"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: false
+prompt_status: RECONSTRUCTED_NOT_FROZEN
+prompt_provenance: NOT_VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "ChatGPT-assisted author-side execution; platform session ID NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: NOT_ASSIGNED
+  reviewed_base_sha: null
+  reviewed_head_sha: null
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+  blocker_reason: null
+  exception_ref: null
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Add explicit Stage-2 backlinks from the canonical and bilingual domain
+    extension boundary documents to the existing formal Scope composition
+    algebra candidate contract, while retaining OPEN and all existing status
+    and authority boundaries.
+  files_changed:
+    - "02-domain-model/domain-extension-boundary.md"
+    - "docs/en/02-domain-model/domain-extension-boundary.md"
+    - "docs/zh-CN/02-domain-model/domain-extension-boundary.md"
+    - "14-ai-development/work-items/AID-2026-1175/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1175/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1175/session-evidence.md"
+  tests:
+    - "PASS (exit 0): python3 scripts/check_document_management.py --require-changed origin/release/2026-12-20; incremental verdict had 0 GOV-DOC-002 violations."
+    - "PASS (exit 0): python3 scripts/check_source_revision_pointers.py; 584 pointers, 0 stale, 0 unresolved, 0 bad dereferences."
+    - "PASS (exit 0): python3 scripts/check_bilingual_docs.py with pull_request event, exact BASE_SHA/HEAD_SHA and PR_BODY BILINGUAL-MANIFEST: COMPLETE plus both required attributions; 6 changed paths inspected."
+    - "PASS (exit 0): python3 scripts/ci/check_work_item_documentation_links.py --baseline origin/release/2026-12-20; 0 violations."
+    - "PASS (exit 0): python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json; 0 AC4 violations and 0 regressions; 117 other schema findings are pre-existing legacy findings. Direct schema-v2 validation of this manifest: 0 findings."
+    - "PASS (exit 0): python3 scripts/ci/check_markdown_link_integrity.py --tree HEAD; 3 pre-existing dangling references, no new failure."
+    - "PASS (exit 0): python3 scripts/ci/check_line_endings.py; 5846 files inspected, 0 violations."
+    - "PASS (exit 0): python3 scripts/ci/check_work_item_uniqueness.py --base origin/release/2026-12-20 --head HEAD; 1 introduced ID, 0 duplicate declarations."
