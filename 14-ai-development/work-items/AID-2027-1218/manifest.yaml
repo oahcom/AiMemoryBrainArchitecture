@@ -99,7 +99,7 @@ documentation:
     blob_sha: "0e3f78a966b0a0ff596f2ba8ba07f9f96c3786f0"
   - path: "14-ai-development/work-items/AID-2027-1218/session-evidence.md"
     relationship: evidence
-    blob_sha: "05f73fc95c39adb1902780efd4b310f7e9009bf8"
+    blob_sha: "03b473df1d491066b92294169a643702fbb51efc"
   - path: "docs/en/00-governance/release-fast-track-preapproval-contract.md"
     relationship: reference
     blob_sha: "db43df8bc48f34b3c1e1aea60b535ee86d0c5d58"

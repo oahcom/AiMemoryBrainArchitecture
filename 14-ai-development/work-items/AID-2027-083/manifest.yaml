@@ -78,10 +78,10 @@ documentation:
     blob_sha: "df01677eeb63e40fffdb8d92424cf2c78b0356fa"
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence.md"
     relationship: evidence
-    blob_sha: "a040ab5b9099e83601848b77926823944f6801c7"
+    blob_sha: "8cf54d6e7c5942c4bcd53c9f41c98c5c489fac10"
   - path: "14-ai-development/work-items/AID-2027-083/session-evidence-pr3927.md"
     relationship: evidence
-    blob_sha: "e28de3ca502acbe1b2c3daa24b025598b3d6ab78"
+    blob_sha: "c561052790f1fa3821a8e7d64e42907bf11eb25d"
   - path: "14-ai-development/governance/WORK-ITEM-ID-CLAIM-CONSISTENCY-PROTOCOL-v1.md"
     relationship: reference
     blob_sha: "c9685500af5b7ab5220c10d973ddf2b67b9d1315"

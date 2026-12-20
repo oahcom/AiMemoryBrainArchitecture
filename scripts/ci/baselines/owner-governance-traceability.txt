@@ -77,6 +77,7 @@ STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-111/session-evidence.
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1139/session-evidence.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1201/prompt-v1.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1201/session-evidence.md
+STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1218/prompt-v1.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1221/prompt-v1.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1221/session-evidence.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1229/prompt-v1.md

@@ -88,7 +88,7 @@ documentation:
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1022/session-evidence.md"
     relationship: evidence
-    blob_sha: "45487f45c64222d33f40d5d3ec7a0b7cd2e44c18"
+    blob_sha: "fc093f31a1091a51d0c6df883566c503becfbf92"
   - path: "scripts/check_document_management.py"
     relationship: design
   - path: "scripts/ci/run_gov_doc_001_step.sh"

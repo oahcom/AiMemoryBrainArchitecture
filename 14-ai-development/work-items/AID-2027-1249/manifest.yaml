@@ -87,7 +87,7 @@ documentation:
     blob_sha: "0d87e19266e18bce492d8e20f28b7ad1f1a0f71a"
   - path: "14-ai-development/work-items/AID-2027-1249/session-evidence.md"
     relationship: evidence
-    blob_sha: "9285f3373eeff0135a7ec69864a8cc205aa5570e"
+    blob_sha: "d448ed25739dbafc037643e017696d89061a3d23"
   - path: "14-ai-development/work-items/AID-2027-1249/session-evidence-remediation-2026-12-18.md"
     relationship: evidence
     blob_sha: "20b4cf85e3b2da9025dfcceb1d3e93b8ad490135"
