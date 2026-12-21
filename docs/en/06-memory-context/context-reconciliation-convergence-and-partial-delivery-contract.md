@@ -27,7 +27,7 @@ document_metadata:
 ---
 # Context Reconciliation Convergence, Multi-Partition Watermark Vector, and Partial Delivery Isolation Contract (`CM14-05`)
 - Source: [06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md](../../../06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md)
-- Source revision: 5ef4aab27ef203089a6ab8c120dee1c207d8730c
+- Source revision: 3ad4e0077d396c54c5a9535910cebb246c14e027
 > **Tracked Issue:** `#3394` (`CM14-05`, resolving `MG-OPEN-02`, `G-CF-08`, `G35-O-06`, `G35-O-10`) > **Base Revision:** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **Invariant Anchors:** `I-09`, `I-10`, `I-11`, `I-17`, `I-18`, `I-20`, `I-23`, `I-24` (strictly preserves the 24 frozen invariants; no new invariant is introduced)
 ## 1. Purpose, Owner Boundaries, and Zero-Collision Deferral
 This specification defines the normative convergence state machine for push invalidation and bounded watermark sweeps (`MG-OPEN-02`), the four-stage disconnection/reconnection convergence protocol (`G-CF-08`), the multi-partition `IndexWatermarkVector` enforcing Absence-Is-Not-Deletion (`G35-O-06`), and atomic vs. explicit partial delivery isolation (`G35-O-10`).
@@ -53,5 +53,5 @@ Owner F exposes per-partition progress as `IndexWatermarkVector = { partition_id
 
 ## 7. `05 -> 06` Freshness Lag & `CP-6` Handoff Wiring (`#4463`)
 
-- **Mandatory `SR24-03` Lag Metadata:** Owner G reconciliation and context assembly MUST consume Owner F's `watermark_lag_basis` (treating `UNVERIFIED_NON_CONTIGUOUS` fail-closed identically to `global_safe_watermark < required_canonical_seq` -> `DEGRADED_DIRECT_AUTHORITY_VERIFY` or `STALE_RECONCILE_REQUIRED`), `cursor_lag_commits`, and `estimated_lag_ms`.
-- **`CP-6` `VerifiedHandoffReceipt` (`SR20-03`):** Context reconciliation MUST verify `CP-6` `VerifiedHandoffReceipt` before advancing sufficiency or admitting retrieved candidates into an authoritative `ContextVersion`.
+- **Mandatory `SR24-03` Joint Dual-Lag & Watermark-Basis Guard (`I-15`):** Owner G reconciliation and context assembly MUST consume Owner F's `cursor_lag_commits`, `estimated_lag_ms` (wall-clock estimate only; MUST NOT substitute for logical commit ordering), and `watermark_lag_basis` (`CONTIGUOUS_PREFIX_EXACT | UNVERIFIED_NON_CONTIGUOUS`). Whenever **`cursor_lag_commits > 0` OR `watermark_lag_basis != CONTIGUOUS_PREFIX_EXACT`** (including `UNVERIFIED_NON_CONTIGUOUS` even when `cursor_lag_commits == 0`), emitting or promoting `completeness_verdict = COMPLETE` is **STRICTLY FORBIDDEN**: absent a higher-severity `STRICT`/`P0` fail-closed error, the verdict MUST emit **`PARTIAL_STALE_WATERMARK`** (routing fail-closed to `DEGRADED_DIRECT_AUTHORITY_VERIFY` or `STALE_RECONCILE_REQUIRED` with `promotion_locked = true` when mapped to `PartialApplied`), and any internal attempt to emit `COMPLETE` under either condition MUST fail closed with `ERR_RT_ENVELOPE_INVARIANT_VIOLATION`.
+- **`CP-6` `VerifiedHandoffReceipt` (`SR20-03`):** Context reconciliation MUST verify `CP-6` `VerifiedHandoffReceipt` bound to the active `CheckpointAuthorityEnvelope` before advancing sufficiency or admitting retrieved candidates into an authoritative `ContextVersion`.

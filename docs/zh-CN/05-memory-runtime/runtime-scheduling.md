@@ -51,7 +51,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/runtime-scheduling.md](../../../05-memory-runtime/runtime-scheduling.md)
-- 源版本：86ab6bc4e3a8005e1dcb9b2a3793dc7e12380daa
+- 源版本：6ae21a2012f15aa703c0b5ae0b934d4537a604fc
 # Memory Runtime Scheduling（记忆运行时调度）
 
 - 文档 ID：F-SCHEDULING-001
@@ -209,5 +209,8 @@ OPEN：Workload SLO Target；H Cancellation/Error Code；I Per-principal Quota I
 
 ## 收敛增补 — 统一调度契约与 `05 -> 06` 交接（`#4463`）
 
-- **四份调度契约收敛（`SR17-05` / `SR22-04` / `SR24-02` / `SR24-03`）：** 将四份调度规范统一至单一规范租约状态机（`RESERVED -> ACTIVE -> COMMITTED | CANCELLED | EXPIRED`）、单一安全完备 12 元组合并键（绑定 `tenant_id`、`scope_id`、`principal_id`、`permission_epoch`、`forget_fence_generation`、`taint_class`、`query_canonical_digest`、`freshness_mode`、`sync_class`、`rendering_profile_revision`、`budget_class`、`index_watermark_floor`）、统一错误码对照表，并将 DRR 权重显式标为 `[TO_VALIDATE]`（`I-22`）。
-- **`05 -> 06` 新鲜度与 `CP-6` 交接：** Owner F 向 Owner G 的每次检索交接 MUST 携带 `SR24-03` `watermark_lag_basis`（分区连续性未证明时显式标为 `UNVERIFIED_NON_CONTIGUOUS`）、`cursor_lag_commits`、`estimated_lag_ms` 及 `SR20-03` `CP-6` `VerifiedHandoffReceipt`，否则 Context 装配不得宣称新鲜度。
+- **四份调度契约收敛互链：** [SR17-05](./scheduler-budget-reservation-fairness-and-vram-offload-contract.md) · [SR22-04](./pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md) · [SR24-02](./scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md) · [SR24-03](./recall-priority-fairness-and-completeness-envelope-contract.md)。
+- **安全完备合并键（`I-13`/`I-20`，对齐 `SR17-05` §3.2、`SR24-02` §2.2 与 `runtime-scheduling.md` §16/§24）：** 合并键 MUST 经 RFC 8785 规范 JSON 绑定全部 Owner I 与 Owner D 强制隔离/围栏维度生成 `coalescing_key_digest`：`(tenant_id, principal_id, session_isolation_key, normalized_scope_digest, environment_ref, acl_policy_digest, permission_epoch, forget_fence_generation, forget_fence_cursor, index_snapshot_epoch, query_fingerprint, config_digest, consistency_fence, execution_mode_tag)`——显式保留 `forget_fence_cursor`、`environment_ref`、`session_isolation_key` 与 `acl_policy_digest`；任一字段缺失或未归一化 MUST fail-closed 返回 `SCHED_COALESCING_KEY_INCOMPLETE`。
+- **统一租约状态机与错误码对照（`I-16`）：** `ACTIVE`（`SR17-05: ACTIVE`、`SR22-04: RESERVED`、`SR24-02: ACTIVE`）-> `COMMITTED`（`SR17-05: COMMITTED`、`SR22-04: RELEASED`、`SR24-02: COMPLETED`）| `CANCELLED`（`SR17-05: CANCELLED`、`SR22-04: RELEASED`、`SR24-02: ABORTING_NO_WAITERS | KILLED_BY_FORGET_OVERRIDE`）| `TIMED_OUT_RECLAIMED`（`SR17-05: TIMED_OUT_RECLAIMED`、`SR22-04: EXPIRED_RECLAIMED`、`SR24-02: ABORTING_NO_WAITERS`），共享唯一 CAS 释放线性化点（重复释放幂等返回 `ALREADY_RELEASED`）。错误码对照将 `SR17-05`（`ERR_CANCEL_*`、`ERR_SCHED_SHED_OVERLOAD`）与 `SR22-04`（`CANCELLED_*`、`BUDGET_EXHAUSTED_PARTIAL`）1-to-1 映射至 `SR24-02`（`SCHED_*`）与 `SR24-03`（`ERR_RT_*`）。
+- **WDRR 参数（`I-22`）：** `quantum_cost_units_by_class: { P0: [TO_VALIDATE], P1: [TO_VALIDATE], P2: [TO_VALIDATE], P3: [TO_VALIDATE] }`、`max_deficit_cap_units_by_class: { P0..P3: [TO_VALIDATE] }` 与 `non_idle_single_principal_concurrency_cap: [TO_VALIDATE]`（草案中的 `64`/`128`/`<=35%` 仅作为非规范 `[TO_VALIDATE]` 初始假设）。
+- **`05 -> 06` 新鲜度与 `CP-6` 交接：** Owner F 向 Owner G 的每次检索交接 MUST 携带 `SR24-03` `watermark_lag_basis`（`CONTIGUOUS_PREFIX_EXACT | UNVERIFIED_NON_CONTIGUOUS`）、`cursor_lag_commits`、`estimated_lag_ms` 及 `SR20-03` `CP-6` `VerifiedHandoffReceipt`，否则 Context 装配不得宣称新鲜度。
