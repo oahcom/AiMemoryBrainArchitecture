@@ -50,13 +50,13 @@ document_metadata:
 # Multimodal `CanonicalSourceSpan` Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract (`CM16-02`)
 
 - Source: [Canonical root contract](../../../04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- Source revision: b107f219431a8d226c2de002e23f92a9fb45c025
+- Source revision: c94d0a31d3622940cad5b287693f557ab434421d
 - Chinese counterpart: [多模态 CanonicalSourceSpan 线协议、遗忘级联血缘与本地 GPU 降级迟滞契约](../../zh-CN/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
 - Status: `Under-Review` / `Unverified` (Stage-1 Pure-Arch Contract for Issue `#3491` / `CM16-02`; binds to `I-05`, `I-12`, `I-20`, `I-22`, `I-23`, `I-24` within `I-01..I-24`).
 
 ## 1. Float-Free `CanonicalSourceSpanWireProfile` & Forget Cascade Handoff
 
-- All multimodal spans MUST serialize under RFC 8785 JCS UTF-8 (`cm16-02.span.v1`) with zero floats: `IMAGE` micro-units `[0, 1_000_000]`, `TEXT` NFC byte/codepoint offsets, `MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`, `STREAM` `(seq_start, seq_end, chunk_digest_sha256)`, plus `root_source_digest`, `derived_artifact_refs[]`, `taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (`I-12`), and `span_digest_sha256`.
+- All multimodal spans MUST serialize under RFC 8785 JCS UTF-8 (`cm16-02.span.v1`) with zero floats: `IMAGE` micro-units `[0, 1_000_000]`, `TEXT` NFC byte/codepoint offsets, `MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`, `STREAM` `(seq_start, seq_end, chunk_digest_sha256)`, plus `root_source_digest`, `derived_artifact_refs[]`, `taint_class: "external_untrusted"` (per `SEC12-03` 5-level SSOT), `taint_origin: "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (per `SEC13-06`, `I-12`), and `span_digest_sha256`.
 - `forget_cascade_key = "fck:v1:" + root_source_digest`; Owner E MUST obtain pre-publication Owner D `registration_receipt_id`, and tombstoned roots MUST fail closed with `REJECTED_ALREADY_FORGOTTEN` (`I-20`).
 
 ## 2. GPU Degradation Hysteresis & Acceptance Gates (`GATE-CM16-02-01`..`06`)

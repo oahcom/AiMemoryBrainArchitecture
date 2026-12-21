@@ -59,7 +59,7 @@ All multimodal spans MUST serialize under **RFC 8785 JCS** canonical UTF-8 with 
 - `TEXT`: NFC-normalized UTF-8 `(byte_start, byte_end, codepoint_start, codepoint_end)`.
 - `MEDIA`: `(track_id, start_ms, end_ms, keyframe_index)`.
 - `STREAM`: monotonic `(seq_start, seq_end, chunk_digest_sha256)`.
-- Mandatory security & provenance fields: `root_source_digest` (SHA-256), `derived_artifact_refs[]`, `taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (`I-12`), and `span_digest_sha256` (`I-05`).
+- Mandatory security & provenance fields: `root_source_digest` (SHA-256), `derived_artifact_refs[]`, `taint_class: "external_untrusted"` (per `SEC12-03` 5-level SSOT), `taint_origin: "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (per `SEC13-06`, `I-12`), and `span_digest_sha256` (`I-05`).
 
 ## 2. `ForgetCascadeLineageHandoffContract` (`I-20`)
 
@@ -78,7 +78,7 @@ All multimodal spans MUST serialize under **RFC 8785 JCS** canonical UTF-8 with 
 ## 4. Falsifiable Acceptance Gates (`GATE-CM16-02-01`..`06`)
 
 - `GATE-CM16-02-01`: Any `CanonicalSourceSpan` containing JSON floats or non-JCS key ordering fails schema validation.
-- `GATE-CM16-02-02`: Any multimodal derivative omitting `taint_class == UNTRUSTED_MULTIMODAL_DERIVATIVE` fails CI (`I-12`).
+- `GATE-CM16-02-02`: Any multimodal derivative omitting `taint_class == "external_untrusted"` (per `SEC12-03`) or `taint_origin == "UNTRUSTED_MULTIMODAL_DERIVATIVE"` (per `SEC13-06`) fails CI (`I-12`).
 - `GATE-CM16-02-03`: Publishing a derivative without a valid Owner D `registration_receipt_id` bound to `fck:v1:<root_source_digest>` fails closed (`I-20`).
 - `GATE-CM16-02-04`: Re-ingesting a tombstoned `root_source_digest` returns `REJECTED_ALREADY_FORGOTTEN` with zero writes (`I-20`).
 - `GATE-CM16-02-05`: State-machine tests verify `>= 13%` deadband and reject any skip-level recovery transition (e.g., `S3 -> S0`).

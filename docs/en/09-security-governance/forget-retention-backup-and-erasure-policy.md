@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Canonical source blob f14cb2149ca3f817229533005ab89dbdc7f0b3a8 on session-i-security-governance-2026-11-16"
+        - "Canonical source blob 4c44490882cde9f2d7231de12a5836ac9fa6a4ef on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
@@ -50,7 +50,7 @@ document_metadata:
 - Owner: Session I
 - Status: **CANDIDATE global governance contract; D/E/F/G/H implementation and external-recipient proof OPEN**
 - Related: INT-P0-03, INT-X-02, INT-X-04, D-REV-P1-003, CT-004, CT-009..014, CT-020.
-- Source revision: c08ef83070ce6a62c78a897df3b410d12fb1990c
+- Source revision: 4c44490882cde9f2d7231de12a5836ac9fa6a4ef
 - Source: [09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md); this English file and the Chinese counterpart are mirrors.
 
 ## 1. Purpose and promises
@@ -303,7 +303,8 @@ Target identity is not merely a hostname or display name. It is bound to the aut
 | G context | Context entries, snapshots, deltas, ChangeSets, delivery ledger and pending deliveries | G | Reconciliation watermark, invalidated snapshot/delta evidence, delivery cancellation/supersession/completion disposition |
 | H adapter | Each Adapter instance × managed region × relevant scope; local queues and caches separately where capabilities differ | H | ACK bound to Adapter identity, capability epoch, managed-region identity, scope, fence and operation; per-capability evidence |
 | External recipient | Every registered export, webhook, sync, analytics, model provider and onward recipient | I registry; recipient executes | Delivery receipt plus recipient-specific deletion/withdrawal ACK or valid exception; onward-copy disclosure |
-| Backup/replica/restore | Primary replicas, snapshots, WAL/archive, object versions, DR and restore destinations | Storage/backup owner | Catalog coverage, retention/expiry or erasure proof, restore quarantine and suppression-ledger replay evidence |
+| C agent integration (`FGT_FAM_05`) | Agent runtime sessions, managed regions, staged context buffers, and pending adapter deliveries | C | Adapter/runtime fence ACK, zero residual staged context, delivery cancellation/supersession digest |
+| Backup/replica/restore (`FGT_FAM_09`) | Primary replicas, snapshots, WAL/archive, object versions, DR and restore destinations | Owner G (`FGT_FAM_09`) + Owner I governance (no 10th Storage owner per `SEC20-05`) | Catalog coverage, retention/expiry or erasure proof, restore quarantine and suppression-ledger replay evidence |
 | Other derived target | Summaries, compactions, embeddings, projections, exports, search copies and newly registered derivatives | Creating domain owner | Lineage/dependency registration, suppression/cleanup watermark and no-recreation proof |
 | Audit/observability | Traces, logs, metrics, support bundles and non-reconstructive tombstones | I + platform owner | Minimization scan/attestation, retention disposition, no reconstructive payload or digest |
 
@@ -320,8 +321,8 @@ The global result is a versioned vector, not a Boolean. Every component is typed
 | `derived_artifact_cleanup` | Registered derivative lineage suppressed/cleaned | E and derivative owners | E registration/replay/derived watermarks and per-target cleanup evidence |
 | `runtime_context_adapter_suppression` | F indexes/caches/Working Sets, G Context/delivery, H managed regions cannot expose forgotten target | F/G/H | Per-partition F watermarks; G reconciliation/delivery dispositions; H per-region ACKs |
 | `external_copy_handling` | External recipients have acknowledged, failed, remain unknown, or are excepted | I + recipient | Recipient-specific request/receipt/ACK, onward-copy scope and exception reference |
-| `backup_retention_restore` | Backup copies are isolated, retention-bounded, restore-suppressed and eventually expired/erased | Storage + I | Backup catalog, retention/expiry, restore-quarantine test, suppression-ledger replay, erasure proof if required |
-| `physical_erasure` | Controlled copies/media have met the applicable irreversible-erasure standard | Storage/recipient + I policy | Exact systems/media/key scope, method, operator, postcondition/expiry and residual-copy statement |
+| `backup_retention_restore` | Backup copies are isolated, retention-bounded, restore-suppressed and eventually expired/erased | Owner G (`FGT_FAM_09`) + I | Backup catalog, retention/expiry, restore-quarantine test, suppression-ledger replay, erasure proof if required |
+| `physical_erasure` | Controlled copies/media have met the applicable irreversible-erasure standard | Owner G (`FGT_FAM_09`)/recipient + I policy | Exact systems/media/key scope, method, operator, postcondition/expiry and residual-copy statement |
 
 Each component is represented as `Pending | Confirmed | Failed | Unknown | PolicyException | NotApplicable`, with NotApplicable permitted only when the sealed inventory proves the class is absent and the verifier approves the rationale. Component records include owner, target set, scope, typed watermark/reference, evidence digest, verifier, timestamp and policy version.
 

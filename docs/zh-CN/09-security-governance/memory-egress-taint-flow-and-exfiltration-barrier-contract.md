@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [Normative source specification](../../../09-security-governance/memory-egress-taint-flow-and-exfiltration-barrier-contract.md)
-- Source revision: 2b54e6ef30833d9db3a1920bc4f8312a2ca74bd2
+- Source revision: 812d0793caf1e37709112cb5da28e5f04bb50137
 
 # 记忆出站污点流格、工具参数外泄屏障与跨作用域回写防火墙契约（SEC16-03）
 
@@ -51,6 +51,7 @@ document_metadata:
 - **绑定不变量**：`I-10`、`I-12`、`I-13`、`I-18`、`I-23`、`I-24`。
 
 ## 2. 记忆污点流格与标签（MemoryTaintLatticeAndLabel）
+- **单一污点格 SSOT 投影声明（`#4462`）：** `SEC12-03`（`09-security-governance/i12-indirect-injection-and-tool-memory-poisoning-defense-contract.md`）是 5 级升序风险 `taint_class` 格（`verified_internal` < ... < `tool_untrusted` < `external_untrusted`）的唯一规范 SSOT，而 `SEC13-06` `taint_origin` 承载正交溯源元数据。本契约的 3 级 `integrity_trust_class`（`UNTRUSTED_MEMORY_DATA < USER_DIRECT_INPUT < SYSTEM_POLICY`）是从 `SEC12-03` 到出口策略层的**无损投影**（`{external_untrusted, tool_untrusted, derived_unverified}` -> `UNTRUSTED_MEMORY_DATA`、`user_direct` -> `USER_DIRECT_INPUT`、`verified_internal` -> `SYSTEM_POLICY`），严禁重定义或反转 `SEC12-03`。
 - 每条检索记忆与衍生回合产物均携带二维标签 `(confidentiality_scope_set, integrity_trust_class)`，其中 `integrity_trust_class` 满足严格全序：`UNTRUSTED_MEMORY_DATA < USER_DIRECT_INPUT < SYSTEM_POLICY`。
 - **聚合语义**：任意由输入 `{x_1, ..., x_n}` 衍生的回合输出或工具调用 `T`，其合成标签必须（MUST）按 `L(T) = (Union(C(x_i)), min(I(x_i)))` 计算。
 - **禁止自证安全（`I-12`、`I-18`）**：运行时策略引擎必须（MUST）忽略模型输出内部自声明的安全标记、信任声明或降密指令。
