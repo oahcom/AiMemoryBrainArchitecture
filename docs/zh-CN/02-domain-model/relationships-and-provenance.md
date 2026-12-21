@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 5293fe7e941eb19a89b046613473aceaecf1585e
+- 源版本： 552f1fbf582f75ac3ec33ee41dbe8a268a3a6c58
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -166,6 +166,8 @@ Context Entry 是呈现/引用，不是新的 Canonical 派生。如果压缩过
 ### Memory Source
 
 一种类型化 Provenance 边，包含 memory_source_id、类型化 source_ref（尽可能带版本）、source_role（primary、supporting、contradicting、context）、可选 locator、Scope 和创建时间。
+
+**Stage-2 历史表述协调说明（`#1168`，`Draft / Candidate / Unverified`）：** 上述将 `locator`、`Scope` 与创建时间归属给 `Memory Source` 的历史表述正处于协调状态，现以 `02-domain-model/memory-source-provenance-contract.md` 为准（当前状态仍为 `Draft / Candidate / Unverified`、`canonical_conflict_status: Under-Review`、`normative_status: Informative`；正式取代与规范性提升须待 Owner B 批准）。按该候选契约，`Provenance`（`Provenance.source_edges[]`）是唯一的派生血缘权威；`MemorySource` 是通过不可变 `provenance_edge_ref = (provenance_id, edge_index)` 一对一绑定的受约束特化记录，仅复述 `memory_source_id`、`source_ref` 与 `source_role`（`role`）；源级 `locator`、`Scope`、创建/记录时间、可用性及完整性摘要权威仍由 `Evidence` 独占持有（依据 §12.1，`Provenance.source_edges[]` 仅可携带可选边级 `locator_spans[]`）。消费方 MUST NOT 将 `MemorySource` 视为与之竞争的独立血缘图或 `locator`、`Scope`、创建时间的权威载体；孤立 `MemorySource` 记录（`ORPHAN_MEMORY_SOURCE_REJECTED`）及任何边字段漂移（`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`）均须 fail-closed 拒绝。
 
 ### Derivation Record
 
