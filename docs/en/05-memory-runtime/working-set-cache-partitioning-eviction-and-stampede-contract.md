@@ -35,7 +35,7 @@ document_metadata:
 
 <!-- BILINGUAL-MANIFEST: COMPLETE -->
 - Source: [05-memory-runtime/working-set-cache-partitioning-eviction-and-stampede-contract.md](../../../05-memory-runtime/working-set-cache-partitioning-eviction-and-stampede-contract.md)
-- Source revision: 77de0b97ae5d0f0b01c5a0fb859aa67fd5d18927
+- Source revision: 9bfb44c940581095df7f36ca25f17bd3d5f4f977
 
 ## 1. Scope and Normative Authority
 
