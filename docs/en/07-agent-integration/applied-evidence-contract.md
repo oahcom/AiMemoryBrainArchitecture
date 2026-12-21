@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied Evidence Contract
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 4cf4dcd7f0c7c95b6a2c2d7e177e158b5e9255d7
+- Source revision: de60838f22299f09633039ae690a22dc3c1b3ff4
 Decision ID: APPLIED-EVIDENCE-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
@@ -417,4 +417,4 @@ Any semantic change requires paired updates to the English source, English mirro
 
 ## Convergence Addendum — `SSOT-6` Carrier Alignment (`#4464`)
 
-- **Normative ForgetFence Binding:** References to `fence_epoch` in `F7 Applied Evidence` above are deprecated non-normative aliases of `ForgetFenceCurrentnessCarrierV1` (`01-system-architecture/system-boundaries.md` §14.1, `proof_schema_version = "aimba.forget.fence.proof.v1"`, carrying `target_set_digest` = lowercase 64-hex `SHA256(JCS(sorted_unique(canonical_target_refs)))`). Missing, mismatched, or unverified carrier/digest fails closed with `STALE_FENCE`. Historical `approved_version` and `Not-Applicable-To-Current-Version` frontmatter pins remain preserved pending `#1871` ratification.
+- **Normative ForgetFence Binding:** References to `fence_epoch` in `F7 Applied Evidence` above are deprecated non-normative aliases of `ForgetFenceCurrentnessCarrierV1` (`01-system-architecture/system-boundaries.md` §14.1, `proof_schema_version = "aimba.forget.fence.proof.v1"`, carrying `d_authority_id`, `fence_issued_at_utc` (RFC 3339 UTC), `proof_digest_sha256`, `i_anchor_ref` referencing Owner I's durable anti-rollback anchor, and `target_set_digest` = lowercase 64-hex `SHA256(JCS(sorted_unique(canonical_target_refs)))` over deduplicated canonical `TypedObjectRef` strings sorted lexicographically by UTF-8 code unit; `lineage_manifest_digest` MUST NOT substitute). Missing, mismatched, or unverified carrier/digest fails closed with `STALE_FENCE`. Historical `approved_version` and `Not-Applicable-To-Current-Version` frontmatter pins remain preserved pending `#1871` ratification.

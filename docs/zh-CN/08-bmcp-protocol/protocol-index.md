@@ -29,7 +29,7 @@ document_metadata:
 - 回归测试：`python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - 英文对应文档：[BMCP Protocol Message Index](../../en/08-bmcp-protocol/protocol-index.md)
 - 源规范：[08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- 源版本：31edc8267c03fa156be2143717fc458f80a748e0
+- 源版本：3c2b2c600c57cc23c3c25e253093a7582f29faff
 
 ## 清点方法与实测结果
 
@@ -467,5 +467,5 @@ Recovery Cutoff、Recovery Join、attestation 及相关 schemas 仍为 `EQUIVALE
 
 ### 7 个双盲区消息类型的 Sidecar Schema 归属与 `PG7-03` 映射（`#4464`）
 
-- **7 个 Tier-B 盲区类型位于 Sidecar Schema：** 上述 7 个 Tier-B `message_type`（`I_JF10_TERMINAL_DECISION_OBSERVED`、`OWNER_ADMISSION_ENTRY`、`OWNER_ADMISSION_SNAPSHOT_ATTESTATION`、`OWNER_GATE_RELEASE_ATTESTATION`、`STORAGE_JF10_PARTICIPANT_RESOLVED`、`Storage.PreparedParticipantReceipt`、`Storage.StorageResolutionProof`）定义在 Sidecar Schema（`applied-ack-1.1.1`、`recovery-cutoff-1.0.5`、`storage-prepared-participant-proof-1.0.0`）中，而非单一 `1.2.17` 信封 Schema 内；在 `CANDIDATE -> DECIDED` 晋级前仍须补齐独立语义校验器与一致性测试向量。
-- **`PG7-03` 版本谱系互链：** 依据 `version-release-policy.yaml`（`PG7-03`），`1.0.5` 以 `SUPERSEDED_BY_UNIFIED` 不可变保留并指向 `1.2.17` 统一 Phase 1 基线（`BMCP-1.2.17-BASELINE-STATUS-01`）。
+- **7 个 Tier-B 盲区类型位于 Sidecar Schema：** 上述 7 个 Tier-B `message_type`（`I_JF10_TERMINAL_DECISION_OBSERVED`、`OWNER_ADMISSION_ENTRY`、`OWNER_ADMISSION_SNAPSHOT_ATTESTATION`、`OWNER_GATE_RELEASE_ATTESTATION`、`STORAGE_JF10_PARTICIPANT_RESOLVED`、`Storage.PreparedParticipantReceipt`、`Storage.StorageResolutionProof`）仅定义在三份旁侧 Schema（`schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json`、`schemas/bmcp.recovery-cutoff-1.0.5.schema.json`、`schemas/bmcp.storage-prepared-participant-proof-1.0.0.schema.json`）中，而非统一信封 `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` 内；在 `CANDIDATE -> DECIDED` 晋级前仍须补齐独立语义校验器与一致性测试向量。
+- **`PG7-03` 跨族等价互链：** 依据 `pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md`（区别于 `version-release-policy.yaml` 的封闭制品状态枚举 `{CANDIDATE, DECIDED, SUPERSEDED, ARCHIVED}`），`1.0.5` 不可变保留并在跨族映射中归类为 `SUPERSEDED_BY_UNIFIED`，指向 `1.2.17` 统一 Phase 1 基线（`BMCP-1.2.17-BASELINE-STATUS-01`）。
