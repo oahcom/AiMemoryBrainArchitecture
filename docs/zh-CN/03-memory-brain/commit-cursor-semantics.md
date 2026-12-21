@@ -49,13 +49,13 @@ document_metadata:
     zh-CN: null
 ---
 
-> 源版本：`2e8e3a7da0cff26f7730772f8914ece295b0dc9b`
+> 源版本：`1a71be62e5f939377ae2957065f04d31176ed101`
 # Canonical Commit 与 Cursor 语义
 
 - 文档 ID：D-CURSOR-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：2e8e3a7da0cff26f7730772f8914ece295b0dc9b
+- 源文件版本：1a71be62e5f939377ae2957065f04d31176ed101
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-semantics.md)
 - 对应英文：[Canonical Commit and Cursor Semantics](../../en/03-memory-brain/commit-cursor-semantics.md)
@@ -74,7 +74,7 @@ D 按 tenant/shard 分区独立签发 CanonicalCommitCursor；身份包含 Autho
 | CanonicalCommitCursor | (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence) | D | 仅在相同 Authority、Epoch 和 tenant/shard 分区内排序的成功 Canonical Transaction | 跨分区/Authority/Epoch 顺序、Index 应用、Context 状态、Forget 抑制或物理删除 |
 | AggregateRevision | (aggregate_type, aggregate_id, revision_sequence) | D | 单个 Aggregate 的不可变修订 | 不同 Aggregate 之间的全局顺序 |
 | LifecycleEventCursor | (memory_id, lifecycle_event_sequence, event_id) | D | 单个 Memory 的追加式 Lifecycle Event | 不带 Commit Cursor 时的 Aggregate Revision 或跨 Aggregate 顺序 |
-| IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) | F | 某个 Index Partition 已核算的连续 Canonical Commit 前缀 | 所有目标均已删除/抑制，或 Forget 已完成 |
+| IndexWatermark | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage_version, schema_version) *（Draft / Candidate `SR17-02`、`#3411`，`Unverified` / `SPECIFIED / NOT RUN`：扩展 6 元组形态新增 `watermark_health` 及与 `SR18-02` 共享的统一 5 态 FSM `HEALTHY \| LAGGING \| GAP_HEALING \| STALLED_GAP \| REBUILDING` 参见 [`canonical-delta-api-and-snapshot-replay-contract.md`](./canonical-delta-api-and-snapshot-replay-contract.md)）* | F | 某个 Index Partition 已核算的连续 Canonical Commit 前缀 | 所有目标均已删除/抑制，或 Forget 已完成 |
 | ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest) | D | 针对精确目标集合/血缘的单调抑制 Fence | Commit 位置、Index 进度、G ContextVersion 或 I Policy Epoch |
 | ContextVersion | G 拥有的不可变 Version 引用/序列 | G | 期望的受管 Context 状态 | Canonical Memory Revision 或 Adapter 应用 |
 | DeliveryId / AdapterEpoch / InferenceRequestId | H/C 拥有的标识符 | H/C | Delivery 和最终推理边界关联 | Canonical Commit 顺序 |
@@ -105,7 +105,7 @@ Canonical Transaction 先校验 Scope/Domain 不变量和期望 Aggregate Head�
 
 在每个完全相同的 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id)` 分区内，Canonical Committed Sequence 必须连续；不存在 Authority 全局或跨分区连续性。消费者观察到缺口，表示它尚未核算每一笔已提交事务，而不是 Canonical Authority 跳过了某笔已中止事务。消费者持久化最后一个连续应用的 Cursor，并且只能从其后继续。Delivery 采用 At-least-once；稳定 Event/Operation ID 使 Replay 幂等。乱序 Event 可以暂存，但连续 Watermark 不得越过它推进。
 
-Outbox Intent 与 Canonical Data 一起提交。发布可能延迟、重复或重试；发布顺序不能重新定义 Canonical 顺序。消费者自己的 Transport Offset 不是 CanonicalCommitCursor。如果 Event 缺失，消费者请求 Replay/Reconciliation；如果 Canonical History 保留策略导致无法 Replay，则加载带 Base Cursor 的一致 Snapshot，并从该 Cursor 之后继续。任何消费者都不得静默重置到 Latest，同时声称连续性没有中断。
+Outbox Intent 与 Canonical Data 一起提交。发布可能延迟、重复或重试；发布顺序不能重新定义 Canonical 顺序。消费者自己的 Transport Offset 不是 CanonicalCommitCursor。如果 Event 缺失，消费者请求 Replay/Reconciliation；如果 Canonical History 保留策略导致无法 Replay，则加载带 Base Cursor 的一致 Snapshot，并从该 Cursor 之后继续。任何消费者都不得静默重置到 Latest，同时声称连续性没有中断。关于 `CanonicalDeltaRead`、四阶段 `SnapshotBootstrapHandshake`（严禁 `reset to latest`）以及强类型 Fail-Closed 错误（`HISTORY_COMPACTED`、`GAP_DETECTED`、`EPOCH_MISMATCH`、`CURSOR_DIGEST_MISMATCH`、`PARTITION_MISMATCH`、`FUTURE_CURSOR`）的 Draft / Candidate 规范（`Unverified`、`SPECIFIED / NOT RUN`，待 Owner D/F/E 验收），参见 [`canonical-delta-api-and-snapshot-replay-contract.md`](./canonical-delta-api-and-snapshot-replay-contract.md)（`SR17-02`、`#3411`）。
 
 ### 4.1 冷压缩水位线、游标单调性与防复活墓碑解耦
 
@@ -120,7 +120,7 @@ LifecycleEvent 是追加式、权威的 Lifecycle Transition 记录。其序列�
 
 IndexWatermark 由 F 拥有。它限定在指定 Index/Channel Partition 内，并记录已核算所有相关变更的最高连续 CanonicalCommitCursor，包括明确标记的 No-op/Irrelevant Coverage。如果相关 Commit 延迟、失败或 Schema 不兼容，Watermark 必须停在它之前。重建从一致 Snapshot Cursor 开始，并重放后续 Canonical Commit。Index 在重新检查 Canonical Eligibility 和当前 ForgetFence 之前，不得从某个 Segment 输出候选。
 
-Watermark 只是新鲜度/完整性信号。它不能证明某个目标已经不存在、Cache 已清除、Context 已协调或物理擦除已完成。
+Watermark 只是新鲜度/完整性信号。它不能证明某个目标已经不存在、Cache 已清除、Context 已协调或物理擦除已完成。关于拟议的 6 元组 `IndexWatermark`（`watermark_health` 与 `SR18-02` 共享统一 5 态 FSM `HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`，与读响应 `freshness_status = DEGRADED_STALE` 正交）、`CanonicalDeltaRead`、四阶段 `SnapshotBootstrapHandshake`（严禁 `reset to latest`）以及强类型 Fail-Closed 错误（`HISTORY_COMPACTED`、`GAP_DETECTED`、`EPOCH_MISMATCH`、`CURSOR_DIGEST_MISMATCH`、`PARTITION_MISMATCH`、`FUTURE_CURSOR`）的 Draft / Candidate 规范（`Unverified`、`SPECIFIED / NOT RUN`，待 Owner D/F/E 验收），参见 [`canonical-delta-api-and-snapshot-replay-contract.md`](./canonical-delta-api-and-snapshot-replay-contract.md)（`SR17-02`、`#3411`）。
 
 ## 7. ForgetFence 语义
 
