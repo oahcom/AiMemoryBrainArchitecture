@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 0f523f319ccea8fcb8fb54b449131760a4a6a116
+- Source revision: 013dde3da34fd68060babef95b821690f9cfeb70
 
 # ConflictSet/TypedSupersedes Forget Propagation and Forget T1 Idempotent Re-entry Contract
 
@@ -49,9 +49,10 @@ document_metadata:
 
 Across `02-domain-model` and `03-memory-brain`, the sole authoritative logical lifecycle enum for `ConflictSet` is:
 
-- `open`: two or more active, non-forgotten conflicting claims/memories await adjudication.
-- `resolved`: an authoritative adjudication selected a winning claim/lineage while superseding or demoting competing members.
-- `accepted_coexistence`: an authoritative adjudication explicitly allowed competing claims to coexist under bounded scope/context rules.
+- **Canonical 5-State Uppercase Alignment (`#4457`):** Aligned with `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md`, the canonical `ConflictSet` state enum is `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`. Legacy lowercase persistence tokens `{open, resolved, accepted_coexistence}` and `retired` are deprecated aliases mapping deterministically to `{OPEN, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`. To preserve the strict terminal invariant of `RESOLVED`/`DISSOLVED`, post-Forget adjudication invalidation with `>= 2` surviving active members marks the prior `ConflictSet` superseded/inactive and mints a new-generation `ConflictSet` in state `OPEN` carrying `supersedes_conflict_set_id` (or transitions to `DISSOLVED` when `< 2` active members remain).
+- `open` (deprecated alias of `OPEN`): two or more active, non-forgotten conflicting claims/memories await adjudication.
+- `resolved` (deprecated alias of `RESOLVED`): an authoritative adjudication selected a winning claim/lineage while superseding or demoting competing members.
+- `accepted_coexistence` (deprecated alias of `COEXISTENT_SCOPED`): an authoritative adjudication explicitly allowed competing claims to coexist under bounded scope/context rules.
 
 **Cross-layer authority boundary:** Owner B (`02-domain-model/relationships-and-provenance.md`) retains domain entity, relationship, and domain identity/state semantic authority, while Owner D (`03-memory-brain/canonical-memory-store.md`, `03-memory-brain/memory-lifecycle-manager.md`, and this contract) owns canonical memory lifecycle execution, Forget/Tombstone propagation, and Forget T1 idempotent re-entry semantics. Outstanding `Claim` identity/revision ADR items noted in `03-memory-brain/memory-lifecycle-manager.md` remain cleanly decoupled and MUST NOT reopen the frozen `{open, resolved, accepted_coexistence}` enum or the Forget propagation and T1 re-entry invariants frozen here.
 

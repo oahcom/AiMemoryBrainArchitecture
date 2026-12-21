@@ -49,7 +49,7 @@ document_metadata:
 # 确定性 CI-01..CI-13 Claim 身份分类与 Entity 合并/拆分重定向谱系契约
 
 - 源规范: [02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md](../../../02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md)
-- 源版本: 34647c1d48c303c962d44add60992ee0996709c5
+- 源版本: 71571921ea4968cb618fc3694f523db916cd28e2
 - 责任人：Owner B（主责，Domain Model）；Owner D/E/F/G/I（跨域联审）
 - 状态：**CANDIDATE（Stage 1 架构契约）** — 追踪 Issue `#3762`（`CM19-02`）；关联不变量 `I-04`、`I-05`、`I-13`、`I-14`、`I-16`、`I-22`、`I-23`、`I-24`。
 - 基线锚点：`02-domain-model/domain-model-overview.md`、`02-domain-model/phase-2-domain-extension.md`、`02-domain-model/core-entities.md`。
@@ -92,7 +92,7 @@ Entity 合并与解合并操作必须 (MUST) 记为 Append-only `EntityRedirectR
 
 Entity 拆分必须 (MUST) 冻结源 `EntityRef` 为 `split` 并声明 `len(child_entity_refs) >= 2`（`max_split_fanout [TO_VALIDATE]`）；必须 (MUST) 逐项覆盖源实体全部活跃下游引用（`ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS`），严禁 (MUST NOT) 使用 `HEURISTIC_SIMILARITY` 启发式分配。
 
-`UNALLOCATED_AMBIGUOUS` 必须 (MUST) 绑定 `quarantine_ticket_ref` 进入治理队列，Owner F/G 读路径不得 (MUST NOT) 将其纳入确定性上下文装配，历史精确 `ClaimRevisionRef` 必须 (MUST) 原样保留源 `EntityRef`。
+`UNALLOCATED_AMBIGUOUS` 必须 (MUST) 绑定 `quarantine_ticket_ref` 进入治理队列并在 `CurrentCanonical` 解析路径以 `SPLIT_AMBIGUOUS` 失效封闭（与 `02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md` §4.2 对齐），Owner F/G 读路径不得 (MUST NOT) 将其纳入确定性上下文装配，历史精确 `ClaimRevisionRef` 必须 (MUST) 原样保留源 `EntityRef`。
 
 ## 4. Fail-Closed 错误码与可证伪验收门禁
 
