@@ -146,9 +146,13 @@ H receives opaque typed references only; wire representation belongs to H. I sup
 
 NOT_FOUND_OR_NOT_VISIBLE; STALE_VERSION; IDEMPOTENCY_CONFLICT; INVALID_REFERENCE; SCOPE_MISMATCH; PERMISSION_DENIED; INVALID_SCHEMA; PROVENANCE_INCOMPLETE; CONTENT_DIGEST_MISMATCH; LIFECYCLE_EVENT_ORDER_ERROR; OUTBOX_LAG; HISTORY_UNAVAILABLE_DUE_TO_FORGET. Errors are structured and disclosure-safe.
 
+For typed CAS contention, 4-level outbox backpressure, keyset pagination, and lazy evidence dereference error codes (`CAS_VERSION_CONFLICT`, `CAS_RETRY_EXHAUSTED`, `BACKPRESSURE_ADVISORY`, `OUTBOX_LAG_THROTTLED`, `OUTBOX_SATURATED`, `INVALID_PAGINATION_MODE`, `EVIDENCE_BUDGET_EXCEEDED`, `EVIDENCE_AUTHZ_DENIED`), see `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`SR20-02`, `#3469`, `Under-Review` / `Unverified` / `Candidate`).
+
 ## 12. Consistency
 
 Canonical transaction boundary includes identity/version rows, current pointer, commit receipt, lifecycle event if part of the operation, and outbox intent. If the selected storage cannot atomically commit all, use a durable prepare/commit protocol with recovery markers; do not expose a partially committed version as canonical. Outbox consumers are at-least-once; event IDs and aggregate version make processing idempotent. Indexes and graph projections are rebuildable from canonical records plus retained event/provenance history.
+
+For the 4-step single local ACID transaction boundary and zero external RPC/inference rule covering canonical commits, see `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`SR20-02`, `#3469`, `Under-Review` / `Unverified` / `Candidate`).
 
 ## 13. Security / Scope
 
@@ -157,6 +161,8 @@ Scope filter occurs before materializing query candidates. Evidence ContentRef d
 ## 14. Performance Considerations
 
 Candidate only: append-only versions plus compact current projections; periodic snapshots may accelerate historical folds but remain derived. Measure write amplification, snapshot size, CAS contention, outbox lag, historical query cost, scope filtering overhead and rebuild throughput. Bound history pagination and avoid loading Evidence payloads unless explicitly requested.
+
+See `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`SR20-02`, `#3469`, `Under-Review` / `Unverified` / `Candidate`) for the dual-table layout (`memory_versions_append_only` / `memory_current_projection` `<= 2,048 B`), keyset as-of pagination (`OFFSET` forbidden), and lazy `ContentRef` dereference budget (`<= 16` items / `<= 1 MiB`).
 
 ## 15. Observability
 
@@ -185,6 +191,7 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 - DECIDED (Phase 1 D-owned non-reconstructive Tombstone field subset only): `tombstone_id`, `tenant_id`, `partition_id`, `target_type`, `target_id_or_digest`, `forget_operation_id`, `forget_fence_generation`, `target_set_digest`, `created_at_utc` (§9).
 - PENDING JOINT D/I RATIFICATION (bilateral D/I Tombstone field-authority mapping & cross-authority anti-resurrection retention invariant per `AID-2026-001`): the cross-domain inclusion/binding of Owner I-owned `i_permission_epoch` and policy-governed `tombstone_retention_ttl` on canonical Tombstone, together with the proposed target invariant `tombstone_retention_ttl > max_backup_retention_ttl` (§9), remain **Pending Joint D/I Ratification (non-binding until explicitly ratified by both Owner D and Owner I — not unilaterally `DECIDED`)**; `i_permission_epoch` semantics and jurisdiction-specific legal retention overrides remain governed solely by Owner I policy.
 - TO_VALIDATE: storage engines, snapshot cadence, read/write and recovery benchmarks.
+- CANDIDATE / UNVERIFIED (`SR20-02`, `#3469`): dual-table canonical version layout, CAS contention backoff/coalescing, 4-level outbox backpressure, keyset as-of pagination, and lazy `ContentRef` dereference are specified in `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md` (`Under-Review` / `Unverified` / `Candidate`, pending Owner D and runtime conformance).
 
 
 ## Phase 3 remediation — normative cursor boundary (2026-11-16)
