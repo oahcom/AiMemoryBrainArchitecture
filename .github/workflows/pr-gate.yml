@@ -648,6 +648,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           AIMBA_UNVERIFIED_INDEX_REF: ${{ vars.AIMBA_UNVERIFIED_INDEX_REF || 'refs/heads/ci/unverified-index' }}
           AIMBA_REQUIRE_UNVERIFIED_INDEX: ${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}
           AIMBA_SESSION_PROVENANCE_DB: ${{ vars.AIMBA_SESSION_PROVENANCE_DB || '' }}
@@ -658,6 +660,8 @@ jobs:
           run_validator=(env -u PYTHONPATH python3)
           remediation_enforced=false
           extra_args=()
+          linkage_repo=""
+          trap '[ -n "${linkage_repo:-}" ] && rm -rf "${linkage_repo}"' EXIT
 
           index_ref_state="error"
           ls_rc=0
@@ -688,11 +692,28 @@ jobs:
               if [ -n "${GITHUB_OUTPUT:-}" ]; then
                 echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
               fi
-              if ! git -C _trusted_base -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --depth=1 origin "${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index"; then
+              repo_root="."
+              if [ ! -d ".git" ]; then
+                if [ -z "${PR_BASE_REF:-}" ] || [ -z "${PR_HEAD_SHA:-}" ]; then
+                  echo "::error::Fail-Closed: PR_BASE_REF and PR_HEAD_SHA are required for fast-pass remediation gate." >&2
+                  exit 1
+                fi
+                origin_url="$(git -C _trusted_base remote get-url origin)"
+                linkage_repo="_issue_linkage_repo"
+                rm -rf "$linkage_repo"
+                git init -q "$linkage_repo"
+                git -C "$linkage_repo" remote add origin "$origin_url"
+                if ! git -C "$linkage_repo" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}" "${PR_HEAD_SHA}"; then
+                  echo "::error::Fail-Closed: failed to fetch base/head history for fast-pass remediation gate." >&2
+                  exit 1
+                fi
+                repo_root="$linkage_repo"
+              fi
+              if ! git -C "$repo_root" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index"; then
                 echo "::error::Fail-Closed: remote unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} exists on origin but git fetch failed." >&2
                 exit 1
               fi
-              extra_args+=(--repo-root _trusted_base --unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
+              extra_args+=(--repo-root "$repo_root" --unverified-index-ref "refs/remotes/origin/ci/unverified-index" --require-unverified-index --require-remediation-evidence --require-session-provenance)
             elif [ "$index_ref_state" = "absent" ] && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
               echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is confirmed absent on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
             elif [ "$index_ref_state" = "absent" ]; then
