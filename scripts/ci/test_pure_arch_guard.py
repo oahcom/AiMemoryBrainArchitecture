@@ -1,5 +1,6 @@
 """Regression tests for the trusted-base pure architecture CI entry point."""
 from __future__ import annotations
+# Wave 2 Batch 1 supersedes reconciliation: #4139, #4147, #4150, #4153
 
 import os
 import pathlib

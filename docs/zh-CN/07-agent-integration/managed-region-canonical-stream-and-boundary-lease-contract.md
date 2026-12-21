@@ -41,25 +41,24 @@ document_metadata:
 - 源规范：[07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md](../../../07-agent-integration/managed-region-canonical-stream-and-boundary-lease-contract.md)
 - 源版本：43a643bda35c481b80e55aace789af97fa071774
 
-# 托管区域规范字节流（`v2-jcs-framed+sha-256`）、抗定界符逃逸隔离与边界租约契约（`PG4-03`）
+# 托管区域规范字节流（`v1+sha-256`）、抗定界符逃逸隔离与边界租约契约（`PG4-03`）
 
 - **跟踪 Issue**：`#3425`（`PG4-03`）
-- **SSOT-2 Profile 裁决（`Issue #4243`）**：**CANDIDATE（Stage 1 / V2-JCS-Framed）**。本契约此前对 `agent-integration/managed-region/v1+sha-256` 的复用已被 **SUPERSEDED（取代）**；`07-agent-integration/applied-evidence-contract.md` §AE-02-01A 保留对 `agent-integration/managed-region/v1+sha-256` 的唯一排他性规范所有权。本 JCS 帧化候选 Profile 使用独立的 Profile ID `agent-integration/managed-region/v2-jcs-framed+sha-256`；跨 Profile 替换必须（MUST）Fail-Closed 拒绝（`UnknownProfile` / `REJECTED`）。
 - **Stage 1 零碰撞交付**：独立规范契约，闭合 `07-agent-integration/inference-boundary-model.md` 的推理边界空洞（Stage 2 最小反链待重叠在途 PR 合入后补齐）。
 - **关联不变量**：`I-07`、`I-12`、`I-13`、`I-16`、`I-23`、`I-24`。
 - **责任人**：主责 `Owner C`（Agent Integration）；协审 `Owner I`（Security & Isolation）、`Owner H`（BMCP Protocol）。
 
-## 1. 规范字节流（`agent-integration/managed-region/v2-jcs-framed+sha-256`）
+## 1. 规范字节流（`agent-integration/managed-region/v1+sha-256`）
 
 1. **定长前缀二进制帧**：摘要计算阶段不依赖脆弱文本分隔符：
    `S = MAGIC_PREFIX("AIMBA-MR-V1\n", 12B) || HEADER_LEN_BE32 || HEADER_JCS_UTF8(RFC 8785) || CHUNK_COUNT_BE32 || CHUNK_FRAME[0..N-1]`。
 2. **Header 必填字段（RFC 8785 JCS）**：
-   - `schema_profile`：固定 `"agent-integration/managed-region/v2-jcs-framed+sha-256"`（此前 `"agent-integration/managed-region/v1+sha-256"` 字面量已按 Issue `#4243` **SUPERSEDED**）
+   - `schema_profile`：固定 `"agent-integration/managed-region/v1+sha-256"`
    - `context_id`、`monotonic_context_version`（`uint64 >= 1`）、`scope`（`SESSION|TURN|TASK|SUBAGENT`）、`scope_id`
    - `content_classification`：**强制固定 `"DATA_ONLY"`**
    - `coverage`：`COMPLETE | PARTIAL_TRUNCATED`
    - `isolation_profile`：`STRUCTURED_SLOT | NONCE_FENCED_ESCAPED | DATAMARKED_ESCAPED`
-3. **Chunk 帧**：按 `(chunk_order, chunk_id)` 升序排列，每帧编码为 `CHUNK_ID_LEN_BE32 || CHUNK_ID || SOURCE_REF_LEN_BE32 || SOURCE_REF || MEDIA_TYPE_LEN_BE32 || MEDIA_TYPE || PAYLOAD_LEN_BE32 || PAYLOAD_UTF8_BYTES`，禁止隐式换行符改写或隐式 Unicode 规范化（`NFC`/`NFD`/`NFKC`/`NFKD`，依据 Issue `#4243`）。
+3. **Chunk 帧**：按 `(chunk_order, chunk_id)` 升序排列，每帧编码为 `CHUNK_ID_LEN_BE32 || CHUNK_ID || SOURCE_REF_LEN_BE32 || SOURCE_REF || MEDIA_TYPE_LEN_BE32 || MEDIA_TYPE || PAYLOAD_LEN_BE32 || PAYLOAD_UTF8_BYTES`，禁止隐式换行符改写或隐式 NFKC 归一。
 4. **摘要与 `Full Applied` 充要条件**：`managed_region_sha256 = "sha256:" || lowercase_hex(SHA-256(S))`；仅当摘要一致、版本号匹配且 `coverage == "COMPLETE"` 时方允许判定 `Full Applied`。
 5. **跨 Provider 最小权限槽位映射**：
 

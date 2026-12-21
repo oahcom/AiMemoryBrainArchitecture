@@ -1,0 +1,83 @@
+work_item_id: AID-2027-146
+title: "Compile Outbox vs. Forget Fence race, 5 crash-window atomic commit, and authoritative DLQ replay contract (Issue #3406)"
+class: DOC
+risk: R1
+risk_rationale: "Stage 1 pure-architecture security contract for Issue #3406 (SEC14-03); strictly 6 new files, zero baseline or crates/** edits."
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: "AI-assisted Stage 1 architecture specification under explicit user authorization"
+date: "2026-12-10"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: 3546
+base_branch: release/2026-12-11
+base_commit_sha: "1f8951c616543f016acb9291eaf81462b4ef7876"
+prompt_file: "14-ai-development/work-items/AID-2027-146/prompt-v1.md"
+prompt_sha256: "6a94c9abaa599970cb312c93c36786754c3360d025558c3ef1da66d95f0fbe41"
+prompt_bytes: 1375
+prompt_file_blob_sha: "4d1ceefd0c6d1d1439af5e8a57f6bed62a64fe70"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+scope:
+  objective: "Deliver trilingual Stage 1 contract for Issue #3406 closing all 7 UNRESOLVED E/D/I compile-outbox gaps (lease fencing, 2xN taxonomy, AtomicWriteUnitOfWork 5-step commit, DLQ replay, GATE-SEC-OBX-01..06)."
+  in_scope:
+    - "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "14-ai-development/work-items/AID-2027-146/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-146/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-146/session-evidence.md"
+  out_of_scope:
+    - "crates/**"
+    - "14-ai-development/work-items/INDEX.md"
+    - "All pre-existing baseline files"
+  acceptance_criteria:
+    - "Strictly 6 exclusive new files with net additions <= +460 lines."
+    - "Root, EN, and ZH-CN specs achieve 1:1:1 RFC 2119 verb and contract parity."
+    - "All local governance, bilingual, source-revision, and schema validators exit 0."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-146/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-146/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-146/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: design
+    blob_sha: "21b73ade36a311872f0d5f7beed29210be1a36c7"
+  - path: "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: reference
+session_evidence:
+  - role: implementation_authoring
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: NOT_AVAILABLE
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-146/prompt-v1.md"
+    executed_prompt_sha256: "6a94c9abaa599970cb312c93c36786754c3360d025558c3ef1da66d95f0fbe41"
+    executed_prompt_bytes: 1375
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-146/session-evidence.md"
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Stage 1 pure-architecture specification only; no runtime code or crates/** changes."
+  files_changed: []
+  tests:
+    - "Architecture/runtime tests: NOT RUN; rust-impl-out-of-scope"
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-146/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-146/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner D/E/I acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

@@ -53,11 +53,11 @@ document_metadata:
 # Forget Fence 原子性 — 第 3 部分：Phase 3.6 线性化与证明矩阵
 
 - 文档 ID：D-FORGET-GATE-001-P3
-- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
+- 源文件版本：fad6fd70915f35656ad8ac8c14fa6e2410eed470
 - 源分支：session-d-memory-brain-2026-11-16
 - 对应英文：[Part 3 — Phase 3.6 Linearization and Proof Matrix](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 3 部分，对应 Phase 3.6 线性化与证明矩阵内容。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `fad6fd70915f35656ad8ac8c14fa6e2410eed470`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
 
@@ -90,7 +90,7 @@ Queue、Lease、Worker 本地状态、Staged Object、Accepted Event、Dependenc
 | Publish Authorization | Final Gate 校验 Work、Attempt/Lease、Dependency、当前 Fence、当前 PermissionEpoch 和 Principal/Scope 授权 | 绑定准确 ID、Digest 和当前 Authority Decision 的不可变 Gate Decision | Visibility 已提交 |
 | Durable Commit | 一个外部可观察 Commit 同时持久化 Publication Decision 和权威 Visibility State，或完成已证明等价的协议 | PublicationReceipt、Commit Identity/Cursor、权威 Visibility Marker、Recovery Evidence | 所有消费者都已刷新 Cache |
 | Artifact Visibility | 消费者可以通过权威 Visibility Predicate 发现/读取/投递 Artifact | 已提交 PUBLISHED Receipt，且受保护读取仍执行当前 Fence/Authorization | 物理擦除或 Global Forget 完成 |
-| Terminal Disposition | 只有所有 Output 和所有未来 Publication Path 都已核算，D 才关闭逻辑 Work Item | ProducerWorkTerminalReceipt、最终 Attempt/Lease Epoch、Output/Dependency/Publication Inventory、无未来发布证明 | Queue 删除、Lease 过期、DLQ 停放或 Worker 退出 |
+| Terminal Disposition | 只有所有 Output 和所有未来 Publication Path 都已核算，D 才关闭逻辑 Work Item（包括受活跃 `ForgetFence` 覆盖的 `DLQ_PARKED` 工作项经 `Suppressed -> Terminal` 受权自动收敛） | ProducerWorkTerminalReceipt、最终 Attempt/Lease Epoch、Output/Dependency/Publication Inventory、无未来发布证明 | Queue 删除、Lease 过期、仅 DLQ 停放、仅重试预算耗尽或 Worker 退出 |
 
 阶段顺序具有规范效力，但并非每个 Work Item 都必须走到每个阶段。Rejected、Suppressed 或 Cleanup-only Work 可以在不 Staging/Publication 的情况下终结。一个阶段的 Receipt 不能替代后续阶段 Receipt。
 
@@ -103,7 +103,7 @@ Queue、Lease、Worker 本地状态、Staged Object、Accepted Event、Dependenc
 5. 完整 Dependency Registration 必须先于 Visibility。Dependency 不完整、部分完成或 Unknown 时，Artifact 保持 Private。
 6. Final Publication 必须在 Visibility Linearization Point 校验每个 Source Ancestor、Target、ScopeRef、当前 Fence 和 I 当前授权。
 7. 任意 Commit 不确定、Receipt 缺失、Authority 不可用、Lease 过期、PermissionEpoch 陈旧、Fence Unknown、Lineage 不完整或 Idempotency 结果未解决，都必须保持不可见且未解决。
-8. Lease 过期、DLQ 状态、Retry 延迟、进程消失和 Queue 删除永远不能关闭逻辑 Work Item。
+8. Lease 过期、仅 DLQ 停放、仅重试预算耗尽、Retry 延迟、进程消失和 Queue 删除永远不能关闭逻辑 Work Item；但当活跃 `ForgetFence` 覆盖某 `DLQ_PARKED` 工作项的源血缘时，受权栅栏抑制自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`）会撤销全部重放路径并提交 `ProducerWorkTerminalReceipt`，使 Barrier 无需人工重放 DLQ 即可排空。
 9. 迟到派生物或新发现的 Lineage Edge 会使当前 Barrier Proof 失效，并要求抑制和协调；不能静默改写历史。
 10. 任何 Consumer 都不得通过直接读取 Staging Storage、Object Path、Cache、Index、Outbox Payload、Delivery Queue 或陈旧 Snapshot 绕过权威 Visibility Predicate。
 
@@ -127,20 +127,24 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 
 ## 3. Producer Work 状态机
 
-### 3.1 状态
+### 3.1 状态（单一权威 `ProducerWork` 状态表与确定性多对一 E 投影）
 
-| 状态 | 含义 | Publication 能力 |
-|---|---|---|
-| Registered | 稳定 WorkItemId 和 D 持久 Registration Receipt 已存在 | 后续检查之前无 |
-| CapturedByBarrier | 已安装 Fence 的不可变 Barrier Snapshot 包含该 Work | 不因被捕获而获得任何能力 |
-| Staged | Candidate Artifact 仅存在于 Private Staging | 禁止 |
-| DependencyRegistered | 完整 Dependency Set 已持久记录 | Final Gate 前禁止 |
-| PublishEligible | 所有前置条件当前看似满足；这是可撤销评估，不是持久许可 | 无独立能力；Commit 时必须重新校验 |
-| Published | 准确 Artifact/Version 已有已提交 PUBLISHED Receipt 和权威 Visibility Marker | 仅在当前 Read-time Fence/Authorization 允许时 |
-| Suppressed | Work/Output 已持久阻止普通 Publication/Exposure | 禁止 |
-| Rejected | Admission、Dependency 或 Publication 已持久拒绝 | 禁止 |
-| RetryPending | 相同逻辑 WorkItemId 仍开放；新 Attempt 通过重新检查后可签发 | 旧/未校验 Attempt 禁止 |
-| Terminal | 持久化最终处置证明不存在未解决或未来 Publication Path | 禁止；除非是未源自受 Fence 约束 Lineage 的独立新 Work |
+本表是贯穿 §4、Phase 3.6 与 Phase 3.6.2 的**单一权威 `ProducerWork` 状态定义**，并确立自 E 规范编译器状态机（`04-memory-compiler/compiler-state-and-producer-admission.md` §2）到 D 10 态枚举的确定性多对一投影（与 `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3 对齐）。注册前的 E 状态（`RECEIVED`、`VALIDATING`、`ACCEPTED`、`D_REGISTRATION_PENDING`）在持久化 `RegisterProducerWork` 之前投影为 D 逻辑态 `ABSENT`。
+
+| 状态（D 规范 10 态枚举） | 含义 | Publication 能力 | 确定性多对一 E 规范状态投影（`compiler-state-and-producer-admission.md` §2） |
+|---|---|---|---|
+| `Registered` | 稳定 WorkItemId 和 D 持久 Registration Receipt 已存在 | 后续检查之前无 | `REGISTERED`（由 `AttemptId`/`LeaseId` 持有的执行尝试子阶段 `QUEUED`、`LEASED`、`RUNNING` 归属其内部） |
+| `CapturedByBarrier` | 经 `Registered -> CapturedByBarrier` 进入的规范顶层状态，表示已安装 Fence 的不可变 `BarrierSnapshot` 捕获了该登记序号（`ProducerRegistrationSequence <= ProducerRegistrationHighWater`） | 不因被捕获而获得任何能力（仅允许已运行的栅栏前工作执行 `CapturedByBarrier -> Staged`，且不赋予发布许可） | 被 `BarrierSnapshot` 捕获的栅栏前 `REGISTERED` / 在途 `RUNNING`（仅限既有栅栏前 `AttemptId`/`LeaseId`；后续非终态 `Staged`、`DependencyRegistered`、`PublishEligible`、`RetryPending` 作为 `barrier-open` 快照成员继续追踪，从而每个规范 E 状态均无歧义地投影到单一 D 枚举值） |
+| `Staged` | Candidate Artifact 仅存在于 Private Staging | 禁止 | `STAGED_PRIVATE`、`DEPENDENCY_REGISTRATION_PENDING` |
+| `DependencyRegistered` | 完整 Dependency Set 已持久记录 | Final Gate 前禁止 | `DEPENDENCIES_COMPLETE` |
+| `PublishEligible` | 所有前置条件当前看似满足；这是可撤销评估，不是持久许可 | 无独立能力；Commit 时必须重新校验 | `PREPARE_HIDDEN`、`DECISION_PENDING`、`COMMIT_DECIDED`、`OWNER_COMMIT_PENDING`（在可见性提交回读前均保持隐藏且可撤销） |
+| `Published` | 准确 Artifact/Version 已有已提交 PUBLISHED Receipt 和权威 Visibility Marker | 仅在当前 Read-time Fence/Authorization 允许时 | `PUBLISHED` |
+| `Suppressed` | Work/Output 已持久阻止普通 Publication/Exposure | 禁止 | `ABORT_DECIDED`、`SUPPRESSED_QUARANTINED` |
+| `Rejected` | Admission、Dependency 或 Publication 已持久拒绝 | 禁止 | `REJECTED` |
+| `RetryPending` | 相同逻辑 WorkItemId 仍开放；新 Attempt 通过重新检查后可签发 | 旧/未校验 Attempt 禁止 | `RETRY_QUEUED`、`DLQ_PARKED` |
+| `Terminal` | 持久化最终处置证明不存在未解决或未来 Publication Path | 禁止；除非是未源自受 Fence 约束 Lineage 的独立新 Work | `TERMINAL` |
+
+> **Fail-Closed `UNKNOWN_RECONCILIATION` 投影（与 `forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3 对齐）：** E 侧 `UNKNOWN_RECONCILIATION`（对应 D Phase 3.6.2 `OUTCOME_UNKNOWN`）不得 (MUST NOT) 投影为允许签发新 `AttemptId`/`LeaseEpoch` 的可重试 `RetryPending`。它必须投影为保留歧义前 D 状态（`PublishEligible` / `RetryPending` / `CapturedByBarrier` / Phase 3.6.2 `OUTCOME_UNKNOWN`）的 Fail-Closed、`barrier-open` 对账挂起态，并冻结所有尝试（禁止签发新 `AttemptId`/`LeaseEpoch`、零可见性、非终态），直至所属权威（D / I / Coordinator）按原操作 ID 与摘要完成解析。
 
 ### 3.2 允许转换与 Guard
 
@@ -155,6 +159,7 @@ Linearization Point 是决定外部可观察顺序的单个持久化事件。下
 - 任意非终态 → Suppressed：仅在具有持久抑制/隔离 Evidence，并证明没有任何 Attempt 以后还能 Publish 时。
 - 任意 Admission/Gate State → Rejected：仅在具有持久类型化拒绝 Receipt 时。
 - Registered/CapturedByBarrier/Staged/DependencyRegistered → RetryPending：必须保留 WorkItemId 和 Lineage；旧 Attempt/Lease 失效。
+- **RetryPending（`DLQ_PARKED`）→ Suppressed → Terminal（受活跃 `ForgetFence` 覆盖时的自动收敛路径，Issue #3094）：** 当活跃 `ForgetFence` 覆盖某 `DLQ_PARKED` 工作项的源血缘时，受权栅栏抑制校验撤销全部 DLQ/outbox 重放路径并隔离暂存数据，直接迁移至 `Suppressed`，并提交 `CompleteProducerWork` 以持久化 `ProducerWorkTerminalReceipt`（`Terminal`），无需人工重放 DLQ。
 - RetryPending → Registered：解析相同逻辑 Registration，再建立新的 AttemptId/LeaseEpoch；这不是新的 Admission。
 - Published/Suppressed/Rejected → Terminal：仅当所有 Output 和未来 Publication Path 均已核算，并且 D 提交 Terminal Evidence。
 - Terminal 对该 Work Identity 不可变。迟到 Evidence 不改写它；它会使适用 Forget Proof 失效/重新打开，并创建可审计的 Reconciliation Obligation。

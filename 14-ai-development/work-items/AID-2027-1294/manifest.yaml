@@ -1,0 +1,169 @@
+schema_version: "2"
+work_item_id: AID-2027-1294
+title: "docs(12-testing-and-acceptance): add canonical root index, unify three-axis verdict model in DOC-TEST-001, and align DOC-TEST-002 with Verdict v2 (Closes #3112)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture documentation convergence scoped strictly to
+  12-testing-and-acceptance/**, docs/{en,zh-CN}/12-testing-and-acceptance/**,
+  and 14-ai-development/work-items/AID-2027-1294/**. Adds canonical root index
+  DOC-TEST-000, codifies the unified Three-Axis Verdict State Machine and
+  AV-01..AV-06 / rt_verdict_v2.schema.json transition mapping directly in
+  DOC-TEST-001, fixes the §5 Non-Canonical contradiction and adds Issue #3112
+  cross-layer invariant predicates in DOC-TEST-002, and aligns all EN/ZH mirrors
+  with exact 40-hex Source revision blob SHAs. Zero edits to crates/**,
+  benchmarks/**, *.rs, Cargo.*, 08-bmcp-protocol/**, 09-security-governance/**,
+  04-memory-compiler/**, or .github/**.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  Pure-architecture convergence for Issue #3112 targeting release/2026-12-16,
+  closing Layer-12 canonical root index, unified three-axis verdict model, and
+  RT-01..RT-20 / Layer 01-10 bidirectional invariant coverage gaps.
+date: "2026-12-16"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-16
+base_commit_sha: "769f3729220cf515cbfcede7e0375395c79b7a28"
+branch: docs/issue-3112-layer12-testing-governance
+scope:
+  objective: >-
+    Close Issue #3112 on release/2026-12-16 by adding canonical Layer-12 root
+    index 12-testing-and-acceptance/README.md (DOC-TEST-000) with EN/ZH mirrors,
+    upgrading DOC-TEST-001 with the unified Three-Axis Verdict State Machine and
+    Verdict v2 mapping, and upgrading DOC-TEST-002 to fix §5 metadata parity and
+    explicit Issue #3112 cross-layer invariant acceptance criteria.
+  in_scope:
+    - "12-testing-and-acceptance/README.md"
+    - "docs/en/12-testing-and-acceptance/README.md"
+    - "docs/zh-CN/12-testing-and-acceptance/README.md"
+    - "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "scripts/ci/schemas/rt_verdict_v2.schema.json"
+    - "tests/merge_group/test_rt_verdict_v2_and_provenance.py"
+    - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, or Cargo.* files."
+    - "Modifying 08-bmcp-protocol/**, 09-security-governance/**, 04-memory-compiler/**, or .github/**."
+    - "Modifying main or interfering with aimba-release-train."
+  acceptance_criteria:
+    - "Canonical Layer-12 root index DOC-TEST-000 and EN/ZH mirrors consolidate all four legacy evidence sources and active Verdict v2 contracts with zero NO_AUTHORITATIVE_SOURCE drift."
+    - "DOC-TEST-001 and EN/ZH mirrors codify the unified Three-Axis Verdict State Machine, AV-01..AV-06 redlines, and deterministic legacy/rt_verdict_v2.schema.json transition rules."
+    - "DOC-TEST-002 and EN/ZH mirrors resolve §5 canonical parity, replace retired rt_contract.json/rt_gates.json references with Verdict v2, and map Issue #3112 cross-layer invariants with falsifiable pure-architecture criteria."
+    - "All added/modified files stay strictly under 1,000 lines with exact 40-hex Source revision blob SHAs and pass local GOV-DOC-001 and work-item/hygiene validators."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "12-testing-and-acceptance/README.md"
+    relationship: design
+  - path: "docs/en/12-testing-and-acceptance/README.md"
+    relationship: design
+  - path: "docs/zh-CN/12-testing-and-acceptance/README.md"
+    relationship: design
+  - path: "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    relationship: design
+  - path: "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    relationship: design
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    relationship: design
+  - path: "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    relationship: design
+  - path: "scripts/ci/schemas/rt_verdict_v2.schema.json"
+    relationship: reference
+  - path: "tests/merge_group/test_rt_verdict_v2_and_provenance.py"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    relationship: reference
+    blob_sha: "94642118bbc8e66689e0c379692fc7b4ccd12af6"
+  - path: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    Added canonical Layer-12 root index DOC-TEST-000 and EN/ZH mirrors,
+    codified the unified Three-Axis Verdict State Machine and Verdict v2 mapping
+    in DOC-TEST-001, resolved §5 parity and added explicit Issue #3112
+    cross-layer invariant acceptance predicates in DOC-TEST-002, aligned all
+    Source revision blob SHAs, and registered AID-2027-1294.
+  files_changed:
+    - "12-testing-and-acceptance/README.md"
+    - "docs/en/12-testing-and-acceptance/README.md"
+    - "docs/zh-CN/12-testing-and-acceptance/README.md"
+    - "12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
+    - "12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "docs/zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.md"
+    - "13-engineering-decisions/layer-12-testing-and-acceptance-governance.en.md"
+    - "scripts/ci/schemas/rt_verdict_v2.schema.json"
+    - "tests/merge_group/test_rt_verdict_v2_and_provenance.py"
+    - "14-ai-development/work-items/AID-2027-1294/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+  tests:
+    - "bash scripts/ci/run_gov_doc_001_step.sh"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-16"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_prompt_commit_trace.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-16"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+session_evidence:
+  - role: "Pure-architecture convergence worker for Issue #3112 Layer-12 testing & acceptance governance."
+    issue_refs:
+      - "#3112"
+    implementing_ai_session: "65b70e52-7cb7-4a11-ae47-0d2b352f2f5e"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+    executed_prompt_sha256: "c24208a23289888c23eff4865cb5e2aa8981b7dff60f30217edfb9fe3303421d"
+    executed_prompt_bytes: 1256
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "94642118bbc8e66689e0c379692fc7b4ccd12af6"
+    session_reference_status: RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+prompt_sha256: "c24208a23289888c23eff4865cb5e2aa8981b7dff60f30217edfb9fe3303421d"
+prompt_bytes: 1256
+prompt_file_blob_sha: "94642118bbc8e66689e0c379692fc7b4ccd12af6"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "65b70e52-7cb7-4a11-ae47-0d2b352f2f5e"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1294/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews and Owner acceptance are not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null

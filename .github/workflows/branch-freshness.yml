@@ -1,8 +1,8 @@
 name: Branch freshness
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.head.sha || github.sha }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # #719: a PR's diff is computed from merge-base(base, head) to head, so a stale
 # branch shows changes it did not make and hides changes main made that it
@@ -30,8 +30,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout pull request with full history
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Self-check the branch freshness gate

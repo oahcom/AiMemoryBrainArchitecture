@@ -5,7 +5,7 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Draft
+      decision_status: Under-Review
       approver: null
       decision_date: null
       approved_version: null
@@ -50,9 +50,9 @@ document_metadata:
 - 文档 ID：DOMAIN-BELIEF-REVISION-001
 - 版本：0.1
 - 源规范：[规范性原文](../../../02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 源版本：38d04f5e8130f2c600dd8f687788099dcd5c4fde
+- 源版本：7d8276952f77af4e31e7a40d0806bd7cd323cab8
 - 对应英文：[Belief Revision and Evidence Retraction Protocol](../../en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md)
-- 状态：Draft（Phase 2+ / 研究储备；Issue #3148）
+- 状态：Under-Review（Phase 2+ / 研究储备；Issue #3148）
 - Owner：Memory Domain Model（Owner B），协同 Memory Brain（Owner D）
 
 ## 1. 目的、范围与阶段边界

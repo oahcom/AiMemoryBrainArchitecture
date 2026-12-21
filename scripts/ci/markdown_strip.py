@@ -56,7 +56,7 @@ def strip_markdown_blocks(text: str) -> list[str]:
                 if op and (op.group(1)[0] == "~" or "`" not in op.group(2)):
                     bq_fence, in_blockquote = (op.group(1)[0], len(op.group(1))), False
                 else:
-                    in_blockquote = bool(rem.strip(" \t"))
+                    in_blockquote = bool(rem.strip(" \t")) and not bool(_BQ_BREAK_RE.match(rem))
             para, indented = False, False
             continue
         bq_fence = None
