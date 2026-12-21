@@ -49,20 +49,20 @@ _ALLOWED_ATTESTATION_KEYS = frozenset({"version", "attested_commits", "reason"})
 _SUPERSEDES_HTML_RE = re.compile(r"<!--\s*aimba-supersedes-commit\b", re.IGNORECASE)
 _SUPERSEDES_TRAILER_RE = re.compile(r"(?i)\bAimba-Supersedes-Commit\s*:")
 _ISSUE_TOKEN_PATTERN = (
-    r"(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+"
-    r"|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+)"
+    r"`?(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+"
+    r"|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+)`?"
 )
 _ISSUE_CLAUSE_RE = re.compile(
-    r"(?i)\b(?:closes?|closed|fixes?|fixed|resolves?|resolved|refs?|references?|part\s+of|related\s+to|tracks?|issues?)\b"
+    r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|ref(?:s|erences?)?|part\s+of|related\s+to|tracks?|issues?)\b"
     r"\s*[:=]?\s*\(?\s*"
     + _ISSUE_TOKEN_PATTERN
-    + r"(?:\s*\)?\s*(?:,|/|&|\band\b)\s*\(?\s*"
+    + r"(?:\s*\)?\s*(?:[,;/&+]|\band\b|[ \t]+)\s*\(?\s*"
     + _ISSUE_TOKEN_PATTERN
     + r")*\s*\)?"
 )
 _ISSUE_NUM_RE = re.compile(
-    r"(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/(\d+)"
-    r"|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#(\d+))\b",
+    r"(?:https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/(\d+)"
+    r"|(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#(\d+))\b",
     re.IGNORECASE,
 )
 
@@ -566,6 +566,17 @@ def _has_supersedes_declaration(text: str, *, strip_markdown: bool) -> bool:
     return bool(_SUPERSEDES_HTML_RE.search(target) or _SUPERSEDES_TRAILER_RE.search(target))
 
 
+def _load_json_no_duplicate_keys(raw_json: str) -> Any:
+    def _reject_dups(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"duplicate JSON key: {key}")
+            obj[key] = value
+        return obj
+    return json.loads(raw_json, object_pairs_hook=_reject_dups)
+
+
 def _parse_attestation_commits_strict(
     text: str, *, strip_markdown: bool
 ) -> tuple[bool, frozenset[str], str | None]:
@@ -582,7 +593,7 @@ def _parse_attestation_commits_strict(
     commits: set[str] = set()
     for raw_json in blocks:
         try:
-            data = json.loads(raw_json)
+            data = _load_json_no_duplicate_keys(raw_json)
         except (ValueError, TypeError):
             return True, frozenset(), "invalid JSON in aimba-retroactive-attestation block"
         if not isinstance(data, dict):
@@ -603,17 +614,20 @@ def _parse_attestation_commits_strict(
     return True, frozenset(commits), None
 
 
-def _extract_linked_issue_numbers(sources: list[tuple[str, bool]]) -> set[int]:
-    issues: set[int] = set()
+def _extract_linked_issue_numbers(sources: list[tuple[str, bool]]) -> set[tuple[str, int]]:
+    issues: set[tuple[str, int]] = set()
     for text, strip_md in sources:
         if not text:
             continue
-        target = _strip_markdown_prose(text) if strip_md else text
+        target = "\n".join(strip_markdown_blocks(text)) if strip_md else text
         for clause in _ISSUE_CLAUSE_RE.finditer(target):
             for m in _ISSUE_NUM_RE.finditer(clause.group(0)):
-                num = m.group(1) or m.group(2)
+                if m.group(2):
+                    repo, num = m.group(1).casefold(), m.group(2)
+                else:
+                    repo, num = (m.group(3) or "").casefold(), m.group(4)
                 if num:
-                    issues.add(int(num))
+                    issues.add((repo, int(num)))
     return issues
 
 
@@ -717,7 +731,7 @@ def _release_attestation_and_supersedes_result(
     issue_desc = (
         "0 linked issues (no-issue / unbound)"
         if not linked_issues
-        else f"{len(linked_issues)} linked issues ({', '.join(f'#{i}' for i in linked_issues)})"
+        else f"{len(linked_issues)} linked issues ({', '.join(f'{r}#{i}' if r else f'#{i}' for r, i in linked_issues)})"
     )
     return 1, (
         f"PR #{number} bundles {len(attested_commits)} retroactively attested commits across {issue_desc}.\n"

@@ -407,6 +407,51 @@ class TestRealGitEndToEndReleaseGuard(unittest.TestCase):
             )
             self.assertEqual(rc_unknown, 2)
 
+    def test_p1_bypass_regressions_fix_keyword_separators_cross_repo_dups_and_backticks(self) -> None:
+        rc, _ = guard.evaluate(
+            _make_event(body=f"Fix #101\nRefs #202\n{_attest_block([SHA_A, SHA_B])}"),
+            ACTIVE_RELEASE,
+            TODAY,
+            attested_commit_reader=lambda _sha: "chore: empty",
+        )
+        self.assertEqual(rc, 1)
+
+        for clause in ("Refs #101 #202", "Refs #101; #202", "Refs #101 + #202"):
+            rc, _ = guard.evaluate(
+                _make_event(body=f"{clause}\n{_attest_block([SHA_A, SHA_B])}"),
+                ACTIVE_RELEASE,
+                TODAY,
+                attested_commit_reader=lambda _sha: "chore: empty",
+            )
+            self.assertEqual(rc, 1, msg=f"expected block for {clause}")
+
+        rc, _ = guard.evaluate(
+            _make_event(
+                body=f"Refs oahcom/AiMemoryBrainArchitecture#101, oahcom/aimba-release-train#101\n{_attest_block([SHA_A, SHA_B])}"
+            ),
+            ACTIVE_RELEASE,
+            TODAY,
+            attested_commit_reader=lambda _sha: "chore: empty",
+        )
+        self.assertEqual(rc, 1)
+
+        dup_block = (
+            '<!-- aimba-retroactive-attestation: '
+            f'{{"version": 1, "attested_commits": ["{SHA_A}", "{SHA_B}"], "attested_commits": ["{SHA_A}"]}}'
+            ' -->'
+        )
+        rc, msg = guard.evaluate(_make_event(body=f"Refs #101, #202\n{dup_block}"), ACTIVE_RELEASE, TODAY)
+        self.assertEqual(rc, 1)
+        self.assertIn("invalid JSON", msg)
+
+        rc, _ = guard.evaluate(
+            _make_event(body=f"Refs #101\nCloses: `#202`\n{_attest_block([SHA_A, SHA_B])}"),
+            ACTIVE_RELEASE,
+            TODAY,
+            attested_commit_reader=lambda _sha: "chore: empty",
+        )
+        self.assertEqual(rc, 1)
+
 
 if __name__ == "__main__":
     unittest.main()
