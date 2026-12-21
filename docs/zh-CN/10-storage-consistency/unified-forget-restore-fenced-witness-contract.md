@@ -54,7 +54,7 @@ document_metadata:
 - 版本：1.1.0-draft
 - 状态：**Under-Review（候选 D/I 联合契约；依据 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §4，在 Owner D 与 Owner I 双方明确批复前不具规范性效力）**
 - 源规范：[候选源规范](../../../10-storage-consistency/unified-forget-restore-fenced-witness-contract.md)
-- 源版本：2bb15cba67e9ea658b1f69b2acef69d899595bee
+- 源版本：a7276cd131a94924591bccd39674da0e37a277dd
 - 范围：纯架构收敛（#3375、#3336）；严守既有 24 条架构不变量（`I-01`–`I-24`；不新增不变量）；不声称已存在 Rust 实现或运行时一致性（§10 登记全部解冻后实施债务）。
 
 ## 1. 权威边界与端到端主链路
@@ -211,7 +211,7 @@ trait AntiRollbackWitness: Send + Sync {
    - **字典攻击（Dictionary Attack，DA）锁定处置与恢复**：任何 `TPM_RC_LOCKOUT` 或硬件字典攻击锁定事件均必须（MUST）立即 fail-closed 进入 `DEGRADED_FENCED`，零回退至软件计数器、本地文件或未校验状态。自动调用方必须（MUST）实施有界退避/熔断，避免重试延长锁定时长。恢复必须（MUST）经认证且受策略授权的 DA 锁定重置（`TPM2_DictionaryAttackLockReset` 或等价硬件证明恢复），并在恢复业务前完成单调 NV 计数器与 attestation 读回核验（跟踪于未决 Issue `#3582`）。
    - **硬件能力分级离线 Lease 限制**：离线 Lease 资格与允许时长必须（MUST）严格受经验证的硬件能力分级约束，与 Owner I 在未决 Issue `#3582` 中的四级分类对齐：
      - `TIER_1_HW_MONOTONIC_NV`（TPM 2.0 NV / 专用硬件单调计数器）：唯一允许在 Owner I 策略上限内签发完整本地防回滚离线 Lease 的能力等级（具体数值上限标为 `[TO_VALIDATE]`，待 Owner I 在未决 Issue `#3582` 中完成校准）。
-     - `TIER_2_HW_KEY_ATTESTED_NO_NV`（具备硬件证明密钥但无应用级 NV 计数器，如 Secure Enclave / StrongBox）：必须（MUST）受限于严格短于 Tier 1 的 Owner I 治理在线对账租约上限（标为 `[TO_VALIDATE]`，待 Owner I 在未决 Issue `#3582` 中完成校准），须配备跨休眠/重启连续且可硬件验证的非回滚单调时钟，且在未完成在线 `CloudExternalWitness` 对账前严禁（MUST NOT）声称具备独立本地快照防回滚保护。
+     - `TIER_2_HW_KEY_ATTESTED_NO_NV`（具备硬件证明密钥但无应用级 NV 计数器，如 Secure Enclave / StrongBox）：必须（MUST）受限于严格短于 Tier 1 的 Owner I 治理在线对账租约上限（标为 `[TO_VALIDATE]`，待 Owner I 在未决 Issue `#3582` 中完成校准），严格绑定至单个 `(boot_id, clock_epoch)`（见 `10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md` §2；跨重启或掉电后若单调时钟连续性不可验证，租约立即失效并 fail-closed 进入 `DEGRADED_FENCED` 以阻断恢复激活与全局 Forget 完成证明，而 Phase 1 已挂载活库桌面端可进入有界 `LOCAL_OFFLINE_WORKING_DEGRADED` 仅维持本地读写与本地 deny-only Forget 排队），且在未完成在线 `CloudExternalWitness` 对账前严禁（MUST NOT）声称具备独立本地快照防回滚保护。
      - `TIER_3_OS_KEYCHAIN_ONLY`（仅 OS Keychain / DPAPI，缺失可硬件验证的非回滚单调时钟）：离线 Lease 上限必须（MUST）为 `0` ms（缺乏可硬件验证的非回滚单调时钟时禁止离线 Lease；需通过在线 `CloudExternalWitness` 校验，断连时显式 fail-closed 进入 `DEGRADED_FENCED`；严禁声称具备独立本地快照防回滚保护）。
      - `TIER_4_UNTRUSTED_SOFTWARE`（无硬件信任根的纯软件存储）：离线 Lease 上限必须（MUST）为 `0` ms（禁止离线模式；严禁承载高敏 Forget 证明）。
 2. **`CloudExternalWitness` 与协调器租约权威高可用契约**：外部 KMS/HSM 签名权威 + 独立于 D1–D5 及其备份的 CFT 共识仲裁账本（单一最终一致对象存储无效），并配套统辖 `CoordinatorEpoch` / `fencing_epoch` 的多副本 CFT 共识租约权威组：
