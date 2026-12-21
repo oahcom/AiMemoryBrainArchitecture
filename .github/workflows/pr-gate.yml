@@ -193,7 +193,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_EVENT_ACTION: ${{ github.event.action || '' }}
-          GITHUB_EVENT_BASE_CHANGED: ${{ github.event.changes.base != null }}
+          # Fail-closed: disable pull_request:edited fast-path so all hard segments run.
+          GITHUB_EVENT_BASE_CHANGED: "true"
           EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ steps.push_before.outputs.before_sha }}
           SEG4_PR_BASE_SHA: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha || steps.push_before.outputs.before_sha }}
@@ -229,7 +230,7 @@ jobs:
 
       - name: Upload immutable prompt-commit-trace snapshot artifacts
         id: upload_pct_snapshots
-        if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -244,7 +245,7 @@ jobs:
 
       - name: Segment 7 - pure-arch-guard
         id: seg_pure_arch_guard
-        if: always() && !cancelled() && github.event_name == 'pull_request' && !(github.event.action == 'edited' && github.event.changes.base == null) && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -266,7 +267,7 @@ jobs:
 
       - name: Segment 8 - work-item-id-claim
         id: seg_work_item_id_claim
-        if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && (github.event_name == 'pull_request' || github.event_name == 'merge_group') && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -315,7 +316,7 @@ jobs:
 
       - name: Conditional - CM18-03 contract checks
         id: seg_cm18_03_contract
-        if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -324,7 +325,7 @@ jobs:
 
       - name: Conditional - Protection change records
         id: seg_protection_change_records
-        if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited' && github.event.changes.base == null) && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         shell: bash
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -355,7 +356,8 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           EVENT_ACTION: ${{ github.event.action || '' }}
-          PR_BASE_CHANGED: ${{ github.event.changes.base != null }}
+          # Fail-closed: prevent pull_request:edited from allowing skipped hard checks.
+          PR_BASE_CHANGED: "true"
           OUT_PUSH_BEFORE: ${{ steps.push_before.outcome }}
           OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}

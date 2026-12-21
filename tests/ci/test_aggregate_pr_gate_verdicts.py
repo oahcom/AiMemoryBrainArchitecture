@@ -113,6 +113,63 @@ class AggregateGovDocVerdictTests(unittest.TestCase):
                 result = run_script(GOV, values)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
 
+    def test_pr_gate_workflow_disables_pr_edited_fast_path_fail_closed(self) -> None:
+        wf = yaml.safe_load(PR_GATE_WORKFLOW.read_text(encoding="utf-8"))
+        steps_by_id = {
+            step.get("id"): step
+            for step in wf["jobs"]["gov-doc-001"]["steps"]
+            if step.get("id")
+        }
+        no_edited_skip_ids = (
+            "upload_pct_snapshots",
+            "seg_pure_arch_guard",
+            "seg_work_item_id_claim",
+            "seg_cm18_03_contract",
+            "seg_protection_change_records",
+        )
+        for step_id in no_edited_skip_ids:
+            cond = str(steps_by_id[step_id].get("if") or "")
+            self.assertNotIn("action == 'edited'", cond, f"{step_id} must not skip on pull_request:edited")
+            self.assertNotIn("changes.base", cond, f"{step_id} must not gate on changes.base")
+
+        seg456_env = steps_by_id["seg_repository_hygiene"].get("env") or {}
+        self.assertEqual(
+            str(seg456_env.get("GITHUB_EVENT_BASE_CHANGED")),
+            "true",
+            "seg_repository_hygiene must disable the pull_request:edited fast-path",
+        )
+
+        agg_step = next(
+            step for step in wf["jobs"]["gov-doc-001"]["steps"]
+            if step.get("name") == "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)"
+        )
+        agg_env = agg_step.get("env") or {}
+        self.assertEqual(
+            str(agg_env.get("PR_BASE_CHANGED")),
+            "true",
+            "GOV-DOC-001 aggregator must not allow pull_request:edited skips",
+        )
+
+        # Verify aggregator rejects skipped hard checks on pull_request:edited with PR_BASE_CHANGED=true.
+        values = self.outcomes()
+        values.update({
+            "EVENT_NAME": "pull_request",
+            "EVENT_ACTION": "edited",
+            "PR_BASE_CHANGED": str(agg_env.get("PR_BASE_CHANGED")),
+        })
+        for key in (
+            "OUT_MANIFEST_SCHEMA",
+            "OUT_GOV_DOC_002",
+            "OUT_WORK_ITEM_CLAIM",
+            "OUT_PURE_ARCH",
+            "OUT_CM18_03",
+            "OUT_PROT_RECORDS",
+        ):
+            with self.subTest(key=key):
+                case = {**values, key: "skipped"}
+                result = run_script(GOV, case)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+
 
 class AggregateTestReachabilityVerdictTests(unittest.TestCase):
     def outcomes(self) -> dict[str, str]:
