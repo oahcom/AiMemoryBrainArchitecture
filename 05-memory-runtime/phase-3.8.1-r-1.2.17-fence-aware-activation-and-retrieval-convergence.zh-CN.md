@@ -32,7 +32,7 @@ document_metadata:
 # Phase 3.8.1-R — BMCP 1.2.17 感知 Fence 的激活与检索收敛（05-memory-runtime）
 
 > - 源文档：`05-memory-runtime/phase-3.8.1-r-1.2.17-fence-aware-activation-and-retrieval-convergence.md`
-> - 源版本：f2f980b21d951c2887bd48ad5ab878f7a85e6a64
+> - 源版本：360a8c92bdef83aad1a22271b04e6d02591d3f20
 
 ## 1. 文档身份与状态
 
@@ -387,10 +387,11 @@ Compile-outbox 是 E 所有的持久化工作状态，不是 F Working Set 状�
 | Processing -> Compiled | 持久化发布成功 | 精确 Event/WorkItem 绑定和持久化 publication evidence |
 | Pending -> Suppressed | 适用的 D Forget Fence | D 权威 fence 验证 |
 | Processing -> Suppressed | Forget 与处理中工作竞争 | Fence 验证以及拒绝延迟发布 |
-| Processing -> DeadLetter | 永久验证失败或达到重试策略上限 | 持久化失败分类和 attempt evidence |
+| Processing -> RejectedSchemaInvalid / RejectedAuthzRevoked | 永久验证或授权失败（`ERR_SCHEMA_INVALID`、`ERR_AUTHZ_REVOKED`；`ERR_FORGET_FENCE_SUPERSEDED` 直接迁移至 `Suppressed` / `SupersededByForget`） | 持久化永久失败分类；MUST NOT 重试且 MUST NOT 进入 `DeadLetter`（`DEAD_LETTERED`） |
+| Processing -> DeadLetter | 仅可重试的瞬时锁冲突 / IO / 下游故障达到重试策略上限（非永久验证失败） | 持久化失败分类、重试耗尽证据和 attempt evidence |
 | DeadLetter -> 新 Pending attempt | 显式授权重放 | 新 attempt identity、当前 I 授权和 D Forget 重新验证 |
 
-对应 accepted intent 的 `Compiled` 和 `Suppressed` MUST 是不可逆终态。
+对应 accepted intent 的 `Compiled`（`PUBLISHED`）、`Suppressed`（`SupersededByForget`）、`RejectedSchemaInvalid` 和 `RejectedAuthzRevoked` MUST 是不可逆终态。
 
 `DeadLetter` MUST 从普通 pending work 中排除。任何获准重放 MUST 创建独立可识别的 attempt，并且 MUST 保留先前 attempt 的失败证据。
 
@@ -409,25 +410,23 @@ E 的最终契约 MUST 确立：
 7. 明确的可重试和永久失败分类。
 8. 从持久状态恢复，而不是依赖进程本地内存。
 9. 保留历史 attempt 记录的 DLQ replay。
-10. 普通 eligible-work 查询排除 Compiled、Suppressed 和 DeadLetter。
+10. 普通 eligible-work 查询排除全部不可逆终态（`Compiled`/`PUBLISHED`、`Suppressed`/`SupersededByForget`、`RejectedSchemaInvalid`、`RejectedAuthzRevoked`）以及 `DeadLetter`（`DEAD_LETTERED`）。
 
 当这些记录参与 Phase 1 同一持久化事务时，必须遵守 V3 单一 SQLite 文件及共享 SqliteUnitOfWork 约束。禁止独立事务协调器及虚假的原子性声明。
 
-#### UNRESOLVED——需要 E/D/I Owner 决策
+#### 跨引用 E/D/I 契约收口（Issue #3406 / SEC14-03）
 
-当前提供的 V3 冻结契约及合并后的 #1131 需求没有确立：
+此前在此标记为 `UNRESOLVED` 的全部 7 项 compile-outbox E/D/I 架构决策，均已在 Stage 1 架构契约层由 `03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md`（中文镜像：`docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md`；追踪 Issue `#3406`、`SEC14-03`；不变量 `I-16`、`I-20`、`I-23`、`I-24`；状态名映射 `Pending`=`PENDING`、`Processing`=`IN_FLIGHT`、`Compiled`=`PUBLISHED`、`Suppressed`=`SupersededByForget`、`DeadLetter`=`DEAD_LETTERED`，并新增永久拒绝终态 `RejectedSchemaInvalid` 与 `RejectedAuthzRevoked`）收口：
 
-- 精确 lease expiry 和 renewal policy；
-- 可重试/永久错误分类；
-- 最大重试次数和 backoff policy；
-- DLQ replay actor 及其授权 operation；
-- 精确 publication-completion evidence schema；
-- publication 与 outbox terminalization 之间完整的崩溃窗口证明；
-- D Forget advancement 与 E processing 之间精确的序列化契约。
+- **租约过期、围栏与续租策略（§2、§4 第 1 步）：** 每次认领或抢占严格单调递增 `lease_fence_token: u64`，权威提交门禁强制校验 1:1 `compile_intent_id` / `outbox_id` / `payload_digest` / `lease_epoch` 绑定（陈旧持有者 fail-closed 拒绝并返回 `LEASE_EPOCH_STALE`），有界租约上限为 `lease_ttl_ms = 30_000`、`max_renewals = 3`、`max_total_lease_duration_ms = 120_000`。
+- **可重试与永久错误分类（§3）：** 2xN 错误分类矩阵中，`ERR_FORGET_FENCE_SUPERSEDED` 直接迁移至 `SupersededByForget`，`ERR_SCHEMA_INVALID` / `ERR_AUTHZ_REVOKED` 直接迁移至 `RejectedSchemaInvalid` / `RejectedAuthzRevoked`（均为永久终态：MUST NOT 重试且 MUST NOT 进入 `DEAD_LETTERED`）；仅可重试的瞬时锁冲突 / IO / 下游故障可重试，并在耗尽后进入 `DEAD_LETTERED`。
+- **最大重试次数与退避策略（§3）：** 采用单层 Full Jitter 退避（`base = 1s`、`cap = 60s`、`max_attempts = 5`）配合 10% 重试令牌桶预算；仅耗尽全部 5 次尝试后进入 `DEAD_LETTERED`。
+- **权威 DLQ 重放角色与授权操作（§5）：** `CompileOutboxReplayOperator` 仅可（MAY）对 `DEAD_LETTERED` 条目发起重放，签发全新 UUIDv7 `AttemptId` 并保留 `origin_attempt_id` 与先前尝试失败证据；重入队前须在 Rank 0 锁外同步通过 Owner I 实时授权校验与 Owner D 实时 `ForgetFence` 复核（任一失败即终态化为 `RejectedAuthzRevoked` 或 `SupersededByForget`，严禁盲目红驱）。
+- **发布完成证据 Schema（§4 第 4 步）：** `PublicationCompletionEvidence` 须通过 JSON Schema Draft 2020-12 校验（`$schema: https://json-schema.org/draft/2020-12/schema`、`additionalProperties: false`，必填字段：`event_id`、`compile_intent_id`、`work_item_id`、`attempt_id`、`lease_fence_token`、`published_version_id`、`forget_fence_epoch`、`canonical_commit_cursor`、`committed_at_utc`），并与 `PublicationGateCommitProof` 一同原子提交。
+- **发布与发件箱终态化崩溃窗口证明（§4）：** Phase 1 Mode A 单库 `AtomicWriteUnitOfWork` 短 `BEGIN IMMEDIATE` 排他写事务（`max_write_txn_ms = 50 ms`，严格遵守 Rank 0 锁外 I/O 铁律、零持锁外部 RPC）原子执行 5 步提交，覆盖全部 5 个崩溃窗口（`$C_1..C_5$`：围栏检查前、围栏读取后、派生写入前、派生写入后/发件箱写入前、提交持久化落盘前），并基于 WAL 日志幂等恢复。
+- **D Forget 推进与 E 处理之间的序列化契约（§4、§6）：** Owner D 的 `InstallForgetFence` 与 `AtomicWriteUnitOfWork` 最终发布事务（`PublishDerivedIfFenceCurrent`）在共享 `brain.sqlite` `BEGIN IMMEDIATE` 线性化边界上建立双边 `$T_{forget}/T_{pub}$` 全序串行屏障，结合 `authz_revocation_fence` 原子 CAS 闭合 Rank 0 至 Txn 2 的 TOCTOU 窗口，并由红队门禁 `GATE-SEC-OBX-01..06` 验证。
 
-这些细节 MUST NOT 被静默提升为 Approved。
-
-在解决之前，不得从本架构修订推断已有实现或符合性。
+权威与生命周期边界保持不变：`03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md` 仍为待 Owner D/E/I 裁决与运行时核验的 Stage 1 `CANDIDATE` 架构契约，F 仍为非拥有者消费者。这些细节 MUST NOT 被静默提升为 `Approved`，也不得从本架构修订推断已有实现或运行时符合性（见 §1.3 与 §5 第 15 项）。
 
 ## 3. 规范性要求
 
@@ -633,3 +632,4 @@ F MUST NOT 以允许在相关 identity、binding、equality、snapshot、anti-ro
 |---|---|---|
 | 2026-12-01 | BMCP 1.2.17 | 初始 Phase 3.8.1-R 运行时侧修订，定义 F 在激活、检索、调度、Working Set 和缓存路径中，对 D 权威 `ForgetFenceGeneration` 和 `forgetFenceCurrentnessProof` 的规范性消费与强制执行（Owner F/R 设计阶段批准 2026-12-02）。 |
 | 2026-12-09 | Pure-Arch #3121 | 纯架构文档规范已于 2026-12-09 经 Architecture Governance 批准并完成 #3121 架构核验（对应当前 `approved_version`；英文主文档为 `Canonical / Normative`，中文旁侧译本为 `Non-Canonical / Informative`），新增绑定 #3116 32 码 SSOT 的 §1.4 确定性 Fence-Aware 收敛契约。下游代码实现与运行时测试验收仍未完成（见 §1.3、§5.1 与 §5.4）。 |
+| 2026-12-20 | Issue #3406（SEC14-03） | 通过跨引用已落地的 Stage 1 `CANDIDATE` 契约 `03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md`（`lease_fence_token`、`ERR_FORGET_FENCE_SUPERSEDED`、5 崩溃窗口 `$C_1..C_5$`、`$T_{forget}/T_{pub}$` 序列化、`PublicationCompletionEvidence` 及 `CompileOutboxReplayOperator` 权威 DLQ 重放），收口 §2.5 compile-outbox `UNRESOLVED——需要 E/D/I Owner 决策` 条目；不改变 F 非拥有者边界，亦不声称已获 Owner 批准或实现符合性。 |
