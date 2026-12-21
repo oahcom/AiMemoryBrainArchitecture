@@ -22,7 +22,7 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: 0474dcf9f63eba8a6866ae7522b9d6868f1827a2
+- Source revision: ef7dec5444fe742d25e0d62f05f9517a782738e5
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.
@@ -115,6 +115,7 @@ The following schema is normative for the contract envelope, exact snapshot proj
   "required": [
     "contract_version",
     "algorithm_id",
+    "algorithm_status",
     "canonicalization_profile",
     "hash_algorithm",
     "snapshot_included_fields",
@@ -131,6 +132,12 @@ The following schema is normative for the contract envelope, exact snapshot proj
     },
     "algorithm_id": {
       "const": "aimba-ctx-snap-sha256-jcs-v1"
+    },
+    "algorithm_status": {
+      "enum": [
+        "CANDIDATE_NON_GRADUATED",
+        "GRADUATED_NORMATIVE"
+      ]
     },
     "canonicalization_profile": {
       "const": "RFC7493-I-JSON+RFC8785-JCS"
@@ -182,10 +189,149 @@ The following schema is normative for the contract envelope, exact snapshot proj
       "$ref": "#/$defs/appliedLedgerRecord"
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "algorithm_status": {
+            "const": "GRADUATED_NORMATIVE"
+          }
+        },
+        "required": [
+          "algorithm_status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "graduation_policy": {
+            "properties": {
+              "graduated": {
+                "const": true
+              }
+            },
+            "required": [
+              "graduated"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "graduation_policy": {
+            "properties": {
+              "graduated": {
+                "const": false
+              }
+            },
+            "required": [
+              "graduated"
+            ]
+          }
+        },
+        "required": [
+          "graduation_policy"
+        ]
+      },
+      "then": {
+        "properties": {
+          "algorithm_status": {
+            "const": "CANDIDATE_NON_GRADUATED"
+          }
+        }
+      }
+    }
+  ],
   "$defs": {
     "sha256": {
       "type": "string",
       "pattern": "^[a-f0-9]{64}$"
+    },
+    "compiledSegment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "segment_id",
+        "ordinal"
+      ],
+      "properties": {
+        "segment_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ordinal": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "content_digest": {
+          "$ref": "#/$defs/sha256"
+        },
+        "payload_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "source_refs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "forgetFenceCursor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority_domain",
+        "fence_scope_key",
+        "generation",
+        "target_set_digest"
+      ],
+      "properties": {
+        "authority_domain": {
+          "const": "owner_d"
+        },
+        "fence_scope_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generation": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "target_set_digest": {
+          "$ref": "#/$defs/sha256"
+        }
+      }
+    },
+    "permissionCapabilityEpoch": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority_domain",
+        "policy_domain",
+        "epoch"
+      ],
+      "properties": {
+        "authority_domain": {
+          "const": "owner_i"
+        },
+        "policy_domain": {
+          "type": "string",
+          "minLength": 1
+        },
+        "epoch": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      }
     },
     "forgetFenceEpoch": {
       "type": "object",
@@ -234,7 +380,7 @@ The following schema is normative for the contract envelope, exact snapshot proj
         },
         "max_retained_delta_count": {
           "type": "integer",
-          "minimum": 1,
+          "minimum": 64,
           "maximum": 1024
         },
         "min_retention_horizon_seconds": {
@@ -316,7 +462,7 @@ The following schema is normative for the contract envelope, exact snapshot proj
         "compiled_segments": {
           "type": "array",
           "items": {
-            "type": "object"
+            "$ref": "#/$defs/compiledSegment"
           },
           "description": "Every nested JSON value is recursively subject to RFC 7493 I-JSON validation before schema validation or canonicalization; reject unsafe integers, negative zero, non-finite numbers, and lone surrogates at any depth."
         },
@@ -585,12 +731,10 @@ The following schema is normative for the contract envelope, exact snapshot proj
           "const": "FULL"
         },
         "permission_capability_epoch": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 9007199254740991
+          "$ref": "#/$defs/permissionCapabilityEpoch"
         },
         "forget_fence_cursor": {
-          "$ref": "#/$defs/forgetFenceEpoch"
+          "$ref": "#/$defs/forgetFenceCursor"
         }
       }
     }

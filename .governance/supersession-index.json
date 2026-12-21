@@ -20,6 +20,9 @@
     "05-memory-runtime/index-healing-authority-refresh-and-cutover-contract.md": [
       "05-memory-runtime/index-healing-authority-refresh-and-bounded-cutover-contract.md"
     ],
+    "06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md": [
+      "06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
+    ],
     "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register.md": [
       "13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md"
     ],
@@ -35,6 +38,12 @@
     ],
     "14-ai-development/work-items/I-OWNER-DECISION-AUTHORIZATION-DECISION-001.md": [
       "14-ai-development/adr/OWNER-DECISION-AUTHORIZATION-TYPE-STATE-001.md"
+    ],
+    "docs/en/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md": [
+      "docs/en/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
+    ],
+    "docs/zh-CN/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md": [
+      "docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
     ]
   }
 }

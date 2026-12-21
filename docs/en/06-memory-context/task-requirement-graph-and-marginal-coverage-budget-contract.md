@@ -21,9 +21,10 @@ document_metadata:
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
+      supersedes:
+        - "docs/en/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md"
+      supersession_reason: "Adjudicates MG-OPEN-01 (#4461): CM17-05 + context-budget-and-sufficiency.md supersede CM14-04 dual-optimizer, static-multiplier, quota-split, and 6-stage overflow clauses."
+      effective_date: "2026-12-21"
     archival:
       archived_date: null
       archival_reason: null
@@ -38,7 +39,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
 ---
 - Source: [`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- Source revision: ccdddfcc0f62c2fd7339e161da1ad725ffe2a119
+- Source revision: 40bc97b4de8680162e18a8ce49696278e56ce29b
 
 # Task Requirement Graph, Hard-Filtered Dependency-Gated Marginal Coverage & Cross-Tokenizer Budget Contract (`CM17-05`)
 
@@ -59,7 +60,7 @@ document_metadata:
 - **Stage B — Dependency-Gated Coverage Objective & Deterministic Tie-Breaking**: Define dependency-gated coverage objective $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$ with $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$, prerequisite-gated dependency floor $\text{eff\_cov}_u(S) = \text{cov}_u(S)$ iff $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ else $0$ (note: prerequisite threshold gating introduces non-submodular complementarity jumps, so Stage B executes a constrained dependency-gated greedy heuristic without claiming submodular $(1-1/e)$ approximation guarantees), and penalty $\Phi_{\text{pen}}(S)$ for redundancy, latency, compaction distortion, and uncertainty hiding (all weights `[TO_VALIDATE]`). Greedy selection maximizes $\Delta F(e \mid S) / \text{cost}(e)$ and MUST break ties deterministically in ascending lexicographic order of `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)`.
 - **Explicit Sufficiency Reporting**: When mandatory or dependency-gated floors cannot fit, MUST emit `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`; silently truncating `I-14` `CONFLICT_DISCLOSURE` nodes is strictly FORBIDDEN.
 
-> **MG-OPEN-01 Optimizer Precedence Notice (`#4461`):** Where this contract overlaps with `06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md` (`CM17-05`) or `06-memory-context/context-budget-and-sufficiency.md` on Stage B optimizer formulation, dual-track budget accounting, or compaction fidelity, **`CM17-05` + `context-budget-and-sufficiency.md` supersede conflicting provisions here**; this document remains authoritative only for non-conflicting `TaskRequirementGraph` schema and L1–L5 order cross-references.
+> **MG-OPEN-01 Optimizer Precedence Notice (`#4461`):** This contract (**`CM17-05`**) together with `06-memory-context/context-budget-and-sufficiency.md` (and `CM16-04` for L3 surgical compaction) is the sole normative authority for `MG-OPEN-01` (constrained dependency-gated greedy Stage B optimizer, dual-track byte-bucket + `T_framing` + `rho_min` budget accounting, `25/45/20/10` quota split, 5-stage `L1–L5` overflow ladder ending in `ERR_MANDATORY_BUDGET_EXHAUSTED`, and 4-tuple tie-breaker) and **supersedes** `06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md` (`CM14-04`, marked `Superseded`).
 
 ## 3. `CrossTokenizerBudgetAccountingContract` (`Owner G` <-> `Owner H`)
 
