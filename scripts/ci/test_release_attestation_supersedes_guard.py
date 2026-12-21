@@ -452,6 +452,25 @@ class TestRealGitEndToEndReleaseGuard(unittest.TestCase):
         )
         self.assertEqual(rc, 1)
 
+    def test_p1_markdown_links_bold_hyphen_chinese_and_same_repo_canonicalization(self) -> None:
+        for second_line in (
+            "Refs [#202](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/202)",
+            "Closes **#202**",
+            "Part-of #202",
+            "关联 #202",
+        ):
+            ev = _make_event(body=f"Refs #101\n{second_line}\n{_attest_block([SHA_A, SHA_B])}")
+            ev["base_repo"] = "oahcom/aimemorybrainarchitecture"
+            rc, _ = guard.evaluate(ev, ACTIVE_RELEASE, TODAY, attested_commit_reader=lambda _sha: "chore: empty")
+            self.assertEqual(rc, 1, msg=f"expected block for {second_line}")
+
+        ev_same = _make_event(
+            body=f"Refs #101\nRefs oahcom/AiMemoryBrainArchitecture#101\n{_attest_block([SHA_A, SHA_B])}"
+        )
+        ev_same["base_repo"] = "oahcom/aimemorybrainarchitecture"
+        rc_same, _ = guard.evaluate(ev_same, ACTIVE_RELEASE, TODAY, attested_commit_reader=lambda _sha: "chore: empty")
+        self.assertEqual(rc_same, 0)
+
 
 if __name__ == "__main__":
     unittest.main()

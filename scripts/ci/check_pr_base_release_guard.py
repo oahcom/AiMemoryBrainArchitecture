@@ -49,14 +49,15 @@ _ALLOWED_ATTESTATION_KEYS = frozenset({"version", "attested_commits", "reason"})
 _SUPERSEDES_HTML_RE = re.compile(r"<!--\s*aimba-supersedes-commit\b", re.IGNORECASE)
 _SUPERSEDES_TRAILER_RE = re.compile(r"(?i)\bAimba-Supersedes-Commit\s*:")
 _ISSUE_TOKEN_PATTERN = (
-    r"`?(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+"
-    r"|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+)`?"
+    r"(?:\[\s*`?(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+`?\s*\]\(\s*https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+\s*\)"
+    r"|[`*_]*(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+"
+    r"|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+)[`*_]*)"
 )
 _ISSUE_CLAUSE_RE = re.compile(
-    r"(?i)\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|ref(?:s|erences?)?|part\s+of|related\s+to|tracks?|issues?)\b"
-    r"\s*[:=]?\s*\(?\s*"
+    r"(?i)(?:\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|ref(?:s|erences?)?|part[\s-]+of|related[\s-]+to|tracks?|issues?)\b|(?:关联|关闭|修复|解决))"
+    r"\s*[:=：]?\s*\(?\s*"
     + _ISSUE_TOKEN_PATTERN
-    + r"(?:\s*\)?\s*(?:[,;/&+]|\band\b|[ \t]+)\s*\(?\s*"
+    + r"(?:\s*\)?\s*(?:[,;/&+，、]|\band\b|[ \t]+)\s*\(?\s*"
     + _ISSUE_TOKEN_PATTERN
     + r")*\s*\)?"
 )
@@ -150,6 +151,7 @@ def parse_event(path: str) -> dict[str, Any]:
     _validate_ref_whitespace(base_ref, head_ref)
     return {"number": number, "base_ref": base_ref, "head_ref": head_ref,
             "base_sha": base_sha, "head_sha": head_sha,
+            "base_repo": base_repo.casefold(),
             "labels": labels, "title": title, "body": body,
             "is_same_repo": head_repo.casefold() == base_repo.casefold()}
 
@@ -614,8 +616,11 @@ def _parse_attestation_commits_strict(
     return True, frozenset(commits), None
 
 
-def _extract_linked_issue_numbers(sources: list[tuple[str, bool]]) -> set[tuple[str, int]]:
+def _extract_linked_issue_numbers(
+    sources: list[tuple[str, bool]], *, default_repo: str = ""
+) -> set[tuple[str, int]]:
     issues: set[tuple[str, int]] = set()
+    norm_default = default_repo.casefold().strip()
     for text, strip_md in sources:
         if not text:
             continue
@@ -625,9 +630,9 @@ def _extract_linked_issue_numbers(sources: list[tuple[str, bool]]) -> set[tuple[
                 if m.group(2):
                     repo, num = m.group(1).casefold(), m.group(2)
                 else:
-                    repo, num = (m.group(3) or "").casefold(), m.group(4)
+                    repo, num = (m.group(3) or norm_default).casefold(), m.group(4)
                 if num:
-                    issues.add((repo, int(num)))
+                    issues.add((repo or norm_default, int(num)))
     return issues
 
 
@@ -724,7 +729,8 @@ def _release_attestation_and_supersedes_result(
             "Fix: ensure all attested commit SHAs exist in local Git history or split into single-commit PRs."
         )
 
-    linked_issues = sorted(_extract_linked_issue_numbers(issue_sources))
+    base_repo = event.get("base_repo", "") if isinstance(event.get("base_repo"), str) else ""
+    linked_issues = sorted(_extract_linked_issue_numbers(issue_sources, default_repo=base_repo))
     if len(linked_issues) == 1:
         return None
 
