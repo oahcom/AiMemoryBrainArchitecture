@@ -607,6 +607,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
+          AIMBA_OWNER_GATE_SIGNING_PUBKEY: ${{ vars.AIMBA_OWNER_GATE_SIGNING_PUBKEY || '' }}
+          AIMBA_OWNER_GATE_REQUIRE_SIG: ${{ vars.AIMBA_OWNER_GATE_REQUIRE_SIG || '' }}
           AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
           AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}

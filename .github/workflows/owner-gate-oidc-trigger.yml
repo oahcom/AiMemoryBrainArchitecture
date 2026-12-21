@@ -1,0 +1,51 @@
+name: Release PR Owner Gate OIDC Trigger
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+concurrency:
+  group: owner-gate-oidc-trigger-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  owner-gate-oidc-trigger:
+    name: Owner Gate OIDC Trigger
+    if: github.event_name == 'pull_request' && startsWith(github.base_ref, 'release/') && !github.event.pull_request.draft
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - name: Checkout trusted base branch only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          path: _trusted_base
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Trigger Owner Gate via OIDC if blocked
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
+          AIMBA_OWNER_GATE_SIGNING_PUBKEY: ${{ vars.AIMBA_OWNER_GATE_SIGNING_PUBKEY || '' }}
+          AIMBA_OWNER_GATE_REQUIRE_SIG: ${{ vars.AIMBA_OWNER_GATE_REQUIRE_SIG || '' }}
+          AIMBA_OWNER_GATE_TRIGGER_URL: ${{ vars.AIMBA_OWNER_GATE_TRIGGER_URL || '' }}
+          AIMBA_OWNER_GATE_OIDC_AUDIENCE: ${{ vars.AIMBA_OWNER_GATE_OIDC_AUDIENCE || '' }}
+          AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || ! grep -q -- '--trigger-only' "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"; then
+            echo "Owner Gate --trigger-only not yet present on trusted base; skipping OIDC trigger."
+            exit 0
+          fi
+          env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py --trigger-only

@@ -6,6 +6,7 @@ from __future__ import annotations
 import io
 import json
 import os
+import base64
 import subprocess
 import sys
 import tempfile
@@ -100,9 +101,10 @@ def make_commit(author: str | None = "oahcom", committer: str | None = "web-flow
 
 
 class FakeResponse:
-    def __init__(self, payload: object, *, headers: dict[str, str] | None = None) -> None:
+    def __init__(self, payload: object, *, headers: dict[str, str] | None = None, status: int = 200) -> None:
         self._raw = json.dumps(payload).encode("utf-8")
         self.headers = headers or {}
+        self.status = status
 
     def read(self) -> bytes:
         return self._raw
@@ -611,6 +613,19 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         owner_gate_step = next(s for s in steps if s.get("id") == "release_pr_owner_gate")
         self.assertEqual(owner_gate_step["env"]["AIMBA_GIT_REPO_ROOT"], "${{ github.workspace }}")
         self.assertEqual(owner_gate_step["env"]["AIMBA_BASE_REF"], "${{ github.event.pull_request.base.sha }}")
+        self.assertIsNone(parsed["jobs"]["test-reachability"]["permissions"].get("id-token"))
+        self.assertIn("AIMBA_OWNER_GATE_SIGNING_PUBKEY", owner_gate_step["env"])
+        self.assertNotIn("AIMBA_OWNER_GATE_TRIGGER_URL", owner_gate_step["env"])
+        trig_wf = yaml.safe_load(
+            (Path(__file__).resolve().parents[2] / ".github" / "workflows" / "owner-gate-oidc-trigger.yml").read_text(
+                encoding="utf-8"
+            )
+        )
+        trig_job = trig_wf["jobs"]["owner-gate-oidc-trigger"]
+        self.assertEqual(trig_job["permissions"].get("id-token"), "write")
+        trig_step = next(s for s in trig_job["steps"] if "check_release_pr_owner_gate.py" in str(s.get("run", "")))
+        self.assertIn("AIMBA_OWNER_GATE_TRIGGER_URL", trig_step["env"])
+        self.assertIn("--trigger-only", trig_step["run"])
 
         step_index = {s.get("id"): idx for idx, s in enumerate(steps) if s.get("id")}
         unit_step_obj = next(s for s in steps if s.get("id") == "release_pr_owner_gate_tests")
@@ -710,6 +725,140 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 rc, _, err = self.run_main(make_event(head_sha=SHA_1), comments=[make_comment(body, login="oahcom")])
                 self.assertEqual(rc, 1)
                 self.assertIn("0/2", err)
+
+    def test_ed25519_signed_receipt_verification_and_forgery_rejection(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            priv = Path(tmp) / "signing.key"
+            pub = Path(tmp) / "signing.pub"
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(priv)], check=True, capture_output=True)
+            subprocess.run(["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(pub)], check=True, capture_output=True)
+            pub_pem = pub.read_text(encoding="utf-8")
+            pub_b64 = base64.b64encode(pub_pem.encode("utf-8")).decode("ascii")
+
+            ev = make_event(number=4445, head_sha=SHA_1)
+            payload = gate.canonical_receipt_payload(
+                {"repo": REPO, "number": 4445},
+                gate.OwnerReceipt(1, SHA_1, "passed", fp=None),
+            )
+            msg_file = Path(tmp) / "msg.bin"
+            sig_file = Path(tmp) / "sig.bin"
+            msg_file.write_bytes(payload)
+            subprocess.run(
+                ["openssl", "pkeyutl", "-sign", "-inkey", str(priv), "-rawin", "-in", str(msg_file), "-out", str(sig_file)],
+                check=True,
+                capture_output=True,
+            )
+            sig_hex = sig_file.read_bytes().hex()
+            signed_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} status=passed sig={sig_hex} -->"
+            unsigned_line = receipt_marker(1, SHA_1, "passed")
+
+            # 1. Valid signed receipt passes with raw PEM and base64 PEM
+            for key_val in (pub_pem, pub_b64):
+                rc, out, err = self.run_main(
+                    ev,
+                    comments=[make_comment(signed_line, login="oahcom")],
+                    extra_env={gate.SIGNING_PUBKEY_ENV: key_val, gate.REQUIRE_SIG_ENV: "1"},
+                )
+                self.assertEqual(rc, 0)
+                self.assertIn("PASSED:", out)
+                self.assertEqual(err, "")
+
+            # 2. Unsigned receipt from oahcom is rejected when pubkey is configured
+            rc_u, _, err_u = self.run_main(
+                ev,
+                comments=[make_comment(unsigned_line, login="oahcom")],
+                extra_env={gate.SIGNING_PUBKEY_ENV: pub_pem},
+            )
+            self.assertEqual(rc_u, 1)
+            self.assertIn("0/2", err_u)
+
+            # 3. Replaying signed receipt onto another PR number is rejected
+            rc_replay, _, err_replay = self.run_main(
+                make_event(number=4446, head_sha=SHA_1),
+                comments=[make_comment(signed_line, login="oahcom")],
+                extra_env={gate.SIGNING_PUBKEY_ENV: pub_pem},
+            )
+            self.assertEqual(rc_replay, 1)
+            self.assertIn("0/2", err_replay)
+
+            # 4. REQUIRE_SIG=1 without pubkey fails closed
+            rc_fail, _, err_fail = self.run_main(
+                ev,
+                comments=[make_comment(signed_line, login="oahcom")],
+                extra_env={gate.SIGNING_PUBKEY_ENV: "", gate.REQUIRE_SIG_ENV: "1"},
+            )
+            self.assertEqual(rc_fail, 1)
+            self.assertIn("failed closed", err_fail)
+
+    def test_oidc_immediate_trigger_called_only_when_blocked(self) -> None:
+        requests_seen: list[tuple[str, str, dict[str, str], bytes | None]] = []
+
+        def fake_opener(req, timeout=8):
+            hdrs = {k.lower(): v for k, v in req.header_items()}
+            requests_seen.append((req.get_method(), req.full_url, hdrs, req.data))
+            if "oidc.test" in req.full_url:
+                return FakeResponse({"value": "fake-oidc-jwt"}, status=200)
+            return FakeResponse({"accepted": True, "deduped": False}, status=202)
+
+        env = {
+            gate.TRIGGER_URL_ENV: "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger",
+            "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.test/token?foo=1",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "req-secret",
+        }
+        # 1. Direct helper: verifies HTTP method, headers, JSON body, and explicit status=202
+        with mock.patch.dict(os.environ, env, clear=False):
+            ok, detail = gate.trigger_owner_gate_if_configured(
+                {"repo": REPO, "number": 4445, "head_sha": SHA_1},
+                opener=fake_opener,
+            )
+        self.assertTrue(ok)
+        self.assertEqual(detail, "http_202")
+        self.assertEqual(len(requests_seen), 2)
+        self.assertEqual(requests_seen[0][0], "GET")
+        self.assertIn("audience=", requests_seen[0][1])
+        self.assertEqual(requests_seen[0][2].get("authorization"), "Bearer req-secret")
+        self.assertEqual(requests_seen[1][0], "POST")
+        self.assertEqual(requests_seen[1][1], "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger")
+        self.assertEqual(requests_seen[1][2].get("authorization"), "Bearer fake-oidc-jwt")
+        self.assertEqual(requests_seen[1][2].get("content-type"), "application/json")
+        self.assertEqual(
+            json.loads(requests_seen[1][3].decode("utf-8")),
+            {"repo": REPO, "pr_number": 4445, "head_sha": SHA_1},
+        )
+
+        # 2. Fail-closed when response has non-2xx status or missing status
+        with mock.patch.dict(os.environ, env, clear=False):
+            ok_500, detail_500 = gate.trigger_owner_gate_if_configured(
+                {"repo": REPO, "number": 4445, "head_sha": SHA_1},
+                opener=lambda req, timeout=8: FakeResponse(
+                    {"value": "jwt"} if "oidc.test" in req.full_url else {"error": "down"},
+                    status=200 if "oidc.test" in req.full_url else 500,
+                ),
+            )
+        self.assertFalse(ok_500)
+        self.assertEqual(detail_500, "http_500")
+
+        # 3. End-to-end gate.main(): code==0 skips trigger; code!=0 invokes trigger
+        ev = make_event(number=4445, head_sha=SHA_1)
+        pass_line = (
+            f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} status=passed fp=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -->"
+        )
+        with mock.patch.object(gate, "trigger_owner_gate_if_configured", return_value=(True, "http_202")) as m_trig:
+            rc_pass, _, _ = self.run_main(
+                ev,
+                comments=[make_comment(pass_line, login="oahcom")],
+                extra_env={**env, gate.DIFF_FP_ENV: "a" * 32},
+            )
+            self.assertEqual(rc_pass, 0)
+            m_trig.assert_not_called()
+
+            rc_block, _, _ = self.run_main(
+                ev,
+                comments=[],
+                extra_env={**env, gate.DIFF_FP_ENV: "a" * 32},
+            )
+            self.assertEqual(rc_block, 1)
+            m_trig.assert_called_once()
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
