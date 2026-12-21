@@ -118,16 +118,17 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
     python3 scripts/ci/test_scope_classification_ledgers.py
   '
   run_check "source_revision_pointers" bash -euo pipefail -c '
+    source scripts/ci/ci_segment_lib.sh
     python3 scripts/test_check_source_revision_pointers.py
-    if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] || [ "${GITHUB_EVENT_NAME:-}" = "merge_group" ]; then
-      if [ -n "${PR_BASE_SHA:-}" ] && [ "${PR_BASE_SHA}" != "0000000000000000000000000000000000000000" ]; then
-        python3 scripts/check_source_revision_pointers.py --base-ref "$PR_BASE_SHA"
-      else
+    case "${GITHUB_EVENT_NAME:-${EVENT_NAME:-}}" in
+      pull_request|merge_group|push)
+        base_ref="$(resolve_source_revision_pointer_base_ref)"
+        python3 scripts/check_source_revision_pointers.py --base-ref "$base_ref"
+        ;;
+      *)
         python3 scripts/check_source_revision_pointers.py
-      fi
-    else
-      python3 scripts/check_source_revision_pointers.py
-    fi
+        ;;
+    esac
   '
   run_check "unreachable_self_checks" bash -euo pipefail -c '
     for f in \

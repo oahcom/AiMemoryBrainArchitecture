@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
+import yaml
+
 ROOT = Path(__file__).resolve().parents[2]
 GOV = ROOT / "scripts/ci/aggregate_gov_doc_001_verdict.sh"
 REACH = ROOT / "scripts/ci/aggregate_test_reachability_verdict.sh"
+PR_GATE_WORKFLOW = ROOT / ".github/workflows/pr-gate.yml"
 
 
 def run_script(script: Path, values: dict[str, str]) -> subprocess.CompletedProcess[str]:
@@ -122,6 +126,7 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
             "OUT_CHECKOUT_HEAD": "success",
             "OUT_SETUP_PYTHON": "success",
             "OUT_PYTHON_DEPS": "success",
+            "OUT_PR_CONTEXT": "success",
             "OUT_CHECKOUT_BASE": "success",
             "OUT_PR_BASE_RELEASE_GUARD": "success",
             "OUT_TEST_REACHABILITY": "success",
@@ -239,6 +244,35 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         result = run_script(REACH, values)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("PR Base Release Guard (unexpected skipped)", result.stdout + result.stderr)
+
+    def test_pr_context_outcome_is_recorded_instead_of_unknown(self) -> None:
+        for outcome, expected_status in (
+            ("success", "PASS"),
+            ("skipped", "SKIPPED"),
+            ("failure", "WARN (non-blocking)"),
+        ):
+            with self.subTest(outcome=outcome):
+                values = self.outcomes()
+                values["OUT_PR_CONTEXT"] = outcome
+                result = run_script(REACH, values)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(f"| pr_context | `{outcome}` | {expected_status} |", result.summary)
+                self.assertNotIn("| pr_context | `unknown` |", result.summary)
+
+    def test_pr_gate_workflow_wires_out_pr_context_and_all_reachability_verdict_inputs(self) -> None:
+        wf = yaml.safe_load(PR_GATE_WORKFLOW.read_text(encoding="utf-8"))
+        steps = wf["jobs"]["test-reachability"]["steps"]
+        agg_step = next(
+            step for step in steps
+            if step.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)"
+        )
+        step_env = agg_step.get("env") or {}
+        self.assertEqual(step_env.get("OUT_PR_CONTEXT"), "${{ steps.pr_context.outcome }}")
+
+        script_text = REACH.read_text(encoding="utf-8")
+        referenced_vars = set(re.findall(r"\$\{(OUT_[A-Z0-9_]+)(?::-[^}]*)?\}", script_text))
+        missing = sorted(var for var in referenced_vars if var not in step_env)
+        self.assertEqual(missing, [], f"Unwired OUT_* variables in pr-gate.yml: {missing}")
 
 
 if __name__ == "__main__":

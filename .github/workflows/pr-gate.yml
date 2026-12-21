@@ -913,6 +913,7 @@ jobs:
           OUT_CHECKOUT_HEAD: ${{ steps.checkout_head.outcome }}
           OUT_SETUP_PYTHON: ${{ steps.setup_python.outcome }}
           OUT_PYTHON_DEPS: ${{ steps.python_deps.outcome }}
+          OUT_PR_CONTEXT: ${{ steps.pr_context.outcome }}
           OUT_CHECKOUT_BASE: ${{ steps.checkout_base.outcome }}
           OUT_PR_BASE_RELEASE_GUARD: ${{ steps.pr_base_release_guard.outcome }}
           OUT_TEST_REACHABILITY: ${{ steps.test_reachability.outcome }}
