@@ -35,7 +35,7 @@ CARRYOVER_PLACEHOLDERS = frozenset({
     "todo",
     "n/a",
 })
-_INLINE_CODE_RE = re.compile(r"`[^`\n]*`")
+_HTML_OR_INLINE_CODE_RE = re.compile(r"(<!--[\s\S]*?-->)|`[^`\n]*`")
 _HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
 _RETROACTIVE_ATTESTATION_MARKER_RE = re.compile(
     r"<!--\s*aimba-retroactive-attestation\b|aimba-retroactive-attestation\s*:",
@@ -57,7 +57,7 @@ _ISSUE_CLAUSE_RE = re.compile(
     r"(?i)(?:\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|ref(?:s|erences?)?|part[\s-]+of|related[\s-]+to|tracks?|issues?)\b|(?:关联|关闭|修复|解决))"
     r"\s*[:=：]?\s*\(?\s*"
     + _ISSUE_TOKEN_PATTERN
-    + r"(?:\s*\)?\s*(?:[,;/&+，、]|\band\b|[ \t]+)\s*\(?\s*"
+    + r"(?:\s*\)?\s*(?:[,;/&+，、]\s*(?:\band\b|[和与及])?|(?:\band\b|[和与及])|[ \t]+)\s*\(?\s*"
     + _ISSUE_TOKEN_PATTERN
     + r")*\s*\)?"
 )
@@ -558,7 +558,9 @@ def _main_base_result(event: dict[str, Any], active: str | None, problem: str | 
 
 
 def _strip_markdown_prose(text: str) -> str:
-    return _INLINE_CODE_RE.sub("", "\n".join(strip_markdown_blocks(text)))
+    return _HTML_OR_INLINE_CODE_RE.sub(
+        lambda m: m.group(1) or "", "\n".join(strip_markdown_blocks(text))
+    )
 
 
 def _has_supersedes_declaration(text: str, *, strip_markdown: bool) -> bool:

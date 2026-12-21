@@ -471,6 +471,26 @@ class TestRealGitEndToEndReleaseGuard(unittest.TestCase):
         rc_same, _ = guard.evaluate(ev_same, ACTIVE_RELEASE, TODAY, attested_commit_reader=lambda _sha: "chore: empty")
         self.assertEqual(rc_same, 0)
 
+    def test_html_comment_backtick_erasure_and_oxford_chinese_conjunctions(self) -> None:
+        sneaky_sup = f"<!-- ` --> Aimba-Supersedes-Commit: {SHA_A} <!-- ` -->"
+        rc_sup, _ = guard.evaluate(_make_event(body=sneaky_sup), ACTIVE_RELEASE, TODAY)
+        self.assertEqual(rc_sup, 1)
+
+        sneaky_att = f"Refs #101, #202\n<!-- ` --> {_attest_block([SHA_A, SHA_B])} <!-- ` -->"
+        rc_att, _ = guard.evaluate(
+            _make_event(body=sneaky_att), ACTIVE_RELEASE, TODAY, attested_commit_reader=lambda _sha: "chore: empty"
+        )
+        self.assertEqual(rc_att, 1)
+
+        for clause in ("Refs #101, and #202", "关联 #101 和 #202"):
+            rc, _ = guard.evaluate(
+                _make_event(body=f"{clause}\n{_attest_block([SHA_A, SHA_B])}"),
+                ACTIVE_RELEASE,
+                TODAY,
+                attested_commit_reader=lambda _sha: "chore: empty",
+            )
+            self.assertEqual(rc, 1, msg=f"expected block for {clause}")
+
 
 if __name__ == "__main__":
     unittest.main()
