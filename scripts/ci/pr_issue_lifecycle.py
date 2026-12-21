@@ -643,10 +643,13 @@ def _run_remediation_clearance_in_process(
                 f"Remediation clearance Fail-Closed: failed to fetch PR comments: {exc}"
             ) from exc
     raw_sess_verifier = build_sqlite_session_verifier(session_provenance_db) if session_provenance_db else None
-    sess_cache: dict[tuple[str, ...], tuple[bool, str]] = {}
+    sess_cache: dict[tuple[str | None, ...], tuple[bool, str]] = {}
 
     def _cached_sess_verifier(ev: Mapping[str, str], cand_head: str) -> tuple[bool, str]:
-        assert raw_sess_verifier is not None
+        if raw_sess_verifier is None:
+            raise RuntimeError("cached session verifier invoked without raw_sess_verifier")
+        r1_sha = ev.get("reviewer_1_reply_sha256")
+        r2_sha = ev.get("reviewer_2_reply_sha256")
         cache_key = (
             cand_head.strip().lower(),
             str(ev.get("worker_session") or "").strip().lower(),
@@ -654,8 +657,8 @@ def _run_remediation_clearance_in_process(
             str(ev.get("reviewer_2") or "").strip().lower(),
             str(ev.get("reviewer_1_reply") or ""),
             str(ev.get("reviewer_2_reply") or ""),
-            str(ev.get("reviewer_1_reply_sha256") or "").strip().lower(),
-            str(ev.get("reviewer_2_reply_sha256") or "").strip().lower(),
+            None if r1_sha is None else str(r1_sha).strip().lower(),
+            None if r2_sha is None else str(r2_sha).strip().lower(),
         )
         if cache_key not in sess_cache:
             sess_cache[cache_key] = raw_sess_verifier(ev, cand_head)
