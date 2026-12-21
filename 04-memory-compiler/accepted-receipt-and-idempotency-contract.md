@@ -452,7 +452,7 @@ Same identity + same digest returns the original immutable receipt/outcome. Same
 
 ### 5. Terminal and reconciliation
 
-A work item is not terminal merely because a worker returned, queue entry disappeared, lease expired, retry budget exhausted or a local completion event was written. E submits CompleteProducerWork only after every run, attempt, staged artifact, dependency registration, canonical operation, publication operation, outbox and DLQ replay path is resolved. D ProducerWorkTerminalReceipt is required before E marks D barrier disposition terminal.
+A work item is not terminal merely because a worker returned, queue entry disappeared, lease expired, retry budget exhausted, DLQ parking occurred, or a local completion event was written. E submits CompleteProducerWork only after every run, attempt, staged artifact, dependency registration, canonical operation, publication operation, outbox and DLQ replay path is resolved. **Active-`ForgetFence` auto-convergence for `DLQ_PARKED` (Issue #3094):** when an active `ForgetFence` covers a `DLQ_PARKED` work item's source lineage, E MUST NOT wait for manual DLQ replay; after authorized fence-lineage suppression validation, E revokes all DLQ/outbox replay paths, isolates any staged data, transitions `DLQ_PARKED -> SUPPRESSED_QUARANTINED`, submits `CompleteProducerWork`, and enters `TERMINAL` upon D's immutable `ProducerWorkTerminalReceipt` (retaining fail-closed `UNKNOWN_RECONCILIATION` / `DLQ_PARKED` if fence, authorization, or rollback verification is unavailable), preventing permanent `BARRIER_OPEN` deadlock. D `ProducerWorkTerminalReceipt` is required before E marks D barrier disposition terminal.
 
 ### 6. Conformance status
 

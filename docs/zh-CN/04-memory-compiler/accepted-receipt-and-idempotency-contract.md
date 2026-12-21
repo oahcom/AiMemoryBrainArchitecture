@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `78febcaf24700c3fd0e26daef2bafa8063cf7b93`）
-- 源版本：91a87b7b4e52c76090af876e7d4028347537896c
+- 源版本：9d0a787262b76ad8f9833f0ff8d7134041a4580d
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -443,7 +443,7 @@ Canonical Digest Profile（`aimba:idempotency-request-digest:v1`）、六字段�
 
 ### 5. Terminal 与 Reconciliation
 
-Worker 返回、Queue Entry 消失、Lease 过期、Retry Budget 耗尽或本地写入 Completion Event，都不代表 Work Item 已终结。只有在每个 Run、Attempt、Staged Artifact、Dependency Registration、Canonical Operation、Publication Operation、Outbox 和 DLQ Replay 路径都已解决后，E 才能提交 CompleteProducerWork。D ProducerWorkTerminalReceipt 是 E 将 D Barrier Disposition 标记为 Terminal 的必要证据。
+Worker 返回、Queue Entry 消失、Lease 过期、Retry Budget 耗尽、DLQ 停泊或本地写入 Completion Event，均不代表 Work Item 已终结。只有在每个 Run、Attempt、Staged Artifact、Dependency Registration、Canonical Operation、Publication Operation、Outbox 和 DLQ Replay 路径都已解决后，E 才能提交 CompleteProducerWork。**受活跃 `ForgetFence` 覆盖时的 `DLQ_PARKED` 自动收敛（Issue #3094）：** 当活跃 `ForgetFence` 覆盖某 `DLQ_PARKED` 工作项的源血缘时，E 绝不得等待人工重放 DLQ；经受权栅栏血缘抑制校验后，E 撤销全部 DLQ/outbox 重放路径并隔离暂存数据，先转为 `DLQ_PARKED -> SUPPRESSED_QUARANTINED`，提交 `CompleteProducerWork`，并在取得 D 的不可变 `ProducerWorkTerminalReceipt` 后进入 `TERMINAL`（若栅栏、授权或回滚校验不可用，则 Fail-Closed 保持 `UNKNOWN_RECONCILIATION` / `DLQ_PARKED`），避免 `BARRIER_OPEN` 永久死锁。D `ProducerWorkTerminalReceipt` 是 E 将 D Barrier Disposition 标记为 Terminal 的必要证据。
 
 ### 6. 一致性状态
 
