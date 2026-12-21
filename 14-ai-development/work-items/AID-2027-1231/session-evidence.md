@@ -74,3 +74,4 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1231/prompt-v1.md`.
 1. Updated `.github/workflows/repository-hygiene.yml` lines 35–55 (`Resolve effective push before SHA`, `id: push-before`) to inject `EVENT_FORCED`, `REF_NAME`, and `HEAD_SHA`, falling back to `git merge-base "$TARGET_HEAD" origin/main` exclusively for `release-staging/*` force-push or unreachable `BEFORE_SHA` pushes while preserving strict fail-closed `exit 2` on `main` and `release/*`.
 2. Added independent regression unit tests in `scripts/ci/test_repository_hygiene_push_before.py` (6/6 passing, 9 subtests) and verified existing repository-hygiene suites (192/192 passing).
 3. Claimed `refs/heads/aid-claims/AID-2027-1231` and registered Work Item bundle `14-ai-development/work-items/AID-2027-1231/` (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`).
+<!-- Aimba-Supersedes-Commit: 913e505c7326c550158380e293509ec44ea17678 (#4069 Wave 2 Batch 5 alignment) -->

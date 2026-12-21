@@ -21,7 +21,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -38,7 +38,7 @@ jobs:
 
       - name: Set up Python
         id: setup_python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
 
@@ -49,7 +49,7 @@ jobs:
       - name: Set up Node.js for BMCP conformance
         id: setup_node
         if: github.event_name != 'pull_request' || github.event.action != 'edited'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
 
@@ -155,6 +155,7 @@ jobs:
           run_check "check_test_reachability" python3 scripts/ci/check_test_reachability.py
           run_check "test_claim_issue" python3 -m unittest scripts/ci/test_claim_issue.py -v
           run_check "test_release_approval" python3 -m unittest scripts/ci/test_release_approval.py -v
+          run_check "test_phase1_stateless_auth_conflict_matrix" python3 -m unittest scripts/ci/test_phase1_stateless_auth_conflict_matrix.py -v
           finish_segment
 
       - name: Segment 4 - Repository hygiene
@@ -186,6 +187,7 @@ jobs:
             exit 0
           fi
           run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
+          run_check "test_check_repository_hygiene_trusted_roots" python3 scripts/test_check_repository_hygiene_trusted_roots.py
           run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
           run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
           run_check "test_precheck_pr_body" python3 -m scripts.ci.test_precheck_pr_body
@@ -220,6 +222,9 @@ jobs:
           '
           run_check "test_manifest_blob_pin_suite" bash -euo pipefail -c '
             python3 scripts/ci/test_check_manifest_blob_pins.py
+            python3 scripts/ci/test_manifest_blob_pins_batch.py
+            python3 scripts/ci/test_git_batch_reader.py
+            python3 scripts/ci/test_git_close_reap.py
             python3 scripts/ci/test_failure_set_diff.py
             python3 tests/test_manifest_pin_ledger.py
             python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
@@ -252,6 +257,7 @@ jobs:
             python3 scripts/ci/check_test_reachability.py
           '
           run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
+          run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
           run_check "unreachable_self_checks" bash -euo pipefail -c '
             for f in \
               08-bmcp-protocol/tests/test_protocol_index_consistency.py \
@@ -271,6 +277,8 @@ jobs:
               scripts/test_check_source_revision_pointers.py \
               scripts/test_precheck_delivery.py \
               tests/test_check_bilingual_docs_full.py \
+              tests/test_doc_mgmt_bilingual_v4.py \
+              tests/test_v3_freeze_ssot.py \
               tests/test_policy_inheritance.py; do
               python3 -m unittest "$f"
             done
@@ -342,7 +350,7 @@ jobs:
             python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
           '
           run_check "prompt_commit_trace" bash -euo pipefail -c '
-            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
+            python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
             case "$EVENT_NAME" in
               pull_request) test -n "$PR_BASE_SHA" || exit 2; git fetch --no-tags origin main; git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2; BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")" ;;
               push|workflow_dispatch) [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2; BASE_SHA="$EVENT_BEFORE" ;;
@@ -364,7 +372,7 @@ jobs:
         id: upload_pct_snapshots
         if: always() && !cancelled() && !(github.event_name == 'pull_request' && github.event.action == 'edited') && steps.python_deps.outcome == 'success'
         continue-on-error: true
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-docs-protocol-hygiene-prompt-commit-trace-snapshots
           path: |
@@ -403,10 +411,13 @@ jobs:
             python3 scripts/test_check_document_management.py
             PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
             python3 scripts/ci/test_work_item_uniqueness.py
+            python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
+            python3 scripts/ci/test_work_item_uniqueness_authority.py
             python3 scripts/ci/test_work_item_uniqueness_baselines.py
-            python3 scripts/ci/test_work_item_uniqueness_ownership.py
             python3 scripts/ci/test_bind_claim_to_pull_request.py
             python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
+            python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness.py
+            python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness_edge.py
             python3 scripts/ci/test_work_item_claims.py
           '
           run_check "work_item_uniqueness" bash -euo pipefail -c '

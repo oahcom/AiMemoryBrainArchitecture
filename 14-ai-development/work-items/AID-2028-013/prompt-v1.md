@@ -1,0 +1,10 @@
+# Prompt Snapshot (v1) — Issue #3411 (SR17-02 Stage 2)
+
+Implement and open a clean, gate-verified PR for P0 Issue #3411 (SR17-02 Stage 2 — minimal cross-reference pointer updates) in `oahcom/AiMemoryBrainArchitecture`, targeting `release/2026-12-20`:
+
+1. Fetch `origin/release/2026-12-20` and create isolated worktree `/home/ubuntu/worktrees/amba-issue-3411-stage2` on branch `docs/issue-3411-sr17-02-stage2`.
+2. Claim a fresh 1-to-1 Work Item ID (`AID-2028-013`) via `scripts/ci/claim_work_item.py` without modifying `crates/**`, `00-governance/**`, `14-ai-development/work-items/INDEX.md`, `AID-2027-130/**`, or Stage 1's 3 files (`*canonical-delta-api-and-snapshot-replay-contract.md`).
+3. Edit the 6 target documentation files with 100% bilingual parity (`I-23`/`I-24`, zero `I-25`) while keeping `SR17-02` explicitly labeled `Draft / Candidate` / `Unverified` / `SPECIFIED / NOT RUN`, preserving 5-tuple `CanonicalCommitCursor` arity and Owner D/E/F/I boundaries, and keeping `watermark_health` aligned to the unified 5-state FSM (`HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`, orthogonal to `freshness_status = DEGRADED_STALE`):
+   - `03-memory-brain/commit-cursor-semantics.md` and its `docs/en/` and `docs/zh-CN/` mirrors (§2 `IndexWatermark` row, §4 replay/snapshot-bootstrap paragraph, §6 `IndexWatermark semantics`).
+   - `05-memory-runtime/retrieval-engine.md` and its `docs/en/` and `docs/zh-CN/` mirrors (§11 `Version / Freshness and AR-004`, §18 `OPEN:` narrowing, EOF delimited `<!-- BEGIN:3411_SR17_02_POINTER -->` ... `<!-- END:3411_SR17_02_POINTER -->` block).
+4. Update `Source revision` / `源版本` pointers in the edited EN/zh-CN mirrors to exact committed root blob SHAs, populate the `AID-2028-013` 3-file bundle (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), run all local verification gates until 100% PASS, push `docs/issue-3411-sr17-02-stage2`, and open a PR targeting `release/2026-12-20` with `Closes #3411` and valid `AI-assisted work: YES` + session evidence declaration (without adding `ready-for-release`).

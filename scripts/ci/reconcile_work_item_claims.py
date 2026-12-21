@@ -15,11 +15,12 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
+import os
 import re
 import subprocess
 import sys
+import time
 from collections import defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -31,8 +32,10 @@ import yaml
 from typing import Callable
 
 try:
+    from scripts.ci.work_item_claim_snapshot import bounded_env_int, snapshot_digest, reconcile_settings, AuthorityIncompleteError, sha256_text
     from scripts.ci.claim_reconciliation_policy import DEFAULT_CLAIM_RECONCILIATION_POLICY
     from scripts.ci.claim_reconciliation_verify import (
+        _is_positive_int,
         _validate_owner_decision_ref,
         fetch_pr_state_readonly,
         validate_claim_event,
@@ -41,8 +44,10 @@ try:
         verify_owner_decision_evidence,
     )
 except ModuleNotFoundError:
+    from work_item_claim_snapshot import bounded_env_int, snapshot_digest, reconcile_settings, AuthorityIncompleteError, sha256_text
     from claim_reconciliation_policy import DEFAULT_CLAIM_RECONCILIATION_POLICY
     from claim_reconciliation_verify import (
+        _is_positive_int,
         _validate_owner_decision_ref,
         fetch_pr_state_readonly,
         validate_claim_event,
@@ -50,6 +55,13 @@ except ModuleNotFoundError:
         DEFAULT_PROTECTED_BRANCHES,
         verify_owner_decision_evidence,
     )
+
+try:
+    from scripts.ci.claim_reconciliation_attestation import validate_quarantine_attestation
+except ModuleNotFoundError:
+    from claim_reconciliation_attestation import validate_quarantine_attestation
+
+_sha256_text = sha256_text  # compatibility for existing reconciliation callers/tests
 
 DEFAULT_A_PREFIX = "refs/remotes/origin/aid-claims"
 DEFAULT_EVENTS_PREFIX = "refs/remotes/origin/aid-claim-events"
@@ -88,10 +100,6 @@ OWNER_DECISION_URL_RE = re.compile(
 SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
 
 
-def _is_positive_int(value: Any) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value > 0
-
-
 def _validate_quarantine_attestation(
     repo_root: Path,
     raw: str,
@@ -99,83 +107,32 @@ def _validate_quarantine_attestation(
     att_spec: str,
     refname: str,
 ) -> None:
-    """Enforce canonical quarantine attestation schema & sole-parent binding (Fail-Closed)."""
-    try:
-        att = yaml.safe_load(raw)
-    except Exception as exc:
-        raise AuthorityIncompleteError(f"A_ATTESTATION_CORRUPT_YAML: {att_spec}: {exc}") from exc
-
-    if not isinstance(att, dict):
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: not a YAML mapping")
-    if type(att.get("schema_version")) is not int or att["schema_version"] != 1:
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: schema_version must be integer 1")
-    if att.get("work_item_id") != expected_id:
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: work_item_id mismatch")
-    if att.get("status") != "QUARANTINED":
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: status must be QUARANTINED")
-    if att.get("authorization_established") is not False:
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: authorization_established must be false")
-
-    approved_issue = att.get("approved_issue")
-    if not isinstance(approved_issue, str) or APPROVED_ISSUE_RE.fullmatch(approved_issue) is None:
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: approved_issue is invalid")
-
-    nested = att.get("attestation")
-    if not isinstance(nested, dict):
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: attestation must be a mapping")
-
-    original_tip_sha = nested.get("original_tip_sha")
-    if not isinstance(original_tip_sha, str) or HEX40_RE.fullmatch(original_tip_sha) is None:
-        raise AuthorityIncompleteError(
-            f"A_ATTESTATION_INVALID: {att_spec}: original_tip_sha must be 40 lowercase hex chars"
-        )
-
-    parent_proc = _git(repo_root, "rev-list", "--parents", "-n", "1", refname)
-    if parent_proc.returncode != 0:
-        raise AuthorityIncompleteError(
-            f"A_ATTESTATION_INVALID: {att_spec}: cannot read claim ref parent: {parent_proc.stderr.strip()}"
-        )
-    commit_and_parents = parent_proc.stdout.split()
-    if len(commit_and_parents) != 2:
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: claim ref must have exactly one parent")
-    if original_tip_sha != commit_and_parents[1]:
-        raise AuthorityIncompleteError(
-            f"A_ATTESTATION_INVALID: {att_spec}: original_tip_sha does not match sole parent"
-        )
-
-    reason = nested.get("reason")
-    if not isinstance(reason, str) or not reason.strip():
-        raise AuthorityIncompleteError(f"A_ATTESTATION_INVALID: {att_spec}: attestation.reason must be non-empty")
-
-    quarantined_at = nested.get("quarantined_at")
-    if not isinstance(quarantined_at, str) or ISO_UTC_TS_RE.fullmatch(quarantined_at) is None:
-        raise AuthorityIncompleteError(
-            f"A_ATTESTATION_INVALID: {att_spec}: attestation.quarantined_at has invalid format"
-        )
-    try:
-        datetime.fromisoformat(quarantined_at.replace("Z", "+00:00"))
-    except ValueError as exc:
-        raise AuthorityIncompleteError(
-            f"A_ATTESTATION_INVALID: {att_spec}: attestation.quarantined_at is not a valid timestamp"
-        ) from exc
-
-
-class AuthorityIncompleteError(RuntimeError):
-    """Raised when an authority or policy input cannot be read or parsed (fail-closed exit 2)."""
-
-
-def _git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        ["git", "-C", str(repo_root), *args],
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=30,
+    validate_quarantine_attestation(
+        repo_root, raw, expected_id, att_spec, refname,
+        git_runner=_git,
+        incomplete_error=AuthorityIncompleteError,
+        approved_issue_re=APPROVED_ISSUE_RE,
+        hex40_re=HEX40_RE,
+        iso_utc_ts_re=ISO_UTC_TS_RE,
     )
 
 
-def _sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+def _git(repo_root: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    timeout = bounded_env_int(
+        os.environ, "AIMBA_GIT_TIMEOUT_SECONDS", 30, 5, 120, AuthorityIncompleteError
+    )
+    try:
+        return subprocess.run(
+            ["git", "-C", str(repo_root), *args],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=timeout,
+        )
+    except (subprocess.TimeoutExpired, OSError) as exc:
+        raise AuthorityIncompleteError(
+            f"GIT_AUTHORITY_READ_INCOMPLETE: git {' '.join(args)}: {exc}"
+        ) from exc
 
 
 def read_authority_a_events(
@@ -421,7 +378,7 @@ def read_authority_a(
     for aid, rec in records.items():
         rec["effective_pull_request_number"] = _resolve_effective_a_pr(aid, rec, events_by_aid.get(aid, []), pr_state_fn=pr_state_fn)
     fingerprint_lines.extend(event_fingerprint_lines)
-    return records, _sha256_text("\n".join(fingerprint_lines))
+    return records, sha256_text("\n".join(fingerprint_lines))
 
 def read_authority_b(
     repo_root: Path,
@@ -466,7 +423,7 @@ def read_authority_b(
         if not isinstance(owner, str) or not owner.strip():
             raise AuthorityIncompleteError(f"B_LEDGER_ROW_INVALID_OWNER: index={idx} aid={aid}")
         rows[aid] = entry
-    return rows, b_commit, _sha256_text(show.stdout)
+    return rows, b_commit, sha256_text(show.stdout)
 
 
 def read_tree_work_items(
@@ -790,7 +747,7 @@ def build_resumable_plan(
         aid = item["work_item_id"]
         add_step(f"F:{aid}", "SLICE_F_ABANDONED_NO_HISTORY", aid, "APPEND_VERIFIED_ABANDONED_HISTORY", item["disposition"])
 
-    plan_digest = _sha256_text(json.dumps({"source_boundary": report["measurement_boundary"], "steps": steps}, sort_keys=True))
+    plan_digest = sha256_text(json.dumps({"source_boundary": report["measurement_boundary"], "steps": steps}, sort_keys=True))
     return {
         "schema_version": 1,
         "issue_ref": "#1759",
@@ -832,7 +789,7 @@ def verify_post_migration(
     if not isinstance(sb, dict) or any(not isinstance(sb.get(k), str) or not sb[k].strip() for k in req_sb):
         errors.append("INVALID_OR_MISSING_SOURCE_BOUNDARY")
     else:
-        exp_digest = _sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True))
+        exp_digest = sha256_text(json.dumps({"source_boundary": sb, "steps": steps}, sort_keys=True))
         if not isinstance(plan.get("plan_digest"), str) or plan["plan_digest"] != exp_digest:
             errors.append("INVALID_OR_MISMATCHED_PLAN_DIGEST")
     b_status_counts = (report.get("totals") or {}).get("b_status_counts") or {}
@@ -928,10 +885,23 @@ def main(argv: list[str] | None = None) -> int:
             policy_path = repo_root / policy_path
 
     try:
+        retries, backoff = reconcile_settings(os.environ, AuthorityIncompleteError)
         policy = load_policy(policy_path)
-        a_records, a_digest = read_authority_a(repo_root, args.a_prefix, events_prefix=args.events_prefix)
-        b_rows, b_commit, b_digest = read_authority_b(repo_root, args.b_ref, args.b_path)
-        tree_aids, tree_commit = read_tree_work_items(repo_root, args.tree_ref)
+        snapshot_error = ""
+        for attempt in range(retries):
+            before = snapshot_digest(repo_root, args.a_prefix, args.events_prefix, args.b_ref, args.tree_ref, _git, AuthorityIncompleteError)
+            a_records, a_digest = read_authority_a(repo_root, args.a_prefix, events_prefix=args.events_prefix)
+            b_rows, b_commit, b_digest = read_authority_b(repo_root, args.b_ref, args.b_path)
+            tree_aids, tree_commit = read_tree_work_items(repo_root, args.tree_ref)
+            after = snapshot_digest(repo_root, args.a_prefix, args.events_prefix, args.b_ref, args.tree_ref, _git, AuthorityIncompleteError)
+            if before == after:
+                snapshot_error = ""
+                break
+            snapshot_error = f"ref snapshot changed during three-way read (before={before}, after={after})"
+            if attempt + 1 < retries and backoff:
+                time.sleep(backoff * (attempt + 1))
+        if snapshot_error:
+            raise AuthorityIncompleteError(f"{snapshot_error}; retries={retries}")
     except AuthorityIncompleteError as exc:
         print(f"INCOMPLETE: {exc}", file=sys.stderr)
         return 2

@@ -295,20 +295,20 @@ class AClaimBranchWorkflowTests(unittest.TestCase):
         )
 
     def test_push_paths_do_not_pass_head_ref(self):
+        """Dead push branches were removed (#4397); only pull_request and merge_group remain."""
         workflow = WORKFLOW.read_text(encoding="utf-8")
 
         # Job 1: work-item-uniqueness uses a shell case statement.
         case_dispatches = workflow.split('case "$EVENT_NAME" in')[1:]
         self.assertEqual(len(case_dispatches), 1)
+        case_block = case_dispatches[0].split("          esac", 1)[0]
 
-        case_push = case_dispatches[0].split("            push)", 1)
-        self.assertEqual(len(case_push), 2)
-        case_push_block = case_push[1].split("            *)", 1)[0]
-
+        self.assertIn("            pull_request)", case_block)
+        self.assertIn("            merge_group)", case_block)
         self.assertNotIn(
-            "--pull-request-head-ref",
-            case_push_block,
-            "work-item-uniqueness push path must not pass --pull-request-head-ref",
+            "            push)",
+            case_block,
+            "work-item-uniqueness must not retain a dead push branch",
         )
 
         # Job 2: document-management uses an if/elif event dispatch chain.
@@ -316,32 +316,13 @@ class AClaimBranchWorkflowTests(unittest.TestCase):
             'if [ "$EVENT_NAME" = "pull_request" ]; then'
         )[1:]
         self.assertEqual(len(if_dispatches), 1)
+        if_block = if_dispatches[0].split("\n          fi\n", 1)[0]
 
-        if_dispatch = if_dispatches[0]
-        push_branch = if_dispatch.split(
-            'elif [ "$EVENT_NAME" = "push" ]; then',
-            1,
-        )
-        self.assertEqual(len(push_branch), 2)
-
-        # Stop at the next event branch or the end of this dispatch block.
-        push_block = push_branch[1]
-        end_positions = [
-            pos
-            for marker in (
-                '\n          elif [ "$EVENT_NAME" =',
-                "\n          else\n",
-                "\n          fi\n",
-            )
-            if (pos := push_block.find(marker)) != -1
-        ]
-        self.assertTrue(end_positions, "push branch terminator not found")
-        push_block = push_block[: min(end_positions)]
-
+        self.assertIn('elif [ "$EVENT_NAME" = "merge_group" ]; then', if_block)
         self.assertNotIn(
-            "--pull-request-head-ref",
-            push_block,
-            "document-management push path must not pass --pull-request-head-ref",
+            'elif [ "$EVENT_NAME" = "push" ]; then',
+            if_block,
+            "document-management must not retain a dead push branch",
         )
 
 

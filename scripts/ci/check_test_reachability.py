@@ -1,73 +1,86 @@
 #!/usr/bin/env python3
 """Fail when a repository test_*.py file is not reachable from CI workflows.
 
-Reachability is decided by `unittest discover` roots and by explicit
-references inside `.github/workflows/*.yml`. This is a structural check, not a
-YAML or shell interpreter: it never executes a workflow.
+Reachability is decided by `unittest discover` roots and by explicit command
+references inside automatically triggered `.github/workflows/*.{yml,yaml}`
+workflows (plus `workflow_call` workflows invoked by an automatic workflow and
+repo-local `.sh` scripts executed from their `run:` blocks). Workflows are
+parsed with `yaml.safe_load()` rather than regex heuristics, and this checker
+never executes any workflow or shell command.
 
-The repository has 142 `test_*.py` files and all 142 are reachable today. That
-number is the point. `repository-hygiene.yml` executes some of them from a
-hand-written list, which is an instance of the coverage; this script is the
-rule, so a new test file that no workflow runs fails the required gate instead
-of appearing green.
+Workflows triggered only by manual events (such as `workflow_dispatch`) do NOT
+make tests or gates count as reachable; references appearing only in
+manual-only workflows are reported separately so orphaned tests cannot hide
+behind unexecuted workflows.
 
 The same rule is applied to gate-shaped scripts (#925): a
 `scripts/**/{check,audit,validate,verify}_*.py` file counts as wired only when
-its path or basename is an argument of a command in a `run:` block. A name in a
-comment does not count, and neither does wiring the gate's own *test* -- that
-confusion is what let `tests/test_policy_inheritance.py` run while
-`scripts/check_policy_inheritance.py` ran nowhere.
+its repository-relative path or basename is an exact shell token of an active
+command in an automatic workflow (or an invoked repo-local `.sh` script). A
+name in a comment, `name:` field, `echo`/`printf` statement, or disabled
+(`if: false`) job/step does not count, and neither does wiring the gate's own
+*test*.
 
-The unwired set is baselined in `scripts/ci/baselines/gate-wiring.txt` with the
-same doctrine as `scripts/ci/gate_ratchet.py`: a new unwired gate fails, and a
-baselined gate that becomes wired fails until the line is removed. Every
-baseline entry carries `expires_on=YYYY-MM-DD`; an expired entry that is still
-unwired fails, so an exemption is a dated debt instead of a permanent green.
-
-Two blind spots were closed after #1212. Workflows are read from both suffixes
-GitHub honours, `.yml` and `.yaml`, so a `.yaml` workflow's `discover` root is
-not invisible. And comments are stripped from the text both branches read, so a
-test name that appears only in a comment -- and a `discover` command that only
-appears in one -- is not executed by anything.
-
-Two more were closed after the required-context review. Rule C used to be
-advisory: a test wired through a call form that collects nothing printed a
-warning and the gate stayed green. It now fails. And reachability was only ever
-file -> reference; a `run:` that pointed at a deleted or renamed script was
-invisible because the missing file was simply absent from the walk. Reference
-integrity now checks reference -> file, including local `uses: ./path` actions.
+The unwired set is baselined in `scripts/ci/baselines/gate-wiring.txt` with
+`expires_on=YYYY-MM-DD` entries. Rule C (execution collectability) blocks when
+a reachable test file collects zero tests under its workflow call form, and
+reference integrity (REFERENCE_DANGLING) checks reference -> file across
+workflows.
 """
 
+from datetime import date
 import fnmatch
-import glob
 import os
+from pathlib import Path
 import re
 import sys
-from datetime import date
-from pathlib import Path
+
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+
+from reachability_workflow_parser import (  # noqa: E402
+    DEFAULT_AUTO_TRIGGERS,
+    DEFAULT_MAX_SHELL_DEPTH,
+    DEFAULT_MAX_WORKFLOW_CALL_DEPTH,
+    DEFAULT_MAX_YAML_BYTES,
+    ENV_AUTO_TRIGGERS,
+    ENV_MAX_SHELL_DEPTH,
+    ENV_MAX_WORKFLOW_CALL_DEPTH,
+    ENV_MAX_YAML_BYTES,
+    ParsedWorkflow,
+    REFERENCE_PATTERN_CHARS,
+    REFERENCE_ROOT_RE,
+    ReachabilityConfig,
+    SHELL_SPLIT_RE,
+    WORKFLOW_GLOBS,
+    classify_workflows,
+    collect_active_shell_blocks,
+    extract_commands_from_blocks,
+    extract_exec_tokens,
+    extract_triggers,
+    _execution_targets,
+    is_disabled_if,
+    load_config,
+    normalize_token,
+    parse_workflow,
+    read_workflows,
+    strip_comment,
+    unquote,
+)
 
 GATE_NAME_RE = re.compile(r"^(?:check|audit|validate|verify)_.*\.py$")
-RUN_KEY_RE = re.compile(r"^(?P<indent>[ ]*)(?:-\s+)?run:[ \t]*(?P<rest>.*)$")
-RUN_BLOCK_RE = re.compile(r"^[|>][+-]?\d*$")
-SHELL_SPLIT_RE = re.compile(r"[ \t\r\n;&|()<>]+")
 BASELINE = Path("scripts") / "ci" / "baselines" / "gate-wiring.txt"
 BASELINE_ENTRY_RE = re.compile(
     r"^(?P<path>\S+)\s+expires_on=(?P<date>\d{4}-\d{2}-\d{2})$"
 )
-# GitHub reads both suffixes; globbing only `*.yml` made a `.yaml` workflow's
-# `discover` root and `run:` commands invisible.
-WORKFLOW_GLOBS = ("*.yml", "*.yaml")
 
 PYTHON_RE = re.compile(r"^(?:python(?:3(?:\.\d+)?)?(?:\.exe)?|py)$")
-MAIN_GUARD_RE = re.compile(r"if\s+__name__\s*==\s*['\"]__main__['\"]")
 SCRIPT_ENTRY_RE = re.compile(
     r"if\s+__name__\s*==\s*['\"]__main__['\"]|unittest\.main\s*\("
 )
 TESTCASE_RE = re.compile(r"^\s*class\s+\w+\s*\(.*\bTestCase\b", re.M)
 LOAD_TESTS_RE = re.compile(r"^def load_tests\b", re.M)
-# What unittest and pytest each collect: a TestCase subclass, a pytest-style
-# `def test_*` function, a pytest-style `class Test*`, or unittest's load_tests
-# hook. A file with none of them collects zero cases under every runner.
 TEST_DEF_RE = re.compile(
     r"^\s*class\s+\w+\s*\(.*\bTestCase\b"
     r"|^\s*def test"
@@ -76,120 +89,183 @@ TEST_DEF_RE = re.compile(
     re.M,
 )
 
-# A token is treated as a repository path reference when it starts under one of
-# these roots and ends in one of these suffixes. Globs, substitutions and
-# command substitutions are shell patterns, not paths, and are skipped.
-REFERENCE_ROOT_RE = re.compile(r"^(?:scripts|tests|\.github)/")
 REFERENCE_EXT = (
     ".py", ".sh", ".ps1", ".json", ".yml", ".yaml",
     ".toml", ".md", ".txt", ".cfg", ".ini",
 )
-REFERENCE_PATTERN_CHARS = set("*?[]{}" + "$`")
 LOCAL_USES_RE = re.compile(r"^\s*(?:-\s+)?uses:\s*(?P<path>\./\S+)")
-
-DISCOVER_RE = re.compile(
-    r"\bdiscover\b"
-    r"\s+-s\s+(?P<root>'[^']*'|\"[^\"]*\"|[^\s;&|]+)"
-    r"(?:\s+-p\s+(?P<pattern>'[^']*'|\"[^\"]*\"|[^\s;&|]+))?"
-)
-
-
-def unquote(value):
-    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
-        return value[1:-1]
-    return value
-
 
 def walk(root):
     """Return every repository directory, every test_*.py, and every gate script."""
+    root_resolved = Path(root).resolve()
     directories, tests, gates = [], [], []
     for current, dirnames, filenames in os.walk(root):
-        dirnames[:] = [name for name in dirnames if name != ".git"]
-        directories.append(Path(current).resolve())
+        current_resolved = Path(current).resolve()
+        kept_dirnames = []
+        for name in dirnames:
+            if name == ".git" or (current_resolved == root_resolved and name == "_trusted_base"):
+                continue
+            directory = (Path(current) / name).resolve()
+            try:
+                directory.relative_to(root_resolved)
+            except ValueError as exc:
+                raise OSError(
+                    "repository directory symlink escapes root: %s"
+                    % (Path(current) / name)
+                ) from exc
+            kept_dirnames.append(name)
+        dirnames[:] = kept_dirnames
+        directories.append(current_resolved)
         for filename in filenames:
             path = (Path(current) / filename).resolve()
+            try:
+                relative_path = path.relative_to(root_resolved)
+            except ValueError as exc:
+                raise OSError(
+                    "repository file symlink escapes root: %s" % (Path(current) / filename)
+                ) from exc
             if filename.startswith("test_") and filename.endswith(".py"):
                 tests.append(path)
-            elif GATE_NAME_RE.match(filename) and path.relative_to(root).parts[0] == "scripts":
+            elif GATE_NAME_RE.match(filename) and relative_path.parts[0] == "scripts":
                 gates.append(path)
     return directories, sorted(tests), sorted(gates)
 
 
-def read_workflows(root):
-    pattern_dir = root / ".github" / "workflows"
-    paths = sorted(
-        glob.glob(str(pattern_dir / pattern)) for pattern in WORKFLOW_GLOBS
-    )
-    return [Path(path) for group in paths for path in group]
-
-
-def workflow_text(workflow):
-    """The workflow's text with every comment stripped, line count preserved.
-
-    Both branches read this rather than the raw file (#1212). Rule B is
-    substring matching, so a test name in a comment was reported as executed;
-    and a commented-out `discover -s ...` was a discovery root. `strip_comment`
-    is the same reading the gate branch already used, so the two branches now
-    agree on the file.
-    """
-    return "\n".join(
-        strip_comment(line)
-        for line in workflow.read_text(encoding="utf-8").splitlines()
-    )
-
-
-def discovery_rules(workflows, root, directories):
-    """Resolve every `discover -s <root>` to a directory plus a filename glob."""
+def discovery_rules(commands, root, directories):
+    """Resolve every `discover -s <root>` in active commands to (dir, glob)."""
     rules = []
-    for workflow in workflows:
-        for match in DISCOVER_RE.finditer(workflow_text(workflow)):
-            raw_root = unquote(match.group("root"))
-            pattern = unquote(match.group("pattern") or "test*.py")
+    for _, tokens in commands:
+        discovery = _unittest_discover_options(tokens)
+        if discovery is None:
+            continue
+        raw_root, pattern = discovery
 
-            candidate = (root / raw_root).resolve()
-            try:
-                candidate.relative_to(root)
-            except ValueError:
-                raise OSError(
-                    "unittest discovery root escapes repository: %r" % raw_root
+        candidate = (root / raw_root).resolve()
+        try:
+            candidate.relative_to(root)
+        except ValueError:
+            raise OSError(
+                "unittest discovery root escapes repository: %r" % raw_root
+            )
+
+        if candidate.is_dir():
+            matches = [candidate]
+        else:
+            parts = Path(raw_root).parts
+            matches = [
+                directory
+                for directory in directories
+                if directory != root
+                and directory.relative_to(root).parts[-len(parts):] == parts
+            ]
+
+        if len(matches) > 1:
+            raise OSError(
+                "ambiguous unittest discovery root %r: %s"
+                % (
+                    raw_root,
+                    ", ".join(
+                        path.relative_to(root).as_posix() for path in matches
+                    ),
                 )
-
-            if candidate.is_dir():
-                matches = [candidate]
-            else:
-                # A discovery root can be relative to a `working-directory:` or
-                # to a `cd` earlier in the same step, so it need not exist at
-                # the repository root. Match its path suffix against the real
-                # directories and refuse to guess if more than one fits.
-                parts = Path(raw_root).parts
-                matches = [
-                    directory
-                    for directory in directories
-                    if directory != root
-                    and directory.relative_to(root).parts[-len(parts):] == parts
-                ]
-
-            if len(matches) > 1:
-                raise OSError(
-                    "ambiguous unittest discovery root %r: %s"
-                    % (
-                        raw_root,
-                        ", ".join(
-                            path.relative_to(root).as_posix() for path in matches
-                        ),
-                    )
-                )
-            if matches:
-                rules.append((matches[0], pattern))
+            )
+        if matches:
+            rules.append((matches[0], pattern))
     return rules
+
+
+def _unittest_discover_options(tokens):
+    """Return (start_directory, pattern) only for real unittest discovery calls."""
+    if not tokens:
+        return None
+    command = Path(tokens[0]).name
+    if command == "unittest":
+        index = 1
+    elif PYTHON_RE.match(command):
+        invocation = _python_invocation(tokens)
+        if invocation is None or invocation[0] != "module" or invocation[1] != "unittest":
+            return None
+        index = invocation[2]
+    else:
+        return None
+    if index >= len(tokens) or tokens[index] != "discover":
+        return None
+
+    start_directory = None
+    pattern = "test*.py"
+    args = tokens[index + 1:]
+    index = 0
+    value_options = {
+        "-s": "start", "--start-directory": "start",
+        "-p": "pattern", "--pattern": "pattern",
+        "-t": "skip", "--top-level-directory": "skip",
+        "-k": "skip", "--test-name-pattern": "skip",
+    }
+    while index < len(args):
+        token = args[index]
+        if token == "--":
+            break
+        option, separator, attached = token.partition("=")
+        if separator and option in ("--start-directory", "--pattern"):
+            if option == "--start-directory":
+                start_directory = attached
+            else:
+                pattern = attached
+            index += 1
+            continue
+        if token in value_options:
+            kind = value_options[token]
+            if index + 1 < len(args):
+                if kind == "start":
+                    start_directory = args[index + 1]
+                elif kind == "pattern":
+                    pattern = args[index + 1]
+                index += 2
+            else:
+                index += 1
+            continue
+        if token.startswith("-s") and token != "-s":
+            start_directory = token[2:]
+        elif token.startswith("-p") and token != "-p":
+            pattern = token[2:]
+        index += 1
+
+    if not start_directory:
+        return None
+    return unquote(start_directory), unquote(pattern)
+
+
+PYTHON_FLAGS_WITH_VALUE = frozenset({"-X", "-W", "-Q", "--check-hash-based-pycs"})
+
+
+def _python_invocation(tokens):
+    """Return (kind, target, next-index) after Python interpreter options."""
+    index = 1
+    while index < len(tokens):
+        token = tokens[index]
+        if token == "-c" or token in ("-h", "--help", "-V", "--version"):
+            return None
+        if token == "-m":
+            if index + 1 >= len(tokens):
+                return None
+            return "module", tokens[index + 1], index + 2
+        if token in PYTHON_FLAGS_WITH_VALUE:
+            index += 2
+            continue
+        if token.startswith("-"):
+            index += 1
+            continue
+        return "script", token, index + 1
+    return None
 
 
 def stem_collisions(tests, root):
     """Return {stem: [paths]} for every stem shared by two or more test files.
 
-    Rule B below is substring matching, so it is sound only while no two test
-    files share a stem. This turns that precondition into a check: a collision
-    makes the gate fail closed instead of reporting the shadowed file reachable.
+    Rule B matches exact tokens including bare basenames and stems (for
+    invocations after `cd`), so two test files sharing the exact same stem
+    cannot be disambiguated by a bare stem token. Failing closed here prevents
+    a shadowed file from being reported reachable.
     """
     by_stem = {}
     for test in tests:
@@ -197,24 +273,16 @@ def stem_collisions(tests, root):
     return {stem: paths for stem, paths in by_stem.items() if len(paths) > 1}
 
 
-def is_reachable(test, root, workflow_text, rules):
+def is_reachable(test, root, exec_tokens, rules):
     for discovery_root, pattern in rules:
         if (
             discovery_root == test.parent or discovery_root in test.parents
         ) and fnmatch.fnmatch(test.name, pattern):
             return True
 
-    # ponytail: Rule B is substring matching, so a new test whose name is
-    # contained in an existing wired name is reported as reachable when it is
-    # not -- scripts/ci/test_check_fmt.py is hidden by scripts/test_check_fmt.
-    # That is the deliberate trade: the alternative is parsing every `run:`
-    # block, and a basename-only matcher was already the wrong answer twice
-    # (#834 nearly reported two wired files as residual). The trade is bounded
-    # by stem_collisions() above, which fails closed before this runs. Upgrade
-    # path: parse `run:` blocks and match whole arguments.
     relative = test.relative_to(root)
     return any(
-        reference in workflow_text
+        reference in exec_tokens
         for reference in (
             relative.as_posix(),
             relative.name,
@@ -224,137 +292,82 @@ def is_reachable(test, root, workflow_text, rules):
     )
 
 
-def strip_comment(line):
-    """Drop a trailing shell comment, ignoring `#` inside quotes."""
-    quote = None
-    for index, char in enumerate(line):
-        if quote:
-            if char == quote:
-                quote = None
-        elif char in "'\"":
-            quote = char
-        elif char == "#" and (index == 0 or line[index - 1] in " \t;&|("):
-            return line[:index]
-    return line
+def manual_only_references(
+    manual_workflows, tests, gates, root, directories, max_shell_depth,
+    max_nested_depth,
+):
+    """Find tests and gates referenced only in manual-only workflows."""
+    test_refs = {}
+    gate_refs = {}
+    for wf in manual_workflows:
+        blocks = collect_active_shell_blocks(
+            [wf], root, max_shell_depth=max_shell_depth,
+            max_nested_depth=max_nested_depth,
+        )
+        commands = extract_commands_from_blocks(
+            blocks, max_nested_depth=max_nested_depth
+        )
+        tokens = extract_exec_tokens(commands)
+        try:
+            rules = discovery_rules(commands, root, directories)
+        except OSError:
+            rules = []
+        for test in tests:
+            if is_reachable(test, root, tokens, rules):
+                rel = test.relative_to(root).as_posix()
+                test_refs.setdefault(rel, []).append(wf.rel_path)
+        for gate in gates:
+            rel = gate.relative_to(root).as_posix()
+            if rel in tokens or gate.name in tokens:
+                gate_refs.setdefault(rel, []).append(wf.rel_path)
+    return test_refs, gate_refs
 
 
-def run_blocks(text):
-    """Return the shell text of every `run:` block in a workflow file.
-
-    A `run:` value is either inline (`run: cmd`) or a `|`/`>` block whose body
-    is the more-indented lines that follow. Comments are stripped so a gate
-    named only in a comment is not an executed argument. This is a structural
-    reading of the YAML that workflows actually use here, not a parser.
-    """
-    lines = text.splitlines()
-    blocks = []
-    index = 0
-    while index < len(lines):
-        match = RUN_KEY_RE.match(lines[index])
-        if not match:
-            index += 1
-            continue
-        rest, indent = match.group("rest").strip(), len(match.group("indent"))
-        index += 1
-        if RUN_BLOCK_RE.match(rest):
-            body = []
-            while index < len(lines):
-                line = lines[index]
-                if line.strip() and len(line) - len(line.lstrip()) <= indent:
-                    break
-                body.append(line)
-                index += 1
-            rest = "\n".join(body)
-        blocks.append("\n".join(strip_comment(line) for line in rest.splitlines()))
-    return blocks
-
-
-def gate_wiring(gates, workflows, root):
-    """Return {gate path: True/False} for wiring by an executed `run:` command.
-
-    An argument matches when it is the gate's repository-relative path or its
-    basename. Both are compared as whole tokens, so `check_policy_inheritance`
-    in a comment, `tests/test_policy_inheritance.py`, and
-    `scripts/check_policy_inheritance.py.bak` are all non-matches.
-    """
-    tokens = set()
-    for workflow in workflows:
-        for block in run_blocks(workflow.read_text(encoding="utf-8")):
-            # Quotes are stripped per token because a gate is sometimes handed
-            # to a wrapper as one quoted argument, e.g. gate_ratchet.py
-            # --command "python3 scripts/check_bilingual_docs_full.py".
-            tokens.update(
-                token.strip("'\"")
-                for token in SHELL_SPLIT_RE.split(block)
-                if token.strip("'\"")
-            )
-
+def gate_wiring(gates, exec_tokens, root):
+    """Return {gate path: True/False} for wiring by an executed `run:` command."""
     wired = {}
     for gate in gates:
         relative = gate.relative_to(root).as_posix()
-        wired[relative] = relative in tokens or gate.name in tokens
+        wired[relative] = relative in exec_tokens or gate.name in exec_tokens
     return wired
 
 
-def collectability_calls(workflows):
-    """[(kind, path token)] for python invocations that name a test file.
-
-    The same structural reading of `run:` tokens gate_wiring uses: no YAML
-    parse, no shell, nothing executed.
-    """
+def collectability_calls(commands):
+    """[(kind, path token)] for python invocations that name a test file."""
     calls = []
-    for workflow in workflows:
-        for block in run_blocks(workflow.read_text(encoding="utf-8")):
-            for line in block.splitlines():
-                tokens = [t for t in (tok.strip("'\"") for tok in SHELL_SPLIT_RE.split(line)) if t]
-                for index, token in enumerate(tokens):
-                    if not PYTHON_RE.match(token):
-                        continue
-                    rest = tokens[index + 1:]
-                    while rest and rest[0].startswith("-") and rest[0] != "-m":
-                        rest = rest[1:]
-                    if rest[:2] == ["-m", "unittest"]:
-                        calls.extend(
-                            ("ZERO_COLLECTION", arg)
-                            for arg in rest[2:]
-                            if arg.endswith(".py") and not arg.startswith("-")
-                        )
-                    elif rest[:2] == ["-m", "pytest"]:
-                        calls.extend(
-                            ("PYTEST_ZERO", arg)
-                            for arg in rest[2:]
-                            if arg.endswith(".py") and not arg.startswith("-")
-                        )
-                    elif rest and rest[0].endswith(".py"):
-                        calls.append(("MISSING_ENTRYPOINT", rest[0]))
+    for _, tokens in commands:
+        if not tokens or not PYTHON_RE.match(Path(tokens[0]).name):
+            continue
+        invocation = _python_invocation(tokens)
+        if invocation is None:
+            continue
+        kind, target, next_index = invocation
+        rest = tokens[next_index:]
+        if kind == "module" and target == "unittest":
+            if rest[:1] == ["discover"]:
+                continue
+            calls.extend(
+                ("ZERO_COLLECTION", normalize_token(arg))
+                for arg in _execution_targets(tokens)
+                if arg.endswith(".py") and not arg.startswith("-")
+            )
+        elif kind == "module" and target == "pytest":
+            calls.extend(
+                ("PYTEST_ZERO", normalize_token(arg))
+                for arg in _execution_targets(tokens)
+                if arg.endswith(".py") and not arg.startswith("-")
+            )
+        elif kind == "script" and target.endswith(".py"):
+            calls.append(("MISSING_ENTRYPOINT", normalize_token(target)))
     return calls
 
 
-def execution_collectability(workflows, tests, root, reachable):
-    """Rule C (blocking): every reachable test file must collect at least one case.
-
-    A call site that cannot collect is a finding:
-
-    - `python X.py` collects nothing without a `__main__` guard or
-      `unittest.main()`.
-    - `python -m unittest X.py` collects nothing when X has no TestCase
-      subclass and no load_tests hook.
-    - `python -m pytest X.py` collects nothing when X defines no test at all.
-
-    Independently, a reachable test file with zero test definitions is a
-    finding unless a workflow runs it directly as a script (`python X.py`) --
-    that is the single-shot form, where the module body is the whole check.
-    Non-test scripts are never a collection question: they are not in `tests`
-    and are skipped by construction, so a check_*.py gate that runs once is not
-    misreported.
-
-    `-m pytest` over `def test_` is never reported, and neither is a plain
-    script.
-    """
+def execution_collectability(commands, tests, root, reachable):
+    """Rule C (blocking): every reachable test file must collect at least one case."""
     known = {test.resolve() for test in tests}
     findings = {}
     script_calls = set()
-    for kind, raw in collectability_calls(workflows):
+    for kind, raw in collectability_calls(commands):
         path = (root / unquote(raw)).resolve()
         if path not in known:
             continue
@@ -386,14 +399,16 @@ def execution_collectability(workflows, tests, root, reachable):
     )
 
 
-def referenced_paths(workflows, root):
-    """[(workflow, line, path)] for path-shaped references in a workflow.
+def workflow_text(workflow):
+    """The workflow's text with every comment stripped, line count preserved."""
+    return "\n".join(
+        strip_comment(line)
+        for line in workflow.read_text(encoding="utf-8").splitlines()
+    )
 
-    Covers inline `run:`, block `run:`, and local `uses: ./path` actions. The
-    whole comment-stripped workflow is scanned so a reference keeps its line
-    number in the message; globs and `${{ }}` expressions are patterns, not
-    paths, and are skipped.
-    """
+
+def referenced_paths(workflows, root):
+    """[(workflow, line, path)] for path-shaped references in a workflow."""
     found = []
     for workflow in workflows:
         name = workflow.relative_to(root).as_posix()
@@ -410,8 +425,6 @@ def referenced_paths(workflows, root):
                     continue
                 path = token[2:] if token.startswith("./") else token
                 if uses:
-                    # A local action is any repo path, not only scripts/tests;
-                    # it may be a directory and need not carry a suffix.
                     if path == token:
                         continue
                 elif not path.endswith(REFERENCE_EXT):
@@ -432,12 +445,7 @@ def dangling_references(workflows, root):
 
 
 def read_baseline(root):
-    """Return {path: expires_on date} for the gate-wiring baseline.
-
-    An entry without `expires_on=YYYY-MM-DD` is incomplete, not a pass: the
-    baseline is a dated debt list, and a line that cannot say when it expires is
-    exactly the permanent exemption this ratchet exists to prevent.
-    """
+    """Return {path: expires_on date} for the gate-wiring baseline."""
     path = root / BASELINE
     if not path.is_file():
         raise OSError("gate-wiring baseline not found: %s" % BASELINE.as_posix())
@@ -469,6 +477,7 @@ def main(argv):
         return 2
 
     try:
+        config = load_config()
         root = (
             Path(argv[1]).resolve()
             if len(argv) == 2
@@ -477,26 +486,38 @@ def main(argv):
         if not (root / ".github" / "workflows").is_dir():
             raise OSError("no .github/workflows under %s" % root)
 
-        workflows = read_workflows(root)
-        text = "\n".join(workflow_text(workflow) for workflow in workflows)
+        workflow_paths = read_workflows(root)
+        parsed_workflows = [
+            parse_workflow(wf, root, max_yaml_bytes=config.max_yaml_bytes)
+            for wf in workflow_paths
+        ]
+        auto_workflows, manual_workflows = classify_workflows(parsed_workflows, config)
         directories, tests, gates = walk(root)
 
         collisions = stem_collisions(tests, root)
         if collisions:
             for stem, paths in sorted(collisions.items()):
                 print(
-                    "::error::Test file stem %r is shared by %s. Rule B matches "
-                    "by substring, so it cannot tell them apart and would report "
-                    "the unreferenced one reachable." % (stem, " and ".join(paths)),
+                    "::error::Test file stem %r is shared by %s. Bare basename/stem "
+                    "matching cannot distinguish them and would report the "
+                    "unreferenced one reachable." % (stem, " and ".join(paths)),
                     file=sys.stderr,
                 )
             return 1
 
-        rules = discovery_rules(workflows, root, directories)
+        active_blocks = collect_active_shell_blocks(
+            auto_workflows, root, max_shell_depth=config.max_shell_depth,
+            max_nested_depth=config.max_nested_depth,
+        )
+        active_commands = extract_commands_from_blocks(
+            active_blocks, max_nested_depth=config.max_nested_depth
+        )
+        exec_tokens = extract_exec_tokens(active_commands)
+        rules = discovery_rules(active_commands, root, directories)
 
         reachable = [
             test for test in tests
-            if is_reachable(test, root, text, rules)
+            if is_reachable(test, root, exec_tokens, rules)
         ]
         unreachable = [
             test.relative_to(root).as_posix()
@@ -504,7 +525,7 @@ def main(argv):
             if test not in reachable
         ]
 
-        wired = gate_wiring(gates, workflows, root)
+        wired = gate_wiring(gates, exec_tokens, root)
         baseline = read_baseline(root)
         unwired = sorted(path for path, ok in wired.items() if not ok)
         new_unwired = [path for path in unwired if path not in baseline]
@@ -513,8 +534,17 @@ def main(argv):
             path for path in unwired
             if path in baseline and baseline[path] <= date.today()
         )
-        collectability = execution_collectability(workflows, tests, root, reachable)
-        dangling = dangling_references(workflows, root)
+        collectability = execution_collectability(active_commands, tests, root, reachable)
+        dangling = dangling_references(workflow_paths, root)
+        manual_test_refs, manual_gate_refs = manual_only_references(
+            manual_workflows,
+            tests,
+            gates,
+            root,
+            directories,
+            config.max_shell_depth,
+            config.max_nested_depth,
+        )
     except (OSError, UnicodeError) as exc:
         print("::error::Test reachability could not be checked: %s" % exc, file=sys.stderr)
         return 2
@@ -524,21 +554,36 @@ def main(argv):
         failed = True
         for path in unreachable:
             print(path)
+            if path in manual_test_refs:
+                print(
+                    "::notice::Manual-only reference (not counted as reachable): %s "
+                    "is referenced only in non-automatic workflow(s): %s"
+                    % (path, ", ".join(sorted(manual_test_refs[path]))),
+                    file=sys.stderr,
+                )
         print(
             "::error::Test reachability: %d of %d test files are executed by no "
-            "workflow. Wire them, or the next one arrives silently."
+            "automatically triggered workflow. Wire them, or the next one arrives "
+            "silently."
             % (len(unreachable), len(tests)),
             file=sys.stderr,
         )
 
     for path in new_unwired:
         print(path)
+        if path in manual_gate_refs:
+            print(
+                "::notice::Manual-only gate reference (not counted as wired): %s "
+                "is referenced only in non-automatic workflow(s): %s"
+                % (path, ", ".join(sorted(manual_gate_refs[path]))),
+                file=sys.stderr,
+            )
     if new_unwired:
         failed = True
         print(
             "::error::Gate wiring: %d gate-shaped script(s) are executed by no "
-            "workflow and are not in %s. Wire them, or the next one arrives "
-            "silently (#925)." % (len(new_unwired), BASELINE.as_posix()),
+            "automatically triggered workflow and are not in %s. Wire them, or the "
+            "next one arrives silently (#925)." % (len(new_unwired), BASELINE.as_posix()),
             file=sys.stderr,
         )
 
@@ -558,8 +603,6 @@ def main(argv):
         )
         failed = True
 
-    # Rule C blocks. A call site that collects zero tests is the "green but
-    # empty" shape this gate exists to prevent, so it cannot stay a warning.
     for kind, path in collectability:
         failed = True
         print(
@@ -568,8 +611,6 @@ def main(argv):
             file=sys.stderr,
         )
 
-    # Reference integrity: reachability alone only proves file -> reference.
-    # A `run:` that points at a deleted or renamed script must fail too.
     for workflow, number, path in dangling:
         failed = True
         print(
@@ -581,6 +622,11 @@ def main(argv):
     if failed:
         return 1
 
+    print(
+        "Workflows: %d automatic, %d manual-only (excluded from reachability)"
+        % (len(auto_workflows), len(manual_workflows)),
+        file=sys.stderr,
+    )
     print(
         "Test reachability: %d test files, %d reachable, 0 unreachable"
         % (len(tests), len(reachable)),

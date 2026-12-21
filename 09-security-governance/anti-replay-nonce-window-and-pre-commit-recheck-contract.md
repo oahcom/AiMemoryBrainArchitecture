@@ -49,14 +49,14 @@ document_metadata:
 
 - **Retention Lower-Bound Inequality**:
   `nonce_retention_ttl_sec >= max_token_lifetime_sec + 2 * max_clock_skew_sec + gc_safety_margin_sec`
-  (default baseline `420s >= 300s + 2*30s + 60s`; numeric defaults marked `[TO_VALIDATE]` per `I-22`).
+  (default baseline `420s >= 300s + 2*30s + 60s`; numeric defaults marked `[TO_VALIDATE]` per `I-22`). The local verifier-configured (never caller-controlled) `uint64` bound `max_clock_skew_sec` MUST satisfy the hard ceiling `0 < max_clock_skew_sec <= 300` seconds (`300s` hard cap; provisional default baseline `30s` `[TO_VALIDATE]`), and the retention bound MUST be evaluated with checked `uint64` arithmetic; `max_clock_skew_sec == 0`, `> 300`, or `uint64` overflow MUST fail closed as `AUTHORIZATION_INDETERMINATE`.
 - **Composite Primary Key**: `(issuer_id, tenant_id, principal_id, nonce_or_jti)`.
 - **Atomic First-Consumption**: First-use recording MUST execute as a single atomic operation (`INSERT ... ON CONFLICT DO NOTHING` or distributed CAS requiring `rows_affected == 1`). Non-atomic check-then-set (`SELECT` then `INSERT`) MUST NOT be used. Duplicate or replayed nonces MUST be rejected with `ERR_ANTIREPLAY_NONCE_REPLAY -> AUTHORIZATION_INDETERMINATE`.
 - **Saturation Fail-Closed**: When the anti-replay store reaches capacity or becomes unreachable, LRU eviction of unexpired nonces MUST NOT occur (mitigating boundary-bypass replays such as `CVE-2026-65905`). The PEP MUST fail closed with `ERR_ANTIREPLAY_STORE_SATURATED -> AUTHORIZATION_INDETERMINATE`.
 
 ## 2. `ClockSkewAndExpiryEnvelope` & Idempotency Orthogonality (`I-16`)
 
-- **Temporal Bounds**: The PEP MUST enforce `iat <= nbf < exp`, `exp - iat <= max_token_lifetime_sec`, `iat <= now + max_clock_skew_sec`, `nbf <= now + max_clock_skew_sec`, and `now < exp + max_clock_skew_sec`; any violation MUST be rejected fail-closed as `AUTHORIZATION_INDETERMINATE`. In-flight execution budgets MUST use `CLOCK_MONOTONIC`.
+- **Temporal Bounds**: The PEP MUST enforce `0 < max_clock_skew_sec <= 300` seconds (`300s` hard cap; provisional default baseline `30s` `[TO_VALIDATE]`), `iat <= nbf < exp`, `exp - iat <= max_token_lifetime_sec`, and checked `uint64` temporal bounds `iat <= now.checked_add(max_clock_skew_sec)`, `nbf <= now.checked_add(max_clock_skew_sec)`, and `now < exp.checked_add(max_clock_skew_sec)`; `max_clock_skew_sec == 0`, `> 300`, `uint64` overflow, untrusted clock rollback, or any bound violation MUST be rejected fail-closed as `AUTHORIZATION_INDETERMINATE`. In-flight execution budgets MUST use `CLOCK_MONOTONIC`.
 - **Strict Orthogonality (`auth_request_nonce != bmcp_idempotency_key`)**:
   - Equal values MUST be rejected with `ERR_AUTH_NONCE_CONFLATED_WITH_IDEMPOTENCY_KEY -> AUTHORIZATION_INDETERMINATE`.
   - Valid `I-16` retries reuse the same `bmcp_idempotency_key` and MUST mint a fresh `auth_request_nonce` and `iat`.

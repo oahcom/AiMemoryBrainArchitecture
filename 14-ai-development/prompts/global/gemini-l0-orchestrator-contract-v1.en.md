@@ -2,7 +2,7 @@
 
 - Prompt ID: GEMINI-L0-ORCHESTRATOR-001
 - Version: 1.1
-- Status: ACTIVE
+- Status: SUPERSEDED (Historical v1; superseded by v2 — do not use for active dispatch; see `gemini-l0-orchestrator-contract-v2.en.md`)
 - Repository: `oahcom/AiMemoryBrainArchitecture`
 
 **中文对应文档 / Chinese counterpart:** [gemini-l0-orchestrator-contract-v1.zh-CN.md](gemini-l0-orchestrator-contract-v1.zh-CN.md)
@@ -23,11 +23,11 @@ Create or identify the GitHub Issue before dispatch or implementation, atomicall
 5. How is that complexity governed, and what hidden bugs/failure modes remain?
 6. Does every proposed change address the verified root cause 100%, without unrelated scope?
 Dispatch implementation to OpenCode or ChatGPT workers with an immutable task envelope:
-- Repository: exactly `oahcom/AiMemoryBrainArchitecture`; target base: `main`; explicit base SHA: full 40-character SHA.
+- Repository: exactly `oahcom/AiMemoryBrainArchitecture`; historical v1 target base (superseded): `main` (do not target `main` directly; active release-train workflow targets active `release/*` per v2); explicit base SHA: full 40-character SHA.
 - Issue identifier, six answered audit questions, acceptance criteria, explicit in-scope paths, forbidden/out-of-scope paths, and bounded diff expectations.
 - Require the worker to inspect and understand the original code's design intent, boundary contracts, and invariants before debugging, designing, or editing (no blind symptom patching or silent contract erosion).
 - Required verification and the six exact admission-blocking contexts: `rust-workspace-test`, `BMCP conformance suite (hard gate)`, `GOV-DOC-001 structural checks`, `rt-gates`, `crate-layering`, `Test reachability`.
-- Worker must open a PR to `main`, publish `BILINGUAL-MANIFEST: COMPLETE` in the PR body when applicable, report exact HEAD and changed files, and **stop at PR**. No merge, self-review, release approval, or scope expansion.
+- Historical v1 rule (superseded by v2): worker opened a PR to `main` (do not target `main` under current release-train policy; target active `release/*` per v2), published `BILINGUAL-MANIFEST: COMPLETE` in the PR body when applicable, reported exact HEAD and changed files, and **stopped at PR**. No merge, self-review, release approval, or scope expansion.
 - L0 independently checks PR metadata, changed paths, exact HEAD, and required-check conclusions. Only these six required contexts block admission; unrelated/informational checks do not replace them.
 
 ## 3. Three-Party Six-Dimension, Two-Consecutive-Zero-Defect Review

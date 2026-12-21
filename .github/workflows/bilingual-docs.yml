@@ -18,15 +18,18 @@ jobs:
   bilingual-docs:
     name: GOV-DOC-001 structural checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout pull request
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
 
       - name: Self-check changed-path fail-closed behavior
-        run: python3 scripts/test_check_bilingual_docs.py
+        run: |
+          python3 scripts/test_check_bilingual_docs.py
+          python3 scripts/test_check_bilingual_docs_manifest.py
 
       # Run from scripts so the test's same-directory checker import resolves.
       - name: Self-check Markdown outside-root handling
@@ -44,9 +47,11 @@ jobs:
       # Builds fixture repositories under a temporary ROOT, so it must run
       # before the real gate below and does not read this checkout's index.
       - name: Self-check the pairing and root-departure rules
-        run: python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+        run: |
+          python3 -m unittest scripts.governance.evidence.test_gate_normative_roots
+          python3 -m unittest scripts.governance.evidence.test_gate_normative_roots_catchup
 
-      - name: Test and check #1196 owner-namespace references
+      - name: "Test and check #1196 owner-namespace references"
         shell: bash
         run: |
           set +e
@@ -60,7 +65,8 @@ jobs:
             exit 1
           fi
 
-      - name: Test and check #1208 governance-operation traceability
+      - name: "Test and check #1208 governance-operation traceability"
+        if: ${{ !cancelled() }}
         shell: bash
         run: |
           set +e

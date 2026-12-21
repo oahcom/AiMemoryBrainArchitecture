@@ -1,12 +1,16 @@
 """Git object-database and release-branch provenance helpers for check_manifest_base_pointers."""
 from __future__ import annotations
 
-import atexit
 import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Any
+
+try:
+    from .git_batch_reader import GitBatchReader
+except ImportError:
+    from git_batch_reader import GitBatchReader
 
 try:
     import yaml
@@ -41,108 +45,22 @@ class Git:
         self._manifest_pointer_cache: dict[
             tuple[str, str], tuple[str | None, str | None] | None
         ] = {}
-        self._batch_proc: subprocess.Popen[bytes] | None = None
-        self._batch_check_proc: subprocess.Popen[bytes] | None = None
-        atexit.register(self.close)
+        self._batch_reader = GitBatchReader(root)
 
     def close(self) -> None:
-        for attr in ("_batch_proc", "_batch_check_proc"):
-            proc = getattr(self, attr, None)
-            setattr(self, attr, None)
-            if proc is None:
-                continue
-            try:
-                if proc.stdin is not None:
-                    proc.stdin.close()
-            except OSError:
-                pass
-            try:
-                proc.wait(timeout=2)
-            except Exception:
-                try:
-                    proc.terminate()
-                    proc.wait(timeout=2)
-                except Exception:
-                    try:
-                        proc.kill()
-                    except Exception:
-                        pass
-            for pipe in (proc.stdout, proc.stderr):
-                if pipe is not None:
-                    try:
-                        pipe.close()
-                    except OSError:
-                        pass
+        self._batch_reader.close()
 
-    def _ensure_batch(self) -> subprocess.Popen[bytes]:
-        if self._batch_proc is not None and self._batch_proc.poll() is None:
-            return self._batch_proc
-        try:
-            self._batch_proc = subprocess.Popen(
-                ["git", "cat-file", "--batch"],
-                cwd=self.root,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-        except OSError as exc:
-            raise GitFailure(f"cannot execute git cat-file --batch: {exc}") from exc
-        return self._batch_proc
+    def __enter__(self) -> "Git":
+        return self
 
-    def _ensure_batch_check(self) -> subprocess.Popen[bytes]:
-        if (
-            self._batch_check_proc is not None
-            and self._batch_check_proc.poll() is None
-        ):
-            return self._batch_check_proc
-        try:
-            self._batch_check_proc = subprocess.Popen(
-                ["git", "cat-file", "--batch-check"],
-                cwd=self.root,
-                stdin=subprocess.PIPE,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-        except OSError as exc:
-            raise GitFailure(
-                f"cannot execute git cat-file --batch-check: {exc}"
-            ) from exc
-        return self._batch_check_proc
+    def __exit__(self, exc_type, exc, tb) -> None:
+        self.close()
 
     def _batch_read_blob(self, spec: str) -> bytes | None:
-        if "\n" in spec or "\r" in spec:
-            return None
-        proc = self._ensure_batch()
-        assert proc.stdin is not None and proc.stdout is not None
         try:
-            proc.stdin.write((spec + "\n").encode("utf-8"))
-            proc.stdin.flush()
-            header = proc.stdout.readline()
-        except OSError as exc:
-            self.close()
+            return self._batch_reader.read_blob(spec)
+        except (OSError, RuntimeError, TimeoutError) as exc:
             raise GitFailure(f"cannot read Git blob {spec}: {exc}") from exc
-        if not header:
-            self.close()
-            raise GitFailure(f"git cat-file --batch closed unexpectedly for {spec}")
-        line = header.decode("utf-8", "replace").rstrip("\r\n")
-        if line.endswith(" missing") or line.endswith(" ambiguous"):
-            return None
-        parts = line.split()
-        if len(parts) < 3:
-            raise GitFailure(f"unexpected git cat-file --batch header for {spec}: {line!r}")
-        obj_type = parts[1]
-        try:
-            size = int(parts[2])
-        except ValueError as exc:
-            raise GitFailure(f"invalid blob size for {spec}: {line!r}") from exc
-        data = proc.stdout.read(size)
-        trailer = proc.stdout.read(1)
-        if len(data) != size or trailer != b"\n":
-            self.close()
-            raise GitFailure(f"truncated git cat-file --batch payload for {spec}")
-        if obj_type != "blob":
-            return None
-        return data
 
     def run(self, *args: str) -> subprocess.CompletedProcess[bytes]:
         try:
@@ -226,24 +144,11 @@ class Git:
             return self._object_type_cache[sha]
         if "\n" in sha or "\r" in sha:
             return None
-        proc = self._ensure_batch_check()
-        assert proc.stdin is not None and proc.stdout is not None
         try:
-            proc.stdin.write((sha + "\n").encode("utf-8"))
-            proc.stdin.flush()
-            header = proc.stdout.readline()
-        except OSError as exc:
-            self.close()
+            info = self._batch_reader.batch_check(sha)
+        except (OSError, RuntimeError, TimeoutError) as exc:
             raise GitFailure(f"git cat-file --batch-check failed: {exc}") from exc
-        if not header:
-            self.close()
-            raise GitFailure(f"git cat-file --batch-check closed unexpectedly for {sha}")
-        line = header.decode("utf-8", "replace").rstrip("\r\n")
-        if line.endswith(" missing") or line.endswith(" ambiguous"):
-            self._object_type_cache[sha] = None
-            return None
-        parts = line.split()
-        obj_type = parts[1] if len(parts) >= 3 else None
+        obj_type = info[1] if info is not None else None
         self._object_type_cache[sha] = obj_type
         return obj_type
 

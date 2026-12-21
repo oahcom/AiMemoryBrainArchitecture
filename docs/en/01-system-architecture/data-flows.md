@@ -326,3 +326,4 @@ No numerical SLO is fixed until workload, hardware, data size, and Adapter tier 
 - **DECIDED:** Context delivery and Applied are distinct; version gaps require reconciliation/full snapshot.
 - **DECIDED:** Forget is a governed multi-target workflow; Context Remove is not Forget.
 - **CANDIDATE:** Outbox-backed event scheduling, push-first telemetry, async context delivery, and generation-fenced secondary indexes.
+<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->
