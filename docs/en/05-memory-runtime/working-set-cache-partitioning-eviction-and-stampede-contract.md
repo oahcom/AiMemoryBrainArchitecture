@@ -54,17 +54,17 @@ Cache memory MUST be partitioned into four strictly isolated families so bursts 
 
 ## 3. Mandatory Composite CacheKey and Security Invalidation (`I-13`, `I-20`)
 
-1. Every cache lookup, fill, and negative entry MUST be keyed by the composite 6-tuple:
-   `CacheKey = (cache_family, tenant_id, scope_id, permission_epoch, forget_fence_gen, logical_object_key)`.
+1. Every cache lookup, fill, and negative entry MUST be keyed by the security-complete composite `CacheKey` aligned with `SR17-06` and `working-set-and-cache.md`:
+   `CacheKey = (cache_family, tenant_id, principal_id, session_id, scope_id, environment_scope_id, permission_epoch_ref, perm_issuer, policy_domain, auth_scope, forget_fence_ref, forget_fence_gen, forget_fence_cursor, fence_target_scope, item_version, logical_object_key)`.
 2. `forget_fence_gen` MUST consume the authoritative `authoritative_forget_fence_generation` from `SR19-02`.
-3. Bare keys (omitting tenant, scope, epoch, or forget fence generation) MUST suffer 100% admission rejection.
-4. `RESTRICTED` and `SECRET` classified objects MUST enforce `TTL = 0` (never cached across requests).
+3. Bare keys (omitting tenant, principal, session, scope, environment, permission epoch/issuer/domain/auth_scope, forget fence ref/generation/cursor/target_scope, or item_version) MUST suffer 100% admission rejection.
+4. `RESTRICTED` and `SECRET` classified objects MUST enforce explicit `cache_bypass = true` (`NO_CACHE`, never admitted to cache or cross-request storage; `cache_ttl_s = 0` is prohibited so cacheable-entry config admission preserves `cache_ttl_s > 0`).
 5. TTL expiration MUST NOT substitute for `PermissionEpoch` or `ForgetFence` invalidation.
 
 ## 4. Scan-Resistant Eviction, Singleflight, and Lock-Free Hot Path (`I-22`)
 
 1. Default eviction policy MUST be **S3-FIFO** (or **W-TinyLFU** as permitted alternative); global bare LRU is strictly prohibited due to scan-thrashing.
-2. Stampede suppression MUST use Singleflight `in_flight_fills` isolated strictly by the full composite `CacheKey` (zero cross-tenant or cross-epoch sharing).
+2. Stampede suppression MUST use Singleflight `in_flight_fills` isolated strictly by the full composite `CacheKey` (zero cross-tenant, cross-principal, cross-session, cross-environment, cross-epoch, or cross-fence sharing).
 3. Every in-flight fill MUST acquire a monotonic 64-bit `fill_lease_token` that is immediately invalidated on delete, scope revocation, or fence advance so stale fills cannot commit.
 4. Hot-path cache reads MUST verify Epoch and Fence via lock-free atomic reads with `0` remote RPC calls and `<= 15%` CPU overhead budget (`I-22`).
 
@@ -73,8 +73,8 @@ Cache memory MUST be partitioned into four strictly isolated families so bursts 
 | Gate ID | Verification Criterion |
 | :--- | :--- |
 | `GATE-SR19-03-01` | Four cache families enforce `40%/35%/20%/5%` isolation, per-entry caps (`64 KiB`/`32 KiB`/`1 KiB`/`<= 1%`), and `< 512 B` oversized Evidence pointer bypass. |
-| `GATE-SR19-03-02` | Cache admission achieves 100% rejection of bare keys lacking full 6-tuple `CacheKey` bound to `authoritative_forget_fence_generation`. |
-| `GATE-SR19-03-03` | `RESTRICTED`/`SECRET` objects enforce `TTL = 0`; `PermissionEpoch`/`ForgetFence` advance invalidates visibility immediately without waiting for TTL. |
+| `GATE-SR19-03-02` | Cache admission achieves 100% rejection of bare keys lacking the full composite `CacheKey` (including `principal_id`, `session_id`, `environment_scope_id`, `perm_issuer`/`policy_domain`/`auth_scope`, `forget_fence_cursor`, `item_version`) bound to `authoritative_forget_fence_generation`. |
+| `GATE-SR19-03-03` | `RESTRICTED`/`SECRET` objects enforce explicit `cache_bypass = true` (`NO_CACHE`, never `cache_ttl_s = 0`); `PermissionEpoch`/`ForgetFence` advance invalidates visibility immediately without waiting for TTL. |
 | `GATE-SR19-03-04` | Eviction uses S3-FIFO (or W-TinyLFU) with scan-resistance verified; global bare LRU is absent. |
 | `GATE-SR19-03-05` | Singleflight `in_flight_fills` isolates by full `CacheKey` and invalidates 64-bit `fill_lease_token` on delete/fence advance with 0 stale commits. |
 | `GATE-SR19-03-06` | Hot-path Epoch/Fence check executes lock-free atomically with `0` RPC and `<= 15%` CPU overhead. |

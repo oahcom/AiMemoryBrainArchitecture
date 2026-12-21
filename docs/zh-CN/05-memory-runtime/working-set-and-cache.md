@@ -172,7 +172,7 @@ Cache Miss：完整 Key 无 Entry，允许正常授权 Source Read。Stale Entry
 
 ### Phase 1 缓存与 TTL 有限正数边界约束（Local-First 12–16 GB RAM/VRAM；Refs #3912）
 所有 Working Set 字节/条目配额、Single-Flight 在途回填上限与各缓存家族 TTL 在配置准入时均 MUST 校验为**严格有限正数（`> 0` 且受有限上限约束）**；`0`、负值、`NaN`/`Inf` 或无界/无限默认值 MUST 被 Fail-closed 拒绝（TTL 仅作优化边界，绝不替代 I `PermissionEpoch` 或 D `ForgetFence`）：
-- **按家族 TTL 边界**：`cache_ttl_s > 0` 且受 Phase 1 有限上限约束（按敏感度为 `1 s .. 3600 s`）。
+- **按家族 TTL 边界（仅限可缓存条目）**：`cache_ttl_s > 0` 且受 Phase 1 有限上限约束（按敏感度为 `1 s .. 3600 s`）。`RESTRICTED` 与 `SECRET` 分级对象 MUST NOT 使用 `cache_ttl_s = 0`，而 MUST 强制执行显式 `cache_bypass = true`（`NO_CACHE`，与 `SR19-03` 第 3 节对齐），从而保持配置准入对 `cache_ttl_s = 0` 的 Fail-closed 拒绝。
 - **Working Set 与 Single-Flight 边界**：`working_set_max_bytes > 0` 与 `max_inflight_fills > 0`（严格受第 6 节硬件档位上限 `48 MiB / 256 MiB / 1 GiB` 约束）。
 
 ## 14. 可观测性
