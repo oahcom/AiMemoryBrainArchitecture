@@ -62,3 +62,4 @@ Event Store 是 Source Event 的持久化 custody 边界。Accepted 表示 Event
 Replay 重用原 Event Identity 和原 Acceptance Time。Forget/Retention 检查仍由独立策略权威负责。
 
 候选 Event Store Adapter 与存储引擎无关：持久化部署提供原子耐久提交、引用完整性和有界写锁获取；内存测试部署保留隔离的内存语义。复合 `dedup_retention_lower_bound` 为 `(commit_watermark_floor, origin_timestamp_utc_floor)`。Scope 授权是最外层前置条件；其后 Forget Fence/Tombstone 优先于已清理键 Tombstone；两个保留下界均通过后才比较活跃账本摘要；仅当不存在活跃键或已清理键时才可追加。`CANDIDATE_ENCODING_V1` 是**非冻结示意格式**，并非已冻结或规范性契约。本单元不包含 Dispatcher、Worker 投递/Lease、分布式事务、吞吐目标、版本化 Schema Migration 或生产持久化证明。
+<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

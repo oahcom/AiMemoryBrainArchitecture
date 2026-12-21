@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: ffc7d49f2e443c4488c9566aa578d452ac5ea296
+- Source revision: fad6fd70915f35656ad8ac8c14fa6e2410eed470
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: Pure-Arch specification contract CONVERGED for Phase 1 (`SQLiteDurabilityProfile-V1`, unified state machines, and `PublicationGateCommitProof`); multi-domain XA/COC explicitly `PHASE2_DEFERRED`; runtime implementation and fault-injection execution remain `NOT RUN / RUNTIME_UNVERIFIED`.
@@ -65,7 +65,7 @@ The complete original source document exists at:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-At historical source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`), this root-level canonical source artifact was 80,203 bytes and 626 lines (`wc -l`). This is a historical snapshot, not the current source revision; the current source revision is `2facf35cb686642053f6ee11b63404f443522dca` (see Source revision above). At the initial review baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` was 77,668 bytes and 626 lines. Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
+At historical source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`), this root-level canonical source artifact was 80,203 bytes and 626 lines (`wc -l`). This is a historical snapshot, not the current source revision; the current source revision is `fad6fd70915f35656ad8ac8c14fa6e2410eed470` (see Source revision above). At the initial review baseline commit `40afc35eb83761aa0f64dac893198bb064542a49`, Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` was 77,668 bytes and 626 lines. Its metadata declares `canonical_status: Canonical` and `normative_status: Informative`. It contains the complete, unsplit source body, including the original operation contracts, Phase 3.6 linearization and proof material, and Phase 3.6.2 JF-10 / COC Owner decisions.
 
 The four documents linked below are bilingual split reading derivatives of that complete canonical source artifact. They reorganize the source material into parallel reading parts. They do not replace the root-level canonical source artifact or independently establish a new canonical authority.
 
@@ -162,9 +162,15 @@ Part 4 covers:
 
 ## SEC12-01 / SEC13-01 Pure-Arch Convergence Delta (Refs #3329, #3380)
 
-The complete root-level canonical source (`03-memory-brain/forget-fence-operation-and-publication-gate.md`, Source revision `2facf35cb686642053f6ee11b63404f443522dca`) incorporates the following Phase 1 Pure-Arch convergence updates (strictly preserving canonical invariants `I-01`–`I-24`, zero invariants beyond `I-01`–`I-24`, and `no tenth Owner outside Owners A–I`):
+The complete root-level canonical source (`03-memory-brain/forget-fence-operation-and-publication-gate.md`, Source revision `fad6fd70915f35656ad8ac8c14fa6e2410eed470`) incorporates the following Phase 1 Pure-Arch convergence updates (strictly preserving canonical invariants `I-01`–`I-24`, zero invariants beyond `I-01`–`I-24`, and `no tenth Owner outside Owners A–I`):
 
-1. **Unified State Machines (§4 & Phase 3.6 §3):** Freezes one canonical 8-state `ForgetOperation` enum (6 progression states `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus reopenable `Blocked` and terminal `Failed`) and one canonical 10-state `ProducerWork` enum (`Registered`..`Terminal`), with mandatory `PublishEligible -> Suppressed | Rejected | RetryPending` revocation edges.
+1. **Unified State Machines (§4 & Phase 3.6 §3.1, Refs #3094):** Freezes one canonical 8-state `ForgetOperation` enum (6 progression states `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus reopenable `Blocked` and terminal `Failed`) and one canonical 10-state `ProducerWork` enum (`Registered`..`Terminal`) in the single authoritative Phase 3.6 §3.1 table with a deterministic many-to-one projection from E's canonical state machine (`04-memory-compiler/compiler-state-and-producer-admission.md` §2), mandatory `PublishEligible -> Suppressed | Rejected | RetryPending` revocation edges, and active-`ForgetFence` auto-convergence for `DLQ_PARKED` (`DLQ_PARKED -> SUPPRESSED_QUARANTINED`, submit `CompleteProducerWork`, then `TERMINAL` upon `ProducerWorkTerminalReceipt`) to prevent permanent `BARRIER_OPEN` deadlock.
 2. **`PublicationGateCommitProof` (§7.1):** Explicitly separates `fence_cursor: ForgetFenceCursor` from `permission_attestation` and binds Phase 1 short-transaction persistent intent fields (`intent_id`, `fencing_lease_epoch`, `intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`) under `AIMBA-TRUST-CHAIN`.
 3. **Phase 1 vs `PHASE2_DEFERRED` Decoupling (Phase 3.6.2):** Decouples Phase 1 `SQLiteDurabilityProfile-V1` from distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity (`PHASE2_DEFERRED`), unblocking Phase 1 `JF-10` specification convergence while keeping runtime execution suites honestly `NOT RUN / RUNTIME_UNVERIFIED`.
+## Stage 2 — JF-10 multi-PolicyDomain reverse pointer (Refs #3410)
+
+The Stage 1 specification, [Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md), defines the deferred five-phase protocol, recovery ledger, fail-closed assertions and `GATE-SR-MPD-01`..`06`.
+
+This pointer preserves the existing boundary: multi-PolicyDomain atomicity remains **`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`**; the single-PolicyDomain D decision is not multi-domain acceptance. Future transition requires joint Owner D and Owner I acceptance plus independently evidenced Storage execution/conformance. Runtime gates remain **`SPECIFIED / NOT RUN`**; this index does not authorize implementation or production activation.
+
 <!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

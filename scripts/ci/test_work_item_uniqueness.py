@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Deterministic Git-history and workflow tests for the work-item uniqueness gate.
 
-Run: python3 scripts/ci/test_work_item_uniqueness.py
+Run: python scripts/ci/test_work_item_uniqueness.py
 """
 from __future__ import annotations
+# Wave 2 Batch 1 supersedes reconciliation: #4139, #4147, #4150, #4153
 
 import os
 import subprocess

@@ -23,7 +23,7 @@ document_metadata:
     evidence_verification:
       verification_status: Verified
       last_verified_date: null
-      last_verification_note: "Historical source restored; §17 Fence-owner wording is explicitly superseded by AID-2026-089. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
+      last_verification_note: "§17 rewritten in-place to bind Forget Fence authority solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md; temporary conflict banner removed. Candidate only; no D Owner acceptance, cross-owner acceptance, implementation or production conformance is asserted."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -36,7 +36,7 @@ document_metadata:
       archival_reference: null
   authority:
     canonical_status: Non-Canonical
-    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (historical candidate; Fence boundary controlled by AID-2026-089)"
+    canonical_scope: "D canonical Memory identity, immutable version, lifecycle and canonical commit/change-feed semantics (Forget Fence authority bound solely to AID-2026-089 and 01-system-architecture/forget-fence-and-completion-contract.md)"
     canonical_scope_id: "memory-brain/canonical-memory-store"
     canonical_scope_keywords:
       - canonical-memory-store
@@ -51,8 +51,6 @@ document_metadata:
     en: "docs/en/03-memory-brain/canonical-memory-store.md"
 ---
 # Canonical Memory Store（权威记忆存储）
-
-> **权威边界与状态声明。** 依据上方 `GOV-DOC-002` 元数据块，本文档分类为 `normative_status: Normative` 与 `usage_status: Active`，其审批与变更控制状态仍为 `decision_status: Under-Review`、`modification_status: Pending-Reapproval` 及 `approval_applicability: Not-Applicable-To-Current-Version`（权威源文档为 `canonical_status: Candidate`，语言镜像为 `Non-Canonical`）——规范分类与审批完成状态相互独立，本声明不宣称已完成 Owner D 或跨 Owner 最终批准。其历史 §17 中关于 Fence 归属的表述已由 `AID-2026-089`（PR #1232，合并提交 `d914e8a1f8a1ba24c21c41a9249489d544388185`）替代：D 是 `ForgetOperation` 身份／状态及 `ForgetFence` Generation／Cursor 的唯一逻辑签发权威；Storage 本地 Fence 行只能是源自 D、可重建的投影；I 负责授权、全局政策及 Global Forget Completion。不得将 §17 解读为 I 拥有 Fence 签发权，或 Storage 拥有独立 Fence 权威。凡标注为 `Pending Joint D/I Ratification` 的跨权威 D/I 联合条款（包括 §9 中提议的保留期不变量 `tombstone_retention_ttl > max_backup_retention_ttl`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节的提议双边边界澄清）均明确处于提议态，在 Owner D 与 Owner I 双方明确批准前不具规范约束力。
 
 ## 1. 目的
 
@@ -88,7 +86,7 @@ document_metadata:
 
 所有记录都有类型化 ID、schema_version、所有权 ScopeRef、适用 ScopeRefs、Actor/Time 元数据；有内容的记录还具有 Content Digest。Version Snapshot 使用类型化引用指向 Canonical 对象，不使用自由格式 ID。敏感 Evidence 内容可以在更严格授权控制下单独存储；MemoryVersion 只保存获准的 ContentRef 和完整性 Digest。
 
-Claim 和 Fact 持久化在 INT-P0-01 下明确为 **ADR-BLOCKED**。在正式批准之前，未冻结接口只允许使用中性的 PropositionRef/不透明提案 Envelope。不得从任一备选方案生成 DDL、公共 Schema、稳定跨模块 Wire 字段或不可变 Fact/Claim 对象身份。候选修订模型：稳定 Claim Identity 加不可变 ClaimRevision ID，每个 Revision 关联一个或多个 MemoryVersion；在 INT-P1-02 下仍为 CANDIDATE。
+Claim 与 Fact 的领域语义模型已由落地的 `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` 收敛裁决（Option A + I1：`Claim` 与 `Fact` 分离、稳定身份、可变聚合 `aggregate_revision` 与不可变 `ClaimRevision`/`FactRevision` 关联 `MemoryVersion`）。物理 DDL、存储表结构与跨模块线缆编码在物理 Schema 正式批复前仍保持 **OPEN**；在此之前，未冻结接口继续使用中性 `PropositionRef`/不透明提案 Envelope（`03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md`，`SR22-01`），严禁提前冻结 DDL 或线缆字段。
 
 ## 7. Commit 状态机
 
@@ -120,7 +118,12 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 - 没有明确授权共享时，不接受跨 Scope 引用。
 - Projection 滞后不改变 Canonical Truth。
 - LifecycleEvent 是唯一状态转换权威（解决 DM-008 候选）。
-- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留已冻结的**非可重建 Tombstone 字段集合**（`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`i_permission_epoch`、`created_at_utc`、`tombstone_retention_ttl`——零明文、零可逆载荷/向量/片段）。另行记录：为防止旧备份恢复导致僵尸数据复活，**`tombstone_retention_ttl > max_backup_retention_ttl`** 作为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节的提议双边边界澄清）**记录于此，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）。独立于上述尚未联合批准的不等式，凡最大保留上限未知、无上界或缺少可验证备份目录证据的配置，其 fail-closed 隔离要求完全由 **Owner I** 在 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 中治理（此处仅作信息性交叉引用，不构成 Owner D 签发的规范性要求）。相比之下，在上述提议的 D/I 联合目标下（在 Owner D 与 Owner I 双方明确批准前不具约束力），对于备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，拟在双方明确联合批准后采取 fail closed 并保持隔离；Owner D 保留对规范 Tombstone 语义的唯一权威，Owner I 保留对保留策略与备份目录证据的权威。
+- Forget 不得静默改写历史；受治理擦除使 Payload 不可用，且仅保留受 **`AID-2026-001` 双边 D/I 字段与权责映射**（`14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` §§2, 4）约束的**非可重建 Tombstone 字段集合**（零明文、零可逆载荷/向量/片段）：
+  - **Owner D 独占的规范 Tombstone 字段子集（`DECIDED`，仅限 Owner D 域）：** `tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`created_at_utc`。Owner D 负责上述字段的规范 Tombstone 身份、生命周期与 `ForgetFence` 语义。
+  - **Tombstone 携带的跨领域 / Owner I 归属字段（按 `AID-2026-001` §§2, 4 处于 `PENDING JOINT D/I RATIFICATION`，不由 Owner D 单方面宣称 `DECIDED`）：**
+    - `i_permission_epoch`：**Owner I 拥有**的授权/撤销纪元锚点，由 D 作为不透明锚点消费（Owner D MUST NOT 签发、推进或重定义 `i_permission_epoch`；其在规范 Tombstone 上的跨领域字段/权责绑定仍待 D/I 双方联合批准）。
+    - `tombstone_retention_ttl`：**D/I 联合边界**（Owner D 持久化该非可重建保留期字段；**Owner I** 拥有保留期/法定保留策略及上限推导权威；其跨领域绑定与验收标准仍待 D/I 双方联合批准）。
+  - 另行记录：为防止旧备份恢复导致僵尸数据复活，**`tombstone_retention_ttl > max_backup_retention_ttl`** 作为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`；参见 `14-ai-development/work-items/AID-2026-001/owner-d-i-forget-authority-matrix.md` 第 4 节）**记录于此，其中 `max_backup_retention_ttl` 由 **Owner I** 权威保留策略定义并由可验证备份目录证据背书，指所有受治理备份/快照/归档/法定保留类别的显式有限正数最大保留上限（`max(...)`，见 `09-security-governance/forget-anti-rollback-recovery-addendum.md`）。独立于上述尚未联合批准的不等式，凡最大保留上限未知、无上界或缺少可验证备份目录证据的配置，其 fail-closed 隔离要求完全由 **Owner I** 在 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 中治理（此处仅作信息性交叉引用，不构成 Owner D 签发的规范性要求）。相比之下，在上述提议的 D/I 联合目标下（在 Owner D 与 Owner I 双方明确批准前不具约束力），对于备份龄期 `>= tombstone_retention_ttl`（或对应 Tombstone 已被清理）的恢复候选，拟在双方明确联合批准后采取 fail closed 并保持隔离；Owner D 保留对 D 归属规范 Tombstone 语义的唯一权威，Owner I 保留对 `i_permission_epoch`、保留策略与备份目录证据的唯一权威。
 
 ## 10. 接口
 
@@ -134,11 +137,36 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 
 ## 11. 错误
 
-NOT_FOUND_OR_NOT_VISIBLE；STALE_VERSION；IDEMPOTENCY_CONFLICT；INVALID_REFERENCE；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_SCHEMA；PROVENANCE_INCOMPLETE；CONTENT_DIGEST_MISMATCH；LIFECYCLE_EVENT_ORDER_ERROR；OUTBOX_LAG；HISTORY_UNAVAILABLE_DUE_TO_FORGET。错误必须结构化且符合信息披露安全要求。
+NOT_FOUND_OR_NOT_VISIBLE；STALE_VERSION；IDEMPOTENCY_CONFLICT；INVALID_REFERENCE；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_SCHEMA；PROVENANCE_INCOMPLETE；CONTENT_DIGEST_MISMATCH；LIFECYCLE_EVENT_ORDER_ERROR；OUTBOX_LAG；HISTORY_UNAVAILABLE_DUE_TO_FORGET；SERIALIZATION_CONFLICT；SNAPSHOT_EXPIRED；EPOCH_FENCED。错误必须结构化且符合信息披露安全要求。
+
+关于 CAS 竞争、4 级 Outbox 反压、Keyset 分页与懒加载 Evidence 解引用的类型化错误码（`CAS_VERSION_CONFLICT`、`CAS_RETRY_EXHAUSTED`、`BACKPRESSURE_ADVISORY`、`OUTBOX_LAG_THROTTLED`、`OUTBOX_SATURATED`、`INVALID_PAGINATION_MODE`、`EVIDENCE_BUDGET_EXCEEDED`、`EVIDENCE_AUTHZ_DENIED`），参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
+
+### 11.1 结构化并发、读快照租约与纪元错误枚举（SR15-01）
+
+与 `03-memory-brain/commit-cursor-semantics.md` §3.1 对齐，Canonical 读写路径 MUST 输出以下结构化并发与租约错误：
+
+| 错误码 | 触发条件 | 重试 / 恢复契约 |
+|---|---|---|
+| `SERIALIZATION_CONFLICT` | 跨键因果 Canonical 写入发生 CAS 失败、期望 Aggregate Head 不匹配或 SSI rw-antidependency 冲突。 | 调用方 MAY 仅按原始幂等键（`commit_identity` / 操作 ID）在重读最新状态后重试；MUST NOT 消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。 |
+| `SNAPSHOT_EXPIRED` | 读事务或组装后的读快照超过租约 / `max_read_snapshot_ttl`（`30s`，子码 `ERR_SNAP_EXPIRED_REACQUIRE`）、历史保留窗口过期，或因 `ForgetFenceCursor` 推进触发切面作废（子码 `ERR_SNAP_FENCE_ADVANCE_ABORT`）。 | 调用方 MUST 获取新的游标/快照句柄后重试；禁止静默降级至最新状态（`READ COMMITTED`）或无界钉死 WAL/日志。 |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`、写者租约或所属 `PermissionEpoch` 已推进，调用方所持纪元过期（读快照子码 `ERR_SNAP_PERM_EPOCH_REVOKED`）。 | 对已围栏的旧租约/旧纪元永久拒绝；**严禁**在过期纪元下自动盲目重试（调用方必须重新获取当前权威/策略纪元）。 |
 
 ## 12. 一致性
 
 Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Commit Receipt、操作包含时的 Lifecycle Event，以及 Outbox Intent。如果所选 Storage 无法原子提交全部内容，必须使用带恢复标记的持久化 Prepare/Commit 协议；不得将部分提交的 Version 暴露为 Canonical。Outbox Consumer 采用 At-least-once；Event ID 和 Aggregate Version 保证处理幂等。Index 和 Graph Projection 可由 Canonical Record 加保留的 Event/Provenance History 重建。
+
+关于规范提交的 4 步单次本地 ACID 事务边界与事务内零外部 RPC/推理规则，参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
+
+### 12.1 SSI 隔离、SQLite WAL 读快照 TTL、冷压缩与墓碑解耦（SR15-01）
+
+1. **可串行化快照隔离（SSI）冲突边界（`I-01`、`I-16`、`I-17`）：** 朴素快照隔离存在跨键写偏斜（Write Skew）异常。任何在分区内执行跨键因果读写的 Canonical 事务，提交前 MUST 强制执行 SSI 冲突检测（SIRead/rw-antidependency 追踪或等价的期望 Aggregate Head 可串行化 CAS 校验）；冲突事务 MUST 以 `SERIALIZATION_CONFLICT` 中止，且不得消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。
+2. **SQLite WAL 读快照防钉死 TTL（`max_read_snapshot_ttl`）：** 长期未结束的读事务会钉死 SQLite WAL 检查点并导致 WAL 无限膨胀。与 SR15-06 WAL 阈值（`64 MiB` 软阈值 / `256 MiB` 硬上限）及 `03-memory-brain/commit-cursor-semantics.md` §3.1 对齐，所有读事务与组装后的读快照均强制 **No-Renewal Policy**，默认租约 `default_read_snapshot_lease_ms = 5000 [TO_VALIDATE]`，权威硬上限 `max_read_snapshot_ttl = 30s`（`30000 ms`，严禁超越）。超过租约或 `30s` 硬上限时 MUST 立即作废快照并以 `SNAPSHOT_EXPIRED`（`ERR_SNAP_EXPIRED_REACQUIRE`）拒绝后续读取，使 WAL 检查点可回落至 `64 MiB` 软阈值以下；禁止静默降级至最新状态或隐式刷新游标。
+3. **冷压缩水位线与 `CanonicalCommitCursor.sequence` 禁归零不变量（`I-01`、`I-16`、`I-17`）：** 冷压缩 MAY 仅对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NOT 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
+4. **防复活权威遗忘墓碑解耦（`I-20`、`#3329`/`#3333`）：** 权威遗忘墓碑（Canonical Forget Tombstone）MUST 与冷压缩快照条带及派生 ANN/索引软删墓碑严格解耦。在法定/策略保留窗口与防复活屏障条件满足之前，冷压缩 MUST NOT 物理清除或丢弃受保护的权威遗忘墓碑；重放压缩快照条带与水位线之后的提交 MUST 保证已遗忘目标零复活。
+5. **可证伪验收门禁（规范性契约判据；当前实现符合性仍为 OPEN）：**
+   - **Gate-SR15-01-A（WAL 读快照钉死阻断）：** 注入持续 `> 30s` 的长读事务并并发写入 10,000 条记录，断言在到达 `max_read_snapshot_ttl` 时以 `SNAPSHOT_EXPIRED` 终止，且 WAL 体积在随后 2 个检查点周期内回落至 `64 MiB` 软阈值以下。
+   - **Gate-SR15-01-B（游标单调与墓碑存活）：** 触发冷压缩并跨重启恢复，断言 `CanonicalCommitCursor.sequence` 严格单调递增（永不归零/回退），受保护权威遗忘墓碑 100% 存活且重放零复活。
+   - **Gate-SR15-01-C（元数据与双语一致性）：** CI 断言 `03-memory-brain/` 与 `docs/{en,zh-CN}/03-memory-brain/` 无 `Non-Canonical` / `Normative vs Informative` 元数据冲突且索引覆盖率 100%。
 
 ## 13. 安全 / Scope
 
@@ -147,6 +175,8 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 ## 14. 性能考量
 
 **CANDIDATE：** 采用追加式 Version 加紧凑 Current Projection；周期性 Snapshot 可以加速历史折叠，但仍属于派生数据。测量写放大、Snapshot 大小、CAS 竞争、Outbox 滞后、历史查询成本、Scope Filter 开销和重建吞吐。限制历史分页；除非明确请求，不加载 Evidence Payload。
+
+关于双表物理布局（`memory_versions_append_only` / `memory_current_projection` 单行 `<= 2,048 B`）、Keyset As-Of 分页（严禁 `OFFSET`）以及懒加载 `ContentRef` 解引用预算（`<= 16` 项 / `<= 1 MiB`），参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
 
 ## 15. 可观测性
 
@@ -164,7 +194,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 
 ## 17. 依赖
 
-依赖 B 的类型语义；Lifecycle Manager 的状态转换；E 的提案契约；F 的读取/Projection 语义；G 固定的 MemoryVersion 引用；H 的 ActorRef/Wire 身份；I 的授权、Forget Retention/Erasure Policy 及防回滚 Witness 治理；Owner D/I 契约下的物理存储执行角色负责事务、备份和恢复执行（Owner A–I 之外不存在第十 Owner）。
+依赖 B 的类型语义；Lifecycle Manager 的状态转换；E 的提案契约；F 的读取/Projection 语义；G 固定的 MemoryVersion 引用；H 的 ActorRef/Wire 身份；I 的授权、全局保留/擦除策略、Global Forget Completion 及防回滚 Witness 治理。Forget Fence 权威仅绑定至 `AID-2026-089` 与 `01-system-architecture/forget-fence-and-completion-contract.md`：Owner D 是 `ForgetOperation` 身份/状态及 `ForgetFence` 生成/游标的唯一逻辑签发权威；Storage 本地 Fence 行仅作为源自 D、可重建的投影；物理存储执行角色在 Owner D/I 契约下负责事务、备份和恢复执行，不拥有独立 Fence 权威（Owner A–I 之外不存在第十 Owner）。
 
 ## 18. 开放问题
 
@@ -172,9 +202,10 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
 - DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。
-- DECIDED（Phase 1 D 域非可重建 Tombstone 字段集合）：已冻结非可重建 Tombstone 字段集合（§9）。
-- 待 D/I 联合验收（Pending Joint D/I Ratification，跨权威防复活保留期不变量）：`tombstone_retention_ttl > max_backup_retention_ttl`（§9）为**提议目标不变量（待 D/I 联合验收（Pending Joint D/I Ratification）；在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`）**；特定法域的法定保留期覆盖规则仍由 Owner I 策略治理。
+- DECIDED（仅限 Phase 1 Owner D 独占的非可重建 Tombstone 字段子集）：`tombstone_id`、`tenant_id`、`partition_id`、`target_type`、`target_id_or_digest`、`forget_operation_id`、`forget_fence_generation`、`target_set_digest`、`created_at_utc`（§9）。
+- 待 D/I 联合验收（Pending Joint D/I Ratification，依 `AID-2026-001` 的双边 D/I Tombstone 字段权责映射与跨权威防复活保留期不变量）：Owner I 拥有的 `i_permission_epoch` 与受策略治理的 `tombstone_retention_ttl` 在规范 Tombstone 上的跨领域纳入/绑定，连同提议目标不变量 `tombstone_retention_ttl > max_backup_retention_ttl`（§9），均保持**待 D/I 联合验收（在 Owner D 与 Owner I 双方明确批准前不具约束力，不由 Owner D 单方面宣称 `DECIDED`）**；`i_permission_epoch` 语义及特定法域的法定保留期覆盖规则仍完全由 Owner I 策略治理。
 - TO_VALIDATE：Storage Engine、Snapshot 周期、读写和恢复基准。
+- CANDIDATE / UNVERIFIED（`SR20-02`，`#3469`）：双表规范版本物理布局、CAS 竞争退避/写合并、4 级 Outbox 反压、Keyset As-Of 分页与懒加载 `ContentRef` 解引用详见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`Under-Review` / `Unverified` / `Candidate`，待 Owner D 与运行时一致性验收）。
 
 ## Phase 3 整改 — 规范 Cursor 边界
 
@@ -186,7 +217,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 | AggregateRevision | D；单个 Aggregate Identity | 单个 Aggregate 内单调递增的 Revision；不可全局比较；已提交 Revision 同时携带 CanonicalCommitCursor |
 | LifecycleEventCursor | D；单个 Memory Lifecycle Stream | (memory_id, lifecycle_event_sequence, event_id)；在单个 Memory Stream 内连续；每个 Event 也记录所属 CanonicalCommitCursor |
 | IndexWatermark | F；单个 Index/Channel/Partition | (index_id, partition_id, applied_through: CanonicalCommitCursor, coverage/schema metadata)；仅表示 Partition 覆盖进度，绝不是 Forget Proof |
-| ForgetFenceCursor | D；Operation + 受影响 Target Set | (forget_operation_id, fence_generation, target_set_digest)；单调抑制 Epoch，不是 Commit Position 或 Index Watermark |
+| ForgetFenceCursor | D；Operation + 受影响 Target Set | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)；单调抑制 Epoch，不是 Commit Position 或 Index Watermark |
 
 ContextVersion 仍由 G 拥有。BMCP Delivery/Request ID 仍由 H 拥有。I 的 Permission/Revocation Epoch 仍由 I 拥有。D 不定义这些字段的 Wire Encoding。
 

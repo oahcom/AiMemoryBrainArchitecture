@@ -47,6 +47,8 @@ document_metadata:
 
 # Forget 栅栏、生产者准入与派生发布契约
 
+> 源版本：`1c686a523401610b8588015b48e94ce2abba0181`
+
 **状态：** 候选 E 执行约束契约；D 的规范语义为 DECIDED；D/E/Storage 原子登记与最终发布门为 **OPEN / BLOCKING**。I/H/B 契约为候选输入，不是已冻结 schema。
 **所有者：** Session E —— Memory Compiler。
 **范围：** E 从入站到编译器工作、派生血缘、依赖登记、重放与可见性。
@@ -67,13 +69,13 @@ document_metadata:
 | D 拥有的契约 | D 当前的语义决策 | E 的消费 / 边界 |
 |---|---|---|
 | ForgetOperation 身份 | 持久操作 ID；幂等请求键 + 规范化摘要；精确的类型化目标与目标集合摘要 | E 存储并传播 D 签发的操作/栅栏引用；绝不发明 Forget ID 或目标匹配 |
-| ForgetFenceCursor | `(forget_operation_id, fence_generation, target_set_digest)`；单调的 D 代号，与提交游标、权限 epoch 均不同 | 每个 worker/尝试记录观测到的类型化栅栏；在受保护读取与最终可见性边界刷新最新适用栅栏 |
+| ForgetFenceCursor | `(fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`；单调的 D 代号，与提交游标、权限 epoch 均不同 | 每个 worker/尝试记录观测到的类型化栅栏；在受保护读取与最终可见性边界刷新最新适用栅栏 |
 | 生产者登记册 | 封闭世界的生产者类/登记账本；每个工作项在执行前登记，携带稳定的生产者/工作 ID、类别、源引用/修订、范围、操作/关联 ID、准入 CanonicalCommitCursor、观测栅栏与租约/尝试身份 | E 在入队/租约/运行前登记；入队不是准入；登记结果未知时以稳定工作 ID 求解，绝不假定 |
 | 生产者屏障 | 栅栏安装原子捕获生产者登记高水位；所有栅栏前已登记工作都必须达到持久终态处置 | E 在重试、DLQ、重放与迟到结果处理期间保持登记开启；任何条目都不会因租约过期或队列删除而消失 |
 | 栅栏后准入 | 引用被栅栏目标/血缘的新工作被拒绝、隔离，或仅作为抑制/清理工作准入 | 重新入队/重编译不能因新尝试或当前代号而获得正当性；D 重新评估源祖先 |
 | 先登记后可见 | 派生记录 + 依赖边原子提交，或等效的持久准备/提交；最终门在可见性之前紧邻复检最新栅栏 | E 持久化私有暂存输出、登记全部依赖，然后请求最终门；不存在本地检查后直接发布 |
 | 目标确认 | 按目标的抑制/清理/未知/例外证据；未知不等于成功 | E 只报告 E 的生产者/作业/派生品范围；D/I 拥有汇总与全局完成判定 |
-| 规范提交游标 | 每个 Canonical Memory 权威一个全局序列；独立的 AggregateRevision 与按 Memory 的 LifecycleEventCursor | E 原样存储返回的 CanonicalCommitCursor，并分别存储聚合与生命周期引用 |
+| 规范提交游标 | 按租户/分片分区独立递增的分区作用域序列 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（跨分区、权威或 epoch 不可比较）；独立的 AggregateRevision 与按 Memory 的 LifecycleEventCursor | E 原样存储返回的 CanonicalCommitCursor，并分别存储聚合与生命周期引用 |
 | 事务可见性 | 规范写入、聚合头 CAS、LifecycleEvent 追加、CanonicalCommit 记录与 outbox 意图共享同一个原子/可恢复 D 事务；游标仅在持久提交后可见 | E 绝不伪造提交证据或游标；结果未知时按稳定操作键查询 |
 
 **重要精确化：** D 规定的是这些语义义务，而不是可调用的 API 名称、请求/响应 schema 或已验证的 Storage 实现。下文 E 侧的标签仅描述所需操作语义；它们不主张某个 D API 已经存在。
@@ -102,7 +104,7 @@ document_metadata:
 | `ACCEPTED` | Accepted：E 已持久提交 Event、载荷引用、幂等回执与 CompileIntent | 尚未准入；不允许执行 |
 | `D_REGISTRATION_PENDING` | D_Registration_Pending：登记请求可能已提交；用稳定 ProducerWorkItemId/Digest 解析 | 未知；不得 Queue、Lease 或解引用 Source |
 | `REGISTERED` | Registered：D 已持久接受 ProducerWorkItem 登记，并返回/可查询 Registration Receipt | **是**；计入 D 登记账本/高水位 |
-| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Queued / Retry / DeadLettered：已登记意图等待派发、重试或重放；相同 ProducerWorkItemId，新 AttemptId | D 登记保持开启；DLQ 与 Lease 过期都不是终态 |
+| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Queued / Retry / DeadLettered：已登记意图等待派发、重试或重放；相同 ProducerWorkItemId，新 AttemptId | D 登记保持开启；仅 DLQ 停泊与 Lease 过期都不是终态。在活跃 `ForgetFence` 覆盖其源血缘时，受权自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` + `ProducerWorkTerminalReceipt`）撤销重放路径并无需人工重放即可排空屏障 |
 | `LEASED` | Leased：E 已取得 Attempt/Lease，并记录观测到的 PermissionEpoch 与 ForgetFenceCursor | D 将 Lease/Attempt 关联到已登记工作；过期仅使该次尝试失效 |
 | `RUNNING` | Running：E 正在执行受保护读取/抽取/合并 | D 登记保持开启 |
 | `STAGED_PRIVATE` | Staged：E/Storage 不可变输出位于私有、不可查询的暂存区 | D 登记保持开启 |
@@ -158,7 +160,7 @@ E 内部管理：Accepted、Queued、Running、Staged、重试排程、DLQ 停�
 | 因栅栏/权限 epoch 推进而门拒绝 | 抑制/隔离暂存输出；不得刷新代号后当作同一工作刚刚获得授权而重试 |
 | 门 ACK 丢失 | 保持输出隐藏；查询 PublicationOperationId。仅在权威的已提交成功之后才揭示 |
 | 门提交后、E 记录回执前崩溃 | 查询同一 PublicationOperationId；记录原始 Publication Receipt；绝不签发不同的发布键 |
-| DLQ/重放 | DLQ 保留 EventRef、CompileIntentId、ProducerWorkItemId、血缘与最后安全检查点。重放创建新尝试，而非新权威；重新授权并重新检查栅栏 |
+| DLQ/重放 | DLQ 保留 EventRef、CompileIntentId、ProducerWorkItemId、血缘与最后安全检查点。重放创建新尝试，而非新权威；重新授权并重新检查栅栏。当活跃 `ForgetFence` 覆盖 `DLQ_PARKED` 条目的源血缘时，E 执行受权自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`）并提交 `ProducerWorkTerminalReceipt`，无需等待人工重放 DLQ |
 | 重编译 | 新的 DerivationRunId 与溯源版本，关联到原始源血缘；按 D 的要求做新的 D 准入/登记；若任何祖先被栅栏或保留策略拒绝则禁止 |
 | 租约丢失/取消/栅栏之后的迟到结果 | 丢弃，或仅保留私有的、策略允许的诊断元数据；绝不发布；D 的终态保持权威 |
 | 权限被撤销 | 停止受保护读写；使租约失效；除非 I 授权该精确操作，否则不做新的阶段提交、依赖登记或发布 |
@@ -172,7 +174,7 @@ E 内部管理：Accepted、Queued、Running、Staged、重试排程、DLQ 停�
 | 类型 | 所有者 / 命名空间 | E 的用途 | 绝不可替代 |
 |---|---|---|---|
 | SourceEventCursor | E；一个声明的入站分区 | 持久源接受位置；重放/续传 | CanonicalCommitCursor、AggregateRevision、IndexWatermark |
-| CanonicalCommitCursor | D；每个 Brain 权威一个全局有序序列 | 存储 D 返回的精确游标，用于规范提交与 as-of 引用 | 源偏移、AggregateRevision、LifecycleEventCursor、IndexWatermark |
+| CanonicalCommitCursor | D；按租户/分片分区独立的分区作用域序列（跨分区、权威或 epoch 不可比较） | 存储 D 返回的精确游标，用于规范提交与 as-of 引用 | 源偏移、AggregateRevision、LifecycleEventCursor、IndexWatermark、跨分区游标 |
 | AggregateRevision | D；一个聚合 | 存储精确的不可变 Memory/Entity/Relation 修订身份/序列 | 全局规范游标 |
 | LifecycleEventCursor | D；一个 Memory 生命周期流 | 存储精确的生命周期事件位置，并单独记录其所属规范游标 | CanonicalCommitCursor 或 AggregateRevision |
 | IndexWatermark | F；索引/通道/分区，应用到某个 CanonicalCommitCursor | 仅作为 F 的类型化确认消费 | D 游标本身或 Forget 证明 |
@@ -183,30 +185,21 @@ E 内部管理：Accepted、Queued、Running、Staged、重试排程、DLQ 停�
 
 仅当对应事件实际发生时，E 的回执/溯源才可携带类型化字段。CandidateProposition/ExtractionIR 不携带伪造的 CanonicalCommitCursor。规范提交回执仅在 D 确认提交之后记录。E 不定义也不推进 F 的 IndexWatermark。
 
-## 7. D/E/Storage 原子边界 —— 显式 OPEN 接口
+## 7. D/E/Storage 原子边界 —— 收敛后的 OPEN 接口（D 语义已由 SUPERSEDED -> DECIDED）
 
-D 当前契约定义了语义要求，但**并未**发布下列各项的可调用 API 名称、完整请求/响应 schema、事务所有权或失败/恢复语义。此处 E 侧的名称是要求，不是对既有实现的声明。
+> **状态收敛说明（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录及 Issue #3094 对齐）：** D 的操作级规范（`03-memory-brain/forget-fence-operation-and-publication-gate.md`）已对全部九项 D 操作（`RegisterProducerClass`、`RegisterProducerWork`、`InstallForgetFence`、`CaptureProducerRegistrationHighWater`、`RegisterDerivedDependency`、`PublishDerivedIfFenceCurrent`、`CompleteProducerWork`、`ResolveProducerWork`、`ReconcileForgetBarrier`）的语义输入、输出、幂等性、语义错误词汇与线性化规则做出 **DECIDED** 决议。本节此前暗示上述 D 语义要素缺失的旧措辞已 **`SUPERSEDED`**。剩余 OPEN 范围严格收敛至 Phase 3.5 附录登记表（`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01`、`OPEN-TEST-01`）。
 
-| 所需操作语义 | 所需输入/输出证据 | 原子/线性化要求 | 当前状态 |
+| 所需操作语义 | 所需输入/输出证据 | 原子/线性化要求 | 当前状态（收敛后） |
 |---|---|---|---|
-| 生产者工作登记 | 输入：ProducerWorkItemId、生产者类别/身份绑定、源 EventRef + 适用时的规范引用/修订、ScopeRefs、操作/关联 ID、准入 CanonicalCommitCursor、观测到的 ForgetFenceCursor、权限/策略 epoch、请求摘要、尝试/租约身份。输出：持久 Registration Receipt + D 登记高水位/epoch + 接受/拒绝处置 | 登记账本提交必须线性化在 E 的入队/租约/执行之前，并与栅栏安装排序 | **OPEN —— D schema/API + Storage 事务** |
-| 依赖登记 | 输入：DerivedArtifactRef/版本、ProducerWorkItemId/DerivationRunId、完整源/传递源引用或已批准的不透明令牌、精确源版本、ProvenanceRef、ScopeRefs、血缘摘要、观测栅栏。输出：持久 Derived Registration Receipt、登记 ID 与清单位置 | 依赖边与派生品登记必须在任何可见性之前持久；重复登记幂等 | **OPEN —— D 账本 API + E/Storage 原子性** |
-| 最终发布门 | 输入：PublicationOperationId、制品/版本、工作/运行/尝试/租约 ID、全部依赖回执 ID、当前 PermissionEpoch、当前 ForgetFenceCursor、请求摘要。输出：已提交/已拒绝结果、持久 Publication Receipt 与权威栅栏/登记证据 | 门决策必须与栅栏安装串行化，并原子控制 Storage 可见性；或使用已验证的可恢复准备/提交协议，在不确定时保持制品隐藏 | **OPEN / BLOCKING —— D/E/Storage** |
-| 生产者终态确认 | 输入：ProducerWorkItemId、最终尝试/租约、终态处置、全部输出/登记/发布引用、原因与摘要。输出：持久终态回执 / 屏障账本更新 | 只有在持久确认之后，D 屏障才把条目计为终态；租约过期/队列删除都不意味着终态 | **OPEN —— D 响应 schema + 对账语义** |
-| 当前栅栏/权限查询 | 输入：精确目标/源祖先与 Scope；输出：最新适用 ForgetFenceCursor 与当前 I PermissionEpoch/决策 | 新鲜度与一致性保证必须覆盖最终门；陈旧缓存值不能授权发布 | **OPEN —— D/I API 一致性与 epoch 查询语义** |
+| 生产者工作登记 | 输入：ProducerWorkItemId、生产者类别/身份绑定、源 EventRef + 适用时的规范引用/修订、ScopeRefs、操作/关联 ID、准入 CanonicalCommitCursor、观测到的 ForgetFenceCursor、权限/策略 epoch、请求摘要、尝试/租约身份。输出：持久 Registration Receipt + D 登记高水位/epoch + 接受/拒绝处置 | 登记账本提交必须线性化在 E 的入队/租约/执行之前，并与栅栏安装排序 | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN：`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-REGISTRY-GLOBAL-01` |
+| 依赖登记 | 输入：DerivedArtifactRef/版本、ProducerWorkItemId/DerivationRunId、完整源/传递源引用或已批准的不透明令牌、精确源版本、ProvenanceRef、ScopeRefs、血缘摘要、观测栅栏。输出：持久 Derived Registration Receipt、登记 ID 与清单位置 | 依赖边与派生品登记必须在任何可见性之前持久；重复登记幂等 | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN：`OPEN-API-01`、`OPEN-STORAGE-01` |
+| 最终发布门 | 输入：PublicationOperationId、制品/版本、工作/运行/尝试/租约 ID、全部依赖回执 ID、当前 PermissionEpoch、当前 ForgetFenceCursor、请求摘要。输出：已提交/已拒绝结果、持久 Publication Receipt 与权威栅栏/登记证据 | 门决策必须与栅栏安装串行化，并原子控制 Storage 可见性；或使用已验证的可恢复准备/提交协议，在不确定时保持制品隐藏 | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN / BLOCKING：`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-TEST-01` |
+| 生产者终态确认 | 输入：ProducerWorkItemId、最终尝试/租约、终态处置、全部输出/登记/发布引用、原因与摘要。输出：持久终态回执 / 屏障账本更新 | 只有在持久确认之后，D 屏障才把条目计为终态；租约过期/队列删除都不意味着终态（受活跃 `ForgetFence` 覆盖的 `DLQ_PARKED` 自动收敛经 `SUPPRESSED_QUARANTINED -> TERMINAL` 提交 `ProducerWorkTerminalReceipt`） | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN：`OPEN-API-01`、`OPEN-STORAGE-01` |
+| 当前栅栏/权限查询 | 输入：精确目标/源祖先与 Scope；输出：最新适用 ForgetFenceCursor 与当前 I PermissionEpoch/决策 | 新鲜度与一致性保证必须覆盖最终门；陈旧缓存值不能授权发布 | **D 栅栏语义已 DECIDED**；收敛后 OPEN：`OPEN-I-AUTH-01`、`OPEN-API-01` |
 
-### 7.1 需向 D 提出的最小接口问题
+### 7.1 向 D 提出的历史接口问题（D 语义层面已 SUPERSEDED）
 
-1. 哪个精确 API/命令持久登记一个 ProducerWorkItem，以及在规范对象存在之前，仅凭 EventRef 入站需要哪些字段/类型化引用？
-2. D 的登记覆盖一个逻辑工作项，还是每次尝试分别登记？重试、DLQ、租约替换与重编译如何被关联而不产生未被追踪的屏障缺口？
-3. 精确的回执身份、登记高水位字段/类型、生产者登记册版本与按幂等键查询操作分别是什么？
-4. 哪个精确 API 持久登记一个 DerivedArtifactRef 及其每条源依赖？D 是否要求 E 在持久化最终制品行之前先取得准备令牌？
-5. 哪个操作原子地安装/推进 ForgetFence 相对 ProducerWork Registration 的次序？当准入与栅栏安装竞争时，线性化顺序是什么？
-6. 哪个精确的最终门操作接受依赖回执与 PermissionEpoch/ForgetFenceCursor，并且它拥有可见性翻转，还是返回一个 Storage 必须消费的令牌？
-7. 若 Storage 拥有可见性翻转，是什么共享事务、锁/CAS、栅栏令牌或事务性 outbox 协议，使门接受与可见性成为同一个可线性化事件？
-8. ACK 丢失、提交后超时、重复回执、部分依赖登记、摘要冲突、租约过期与迟到结果如何查询/对账？
-9. 持久终态处置的枚举是什么，哪些 DLQ 状态仍保持屏障开启？
-10. 哪些源引用对 D 的清单有效（EventRef、MemoryRef、MemoryVersionRef、EvidenceRef、不透明令牌），传递祖先与 Scope 匹配如何校验？
+Phase 3.5 之前关于 D 操作语义输入、逻辑工作项与尝试登记关系、回执/高水位类型、登记与栅栏线性化、终态处置与对账的问题 1–10 均已被 `03-memory-brain/forget-fence-operation-and-publication-gate.md` **`SUPERSEDED`**（详见下文 Phase 3.5 附录）。仅其收敛后的非语义实现/传输/策略项仍在 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01` 与 `OPEN-TEST-01` 下保持开放。
 
 ### 7.2 E 的失败关闭停止条件
 
@@ -251,7 +244,7 @@ H 的消息信封文档与 I 的 Principal/ActorRef 契约为候选输入，不�
 12. 传递祖先的 Forget 会抑制"派生品的派生品"。
 13. 跨范围血缘不能扩大授权。
 14. 恢复/重放在可查询之前重新施加当前栅栏。
-15. Canonical 游标按 Brain 权威全局有序；聚合修订/生命周期游标保持独立；E 绝不重写 F IndexWatermark。
+15. CanonicalCommitCursor 为按租户/分片分区独立的分区作用域序列（跨分区、权威或 epoch 不可比较）；聚合修订/生命周期游标保持独立；E 绝不重写 F IndexWatermark。
 
 **验收：** 仅记录设计要求。不声称任何运行时实现、Storage 原子性、一致性测试或生产安全。
 
@@ -311,15 +304,15 @@ InstallForgetFence 不是 E 的 API 调用。E 消费其持久结果，并确保
 
 证据包仅证明所指的发布边界。它不是全局 Forget 完成证明、物理擦除证明、F 索引水位或 G 上下文投递证明。
 
-### 5. 显式 OPEN 契约缺口（不得提升为 DECIDED）
+### 5. 显式 OPEN 契约缺口（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录对齐）
 
-- OPEN-E/D-01 RegisterProducerWork：ProducerClass 登记/版本、仅 EventRef 入站、源修订可用性、已认证生产者绑定、登记高水位类型、精确回执与重复/冲突/错误码。
-- OPEN-E/D-02 RegisterProducerWork 与 InstallForgetFence：并发准入与栅栏安装的事务/线性化规则与精确串行化结果。
-- OPEN-E/D-03 RegisterDerivedDependency：权威清单所有者、完整源引用类型集合、传递闭包规则、批量/部分行为、回执与重试/错误语义。
-- OPEN-E/D-04 PublishDerivedIfFenceCurrent：精确的最新栅栏读取/串行化与授权检查、输出/证据 schema、门是提交可见性还是协调 D/Storage CAS/事务。
-- OPEN-E/D-05 CompleteProducerWork：终态处置、终态证据 schema、迟到派生品失效/重开行为、ACK 查询与冲突规则。
-- OPEN-E/ST-06 Storage 原子性：原子依赖登记 + 可见性、持久准备/提交替代方案、崩溃恢复、隔离与读路径执行约束均未选定或测试。
-- OPEN-E/I/B/H-07 身份绑定：精确的 ActorRef/ScopeRef/ProducerIdentity schema 仍属 B/I/H 联合工作；Fact/Claim ADR 仍为 ADR-BLOCKED。
+- OPEN-E/D-01（`RegisterProducerWork`）：**D 语义已 SUPERSEDED**（D 操作输入、输出、幂等、高水位类型与语义错误码已在 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 中 DECIDED）；收敛至 `OPEN-API-01`、`OPEN-REGISTRY-GLOBAL-01` 与 `OPEN-RECOMPILE-01`。
+- OPEN-E/D-02（`RegisterProducerWork` 与 `InstallForgetFence`）：**D 语义已 SUPERSEDED**（D 已 DECIDED 两结果共享线性化规则）；收敛至 `OPEN-STORAGE-01` 与 `OPEN-TEST-01`。
+- OPEN-E/D-03（`RegisterDerivedDependency`）：**D 语义已 SUPERSEDED**（D 依赖清单语义、完整集合规则与语义回执/错误已 DECIDED）；收敛至 `OPEN-API-01` 与 `OPEN-STORAGE-01`。
+- OPEN-E/D-04（`PublishDerivedIfFenceCurrent`）：**D 语义已 SUPERSEDED**（D 最终门线性化、`PublicationGateCommitProof` 与 Phase 1 `SQLiteDurabilityProfile-V1` 契约已 DECIDED）；收敛至 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01` 与 `OPEN-TEST-01`。
+- OPEN-E/D-05（`CompleteProducerWork`）：**D 语义已 SUPERSEDED**（D 终态处置、受活跃 `ForgetFence` 覆盖时的 `DLQ_PARKED` 自动收敛、ACK 查询与迟到派生品重开语义已 DECIDED）；收敛至 `OPEN-API-01` 与 `OPEN-STORAGE-01`。
+- OPEN-E/ST-06 Storage 原子性：原子依赖登记 + 可见性、持久准备/提交替代方案、崩溃恢复、隔离与读路径执行约束均未选定或测试（归入 `OPEN-STORAGE-01` 与 `OPEN-TEST-01`）。
+- OPEN-E/I/B/H-07 身份绑定：精确的 ActorRef/ScopeRef/ProducerIdentity schema 仍属 B/I/H 联合工作；Fact/Claim ADR 仍为 ADR-BLOCKED（归入 `OPEN-API-01`）。
 - OPEN-E/I-08 保留：幂等/墓碑与重放证据的保留视野仍归 I 所有，且数值为 OPEN。
 
 ### 6. 故障与竞争一致性矩阵（仅设计；未执行）
@@ -360,7 +353,7 @@ InstallForgetFence 不是 E 的 API 调用。E 消费其持久结果，并确保
 | CaptureProducerRegistrationHighWater | E 在对账期间消费不可变快照回执 | BarrierSnapshotReceipt，含精确高水位、登记册版本、目标摘要、栅栏代号与账本一致性证明；键为栅栏 + 快照键 | 重复捕获不能推进截止点。快照缺失/有缺口 => UNKNOWN/阻塞；绝不近似高水位 |
 | RegisterDerivedDependency | E 在可见性之前登记每个暂存制品与完整血缘 | DependencyRegistrationReceipt + 清单位置；键为 DependencyRegistrationId + 规范摘要；完整的直接/传递引用、父制品回执、溯源、范围、栅栏与权限证据 | 部分/未知边集合保持私有；同键/摘要查询；不同摘要冲突；血缘变化必须产生新的不可变制品版本 |
 | PublishDerivedIfFenceCurrent | E 在紧邻可见性之前提交完整门证据 | PublicationReceipt 绑定登记、类别/版本、工作/尝试/租约/运行、源修订、范围、观测与权威栅栏、I PermissionEpoch 决策、每条依赖回执、制品与可见性提交身份；键为 PublicationOperationId + 摘要 | 门与可见性、最新栅栏及当前权限一同线性化。被栅栏/陈旧/不完整/权限/存储不可用的结果保持私有。不允许独立的检查后写入，也不允许延迟的未绑定令牌 |
-| CompleteProducerWork | 仅在不再有发布/重放路径时，E 提交终态处置 | ProducerWorkTerminalReceipt、屏障状态、未解决输出计数与对账游标；键为 WorkItemId + 终态摘要 | 终态单调；同摘要幂等；冲突返回终态冲突。租约过期、队列删除、worker 关闭与 DLQ 停泊都不是终态 |
+| CompleteProducerWork | 仅在不再有发布/重放路径时，E 提交终态处置 | ProducerWorkTerminalReceipt、屏障状态、未解决输出计数与对账游标；键为 WorkItemId + 终态摘要 | 终态单调；同摘要幂等；冲突返回终态冲突。租约过期、队列删除、worker 关闭与仅 DLQ 停泊都不是终态；当活跃 `ForgetFence` 覆盖 `DLQ_PARKED` 条目的源血缘时，受权自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`）撤销重放路径并提交 `ProducerWorkTerminalReceipt`，无需人工重放 |
 | ResolveProducerWork | E 在 ACK 丢失、超时、崩溃或恢复之后使用 | 权威的登记/依赖/发布/终态回执、当前租约/尝试与屏障成员身份；只读键为 WorkItemId + 原始登记摘要，可选操作 ID | UNKNOWN/账本不可用仍失败关闭；查询绝不创建工作或推进栅栏；复用原始 ID/摘要 |
 | ReconcileForgetBarrier | E 提供证据并消费 D 的屏障处置 | BarrierReconciliationReceipt，含精确高水位、已纳入/终态/开启/过期/DLQ/未知计数、依赖水位、迟到派生品计数、登记册缺口与 DRAINED/OPEN_WORK/OPEN_DEPENDENCY/REGISTRY_GAP/LATE_DERIVATIVE/UNKNOWN；键为栅栏 + 快照/检查点 | 仅追加的检查点；任何迟到派生品/缺口都会重开对账。D 仅断言 D 本地屏障；I 决定全局完成 |
 

@@ -73,13 +73,13 @@ Staged Artifact 必须 Private 且不可查询。Queue Membership、Accepted Rec
 | D-owned 契约 | D 当前语义决议 | E 的消费/边界 |
 |---|---|---|
 | ForgetOperation Identity | 持久化 Operation ID；幂等 Request Key + 规范化 Digest；准确 Typed Target 和 Target Set Digest | E 保存/传播 D 签发的 Operation/Fence Ref；不得自行发明 Forget ID 或目标匹配 |
-| ForgetFenceCursor | (forget_operation_id, fence_generation, target_set_digest)；单调 D Generation，独立于 Commit Cursor/Permission Epoch | 每个 Worker/Attempt 记录观察到的 Typed Fence；受保护读取和最终 Visibility Boundary 刷新最新适用 Fence |
+| ForgetFenceCursor | (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)；单调 D Generation，独立于 Commit Cursor/Permission Epoch | 每个 Worker/Attempt 记录观察到的 Typed Fence；受保护读取和最终 Visibility Boundary 刷新最新适用 Fence |
 | Producer Registry | 封闭世界 Producer Class/Registration Ledger；每个 Work Item 执行前都必须登记稳定 Producer/Work ID、Class、Source Ref/Revision、Scope、Operation/Correlation ID、Admission CanonicalCommitCursor、Observed Fence 和 Lease/Attempt Identity | E 在 Queue/Lease/Run 前登记；Queue Insert 不等于 Admission；Registration Outcome 未知时按稳定 Work ID 查询，不能假定成功 |
 | Producer Barrier | Fence Installation 原子捕获 Producer Registration High-water；所有 Fence 前登记的 Work 必须达到持久化 Terminal Disposition | E 在 Retry、DLQ、Replay 和迟到结果处理中保持 Registration 开放；Lease 过期或 Queue 删除都不能使 Item 消失 |
 | Fence 后 Admission | 引用已 Fence Target/Lineage 的新 Work 被拒绝、隔离，或仅作为 Suppression/Cleanup Work 接纳 | Requeue/Recompile 不能通过新 Attempt 或当前 Generation 获得合法性；D 重新评估 Source Ancestry |
 | Register-before-visible | Derivative Record + Dependency Edge 原子提交，或使用等价 Durable Prepare/Commit；最终 Gate 在 Visibility 前重新检查最新 Fence | E 先持久化 Private Staged Output，登记所有 Dependency，再请求 Final Gate；禁止本地 Check-then-publish |
 | Target ACK | 针对具体 Target 的 Suppression/Cleanup/Unknown/Exception Evidence；Unknown 不等于成功 | E 只报告 E Producer/Job/Derivative 范围；D/I 拥有汇总和 Global Completion |
-| Canonical Commit Cursor | 每个 Canonical Memory Authority 一个全局 Sequence；AggregateRevision 和 Per-Memory LifecycleEventCursor 独立 | E 原样保存 D 返回的 CanonicalCommitCursor，并分别保存 Aggregate/Lifecycle 引用 |
+| Canonical Commit Cursor | 按 Tenant/Shard Partition 独立的分区作用域序列 `(authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`（跨 Partition、Authority 或 Epoch 不可比较）；AggregateRevision 和 Per-Memory LifecycleEventCursor 独立 | E 原样保存 D 返回的 CanonicalCommitCursor，并分别保存 Aggregate/Lifecycle 引用 |
 | Transaction Visibility | Canonical Write、Aggregate Head CAS、LifecycleEvent Append、CanonicalCommit Record 和 Outbox Intent 在同一个原子/可恢复 D Transaction 中；Cursor 只在持久化 Commit 后可见 | E 不伪造 Commit Evidence/Cursor；结果未知时按稳定 Operation Key 查询 |
 
 **重要精确性：** D 定义的是语义义务，不是已存在的可调用 API 名称、Request/Response Schema 或已证明的 Storage 实现。以下 E 侧名称只表示必需 Operation 语义，不表示 D API 已经存在。
@@ -108,7 +108,7 @@ Staged Artifact 必须 Private 且不可查询。Queue Membership、Accepted Rec
 | `ACCEPTED` | Accepted：E 已持久提交 Event、载荷引用、幂等回执与 CompileIntent | 尚未准入；不允许执行 |
 | `D_REGISTRATION_PENDING` | D_Registration_Pending：登记请求可能已提交；用稳定 ProducerWorkItemId/Digest 解析 | 未知；不得 Queue、Lease 或解引用 Source |
 | `REGISTERED` | Registered：D 已持久接受 ProducerWorkItem 登记，并返回/可查询 Registration Receipt | **是**；计入 D 登记账本/高水位 |
-| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Queued / Retry / DeadLettered：已登记意图等待派发、重试或重放；相同 ProducerWorkItemId，新 AttemptId | D 登记保持开启；DLQ 与 Lease 过期都不是终态 |
+| `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Queued / Retry / DeadLettered：已登记意图等待派发、重试或重放；相同 ProducerWorkItemId，新 AttemptId | D 登记保持开启；仅 DLQ 停泊与 Lease 过期都不是终态。在活跃 `ForgetFence` 覆盖其源血缘时，受权自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` + `ProducerWorkTerminalReceipt`）撤销重放路径并无需人工重放即可排空屏障 |
 | `LEASED` | Leased：E 已取得 Attempt/Lease，并记录观测到的 PermissionEpoch 与 ForgetFenceCursor | D 将 Lease/Attempt 关联到已登记工作；过期仅使该次尝试失效 |
 | `RUNNING` | Running：E 正在执行受保护读取/抽取/合并 | D 登记保持开启 |
 | `STAGED_PRIVATE` | Staged：E/Storage 不可变输出位于私有、不可查询的暂存区 | D 登记保持开启 |
@@ -164,7 +164,7 @@ E 内部管理：Accepted、Queued、Running、Staged、Retry Schedule、DLQ Res
 | Gate 因 Fence/Permission Epoch 推进而拒绝 | Suppress/Quarantine Staged Output；不得刷新 Generation 后把同一旧 Work 当作新授权重试 |
 | Gate ACK 丢失 | 保持 Output 隐藏；查询 PublicationOperationId。只有权威证明 Commit 成功后才可暴露 |
 | Gate Commit 后、E 记录 Receipt 前 Crash | 查询相同 PublicationOperationId；记录原 Publication Receipt；绝不发起不同 Publication Key |
-| DLQ/Replay | DLQ 保留 EventRef、CompileIntentId、ProducerWorkItemId、Lineage 和最后安全 Checkpoint。Replay 创建新 Attempt，而不是新 Authority；重新授权/检查 Fence |
+| DLQ/Replay | DLQ 保留 EventRef、CompileIntentId、ProducerWorkItemId、Lineage 和最后安全 Checkpoint。Replay 创建新 Attempt，而不是新 Authority；重新授权/检查 Fence。当活跃 `ForgetFence` 覆盖 `DLQ_PARKED` 条目的源血缘时，E 执行受权自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`）并提交 `ProducerWorkTerminalReceipt`，无需等待人工重放 DLQ |
 | Recompile | 新 DerivationRunId 和 Provenance Version，链接原 Source Lineage；按 D 要求执行新的 Admission/Registration；若任何 Ancestor 已 Fence 或 Retention 不允许则禁止 |
 | Lease Loss/Cancel/Fence 后的迟到结果 | 丢弃，或仅保留 Policy 允许的 Private Diagnostic Metadata；绝不 Publish；D Terminal State 仍为权威 |
 | Permission 撤销 | 停止受保护读取/写入；使 Lease 失效；除非 I 授权准确 Operation，否则不得新的 Stage Commit、Dependency Registration 或 Publication |
@@ -178,7 +178,7 @@ E 内部管理：Accepted、Queued、Running、Staged、Retry Schedule、DLQ Res
 | 类型 | Owner / Namespace | E 的用法 | 绝不能替代 |
 |---|---|---|---|
 | SourceEventCursor | E；一个声明的 Ingress Partition | Durable Source Acceptance Position；Replay/Resume | CanonicalCommitCursor、AggregateRevision、IndexWatermark |
-| CanonicalCommitCursor | D；每个 Brain Authority 一个全局有序序列 | 保存 D 返回的准确 Cursor，用于 Canonical Commit/As-of Ref | Source Offset、AggregateRevision、LifecycleEventCursor、IndexWatermark |
+| CanonicalCommitCursor | D；按 Tenant/Shard Partition 独立的分区作用域序列（跨 Partition、Authority 或 Epoch 不可比较） | 保存 D 返回的准确 Cursor，用于 Canonical Commit/As-of Ref | Source Offset、AggregateRevision、LifecycleEventCursor、IndexWatermark、跨分区 Cursor |
 | AggregateRevision | D；每个 Aggregate | 保存准确不可变 Memory/Entity/Relation Revision Identity/Sequence | Global Canonical Cursor |
 | LifecycleEventCursor | D；每个 Memory Lifecycle Stream | 保存准确 Lifecycle Event Position，并单独保存所属 Canonical Cursor | CanonicalCommitCursor 或 AggregateRevision |
 | IndexWatermark | F；Index/Channel/Partition，applied-through CanonicalCommitCursor | 只消费 F 的类型化 ACK | D Cursor 本身或 Forget Proof |
@@ -189,30 +189,21 @@ E 内部管理：Accepted、Queued、Running、Staged、Retry Schedule、DLQ Res
 
 只有对应 Event 确实发生时，E Receipt/Provenance 才能携带该类型字段。CandidateProposition/ExtractionIR 不得携带伪造的 CanonicalCommitCursor。只有 D 确认 Commit 后才记录 Canonical Commit Receipt。E 不定义或推进 F IndexWatermark。
 
-## 7. D/E/Storage 原子边界 — 明确 OPEN 的接口
+## 7. D/E/Storage 原子边界 —— 收敛后的 OPEN 接口（D 语义已由 SUPERSEDED -> DECIDED）
 
-D 当前契约定义语义要求，但**没有**发布以下内容的可调用 API 名称、完整 Request/Response Schema、Transaction Ownership 或故障/恢复语义。这里的 E 侧名称只是要求，不代表实现已存在。
+> **状态收敛说明（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录及 Issue #3094 对齐）：** D 的操作级规范（`03-memory-brain/forget-fence-operation-and-publication-gate.md`）已对全部九项 D 操作（`RegisterProducerClass`、`RegisterProducerWork`、`InstallForgetFence`、`CaptureProducerRegistrationHighWater`、`RegisterDerivedDependency`、`PublishDerivedIfFenceCurrent`、`CompleteProducerWork`、`ResolveProducerWork`、`ReconcileForgetBarrier`）的语义输入、输出、幂等性、语义错误词汇与线性化规则做出 **DECIDED** 决议。本节此前暗示上述 D 语义要素缺失的旧措辞已 **`SUPERSEDED`**。剩余 OPEN 范围严格收敛至 Phase 3.5 附录登记表（`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01`、`OPEN-TEST-01`）。
 
-| 必需 Operation 语义 | 必需输入/输出 Evidence | 原子/线性化要求 | 当前状态 |
+| 必需 Operation 语义 | 必需输入/输出 Evidence | 原子/线性化要求 | 当前状态（收敛后） |
 |---|---|---|---|
-| Producer Work Registration | 输入：ProducerWorkItemId、Producer Class/Identity Binding、Source EventRef + 存在时的 Canonical Ref/Revision、ScopeRefs、Operation/Correlation ID、Admission CanonicalCommitCursor、Observed ForgetFenceCursor、Permission/Policy Epoch、Request Digest、Attempt/Lease Identity。输出：Durable Registration Receipt + D Registration High-water/Epoch + Accepted/Rejected Disposition | Registration Ledger Commit 必须先于 E Queue/Lease/Execution，并与 Fence Installation 排序 | **OPEN — D Schema/API + Storage Transaction** |
-| Dependency Registration | 输入：DerivedArtifactRef/Version、ProducerWorkItemId/DerivationRunId、完整 Source/Transitive Source Ref 或获批不透明 Token、准确 Source Version、ProvenanceRef、ScopeRefs、Lineage Digest、Observed Fence。输出：Durable Derived Registration Receipt、Registration ID 和 Inventory Position | Dependency Edge 和 Derivative Registration 必须在任何 Visibility 前持久化；重复 Registration 幂等 | **OPEN — D Ledger API + E/Storage Atomicity** |
-| Final Publication Gate | 输入：PublicationOperationId、Artifact/Version、Work/Run/Attempt/Lease ID、全部 Dependency Receipt ID、当前 PermissionEpoch、当前 ForgetFenceCursor、Request Digest。输出：Commit/Reject 结果、Durable Publication Receipt 和权威 Fence/Registration Evidence | Gate Decision 必须与 Fence Installation 串行化，并原子控制 Storage Visibility；或使用已证明可恢复的 Prepare/Commit Protocol，在不确定时保持隐藏 | **OPEN / BLOCKING — D/E/Storage** |
-| Producer Terminal ACK | 输入：ProducerWorkItemId、最终 Attempt/Lease、Terminal Disposition、全部 Output/Registration/Publication Ref、Reason 和 Digest。输出：Durable Terminal Receipt / Barrier Ledger Update | D 只有在 Durable ACK 后才把 Item 计为 Terminal；Lease Expiry/Queue Deletion 不代表 Terminal | **OPEN — D Response Schema + Reconciliation Semantics** |
-| Current Fence/Permission Lookup | 输入：准确 Target/Source Ancestry 和 Scope；输出：最新适用 ForgetFenceCursor 和当前 I PermissionEpoch/Decision | Freshness/Consistency 保证必须覆盖 Final Gate；陈旧缓存值不能授权 Publication | **OPEN — D/I API Consistency 和 Epoch Lookup 语义** |
+| Producer Work Registration | 输入：ProducerWorkItemId、Producer Class/Identity Binding、Source EventRef + 存在时的 Canonical Ref/Revision、ScopeRefs、Operation/Correlation ID、Admission CanonicalCommitCursor、Observed ForgetFenceCursor、Permission/Policy Epoch、Request Digest、Attempt/Lease Identity。输出：Durable Registration Receipt + D Registration High-water/Epoch + Accepted/Rejected Disposition | Registration Ledger Commit 必须先于 E Queue/Lease/Execution，并与 Fence Installation 排序 | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN：`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-REGISTRY-GLOBAL-01` |
+| Dependency Registration | 输入：DerivedArtifactRef/Version、ProducerWorkItemId/DerivationRunId、完整 Source/Transitive Source Ref 或获批不透明 Token、准确 Source Version、ProvenanceRef、ScopeRefs、Lineage Digest、Observed Fence。输出：Durable Derived Registration Receipt、Registration ID 和 Inventory Position | Dependency Edge 和 Derivative Registration 必须在任何 Visibility 前持久化；重复 Registration 幂等 | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN：`OPEN-API-01`、`OPEN-STORAGE-01` |
+| Final Publication Gate | 输入：PublicationOperationId、Artifact/Version、Work/Run/Attempt/Lease ID、全部 Dependency Receipt ID、当前 PermissionEpoch、当前 ForgetFenceCursor、Request Digest。输出：Commit/Reject 结果、Durable Publication Receipt 和权威 Fence/Registration Evidence | Gate Decision 必须与 Fence Installation 串行化，并原子控制 Storage Visibility；或使用已证明可恢复的 Prepare/Commit Protocol，在不确定时保持隐藏 | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN / BLOCKING：`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-TEST-01` |
+| Producer Terminal ACK | 输入：ProducerWorkItemId、最终 Attempt/Lease、Terminal Disposition、全部 Output/Registration/Publication Ref、Reason 和 Digest。输出：Durable Terminal Receipt / Barrier Ledger Update | D 只有在 Durable ACK 后才把 Item 计为 Terminal；Lease Expiry/Queue Deletion 不代表 Terminal（受活跃 `ForgetFence` 覆盖的 `DLQ_PARKED` 自动收敛经 `SUPPRESSED_QUARANTINED -> TERMINAL` 提交 `ProducerWorkTerminalReceipt`） | **D 语义已 DECIDED**（早期 D 语义 OPEN 已 `SUPERSEDED`）；收敛后 OPEN：`OPEN-API-01`、`OPEN-STORAGE-01` |
+| Current Fence/Permission Lookup | 输入：准确 Target/Source Ancestry 和 Scope；输出：最新适用 ForgetFenceCursor 和当前 I PermissionEpoch/Decision | Freshness/Consistency 保证必须覆盖 Final Gate；陈旧缓存值不能授权 Publication | **D 栅栏语义已 DECIDED**；收敛后 OPEN：`OPEN-I-AUTH-01`、`OPEN-API-01` |
 
-### 7.1 向 D 确认的最低接口问题
+### 7.1 向 D 提出的历史接口问题（D 语义层面已 SUPERSEDED）
 
-1. 哪个准确 API/Command 持久登记一个 ProducerWorkItem？在 Canonical Object 尚不存在的 EventRef-only Ingress 中，需要哪些字段/Typed Ref？
-2. D Registration 覆盖逻辑 Work Item，还是分别覆盖每个 Attempt？Retry、DLQ、Lease 替换和 Recompile 如何关联，避免 Barrier Gap？
-3. Receipt Identity、Registration High-water 字段/类型、Producer Registry Version 和按 Idempotency 查询的准确 Operation 是什么？
-4. 哪个准确 API 持久化登记 DerivedArtifactRef 和每个 Source Dependency？E 写入最终 Artifact Row 前，D 是否要求 Prepare Token？
-5. 哪个 Operation 将 ForgetFence 与 ProducerWork Registration 原子安装/推进？Admission 与 Fence Installation 竞争时的 Linearization Order 是什么？
-6. 哪个准确 Final Gate Operation 接受 Dependency Receipt 和 PermissionEpoch/ForgetFenceCursor？它自己拥有 Visibility Flip，还是返回由 Storage 消费的 Token？
-7. 如果 Storage 拥有 Visibility Flip，什么 Shared Transaction、Lock/CAS、Fencing Token 或 Transactional Outbox Protocol 能让 Gate Acceptance 与 Visibility 成为同一 Linearizable Event？
-8. ACK 丢失、Commit 后 Timeout、重复 Receipt、部分 Dependency Registration、Digest Conflict、Lease Expiry 和迟到结果如何查询/协调？
-9. Durable Terminal Disposition Enum 是什么？哪些 DLQ 状态保持 Barrier-open？
-10. D Inventory 接受哪些 Source Reference（EventRef、MemoryRef、MemoryVersionRef、EvidenceRef、不透明 Token）？如何校验传递 Ancestry 和 Scope Matching？
+Phase 3.5 之前关于 D 操作语义输入、逻辑工作项与尝试登记关系、回执/高水位类型、登记与栅栏线性化、终态处置与对账的问题 1–10 均已被 `03-memory-brain/forget-fence-operation-and-publication-gate.md` **`SUPERSEDED`**。仅其收敛后的非语义实现/传输/策略项仍在 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01` 与 `OPEN-TEST-01` 下保持开放。
 
 ### 7.2 E 必须 Fail-closed 停止的条件
 
@@ -257,6 +248,6 @@ H Message Envelope 文档和 I Principal/ActorRef Contract 仍是 CANDIDATE 输�
 12. Transitive Ancestor Forget 必须抑制 Derivative-of-derivative。
 13. 跨 Scope Lineage 不得扩大授权。
 14. Restore/Replay 在可查询前重新应用当前 Fence。
-15. Canonical Cursor 在每个 Brain Authority 内全局有序；Aggregate Revision/Lifecycle Cursor 独立；F IndexWatermark 不得由 E 改写。
+15. CanonicalCommitCursor 按 Tenant/Shard Partition 独立排序（跨 Partition、Authority 或 Epoch 不可比较）；Aggregate Revision/Lifecycle Cursor 独立；F IndexWatermark 不得由 E 改写。
 
 **验收：** 仅记录设计要求。不声称存在 Runtime 实现、Storage Atomicity、Conformance Test 或 Production Safety 结果。

@@ -54,10 +54,10 @@ document_metadata:
 
 - 文档 ID：D-FORGET-GATE-001-P1
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
+- 源文件版本：fad6fd70915f35656ad8ac8c14fa6e2410eed470
 - 对应英文：[Part 1 — Forget Fence Atomicity, Producer Admission and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md)
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — 本文件是根级规范源拆分形成的四份阅读件中的第 1 部分，对应源文件第 1–5 节。根级文件仍是规范正本；本拆分阅读件不替代或取代根级规范源。
-- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
+- 历史谱系：根级 canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` 当前对应的源文件版本为 `fad6fd70915f35656ad8ac8c14fa6e2410eed470`。较早的源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66` 仅作为历史谱系证据保留（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`，80,203 字节；626 行（`wc -l`））；其历史源正文 Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` 作为谱系证据保留，不代表当前源文件版本，也不表示 canonical source artifact 已经缺失。
 - 覆盖源规范第 1–5 节
 
 ## 1. 规范性不变量
@@ -187,10 +187,10 @@ ProducerRegistrationSequence、CanonicalCommitCursor、AggregateRevision、Lifec
 为消除 §4、Phase 3.6 §3 与 Phase 3.6.2 之间的双命名分歧，本规范在全文范围内为每个状态机冻结**单一规范枚举**：
 
 - **`ProducerClass`：** `UNREGISTERED -> ENABLED -> DISABLED | QUARANTINED`。新准入要求 `ENABLED`；既有 Work 继续在所有活跃 Barrier 中被跟踪。
-- **`ProducerWork`（规范 10 态枚举，与 Phase 3.6 §3 对齐）：** `Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`（在持久化 `RegisterProducerWork` 之前起始于逻辑态 `ABSENT`）。
+- **`ProducerWork`（规范 10 态枚举；Phase 3.6 §3.1 为单一权威表）：** `Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`（在持久化 `RegisterProducerWork` 之前起始于逻辑态 `ABSENT`）。Phase 3.6 §3.1 是唯一规范状态表，并定义自 E 规范编译器状态机（`04-memory-compiler/compiler-state-and-producer-admission.md` §2）的确定性多对一投影，与 `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3 对齐。
   - 执行子阶段（`QUEUED`、`LEASED`、`RUNNING`）是由 `AttemptId`/`LeaseId` 持有的执行尝试子状态，归属于 `Registered` 或 `RetryPending` 内部，不得 (MUST NOT) 建模为相互冲突的顶层 Barrier 状态。
   - **强制 `PublishEligible` 撤销边：** `PublishEligible` 是可撤销的提交前评估，绝非持久持有型许可（bearer permit）。在原子可见性提交前，若 `ForgetFenceCursor`、`PermissionEpoch`、租约活性或血缘发生任何变化，必须 (MUST) 迁移为 `PublishEligible -> Suppressed | Rejected | RetryPending`。
-  - 重试以相同的 `WorkItemId` 与新的 `AttemptId`/`LeaseEpoch` 返回 `RetryPending -> Registered`。DLQ 保持 Barrier-open。租约过期属于尝试条件，而非 `Terminal`。Suppression/Quarantine 仅在具备持久化“不再发布”证据后方可进入 `Terminal`。重编译创建显式链接至原始血缘的新 `DerivationRunId`。
+  - 重试以相同的 `WorkItemId` 与新的 `AttemptId`/`LeaseEpoch` 返回 `RetryPending -> Registered`。仅 DLQ 停放或重试预算耗尽保持 Barrier-open，绝非 `Terminal`。**受活跃 `ForgetFence` 覆盖时的 `DLQ_PARKED` 自动收敛路径（Issue #3094）：** 只要活跃 `ForgetFence` 覆盖某 `DLQ_PARKED` 工作项（投影为 `RetryPending` 并作为 `barrier-open` 的 `BarrierSnapshot` 成员追踪）的源血缘，Producer 绝不得等待人工重放 DLQ；经受权栅栏血缘抑制校验后，撤销全部待决尝试/重放路径，迁移 `DLQ_PARKED -> SUPPRESSED_QUARANTINED`（`Suppressed`），提交 `CompleteProducerWork`，并在取得 D 的不可变 `ProducerWorkTerminalReceipt` 后进入 `TERMINAL`（`Terminal`）（若栅栏、授权或回滚校验不可用，则 Fail-Closed 保持 `UNKNOWN_RECONCILIATION` / `DLQ_PARKED`），避免 `BARRIER_OPEN` 永久死锁。租约过期属于尝试条件，而非 `Terminal`。Suppression/Quarantine 仅在具备持久化“不再发布”证据后方可进入 `Terminal`。重编译创建显式链接至原始血缘的新 `DerivationRunId`。
 - **`ForgetOperation`（规范 8 态枚举，与 Phase 3.6.2 对齐）：** 包含 6 个正向推进状态（`Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`）与 2 个非正常路径操作状态：`Blocked`（经对账后可重新打开）与 `Failed`（终态失败处置，区别于 `CanonicalSuppressionComplete`）。历史简写 `FENCE_INSTALLED`、`BARRIER_OPEN`、`BARRIER_DRAINED`、`D_CANONICAL_SUPPRESSION_PROVEN` 分别与 `FenceEstablished`、`InventoryOpen`、`BarrierDraining`、`CanonicalSuppressionComplete` 一一映射。Registry Gap、迟到派生物、未知租约/发布或缺失依赖会转入 `Blocked` 并重新打开 Proof。
 - **`Publish`（可见性提交边界）：** `PRIVATE_STAGED -> DEPENDENCIES_DURABLE -> FINAL_GATE_PENDING ->（通过 PublicationGateCommitProof 执行 Fence + Permission + Visibility 原子提交）-> VISIBLE`。任何拒绝均保持私有/隔离（`ABORTED_HIDDEN`）。不存在“Gate 已批准，Artifact 稍后才可见”的中间许可状态。
 
