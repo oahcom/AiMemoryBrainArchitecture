@@ -27,7 +27,7 @@ document_metadata:
 ---
 # 上下文对账收敛、多分区水位向量与部分交付隔离契约（`CM14-05`）
 - 源规范：[06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md](../../../06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md)
-- 源版本：e1a56e08527d836c0bc3c2ddc6d559e6b433232b
+- 源版本：5ef4aab27ef203089a6ab8c120dee1c207d8730c
 > **追踪 Issue：** `#3394`（`CM14-05`，收口 `MG-OPEN-02`、`G-CF-08`、`G35-O-06`、`G35-O-10`） > **基线修订：** `release/2026-12-11` @ `88ec0983d2d39b085fe346dda07566c610d26a84` > **不变量锚点：** `I-09`、`I-10`、`I-11`、`I-17`、`I-18`、`I-20`、`I-23`、`I-24`（严格保留 24 条冻结不变量；不新增任何不变量）
 ## 1. 目的、Owner 边界与零碰撞后置说明
 本规范定义推失效与有界水位巡检的规范化收敛状态机（`MG-OPEN-02`）、断连重连四阶段收敛协议（`G-CF-08`）、贯彻“索引缺失非删除（Absence-Is-Not-Deletion）”原则的多分区 `IndexWatermarkVector`（`G35-O-06`），以及原子全量与显式部分交付的严格隔离契约（`G35-O-10`）。
@@ -50,3 +50,8 @@ Owner F 以 `IndexWatermarkVector = { partition_id -> applied_seq }` 暴露各�
 - **禁止隐式晋升：** `PartialApplied` 绝不（MUST NOT）晋升或合并为 `FullApplied`（`I-10`）。适配器 `Applied` 回执必须（MUST）与模型理解严格区分（`I-18`）。
 ## 6. 可证伪验收门禁（`GATE-CTX-REC-01..06`）
 - 门禁编号=`GATE-CTX-REC-01` | 对应需求=`MG-OPEN-02`（`I-17`） | 可证伪验收标准=携带过期 `reconcile_epoch` 或失效 64-bit `lease_token` 的对账写入必须（MUST）失败关闭拒绝。 ; 门禁编号=`GATE-CTX-REC-02` | 对应需求=`MG-OPEN-02`（`I-09`） | 可证伪验收标准=推失效滞后超过 `max_invalidation_lag_ms <= 2000` 必须（MUST）自动触发有界水位巡检并记录审计回执。 ; 门禁编号=`GATE-CTX-REC-03` | 对应需求=`G-CF-08`（`I-20`） | 可证伪验收标准=断连重连期间，在收到 `initial_events_end` 屏障前严禁（MUST NOT）开放增量应用，且必须（MUST）对齐 Owner D 最新 `I-20` 遗忘水位。 ; 门禁编号=`GATE-CTX-REC-04` | 对应需求=`G35-O-06` | 可证伪验收标准=`IndexWatermarkVector` 存在滞后分区时，索引缺失严禁（MUST NOT）判定为删除，且必须（MUST）路由至 `DEGRADED_DIRECT_AUTHORITY_VERIFY` 或 `STALE_RECONCILE_REQUIRED`。 ; 门禁编号=`GATE-CTX-REC-05` | 对应需求=`G35-O-10`（`I-10`/`I-18`） | 可证伪验收标准=`PartialApplied` 必须（MUST）强制 `promotion_locked = true` 且绝不（MUST NOT）跃迁为 `FullApplied`；`Applied` 与模型理解严格分离。 ; 门禁编号=`GATE-CTX-REC-06` | 对应需求=`I-23`/`I-24` 对齐 | 可证伪验收标准=严格保持 `I-09/I-10/I-11/I-17/I-18/I-20` 原文及 EN/ZH 1:1 镜像等价，零 `crates/**` 改动，不新增任何不变量。
+
+## 7. `05 -> 06` 新鲜度滞后与 `CP-6` 交接接入（`#4463`）
+
+- **强制 `SR24-03` 滞后元数据：** Owner G 协调与上下文装配 MUST 消费 Owner F 上报的 `watermark_lag_basis`（当其为 `UNVERIFIED_NON_CONTIGUOUS` 时 fail-closed 等同于 `global_safe_watermark < required_canonical_seq`，路由至 `DEGRADED_DIRECT_AUTHORITY_VERIFY` 或 `STALE_RECONCILE_REQUIRED`）、`cursor_lag_commits` 与 `estimated_lag_ms`。
+- **`CP-6` `VerifiedHandoffReceipt`（`SR20-03`）：** 上下文协调在推进充分性或将检索候选准入权威 `ContextVersion` 前，MUST 校验 `CP-6` `VerifiedHandoffReceipt`。

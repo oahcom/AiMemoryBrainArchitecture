@@ -51,7 +51,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/runtime-scheduling.md](../../../05-memory-runtime/runtime-scheduling.md)
-- 源版本：0556b9eea3f67c8f013c26d35ed13d124e07cdc8
+- 源版本：86ab6bc4e3a8005e1dcb9b2a3793dc7e12380daa
 # Memory Runtime Scheduling（记忆运行时调度）
 
 - 文档 ID：F-SCHEDULING-001
@@ -206,3 +206,8 @@ OPEN：Workload SLO Target；H Cancellation/Error Code；I Per-principal Quota I
 - **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
 - **适用文档**：`docs/zh-CN/05-memory-runtime/runtime-scheduling.md`（对应根文档 `05-memory-runtime/runtime-scheduling.md`）
 <!-- END:3121_NORMATIVE_POINTER -->
+
+## 收敛增补 — 统一调度契约与 `05 -> 06` 交接（`#4463`）
+
+- **四份调度契约收敛（`SR17-05` / `SR22-04` / `SR24-02` / `SR24-03`）：** 将四份调度规范统一至单一规范租约状态机（`RESERVED -> ACTIVE -> COMMITTED | CANCELLED | EXPIRED`）、单一安全完备 12 元组合并键（绑定 `tenant_id`、`scope_id`、`principal_id`、`permission_epoch`、`forget_fence_generation`、`taint_class`、`query_canonical_digest`、`freshness_mode`、`sync_class`、`rendering_profile_revision`、`budget_class`、`index_watermark_floor`）、统一错误码对照表，并将 DRR 权重显式标为 `[TO_VALIDATE]`（`I-22`）。
+- **`05 -> 06` 新鲜度与 `CP-6` 交接：** Owner F 向 Owner G 的每次检索交接 MUST 携带 `SR24-03` `watermark_lag_basis`（分区连续性未证明时显式标为 `UNVERIFIED_NON_CONTIGUOUS`）、`cursor_lag_commits`、`estimated_lag_ms` 及 `SR20-03` `CP-6` `VerifiedHandoffReceipt`，否则 Context 装配不得宣称新鲜度。

@@ -205,3 +205,8 @@ OPEN: workload SLO targets; H cancellation/error codes; I per-principal quota id
 - **Mandatory Invariants**: 6-state bounded-retry pipeline (`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`), monotonic `(fence_epoch, watermark)`, cache read/backfill anti-resurrection (`entry.fence_epoch >= resolved_fence_epoch`), deterministic tie-breaker `(score_desc, memory_id_asc, version_seq_desc)`, and fail-closed `#3116` error codes (`WATERMARK_UNAVAILABLE`, `STALE_FENCE`, `NOT_FOUND_OR_DENIED`, `AUTH_FAILED`; no silent `[]`).
 - **Applies To**: `05-memory-runtime/runtime-scheduling.md`
 <!-- END:3121_NORMATIVE_POINTER -->
+
+## Convergence Addendum — Unified Scheduler Contract & `05 -> 06` Handoff (`#4463`)
+
+- **4-Contract Scheduler Consolidation (`SR17-05` / `SR22-04` / `SR24-02` / `SR24-03`):** Consolidates the four scheduler specifications under one normative lease state machine (`RESERVED -> ACTIVE -> COMMITTED | CANCELLED | EXPIRED`), one security-complete 12-tuple coalescing key (binding `tenant_id`, `scope_id`, `principal_id`, `permission_epoch`, `forget_fence_generation`, `taint_class`, `query_canonical_digest`, `freshness_mode`, `sync_class`, `rendering_profile_revision`, `budget_class`, `index_watermark_floor`), one unified error-code crosswalk, and DRR weights explicitly marked `[TO_VALIDATE]` (`I-22`).
+- **`05 -> 06` Freshness & `CP-6` Handoff:** Every retrieval handoff from Owner F to Owner G MUST carry `SR24-03` `watermark_lag_basis` (explicitly including `UNVERIFIED_NON_CONTIGUOUS` when partition contiguity is unproven), `cursor_lag_commits`, `estimated_lag_ms`, and `SR20-03` `CP-6` `VerifiedHandoffReceipt` before Context assembly may claim freshness.
