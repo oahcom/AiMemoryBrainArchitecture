@@ -12,7 +12,8 @@ document_metadata:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3468 (SR20-01): Producer class registry, 10-state ProducerWork attempt fencing, DLQ BARRIER_OPEN governance, and immutable BarrierReconciliationReceipt late-derivative chain"
+        - "14-ai-development/work-items/AID-2027-1055/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-994/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -29,7 +30,7 @@ document_metadata:
       archival_reason: null
       archival_reference: null
   authority:
-    canonical_status: "Candidate"
+    canonical_status: "Canonical"
     canonical_scope: "Authoritative ProducerClassRegistryEntry completeness, 10-state ProducerWork transition matrix & attempt fencing, DLQ BARRIER_OPEN drain, and immutable BarrierReconciliationReceipt late-derivative chain"
     canonical_scope_id: "memory-brain/producer-barrier-registry-dlq-late-derivative"
     canonical_scope_keywords:
@@ -47,7 +48,7 @@ document_metadata:
   steward: "Architecture Governance"
 ---
 # Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract (`SR20-01`)
-> **Status**: `Under-Review` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`).
+> **Status**: `Under-Review` / `Canonical` / `Unverified` (Pure-Architecture Stage-1 Normative Contract for Issue `#3468` / `SR20-01`; pending Owner approval; zero runtime/CI conformance claimed).
 > **Authority & Boundaries**: Complements `03-memory-brain/forget-fence-operation-and-publication-gate.md` (closing open producer-barrier, DLQ, and late-derivative gaps via a zero-collision Stage-1 standalone contract; minimal Stage-2 back-link is deferred until overlapping OPEN PRs merge). Never touches `#3254`. Consumes `SR19-02` (`#3456`) `authoritative_forget_fence_generation`. Strictly binds to canonical invariants `I-16` (idempotent state-changing protocol retries), `I-20` (forget/retention governance over derivatives and secondary representations), `I-22` (no unmeasured runtime performance/SLA claims; lease/TTL/redrive parameters are configurable safety bounds), `I-23`/`I-24` (bilingual parity and source-revision accuracy), and `GOV-DOC-001`/`GOV-DOC-002`; introduces **no new canonical invariants** beyond the existing catalog and **0** physical Rust/crate line bindings. No tenth Owner exists outside Owners A–I.
 > **Cross-Layer Epoch Isolation**: `attempt_id` is strictly scoped to a single `ProducerWork` unit and MUST NOT be conflated, cast, or numerically compared with `barrier_epoch`, `fencing_epoch`, `authoritative_forget_fence_generation`, `PermissionEpoch`, or `CanonicalCommitCursor`.
 

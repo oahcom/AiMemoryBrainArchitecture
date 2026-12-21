@@ -12,7 +12,8 @@ document_metadata:
         type: "Full-document"
       approval_applicability: "Not-Applicable-To-Current-Version"
       evidence_reference:
-        - "Issue #3468 (SR20-01)：生产者屏障注册表、10 态 ProducerWork 尝试围栏、DLQ BARRIER_OPEN 治理与不可变 BarrierReconciliationReceipt 迟到派生对账链中文镜像"
+        - "14-ai-development/work-items/AID-2027-1055/session-evidence.md"
+        - "14-ai-development/work-items/AID-2027-994/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: "Unverified"
@@ -48,9 +49,9 @@ document_metadata:
 ---
 # 生产者屏障注册表、DLQ 治理与迟到派生对账契约（`SR20-01`）
 - 源规范：[根级完整规范文档](../../../03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 源文件版本：b430ae40aaadbef8ea8d0d6a90e4906e8b3f9163
+- 源版本：2234c624b9967cc44997f74f65f29cda4f4f5e51
 - 英文对应：[Producer Barrier Registry, DLQ Governance, and Late-Derivative Reconciliation Contract](../../en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的生产者屏障、DLQ 与迟到派生缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定规范不变量 `I-16`、`I-20`、`I-22`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确**不新增规范不变量**且 **0** 物理 Rust/crate 行号绑定；Owners A–I 之外不存在第十个 Owner）。
+- 状态：`Under-Review` / `Non-Canonical 镜像` / `Unverified`（面向 Issue `#3468` / `SR20-01` 的 Stage-1 Pure-Arch 规范契约；待 Owner 批准；不宣称运行时实现或 CI 已执行；零文件冲突补齐 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 的生产者屏障、DLQ 与迟到派生缺口，绝不触碰 `#3254`，消费 `SR19-02` `#3456` 的 `authoritative_forget_fence_generation`，严格绑定规范不变量 `I-16`、`I-20`、`I-22`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，明确**不新增规范不变量**且 **0** 物理 Rust/crate 行号绑定；Owners A–I 之外不存在第十个 Owner）。
 - 跨层纪元隔离：`attempt_id` 严格限定为单条 `ProducerWork` 的执行栅栏令牌，严禁与 `barrier_epoch`、`fencing_epoch`、`authoritative_forget_fence_generation`、`PermissionEpoch` 或 `CanonicalCommitCursor` 混用、转换或数值比较。
 
 ## 1. 权威 `ProducerClass` 注册表完备性与失败封闭准入
