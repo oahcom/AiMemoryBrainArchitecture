@@ -113,6 +113,7 @@ Compaction must preserve exact canonical refs/source membership, critical names/
 - **Conditionally sufficient:** core requirements met; named non-critical gaps/uncertainty surfaced.
 - **Insufficient:** mandatory requirement missing, stale, materially conflicted or unsupported by evidence.
 - **Unknown:** retrieval completeness, canonical freshness, environment identity or required metadata cannot be established.
+- **Abstained (`ContextOutcome::Abstained`):** governed by `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md`; emitted when attention-budget / hard-gate constraints forbid safe context delivery without fabricating sufficiency (explicitly distinct from `Insufficient` and `Unknown`).
 
 Sufficiency is task/profile/time-specific. It is not a truth guarantee, Agent readiness signal or permission to act. Agent decides whether it has enough information and whether to act under its own policy.
 
@@ -125,7 +126,7 @@ Deterministic overflow degradation MUST follow the fixed L1–L5 order aligned w
 3. **L2 (`P2`):** Evict or trim redundant `P2_EVIDENCE_ANCHOR` excerpts (including optional relation/evidence expansion) while preserving required provenance handles and uncertainty.
 4. **L3:** Execute Stage-1 + Stage-2 fidelity-validated surgical compaction (`§10.2`, delegated to `CM16-04`).
 5. **L4 (`P1`):** Defer eligible `P1_CORE_GOAL` facets (writing `OverflowPlan`, recomputing the dual-track budget, and re-verifying `P0_MANDATORY` and `I-14` `CONFLICT_DISCLOSURE` coverage; optionally requesting narrower candidates from F or deferring refresh if safe).
-6. **L5:** If mandatory `P0_MANDATORY` or `I-14` `CONFLICT_DISCLOSURE` still exceeds budget after L1–L4 are exhausted, fail closed with `ERR_MANDATORY_BUDGET_EXHAUSTED` and report `Insufficient` with exact gaps; NEVER silently drop `P0`, `CONFLICT_DISCLOSURE`, risk, uncertainty, or provenance, and never mislabel sufficiency.
+6. **L5:** If mandatory `P0_MANDATORY` or `I-14` `CONFLICT_DISCLOSURE` still exceeds budget after L1–L4 are exhausted, fail closed with `ERR_MANDATORY_BUDGET_EXHAUSTED` and report `Insufficient` (or `ContextOutcome::Abstained` when triggered under `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md` attention-budget abstention rules) with exact gaps; NEVER silently drop `P0`, `CONFLICT_DISCLOSURE`, risk, uncertainty, or provenance, and never mislabel sufficiency.
 
 ## 8. Metrics and decisions
 

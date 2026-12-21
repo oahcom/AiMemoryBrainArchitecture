@@ -45,7 +45,7 @@ document_metadata:
     zh-CN: null
 ---
 
-<!-- source-revision: cce7b73016018ce98a86de7637963587e24aaf89 -->
+<!-- source-revision: 202d4e2b35a67b29fb7d49ef2a2084d8311f5fb9 -->
 <!-- bilingual-pair: ../../en/06-memory-context/context-budget-and-sufficiency.md -->
 
 # 上下文预算与充分性
@@ -117,6 +117,7 @@ Planner 声明任务特定的需求配置并评估以下 10 项维度：
 - **Conditionally sufficient（有条件充分）：** 核心需求满足；已显式暴露具名非关键缺口/不确定性。
 - **Insufficient（不充分）：** 强制需求缺失、过期、存在实质冲突或缺乏证据支撑。
 - **Unknown（未知）：** 无法确立检索完整性、规范新鲜度、环境身份或必需元数据。
+- **Abstained（`ContextOutcome::Abstained`）：** 由 `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md` 规范治理；当注意力预算或硬门禁约束禁止安全投递上下文且不得伪造充分性时发出（与 `Insufficient` 和 `Unknown` 显式区分）。
 
 充分性取决于任务/配置/时间，不是真值保证、Agent 就绪信号或行动许可。Agent 依自身策略决定是否具备足够信息以及是否行动。
 
@@ -129,7 +130,7 @@ Planner 声明任务特定的需求配置并评估以下 10 项维度：
 3. **L2（`P2`）：** 再淘汰/裁剪冗余的 `P2_EVIDENCE_ANCHOR` 摘录（含可选关系/证据展开），同时保留必需溯源句柄与不确定性。
 4. **L3：** 执行通过 Stage-1 + Stage-2 保真校验的 surgical compaction（`§10.2`，委派至 `CM16-04`）。
 5. **L4（`P1`）：** 延期符合条件的 `P1_CORE_GOAL` facets（写入 `OverflowPlan`、重算双轨预算并复验 `P0_MANDATORY` 与 `I-14` `CONFLICT_DISCLOSURE` 覆盖率；必要时可在安全前提下向 F 请求更窄候选集或延后刷新）。
-6. **L5：** 若 L1–L4 耗尽后强制 `P0_MANDATORY` 或 `I-14` `CONFLICT_DISCLOSURE` 仍超预算，则 fail-closed 返回 `ERR_MANDATORY_BUDGET_EXHAUSTED` 并报告 `Insufficient` 及精确缺口；严禁静默丢弃 `P0`、`CONFLICT_DISCLOSURE`、风险、不确定性或溯源，且严禁误标充分性。
+6. **L5：** 若 L1–L4 耗尽后强制 `P0_MANDATORY` 或 `I-14` `CONFLICT_DISCLOSURE` 仍超预算，则 fail-closed 返回 `ERR_MANDATORY_BUDGET_EXHAUSTED` 并报告 `Insufficient`（在触发 `06-memory-context/cm11-04-attention-budget-and-abstained-contract.md` 注意力预算弃权规则时报告 `ContextOutcome::Abstained`）及精确缺口；严禁静默丢弃 `P0`、`CONFLICT_DISCLOSURE`、风险、不确定性或溯源，且严禁误标充分性。
 
 ## 8. 度量与决策
 

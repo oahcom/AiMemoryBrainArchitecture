@@ -232,8 +232,9 @@ The following schema is normative for the contract envelope, exact snapshot proj
           "maximum": 9007199254740991
         },
         "max_retained_delta_count": {
-          "const": 1024,
-          "maximum": 9007199254740991
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
         },
         "min_retention_horizon_seconds": {
           "const": 900,
@@ -244,11 +245,14 @@ The following schema is normative for the contract envelope, exact snapshot proj
           "maximum": 9007199254740991
         },
         "max_delta_chain_len_for_catchup": {
-          "const": 128,
-          "maximum": 9007199254740991
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
         },
         "max_cumulative_delta_to_snapshot_bytes_ratio": {
-          "const": 0.75
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.75
         },
         "max_fallback_retry_budget": {
           "const": 3,

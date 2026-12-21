@@ -22,7 +22,7 @@ document_metadata:
 # Context Delta Retention, Snapshot Hash, and Gap Fallback Contract (CM18-05)
 
 - Source: [`06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md`](../../../06-memory-context/context-delta-retention-snapshot-hash-and-gap-fallback-contract.md)
-- Source revision: ed70d4473109844632be1d920101ce74287de9b5
+- Source revision: 0474dcf9f63eba8a6866ae7522b9d6868f1827a2
 ## 1. Scope, Non-Overlap, and Invariants
 - **Issue / Track**: `#3660` (`CM18-05`, `DF-03`, `MG-OPEN-04`, Owner G).
 - **Stage 1 Scope**: Normative standalone contract for context delta retention windows, gap-triggered snapshot fallback, canonical snapshot hashing graduation (`aimba-ctx-snap-sha256-jcs-v1`), and durable applied-state audit ledgers.
@@ -233,8 +233,9 @@ The following schema is normative for the contract envelope, exact snapshot proj
           "maximum": 9007199254740991
         },
         "max_retained_delta_count": {
-          "const": 1024,
-          "maximum": 9007199254740991
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1024
         },
         "min_retention_horizon_seconds": {
           "const": 900,
@@ -245,11 +246,14 @@ The following schema is normative for the contract envelope, exact snapshot proj
           "maximum": 9007199254740991
         },
         "max_delta_chain_len_for_catchup": {
-          "const": 128,
-          "maximum": 9007199254740991
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 128
         },
         "max_cumulative_delta_to_snapshot_bytes_ratio": {
-          "const": 0.75
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.75
         },
         "max_fallback_retry_budget": {
           "const": 3,

@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md"
 ---
 - Source: [`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- Source revision: eb6ee50ec1439316871a9c449003864da90a2167
+- Source revision: ccdddfcc0f62c2fd7339e161da1ad725ffe2a119
 
 # Task Requirement Graph, Hard-Filtered Dependency-Gated Marginal Coverage & Cross-Tokenizer Budget Contract (`CM17-05`)
 
@@ -58,6 +58,8 @@ document_metadata:
 - **Stage A — Non-Bypassable Hard Filter & Cost Guard**: MUST reject candidates failing `AUTHZ_DENIED_I13`, `FORGOTTEN_I20`, `STALE_TEMPORAL`, `ENV_MISMATCH`, or `INTEGRITY_FAIL`, and MUST fail-closed reject any candidate with `cost(e) <= 0`, `NaN`, `Inf`, or missing byte/token cost (`ERR_INVALID_CANDIDATE_COST`) strictly before Stage B scoring.
 - **Stage B — Dependency-Gated Coverage Objective & Deterministic Tie-Breaking**: Define dependency-gated coverage objective $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$ with $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$, prerequisite-gated dependency floor $\text{eff\_cov}_u(S) = \text{cov}_u(S)$ iff $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ else $0$ (note: prerequisite threshold gating introduces non-submodular complementarity jumps, so Stage B executes a constrained dependency-gated greedy heuristic without claiming submodular $(1-1/e)$ approximation guarantees), and penalty $\Phi_{\text{pen}}(S)$ for redundancy, latency, compaction distortion, and uncertainty hiding (all weights `[TO_VALIDATE]`). Greedy selection maximizes $\Delta F(e \mid S) / \text{cost}(e)$ and MUST break ties deterministically in ascending lexicographic order of `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)`.
 - **Explicit Sufficiency Reporting**: When mandatory or dependency-gated floors cannot fit, MUST emit `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`; silently truncating `I-14` `CONFLICT_DISCLOSURE` nodes is strictly FORBIDDEN.
+
+> **MG-OPEN-01 Optimizer Precedence Notice (`#4461`):** Where this contract overlaps with `06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md` (`CM17-05`) or `06-memory-context/context-budget-and-sufficiency.md` on Stage B optimizer formulation, dual-track budget accounting, or compaction fidelity, **`CM17-05` + `context-budget-and-sufficiency.md` supersede conflicting provisions here**; this document remains authoritative only for non-conflicting `TaskRequirementGraph` schema and L1–L5 order cross-references.
 
 ## 3. `CrossTokenizerBudgetAccountingContract` (`Owner G` <-> `Owner H`)
 

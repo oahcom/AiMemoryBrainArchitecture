@@ -38,7 +38,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- 源版本：eb6ee50ec1439316871a9c449003864da90a2167
+- 源版本：ccdddfcc0f62c2fd7339e161da1ad725ffe2a119
 
 # 任务需求图、硬过滤依赖门控边际覆盖与跨分词器预算契约（`CM17-05`）
 
@@ -58,6 +58,8 @@ document_metadata:
 - **阶段 A — 不可绕过硬过滤与成本守卫**：在阶段 B 打分前，必须（MUST）100% 拦截触发 `AUTHZ_DENIED_I13`、`FORGOTTEN_I20`、`STALE_TEMPORAL`、`ENV_MISMATCH` 或 `INTEGRITY_FAIL` 的候选，且必须（MUST）对 `cost(e) <= 0`、`NaN`、`Inf` 或缺失字节/Token 成本的候选执行失败封闭拒绝（`ERR_INVALID_CANDIDATE_COST`）。
 - **阶段 B — 依赖门控覆盖目标与确定性平局决胜**：定义依赖门控覆盖目标函数 $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$，其中 $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$，依赖覆盖下限组合规则为：当且仅当 $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ 时 $\text{eff\_cov}_u(S) = \text{cov}_u(S)$，否则为 $0$（注：前置阈值门控会引入非次模互补跃迁，故阶段 B 执行受约束依赖门控贪心启发式而不再宣称次模 $(1-1/e)$ 近似保证）；$\Phi_{\text{pen}}(S)$ 聚合冗余、延迟、压缩失真与不确定性隐藏惩罚（所有权重标 `[TO_VALIDATE]`）。贪心选择最大化 $\Delta F(e \mid S) / \text{cost}(e)$，并列时必须（MUST）按 `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)` 升序字典序执行确定性平局决胜。
 - **显式充分性报告**：当必选或依赖门控底线无法装入时，必须（MUST）显式输出 `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`；严禁（FORBIDDEN）静默截断 `I-14` `CONFLICT_DISCLOSURE` 节点。
+
+> **MG-OPEN-01 优化器优先级声明（`#4461`）：** 本契约与 `06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md`（`CM17-05`）或 `06-memory-context/context-budget-and-sufficiency.md` 在 Stage B 优化器公式、双轨预算核算或压缩保真度存在重叠时，**以 `CM17-05` + `context-budget-and-sufficiency.md` 为准并取代本契约冲突条款**；本文档仅保留无冲突的 `TaskRequirementGraph` 模式与 L1–L5 顺序交叉引用。
 
 ## 3. `CrossTokenizerBudgetAccountingContract`（`Owner G` <-> `Owner H`）
 
