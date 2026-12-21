@@ -446,7 +446,6 @@ jobs:
       issues: read
       checks: write
       actions: read
-      id-token: write
     steps:
       - name: Fast-pass audit log
         if: needs.fast-pass-gate.outputs.fast_pass == 'true'
@@ -610,8 +609,6 @@ jobs:
           AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
           AIMBA_OWNER_GATE_SIGNING_PUBKEY: ${{ vars.AIMBA_OWNER_GATE_SIGNING_PUBKEY || '' }}
           AIMBA_OWNER_GATE_REQUIRE_SIG: ${{ vars.AIMBA_OWNER_GATE_REQUIRE_SIG || '' }}
-          AIMBA_OWNER_GATE_TRIGGER_URL: ${{ vars.AIMBA_OWNER_GATE_TRIGGER_URL || '' }}
-          AIMBA_OWNER_GATE_OIDC_AUDIENCE: ${{ vars.AIMBA_OWNER_GATE_OIDC_AUDIENCE || '' }}
           AIMBA_GIT_REPO_ROOT: ${{ github.workspace }}
           AIMBA_BASE_REF: ${{ github.event.pull_request.base.sha }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}

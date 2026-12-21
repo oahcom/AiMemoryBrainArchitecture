@@ -523,8 +523,12 @@ def trigger_owner_gate_if_configured(
         return False, "trigger_url_unset"
     oidc_url = (os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL") or "").strip()
     oidc_req_token = (os.environ.get("ACTIONS_ID_TOKEN_REQUEST_TOKEN") or "").strip()
+    if not trigger_url.startswith("https://"):
+        return False, "trigger_url_not_https"
     if not oidc_url or not oidc_req_token:
         return False, "oidc_env_unavailable"
+    if not oidc_url.startswith("https://"):
+        return False, "oidc_url_not_https"
     audience = (os.environ.get(TRIGGER_AUDIENCE_ENV) or "").strip() or DEFAULT_TRIGGER_AUDIENCE
     sep = "&" if "?" in oidc_url else "?"
     token_url = f"{oidc_url}{sep}audience={urllib.parse.quote(audience, safe='')}"
@@ -558,14 +562,16 @@ def trigger_owner_gate_if_configured(
             method="POST",
         )
         with opener(trig_req, timeout=8) as resp:
-            status = int(getattr(resp, "status", 202))
+            status = int(getattr(resp, "status", 0))
             return (200 <= status < 300), f"http_{status}"
     except Exception as exc:
         return False, f"trigger_error:{type(exc).__name__}"
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = argv if argv is not None else sys.argv[1:]
+    raw_args = list(argv if argv is not None else sys.argv[1:])
+    trigger_only = "--trigger-only" in raw_args
+    args = [a for a in raw_args if a != "--trigger-only"]
     event_path = args[0] if args else os.environ.get("GITHUB_EVENT_PATH", "")
     if not event_path:
         print("::error::Release PR Owner Gate failed closed: GITHUB_EVENT_PATH is not set.", file=sys.stderr)
@@ -625,6 +631,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"::error::{msg}", file=sys.stderr)
         _write_summary(f"### Release PR Owner Gate: FAILED CLOSED\n\n{msg}\n")
         return 1
+    if trigger_only:
+        print(f"[owner-gate-trigger] trigger-only complete (gate_code={code}): {msg}")
+        return 0
     if code != 0:
         print(f"::error::{msg}", file=sys.stderr)
         _write_summary(f"### Release PR Owner Gate: BLOCKED\n\n{msg}\n")
