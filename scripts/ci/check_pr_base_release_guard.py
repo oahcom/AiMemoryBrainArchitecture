@@ -301,17 +301,13 @@ def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
 
 def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
     number = event["number"]
-    if "allow-main-base" in event["labels"]: return 0, "Allowed: explicit allow-main-base label."
-    if active is None:
-        msg = (f"PR #{number} targets main, but no valid active release branch could be verified.\n"
-               "Reason: main-base PRs are blocked fail-closed when the active release cannot be determined.\n"
-               "Infrastructure PR exception: add the allow-main-base label.")
-        if problem: msg += f"\nActive release status: {problem}"
-        return 1, msg + "\nFix: create or verify the active release branch, then run " + f"gh pr edit {number} --base <verified active release>."
-    return 1, (f"PR #{number} targets main, but the active release branch is {active}.\n"
-               "Reason: daily business PRs must target the active release train.\n"
-               f"Fix: gh pr edit {number} --base {active}\n"
-               "Infrastructure PR exception: add the allow-main-base label.")
+    if not event["is_same_repo"]:
+        return 1, (f"PR #{number} attempts to merge fork branch {event['head_ref']} into main.\n"
+                   "Reason: only same-repository branches may target main directly.")
+    if "allow-main-base" in event["labels"]:
+        return 0, "Allowed: explicit allow-main-base label."
+    return 0, (f"Allowed: same-repo PR #{number} targeting main directly "
+               "(dual-track transition).")
 
 
 def evaluate(event: dict[str, Any], active: str | None, today: date | None = None,
