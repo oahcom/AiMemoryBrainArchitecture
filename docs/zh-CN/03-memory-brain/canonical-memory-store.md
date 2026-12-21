@@ -137,15 +137,36 @@ Lifecycle 不是可变列权威：追加式 LifecycleEvent Stream 才是权威�
 
 ## 11. 错误
 
-NOT_FOUND_OR_NOT_VISIBLE；STALE_VERSION；IDEMPOTENCY_CONFLICT；INVALID_REFERENCE；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_SCHEMA；PROVENANCE_INCOMPLETE；CONTENT_DIGEST_MISMATCH；LIFECYCLE_EVENT_ORDER_ERROR；OUTBOX_LAG；HISTORY_UNAVAILABLE_DUE_TO_FORGET。错误必须结构化且符合信息披露安全要求。
+NOT_FOUND_OR_NOT_VISIBLE；STALE_VERSION；IDEMPOTENCY_CONFLICT；INVALID_REFERENCE；SCOPE_MISMATCH；PERMISSION_DENIED；INVALID_SCHEMA；PROVENANCE_INCOMPLETE；CONTENT_DIGEST_MISMATCH；LIFECYCLE_EVENT_ORDER_ERROR；OUTBOX_LAG；HISTORY_UNAVAILABLE_DUE_TO_FORGET；SERIALIZATION_CONFLICT；SNAPSHOT_EXPIRED；EPOCH_FENCED。错误必须结构化且符合信息披露安全要求。
 
 关于 CAS 竞争、4 级 Outbox 反压、Keyset 分页与懒加载 Evidence 解引用的类型化错误码（`CAS_VERSION_CONFLICT`、`CAS_RETRY_EXHAUSTED`、`BACKPRESSURE_ADVISORY`、`OUTBOX_LAG_THROTTLED`、`OUTBOX_SATURATED`、`INVALID_PAGINATION_MODE`、`EVIDENCE_BUDGET_EXCEEDED`、`EVIDENCE_AUTHZ_DENIED`），参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
+
+### 11.1 结构化并发、读快照租约与纪元错误枚举（SR15-01）
+
+与 `03-memory-brain/commit-cursor-semantics.md` §3.1 对齐，Canonical 读写路径 MUST 输出以下结构化并发与租约错误：
+
+| 错误码 | 触发条件 | 重试 / 恢复契约 |
+|---|---|---|
+| `SERIALIZATION_CONFLICT` | 跨键因果 Canonical 写入发生 CAS 失败、期望 Aggregate Head 不匹配或 SSI rw-antidependency 冲突。 | 调用方 MAY 仅按原始幂等键（`commit_identity` / 操作 ID）在重读最新状态后重试；MUST NOT 消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。 |
+| `SNAPSHOT_EXPIRED` | 读事务或组装后的读快照超过租约 / `max_read_snapshot_ttl`（`30s`，子码 `ERR_SNAP_EXPIRED_REACQUIRE`）、历史保留窗口过期，或因 `ForgetFenceCursor` 推进触发切面作废（子码 `ERR_SNAP_FENCE_ADVANCE_ABORT`）。 | 调用方 MUST 获取新的游标/快照句柄后重试；禁止静默降级至最新状态（`READ COMMITTED`）或无界钉死 WAL/日志。 |
+| `EPOCH_FENCED` | Authority `epoch_or_incarnation`、写者租约或所属 `PermissionEpoch` 已推进，调用方所持纪元过期（读快照子码 `ERR_SNAP_PERM_EPOCH_REVOKED`）。 | 对已围栏的旧租约/旧纪元永久拒绝；**严禁**在过期纪元下自动盲目重试（调用方必须重新获取当前权威/策略纪元）。 |
 
 ## 12. 一致性
 
 Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Commit Receipt、操作包含时的 Lifecycle Event，以及 Outbox Intent。如果所选 Storage 无法原子提交全部内容，必须使用带恢复标记的持久化 Prepare/Commit 协议；不得将部分提交的 Version 暴露为 Canonical。Outbox Consumer 采用 At-least-once；Event ID 和 Aggregate Version 保证处理幂等。Index 和 Graph Projection 可由 Canonical Record 加保留的 Event/Provenance History 重建。
 
 关于规范提交的 4 步单次本地 ACID 事务边界与事务内零外部 RPC/推理规则，参见 `03-memory-brain/canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`SR20-02`，`#3469`，`Under-Review` / `Unverified` / `Candidate`）。
+
+### 12.1 SSI 隔离、SQLite WAL 读快照 TTL、冷压缩与墓碑解耦（SR15-01）
+
+1. **可串行化快照隔离（SSI）冲突边界（`I-01`、`I-16`、`I-17`）：** 朴素快照隔离存在跨键写偏斜（Write Skew）异常。任何在分区内执行跨键因果读写的 Canonical 事务，提交前 MUST 强制执行 SSI 冲突检测（SIRead/rw-antidependency 追踪或等价的期望 Aggregate Head 可串行化 CAS 校验）；冲突事务 MUST 以 `SERIALIZATION_CONFLICT` 中止，且不得消耗 `CanonicalCommitCursor` 或 `AggregateRevision`。
+2. **SQLite WAL 读快照防钉死 TTL（`max_read_snapshot_ttl`）：** 长期未结束的读事务会钉死 SQLite WAL 检查点并导致 WAL 无限膨胀。与 SR15-06 WAL 阈值（`64 MiB` 软阈值 / `256 MiB` 硬上限）及 `03-memory-brain/commit-cursor-semantics.md` §3.1 对齐，所有读事务与组装后的读快照均强制 **No-Renewal Policy**，默认租约 `default_read_snapshot_lease_ms = 5000 [TO_VALIDATE]`，权威硬上限 `max_read_snapshot_ttl = 30s`（`30000 ms`，严禁超越）。超过租约或 `30s` 硬上限时 MUST 立即作废快照并以 `SNAPSHOT_EXPIRED`（`ERR_SNAP_EXPIRED_REACQUIRE`）拒绝后续读取，使 WAL 检查点可回落至 `64 MiB` 软阈值以下；禁止静默降级至最新状态或隐式刷新游标。
+3. **冷压缩水位线与 `CanonicalCommitCursor.sequence` 禁归零不变量（`I-01`、`I-16`、`I-17`）：** 冷压缩 MAY 仅对严格低于分区内显式 `compaction_watermark_seq` 的已提交历史记录执行快照条带（Snapshot Stripe）归并。冷压缩 MUST NOT 将 `CanonicalCommitCursor.sequence` 归零、重置或回退——包括全历史压缩或节点重启恢复场景。压缩后的所有后续提交 MUST 在该分区历史最高已提交序列之上保持严格单调递增。
+4. **防复活权威遗忘墓碑解耦（`I-20`、`#3329`/`#3333`）：** 权威遗忘墓碑（Canonical Forget Tombstone）MUST 与冷压缩快照条带及派生 ANN/索引软删墓碑严格解耦。在法定/策略保留窗口与防复活屏障条件满足之前，冷压缩 MUST NOT 物理清除或丢弃受保护的权威遗忘墓碑；重放压缩快照条带与水位线之后的提交 MUST 保证已遗忘目标零复活。
+5. **可证伪验收门禁（规范性契约判据；当前实现符合性仍为 OPEN）：**
+   - **Gate-SR15-01-A（WAL 读快照钉死阻断）：** 注入持续 `> 30s` 的长读事务并并发写入 10,000 条记录，断言在到达 `max_read_snapshot_ttl` 时以 `SNAPSHOT_EXPIRED` 终止，且 WAL 体积在随后 2 个检查点周期内回落至 `64 MiB` 软阈值以下。
+   - **Gate-SR15-01-B（游标单调与墓碑存活）：** 触发冷压缩并跨重启恢复，断言 `CanonicalCommitCursor.sequence` 严格单调递增（永不归零/回退），受保护权威遗忘墓碑 100% 存活且重放零复活。
+   - **Gate-SR15-01-C（元数据与双语一致性）：** CI 断言 `03-memory-brain/` 与 `docs/{en,zh-CN}/03-memory-brain/` 无 `Non-Canonical` / `Normative vs Informative` 元数据冲突且索引覆盖率 100%。
 
 ## 13. 安全 / Scope
 
