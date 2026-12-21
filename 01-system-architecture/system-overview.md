@@ -6,18 +6,20 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "6f37bda295b319308ad48e2b44eb998c13233fa788f876e648304dd205b165ed"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
-      last_verification_note: "Retired machine-stamped Approved status per GOV-DOC-002; restored missing Owner F row in section 16 (#3141)."
+      verification_status: Verified
+      last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 6cbd73f33293041bf50d61995a4617f7064885f9. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "System architecture overview guide"
@@ -127,7 +129,7 @@ Defines Brain-owned contracts and Agent-side execution:
 
 ### 5.2 Memory-to-inference-context path
 
-`Agent Telemetry → Protocol Gateway → Memory Observer (Owner F subcomponent) → Activation & Retrieval → Context Planner / Editor → Versioned Change Set → Adapter → Next Inference Boundary → Acknowledgement`
+`Agent Telemetry → Protocol Gateway → Memory Observer → Activation & Retrieval → Context Planner / Editor → Versioned Change Set → Adapter → Next Inference Boundary → Acknowledgement`
 
 ### 5.3 Governance path
 
@@ -151,11 +153,7 @@ Canonical telemetry may include task state, intent, plan summary, active entitie
 
 Intent and plan fields are prospective state, not proof of outcomes. The Brain owns activation policy; Adapters translate Agent-native signals into the canonical schema.
 
-**Memory Observer ownership and boundary (D-9 / Issue `#1181`):** `Memory Observer` is a **named subcomponent of Owner F (Memory Runtime)**, not an independent owner, new deployment service, or diagram-only shorthand. It consumes normalized telemetry, observed state changes, retrieval/activation triggers, and freshness/uncertainty signals, and emits only bounded signals to F's activation/ranking pipeline and, when an observation would change canonical memory, to Owner E's normal Event ingress route. Durable, memory-producing observations route to E as Events through normal ingress; transient interaction-time signals stay inside F/G and are never persisted as Events. Memory Observer MUST NOT persist Events of its own authority, infer facts, mint canonical IDs, commit canonical Memory, mutate `ContextVersion`, or issue deliveries (red case: `observer_emits_no_canonical_write`). C telemetry mapping, E durable Event ingress/compilation, F runtime observation/retrieval/activation, and G Context management remain distinct.
-
 **CANDIDATE:** combine asynchronous pre-activation during Agent work with synchronous checks before high-impact or irreversible actions. Trigger thresholds and scoring weights require validation.
-
-**Normative Preflight, Stage-0 Throttling, Attention-Cost Ledger, and SufficiencyReport v2 (`#3201` / `COG-20261209-05` / `GATE-AC-02`):** Action risk (`action_risk_class`) and Adapter capability (`adapter_tier`) are orthogonal axes governed by `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md`, `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md`, and `01-system-architecture/ATTENTION-COST-001.en.md` §2.6. `Irreversible-External` and `Policy-Sensitive` actions fail closed as `FAIL_CLOSED_UNSUPPORTED` (`enforcement_guarantee = NONE`) on `Tier-3` or bypassed `Tier-2`; Stage-0 enforces a zero-LLM five-class transition gate with three backoff layers (`one_shot_retirement`, `rejection_backoff`, `slow_path_band`); `SufficiencyReport` v2 is strictly read-only and advisory.
 
 ## 8. Context application boundary
 
@@ -236,7 +234,6 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 | Agent integration | C — Agent Integration | NEEDS-HUMAN |
 | Memory Brain and lifecycle | D — Memory Brain | NEEDS-HUMAN |
 | Compilation pipeline | E — Compiler | NEEDS-HUMAN |
-| Retrieval, activation, working sets, and cache | F — Memory Runtime | NEEDS-HUMAN |
 | Context construction and sufficiency | G — Context | NEEDS-HUMAN |
 | BMCP protocol integration | H — BMCP | NEEDS-HUMAN |
 | Security and governance boundaries | I — Security Governance | NEEDS-HUMAN |

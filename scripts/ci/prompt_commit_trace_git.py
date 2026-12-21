@@ -9,13 +9,9 @@ from __future__ import annotations
 
 import re
 import subprocess
-
-try:
-    from .git_batch_reader import GitBatchReader
-except ImportError:
-    from git_batch_reader import GitBatchReader
 from pathlib import Path
 
+_VALID_GIT_KINDS = frozenset({"blob", "tree", "commit", "tag"})
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 PLACEHOLDERS = {
     "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
@@ -112,22 +108,86 @@ class _GitBatchReader:
 
     def __init__(self, root: Path) -> None:
         self.root = root
-        self._reader = GitBatchReader(root)
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._check_proc: subprocess.Popen[bytes] | None = None
         self._resolve_commit_cache: dict[str, str | None] = {}
         self._is_ancestor_cache: dict[tuple[str, str], bool] = {}
         self._path_cache: dict[tuple[str, str], bytes | None] = {}
         self._blob_cache: dict[str, bytes | None] = {}
         self._path_oid_cache: dict[tuple[str, str], str] = {}
 
+    def _ensure_batch(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is None:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"], cwd=self.root,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            )
+        return self._batch_proc
+
+    def _ensure_check(self) -> subprocess.Popen[bytes]:
+        if self._check_proc is None:
+            self._check_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"], cwd=self.root,
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+            )
+        return self._check_proc
+
     @staticmethod
     def _parse_header(header_line: bytes, spec: str) -> tuple[str, str, int] | None:
-        return GitBatchReader._parse_header(header_line, spec)
+        if not header_line or not header_line.endswith(b"\n"):
+            raise RuntimeError(f"unexpected EOF from git cat-file for {spec!r}")
+        line = header_line.rstrip(b"\r\n")
+        parts = line.split()
+        if len(parts) >= 2 and parts[-1] == b"missing":
+            return None
+        if len(parts) != 3:
+            raise RuntimeError(f"malformed git cat-file header for {spec!r}: {line!r}")
+        try:
+            oid = parts[0].decode("ascii").lower()
+            kind = parts[1].decode("ascii")
+            size = int(parts[2])
+        except (UnicodeDecodeError, ValueError) as exc:
+            raise RuntimeError(f"malformed git cat-file header for {spec!r}: {line!r}") from exc
+        if not HEX40.fullmatch(oid) or kind not in _VALID_GIT_KINDS or size < 0:
+            raise RuntimeError(f"malformed git cat-file header for {spec!r}: {line!r}")
+        return oid, kind, size
+
+    @staticmethod
+    def _read_exact(stream, size: int, spec: str) -> bytes:
+        chunks: list[bytes] = []
+        remaining = size
+        while remaining > 0:
+            chunk = stream.read(remaining)
+            if not chunk:
+                raise RuntimeError(f"truncated git cat-file payload for {spec!r}")
+            chunks.append(chunk)
+            remaining -= len(chunk)
+        return b"".join(chunks)
 
     def batch_check(self, spec: str) -> tuple[str, str, int] | None:
-        return self._reader.batch_check(spec)
+        if "\n" in spec or "\r" in spec or "\x00" in spec:
+            return None
+        proc = self._ensure_check()
+        assert proc.stdin is not None and proc.stdout is not None
+        proc.stdin.write((spec + "\n").encode("utf-8"))
+        proc.stdin.flush()
+        return self._parse_header(proc.stdout.readline(), spec)
 
     def batch_read(self, spec: str) -> tuple[str, str, bytes] | None:
-        return self._reader.batch_read(spec)
+        if "\n" in spec or "\r" in spec or "\x00" in spec:
+            return None
+        proc = self._ensure_batch()
+        assert proc.stdin is not None and proc.stdout is not None
+        proc.stdin.write((spec + "\n").encode("utf-8"))
+        proc.stdin.flush()
+        parsed = self._parse_header(proc.stdout.readline(), spec)
+        if parsed is None:
+            return None
+        oid, kind, size = parsed
+        payload = self._read_exact(proc.stdout, size, spec)
+        if proc.stdout.read(1) != b"\n":
+            raise RuntimeError(f"malformed git cat-file terminator for {spec!r}")
+        return oid, kind, payload
 
     def resolve_commit(self, value: object) -> str | None:
         if not real(value) or not re.fullmatch(r"[0-9a-fA-F]{7,40}", str(value)):
@@ -197,13 +257,30 @@ class _GitBatchReader:
         return oid
 
     def close(self) -> None:
-        self._reader.close()
-
-    def __enter__(self) -> "_GitBatchReader":
-        return self
-
-    def __exit__(self, exc_type, exc, tb) -> None:
-        self.close()
+        for proc in (self._batch_proc, self._check_proc):
+            if proc is None:
+                continue
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                    proc.wait()
+                try:
+                    if proc.stdout is not None:
+                        proc.stdout.close()
+                except OSError:
+                    pass
+        self._batch_proc = None
+        self._check_proc = None
 
 
 def manifest_paths(root: Path, commit: str) -> list[str]:

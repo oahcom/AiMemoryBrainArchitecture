@@ -149,4 +149,3 @@ All Phase 1 Event Store implementations **MUST** pass the following 6 falsifiabl
 - **No Queue Dispatch or Worker Leases:** Queue delivery, worker leases, compiler processing-state transitions beyond initial `Pending`, and distributed transactions remain outside this unit.
 - **Separate Policy Authorities:** Retention/Forget policy authorization (`09-security-governance`), schema migration governance, and cross-module idempotency namespace governance (`./accepted-receipt-and-idempotency-contract.md`) remain separate authoritative contracts.
 - **Pure-Architecture Boundary:** This document specifies normative Phase 1 architecture semantics only and does not modify `crates/**`, `scripts/ci/**`, or `.github/workflows/**`.
-<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

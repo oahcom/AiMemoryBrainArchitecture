@@ -10,6 +10,7 @@ Exit status:
 from __future__ import annotations
 
 import argparse
+import atexit
 import hashlib
 import json
 import re
@@ -21,11 +22,6 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 import yaml
-
-try:
-    from .git_batch_reader import GitBatchReader
-except ImportError:
-    from git_batch_reader import GitBatchReader
 
 from failure_set_diff import (
     Failure,
@@ -256,32 +252,131 @@ class Git:
         self._verified_commits: dict[str, str] = {}
         self._object_type_cache: dict[str, str | None] = {}
         self._ancestor_cache: dict[tuple[str, str], bool] = {}
-        try:
-            self._batch_reader = GitBatchReader(root)
-        except ValueError as exc:
-            raise Incomplete(f"invalid Git batch reader configuration: {exc}") from exc
+        self._batch_proc: subprocess.Popen[bytes] | None = None
+        self._batch_check_proc: subprocess.Popen[bytes] | None = None
+        atexit.register(self.close)
 
     def close(self) -> None:
-        self._batch_reader.close()
+        for attr in ("_batch_proc", "_batch_check_proc"):
+            proc = getattr(self, attr, None)
+            setattr(self, attr, None)
+            if proc is None:
+                continue
+            try:
+                if proc.stdin is not None:
+                    proc.stdin.close()
+            except OSError:
+                pass
+            try:
+                proc.wait(timeout=2)
+            except Exception:
+                try:
+                    proc.terminate()
+                    proc.wait(timeout=2)
+                except Exception:
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+            for pipe in (proc.stdout, proc.stderr):
+                if pipe is not None:
+                    try:
+                        pipe.close()
+                    except OSError:
+                        pass
 
-    def __enter__(self) -> "Git":
-        return self
+    def _ensure_batch(self) -> subprocess.Popen[bytes]:
+        if self._batch_proc is not None and self._batch_proc.poll() is None:
+            return self._batch_proc
+        try:
+            self._batch_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise Incomplete(f"cannot execute git cat-file --batch: {exc}") from exc
+        return self._batch_proc
 
-    def __exit__(self, exc_type, exc, tb) -> None:
-        self.close()
+    def _ensure_batch_check(self) -> subprocess.Popen[bytes]:
+        if (
+            self._batch_check_proc is not None
+            and self._batch_check_proc.poll() is None
+        ):
+            return self._batch_check_proc
+        try:
+            self._batch_check_proc = subprocess.Popen(
+                ["git", "cat-file", "--batch-check"],
+                cwd=self.root,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
+        except OSError as exc:
+            raise Incomplete(
+                f"cannot execute git cat-file --batch-check: {exc}"
+            ) from exc
+        return self._batch_check_proc
 
     def _batch_check_query(self, spec: str) -> tuple[str, str] | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch_check()
+        assert proc.stdin is not None and proc.stdout is not None
         try:
-            info = self._batch_reader.batch_check(spec)
-        except (OSError, RuntimeError, TimeoutError) as exc:
+            proc.stdin.write((spec + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
             raise Incomplete(f"git cat-file --batch-check failed: {exc}") from exc
-        return (info[0], info[1]) if info is not None else None
+        if not header:
+            self.close()
+            raise Incomplete(f"git cat-file --batch-check closed unexpectedly for {spec}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            return None
+        parts = line.split()
+        if len(parts) < 3:
+            raise Incomplete(f"unexpected git cat-file --batch-check header for {spec}: {line!r}")
+        return parts[0], parts[1]
 
     def _batch_read_blob(self, spec: str) -> bytes | None:
+        if "\n" in spec or "\r" in spec:
+            return None
+        proc = self._ensure_batch()
+        assert proc.stdin is not None and proc.stdout is not None
         try:
-            return self._batch_reader.read_blob(spec)
-        except (OSError, RuntimeError, TimeoutError) as exc:
+            proc.stdin.write((spec + "\n").encode("utf-8"))
+            proc.stdin.flush()
+            header = proc.stdout.readline()
+        except OSError as exc:
+            self.close()
             raise Incomplete(f"cannot read Git blob {spec}: {exc}") from exc
+        if not header:
+            self.close()
+            raise Incomplete(f"git cat-file --batch closed unexpectedly for {spec}")
+        line = header.decode("utf-8", "replace").rstrip("\r\n")
+        if line.endswith(" missing") or line.endswith(" ambiguous"):
+            return None
+        parts = line.split()
+        if len(parts) < 3:
+            raise Incomplete(f"unexpected git cat-file --batch header for {spec}: {line!r}")
+        obj_type = parts[1]
+        try:
+            size = int(parts[2])
+        except ValueError as exc:
+            raise Incomplete(f"invalid blob size for {spec}: {line!r}") from exc
+        data = proc.stdout.read(size)
+        trailer = proc.stdout.read(1)
+        if len(data) != size or trailer != b"\n":
+            self.close()
+            raise Incomplete(f"truncated git cat-file --batch payload for {spec}")
+        if obj_type != "blob":
+            return None
+        return data
 
     def run(self, *args: str) -> bytes:
         try:

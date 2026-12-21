@@ -89,10 +89,9 @@ The only alternate/recovery transitions are:
 - `COMMIT_DECIDED -> OWNER_COMMIT_PENDING -> PUBLISHED` only by idempotently completing every required participant and reading back the matching durable visibility pointer and PublicationReceipt. A coordinator `COMMIT_WON` alone is not publication.
 - `ABORT_DECIDED -> SUPPRESSED_QUARANTINED -> TERMINAL` only after every prepared participant is durably rolled back and no publication/replay path remains. Absence of a commit decision or timeout alone is not proof of abort; a deterministic authoritative abort/no-admission result is required.
 - `RUNNING / STAGED_PRIVATE / DEPENDENCY_REGISTRATION_PENDING -> RETRY_QUEUED`; preserve WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate current D fence and I authorization before source access or execution.
-- `RETRY_QUEUED -> DLQ_PARKED` is nonterminal while replay or publication remains possible; retry-budget exhaustion or DLQ parking alone NEVER transitions to `TERMINAL`. `LEASE_EXPIRED` is an attempt/lease condition, not a terminal work state.
+- `RETRY_QUEUED -> DLQ_PARKED` is nonterminal while replay or publication remains possible. `LEASE_EXPIRED` is an attempt/lease condition, not a terminal work state.
 - `LEASED -> RETRY_QUEUED` on lease expiry; preserve the same WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate the current D fence and I authorization before source access or execution.
 - `DLQ_PARKED -> RETRY_QUEUED` only on authorized replay; preserve the same WorkItemId and lineage, allocate a new AttemptId/LeaseId, and revalidate the current D fence and I authorization before dispatch.
-- `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` (**active-`ForgetFence` auto-convergence, Issue #3094**): whenever an active `ForgetFence` covers a `DLQ_PARKED` work item's source lineage, E MUST NOT wait for manual DLQ replay; after authorized fence-lineage suppression validation, E revokes all DLQ/outbox replay paths, isolates any staged data, transitions `DLQ_PARKED -> SUPPRESSED_QUARANTINED`, submits `CompleteProducerWork`, and enters `TERMINAL` upon D's immutable `ProducerWorkTerminalReceipt` (retaining fail-closed `UNKNOWN_RECONCILIATION` / `DLQ_PARKED` if fence, authorization, or rollback verification is unavailable), preventing permanent `BARRIER_OPEN` deadlock.
 - Fence/permission denial or an accepted abort may move private work to `SUPPRESSED_QUARANTINED`; terminality still requires durable no-future-publication evidence and D acceptance.
 - `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` covers cancellation, policy suppression and permanent-rejection dispositions such as `CANCELLED_NO_OUTPUT`. These reach `TERMINAL` only with durable no-future-publication proof and D acceptance; there is no separate cancelled state.
 
@@ -131,7 +130,7 @@ Phase 1 is limited to one I policy domain. Atomicity across multiple I policy do
 | Accepted | `ACCEPTED` | No D admission implied |
 | D_Registration_Pending | `D_REGISTRATION_PENDING` | Request may have committed; E must resolve by stable ProducerWorkItemId/digest |
 | Registered | `REGISTERED` | D Registration Receipt exists; barrier high-water/registration identity is durable |
-| Queued / Retry / DeadLettered | `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Same D registration remains open; retry/DLQ alone does not disappear from barrier. When an active `ForgetFence` covers a `DLQ_PARKED` item's source lineage, E executes authorized auto-convergence `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` and commits `ProducerWorkTerminalReceipt` without manual replay |
+| Queued / Retry / DeadLettered | `QUEUED` / `RETRY_QUEUED` / `DLQ_PARKED` | Same D registration remains open; retry/DLQ does not disappear from barrier |
 | Leased / LeaseExpired | `LEASED` | D can correlate active/expired LeaseId + AttemptId; expiration is not terminal |
 | Running / Staged | `RUNNING` / `STAGED_PRIVATE` | D registration remains open; E progress is telemetry, not barrier completion |
 | DependencyRegistered | `DEPENDENCIES_COMPLETE` | D dependency inventory has every required direct/transitive edge receipt |
@@ -316,12 +315,12 @@ This section supersedes earlier wording that could imply D has not defined seman
 | Lease expiry | Attempt/lease expired; WorkItem remains open | Invalidates that attempt only. Never terminal or barrier closure. |
 | Attempt identity | New AttemptId per execution attempt | Append-only audit identity; never replaces WorkItemId. |
 | Retry | Same WorkItemId; new AttemptId | Reuse D registration; recheck current authorization/fence. Never create a second logical registration for retry. |
-| DLQ | Same WorkItemId and lineage, durable failure reason | Remains barrier-open while replay/publication is possible; parking/deleting queue entry alone is not terminal. Under an active covering `ForgetFence`, authorized auto-convergence (`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` + `ProducerWorkTerminalReceipt`) drains the barrier without manual replay. |
+| DLQ | Same WorkItemId and lineage, durable failure reason | Remains barrier-open while replay/publication is possible. Parking/deleting queue entry is not terminal. |
 | Replay | Same WorkItemId, new AttemptId, original source/receipt refs | Reauthenticate and reauthorize; recheck fence before dereference, staging, dependency registration and publication. |
 | Recompile | New DerivationRunId linked to original source/intent | D requires explicit linked child/re-admission decision. Whether a distinct child ProducerWorkItemId is required remains OPEN-RECOMPILE-01. |
 | Terminal disposition | D ProducerWorkTerminalReceipt + all output/attempt evidence | CompleteProducerWork only after every output is published with receipts or suppressed/quarantined and no attempt can later publish. |
 
-The work lifecycle consumed here is the single canonical machine in §2 of this document; this Phase 3.5 revalidation adds no state and no transition. Retry re-enters `RETRY_QUEUED` under the same WorkItemId with a new AttemptId; `DLQ_PARKED` alone and lease expiry are non-terminal, while an active covering `ForgetFence` triggers authorized auto-convergence `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` with `ProducerWorkTerminalReceipt`. A suppression/quarantine path requires durable no-future-publication proof and D terminal acceptance.
+The work lifecycle consumed here is the single canonical machine in §2 of this document; this Phase 3.5 revalidation adds no state and no transition. Retry re-enters `RETRY_QUEUED` under the same WorkItemId with a new AttemptId; `DLQ_PARKED` and lease expiry are non-terminal. A suppression/quarantine path requires durable no-future-publication proof and D terminal acceptance.
 
 **DECIDED by D:** ProducerClass/WorkItem distinction; RegisterProducerWork/InstallForgetFence shared ordering; immutable ProducerRegistryVersion + ProducerRegistrationHighWater; dependency durability before visibility; final publish linearization; terminal/reconciliation receipts. **OPEN:** callable transport/API and wire errors; H/B/I identity serialization; I PermissionEpoch current-decision binding; I global inventory reconciliation; exact recompile child identity; named Storage owner and validated atomic realization; executable conformance. No endpoint or implementation is claimed to exist or pass.
 
@@ -369,7 +368,7 @@ No E queue insertion, lease, source dereference, execution, retry, DLQ replay, r
 
 - Lease renewal retains WorkItemId, AttemptId and LeaseId; it advances only the lease epoch/expiry under a current authorization/fence check.
 - Lease expiry revokes the old lease/attempt's ability to publish. Recovery preserves WorkItemId and lineage, creates a new AttemptId/LeaseId, and re-resolves D work state plus current I PermissionEpoch and D ForgetFence before source access.
-- Retry and DLQ parking alone do not close D barrier membership; DLQ is nonterminal while replay or publication remains possible. However, when an active `ForgetFence` covers a `DLQ_PARKED` item's source lineage, E MUST execute authorized fence-suppression auto-convergence (`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`), revoke all replay paths, and submit `CompleteProducerWork` for `ProducerWorkTerminalReceipt` without waiting for manual DLQ replay.
+- Retry and DLQ parking do not close D barrier membership. DLQ is nonterminal while replay or publication remains possible.
 - DLQ replay/outbox replay uses the same WorkItemId, CompileIntentId, source EventRef/MemoryVersion and request digest; it creates a new AttemptId and lease, then rechecks all current controls.
 - Recompile uses the same WorkItemId and original source lineage, a new DerivationRunId and immutable output artifact/version IDs. It must not mint a new AcceptedReceipt or use a new WorkItemId to evade an old fence. D must explicitly confirm any child-registration representation while preserving root barrier identity.
 - Terminal disposition is allowed only after all attempts are revoked/expired, all outputs are either published with receipts or suppressed/quarantined, no dependency/publication outcome is UNKNOWN, no outbox/DLQ/replay path can dispatch, and D accepts CompleteProducerWork. FAILED_PARKED is nonterminal.
@@ -377,7 +376,7 @@ No E queue insertion, lease, source dereference, execution, retry, DLQ replay, r
 
 ### 4. Canonical state-machine mapping (not a separate machine)
 
-The only normative E transitions are in `compiler-state-and-producer-admission.md` §2, and the single authoritative D 10-state `ProducerWork` enum (`Registered`, `CapturedByBarrier`, `Staged`, `DependencyRegistered`, `PublishEligible`, `Published`, `Suppressed`, `Rejected`, `RetryPending`, `Terminal`) with its deterministic many-to-one projection from §2 is frozen in `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1 (aligned with `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3). This phase record maps its lifecycle vocabulary onto §2 and D's 10-state enum; it does not add transitions or an independent terminality rule.
+The only normative transitions are in `compiler-state-and-producer-admission.md` §2. This phase record maps its lifecycle vocabulary as follows; it does not add transitions or an independent terminality rule.
 
 | Phase 3.6 label | Canonical state | Clarification |
 |---|---|---|
@@ -385,21 +384,13 @@ The only normative E transitions are in `compiler-state-and-producer-admission.m
 | `DEPENDENCY_REGISTRATION_PENDING` | `DEPENDENCY_REGISTRATION_PENDING` | Unknown/partial registration stays private |
 | `DEPENDENCY_REGISTERED` | `DEPENDENCIES_COMPLETE` | Requires the complete D dependency receipt set |
 | `PUBLISH_PENDING` | `PREPARE_HIDDEN` or `DECISION_PENDING` | Use `PREPARE_HIDDEN` only when every required participant is durably prepared; otherwise remain pending/private |
-| `UNKNOWN_RECONCILIATION` | `UNKNOWN_RECONCILIATION` | Fail-closed reconciliation hold preserving the pre-ambiguity D state (`PublishEligible` / `RetryPending` / `CapturedByBarrier` / Phase 3.6.2 `OUTCOME_UNKNOWN`) with attempts frozen (no new `AttemptId`/`LeaseEpoch`); resolve the same operation ID/digest against the owning authority; no timeout inference |
+| `UNKNOWN_RECONCILIATION` | `UNKNOWN_RECONCILIATION` | Resolve the same operation ID/digest; no timeout inference |
 | `PUBLISHED` | `PUBLISHED` | Requires participant commit and matching durable PublicationReceipt readback |
 | `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | Remains nonterminal until no-future-publication proof and D acceptance |
-| `RETRY_QUEUED` / `DLQ_PARKED` | Same canonical state (D `RetryPending`) | DLQ alone remains nonterminal while replay is possible; under an active covering `ForgetFence`, auto-converges `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` with `ProducerWorkTerminalReceipt` |
-| D `ProducerWork.ABSENT` | `RECEIVED` / `VALIDATING` / `ACCEPTED` / `D_REGISTRATION_PENDING` | D-side pre-registration status. If a registration request may have been sent and its acknowledgement was lost, remain in `D_REGISTRATION_PENDING` and resolve by stable ProducerWorkItemId + digest; an observed absence alone is not proof of non-admission |
-| D `ProducerWork.Registered` | `REGISTERED` (`QUEUED` / `LEASED` / `RUNNING` attempt sub-phases) | Authoritative D registration exists; execution sub-phases are owned by `AttemptId`/`LeaseId` |
-| D `ProducerWork.CapturedByBarrier` | Pre-fence `REGISTERED` / in-flight `RUNNING` captured in `BarrierSnapshot` | Canonical top-level state (`Registered -> CapturedByBarrier`, `ProducerRegistrationSequence <= ProducerRegistrationHighWater`, existing pre-fence `AttemptId`/`LeaseId` only; grants no publication permission); later pre-terminal states (`Staged`, `DependencyRegistered`, `PublishEligible`, `RetryPending`) remain tracked as `barrier-open` snapshot members so every canonical E state projects unambiguously to a single D enum value |
-| D `ProducerWork.Staged` | `STAGED_PRIVATE` / `DEPENDENCY_REGISTRATION_PENDING` | Private staging; incomplete dependency set remains non-visible |
-| D `ProducerWork.DependencyRegistered` | `DEPENDENCIES_COMPLETE` | Complete direct/transitive dependency receipt set durable |
-| D `ProducerWork.PublishEligible` | `PREPARE_HIDDEN` / `DECISION_PENDING` / `COMMIT_DECIDED` / `OWNER_COMMIT_PENDING` | Revocable pre-commit evaluation only; hidden until atomic visibility commit and `PublicationReceipt` readback |
-| D `ProducerWork.Published` | `PUBLISHED` | Committed `PUBLISHED` receipt and visibility marker read back |
-| D `ProducerWork.Suppressed` | `ABORT_DECIDED` / `SUPPRESSED_QUARANTINED` | Suppressed/quarantined; enters `Terminal` only after no-future-publication proof and D acceptance |
-| D `ProducerWork.Rejected` | `REJECTED` | Durably denied; enters `Terminal` after D records rejection disposition |
-| D `ProducerWork.Terminal` | `TERMINAL` | Immutable D `ProducerWorkTerminalReceipt` committed |
-| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | Fail-closed reconciliation hold preserving the pre-ambiguity D state (`PublishEligible` / `RetryPending` / `CapturedByBarrier`) with attempts frozen (no new `AttemptId`/`LeaseEpoch`); reconcile the same operation ID/digest and do not infer commit or abort from timeout or missing local state |
+| `RETRY_QUEUED` / `DLQ_PARKED` | Same canonical state | DLQ remains nonterminal while replay is possible |
+| D `ProducerWork.ABSENT` | `RECEIVED` / `VALIDATING` | D-side pre-registration status. If a registration request may have been sent and its acknowledgement was lost, remain in `D_REGISTRATION_PENDING` and resolve by stable ProducerWorkItemId + digest; an observed absence alone is not proof of non-admission |
+| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | D-side publication/decision outcome ambiguity; reconcile the same operation ID/digest and do not infer commit or abort from timeout or missing local state |
+| D `ProducerWork.STAGED` | `STAGED_PRIVATE` | D-side projection label; private staging |
 | D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D-side projection label for the same private staging state |
 | D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D-side projection label; the complete set is durable |
 | D `Publish.FINAL_GATE_PENDING` | `PREPARE_HIDDEN` / `DECISION_PENDING` | D-side projection label for the open prepare/decision window |

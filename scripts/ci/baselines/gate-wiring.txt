@@ -27,9 +27,3 @@
 scripts/check_policy_inheritance.py expires_on=2027-03-31
 scripts/governance/status_migration/check_status_gates.py expires_on=2027-03-31
 scripts/ci/audit_closed_pr_content.py expires_on=2027-06-30
-# scripts/ci/audit_stale_work_item_claims.py
-#   The only workflow invocation was `--help` in workflow_dispatch-only
-#   repository-hygiene.yml; it did not audit claim/event refs or PR state.
-#   Keep this explicit, short-lived debt until an event-scoped, bounded audit
-#   is wired into the automatic PR gate.
-scripts/ci/audit_stale_work_item_claims.py expires_on=2026-12-27

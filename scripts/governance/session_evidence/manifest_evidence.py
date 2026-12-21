@@ -8,11 +8,6 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from .issue_ref_dedupe import (
-    classify_issue_refs_block_line,
-    has_duplicate_issue_refs,
-    is_valid_issue_ref,
-)
 from .field_parsing import (
     PR_MAPPING_TABLE_GUIDANCE,
     _explicit_no_related_issue_declaration,
@@ -238,7 +233,6 @@ def _yaml_scalar(value: str) -> Any:
 def parse_manifest_session_entries(
     manifest: str,
     manifest_path: str,
-    repo: str | None = None,
 ) -> list[dict]:
     lines = manifest.splitlines()
 
@@ -280,7 +274,6 @@ def parse_manifest_session_entries(
             entry,
             manifest_path,
             legacy=True,
-            repo=repo,
         )
         return [entry]
 
@@ -304,7 +297,6 @@ def parse_manifest_session_entries(
     entries = []
     current = None
     in_issue_refs = False
-    issue_refs_indent: int | None = None
     issue_refs_seen = False
 
     for line in lines:
@@ -324,7 +316,6 @@ def parse_manifest_session_entries(
                 "issue_refs": [],
             }
             in_issue_refs = False
-            issue_refs_indent = None
             issue_refs_seen = False
             continue
 
@@ -349,12 +340,10 @@ def parse_manifest_session_entries(
 
             if remainder == "":
                 in_issue_refs = True
-                issue_refs_indent = None
                 continue
 
             if re.fullmatch(r"\[\s*\]", remainder):
                 in_issue_refs = False
-                issue_refs_indent = None
                 continue
 
             raise ValidationError(
@@ -362,32 +351,22 @@ def parse_manifest_session_entries(
                 "declare issue_refs as a block list or as []"
             )
 
-        if in_issue_refs:
-            action, payload = classify_issue_refs_block_line(
-                line,
-                manifest_path,
-                ValidationError,
-                expected_indent=issue_refs_indent,
+        issue_item = re.match(
+            r"^\s{6,}-\s*(.*?)\s*$",
+            line,
+        )
+        if issue_item and in_issue_refs:
+            current["issue_refs"].append(
+                _yaml_scalar(issue_item.group(1))
             )
-            if action == "skip":
-                continue
-            if action == "item":
-                if issue_refs_indent is None:
-                    issue_refs_indent = len(line) - len(line.lstrip(" "))
-                current["issue_refs"].append(_yaml_scalar(payload))
-                continue
-            if action == "exit_section":
-                in_issue_refs = False
-                issue_refs_indent = None
-                continue
+            continue
 
         field = re.match(
-            r"^ {4}([a-z0-9_]+)\s*:\s*(.*?)\s*$",
+            r"^\s{4}([a-z0-9_]+)\s*:\s*(.*?)\s*$",
             line,
         )
         if field:
             in_issue_refs = False
-            issue_refs_indent = None
             key = field.group(1)
 
             if key in current:
@@ -409,7 +388,6 @@ def parse_manifest_session_entries(
         _validate_manifest_entry(
             entry,
             f"{manifest_path} entry #{index}",
-            repo=repo,
         )
 
     return entries
@@ -419,7 +397,6 @@ def _validate_manifest_entry(
     entry: dict,
     location: str,
     legacy: bool = False,
-    repo: str | None = None,
 ) -> None:
     required = ("role",) + MANIFEST_FIELDS
 
@@ -443,16 +420,18 @@ def _validate_manifest_entry(
             f"{location}: issue_refs must be a list"
         )
 
-    # Offline syntax-only check here; PR-to-Issue linkage is enforced separately
-    # below against linked_numbers so unit tests and manifest parsing stay offline.
-    for ref in refs:
-        if not isinstance(ref, str) or not is_valid_issue_ref(ref):
-            raise ValidationError(
-                f"{location}: invalid issue_refs value: {ref!r}"
-            )
+    # OD-A3 permits an entry whose evidence is declared at PR scope
+    # without attribution to any linked Issue.
+    if len(refs) != len(set(refs)):
+        raise ValidationError(
+            f"{location}: duplicate issue_refs"
+        )
 
-    if has_duplicate_issue_refs(refs, repo=repo):
-        raise ValidationError(f"{location}: duplicate issue_refs")
+    for ref in refs:
+        if not isinstance(ref, str):
+            raise ValidationError(
+                f"{location}: invalid issue_refs value"
+            )
 
     for field in MANIFEST_FIELDS:
         value = entry[field]

@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Canonical source blob bde7189a640bd7e7050a70a6452be00e63a02c64 on session-i-security-governance-2026-11-16"
+        - "Canonical source blob 71df6aaf21bb1767cd9fe5c947581b871325e023 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
@@ -49,7 +49,7 @@ document_metadata:
 
 - Owner：Session I
 - 源规范：[规范性原文](../../../09-security-governance/scope-and-revocation-policy.md)
-- 源版本：bde7189a640bd7e7050a70a6452be00e63a02c64
+- 源版本：d3a9a36014b86861b221d9d41ae0af3f51c62ee4
 - 状态：**DECIDED（Phase 1）：** 撤销语义、单调递增的 `PermissionEpoch` 推进与传播、按边界区分的重新授权矩阵，以及禁止静默恢复。外部接收方证明与端到端强制执行证据仍为 **OPEN**；这些证据缺口不改变也不降级已裁定的 DECIDED Phase 1 语义。
 - `ActorRef` 和 `ScopeRef` 的稳定类型及引用语义仅由 Owner B 的领域引用契约规定。
 - 安全主体身份及授权断言属于 Owner I 的安全契约职责范围。
@@ -346,13 +346,13 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 
 规范化负载编码、受保护头部结构、签名信封和精确待签名字节的构造规则，以 [Principal/Actor 授权契约](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope) 为规范性依据。本节消费该契约，不得定义另一种序列化或签名格式。
 
-- **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。由本地验证器配置（绝不可由调用方控制）的 `uint64` 时钟偏差上界 `max_clock_skew_sec` 必须满足硬上限 `0 < max_clock_skew_sec <= 300` 秒（`300s` 硬上限；暂定默认基线 `30s` `[TO_VALIDATE]`），并采用带溢出检查的 `uint64` 算术求值（`not_before <= trusted_now.checked_add(max_clock_skew_sec)` 与 `trusted_now < not_after.checked_add(max_clock_skew_sec)`）；`max_clock_skew_sec == 0`、`> 300`、`uint64` 溢出或不可信时钟回拨均必须 Fail-closed 拒绝（`DENY`）。
-- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。新签名与实时受保护请求授权必须使用 `ACTIVE` 密钥及当前 `i_permission_epoch`。轮换期间的任何重叠期都必须注册明确的起止边界（`GRACE`），且处于 `GRACE` 的未撤销旧密钥严格限制于离线只读历史归档/恢复重放验证——严禁用于签署、签发或授权新的实时受保护请求。将 `ACTIVE` 密钥切入 `GRACE` 时必须（MUST）按 `audit-and-exception-governance.md` §1.1 同步锚定经认证的防回滚 `pre-GRACE` 独立 Witness 检查点，显式绑定 `grace_entered_at_checkpoint_seq == checkpoint_payload.checkpoint_seq`、`grace_entered_at_ledger_sequence == checkpoint_payload.covered_ledger_sequence` 与 `grace_entered_at_utc == checkpoint_payload.signed_at_utc`（`<= not_after`）。仅当同时满足以下全部四项条件时，方允许使用未撤销 `GRACE` 密钥进行离线历史重放验证：(1) 验证发生在已注册轮换重叠起止宽限边界之内；(2) 历史操作时间戳已签署在归档记录或证明信封载荷内部，并与该归档记录具备密码学完整性绑定（绝不由调用方提供）；(3) 凭据已签署的 `not_before`/`not_after` 区间覆盖该经认证的历史时间戳（且落于 `[not_before, grace_entered_at_utc)` 内）；(4) 独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1）：该归档记录或证明信封经独立证明包含于上述经认证 `pre-GRACE` Witness 检查点（或更早连续 Witness 检查点，`checkpoint_seq <= grace_entered_at_checkpoint_seq` 且 `sequence_number <= grace_entered_at_ledger_sequence`、时间不晚于 `grace_entered_at_utc`），防止未吊销 `GRACE` 密钥倒签新的历史记录。未知密钥版本、不支持/已淘汰算法、降级尝试、将 `GRACE`/`RETIRED` 密钥用于新签名或实时受保护请求、缺少经认证历史时间戳绑定、缺少或超切点的独立见证 `pre-GRACE` 存在性证明（含倒签 `GRACE` 密钥记录），以及超出已注册宽限边界的旧密钥凭据均必须拒绝。撤销（`REVOKED`）严格优先于宽限/重叠期。
+- **新鲜度：** Owner I 必须针对每类凭据定义有限的证据最大年龄和允许时钟偏差。只有签名时间未超出允许的未来偏差、凭据处于当前 not-before/expiry 有效区间内、且证据年龄不超过已配置最大值时，请求才可通过。缺少边界、证据陈旧/过期、时间戳无效或超出未来偏差均必须拒绝。可信时间或新鲜度策略不可用时必须 Fail-closed。本政策不隐含任何统一数值窗口。
+- **密钥/算法版本：** 验证器只能接受已注册密钥版本和显式支持的算法版本。轮换期间的任何重叠期都必须注册明确的起止边界。退役密钥仅可在该有界重叠期内接受，且必须未被撤销，凭据自身也必须仍在有效期内。未知密钥版本、不支持/已淘汰算法、降级尝试以及重叠期结束后的旧密钥凭据均必须拒绝。撤销优先于重叠期。
 - **撤销：** 验证器必须确认 Issuer/策略域当前撤销状态，以及连续的 PermissionEpoch/事件高水位。凭据/密钥已撤销、快照过期、事件缺失、序号断档或撤销权威不可用时，即使签名有效、本地 TTL 未过期或先前曾 ALLOW，也必须拒绝请求。
 - **防重放：** Nonce/请求编号在其 Issuer/Principal/受众/操作绑定及有效区间内必须唯一。首次使用必须在受保护操作跨越提交/披露点之前以原子方式登记。重复或过期值必须拒绝。重放状态读取/写入失败或状态不确定时必须拒绝；不得将其当作缓存未命中或新请求。
 - **服务故障与恢复：** 验证超时、服务不可用、响应格式错误或结果不确定时，所有边界都必须拒绝受保护操作。服务恢复后，边界必须认证验证服务、将权威信任与撤销状态核对至连续高水位、使陈旧决策/租约/缓存失效，并在恢复操作前重新授权。不得重放先前的 ALLOW，也不得要求人工删除陈旧状态。
 
-本契约仅冻结验证行为以及未撤销 `GRACE` 密钥的有界离线历史重放验证（禁止将 `GRACE` 密钥用于新签名和实时受保护请求）。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
+本契约仅冻结验证行为和有界旧密钥接受规则。自动密钥轮换、KMS 调度/编排和无感凭据迁移仍属于 Phase 2 候选。
 
 <a id="mandatory-adversarial-rejection-cases-a10-2"></a>
 ### 17. 强制攻击对抗拒绝用例（A10-2）
@@ -362,13 +362,9 @@ Break-glass 不得在其明确操作/资源/Scope/受众绑定之外授权，不
 | 签名有效，但 Principal 没有执行目标操作/资源/Scope 的授权 | DENY | 身份与授权绑定 |
 | 凭据或签名密钥已撤销 | DENY | 当前权威 RevocationState / PermissionEpoch |
 | 签名证据陈旧、过期或超出允许的未来时钟偏差 | DENY | 证据新鲜度窗口 |
-| 验证器 `max_clock_skew_sec` 为 `0`、超过 `300` 秒、触发 `uint64` 算术溢出或遭遇不可信时钟回拨 | DENY | 证据新鲜度窗口（`0 < max_clock_skew_sec <= 300s` 及带溢出检查的 `uint64` 算术） |
 | 重放此前已接受的 Nonce/请求编号 | DENY | 原子防重放状态 |
 | 签名使用不支持或已淘汰的算法 | DENY | 已注册密钥/算法版本策略 |
-| 凭据使用 `GRACE` 或已退役密钥用于新签名或实时受保护请求 | DENY | 有界旧密钥处置（要求 `ACTIVE` 密钥 + 当前 `i_permission_epoch`） |
-| 离线历史归档/恢复重放使用未撤销 `GRACE` 密钥，但超出已注册宽限边界、缺少经认证且完整性绑定的历史时间戳、凭据相对于该时间戳已过期/尚未生效，或缺少独立见证 `pre-GRACE` 存在性证明（`audit-and-exception-governance.md` §1.1，如倒签 `GRACE` 密钥记录） | DENY | 有界旧密钥处置（`#3220` A1 四条件重放规则 + §1.1 独立见证 `pre-GRACE` 存在性证明） |
-| 签名或重放证明引用未注册或未知的密钥 / 密钥版本 | DENY | 已注册密钥/算法版本策略 |
-| 离线历史归档/恢复重放使用已从 `GRACE` 迁移为 `REVOKED` 的密钥，即使历史时间戳仍处于有效窗口内 | DENY | 当前权威 RevocationState（撤销严格覆盖宽限） |
+| 凭据在已注册的重叠/宽限边界之后仍使用退役密钥 | DENY | 有界旧密钥处置 |
 
 与在途请求竞态的撤销事件，必须在请求自身的提交/披露线性化点重新检查。如果该点尚未越过，则当前 Epoch 拒绝时请求中止；如果已经越过，则不得声称能追溯回滚已披露字节，但必须停止所有后续受保护工作并审计该竞态。
 
@@ -677,13 +673,13 @@ Every cryptographically authenticated protected request MUST be evaluated agains
 
 The canonical payload encoding, protected-header structure, signature envelope and exact signing-input byte construction are normative requirements defined by [the Principal/Actor authorization contract](principal-actor-and-authorization-contract.md#canonical-signed-payload-and-signature-envelope). This section consumes that contract and MUST NOT define an alternative serialization or signature format.
 
-- **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. The local verifier-configured (never caller-controlled) `uint64` clock-skew bound `max_clock_skew_sec` MUST satisfy the hard ceiling `0 < max_clock_skew_sec <= 300` seconds (`300s` hard cap; provisional default baseline `30s` `[TO_VALIDATE]`), evaluated using checked `uint64` arithmetic (`not_before <= trusted_now.checked_add(max_clock_skew_sec)` and `trusted_now < not_after.checked_add(max_clock_skew_sec)`); `max_clock_skew_sec == 0`, `> 300`, `uint64` overflow, or untrusted clock rollback MUST fail closed (`DENY`).
-- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. New signing and live protected request authorization MUST use an `ACTIVE` key plus current `i_permission_epoch`. Any overlap during rotation MUST have a registered start and end boundary (`GRACE`), and an unrevoked prior key in `GRACE` is restricted strictly to offline read-only historical archive/recovery replay verification—it MUST NOT sign, issue, or authorize new live protected requests. Transitioning an `ACTIVE` key into `GRACE` MUST synchronously anchor an authenticated, anti-rollback-protected pre-GRACE independent Witness checkpoint (per `audit-and-exception-governance.md` §1.1) explicitly binding `grace_entered_at_checkpoint_seq == checkpoint_payload.checkpoint_seq`, `grace_entered_at_ledger_sequence == checkpoint_payload.covered_ledger_sequence`, and `grace_entered_at_utc == checkpoint_payload.signed_at_utc` (`<= not_after`). Offline historical replay verification with an unrevoked `GRACE` key is permitted ONLY when all four conditions hold: (1) verification occurs inside the registered rotation-overlap start/end grace boundary, (2) the historical operation timestamp is signed inside the archived record or proof envelope payload and cryptographically integrity-bound to that archived record (never caller-supplied), (3) the credential's signed `not_before`/`not_after` interval covers that authenticated historical timestamp (within `[not_before, grace_entered_at_utc)`), and (4) independent Witness pre-GRACE existence proof (`audit-and-exception-governance.md` §1.1): the archived record or proof envelope is independently proven included in that authenticated pre-GRACE Witness checkpoint (or an earlier contiguous Witness checkpoint with `checkpoint_seq <= grace_entered_at_checkpoint_seq` and `sequence_number <= grace_entered_at_ledger_sequence` at/before `grace_entered_at_utc`), preventing an unrevoked `GRACE` key from backdating new historical records. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts, `GRACE`/`RETIRED` keys used for new signing or live protected requests, missing authenticated historical timestamp binding, missing or post-cutover independent Witness pre-GRACE existence proof (including backdated `GRACE`-key records), and old-key credentials outside the registered grace boundary MUST be denied. Revocation (`REVOKED`) strictly overrides grace/overlap.
+- **Freshness:** Owner I MUST define a finite maximum evidence age and permitted clock-skew bound for each credential class. A request passes only when its signed time is not beyond the allowed future skew, its credential is currently within not-before/expiry bounds, and its evidence age does not exceed the configured maximum. Missing bounds, stale/expired evidence, invalid timestamps or time beyond the future-skew bound MUST be denied. Trusted time or freshness-policy unavailability MUST fail closed. No universal numeric window is implied by this policy.
+- **Key/algorithm version:** The verifier MUST accept only a registered key version and an explicitly supported algorithm version. Any overlap during rotation MUST have a registered start and end boundary. A retired key MAY be accepted only within that bounded overlap, only while not revoked, and only for credentials whose own validity window remains current. Unknown key versions, unsupported/deprecated algorithms, downgrade attempts and old-key credentials after the overlap end MUST be denied. Revocation takes precedence over overlap.
 - **Revocation:** The verifier MUST establish current issuer/domain revocation state and its continuous PermissionEpoch/event high-water mark. A revoked credential/key, stale snapshot, missing event, sequence gap or unavailable revocation authority MUST deny the request regardless of credential signature validity, local TTL or prior ALLOW.
 - **Anti-replay:** The nonce/request ID MUST be unique within its issuer/principal/audience/action binding and validity interval. First use MUST be atomically recorded before the protected action crosses its commit/disclosure point. Duplicate or expired values MUST be denied. Replay-state read/write failure or uncertain state MUST deny; it MUST NOT be treated as a cache miss or fresh request.
 - **Service failure and recovery:** Verification timeout, service unavailability, malformed response or indeterminate result MUST deny protected operations across all boundaries. After recovery, a boundary MUST authenticate the verifier, reconcile authoritative trust and revocation state through a continuous high-water mark, invalidate stale decisions/leases/caches and reauthorize before resuming. It MUST NOT replay an earlier ALLOW or require manual deletion of stale state.
 
-The contract freezes verification behavior and bounded offline historical replay verification of unrevoked `GRACE` keys (denying `GRACE` keys for new signing and live protected requests). Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
+The contract freezes verification behavior and bounded old-key acceptance only. Automated key rotation, KMS scheduling/orchestration and transparent credential migration remain Phase 2 candidates.
 
 
 <a id="mandatory-adversarial-rejection-cases-a10-2"></a>
@@ -694,13 +690,8 @@ The contract freezes verification behavior and bounded offline historical replay
 | Signature is valid but the Principal has no grant for the requested action/resource/Scope | DENY | Identity-to-Authorization Binding |
 | Credential or signing key is revoked | DENY | Current authoritative RevocationState / PermissionEpoch |
 | Signed evidence is stale, expired or outside the permitted future clock skew | DENY | Evidence Freshness Window |
-| Verifier `max_clock_skew_sec` is `0`, exceeds `300` seconds, triggers `uint64` arithmetic overflow, or encounters an untrusted clock rollback | DENY | Evidence Freshness Window (`0 < max_clock_skew_sec <= 300s` & checked `uint64` arithmetic) |
 | A previously accepted nonce/request ID is replayed | DENY | Atomic Anti-Replay state |
 | Signature uses an unsupported or deprecated algorithm | DENY | Registered Key/Algorithm Version policy |
-| Credential uses a `GRACE` or retired key for new signing or a live protected request | DENY | Bounded legacy-key handling (`ACTIVE` key + current `i_permission_epoch` required) |
-| Offline historical archive/recovery replay uses an unrevoked `GRACE` key outside the registered grace boundary, without an authenticated integrity-bound historical timestamp, with an expired/not-yet-valid credential relative to that timestamp, or without an independent Witness pre-GRACE existence proof (`audit-and-exception-governance.md` §1.1, e.g. backdated `GRACE`-key record) | DENY | Bounded legacy-key handling (`#3220` A1 four-condition replay rule + §1.1 Witness pre-GRACE existence proof) |
-| Signature or replay proof references an unregistered or unknown key / key version | DENY | Registered Key/Algorithm Version policy |
-| Offline historical archive/recovery replay uses a key transitioned from `GRACE` to `REVOKED`, even when the historical timestamp lies within the registered validity window | DENY | Current authoritative RevocationState (revocation strictly overrides grace) |
+| Credential uses a retired key after the registered overlap/grace boundary | DENY | Bounded legacy-key handling |
 
 A revocation event that races an in-flight request MUST be checked again at the request's own commit/disclosure linearization point. If that point has not passed, the request aborts when the current epoch denies it; if it has passed, no retroactive rollback of disclosed bytes is claimed, but all subsequent protected work is stopped and the race is audited.
-<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

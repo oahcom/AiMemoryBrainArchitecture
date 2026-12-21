@@ -8,7 +8,7 @@ document_metadata:
       decision_status: Draft
     evidence_verification:
       verification_status: Verified
-      last_verified_date: "2026-12-15"
+      last_verified_date: "2026-12-09"
     usage_status: Active
     modification_status: Modified
   authority:
@@ -24,19 +24,19 @@ document_metadata:
 
 ## 1. Authority Mapping, Verdict Model, and Freshness
 
-This ledger provides the single authoritative evidence mapping for `RT-01`–`RT-20` in the V3 frozen contract (`13-engineering-decisions/architecture-freeze-v3-contract.md` §4, covering `OD-01`–`OD-04`, `BR-01`–`BR-05b`, `NT-02`–`NT-10`) together with the historical pre-`#4131` De-Rust audit snapshot (legacy Rust-era registries `scripts/ci/rt_gates.json`, `scripts/ci/rt_contract.json`, and `scripts/ci/check_rt_gates.py` were removed in `#4131` De-Rust; on the active pure-architecture branch, `scripts/ci/rt_verdict_v2.py`, `scripts/ci/schemas/rt_verdict_v2.schema.json`, and `scripts/ci/rt_gates_provenance.py` enforce fail-closed three-axis verdicts, ledger freshness, and strict SHA provenance, with CI workflow wiring still tracked in `#3328`).
+This ledger provides the single authoritative mapping between `RT-01`–`RT-20` in the V3 frozen contract (`13-engineering-decisions/architecture-freeze-v3-contract.md` §4, covering `OD-01`–`OD-04`, `BR-01`–`BR-05b`, `NT-02`–`NT-10`) and the machine-enforced registries (`scripts/ci/rt_gates.json` and `scripts/ci/rt_contract.json`, executed by `scripts/ci/check_rt_gates.py` and `scripts/ci/check_rt_contract.py` in `.github/workflows/arch-gates.yml`).
 
-- **Anchored baseline SHA**: `2bba3b192b18b99d3620fb552a4d401d19dc3c20` (`2026-12-15`, `release/2026-12-15`, `0 crates/**`; includes `#3328` three-axis verdict schema `scripts/ci/schemas/rt_verdict_v2.schema.json` with single-source-of-truth `process_exit_code` & `ci_policy` reconciliation, fail-closed exit code `2` & ledger freshness checks in `scripts/ci/rt_verdict_v2.py`, strict `UNKNOWN` SHA rejection in `scripts/ci/rt_gates_provenance.py`, and removal of orphaned post-`#4131` De-Rust `scripts/ci/rt_gates/*` scaffolding).
+- **Anchored baseline SHA**: `5dd3778303cdde9f59add7840b835cb4f4d0170d` (`2026-12-09`, `0 crates/**`; includes `36b6d6d1f` stdout/selector isolation hardening in `check_rt_contract.py`, `29/29` checker unit tests passing, `rt_gates.json` static audit `path_missing=0`, `registered_pending=0`).
 - **Tracked issues**: Parent `#2620`, Umbrella `#1865`–`#1873`, and NT-10 benchmark tracking `#1874`.
 - **Three-tier fail-closed verdicts**:
   - `PROVEN`: Locatable tests and source at the baseline SHA cover every V3 frozen invariant for the gate with zero tautologies, zero false-green markers, zero skips, and zero production-path bypasses.
   - `PARTIAL`: Real tests or static gates pass for part of the contract, but at least one V3 invariant retains an explicit gap or deferred Rust-side debt.
   - `UNVERIFIED`: Existing tests rely on tautologies or never invoke the production transition under test, providing no independent contract proof regardless of exit code `0`.
-- **Freshness & anti-false-green rules**: All 20 rows below bind to baseline `2bba3b192b18b99d3620fb552a4d401d19dc3c20` (pure-arch branch refresh; `crates/**` unchanged). Any PR modifying referenced tests, implementations, registries, checkers, or workflows must refresh affected rows in the same PR. Exit code `0`, `SkipTest`, missing `case_names`, or over-broad stdout markers (such as `rt_18_catalog_parity.rs:996`) never count as `PROVEN`.
+- **Freshness & anti-false-green rules**: All 20 rows below bind to baseline `5dd3778303cdde9f59add7840b835cb4f4d0170d`. Any PR modifying referenced tests, implementations, registries, checkers, or workflows must refresh affected rows in the same PR. Exit code `0`, `SkipTest`, missing `case_names`, or over-broad stdout markers (such as `rt_18_catalog_parity.rs:996`) never count as `PROVEN`.
 
 ## 2. RT-01–RT-20 Single-Source Evidence Matrix
 
-Summary at baseline `2bba3b192b18b99d3620fb552a4d401d19dc3c20` (preserving the historical pre-`#4131` De-Rust audit snapshot): **Independent verdicts = `1 PROVEN` (`RT-04`) / `18 PARTIAL` / `1 UNVERIFIED` (`RT-08`)**; **historical contract tally = `PASS=1` (`RT-04`, `coverage_complete=true`) / `FAIL=0` / `UNVERIFIED=19` (`coverage_complete=false`, exit code `2`)**; legacy `rt_gates.json` and `rt_contract.json` were removed in `#4131` De-Rust, and the table below preserves historical Rust-side targets and debt notes (excluding non-evidence `crates/bmcp-server/tests/rt_scenarios.rs`).
+Summary at baseline `5dd3778303cdde9f59add7840b835cb4f4d0170d`: **Independent verdicts = `1 PROVEN` (`RT-04`) / `18 PARTIAL` / `1 UNVERIFIED` (`RT-08`)**; **`rt_contract.json` = `PASS=1` (`RT-04`, `coverage_complete=true`) / `FAIL=0` / `UNVERIFIED=19` (`coverage_complete=false`, exit code `2`)**; **`rt_gates.json` = 20/20 registered paths resolvable** (excluding non-evidence `crates/bmcp-server/tests/rt_scenarios.rs`; parenthesized counts denote file-level test functions, with `case_names` subset selection noted explicitly where narrower).
 
 | Gate | V3 Contract & Umbrella | Verdict / `rt_contract.json` | Registered Evidence Targets (`rt_gates.json`) | Verified Coverage & Honest Remaining Gaps |
 |---|---|---|---|---|
@@ -77,6 +77,6 @@ Summary at baseline `2bba3b192b18b99d3620fb552a4d401d19dc3c20` (preserving the h
 
 ## 4. Promotion & Closure Criteria
 
-1. **Three-axis verdict & anti-drift discipline**: `scripts/ci/rt_verdict_v2.py` and `scripts/ci/rt_gates_provenance.py` enforce the three-axis verdict schema, complete `RT-01..RT-20` coverage, ledger freshness, and strict 40-hex SHA provenance, keeping incomplete or empty runs fail-closed (`UNVERIFIED`, exit code `2`; CI workflow wiring remains tracked in `#3328`).
+1. **Dual-registry discipline**: `check_rt_gates.py --run` verifies that all registered paths and `case_names` exist and execute with zero silent skips; `check_rt_contract.py` keeps the 19 incomplete gates at `coverage_complete: false` (`UNVERIFIED`, exit code `2`) until real proofs land.
 2. **Rust-side unfreeze closure**: Promoting any non-`PROVEN` gate requires closing its Rust-side debt in `crates/**` (rewriting `RT-08` against real Stage transitions, wiring `RT-01` `AdmissionLedgerPort`, adding `RT-10` mixed-taint differential equivalence, `RT-14` cross-process crash-erasure audit, `RT-18` `OutputTaintPolicy`/`EffectParity`, `RT-20` NT-10 benchmarks, and `bmcp-server` `VerifiedReadAuthority` reads) and re-verifying in the same PR before setting `coverage_complete: true` and `PROVEN`.
 3. **Bilingual parity**: `13-engineering-decisions/rt-evidence-ledger.md` and `13-engineering-decisions/rt-evidence-ledger.en.md` must stay strictly mirrored on baseline SHA, verdict counts, RT-01–RT-20 rows, and Umbrella mappings.

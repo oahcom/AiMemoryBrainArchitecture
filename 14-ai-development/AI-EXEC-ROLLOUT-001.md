@@ -1,6 +1,5 @@
 ---
 document_metadata:
-  steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
   role: guide
   lifecycle:
@@ -39,7 +38,7 @@ document_metadata:
   bilingual_counterpart:
     source: null
     en: "docs/en/14-ai-development/AI-EXEC-ROLLOUT-001.md"
-    zh-CN: "docs/zh-CN/14-ai-development/AI-EXEC-ROLLOUT-001.md"
+    zh-CN: null
 ---
 # AI-EXEC-ROLLOUT-001 — AI Development Ecosystem Loop Rollout Plan
 # AI 开发生态循环先行方案 —— 先闭环，后加强

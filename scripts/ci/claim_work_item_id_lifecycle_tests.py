@@ -504,34 +504,27 @@ class TreeFallbackTests(unittest.TestCase):
         self.assertIn("not present in the local repository", str(caught.exception))
 
     def test_blob_content_is_never_accepted_as_a_partial_body(self):
-        missing_deadbeef = "0" * 32 + "deadbeef"
-        missing_cafe = "0" * 36 + "cafe"
-
         class UnencodedBlobApi:
             def repo_path(self, suffix):
                 return "/repos/o/r" + suffix
 
             def call(self, method, path, body=None):
-                if path.endswith("/" + missing_deadbeef):
+                if path.endswith("/deadbeef"):
                     return 200, {
-                        "sha": missing_deadbeef,
+                        "sha": "deadbeef",
                         "encoding": "none",
                         "content": "",
                     }
                 return 200, {
-                    "sha": missing_cafe,
+                    "sha": "cafe",
                     "encoding": "base64",
                     "content": "@@@@",
                 }
 
         with self.assertRaises(claim_tool.ApiError):
-            claim_tool._blob_text(
-                UnencodedBlobApi(), missing_deadbeef, repo_root=self.fixture.path
-            )
+            claim_tool._blob_text(UnencodedBlobApi(), "deadbeef")
         with self.assertRaises(claim_tool.ApiError):
-            claim_tool._blob_text(
-                UnencodedBlobApi(), missing_cafe, repo_root=self.fixture.path
-            )
+            claim_tool._blob_text(UnencodedBlobApi(), "cafe")
 
 
 

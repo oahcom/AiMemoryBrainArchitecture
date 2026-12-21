@@ -8,7 +8,6 @@ Exit status:
   2 INCOMPLETE (required Git data, commit history, or ledger evidence is unavailable)
 """
 from __future__ import annotations
-# Wave 2 Batch 1 supersedes reconciliation: #4139, #4147, #4150, #4153
 
 import argparse
 import hashlib

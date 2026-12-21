@@ -127,31 +127,6 @@ resolve_push_before_sha() {
   fi
 }
 
-resolve_source_revision_pointer_base_ref() {
-  local event_name="${GITHUB_EVENT_NAME:-${EVENT_NAME:-}}"
-  local zero_sha="0000000000000000000000000000000000000000"
-  local base_ref=""
-  case "$event_name" in
-    pull_request)
-      base_ref="${PR_BASE_SHA:-${SEG4_PR_BASE_SHA:-${BASELINE_REF:-}}}"
-      ;;
-    merge_group)
-      base_ref="${MERGE_GROUP_BASE_SHA:-${MG_BASE:-${SEG4_PR_BASE_SHA:-${BASELINE_REF:-}}}}"
-      ;;
-    push)
-      base_ref="${PUSH_BEFORE:-${EVENT_BEFORE:-${SEG4_PR_BASE_SHA:-${BASELINE_REF:-}}}}"
-      ;;
-    *)
-      return 1
-      ;;
-  esac
-  if [ -z "$base_ref" ] || [ "$base_ref" = "$zero_sha" ]; then
-    echo "::error::source_revision_pointers ratchet failed closed: missing or zero base SHA for ${event_name} event" >&2
-    return 2
-  fi
-  printf '%s\n' "$base_ref"
-}
-
 run_pr_body_live_check() {
   local live_env rc
   live_env="$(mktemp)" || return $?

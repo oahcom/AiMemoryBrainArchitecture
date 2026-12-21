@@ -149,4 +149,3 @@ Event Store **必须**维护显式持久化的双坐标 `dedup_retention_lower_b
 - **不包含队列调度与 Worker Lease**：Queue Dispatch 投递、Worker Lease、初始 `Pending` 之后的处理状态迁移以及分布式事务均不属于本单元。
 - **独立策略权威**：Retention/Forget 授权策略（`09-security-governance`）、版本化 Schema 迁移治理以及跨域幂等命名空间治理（[accepted-receipt-and-idempotency-contract.md](./accepted-receipt-and-idempotency-contract.md)）由各自独立规范负责。
 - **纯架构红线**：本契约仅冻结 Phase 1 纯架构语义，不修改 `crates/**`、`scripts/ci/**` 或 `.github/workflows/**`。
-<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

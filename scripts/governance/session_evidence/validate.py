@@ -89,13 +89,6 @@ sys.modules.setdefault(
 )
 
 from .blob_pins import BlobPinError, verify_blob_pins  # noqa: F401, E402
-from .issue_ref_dedupe import (  # noqa: F401, E402
-    _issue_ref_dedupe_key,
-    classify_issue_refs_block_line,
-    has_duplicate_issue_refs,
-    is_valid_issue_ref,
-    parse_positive_issue_number,
-)
 from .checks import (  # noqa: F401, E402
     check_01_pr_fields_and_issue_references,
     check_02_pr_declaration_and_references,

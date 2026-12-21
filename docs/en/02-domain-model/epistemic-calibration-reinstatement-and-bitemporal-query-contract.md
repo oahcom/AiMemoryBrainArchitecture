@@ -115,4 +115,3 @@ document_metadata:
 - [Time in XTDB — Bitemporality](https://docs.xtdb.com/about/time-in-xtdb.html)
 - [Datomic Information Model](https://docs.datomic.com/datomic-overview.html)
 - [W3C PROV-O](https://www.w3.org/TR/prov-o/)
-<!-- Aimba-Supersedes-Reconciliation: #3971 (57752862f0ec8f6a526a3575615e8c2d487c012e) -->

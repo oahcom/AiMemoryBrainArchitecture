@@ -25,8 +25,7 @@ document_metadata:
     supersession:
       supersedes:
         - "02-domain-model/phase-2-domain-extension.md"
-        - "02-domain-model/phase-2-domain-extension.zh-CN.md"
-      supersession_reason: "Supersedes frozen historical-archive documents 02-domain-model/phase-2-domain-extension.md and its normative semantic peer 02-domain-model/phase-2-domain-extension.zh-CN.md with the updated domain extension boundary specification from PR #3078 per GOV-DOC-002."
+      supersession_reason: "Supersedes frozen historical-archive document 02-domain-model/phase-2-domain-extension.md with the updated domain extension boundary specification from PR #3078 per GOV-DOC-002."
       effective_date: "2026-12-10"
     archival:
       archived_date: null
@@ -271,7 +270,7 @@ The following are deliberately not added to `memory-domain` by this specificatio
 - E-owned compiler stages, extraction, inference, model/method execution and derived-memory production.
 - F-owned retrieval, ranking, activation and temporal query execution.
 
-ScopeRef remains a domain applicability/namespace reference. It is not an authorization grant. The OPEN scope-composition algebra is not silently decided by this extension; its target candidate specification is documented in [Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope `I-20` Quarantine Contract](formal-scope-composition-algebra-contract.md) (`Under-Review` / `Candidate` / `Unverified`), pending formal freeze and ADR sign-off.
+ScopeRef remains a domain applicability/namespace reference. It is not an authorization grant. The OPEN scope-composition algebra is not silently decided by this extension.
 
 ## 5. Migration impact on Phase 1 Rust model
 
@@ -315,7 +314,7 @@ These are acceptance requirements for future implementation, not claims that tes
 ## 7. Decisions intentionally left open
 
 - Relation vocabulary registry governance and compatibility/versioning.
-- Formal Scope composition algebra remains OPEN pending formal freeze and ADR sign-off; see [Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope `I-20` Quarantine Contract](formal-scope-composition-algebra-contract.md) (`Under-Review` / `Candidate` / `Unverified`) for the target candidate specification.
+- Formal Scope composition algebra.
 - Fuzzy/approximate time canonical representation details.
 - Whether Entity profile revisions require a first-class EntityVersion type.
 - Provenance DAG cycle/compaction policy.

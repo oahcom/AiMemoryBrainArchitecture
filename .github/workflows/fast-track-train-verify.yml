@@ -18,17 +18,16 @@ jobs:
   fast-track-unit-tests:
     name: Fast-Track Unit Tests (PR Head)
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     permissions:
       contents: read
     steps:
       - name: Checkout PR head
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
         with:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -40,14 +39,13 @@ jobs:
     name: Verify Release Train Commits & Emit Exemption Manifest
     if: github.base_ref == 'main' && startsWith(github.head_ref, 'release/')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     outputs:
       requires_strict_owner_review: ${{ steps.train_gate.outputs.requires_strict_owner_review || steps.train_gate_bootstrap.outputs.requires_strict_owner_review }}
       skipped_pr_count: ${{ steps.train_gate.outputs.skipped_pr_count || steps.train_gate_bootstrap.outputs.skipped_pr_count }}
       strict_pr_count: ${{ steps.train_gate.outputs.strict_pr_count || steps.train_gate_bootstrap.outputs.strict_pr_count }}
     steps:
       - name: Checkout repository with full history
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.base.sha || github.base_ref }}
@@ -81,7 +79,7 @@ jobs:
           fi
 
       - name: Set up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
 
@@ -198,7 +196,7 @@ jobs:
 
       - name: Upload release train audit manifest
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fast-track-train-manifest
           path: fast-track-train-manifest.json
@@ -207,7 +205,7 @@ jobs:
 
       - name: Upload Owner ACK verdict artifact
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: fast-track-owner-ack-verdict
           path: |

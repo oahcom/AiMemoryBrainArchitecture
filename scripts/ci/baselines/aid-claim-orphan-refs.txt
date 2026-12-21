@@ -76,13 +76,3 @@ AID-2027-201 bcdc260a9e1281533e4cf3f8ca861bf27d926cb5
 # missing required field `target`; ruleset 28372909 makes the ref immutable, so pin only
 # this exact observed tip SHA.
 AID-2027-902 f7ba1fe9e0fd1045f45d9ef6a8c825ac0e299bda
-
-# malformed-record: AID-2027-1298 claim ref points to 7d4ee2858abd (strict ancestor of
-# release/2026-12-19) with no records/ or attestations/; ruleset 28372909 makes the ref
-# immutable (deletion/non_fast_forward/update), so pin only this exact observed tip SHA.
-AID-2027-1298 7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22
-
-# malformed-record: AID-2027-1306 claim ref points to 7d4ee2858abd (strict ancestor of
-# release/2026-12-19) with no records/ or attestations/; ruleset 28372909 makes the ref
-# immutable (deletion/non_fast_forward/update), so pin only this exact observed tip SHA.
-AID-2027-1306 7d4ee2858abd2d9f1c398e83dd43671a5d0fdb22

@@ -51,8 +51,6 @@ document_metadata:
 
 # Phase 2 领域扩展规格
 
-- Source: [`02-domain-model/domain-extension-boundary.md`](../../../02-domain-model/domain-extension-boundary.md)
-- Source revision: 305b149b7403dc2aa33bb0179a59907f66eddd6e
 - Work Item：GAP-05 / GAP-BASELINE-001
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 仅规格；不代表实现、Schema 冻结或验收
@@ -271,7 +269,7 @@ MemorySource 是 MemoryVersion/派生资产与一个来源之间的类型化关�
 - E 所有的 compiler stage、extraction、inference、model/method 执行和派生记忆生产。
 - F 所有的 retrieval、ranking、activation 和 temporal query 执行。
 
-ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN 的 Scope composition algebra 不会被本扩展静默裁定；其目标候选规范见 [Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope `I-20` Quarantine Contract](formal-scope-composition-algebra-contract.md)（`Under-Review` / `Candidate` / `Unverified`），仍待正式冻结及 ADR 签署。
+ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN 的 Scope composition algebra 不会被本扩展静默裁定。
 
 ## 5. 对 Phase 1 Rust 模型的迁移影响
 
@@ -315,7 +313,7 @@ ScopeRef 仍是领域适用范围/命名空间引用，不是授权 Grant。OPEN
 ## 7. 明确保留的未决事项
 
 - Relation vocabulary registry 的治理及兼容/版本策略。
-- 正式 Scope composition algebra 仍保持 OPEN，待正式冻结与 ADR 签署；目标候选规范见 [Formal Scope Composition Meet-Semilattice Algebra and Shared-Scope `I-20` Quarantine Contract](formal-scope-composition-algebra-contract.md)（`Under-Review` / `Candidate` / `Unverified`）。
+- 正式 Scope composition algebra。
 - 模糊/近似时间的规范表示细节。
 - Entity Profile Revision 是否需要一等 EntityVersion 类型。
 - Provenance DAG 的环和压缩策略。

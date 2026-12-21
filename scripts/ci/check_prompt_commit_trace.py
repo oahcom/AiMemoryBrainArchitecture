@@ -44,6 +44,7 @@ try:
     from scripts.ci.prompt_commit_trace_git import (
         HEX40,
         PLACEHOLDERS,
+        _VALID_GIT_KINDS,
         _GitBatchReader,
         git,
         is_ancestor,
@@ -57,6 +58,7 @@ except ModuleNotFoundError:
     from prompt_commit_trace_git import (
         HEX40,
         PLACEHOLDERS,
+        _VALID_GIT_KINDS,
         _GitBatchReader,
         git,
         is_ancestor,

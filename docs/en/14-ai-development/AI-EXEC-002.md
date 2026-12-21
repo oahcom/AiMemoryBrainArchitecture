@@ -1,6 +1,5 @@
 ---
 document_metadata:
-  steward: "user-authorized operator (delegated by account owner)"
   domain: ai-development
   role: normative-standard
   lifecycle:
@@ -41,8 +40,6 @@ document_metadata:
     en: null
     zh-CN: null
 ---
-- Source: [Normative source specification](../../../14-ai-development/AI-EXEC-002.md)
-- Source revision: 7844efe6cfc79e12d892d47c1dc047842a8fcc77
 # AI-EXEC-002 — AI Prompt Execution Rules
 # AI Development Prompt Execution Details
 

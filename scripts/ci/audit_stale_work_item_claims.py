@@ -535,8 +535,8 @@ def audit_claims(
     _claims._BRANCH_PRS = branch_prs
 
     base_sha = _claims.resolve(base_ref, "base")
-    _claims.fetch_claim_refs(remote)
     claims = _claims.list_claim_refs(remote)
+    _claims.fetch_claim_refs(remote, claims)
     event_refs = _claims.list_event_refs(remote)
     _claims.fetch_event_refs(remote, event_refs)
     base_ids, _ = _claims.manifest_map_at(base_sha)

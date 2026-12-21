@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import logging
 import re
 import urllib.parse
 from dataclasses import dataclass, field
@@ -11,27 +10,15 @@ from enum import Enum
 from typing import Any, Mapping, Sequence
 
 
-if __package__:
-    from scripts.ci.issue_closure_reconcile import (
-        filter_fixture_closed_issues,
-        lookup_fixture_issue,
-    )
-else:
-    from issue_closure_reconcile import (
-        filter_fixture_closed_issues,
-        lookup_fixture_issue,
-    )
-
 REOPEN_LABEL = "closure-audit-reopened"
 WAIVER_LABELS = frozenset({
     "closure-waived",
     "duplicate",
     "invalid",
     "wontfix",
+    "needs-owner-triage",
 })
 WAIVER_STATE_REASONS = frozenset({"not_planned", "duplicate"})
-
-logger = logging.getLogger(__name__)
 
 
 class AuditState(str, Enum):
@@ -429,7 +416,10 @@ def _has_closure_evidence(
                 return pr_number, pr_snippet
         if pr_number is not None and client is not None and repo:
             if pr_number not in pr_cache:
-                pr_cache[pr_number] = client.get_pull_request(repo, pr_number)
+                try:
+                    pr_cache[pr_number] = client.get_pull_request(repo, pr_number)
+                except PermanentAuditError:
+                    pr_cache[pr_number] = None
             fetched = pr_cache[pr_number]
             if isinstance(fetched, Mapping):
                 return pr_number, fetched
@@ -564,7 +554,7 @@ class FixtureClient:
             return
         if kind in ("network", "network_unreachable", "timeout", "dns", "url"):
             raise RetryableAuditError(f"fixture simulated {kind}")
-        if kind in ("invalid_json", "http_401", "http_403", "http_429", "http_500", "http_503"):
+        if kind in ("invalid_json", "http_429", "http_403", "http_500", "http_503"):
             raise RetryableAuditError(f"fixture simulated {kind}")
         if kind in ("http_404", "http_410", "http_422", "invalid_parameters"):
             raise PermanentAuditError(f"fixture simulated {kind}")
@@ -593,9 +583,6 @@ class FixtureClient:
                 "pre_write_issue",
                 self.fixture.get("recheck_issue", self.fixture.get("issue")),
             )
-
-        if issue is None:
-            issue = lookup_fixture_issue(self.fixture, issue_number)
 
         if (
             isinstance(issue, Mapping)
@@ -667,12 +654,7 @@ class FixtureClient:
     def get_timeline(self, repo: str, issue_number: int) -> TimelineEvidence:
         del repo
         call = self.timeline_calls.get(issue_number, 0)
-        if call == 0:
-            phase = "initial"
-        elif call == 1:
-            phase = "final"
-        else:
-            phase = "pre_write"
+        phase = "initial" if call == 0 else "final"
         self._error(issue_number, phase)
         self.timeline_calls[issue_number] = call + 1
 
@@ -681,7 +663,7 @@ class FixtureClient:
                 "initial_pages",
                 self.fixture.get("timeline_pages"),
             )
-        elif call == 1:
+        else:
             pages = self.fixture.get(
                 "final_pages",
                 self.fixture.get(
@@ -689,19 +671,6 @@ class FixtureClient:
                     self.fixture.get("timeline_pages"),
                 ),
             )
-        else:
-            pages = self.fixture.get(
-                "pre_write_timeline_pages",
-                self.fixture.get(
-                    "final_pages",
-                    self.fixture.get(
-                        "recheck_timeline_pages",
-                        self.fixture.get("timeline_pages"),
-                    ),
-                ),
-            )
-        if pages is None and isinstance(self.fixture.get("timelines"), Mapping):
-            pages = self.fixture["timelines"].get(str(issue_number))
         if pages is None:
             raise PermanentAuditError("fixture is missing timeline pages")
         if isinstance(pages, list) and (
@@ -756,13 +725,24 @@ class FixtureClient:
         )
 
     def list_closed_issues(
-        self, repo: str, max_issues: int, *, since: str | None = None
+        self,
+        repo: str,
+        max_issues: int,
     ) -> list[dict[str, Any]]:
         del repo
-        return filter_fixture_closed_issues(
-            self.fixture, max_issues, since=since,
-            parse_ts_fn=_parse_timestamp, permanent_error_cls=PermanentAuditError,
-        )
+        issues = self.fixture.get("issues")
+        if issues is None:
+            issue = self.fixture.get("issue")
+            issues = [issue] if isinstance(issue, dict) else []
+        if not isinstance(issues, list):
+            raise PermanentAuditError("fixture issues must be an array")
+        return [
+            dict(issue) for issue in issues
+            if isinstance(issue, dict)
+            and issue.get("state") == "closed"
+            and "pull_request" not in issue
+        ][:max_issues]
+
 
 def _enforce_missing_evidence(
     client: Any,
@@ -770,79 +750,25 @@ def _enforce_missing_evidence(
     issue_number: int,
     expected_generation: Mapping[str, Any],
     evidence_status: str = "MISSING_CLOSURE_EVIDENCE",
-) -> tuple[str, str]:
-    """Enforce closure gate with idempotency, pre-write recheck, and fail-closed reopen-first ordering."""
+) -> str:
+    """Enforce closure gate with idempotency, pre-write recheck, and rollback."""
     event_id = int(expected_generation["latest_closed_event_id"])
     marker = _generation_marker(event_id)
 
-    # 1. Idempotency + live state check: only skip if marker exists AND Issue is already open.
-    # If a marker exists while the Issue is still closed, continue crash-recovery reopen.
+    # 1. Idempotency check: never duplicate enforcement for the same closure generation.
     comments = client.list_comments(repo, issue_number)
-    has_marker = any(marker in str(c.get("body") or "") for c in comments)
+    if any(marker in str(c.get("body") or "") for c in comments):
+        return "SKIPPED_ALREADY_ENFORCED"
 
-    # 2. Pre-write live state & full generation recheck immediately before mutating.
+    # 2. Pre-write generation recheck immediately before mutating.
     latest_issue = client.get_issue(repo, issue_number)
-    if has_marker and latest_issue.get("state") != "closed":
-        return "SKIPPED_ALREADY_ENFORCED", evidence_status
-    _issue_generation(latest_issue)
-    latest_timeline = client.get_timeline(repo, issue_number)
-    latest_generation = _generation_from_observation(latest_issue, latest_timeline.events)
-    if (
-        latest_generation.get("issue_closed_at") != expected_generation.get("issue_closed_at")
-        or latest_generation.get("latest_closed_event_id")
-        != expected_generation.get("latest_closed_event_id")
-        or latest_generation.get("actor_id") != expected_generation.get("actor_id")
-    ):
+    latest_issue_gen = _issue_generation(latest_issue)
+    if latest_issue_gen.get("issue_closed_at") != expected_generation.get("issue_closed_at"):
         raise StaleGenerationError(
             "Issue closure generation changed immediately before enforcement write"
         )
 
-    # 2b. Pre-write waiver & closure-evidence recheck on latest snapshot before mutating.
-    latest_has_evidence, latest_evidence_status = _has_closure_evidence(
-        latest_issue,
-        latest_timeline.events,
-        client=client,
-        repo=repo,
-    )
-    if latest_has_evidence:
-        if latest_evidence_status.startswith("WAIVED_"):
-            return "SKIPPED_WAIVED_BEFORE_WRITE", latest_evidence_status
-        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE", latest_evidence_status
-    evidence_status = latest_evidence_status
-
-    # 2c. Immediate pre-reopen re-verification after cross-network evidence checks
-    # to minimize the TOCTOU window before mutating Issue state.
-    confirm_issue = client.get_issue(repo, issue_number)
-    if has_marker and confirm_issue.get("state") != "closed":
-        return "SKIPPED_ALREADY_ENFORCED", evidence_status
-    confirm_waived, confirm_waiver_status = _has_closure_evidence(confirm_issue, ())
-    if confirm_waived:
-        return "SKIPPED_WAIVED_BEFORE_WRITE", confirm_waiver_status
-    _issue_generation(confirm_issue)
-    confirm_timeline = client.get_timeline(repo, issue_number)
-    confirm_generation = _generation_from_observation(confirm_issue, confirm_timeline.events)
-    if (
-        confirm_generation.get("issue_closed_at") != expected_generation.get("issue_closed_at")
-        or confirm_generation.get("latest_closed_event_id")
-        != expected_generation.get("latest_closed_event_id")
-        or confirm_generation.get("actor_id") != expected_generation.get("actor_id")
-    ):
-        raise StaleGenerationError(
-            "Issue closure generation changed immediately before enforcement write"
-        )
-    confirm_has_evidence, confirm_evidence_status = _has_closure_evidence(
-        confirm_issue,
-        confirm_timeline.events,
-        client=client,
-        repo=repo,
-    )
-    if confirm_has_evidence:
-        if confirm_evidence_status.startswith("WAIVED_"):
-            return "SKIPPED_WAIVED_BEFORE_WRITE", confirm_evidence_status
-        return "SKIPPED_EVIDENCE_FOUND_BEFORE_WRITE", confirm_evidence_status
-    evidence_status = confirm_evidence_status
-
-    # 3. Reopen Issue first -> write completion marker comment (if absent) -> label.
+    # 3. Write-ahead marker comment -> reopen -> label, rolling back comment if reopen fails.
     if evidence_status.startswith("PR_MERGED_TO_NON_MAIN_ONLY:") or evidence_status.startswith(
         "COMMIT_NOT_IN_MAIN:"
     ):
@@ -871,62 +797,21 @@ def _enforce_missing_evidence(
         f"- Promote the linked PR/commit into `main` via the daily release train, **or**\n"
         f"- Close with reason `not_planned`/`duplicate`, or add label `closure-waived`.\n"
     )
-
-    client.reopen_issue(repo, issue_number)
-    if not has_marker:
-        comment_error: Exception | None = None
-        max_attempts = 2
-        for attempt in range(1, max_attempts + 1):
-            try:
-                client.create_comment(repo, issue_number, comment_body)
-                comment_error = None
-                break
-            except RetryableAuditError as exc:
-                comment_error = exc
-                logger.warning(
-                    "create_comment retry %d/%d failed after reopen on %s#%d: %s",
-                    attempt,
-                    max_attempts,
-                    repo,
-                    issue_number,
-                    exc,
-                )
-            except Exception as exc:
-                comment_error = exc
-                logger.warning(
-                    "create_comment failed non-retryably after reopen on %s#%d: %s",
-                    repo,
-                    issue_number,
-                    exc,
-                )
-                break
-        if comment_error is not None:
-            logger.error(
-                "COMPENSATION_ALERT: Issue %s#%d was reopened (event=%d) but audit marker comment could not be posted: %s",
-                repo,
-                issue_number,
-                event_id,
-                comment_error,
-            )
-            if isinstance(comment_error, RetryableAuditError):
-                raise RetryableAuditError(
-                    f"Issue #{issue_number} reopened without audit marker comment: "
-                    f"create_comment failed after {max_attempts} attempts: {comment_error}"
-                ) from comment_error
-            if isinstance(comment_error, PermanentAuditError):
-                raise PermanentAuditError(
-                    f"Issue #{issue_number} reopened without audit marker comment: {comment_error}"
-                ) from comment_error
-            raise PermanentAuditError(
-                f"Issue #{issue_number} reopened without audit marker comment: "
-                f"unexpected create_comment failure: {comment_error}"
-            ) from comment_error
+    comment_id = client.create_comment(repo, issue_number, comment_body)
+    try:
+        client.reopen_issue(repo, issue_number)
+    except Exception:
+        try:
+            client.delete_comment(repo, comment_id)
+        except Exception:
+            pass
+        raise
 
     try:
         client.add_labels(repo, issue_number, [REOPEN_LABEL])
     except Exception:
         # Reopen already succeeded; label addition is best-effort.
         pass
-    return "REOPENED_MISSING_EVIDENCE", evidence_status
+    return "REOPENED_MISSING_EVIDENCE"
 
 

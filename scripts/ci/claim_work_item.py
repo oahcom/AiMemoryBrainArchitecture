@@ -29,33 +29,17 @@ import os
 import re
 import subprocess
 import sys
-import tempfile
-import time
 
 import yaml
 
 from claim_work_item_id import UNBOUND_CLAIM_PROBLEM
-from work_item_claim_snapshot import bounded_env_int
 
 REGISTRY = "14-ai-development/work-items/registry/work-item-claims.yaml"
 REF = "refs/heads/work-item-claims"
 ID_RE = re.compile(r"^AID-[0-9]{4}-[0-9]{3,4}$")
 A_TOOL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "claim_work_item_id.py")
 A_TOOL_ENV = "AID_CLAIM_TOOL"
-
-
-def git_timeout_seconds() -> int:
-    return bounded_env_int(
-        os.environ, "AIMBA_GIT_TIMEOUT_SECONDS", 30, 5, 120, Configuration
-    )
-
-
-def projection_settings() -> tuple[int, float, int]:
-    return (
-        bounded_env_int(os.environ, "AIMBA_PROJECTION_RETRIES", 5, 1, 10, Configuration),
-        bounded_env_int(os.environ, "AIMBA_PROJECTION_BACKOFF_MS", 200, 0, 5000, Configuration) / 1000,
-        git_timeout_seconds(),
-    )
+PROJECTION_RETRIES = 5
 
 
 class Incomplete(RuntimeError):
@@ -70,22 +54,12 @@ class Configuration(RuntimeError):
     pass
 
 
-def _run_subprocess(command, **kwargs):
-    try:
-        return subprocess.run(command, **kwargs)
-    except (subprocess.TimeoutExpired, OSError) as exc:
-        raise Incomplete(f"subprocess {command[0]!r} did not complete: {exc}") from exc
+def git(*args: str, input_bytes: bytes | None = None):
+    return subprocess.run(["git", *args], input=input_bytes, capture_output=True)
 
 
-def git(*args: str, input_bytes: bytes | None = None, timeout: int | None = None):
-    return _run_subprocess(
-        ["git", *args], input=input_bytes, capture_output=True,
-        timeout=git_timeout_seconds() if timeout is None else timeout,
-    )
-
-
-def must(*args: str, input_bytes: bytes | None = None, timeout: int | None = None) -> bytes:
-    result = git(*args, input_bytes=input_bytes, timeout=timeout)
+def must(*args: str, input_bytes: bytes | None = None) -> bytes:
+    result = git(*args, input_bytes=input_bytes)
     if result.returncode:
         raise Incomplete(
             f"git {' '.join(args)} exited {result.returncode}: "
@@ -158,10 +132,7 @@ def run_a_claim(args) -> tuple[int, dict]:
         command.extend(["--pull-request", str(args.pull_request)])
     if args.issue is not None:
         command.extend(["--issue", str(args.issue)])
-    result = _run_subprocess(
-        command, capture_output=True, text=True, encoding="utf-8",
-        timeout=git_timeout_seconds(),
-    )
+    result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8")
     try:
         report = json.loads(result.stdout)
     except Exception as exc:  # noqa: BLE001 - no verdict without a report
@@ -187,42 +158,20 @@ def project_a_claim(args, report: dict) -> None:
         raise Incomplete("A reported CLAIMED without a claim_commit")
     claim_ref = f"refs/heads/aid-claims/{work_item_id}"
 
-    retries, backoff, timeout = projection_settings()
-    remote_tracking_ref = "refs/aid-claims-projection/work-item-claims"
-    for attempt in range(retries):
-        fetch = git(
-            "fetch", "--no-tags", "origin",
-            f"+{args.ref}:{remote_tracking_ref}", timeout=timeout,
-        )
-        if fetch.returncode == 0:
-            base = must(
-                "rev-parse", "--verify", f"{remote_tracking_ref}^{{commit}}",
-                timeout=timeout,
-            ).decode().strip()
-            expected_base = base
+    for _attempt in range(PROJECTION_RETRIES):
+        fetch = git("fetch", "origin", f"+{args.ref}:{args.ref}")
+        if fetch.returncode:
+            stderr = fetch.stderr.decode("utf-8", "replace")
+            if "couldn't find remote ref" not in stderr:
+                raise Incomplete(f"cannot fetch {args.ref}: {stderr.strip()}")
+        exists = git("rev-parse", "--verify", f"{args.ref}^{{commit}}")
+        if exists.returncode:
+            # A ledger ref that does not exist yet is bootstrapped from main;
+            # this is the only case where the projection creates the ref.
+            git("fetch", "origin", "main")
+            base = must("rev-parse", "--verify", "origin/main^{commit}").decode().strip()
         else:
-            fetch_stderr = fetch.stderr.decode("utf-8", "replace").strip()
-            folded_error = fetch_stderr.casefold()
-            if (
-                "couldn't find remote ref" not in folded_error
-                and "could not find remote ref" not in folded_error
-            ):
-                raise Incomplete(f"cannot fetch {args.ref}: {fetch_stderr}")
-            expected_base = ""
-            bootstrap_ref = "refs/aid-claims-projection/main"
-            bootstrap = git(
-                "fetch", "--no-tags", "origin",
-                f"+refs/heads/main:{bootstrap_ref}", timeout=timeout,
-            )
-            if bootstrap.returncode:
-                raise Incomplete(
-                    "cannot fetch origin main for B projection bootstrap: "
-                    + bootstrap.stderr.decode("utf-8", "replace").strip()
-                )
-            base = must(
-                "rev-parse", "--verify", f"{bootstrap_ref}^{{commit}}",
-                timeout=timeout,
-            ).decode().strip()
+            base = exists.stdout.decode().strip()
         data = load_ledger(base, args.registry)
 
         matches = [
@@ -296,24 +245,26 @@ def project_a_claim(args, report: dict) -> None:
             data, sort_keys=False, allow_unicode=True, width=1000
         ).encode("utf-8")
 
-        with tempfile.TemporaryDirectory(prefix="work-item-projection-") as scratch_dir:
-            scratch = os.path.join(scratch_dir, "index")
-            full_env = dict(os.environ, GIT_INDEX_FILE=scratch)
-            read = _run_subprocess(
-                ["git", "read-tree", base], capture_output=True, env=full_env, timeout=timeout
+        scratch = os.path.join(
+            os.environ.get("TEMP", "/tmp"), f"projection-index-{os.getpid()}"
+        )
+        env = {"GIT_INDEX_FILE": scratch}
+        full_env = dict(os.environ, **env)
+        try:
+            read = subprocess.run(
+                ["git", "read-tree", base], capture_output=True, env=full_env
             )
             if read.returncode:
                 raise Incomplete(read.stderr.decode("utf-8", "replace").strip())
-            blob = _run_subprocess(
+            blob = subprocess.run(
                 ["git", "hash-object", "-w", "--stdin"],
                 input=payload,
                 capture_output=True,
                 env=full_env,
-                timeout=timeout,
             )
             if blob.returncode:
                 raise Incomplete(blob.stderr.decode("utf-8", "replace").strip())
-            update = _run_subprocess(
+            update = subprocess.run(
                 [
                     "git",
                     "update-index",
@@ -323,16 +274,15 @@ def project_a_claim(args, report: dict) -> None:
                 ],
                 capture_output=True,
                 env=full_env,
-                timeout=timeout,
             )
             if update.returncode:
                 raise Incomplete(update.stderr.decode("utf-8", "replace").strip())
-            tree = _run_subprocess(
-                ["git", "write-tree"], capture_output=True, env=full_env, timeout=timeout
+            tree = subprocess.run(
+                ["git", "write-tree"], capture_output=True, env=full_env
             )
             if tree.returncode:
                 raise Incomplete(tree.stderr.decode("utf-8", "replace").strip())
-            commit = _run_subprocess(
+            commit = subprocess.run(
                 [
                     "git",
                     "commit-tree",
@@ -343,35 +293,25 @@ def project_a_claim(args, report: dict) -> None:
                     f"project: {work_item_id} from A claim {claim_commit}\n",
                 ],
                 capture_output=True,
-                timeout=timeout,
             )
             if commit.returncode:
                 raise Incomplete(commit.stderr.decode("utf-8", "replace").strip())
+        finally:
+            if os.path.exists(scratch):
+                os.remove(scratch)
+
         push = git(
-            "push", "--porcelain", f"--force-with-lease={args.ref}:{expected_base}", "origin",
-            f"{commit.stdout.decode().strip()}:{args.ref}", timeout=timeout,
+            "push", "--porcelain", "origin",
+            f"{commit.stdout.decode().strip()}:{args.ref}",
         )
         if push.returncode:
-            detail = (push.stdout + push.stderr).decode("utf-8", "replace")
-            folded = detail.casefold()
-            cas_rejection = any(
-                marker in folded
-                for marker in (
-                    "stale info", "stale old oid", "fetch first",
-                    "non-fast-forward", "non fast-forward",
-                )
-            ) or ("[rejected]" in folded and "[remote rejected]" not in folded)
-            if not cas_rejection:
-                raise Incomplete(
-                    f"B projection push failed without a compare-and-swap rejection: {detail.strip()}"
-                )
-            if attempt + 1 < retries and backoff:
-                time.sleep(backoff * (attempt + 1))
+            # Non-fast-forward: another projection moved the ref. Re-read and
+            # rebuild; never touch A again.
             continue
         return
     raise Incomplete(
         f"B projection for {work_item_id} could not be pushed after "
-        f"{retries} attempts; A remains the allocated authority"
+        f"{PROJECTION_RETRIES} attempts; A remains the allocated authority"
     )
 
 
@@ -386,7 +326,10 @@ def load_existing_a_claim(args) -> dict:
     record_path = f"scripts/ci/aid-claims/records/{args.id}.yaml"
 
     must(
-        "fetch", "--no-tags", "origin", f"+{claim_ref}:{local_ref}",
+        "fetch",
+        "--no-tags",
+        "origin",
+        f"+{claim_ref}:{local_ref}",
     )
     claim_commit = must(
         "rev-parse", "--verify", f"{local_ref}^{{commit}}"
@@ -485,20 +428,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--source-branch", default="")
     parser.add_argument("--note", default=None)
     parser.add_argument(
-        "--repair-projection", "--repair-pending",
-        dest="repair_projection", action="store_true",
+        "--repair-projection",
+        action="store_true",
         help=(
             "project an already-existing live A claim into B without "
             "attempting to allocate or modify A"
         ),
     )
     args = parser.parse_args(argv)
-
-    try:
-        git_timeout_seconds()
-    except Configuration as exc:
-        print(f"CLAIM CONFIGURATION: {exc}")
-        return 4
 
     if not ID_RE.match(args.id):
         print(f"CLAIM CONFIGURATION: {args.id} is not a work-item id")
@@ -513,12 +450,7 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 4
     if args.repository is None:
-        try:
-            url = must("remote", "get-url", "origin").decode().strip()
-        except Incomplete as exc:
-            print(f"CLAIM INCOMPLETE: repository authority unavailable: {exc}")
-            print("OUTCOME: PENDING")
-            return 2
+        url = must("remote", "get-url", "origin").decode().strip()
         match = re.search(r"[:/]([^/:]+/[^/]+?)(?:\.git)?$", url)
         if not match:
             print("CLAIM CONFIGURATION: cannot derive the repository from origin")
@@ -530,12 +462,7 @@ def main(argv: list[str] | None = None) -> int:
         ) or "manual"
 
     if args.repair_projection:
-        try:
-            origin_probe = git("remote", "get-url", "origin")
-        except Incomplete as exc:
-            print(f"CLAIM INCOMPLETE: origin authority unavailable: {exc}")
-            print("OUTCOME: PENDING")
-            return 2
+        origin_probe = git("remote", "get-url", "origin")
         origin_url = origin_probe.stdout.decode().strip() if origin_probe.returncode == 0 else ""
         origin_repo = parse_remote_repository(origin_url) if origin_url else None
         if origin_repo is not None and args.repository != origin_repo:
@@ -563,9 +490,6 @@ def main(argv: list[str] | None = None) -> int:
             print("ERROR: B_PROJECTION_CONFLICT")
             print("OUTCOME: CONFLICT")
             return 3
-        except Configuration as exc:
-            print(f"CLAIM CONFIGURATION: {exc}")
-            return 4
         except Incomplete as exc:
             print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
             print("ERROR: B_PROJECTION_PENDING")
@@ -605,9 +529,6 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: B_PROJECTION_CONFLICT")
         print("OUTCOME: CONFLICT")
         return 3
-    except Configuration as exc:
-        print(f"CLAIM CONFIGURATION: {exc}")
-        return 4
     except Incomplete as exc:
         print(f"A CLAIMED {args.id}; B PROJECTION INCOMPLETE: {exc}")
         print("ERROR: B_PROJECTION_PENDING")

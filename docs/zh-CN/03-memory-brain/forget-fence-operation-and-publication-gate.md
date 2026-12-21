@@ -49,14 +49,14 @@ document_metadata:
   steward: "Owner D（规范 Fence/Cursor 与发布门控）与 Owner I（防回滚 Witness 与全局 Forget）；Owner A–I 之外无第十 Owner"
 ---
 
-> 源版本：`fad6fd70915f35656ad8ac8c14fa6e2410eed470`
+> 源版本：`2facf35cb686642053f6ee11b63404f443522dca`
 
 # Forget Fence Operation 与 Publication Gate（遗忘栅栏操作与发布门）
 
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：fad6fd70915f35656ad8ac8c14fa6e2410eed470
+- 源文件版本：ffc7d49f2e443c4488c9566aa578d452ac5ea296
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：Phase 1 纯架构规范契约已收敛（`SQLiteDurabilityProfile-V1`、统一状态机与 `PublicationGateCommitProof`）；多域 XA/COC 显式标记为 `PHASE2_DEFERRED`；运行时实现与故障注入执行仍为 `NOT RUN / RUNTIME_UNVERIFIED`。
@@ -67,7 +67,7 @@ document_metadata:
 
 `03-memory-brain/forget-fence-operation-and-publication-gate.md`
 
-在历史源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 曾为 80,203 字节、626 行（`wc -l`）。这是历史快照，并非当前源文件版本；当前源文件版本为 `fad6fd70915f35656ad8ac8c14fa6e2410eed470`（见上方“源文件版本”）。在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 曾为 77,668 字节、626 行。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
+在历史源文件版本 `f333d17d520658ec07ad95c85f99fbdaef384a66`（提交 `bb79adc92cf186bbd3acc7c081b1dff6561b1422`）下，该根级 canonical source artifact 曾为 80,203 字节、626 行（`wc -l`）。这是历史快照，并非当前源文件版本；当前源文件版本为 `2facf35cb686642053f6ee11b63404f443522dca`（见上方“源文件版本”）。在早期审查基线提交 `40afc35eb83761aa0f64dac893198bb064542a49` 中，Blob `807b9f4c9e5656ce767c5c55f0e5945e48ff159f` 曾为 77,668 字节、626 行。其 metadata 声明 `canonical_status: Canonical`、`normative_status: Informative`。它包含完整且未拆分的源正文，包括原始操作契约、Phase 3.6 线性化与证明材料，以及 Phase 3.6.2 JF-10 / COC Owner 决议。
 
 下方链接的四份文档是该完整 canonical source artifact 的双语拆分阅读派生件。它们将源材料组织为并行阅读的四个部分，不替代根级 canonical source artifact，也不独立建立新的 canonical authority。
 
@@ -164,15 +164,9 @@ document_metadata:
 
 ## SEC12-01 / SEC13-01 纯架构收敛增量（Refs #3329, #3380）
 
-根级完整规范源文件（`03-memory-brain/forget-fence-operation-and-publication-gate.md`，源文件版本 `fad6fd70915f35656ad8ac8c14fa6e2410eed470`）已完成以下 Phase 1 纯架构收敛更新（严格保持 24 条规范架构不变量 `I-01`–`I-24`，严禁新增 `I-01`–`I-24` 之外的不变量，且 `Owner A–I 之外无第十 Owner`）：
+根级完整规范源文件（`03-memory-brain/forget-fence-operation-and-publication-gate.md`，源文件版本 `2facf35cb686642053f6ee11b63404f443522dca`）已完成以下 Phase 1 纯架构收敛更新（严格保持 24 条规范架构不变量 `I-01`–`I-24`，严禁新增 `I-01`–`I-24` 之外的不变量，且 `Owner A–I 之外无第十 Owner`）：
 
-1. **统一状态机（§4 与 Phase 3.6 §3.1，Refs #3094）：** 冻结唯一规范的 8 态 `ForgetOperation` 枚举（6 个正向推进阶段 `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加可重开 `Blocked` 与终态失败处置 `Failed`）与 10 态 `ProducerWork` 枚举（`Registered`..`Terminal`，以 Phase 3.6 §3.1 为单一权威表并定义自 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 的确定性多对一投影），补齐 `PublishEligible -> Suppressed | Rejected | RetryPending` 撤销回退边，并补充受活跃 `ForgetFence` 覆盖时的 `DLQ_PARKED` 自动收敛路径（`DLQ_PARKED -> SUPPRESSED_QUARANTINED`，提交 `CompleteProducerWork`，在取得 `ProducerWorkTerminalReceipt` 后进入 `TERMINAL`）以消除 `BARRIER_OPEN` 永久死锁。
+1. **统一状态机（§4 与 Phase 3.6 §3）：** 冻结唯一规范的 8 态 `ForgetOperation` 枚举（6 个正向推进阶段 `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加可重开 `Blocked` 与终态失败处置 `Failed`）与 10 态 `ProducerWork` 枚举（`Registered`..`Terminal`），并补齐 `PublishEligible -> Suppressed | Rejected | RetryPending` 撤销回退边。
 2. **`PublicationGateCommitProof`（§7.1）：** 显式分离 `fence_cursor: ForgetFenceCursor` 与 `permission_attestation`，并在 `AIMBA-TRUST-CHAIN` 下绑定 Phase 1 短事务持久化 Intent 字段（`intent_id`、`fencing_lease_epoch`、`intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`）。
 3. **Phase 1 与 `PHASE2_DEFERRED` 解耦（Phase 3.6.2）：** 将 Phase 1 `SQLiteDurabilityProfile-V1` 与分布式 XA `prepared-XID` / COC 法定人数 / 多策略域原子性（`PHASE2_DEFERRED`）彻底解耦，解除 Phase 1 `JF-10` 规范收口死锁，同时如实保持运行时执行套件为 `NOT RUN / RUNTIME_UNVERIFIED`。
-## 阶段 2 — JF-10 多 PolicyDomain 反向指针（Refs #3410）
-
-阶段 1 规范 [《多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约》](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md) 定义了延期的五阶段协议、恢复账本、fail-closed 断言及 `GATE-SR-MPD-01`..`06`。
-
-此指针保留既有边界：多 PolicyDomain 原子性仍为 **`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`**；单 PolicyDomain 的 D 决议不构成多域验收。未来状态转换须满足 Owner D 与 Owner I 联合接受，并具备独立举证的 Storage 执行/符合性证据。运行时门禁仍为 **`SPECIFIED / NOT RUN`**；本索引不授权实现或生产启用。
-
 <!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

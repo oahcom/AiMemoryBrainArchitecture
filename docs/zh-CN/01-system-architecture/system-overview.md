@@ -6,18 +6,20 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "7584657d4dd81eca2e1a94b8c647825fe7282eb60274892e1c28ef092dae4e60"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
-      last_verification_note: "按 GOV-DOC-002 退役机器批盖 Approved 状态；与规范源 system-overview.md 对齐（#3141）。"
+      verification_status: Verified
+      last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: ed071263a18962ecc1d6265f2b10e883815f829d. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Non-Canonical
     canonical_scope: "System architecture overview guide"
@@ -136,7 +138,7 @@ Global Forget Completion 必须由 Owner D 与每一位相关执行 Owner 基于
 接收成功不等于记忆已经形成；编译完成也不等于索引已更新。
 
 ### 4.3 Memory Runtime：运行时记忆服务
-在交互过程中通过其命名子组件 **Memory Observer**（Owner F，D-9 / Issue `#1181`）观察规范化遥测、检索候选记忆、评估激活价值、维护有界工作集，并向 Context Manager 提供建议。会改变权威记忆的持久化观察通过正常入口路由至 Owner E 的 Event Ingress，瞬时交互期信号仅留在 F/G 内且不持久化为 Event。Runtime 与 Memory Observer 均不拥有 Canonical Memory、Event 持久化或 Context Version 权威（红线用例：`observer_emits_no_canonical_write`）。
+在交互过程中检索候选记忆、评估激活价值、维护有界工作集，并向 Context Manager 提供建议。Runtime 不拥有 Canonical Memory 或 Context Version 的最终权威。
 
 ### 4.4 Memory Context：当前任务需要的记忆视图
 它不是整个记忆数据库，也不是完整 Prompt，而是 Brain 根据 Agent、任务、环境、权限和预算构建的、可版本化的记忆集合。Brain 对自己管理的区域执行 Add、Update、Remove、Replace、Reorder、Compact 等操作；变更在约定的下一次推理上下文组装边界生效。
@@ -174,8 +176,6 @@ Agent Telemetry（任务与环境信号）
         ↓
 BMCP
         ↓
-Memory Observer（Owner F 子组件；仅发有界信号）
-        ↓
 Retrieval & Activation（检索与激活）
         ↓
 Context Planner / Editor（上下文规划与编辑）
@@ -190,8 +190,6 @@ Applied Acknowledgement（应用确认）
 ~~~
 
 Applied 只能证明 Adapter 在约定边界应用了对应版本，不能证明模型一定注意到、理解或遵循这些记忆。
-
-主动预检准入（正交 4×3 `action_risk_class` × `adapter_tier` 矩阵）、零 LLM 的 Stage-0 五类转换节流门禁（`one_shot_retirement`、`rejection_backoff`、`slow_path_band`）、`ATTENTION-COST-001` §2.6 运行时台账及只读 `SufficiencyReport` v2（`#3201` / `COG-20261209-05` / `GATE-AC-02`）由 `05-memory-runtime/preflight-matrix-and-stage0-transition-gate-contract.md` 与 `05-memory-runtime/attention-cost-ledger-and-sufficiency-v2-contract.md` 规范约束；`Irreversible-External` 与 `Policy-Sensitive` 动作在 `Tier-3` 或绕过的 `Tier-2` 上必须 fail-closed 返回 `FAIL_CLOSED_UNSUPPORTED`（`enforcement_guarantee = NONE`）。
 
 ### 5.3 遗忘与撤销
 

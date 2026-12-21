@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-REL-PROV-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/relationships-and-provenance.md)
-- 源版本： 552f1fbf582f75ac3ec33ee41dbe8a268a3a6c58
+- 源版本： 5293fe7e941eb19a89b046613473aceaecf1585e
 - 对应英文：[Relationships and Provenance Model](../../en/02-domain-model/relationships-and-provenance.md)
 - 状态：核心语义、两层 SemVer 关系词表、GRADE `EvidenceStrengthTier` 正交性与精确非概率血缘压缩为 DECIDED（Phase 1 / `COG-20261209-02`）；完整规范图表示/持久化/遍历为 OPEN（Phase 2）
 - Owner：Memory Domain Model；Evidence & Provenance 和 Entity/Relationship Manager 负责执行契约
@@ -166,8 +166,6 @@ Context Entry 是呈现/引用，不是新的 Canonical 派生。如果压缩过
 ### Memory Source
 
 一种类型化 Provenance 边，包含 memory_source_id、类型化 source_ref（尽可能带版本）、source_role（primary、supporting、contradicting、context）、可选 locator、Scope 和创建时间。
-
-**Stage-2 历史表述协调说明（`#1168`，`Draft / Candidate / Unverified`）：** 上述将 `locator`、`Scope` 与创建时间归属给 `Memory Source` 的历史表述正处于协调状态，现以 `02-domain-model/memory-source-provenance-contract.md` 为准（当前状态仍为 `Draft / Candidate / Unverified`、`canonical_conflict_status: Under-Review`、`normative_status: Informative`；正式取代与规范性提升须待 Owner B 批准）。按该候选契约，`Provenance`（`Provenance.source_edges[]`）是唯一的派生血缘权威；`MemorySource` 是通过不可变 `provenance_edge_ref = (provenance_id, edge_index)` 一对一绑定的受约束特化记录，仅复述 `memory_source_id`、`source_ref` 与 `source_role`（`role`）；源级 `locator`、`Scope`、创建/记录时间、可用性及完整性摘要权威仍由 `Evidence` 独占持有（依据 §12.1，`Provenance.source_edges[]` 仅可携带可选边级 `locator_spans[]`）。消费方 MUST NOT 将 `MemorySource` 视为与之竞争的独立血缘图或 `locator`、`Scope`、创建时间的权威载体；孤立 `MemorySource` 记录（`ORPHAN_MEMORY_SOURCE_REJECTED`）及任何边字段漂移（`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`）均须 fail-closed 拒绝。
 
 ### Derivation Record
 
@@ -361,4 +359,3 @@ Fact 生命周期状态唯一归属于可变 Fact 聚合：`UNSUPPORTED`、`REAS
 - **Owner I（安全与治理架构师）：** 对身份认证、授权（`AuthorizationDecisionRef` 签发与策略评估）、`PermissionEpoch`、撤销以及保留/全局 Forget 策略治理（`09-security-governance/**`）保留唯一决策权威。持久化层校验或存储 `AuthorizationDecisionRef` 绝不转移或伪造 Owner I 授权权威。
 - **跨 Owner 物理一致性层（`10-storage-consistency/**`）：** `10-storage-consistency/**` 为跨 Owner 物理一致性与存储执行层（物理事务执行与证据），其机制必须尊重各逻辑 Owner 的独立权威（D 的逻辑 Fence/Cursor、E 的编译器/准入、G 的 ContextVersion/交付、I 的授权/PermissionEpoch/保留策略），绝不替代或转移任何逻辑 Owner 权威。
 - **限定范围的批准状态（`PROPOSED / PENDING D/I RATIFICATION`）：** 上述 Owner B 已闭环的领域级义务在 Owner B 领域模型范围内保持既有规范权威。仅严格限定于 Bug-03 A2-4 及 §5B（`LineageCompactionCheckpoint` Forget 擦除/替代）中跨越 Owner D 或 Owner I 权威边界的跨 Owner 执行与决策部分——具体包括跨越规范存储边界的 D 域 Forget/撤回执行、检查点原子 CAS 替代/清除与传播、D 域逻辑栅栏（fencing）代次生成与可见性发布门禁，以及 I 域授权、撤销、`normalized_key` 隐私分类/假名化与保留策略决策门禁——归类为 **`PROPOSED / PENDING D/I RATIFICATION`**；在记录明确的双边 D/I 批准前，不单方面确立、冻结或替代 Owner D 或 Owner I 规范契约。
-<!-- Aimba-Supersedes-Reconciliation: #3971 (57752862f0ec8f6a526a3575615e8c2d487c012e) -->

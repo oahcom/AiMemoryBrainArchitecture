@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - 源规范：[09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md](../../../09-security-governance/anti-replay-nonce-window-and-pre-commit-recheck-contract.md)
-- 源版本：e23b3af933a0c82aea6da8cce699ad0eb7964aef
+- 源版本：73e9cd4b5b96ac759ed87a3b1ebb3ebd7dc6fb35
 
 # 防重放 Nonce 留存窗口、时钟偏移信封与 N9 提交前/披露前线性化复核契约（`SEC16-02`）
 
@@ -52,14 +52,14 @@ document_metadata:
 
 - **留存窗口硬不等式**：
   `nonce_retention_ttl_sec >= max_token_lifetime_sec + 2 * max_clock_skew_sec + gc_safety_margin_sec`
-  （默认基线 `420s >= 300s + 2*30s + 60s`，具体数值按 `I-22` 标记 `[TO_VALIDATE]`）。校验器本地配置的（严禁调用方控制的）`uint64` 参数 `max_clock_skew_sec` MUST 满足硬上限 `0 < max_clock_skew_sec <= 300` 秒（`300s` 硬上限；暂定默认基线 `30s` `[TO_VALIDATE]`），且留存窗口下界 MUST 采用受检 `uint64` 算术求值；`max_clock_skew_sec == 0`、`> 300` 或 `uint64` 溢出 MUST 按 Fail-Closed 拒收为 `AUTHORIZATION_INDETERMINATE`。
+  （默认基线 `420s >= 300s + 2*30s + 60s`，具体数值按 `I-22` 标记 `[TO_VALIDATE]`）。
 - **复合主键**：`(issuer_id, tenant_id, principal_id, nonce_or_jti)`。
 - **原子首次消费**：首次消费记录 MUST 执行单条原子操作（`INSERT ... ON CONFLICT DO NOTHING` 或分布式 CAS，要求 `rows_affected == 1`）。非原子 `SELECT` 后 `INSERT` 查重写入 MUST NOT 被使用。重复或重放 Nonce MUST 拒收并返回 `ERR_ANTIREPLAY_NONCE_REPLAY -> AUTHORIZATION_INDETERMINATE`。
 - **饱和 Fail-Closed**：防重放存储满载或不可达时，对未过期 Nonce 的 LRU 驱逐 MUST NOT 发生（阻断 `CVE-2026-65905` 类窗口上界绕过）。PEP MUST Fail-Closed 并返回 `ERR_ANTIREPLAY_STORE_SATURATED -> AUTHORIZATION_INDETERMINATE`。
 
 ## 2. `ClockSkewAndExpiryEnvelope` 与幂等键正交分离（`I-16`）
 
-- **时间序硬约束**：PEP MUST 强制校验 `0 < max_clock_skew_sec <= 300` 秒（`300s` 硬上限；暂定默认基线 `30s` `[TO_VALIDATE]`）、`iat <= nbf < exp`、`exp - iat <= max_token_lifetime_sec` 及受检 `uint64` 时间边界 `iat <= now.checked_add(max_clock_skew_sec)`、`nbf <= now.checked_add(max_clock_skew_sec)` 与 `now < exp.checked_add(max_clock_skew_sec)`；`max_clock_skew_sec == 0`、`> 300`、`uint64` 溢出、不可信时钟回退或任意越界 MUST 按 Fail-Closed 拒收为 `AUTHORIZATION_INDETERMINATE`。在途执行预算 MUST 受 `CLOCK_MONOTONIC` 约束。
+- **时间序硬约束**：PEP MUST 强制校验 `iat <= nbf < exp`、`exp - iat <= max_token_lifetime_sec`、`iat <= now + max_clock_skew_sec`、`nbf <= now + max_clock_skew_sec` 及 `now < exp + max_clock_skew_sec`；任意越界 MUST 按 Fail-Closed 拒收为 `AUTHORIZATION_INDETERMINATE`。在途执行预算 MUST 受 `CLOCK_MONOTONIC` 约束。
 - **严格正交（`auth_request_nonce != bmcp_idempotency_key`）**：
   - 两者相等 MUST 立即拒收并返回 `ERR_AUTH_NONCE_CONFLATED_WITH_IDEMPOTENCY_KEY -> AUTHORIZATION_INDETERMINATE`。
   - 合法 `I-16` 重试复用同一 `bmcp_idempotency_key`，且 MUST 铸造全新 `auth_request_nonce` 与 `iat`。
