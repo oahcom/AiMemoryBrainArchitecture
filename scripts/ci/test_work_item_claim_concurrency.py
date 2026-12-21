@@ -105,7 +105,9 @@ def test_project_a_claim_retries_real_cas_race_and_converges(tmp_path: Path, mon
     assert git(bare, "show", f"{claim.REF}:concurrent.txt") == "winner"
 
 
-def test_project_a_claim_retries_fetch_ls_remote_snapshot_race(tmp_path: Path, monkeypatch) -> None:
+def test_project_a_claim_retries_existing_ref_cas_race_without_ls_remote(
+    tmp_path: Path, monkeypatch
+) -> None:
     bare, work, other = repo_pair(tmp_path)
     aid = "AID-2026-4408"
     claim_commit = make_a_claim(other, aid)
@@ -114,45 +116,62 @@ def test_project_a_claim_retries_fetch_ls_remote_snapshot_race(tmp_path: Path, m
     git(other, "checkout", "-B", "concurrent", "origin/main")
     (other / "concurrent.txt").write_text("winner\n", encoding="utf-8")
     git(other, "add", "-A")
-    git(other, "commit", "-m", "advance B between fetch and ls-remote")
+    git(other, "commit", "-m", "advance existing B between fetch and CAS push")
     winner = git(other, "rev-parse", "HEAD")
 
     real_git = claim.git
     raced = False
     ls_remote_calls = 0
+    fetch_calls = 0
     production_pushes = 0
 
-    def race_before_remote_census(*args, **kwargs):
-        nonlocal raced, ls_remote_calls, production_pushes
+    def race_before_cas_push(*args, **kwargs):
+        nonlocal raced, ls_remote_calls, fetch_calls, production_pushes
         if args and args[0] == "ls-remote":
             ls_remote_calls += 1
+        elif args and args[0] == "fetch":
+            fetch_calls += 1
+        elif args and args[0] == "push":
+            production_pushes += 1
             if not raced:
                 git(other, "push", "origin", f"{winner}:{claim.REF}")
                 raced = True
-        elif args and args[0] == "push":
-            production_pushes += 1
         return real_git(*args, **kwargs)
 
-    monkeypatch.setattr(claim, "git", race_before_remote_census)
+    monkeypatch.setattr(claim, "git", race_before_cas_push)
     monkeypatch.setenv("AIMBA_PROJECTION_RETRIES", "2")
     monkeypatch.setenv("AIMBA_PROJECTION_BACKOFF_MS", "0")
     args = type("Args", (), {
         "id": aid, "ref": claim.REF, "registry": claim.REGISTRY,
         "pull_request": 123, "repository": "owner/repo",
     })()
-    old_cwd = Path.cwd()
-    try:
-        os.chdir(work)
-        claim.project_a_claim(args, {"claim_commit": claim_commit})
-    finally:
-        os.chdir(old_cwd)
+    monkeypatch.chdir(work)
+    claim.project_a_claim(args, {"claim_commit": claim_commit})
 
     assert raced
-    assert ls_remote_calls == 2
-    assert production_pushes == 1
+    assert ls_remote_calls == 0
+    assert fetch_calls == 2
+    assert production_pushes == 2
     assert git(bare, "rev-parse", f"{claim.REF}^") == winner
     assert aid in git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")
     assert git(bare, "show", f"{claim.REF}:concurrent.txt") == "winner"
+
+
+def test_project_a_claim_fails_closed_on_non_missing_fetch_error(
+    tmp_path: Path, monkeypatch
+) -> None:
+    _, work, other = repo_pair(tmp_path)
+    aid = "AID-2026-4408"
+    claim_commit = make_a_claim(other, aid)
+    git(work, "remote", "set-url", "origin", str(tmp_path / "missing-remote.git"))
+    monkeypatch.setenv("AIMBA_PROJECTION_BACKOFF_MS", "0")
+    monkeypatch.chdir(work)
+    args = type("Args", (), {
+        "id": aid, "ref": claim.REF, "registry": claim.REGISTRY,
+        "pull_request": 123, "repository": "owner/repo",
+    })()
+    with pytest.raises(claim.Incomplete, match="cannot fetch"):
+        claim.project_a_claim(args, {"claim_commit": claim_commit})
 
 
 def test_project_a_claim_fails_fast_on_non_cas_push_error(tmp_path: Path, monkeypatch) -> None:
@@ -188,23 +207,27 @@ def test_project_a_claim_fails_fast_on_non_cas_push_error(tmp_path: Path, monkey
 
 
 def test_git_timeout_setting_is_bounded_and_shared_with_reconciler(monkeypatch, tmp_path: Path) -> None:
+    _, work, _ = repo_pair(tmp_path)
+    real_run = subprocess.run
     calls = []
 
-    def fake_run(command, **kwargs):
+    def record_run(command, **kwargs):
         calls.append(kwargs)
-        return subprocess.CompletedProcess(command, 0, b"", b"")
+        return real_run(command, **kwargs)
 
-    monkeypatch.setattr(claim.subprocess, "run", fake_run)
+    monkeypatch.setattr(claim.subprocess, "run", record_run)
+    monkeypatch.setattr(reconcile.subprocess, "run", record_run)
     monkeypatch.setenv("AIMBA_GIT_TIMEOUT_SECONDS", "17")
+    monkeypatch.chdir(work)
     claim.git("status")
-    reconcile._git(tmp_path, "status")
+    reconcile._git(work, "status")
     assert [call["timeout"] for call in calls] == [17, 17]
 
     monkeypatch.setenv("AIMBA_GIT_TIMEOUT_SECONDS", "121")
     with pytest.raises(claim.Configuration, match="AIMBA_GIT_TIMEOUT_SECONDS"):
         claim.git("status")
     with pytest.raises(reconcile.AuthorityIncompleteError, match="AIMBA_GIT_TIMEOUT_SECONDS"):
-        reconcile._git(tmp_path, "status")
+        reconcile._git(work, "status")
 
 
 def test_claim_checker_uses_post_fetch_local_ref_snapshot(tmp_path: Path, monkeypatch) -> None:
@@ -232,17 +255,12 @@ def test_repair_pending_projects_real_a_ref_and_isolates_temp_index(tmp_path: Pa
     scratch = tmp_path / "private-temp"
     scratch.mkdir(mode=0o700)
     monkeypatch.setenv("TMPDIR", str(scratch))
-    tempfile.tempdir = str(scratch)
-    old_cwd = Path.cwd()
-    try:
-        os.chdir(work)
-        result = claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"])
-        assert result == 0
-        projected = git(bare, "rev-parse", claim.REF)
-        assert claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"]) == 0
-    finally:
-        os.chdir(old_cwd)
-        tempfile.tempdir = None
+    monkeypatch.setattr(tempfile, "tempdir", str(scratch))
+    monkeypatch.chdir(work)
+    result = claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"])
+    assert result == 0
+    projected = git(bare, "rev-parse", claim.REF)
+    assert claim.main(["--id", aid, "--repair-pending", "--repository", "owner/repo"]) == 0
     assert result == 0
     assert git(bare, "show-ref", "--verify", claim.REF)
     ledger = git(bare, "show", f"{claim.REF}:{claim.REGISTRY}")

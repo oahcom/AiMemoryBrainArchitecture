@@ -194,40 +194,35 @@ def project_a_claim(args, report: dict) -> None:
             "fetch", "--no-tags", "origin",
             f"+{args.ref}:{remote_tracking_ref}", timeout=timeout,
         )
-        remote_ref = git("ls-remote", "--heads", "origin", args.ref, timeout=timeout)
-        if remote_ref.returncode:
-            raise Incomplete(f"cannot inspect {args.ref}: {remote_ref.stderr.decode('utf-8', 'replace').strip()}")
-        remote_line = next((line for line in remote_ref.stdout.decode().splitlines() if line.endswith("\t" + args.ref)), "")
-        expected_base = remote_line.split("\t", 1)[0] if remote_line else ""
-        if expected_base:
-            if fetch.returncode:
-                fetch_error = fetch.stderr.decode("utf-8", "replace").casefold()
-                if "couldn't find remote ref" in fetch_error or "could not find remote ref" in fetch_error:
-                    if attempt + 1 < retries and backoff:
-                        time.sleep(backoff * (attempt + 1))
-                    continue
-                raise Incomplete(f"cannot fetch existing {args.ref}: {fetch.stderr.decode('utf-8', 'replace').strip()}")
-            exists = git("rev-parse", "--verify", f"{remote_tracking_ref}^{{commit}}", timeout=timeout)
-            if exists.returncode or exists.stdout.decode().strip() != expected_base:
-                if attempt + 1 < retries and backoff:
-                    time.sleep(backoff * (attempt + 1))
-                continue
-            base = expected_base
+        if fetch.returncode == 0:
+            base = must(
+                "rev-parse", "--verify", f"{remote_tracking_ref}^{{commit}}",
+                timeout=timeout,
+            ).decode().strip()
+            expected_base = base
         else:
-            if fetch.returncode == 0:
-                # The ref existed at fetch time but disappeared before the
-                # remote census; do not treat a concurrent deletion as bootstrap.
-                if attempt + 1 < retries and backoff:
-                    time.sleep(backoff * (attempt + 1))
-                continue
-            fetch_error = fetch.stderr.decode("utf-8", "replace").casefold()
-            if fetch.returncode and "couldn't find remote ref" not in fetch_error and "could not find remote ref" not in fetch_error:
-                raise Incomplete(f"cannot inspect absent {args.ref}: {fetch.stderr.decode('utf-8', 'replace').strip()}")
+            fetch_stderr = fetch.stderr.decode("utf-8", "replace").strip()
+            folded_error = fetch_stderr.casefold()
+            if (
+                "couldn't find remote ref" not in folded_error
+                and "could not find remote ref" not in folded_error
+            ):
+                raise Incomplete(f"cannot fetch {args.ref}: {fetch_stderr}")
+            expected_base = ""
             bootstrap_ref = "refs/aid-claims-projection/main"
-            bootstrap = git("fetch", "--no-tags", "origin", f"+refs/heads/main:{bootstrap_ref}", timeout=timeout)
+            bootstrap = git(
+                "fetch", "--no-tags", "origin",
+                f"+refs/heads/main:{bootstrap_ref}", timeout=timeout,
+            )
             if bootstrap.returncode:
-                raise Incomplete("cannot fetch origin main for B projection bootstrap: " + bootstrap.stderr.decode("utf-8", "replace").strip())
-            base = must("rev-parse", "--verify", f"{bootstrap_ref}^{{commit}}", timeout=timeout).decode().strip()
+                raise Incomplete(
+                    "cannot fetch origin main for B projection bootstrap: "
+                    + bootstrap.stderr.decode("utf-8", "replace").strip()
+                )
+            base = must(
+                "rev-parse", "--verify", f"{bootstrap_ref}^{{commit}}",
+                timeout=timeout,
+            ).decode().strip()
         data = load_ledger(base, args.registry)
 
         matches = [
