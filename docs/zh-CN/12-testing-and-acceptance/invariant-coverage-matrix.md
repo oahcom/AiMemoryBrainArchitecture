@@ -29,7 +29,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：Owners B/C/D/E/F/G/H/I、Architecture Governance、Testing/QA
 - 源规范：[Layer-12 逐条不变量双向覆盖矩阵（规范源）](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- 源版本：5fe466f4ee7acf04a3c5ebc283f2b3251c54c065
+- 源版本：46dc623a9004b79b2b22b413de117ec443186e3a
 - 对应英文：[Layer-12 Bidirectional Invariant Coverage Matrix](../../en/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - 状态：`Draft` / `TO_VALIDATE`（纯架构可追踪性契约；不宣称任何未闭环 `RT` 为 `PROVEN` 或任何测试为 `PASS`）
 
@@ -53,11 +53,11 @@ document_metadata:
 | `I-03` | Brain 独立于任何特定 Agent 框架、LLM 或推理供应商 | 01, 04, 07, 08 | A, C, E, H | `TC-11`, `TC-12` | `RT-18`, `RT-19`, `RT-20` | `RT_PARTIAL` | 若任一核心 crate（`01..06`、`10`）引入供应商 SDK/框架或违反全工作区依赖图隔离（`crate-layering` + `RT-19`/`RT-20`），即判伪。 |
 | `I-04` | Event、Memory、Fact、Entity、Relation 与 Evidence 为独立领域概念 | 02 | B | `TC-01`, `TC-10` | `RT-04`（仅 Evidence；其余非 RT） | `RT_PROVEN_PARTIAL_GAP` | `RT-04` 已证 Evidence 不可伪造；若 Event/Memory/Fact/Entity/Relation 在未获批准 ADR 及 `TC-01` 负向类型混淆测试前可静默跨界强转，即判伪。 |
 | `I-05` | 每条派生记忆保留至源证据的溯源，或显式记录溯源不可用原因 | 02, 04, 05 | B, D, E | `TC-01`, `TC-04`, `TC-10` | `RT-04`（仅 Evidence；谱系非 RT） | `RT_PARTIAL` | 若任一编译/派生记忆在缺少可验证 `Evidence` 引用或显式 `provenance_unavailable_reason` 时提交成功，或在压缩/合并后谱系断裂，即判伪。 |
-| `I-06` | 意图、计划、预测与待执行动作不得自动视为已完成结果或已验证事实 | 02, 04 | B, E | `TC-01`, `TC-03`, `TC-10` | `NONE`（非 RT；`GATE-COMP-01` / `TC-03`） | `NON_RT_DESIGN_ONLY` | 若未执行意图、计划或预测在缺少显式结果证据事件时被提升为 `VerifiedFact` 或 `CompletedOutcome`（`AF-04-PLAN-NO-PROMOTE`），即判伪。 |
+| `I-06` | 意图、计划、预测与待执行动作不得自动视为已完成结果或已验证事实 | 02, 04 | B, E | `TC-01`, `TC-03`, `TC-10` | `RT-21`（已规划 / `TO_VALIDATE`；`GATE-COMP-01` / `TC-03`） | `PLANNED_UNVERIFIED` | 若未执行意图、计划或预测在缺少显式结果证据事件时被提升为 `VerifiedFact` 或 `CompletedOutcome`（`AF-04-PLAN-NO-PROMOTE`），即判伪。 |
 | `I-07` | 编辑 Memory Context 不得直接变更 Canonical Memory | 03, 06 | D, G | `TC-04`, `TC-08` | `RT-01`, `RT-08`, `RT-09`, `RT-10` | `RT_UNVERIFIED_TAUTOLOGY` | 若上下文编辑/投影/压缩导致存储中规范记忆行发生变更即判伪；须替换同义反复 `RT-08` 并增加上下文变更前后规范哈希等值断言。 |
 | `I-08` | 移除上下文条目不等同于遗忘或删除其规范记忆 | 03, 06, 10 | D, G, I | `TC-06`, `TC-08` | `RT-11`, `RT-12` | `RT_PARTIAL` | 若上下文驱逐或尾部轮转（`RT-11`）触发规范遗忘/删除或推进 `ForgetFenceGeneration`，或移除后规范读取失败，即判伪。 |
 | `I-09` | 上下文变更须版本化，并绑定基线版本或显式全量快照切换 | 06 | G | `TC-05`, `TC-08` | `RT-08`, `RT-10`, `RT-11` | `RT_UNVERIFIED_TAUTOLOGY` | 若过期 `base_version` 的 `ChangeSet` 未被拒绝或协调即生效，或全量快照切换未产生显式单调版本跃迁，即判伪。 |
-| `I-10` | 上下文投递仅在显式 Adapter 确认后方为 `Applied` | 06, 07 | G, H, C | `TC-08`, `TC-09` | `NONE`（非 RT；`TC-09`） | `NON_RT_DESIGN_ONLY` | 若 Brain 在下发/投递时即标为 `Applied`，而未收到绑定精确最终提交请求摘要的 Adapter `AppliedAttestation`，即判伪。 |
+| `I-10` | 上下文投递仅在显式 Adapter 确认后方为 `Applied` | 06, 07 | G, H, C | `TC-08`, `TC-09` | `RT-22`（已规划 / `TO_VALIDATE`；`TC-09`） | `PLANNED_UNVERIFIED` | 若 Brain 在下发/投递时即标为 `Applied`，而未收到绑定精确最终提交请求摘要的 Adapter `AppliedAttestation`，即判伪。 |
 | `I-11` | 上下文变更在已定义的推理上下文装配边界生效 | 06, 07 | G, C, H | `TC-08`, `TC-09`, `TC-11` | `RT-08`, `RT-09`, `RT-10`, `RT-11` | `RT_UNVERIFIED_TAUTOLOGY` | 若轮中或装配中途的变更泄漏至在途 Prompt，或 `RT-08..RT-11` 缺乏运行时 Prompt 装配与 Provider Wire 端到端边界证明，即判伪。 |
 | `I-12` | 记忆内容属于不可信数据，永不获得系统/开发者指令权限 | 06, 07, 08, 09 | C, H, I | `TC-02`, `TC-11` | `RT-17`, `RT-18` | `RT_PARTIAL` | 若不可信记忆字节逃逸受管数据区域进入系统/开发者指令角色、在压缩/缓存中丢失污点标记（`RT-17`）或绕过 `OutputTaintPolicy`（`RT-18`），即判伪。 |
 | `I-13` | Scope 与权限显式且独立强制执行；保持 Agent、任务、会话与环境隔离 | 02, 05, 08, 09 | I, B, F, H | `TC-02`, `TC-07` | `RT-05`, `RT-06`, `RT-15`, `RT-16` | `RT_PARTIAL` | 若跨用户/Agent/任务/会话/环境查询泄漏内容、数量或存在性，或 `bmcp-server` 生产读路径绕过 `VerifiedReadAuthority` 并硬编码 `signature_status: Unchecked`，即判伪。 |
@@ -65,7 +65,7 @@ document_metadata:
 | `I-15` | 事件时间、记录时间与有效时间不得混淆 | 02, 04, 05 | B, E, F | `TC-03`, `TC-05`, `TC-10` | `RT-05`, `RT-07` | `RT_PARTIAL` | 若按 `valid_at` 查询/过滤仅按 `recorded_at` 或 `event_time` 排序返回，或回溯补录事件破坏单调游标/水位推进，即判伪。 |
 | `I-16` | 改变状态的协议操作在定义幂等范围内重试须保持幂等 | 03, 04, 08, 10 | D, E, H | `TC-03`, `TC-04` | `RT-01`, `RT-05`, `RT-18` | `RT_PARTIAL` | 若重放同一幂等键产生重复规范副作用，或相同幂等键携带不同 Payload 摘要却执行成功而非 Fail-Closed 冲突拒绝，即判伪。 |
 | `I-17` | 上下文版本具有唯一权威序列；并发变更须串行化或以显式并发控制解决 | 06, 10 | G, D | `TC-05`, `TC-08` | `RT-01`, `RT-05`, `RT-08` | `RT_UNVERIFIED_TAUTOLOGY` | 若基于同一 `base_version` 的两个并发 `ChangeSet` 同时写入成功或产生分叉历史序，即判伪；须补齐非同义反复 CAS 与 `RT-08` 阶段转换测试。 |
-| `I-18` | Adapter 确认仅证明协议级应用，不证明模型理解或行为合规 | 07, 08 | C, H | `TC-09`, `TC-11` | `NONE`（非 RT；`TC-09`, `TC-11`） | `NON_RT_DESIGN_ONLY` | 若任一 API/Schema/证明契约将 `AppliedAttestation` 夸大为模型语义理解或下游行为合规宣称，即判伪。 |
+| `I-18` | Adapter 确认仅证明协议级应用，不证明模型理解或行为合规 | 07, 08 | C, H | `TC-09`, `TC-11` | `RT-23`（已规划 / `TO_VALIDATE`；`TC-09`, `TC-11`） | `PLANNED_UNVERIFIED` | 若任一 API/Schema/证明契约将 `AppliedAttestation` 夸大为模型语义理解或下游行为合规宣称，即判伪。 |
 | `I-19` | 上下文压缩在保留数据允许时须保留源引用及详情展开能力 | 06, 09 | G, B, I | `TC-08`, `TC-10` | `RT-09`, `RT-11`, `RT-17` | `RT_PARTIAL` | 若压缩后条目丢失未遗忘记录的规范源指针、在允许条件下无法重新展开、或反而展开了已遗忘/已撤销记录，即判伪。 |
 | `I-20` | 遗忘与保留治理须按声明策略覆盖派生记录与二级表示 | 03, 04, 05, 06, 09, 10 | D, F, G, I | `TC-05`, `TC-06`, `TC-07` | `RT-02`, `RT-03`, `RT-06`, `RT-07`, `RT-12`, `RT-13`, `RT-14` | `RT_PARTIAL` | 若已遗忘目标仍可通过 FTS5、向量索引、缓存、WAL/SHM/备份恢复或擦除中途 OS 崩溃重启被读出，或 `bmcp-server` 生产读/遗忘路径绕过 `VerifiedReadAuthority`，即判伪。 |
 | `I-21` | 子系统边界不意味着必须拆分为独立进程、服务或 crate | 01, 10 | A, D, E | `TC-12`（分层/DAG） | `RT-19`, `RT-20` | `RT_PARTIAL` | 若架构分层在进程内 Trait Port 即可满足处强制跨进程 RPC，或 `memory-compiler` 保留 `rusqlite` 直连（`RT-19`）或破坏 14-Crate DAG（`RT-20`），即判伪。 |
@@ -113,7 +113,7 @@ De-Rust（`#4131`）前的历史实时覆盖汇总锚定至 `13-engineering-deci
 | `RT-05` | `PARTIAL`（`coverage_complete=false`） | `I-13`, `I-15`, `I-16`, `I-17` | `TC-05` | 在 `bmcp-server` 生产读路径绕过 `VerifiedReadAuthority` 或接受跨域游标/纪元重放时判伪。 |
 | `RT-06` | `PARTIAL`（`coverage_complete=false`） | `I-13`, `I-20` | `TC-02`, `TC-07` | 在 `bmcp-server` 生产读路径未接入 `VerifiedReadAuthority` 以拦截撤销后过期 `PermissionEpoch` 时判伪。 |
 | `RT-07` | `PARTIAL`（`coverage_complete=false`） | `I-15`, `I-20` | `TC-05`, `TC-07` | 若 zero-generation 水位转为非 `unknown` 状态，或多分区快照边界断言未能保留 gap，即判伪。 |
-| `RT-08` | `UNVERIFIED`（`coverage_complete=false`，同义反复） | `I-07`, `I-09`, `I-11`, `I-17` | `TC-08` | 在 `rt_08_history_ordering.rs` 仍仅断言 `history == history.clone()` 而未调用生产 Stage 转换函数时判伪；MUST 将多轮历史传入生产 Stage 转换并断言严格排序不变量。 |
+| `RT-08` | `UNVERIFIED`（`coverage_complete=false`，`#4465` 替换规范已定义） | `I-07`, `I-09`, `I-11`, `I-17` | `TC-08` | 以规范验收标准替换同义反复断言 `history == history.clone()`：(1) 将多轮历史传入生产 Stage 转换；(2) 断言转换前后规范哈希严格一致（`I-07`）；(3) 断言并发 `base_version` 下 CAS 拒绝（`I-09`/`I-17`）；(4) 断言装配中途零泄漏（`I-11`）。下游实现执行仍为 `TO_VALIDATE`。 |
 | `RT-09` | `PARTIAL`（`coverage_complete=false`） | `I-07`, `I-11`, `I-19` | `TC-08` | 若 `ThinkingView` 隔离与摘要失效未在生产渲染与投影路径获得端到端绑定证明，即判伪。 |
 | `RT-10` | `PARTIAL`（`coverage_complete=false`） | `I-07`, `I-09`, `I-11` | `TC-08` | 在混合污点批次（同批含 `clean` + `untrusted`）未于运行时 E2E 装配中证明三档缓存策略语义等价前判伪。 |
 | `RT-11` | `PARTIAL`（`coverage_complete=false`） | `I-08`, `I-09`, `I-11`, `I-19` | `TC-08` | 在整轮 `ConversationTurn` 尾部轮转与 `ToolCall`/`ToolResult` 配对未于运行时 Prompt 装配及 Provider Wire E2E 测试中获证前判伪。 |
