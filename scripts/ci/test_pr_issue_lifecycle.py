@@ -668,8 +668,14 @@ class LifecycleTestSuite(unittest.TestCase):
         lifecycle_test_steps = [s for s in steps if "test_pr_issue_lifecycle.py" in str(s.get("run", ""))]
         self.assertEqual([s.get("id") for s in lifecycle_test_steps], ["pr_issue_linkage_unit_tests"])
         agg_step = next(s for s in steps if str(s.get("name", "")).startswith("Aggregate Test reachability"))
-        self.assertIn("PR-Issue linkage unit tests=${{ steps.pr_issue_linkage_unit_tests.outcome }}", agg_step["run"])
-        self.assertNotIn("sync_issue_lifecycle", agg_step["run"])
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_step["run"])
+        self.assertIn("aggregator=scripts/ci/aggregate_test_reachability_verdict.sh", agg_step["run"])
+        self.assertIn('if [ ! -f "$aggregator" ]; then', agg_step["run"])
+        self.assertIn('bash "$aggregator"', agg_step["run"])
+        self.assertEqual(agg_step["env"]["OUT_PR_ISSUE_LINKAGE_UNIT_TESTS"], "${{ steps.pr_issue_linkage_unit_tests.outcome }}")
+        verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
+        self.assertIn("PR-Issue linkage unit tests=${OUT_PR_ISSUE_LINKAGE_UNIT_TESTS:-}", verdict_script)
+        self.assertNotIn("sync_issue_lifecycle", verdict_script)
 
     def test_pr_gate_concurrency_preserves_inflight_checks_on_metadata_events(self) -> None:
         import yaml

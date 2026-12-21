@@ -117,7 +117,19 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
     python3 -m unittest discover -s scripts/ci -p "test_work_item_id_width.py" -v
     python3 scripts/ci/test_scope_classification_ledgers.py
   '
-  run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
+  run_check "source_revision_pointers" bash -euo pipefail -c '
+    source scripts/ci/ci_segment_lib.sh
+    python3 scripts/test_check_source_revision_pointers.py
+    case "${GITHUB_EVENT_NAME:-${EVENT_NAME:-}}" in
+      pull_request|merge_group|push)
+        base_ref="$(resolve_source_revision_pointer_base_ref)"
+        python3 scripts/check_source_revision_pointers.py --base-ref "$base_ref"
+        ;;
+      *)
+        python3 scripts/check_source_revision_pointers.py
+        ;;
+    esac
+  '
   run_check "unreachable_self_checks" bash -euo pipefail -c '
     for f in \
       08-bmcp-protocol/tests/test_protocol_index_consistency.py \

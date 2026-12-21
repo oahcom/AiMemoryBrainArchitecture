@@ -178,30 +178,72 @@ def fetch_pr_gate_check_suite_ids(
     return frozenset({sid})
 
 
+_BMCP_FULL_STEPS = (
+    "Check protocol index against schema message types",
+    "Check version release policy and self-tests",
+    "Run the full conformance suite",
+)
 _GOV_DOC_FULL_STEPS = (
     "Checkout repository",
     "GOV-DOC-001 structural checks and Check Run binding",
+    "G1 APR-v2 DSSE Anti-Tamper Gate",
+    "Segments 4, 5, 6 (parallel) - Repository hygiene, Work Item manifest schema, GOV-DOC-002",
     "Segment 7 - pure-arch-guard",
     "Segment 8 - work-item-id-claim",
     "Conditional - CM18-03 contract checks",
     "Conditional - Protection change records",
+    "Required - actionlint",
+    "Required - zizmor",
+    "Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)",
 )
 _REACHABILITY_FULL_STEPS = (
     "Checkout PR head with full history",
     "Check test reachability",
-    "PR Base Release Guard (enforce-release-base)",
+    "Release PR Owner Gate",
+    "Aggregate Test reachability verdict (hard-gate vs advisory)",
 )
+_REACHABILITY_FAST_PASS_STEPS = (
+    "Fast-pass audit log",
+    # This verdict still runs on fast-pass and validates the trusted-base
+    # release-owner/remediation gates even though the PR-head checkout is skipped.
+    "Aggregate Test reachability verdict (hard-gate vs advisory)",
+)
+
+_FAILING_STEP_CONCLUSIONS = frozenset({"failure", "cancelled", "timed_out", "action_required"})
 
 
 def _step_conclusions(job: dict[str, Any]) -> dict[str, str]:
+    """Read the documented Actions jobs REST step fields (status/conclusion).
+
+    The jobs endpoint does not expose the pre-continue-on-error ``outcome``.
+    Keep a defensive check for it if another caller supplies it, but never rely
+    on that undocumented field to detect masked failures.
+    """
     out: dict[str, str] = {}
     steps = job.get("steps")
     if not isinstance(steps, list):
         return out
     for step in steps:
         if isinstance(step, dict) and isinstance(step.get("name"), str):
-            out[step["name"]] = str(step.get("conclusion") or "")
+            conclusion = str(step.get("conclusion") or "")
+            status = step.get("status")
+            outcome = step.get("outcome")
+            if status is None or str(status) != "completed":
+                out[step["name"]] = f"incomplete:{status if status is not None else 'missing-status'}"
+            elif outcome is not None and str(outcome) in _FAILING_STEP_CONCLUSIONS:
+                out[step["name"]] = f"defensive-outcome:{outcome}"
+            else:
+                out[step["name"]] = conclusion
     return out
+
+
+def _has_failing_step(step_map: dict[str, str]) -> bool:
+    return any(
+        val in _FAILING_STEP_CONCLUSIONS
+        or val.startswith("defensive-outcome:")
+        or val.startswith("incomplete:")
+        for val in step_map.values()
+    )
 
 
 def _is_complete_pr_gate_run(jobs: list[dict[str, Any]]) -> bool:
@@ -214,17 +256,28 @@ def _is_complete_pr_gate_run(jobs: list[dict[str, Any]]) -> bool:
         job = by_name.get(req)
         if not job or job.get("status") != "completed" or job.get("conclusion") != "success":
             return False
+    bmcp_steps = _step_conclusions(by_name["BMCP conformance suite (hard gate)"])
+    if _has_failing_step(bmcp_steps):
+        return False
+    bmcp_ok = (
+        bmcp_steps.get("Fast-pass audit log") == "success"
+        or all(bmcp_steps.get(step) == "success" for step in _BMCP_FULL_STEPS)
+    )
     gov_steps = _step_conclusions(by_name["GOV-DOC-001 structural checks"])
+    if _has_failing_step(gov_steps):
+        return False
     gov_ok = (
         gov_steps.get("Fast-pass audit log") == "success"
         or all(gov_steps.get(s) == "success" for s in _GOV_DOC_FULL_STEPS)
     )
     reach_steps = _step_conclusions(by_name["Test reachability"])
+    if _has_failing_step(reach_steps):
+        return False
     reach_ok = (
-        reach_steps.get("Fast-pass audit log") == "success"
+        all(reach_steps.get(step) == "success" for step in _REACHABILITY_FAST_PASS_STEPS)
         or all(reach_steps.get(s) == "success" for s in _REACHABILITY_FULL_STEPS)
     )
-    return gov_ok and reach_ok
+    return bmcp_ok and gov_ok and reach_ok
 
 
 def _run_matches_pr(run: dict[str, Any], pr_number: int, base_ref: str) -> bool:

@@ -517,8 +517,16 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn("python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py", base_guard_run)
         self.assertNotIn("python3 scripts/ci/check_pr_base_release_guard.py", base_guard_run)
         agg_run = agg_step["run"]
-        self.assertNotIn('[ "$label" = "PR Base Release Guard" ]', agg_run)
-        self.assertIn('advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")', agg_run)
+        self.assertIn("aggregator=_trusted_base/scripts/ci/aggregate_test_reachability_verdict.sh", agg_run)
+        self.assertIn("aggregator=scripts/ci/aggregate_test_reachability_verdict.sh", agg_run)
+        self.assertIn('if [ ! -f "$aggregator" ]; then', agg_run)
+        self.assertIn('bash "$aggregator"', agg_run)
+        self.assertEqual(agg_step["env"]["OUT_PR_BASE_RELEASE_GUARD"], "${{ steps.pr_base_release_guard.outcome }}")
+        verdict_script = (
+            Path(__file__).resolve().parents[2] / "scripts" / "ci" / "aggregate_test_reachability_verdict.sh"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn('[ "$label" = "PR Base Release Guard" ]', verdict_script)
+        self.assertIn('advisory_pairs+=("PR Base Release Guard=${OUT_PR_BASE_RELEASE_GUARD:-}")', verdict_script)
 
         # Stage 2 hard-gate contract: run Release Boarding Preflight strictly from _trusted_base
         # after checkout_base for all non-draft PRs (blocking labels apply cross-branch), with no PR HEAD fallback.
@@ -547,8 +555,10 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertNotIn("Bootstrap mode: scripts/ci/check_release_boarding_preflight.py", pr_gate)
 
         self.assertIn(f"continue-on-error: {expected_continue_on_error}", pr_gate)
-        self.assertIn("release_boarding_preflight_tests=${{ steps.release_boarding_preflight_tests.outcome }}", agg_run)
-        self.assertIn("release_boarding_preflight=${{ steps.release_boarding_preflight.outcome }}", agg_run)
+        self.assertEqual(agg_step["env"]["OUT_RELEASE_BOARDING_PREFLIGHT_TESTS"], "${{ steps.release_boarding_preflight_tests.outcome }}")
+        self.assertEqual(agg_step["env"]["OUT_RELEASE_BOARDING_PREFLIGHT"], "${{ steps.release_boarding_preflight.outcome }}")
+        self.assertIn("release_boarding_preflight_tests=${OUT_RELEASE_BOARDING_PREFLIGHT_TESTS:-}", verdict_script)
+        self.assertIn("release_boarding_preflight=${OUT_RELEASE_BOARDING_PREFLIGHT:-}", verdict_script)
 
     def test_pure_sync_does_not_inherit_ancestor_approve_after_reject(self) -> None:
         approve_sha1 = make_evidence_comment(head_sha=SHA_1, verdict="APPROVE_2X")
