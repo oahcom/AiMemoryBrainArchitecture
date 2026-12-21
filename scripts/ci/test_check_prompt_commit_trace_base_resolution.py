@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
@@ -57,7 +58,24 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
             lib_dst.write_text(lib_src.read_text(encoding="utf-8"), encoding="utf-8")
         gh_env = tmpdir / "github_env.txt"
         gh_env.write_text("", encoding="utf-8")
-        env = dict(os.environ)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_"))
+            and k
+            not in {
+                "HEAD_SHA",
+                "BASE_SHA",
+                "BASE_REF",
+                "BASELINE_REF",
+                "EVENT_NAME",
+                "EVENT_BEFORE",
+                "EVENT_FORCED",
+                "REF_NAME",
+                "PUSH_BEFORE",
+                "CANDIDATE_SHA",
+            }
+        }
         env.update(
             {
                 "GITHUB_ENV": str(gh_env),
@@ -65,6 +83,11 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
                 "MERGE_GROUP_BASE_SHA": "",
             }
         )
+        if "REF_NAME" in env_overrides and "GITHUB_REF_NAME" not in env_overrides:
+            ref_name = env_overrides["REF_NAME"]
+            env["GITHUB_REF_NAME"] = ref_name
+            if ref_name and "GITHUB_REF" not in env_overrides:
+                env["GITHUB_REF"] = f"refs/heads/{ref_name}"
         env.update(env_overrides)
         proc = subprocess.run(
             ["bash", "-c", step_run],
@@ -190,6 +213,36 @@ class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
             )
             self.assertEqual(proc_ff.returncode, 0, proc_ff.stdout + proc_ff.stderr)
             self.assertEqual(env_ff.get("BASE_SHA"), head_sha)
+
+    def test_outer_ci_protected_branch_env_does_not_leak_into_staging_push_simulation(self):
+        step = self._load_resolve_step()
+        missing_before = "2" * 40
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            main_sha, head_sha = self._init_repo_with_main_and_staging(tmpdir)
+            for outer_ref in ("release/2026-12-21", "main"):
+                for forced_val in ("true", "false"):
+                    with self.subTest(outer_ref=outer_ref, event_forced=forced_val):
+                        with mock.patch.dict(
+                            os.environ,
+                            {
+                                "GITHUB_REF": f"refs/heads/{outer_ref}",
+                                "GITHUB_REF_NAME": outer_ref,
+                            },
+                        ):
+                            proc, env_out = self._run_resolve_step(
+                                tmpdir,
+                                step["run"],
+                                {
+                                    "EVENT_NAME": "push",
+                                    "EVENT_BEFORE": missing_before,
+                                    "EVENT_FORCED": forced_val,
+                                    "REF_NAME": "release-staging/split-2026-12-12-test",
+                                    "HEAD_SHA": head_sha,
+                                },
+                            )
+                            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+                            self.assertEqual(env_out.get("BASE_SHA"), main_sha)
 
 
 if __name__ == "__main__":
