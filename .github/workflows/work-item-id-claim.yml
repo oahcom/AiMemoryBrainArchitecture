@@ -61,6 +61,7 @@ jobs:
       - name: Checkout the pull request merge candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           # Full history: the base tree, the candidate tree and the claim
           # commits are all read as committed Git objects.
           fetch-depth: 0
