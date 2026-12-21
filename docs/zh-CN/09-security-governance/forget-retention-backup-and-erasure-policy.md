@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Forget、保留、备份与物理擦除政策
 
-- 源文件版本：c08ef83070ce6a62c78a897df3b410d12fb1990c
+- 源文件版本：4c44490882cde9f2d7231de12a5836ac9fa6a4ef
 - 源规范：[09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)；本文件和英文文件均为镜像。
 
 ## 中文镜像状态
