@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:
-    from markdown_strip import parse_iso_calendar_date
+    from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
 except ModuleNotFoundError:
-    from scripts.ci.markdown_strip import parse_iso_calendar_date
+    from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
 
 
 REF_PREFIX = "refs/heads/release/"
@@ -35,6 +35,37 @@ CARRYOVER_PLACEHOLDERS = frozenset({
     "todo",
     "n/a",
 })
+_HTML_OR_INLINE_CODE_RE = re.compile(r"(<!--[\s\S]*?-->)|`[^`\n]*`")
+_HEX40_RE = re.compile(r"^[0-9a-f]{40}$")
+_RETROACTIVE_ATTESTATION_MARKER_RE = re.compile(
+    r"<!--\s*aimba-retroactive-attestation\b|aimba-retroactive-attestation\s*:",
+    re.IGNORECASE,
+)
+_RETROACTIVE_ATTESTATION_BLOCK_RE = re.compile(
+    r"<!--\s*aimba-retroactive-attestation\s*:\s*(\{.*?\})\s*-->",
+    re.DOTALL | re.IGNORECASE,
+)
+_ALLOWED_ATTESTATION_KEYS = frozenset({"version", "attested_commits", "reason"})
+_SUPERSEDES_HTML_RE = re.compile(r"<!--\s*aimba-supersedes-commit\b", re.IGNORECASE)
+_SUPERSEDES_TRAILER_RE = re.compile(r"(?i)\bAimba-Supersedes-Commit\s*:")
+_ISSUE_TOKEN_PATTERN = (
+    r"(?:\[\s*`?(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+`?\s*\]\(\s*https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+\s*\)"
+    r"|[`*_]*(?:https?://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/\d+"
+    r"|(?:[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#\d+)[`*_]*)"
+)
+_ISSUE_CLAUSE_RE = re.compile(
+    r"(?i)(?:\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?|ref(?:s|erences?)?|part[\s-]+of|related[\s-]+to|tracks?|issues?)\b|(?:关联|关闭|修复|解决))"
+    r"\s*[:=：]?\s*\(?\s*"
+    + _ISSUE_TOKEN_PATTERN
+    + r"(?:\s*\)?\s*(?:[,;/&+，、]\s*(?:\band\b|[和与及])?|(?:\band\b|[和与及])|[ \t]+)\s*\(?\s*"
+    + _ISSUE_TOKEN_PATTERN
+    + r")*\s*\)?"
+)
+_ISSUE_NUM_RE = re.compile(
+    r"(?:https?://github\.com/([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)/issues/(\d+)"
+    r"|(?:([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?#(\d+))\b",
+    re.IGNORECASE,
+)
 
 
 def current_cst_date() -> date:
@@ -106,6 +137,9 @@ def parse_event(path: str) -> dict[str, Any]:
     if not isinstance(number, int) or isinstance(number, bool) or number <= 0: raise MetadataError("Invalid pull request number")
     base_ref, head_ref = _event_refs(pr)
     if not isinstance(pr.get("labels"), list): raise MetadataError("Invalid pull_request.labels")
+    title = pr.get("title", "")
+    if title is None: title = ""
+    elif not isinstance(title, str): raise MetadataError("Invalid pull_request.title")
     body = pr.get("body", "")
     if body is None: body = ""
     elif not isinstance(body, str): raise MetadataError("Invalid pull_request.body")
@@ -117,7 +151,9 @@ def parse_event(path: str) -> dict[str, Any]:
     _validate_ref_whitespace(base_ref, head_ref)
     return {"number": number, "base_ref": base_ref, "head_ref": head_ref,
             "base_sha": base_sha, "head_sha": head_sha,
-            "labels": labels, "body": body, "is_same_repo": head_repo.casefold() == base_repo.casefold()}
+            "base_repo": base_repo.casefold(),
+            "labels": labels, "title": title, "body": body,
+            "is_same_repo": head_repo.casefold() == base_repo.casefold()}
 
 
 def valid_release_branch(ref: str) -> date | None:
@@ -521,13 +557,206 @@ def _main_base_result(event: dict[str, Any], active: str | None, problem: str | 
                "Infrastructure PR exception: add the allow-main-base label.")
 
 
+def _strip_markdown_prose(text: str) -> str:
+    return _HTML_OR_INLINE_CODE_RE.sub(
+        lambda m: m.group(1) or "", "\n".join(strip_markdown_blocks(text))
+    )
+
+
+def _has_supersedes_declaration(text: str, *, strip_markdown: bool) -> bool:
+    if not text or "aimba-supersedes-commit" not in text.lower():
+        return False
+    target = _strip_markdown_prose(text) if strip_markdown else text
+    return bool(_SUPERSEDES_HTML_RE.search(target) or _SUPERSEDES_TRAILER_RE.search(target))
+
+
+def _load_json_no_duplicate_keys(raw_json: str) -> Any:
+    def _reject_dups(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+        obj: dict[str, Any] = {}
+        for key, value in pairs:
+            if key in obj:
+                raise ValueError(f"duplicate JSON key: {key}")
+            obj[key] = value
+        return obj
+    return json.loads(raw_json, object_pairs_hook=_reject_dups)
+
+
+def _parse_attestation_commits_strict(
+    text: str, *, strip_markdown: bool
+) -> tuple[bool, frozenset[str], str | None]:
+    """Return (found_marker, commits, error_reason) fail-closed."""
+    if not text or "aimba-retroactive-attestation" not in text.lower():
+        return False, frozenset(), None
+    target = _strip_markdown_prose(text) if strip_markdown else text
+    marker_hits = _RETROACTIVE_ATTESTATION_MARKER_RE.findall(target)
+    if not marker_hits:
+        return False, frozenset(), None
+    blocks = _RETROACTIVE_ATTESTATION_BLOCK_RE.findall(target)
+    if len(blocks) != len(marker_hits):
+        return True, frozenset(), "malformed or unclosed aimba-retroactive-attestation block"
+    commits: set[str] = set()
+    for raw_json in blocks:
+        try:
+            data = _load_json_no_duplicate_keys(raw_json)
+        except (ValueError, TypeError):
+            return True, frozenset(), "invalid JSON in aimba-retroactive-attestation block"
+        if not isinstance(data, dict):
+            return True, frozenset(), "aimba-retroactive-attestation payload must be a JSON object"
+        keys = set(data.keys())
+        if not ({"version", "attested_commits"} <= keys <= _ALLOWED_ATTESTATION_KEYS):
+            return True, frozenset(), "aimba-retroactive-attestation keys are invalid"
+        if data.get("version") != 1 or isinstance(data.get("version"), bool):
+            return True, frozenset(), "aimba-retroactive-attestation version must be 1"
+        if "reason" in data and (not isinstance(data["reason"], str) or not data["reason"].strip()):
+            return True, frozenset(), "aimba-retroactive-attestation reason must be a non-empty string"
+        raw_commits = data.get("attested_commits")
+        if not isinstance(raw_commits, list) or not raw_commits:
+            return True, frozenset(), "aimba-retroactive-attestation attested_commits must be a non-empty list"
+        if any(not isinstance(sha, str) or not _HEX40_RE.fullmatch(sha) for sha in raw_commits):
+            return True, frozenset(), "aimba-retroactive-attestation contains invalid 40-char lowercase SHA"
+        commits.update(raw_commits)
+    return True, frozenset(commits), None
+
+
+def _extract_linked_issue_numbers(
+    sources: list[tuple[str, bool]], *, default_repo: str = ""
+) -> set[tuple[str, int]]:
+    issues: set[tuple[str, int]] = set()
+    norm_default = default_repo.casefold().strip()
+    for text, strip_md in sources:
+        if not text:
+            continue
+        target = "\n".join(strip_markdown_blocks(text)) if strip_md else text
+        for clause in _ISSUE_CLAUSE_RE.finditer(target):
+            for m in _ISSUE_NUM_RE.finditer(clause.group(0)):
+                if m.group(2):
+                    repo, num = m.group(1).casefold(), m.group(2)
+                else:
+                    repo, num = (m.group(3) or norm_default).casefold(), m.group(4)
+                if num:
+                    issues.add((repo or norm_default, int(num)))
+    return issues
+
+
+def _read_pr_commit_messages(base_sha: str | None, head_sha: str | None) -> list[str]:
+    if not base_sha or not head_sha:
+        raise MetadataError(
+            "Cannot verify release/* PR commits: missing pull_request.base.sha or pull_request.head.sha."
+        )
+    for label, sha in (("base", base_sha), ("head", head_sha)):
+        if not _has_commit(sha):
+            raise MetadataError(
+                f"Cannot verify release/* PR commits: {label} commit {sha[:12]} not found locally."
+            )
+    proc = _run_git(["log", "--format=%B%x1e", f"{base_sha}..{head_sha}"], check=False)
+    if proc.returncode != 0:
+        raise MetadataError(
+            f"Cannot verify release/* PR commits: git log {base_sha[:12]}..{head_sha[:12]} failed: {proc.stderr.strip()}"
+        )
+    return [chunk.strip() for chunk in proc.stdout.split("\x1e") if chunk.strip()]
+
+
+def _read_commit_message(sha: str) -> str | None:
+    if not _has_commit(sha):
+        return None
+    proc = _run_git(["show", "-s", "--format=%B", sha], check=False)
+    return proc.stdout if proc.returncode == 0 else None
+
+
+def _release_attestation_and_supersedes_result(
+    event: dict[str, Any],
+    *,
+    commit_messages: list[str] | None = None,
+    attested_commit_reader: Callable[[str], str | None] | None = None,
+) -> tuple[int, str] | None:
+    """Enforce Issue #4432 hard gates for PRs targeting release/*."""
+    number = event["number"]
+    title = event.get("title", "") if isinstance(event.get("title"), str) else ""
+    body = event.get("body", "") if isinstance(event.get("body"), str) else ""
+    msgs = list(commit_messages) if commit_messages is not None else []
+    scan_sources: list[tuple[str, str, bool]] = [
+        ("PR title", title, True),
+        ("PR body", body, True),
+        *((f"commit #{idx + 1}", msg, False) for idx, msg in enumerate(msgs)),
+    ]
+
+    # Rule B: ban Aimba-Supersedes-Commit PR-replacement bypasses (title, body, commits).
+    for source_name, text, strip_md in scan_sources:
+        if _has_supersedes_declaration(text, strip_markdown=strip_md):
+            return 1, (
+                f"PR #{number} contains a forbidden Aimba-Supersedes-Commit declaration in {source_name}.\n"
+                "Reason: replacing or abandoning older PRs via Aimba-Supersedes-Commit is prohibited (Issue #4432).\n"
+                "Fix: remove Aimba-Supersedes-Commit and converge the issue via additive patch commits in the same unit."
+            )
+
+    # Rule A: restrict retroactive attestation PRs (title, body, commits; no label exemptions).
+    found_attestation = False
+    attested_commits: set[str] = set()
+    for source_name, text, strip_md in scan_sources:
+        found, commits, err = _parse_attestation_commits_strict(text, strip_markdown=strip_md)
+        if err is not None:
+            return 1, (
+                f"PR #{number} has invalid aimba-retroactive-attestation block in {source_name}: {err}.\n"
+                "Reason: retroactive attestation declarations are validated fail-closed (Issue #4432)."
+            )
+        if found:
+            found_attestation = True
+            attested_commits.update(commits)
+
+    if not found_attestation:
+        return None
+
+    # Allow if attesting <= 1 commit OR scoped strictly to exactly 1 linked issue.
+    if len(attested_commits) <= 1:
+        return None
+
+    issue_sources: list[tuple[str, bool]] = [
+        (title, True),
+        (body, True),
+        *((msg, False) for msg in msgs),
+    ]
+    unreadable_shas: list[str] = []
+    for sha in sorted(attested_commits):
+        attested_msg = attested_commit_reader(sha) if attested_commit_reader is not None else None
+        if attested_msg is None:
+            unreadable_shas.append(sha[:12])
+        else:
+            issue_sources.append((attested_msg, False))
+    if unreadable_shas:
+        return 1, (
+            f"PR #{number} attests {len(attested_commits)} commits, but attested commit(s) "
+            f"{', '.join(unreadable_shas)} could not be read locally to verify single-issue scope.\n"
+            "Reason: multi-commit retroactive attestation fails closed when attested commit metadata "
+            "is unavailable (Issue #4432).\n"
+            "Fix: ensure all attested commit SHAs exist in local Git history or split into single-commit PRs."
+        )
+
+    base_repo = event.get("base_repo", "") if isinstance(event.get("base_repo"), str) else ""
+    linked_issues = sorted(_extract_linked_issue_numbers(issue_sources, default_repo=base_repo))
+    if len(linked_issues) == 1:
+        return None
+
+    issue_desc = (
+        "0 linked issues (no-issue / unbound)"
+        if not linked_issues
+        else f"{len(linked_issues)} linked issues ({', '.join(f'{r}#{i}' if r else f'#{i}' for r, i in linked_issues)})"
+    )
+    return 1, (
+        f"PR #{number} bundles {len(attested_commits)} retroactively attested commits across {issue_desc}.\n"
+        "Reason: retroactive attestation PRs targeting release/* must either attest <= 1 commit "
+        "or bind strictly to exactly 1 issue (no label exemptions; Issue #4432).\n"
+        "Fix: split retroactive attestations into single-issue PRs (or single-commit PRs) and link the issue explicitly."
+    )
+
 def evaluate(event: dict[str, Any], active: str | None, today: date | None = None,
              active_problem: str | None = None,
              release_tips: list[tuple[date, str, str]] | None = None,
              lineage_checker: Callable[
                  [int, str, str | None, str | None, list[tuple[date, str, str]]],
                  tuple[int, str] | None,
-             ] | None = None) -> tuple[int, str]:
+             ] | None = None,
+             commit_messages: list[str] | None = None,
+             attested_commit_reader: Callable[[str], str | None] | None = None) -> tuple[int, str]:
     """Return (exit code, explanation)."""
     today = today if today is not None else current_cst_date()
     base, head = event["base_ref"], event["head_ref"]
@@ -538,9 +767,20 @@ def evaluate(event: dict[str, Any], active: str | None, today: date | None = Non
                    _invalid_hotfix_ref(event["number"], base, "base"),
                    _invalid_hotfix_ref(event["number"], head, "head"),
                    _future_hotfix_ref(event["number"], base, valid_hotfix_branch(base), today, "base"),
-                   _future_hotfix_ref(event["number"], head, valid_hotfix_branch(head), today, "head"),
-                   _release_base_result(event["number"], base, active, active_problem)):
+                   _future_hotfix_ref(event["number"], head, valid_hotfix_branch(head), today, "head")):
         if result is not None: return result
+    release_base = _release_base_result(event["number"], base, active, active_problem)
+    if release_base is not None:
+        if release_base[0] != 0:
+            return release_base
+        governance_block = _release_attestation_and_supersedes_result(
+            event,
+            commit_messages=commit_messages,
+            attested_commit_reader=attested_commit_reader,
+        )
+        if governance_block is not None:
+            return governance_block
+        return release_base
     if base != "main": return 0, f"Allowed: PR base is {base!r}, not main or a release branch."
     promotion = _release_promotion_result(event, active, today, active_problem)
     if promotion is not None: return promotion
@@ -579,12 +819,22 @@ def main(argv: list[str] | None = None) -> int:
             active_problem = None
             release_tips = []
 
+        is_active_release_base = (
+            base_date is not None and base_date <= today_cst and base_ref == active
+        )
+        pr_commit_messages = (
+            _read_pr_commit_messages(event.get("base_sha"), event.get("head_sha"))
+            if is_active_release_base
+            else []
+        )
         code, message = evaluate(
             event,
             active,
             today=today_cst,
             active_problem=active_problem,
             release_tips=release_tips,
+            commit_messages=pr_commit_messages,
+            attested_commit_reader=_read_commit_message if is_active_release_base else None,
         )
 
         if code == 1:
