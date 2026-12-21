@@ -299,7 +299,7 @@ def _hotfix_promotion_result(event: dict[str, Any]) -> tuple[int, str] | None:
     return 0, f"Allowed: same-repo hotfix promotion PR ({head} -> main)."
 
 
-def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
+def _main_base_result(event: dict[str, Any]) -> tuple[int, str]:
     number = event["number"]
     if not event["is_same_repo"]:
         return 1, (f"PR #{number} attempts to merge fork branch {event['head_ref']} into main.\n"
@@ -326,7 +326,7 @@ def evaluate(event: dict[str, Any], active: str | None, today: date | None = Non
     if promotion is not None: return promotion
     hotfix = _hotfix_promotion_result(event)
     if hotfix is not None: return hotfix
-    return _main_base_result(event, active, active_problem)
+    return _main_base_result(event)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -341,11 +341,21 @@ def main(argv: list[str] | None = None) -> int:
         today_cst = current_cst_date()
 
         base_ref = event["base_ref"]
+        head_ref = event["head_ref"]
         base_date = valid_release_branch(base_ref)
-        # Invalid/future release refs are rejected locally before any network call.
-        if base_ref == "main" or (
-            base_date is not None and base_date <= today_cst
-        ):
+        head_date = valid_release_branch(head_ref)
+        # Query remote release refs only for valid non-future release/* bases
+        # or same-repo release/* -> main promotions.
+        needs_active_release = (
+            (base_date is not None and base_date <= today_cst)
+            or (
+                base_ref == "main"
+                and event["is_same_repo"]
+                and head_date is not None
+                and head_date <= today_cst
+            )
+        )
+        if needs_active_release:
             active, active_problem = discover_active_release(
                 today=today_cst
             )

@@ -529,12 +529,31 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(err, "")
 
     def test_git_failure_is_fail_closed(self) -> None:
-        code, _, err = self.run_guard(
-            make_event(),
-            git_error=subprocess.CalledProcessError(128, "git"),
-        )
-        self.assertEqual(code, 2)
-        self.assertIn("infrastructure failure", err)
+        for event in (
+            make_event(base=ACTIVE),
+            make_event(base="main", head=ACTIVE),
+        ):
+            with self.subTest(base=event["pull_request"]["base"]["ref"], head=event["pull_request"]["head"]["ref"]):
+                code, _, err = self.run_guard(
+                    event,
+                    git_error=subprocess.CalledProcessError(128, "git"),
+                )
+                self.assertEqual(code, 2)
+                self.assertIn("infrastructure failure", err)
+
+    def test_same_repo_main_base_skips_git_ls_remote(self) -> None:
+        for labels, expected in (
+            ([], "same-repo PR #42 targeting main directly"),
+            (["allow-main-base"], "explicit allow-main-base label"),
+        ):
+            with self.subTest(labels=labels):
+                code, out, err = self.run_guard(
+                    make_event(base="main", head="feature/example", labels=labels),
+                    git_error=OSError("Git must not run"),
+                )
+                self.assertEqual(code, 0)
+                self.assertIn(expected, out)
+                self.assertEqual(err, "")
 
     def test_malformed_event_json_is_fail_closed(self) -> None:
         code, _, err = self.run_guard("{invalid json")
