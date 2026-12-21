@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
 - 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：78a33792679a7e32ff4bb5aa110543dbd773dfe0
+- 源版本：4f45dd5114c958b2c7771f6689fd1d71ea6dd625
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
@@ -401,3 +401,9 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 E 的本地状态（Queued、Leased、Running、Candidate、Staged、Retry、DLQ）是 Execution Telemetry。D 的 RegistrationReceipt、DependencyRegistrationReceipt、PublicationReceipt 和 ProducerWorkTerminalReceipt 才是权威 Ledger Evidence。本地 Row、Queue ACK、Object Store 存在、Lease Heartbeat 或 Worker Success Log 都不能替代 D Receipt。
 
 D Producer Registration Sequence/High-water、D ForgetFenceGeneration、D CanonicalCommitCursor 和 I PermissionEpoch 属于不同类型化 Namespace。E 必须分别存入各自类型字段，并将 Currentness/Coverage 评估交给签发方。
+
+## 收敛增补 — Recompile 子工作项身份与三方 Stage FSM 对齐（`#4459`）
+
+- **终态父项 Recompile 身份（已折叠 `CM15-05` / `CM16-03`）：** 从任何终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘（关闭 `OPEN-RECOMPILE-01` 与 `OPEN-D-RECOMPILE-01`）；终态父回执与工作记录保持严格不可变。
+- **统一五阶段编译器 FSM（`CM14-03` / `CM15-03` / `CM18-04`）：** 规范编译器阶段 1:1 映射为 `S1=INGESTION -> S2=EXTRACTION -> S3=NORMALIZATION -> S4=STAGING -> S5=PUBLICATION_GATE`，重试上限 `[1, 5] [TO_VALIDATE]`。`SUPPRESSED_QUARANTINED` 明确为**非终态**，直至 Owner D 签发终态 `CompleteProducerWork` 回执（保持 Forget 屏障完备性）。
+- **`PublicationReceipt` 归属（`CM19-03`）：** Owner D 为 `PublicationReceipt` 的唯一规范 Schema 所有者与签发权威。

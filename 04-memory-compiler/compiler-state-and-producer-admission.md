@@ -412,3 +412,9 @@ The only normative E transitions are in `compiler-state-and-producer-admission.m
 E's local states (queued, leased, running, candidate, staged, retry, DLQ) are execution telemetry. D's RegistrationReceipt, DependencyRegistrationReceipt, PublicationReceipt and ProducerWorkTerminalReceipt are authoritative ledger evidence. A local row, queue ACK, object-store presence, lease heartbeat or worker success log cannot substitute for a D receipt.
 
 The D producer-registration sequence/high-water, D ForgetFenceGeneration, D CanonicalCommitCursor and I PermissionEpoch are distinct typed namespaces. E stores each in its own typed field and delegates currentness/coverage evaluation to the issuing authority.
+
+## Convergence Addendum — Recompile Child Identity & 3-Way Stage FSM Alignment (`#4459`)
+
+- **Terminal-Parent Recompile Identity (`CM15-05` / `CM16-03` folded):** Recompilation from any terminal parent work item MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (closing `OPEN-RECOMPILE-01` and `OPEN-D-RECOMPILE-01`). Terminal parent receipts and work records remain strictly immutable.
+- **Unified 5-Stage Compiler FSM (`CM14-03` / `CM15-03` / `CM18-04`):** Canonical compiler stages map 1:1 as `S1=INGESTION -> S2=EXTRACTION -> S3=NORMALIZATION -> S4=STAGING -> S5=PUBLICATION_GATE`, with bounded retry cap `[1, 5] [TO_VALIDATE]`. `SUPPRESSED_QUARANTINED` is explicitly **non-terminal** until Owner D issues a terminal `CompleteProducerWork` receipt (preserving Forget barrier completeness).
+- **`PublicationReceipt` Ownership (`CM19-03`):** Owner D is the sole authoritative schema owner and issuer of `PublicationReceipt`.

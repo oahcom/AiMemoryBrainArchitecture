@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `78febcaf24700c3fd0e26daef2bafa8063cf7b93`）
-- 源版本：9d0a787262b76ad8f9833f0ff8d7134041a4580d
+- 源版本：d14f4a8677e48438d5bb93c10c8966988f345f7d
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -70,7 +70,7 @@ document_metadata:
 | CompilerCompletionReceipt | E | 指定 Compile Run 已达到持久化的 Compiler 终态，并具有 Stage/Provenance 引用 | Canonical Memory 已提交或派生输出已可见 |
 | CanonicalCommitReceipt | D | D 接受并提交 Canonical Transaction；包含 D CanonicalCommitCursor 和准确 Aggregate Revision Ref | 派生 Projection/Index 已应用、Context 已更新或物理擦除 |
 | DerivedRegistrationReceipt | D 或 D 指定的权威 Ledger | 指定派生 Artifact/Source Dependency 已持久登记在 D Dependency Inventory | Artifact 已可见或最终 Publication 已获准 |
-| PublicationReceipt | 最终 Gate 权威；D/Storage 对 Receipt Schema 的所有权仍 OPEN | 准确 Artifact/Version 通过最终 Gate，且原子 Visibility Transition 已提交 | F IndexWatermark 已推进或 G ContextVersion 已改变 |
+| PublicationReceipt | Owner D（按 `CM19-03` 为唯一 Schema 所有者与签发方，`#4459`） | 准确 Artifact/Version 通过最终 Gate，且原子 Visibility Transition 已提交 | F IndexWatermark 已推进或 G ContextVersion 已改变 |
 | IndexAppliedAcknowledgement | F | 指定 Index/Channel Partition 已持久核算某个 Canonical 前缀，并返回类型化 IndexWatermark | Forget 完成或物理删除 |
 
 Transport ACK、HTTP 2xx、Queue Enqueue、AcceptedReceipt、CompilerCompletionReceipt、D RegistrationReceipt 或本地数据库 Commit，都不能替代表中其他证据。
@@ -262,7 +262,7 @@ H/I/B 套件仍为 CANDIDATE；本文消费其语义，但不冻结 Wire Field �
 | CandidateProduced | 指定 Candidate/Staged Artifact 和 Provenance Checkpoint 在 Private 状态存在 | Runtime Visibility、Canonical Commit、Dependency Completeness 或 Publication | E |
 | CanonicalCommit | D CanonicalCommitReceipt 确认 Canonical Transaction Commit，包含 D CanonicalCommitCursor | Derived Artifact Publication、Index Application 或 Forget Completion | D |
 | DerivedDependencyRegistered | D Dependency Inventory 已持久化准确 Artifact/Source Edge | Artifact 可见或 Publication Gate 通过 | D / 指定 Inventory Owner |
-| DerivedArtifactPublished | Final Gate 和 Atomic Visibility Transition 具有持久化 PublicationReceipt | Canonical Commit、F Index Watermark、G ContextVersion 或 Global Forget Completion | D/Storage 所有权仍 OPEN；E 负责协调 |
+| DerivedArtifactPublished | Final Gate 和 Atomic Visibility Transition 具有持久化 PublicationReceipt | Canonical Commit、F Index Watermark、G ContextVersion 或 Global Forget Completion | Owner D（按 `CM19-03` 为唯一签发方）；E 负责协调 |
 
 Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存到记忆、已提交或已发布。
 
@@ -310,6 +310,7 @@ E 原样保存 D 签发的 5 元组 CanonicalCommitCursor `(authority_identity, 
 
 - OPEN-REC-01：AcceptedReceipt + Payload Ref + Idempotency Row + CompileIntent/Outbox 的 Storage Transaction/WAL 持久性、Replication 和崩溃恢复配置。
 - OPEN-REC-02（**Phase 1 纯架构契约部分闭环，#3324；`h2e-op:v2:` 投影待批准**）：规范语义摘要 Profile `aimba:idempotency-request-digest:v1`（RFC 8785 JCS + SHA-256）与六字段 `HIdempotencyIdentity` 已在 §3.1 与 §3.5 冻结，而 `h2e-op:v2:` Event Store 投影（权威采用 §3.1 含 `schema_major` 的单射公式 `"h2e-op:v2:v" + DECIMAL(schema_major) + ":" + ...`，取代信息性草案配套文档中的旧无版本前缀草案公式，待后续同步配套文档）仍为候选/待 Owner E 与 B/H/I 正式批准配置，尚未冻结。
+- **Recompile 子工作项身份（`CM15-05` / `CM16-03` 已折叠，`#4459`）：** 从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘（关闭 `OPEN-RECOMPILE-01` / `OPEN-D-RECOMPILE-01` / `OPEN-REC-05`）；严禁原地修改终态父回执或父工作项。
 - OPEN-REC-03（**Phase 1 纯架构契约已闭环，#3324 / #3120**）：H/E 双坐标保留窗口（`IDEMPOTENCY_WINDOW_EXPIRED`）与非披露 Forget 后墓碑优先级（`FORGOTTEN_TOMBSTONE`）已在 §3.5 冻结（部署数值保留期限仍由 I 策略配置）。
 - OPEN-REC-04：D 对 Producer Registration、Dependency Registration、Publication 和 Terminal Completion 的准确 Lookup Operation/Error Code。
 - OPEN-REC-05：Recompile Registration 形式（子 Work Item 还是新登记 Work Item）由 D 决定。
