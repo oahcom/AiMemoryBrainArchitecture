@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 try:
+    from scripts.ci.markdown_strip import strip_markdown_blocks
     from scripts.ci.remediation_net_diff import (
         NetDiffError,
         RemediationEvidenceError,
@@ -36,6 +37,7 @@ try:
         scan_watermark_delta,
     )
 except ImportError:
+    from markdown_strip import strip_markdown_blocks  # type: ignore[no-redef]
     from remediation_net_diff import (  # type: ignore[no-redef]
         NetDiffError,
         RemediationEvidenceError,
@@ -55,7 +57,6 @@ except ImportError:
 REMEDIATES_RE = re.compile(
     r"(?i)\bremediates\s*:[ \t]*(?P<refs>#[1-9][0-9]*(?:[ \t]*,[ \t]*#[1-9][0-9]*|[ \t]+#[1-9][0-9]*)*)"
 )
-_BLOCKQUOTE_LINE_RE = re.compile(r"^[ \t]{0,3}>")
 
 
 class RemediationGateError(ValueError):
@@ -87,80 +88,6 @@ class ClearanceDecision:
     net_diff_sha256: str | None = None
 
 
-_BQ_PREFIX_RE = re.compile(r"^(?:[ \t]{0,3}>[ \t]?)*")
-_BQ_FENCE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})")
-_BQ_FENCE_CLOSE_RE = re.compile(r"^[ \t]{0,3}(`{3,}|~{3,})[ \t]*$")
-_BQ_NONPARA_RE = re.compile(
-    r"^[ ]{0,3}(?:#{1,6}(?:[ \t]+|$)|(?:\*[ \t]*){3,}$|(?:-[ \t]*){3,}$|(?:_[ \t]*){3,}$)"
-)
-_BQ_LIST_ITEM_RE = re.compile(r"^[ ]{0,3}(?:[-*+][ \t]+|1[.)][ \t]+)")
-
-
-def _strip_blockquotes(text: str) -> str:
-    """Strip Markdown blockquotes including CommonMark lazy-continuation lines."""
-    kept: list[str] = []
-    fence: tuple[str, int, int] | None = None
-    para: dict[int, bool] = {}
-    indented: set[int] = set()
-    bq_para_open = False
-    for line in text.splitlines():
-        prefix = _BQ_PREFIX_RE.match(line).group(0)
-        depth, content = prefix.count(">"), line[len(prefix) :]
-        if fence and depth < fence[2]:
-            fence = None
-            bq_para_open = False
-        if fence:
-            m = _BQ_FENCE_CLOSE_RE.fullmatch(content)
-            if (
-                depth >= fence[2]
-                and m
-                and m.group(1)[0] == fence[0]
-                and len(m.group(1)) >= fence[1]
-            ):
-                para[fence[2]] = False
-                fence = None
-            if depth == 0:
-                kept.append(line)
-            continue
-        if opened := _BQ_FENCE_RE.match(content):
-            fence = (opened.group(1)[0], len(opened.group(1)), depth)
-            bq_para_open = False
-            if depth == 0:
-                kept.append(line)
-            continue
-        is_blank = not content.strip(" \t")
-        exp = content.expandtabs(4)
-        cols = len(exp) - len(exp.lstrip(" "))
-        if depth == 0 and bq_para_open:
-            if is_blank or _BQ_NONPARA_RE.match(content) or _BQ_LIST_ITEM_RE.match(content):
-                bq_para_open = False
-            else:
-                para[0] = False
-                continue
-        if depth in indented and (is_blank or cols >= 4):
-            if depth > 0:
-                bq_para_open = False
-            else:
-                kept.append(line)
-            continue
-        indented.discard(depth)
-        if cols >= 4 and not para.get(depth, False):
-            indented.add(depth)
-            if depth > 0:
-                bq_para_open = False
-            else:
-                kept.append(line)
-            continue
-        para[depth] = not (is_blank or bool(_BQ_NONPARA_RE.match(content)))
-        if depth > 0:
-            bq_para_open = para[depth]
-            para[0] = False
-            continue
-        bq_para_open = False
-        kept.append(line)
-    return "\n".join(kept)
-
-
 def parse_remediates_references(
     body: str,
     *,
@@ -170,7 +97,7 @@ def parse_remediates_references(
     if not isinstance(body, str):
         raise TypeError("PR body must be text")
     cleaned = strip_code_fn(body) if strip_code_fn is not None else body
-    cleaned = _strip_blockquotes(cleaned)
+    cleaned = "\n".join(strip_markdown_blocks(cleaned))
     found: list[int] = []
     for match in REMEDIATES_RE.finditer(cleaned):
         for raw in re.findall(r"#([1-9][0-9]*)", match.group("refs")):
