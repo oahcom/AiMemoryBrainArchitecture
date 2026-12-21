@@ -25,6 +25,17 @@ class MarkdownStripTests(unittest.TestCase):
         text = "> quoted\nlazy line\n\ntop1\n> quoted2\n>\ntop2\n> quoted3\n1. list item\ntop3"
         self.assertEqual(ms.strip_markdown_blocks(text), ["", "top1", "top2", "1. list item", "top3"])
 
+    def test_blockquote_list_lazy_continuation_and_nested_fence(self) -> None:
+        # Unordered and ordered list items inside a blockquote keep lazy continuations stripped.
+        self.assertEqual(ms.strip_markdown_blocks("> - item\nRemediates: #123"), [])
+        self.assertEqual(ms.strip_markdown_blocks("> 1. item\nRemediates: #123"), [])
+        # Deeper nested fence closes when returning to a shallower blockquote line,
+        # preserving outer paragraph lazy-continuation stripping.
+        self.assertEqual(ms.strip_markdown_blocks("> > ```\n> plain\nRemediates: #123"), [])
+        # A blank line or top-level list item still breaks out of the blockquote.
+        self.assertEqual(ms.strip_markdown_blocks("> - item\n\nRemediates: #123"), ["", "Remediates: #123"])
+        self.assertEqual(ms.strip_markdown_blocks("> quoted3\n1. list item\ntop3"), ["1. list item", "top3"])
+
     def test_unicode_line_separators_do_not_split_lines(self) -> None:
         for sep in ("\u2028", "\u2029", "\u0085", "\x0b", "\x0c"):
             with self.subTest(sep=repr(sep)):

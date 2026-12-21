@@ -642,7 +642,29 @@ def _run_remediation_clearance_in_process(
             raise ValidationError(
                 f"Remediation clearance Fail-Closed: failed to fetch PR comments: {exc}"
             ) from exc
-    sess_verifier = build_sqlite_session_verifier(session_provenance_db) if session_provenance_db else None
+    raw_sess_verifier = build_sqlite_session_verifier(session_provenance_db) if session_provenance_db else None
+    sess_cache: dict[tuple[str | None, ...], tuple[bool, str]] = {}
+
+    def _cached_sess_verifier(ev: Mapping[str, str], cand_head: str) -> tuple[bool, str]:
+        if raw_sess_verifier is None:
+            raise RuntimeError("cached session verifier invoked without raw_sess_verifier")
+        r1_sha = ev.get("reviewer_1_reply_sha256")
+        r2_sha = ev.get("reviewer_2_reply_sha256")
+        cache_key = (
+            cand_head.strip().lower(),
+            str(ev.get("worker_session") or "").strip().lower(),
+            str(ev.get("reviewer_1") or "").strip().lower(),
+            str(ev.get("reviewer_2") or "").strip().lower(),
+            str(ev.get("reviewer_1_reply") or ""),
+            str(ev.get("reviewer_2_reply") or ""),
+            None if r1_sha is None else str(r1_sha).strip().lower(),
+            None if r2_sha is None else str(r2_sha).strip().lower(),
+        )
+        if cache_key not in sess_cache:
+            sess_cache[cache_key] = raw_sess_verifier(ev, cand_head)
+        return sess_cache[cache_key]
+
+    sess_verifier = _cached_sess_verifier if raw_sess_verifier is not None else None
 
     def _sqlite_ssot_verifier(cand_pr: int, cand_head: str) -> tuple[bool, str]:
         if sess_verifier is None:
@@ -746,7 +768,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 repo_root=args.repo_root,
                 comments_fetcher=gh_client.list_comment_records if gh_client else None,
                 session_provenance_db=args.session_provenance_db,
-                require_session_provenance=(args.require_session_provenance or True),
+                require_session_provenance=True,
                 reverted_prs=reverted_map,
             )
             print(json.dumps(clearance, sort_keys=True))

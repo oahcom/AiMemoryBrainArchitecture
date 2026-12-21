@@ -702,6 +702,89 @@ class LifecycleTestSuite(unittest.TestCase):
         for other_event in ("merge_group", "push", "workflow_dispatch"):
             self.assertFalse(eval_cancel(other_event, None))
 
+    def test_cached_sess_verifier_distinguishes_none_from_empty_sha(self) -> None:
+        from types import SimpleNamespace
+        import scripts.ci.remediation_net_diff as rnd
+        import scripts.ci.same_issue_remediation_gate as gate
+        import scripts.ci.unverified_index as uidx
+
+        def _capture_verifier(raw_fn):
+            captured = {}
+
+            def _fake_eval(**kwargs):
+                captured["fn"] = kwargs["session_verifier"]
+                return SimpleNamespace(
+                    sqlite_verified=True,
+                    cleared_prs=(),
+                    uncleared_reasons={},
+                    remediation_base_sha=None,
+                    net_diff_sha256=None,
+                )
+
+            payload = {
+                "pull_request": {
+                    "number": 4466,
+                    "body": "",
+                    "base": {"ref": "release/2026-12-14", "sha": "a" * 40},
+                    "head": {"sha": "b" * 40},
+                    "comments": [],
+                }
+            }
+            with (
+                mock.patch.object(uidx, "load_unverified_index", return_value=SimpleNamespace(entries=())),
+                mock.patch.object(rnd, "build_sqlite_session_verifier", return_value=raw_fn),
+                mock.patch.object(gate, "evaluate_remediation_clearance", side_effect=_fake_eval),
+            ):
+                lc._run_remediation_clearance_in_process(
+                    payload,
+                    (123,),
+                    index_path="/tmp/fake-index.json",
+                    session_provenance_db="/tmp/fake.db",
+                )
+            return captured["fn"]
+
+        def _make_raw_verifier(calls: list[dict[str, str]]):
+            def _raw(ev, cand_head: str) -> tuple[bool, str]:
+                calls.append(dict(ev))
+                for role in ("reviewer_1", "reviewer_2"):
+                    val = ev.get(f"{role}_reply_sha256")
+                    if val is not None and val == "":
+                        return False, f"{role}_reply_sha256 must not be empty"
+                return True, f"ok:{cand_head}"
+
+            return _raw
+
+        base_ev = {
+            "worker_session": "w1",
+            "reviewer_1": "r1",
+            "reviewer_2": "r2",
+            "reviewer_1_reply": "reply1",
+            "reviewer_2_reply": "reply2",
+        }
+        # Order 1: valid None first, repeated valid None hits cache, then invalid "" must fail.
+        calls_1: list[dict[str, str]] = []
+        v1 = _capture_verifier(_make_raw_verifier(calls_1))
+        self.assertEqual(v1(dict(base_ev), "b" * 40), (True, f"ok:{'b' * 40}"))
+        self.assertEqual(v1(dict(base_ev), "b" * 40), (True, f"ok:{'b' * 40}"))
+        self.assertEqual(len(calls_1), 1)
+        bad_r1 = {**base_ev, "reviewer_1_reply_sha256": ""}
+        ok_bad_r1, msg_bad_r1 = v1(bad_r1, "b" * 40)
+        self.assertFalse(ok_bad_r1)
+        self.assertIn("reviewer_1_reply_sha256", msg_bad_r1)
+        self.assertEqual(len(calls_1), 2)
+
+        # Order 2: invalid "" first, then valid None must pass and repeated None hits cache.
+        calls_2: list[dict[str, str]] = []
+        v2 = _capture_verifier(_make_raw_verifier(calls_2))
+        bad_r2 = {**base_ev, "reviewer_2_reply_sha256": ""}
+        ok_bad_r2, msg_bad_r2 = v2(bad_r2, "b" * 40)
+        self.assertFalse(ok_bad_r2)
+        self.assertIn("reviewer_2_reply_sha256", msg_bad_r2)
+        self.assertEqual(len(calls_2), 1)
+        self.assertEqual(v2(dict(base_ev), "b" * 40), (True, f"ok:{'b' * 40}"))
+        self.assertEqual(v2(dict(base_ev), "b" * 40), (True, f"ok:{'b' * 40}"))
+        self.assertEqual(len(calls_2), 2)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -464,7 +464,6 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         self.assertEqual(agg_env["OUT_PR_ISSUE_LINKAGE_UNIT_TESTS"], "${{ steps.pr_issue_linkage_unit_tests.outcome }}")
         self.assertEqual(agg_env["OUT_CHECKOUT_BASE"], "${{ steps.checkout_base.outcome }}")
         self.assertEqual(agg_env["AIMBA_REQUIRE_UNVERIFIED_INDEX"], "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}")
-        self.assertEqual(agg_env["OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED"], "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}")
         run_script = step["run"]
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -719,9 +718,10 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
         steps = wf["jobs"]["test-reachability"]["steps"]
         validate_step = next(s for s in steps if s.get("name") == "Validate PR-Issue linkage")
         agg_step = next(s for s in steps if s.get("name") == "Aggregate Test reachability verdict (hard-gate vs advisory)")
-        self.assertIn('echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"', validate_step["run"])
-        self.assertIn('echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"', validate_step["run"])
-        self.assertEqual(agg_step["env"]["OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED"], "${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}")
+        self.assertNotIn("remediation_enforced", validate_step["run"])
+        self.assertNotIn("OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED", agg_step["env"])
+        self.assertEqual(agg_step["env"]["OUT_PR_ISSUE_LINKAGE"], "${{ steps.pr_issue_linkage.outcome }}")
+        self.assertEqual(agg_step["env"]["AIMBA_REQUIRE_UNVERIFIED_INDEX"], "${{ vars.AIMBA_REQUIRE_UNVERIFIED_INDEX || '1' }}")
         verdict_script = (Path(__file__).resolve().parents[2] / "scripts/ci/aggregate_test_reachability_verdict.sh").read_text(encoding="utf-8")
         self.assertIn('hard_failed+=("Same-Issue Remediation Gate', verdict_script)
 
@@ -769,7 +769,6 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                 text=True,
             )
             self.assertNotEqual(proc.returncode, 0, "Enforced mode must fail-closed when _trusted_base validator is absent")
-            self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
             self.assertIn("Fail-Closed", proc.stderr)
 
 
@@ -817,7 +816,6 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             proc = subprocess.run(["bash", "-c", run_script], cwd=work, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertIn("confirmed absent on origin", proc.stdout)
-            self.assertIn("remediation_enforced=false", gh_out.read_text(encoding="utf-8"))
 
     def test_p1_workflow_present_index_ref_fetch_failure_fails_closed(self) -> None:
         import shutil
@@ -884,7 +882,6 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
             )
             proc = subprocess.run(["bash", "-c", run_script], cwd=work, env=env, capture_output=True, text=True)
             self.assertNotEqual(proc.returncode, 0, "Fetch failure when remote index ref exists must fail closed")
-            self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
             self.assertIn("Fail-Closed", proc.stderr)
 
     def test_p1_workflow_ls_remote_error_fails_closed_even_in_bootstrap(self) -> None:
@@ -938,7 +935,6 @@ class SameIssueRemediationGateP1Tests(unittest.TestCase):
                     0,
                     f"ls-remote error must fail closed even in bootstrap mode (has_trusted_base={has_trusted_base})",
                 )
-                self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
                 self.assertIn("Fail-Closed", proc.stderr)
 
     def test_p1_workflow_checkout_base_failure_is_unconditional_hard_gate(self) -> None:

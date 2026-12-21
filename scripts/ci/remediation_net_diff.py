@@ -406,6 +406,31 @@ def validate_reviewer_reply_approval(
     return hashlib.sha256(reply.encode("utf-8")).hexdigest()
 
 
+def _validate_reviewer_reply_pair(
+    evidence: Mapping[str, object],
+    expected_head_sha: str,
+) -> tuple[str, str]:
+    """Validate both reviewer replies and optional declared SHA-256 digests once."""
+    digests: list[str] = []
+    for role in ("reviewer_1", "reviewer_2"):
+        computed_sha = validate_reviewer_reply_approval(
+            role, evidence.get(f"{role}_reply"), expected_head_sha=expected_head_sha
+        )
+        declared = evidence.get(f"{role}_reply_sha256")
+        if declared is not None:
+            declared_norm = str(declared).strip().lower()
+            if not SHA256_RE.fullmatch(declared_norm) or declared_norm != computed_sha:
+                raise RemediationEvidenceError(
+                    f"AIMBA_REVIEW_EVIDENCE {role}_reply_sha256 mismatch: got {declared_norm!r}, expected {computed_sha!r}"
+                )
+        digests.append(computed_sha)
+    if digests[0] == digests[1]:
+        raise RemediationEvidenceError(
+            "AIMBA_REVIEW_EVIDENCE reviewer_1_reply and reviewer_2_reply must be distinct independent reviews"
+        )
+    return digests[0], digests[1]
+
+
 def validate_remediation_review_evidence(
     evidence: Mapping[str, object],
     *,
@@ -473,24 +498,7 @@ def validate_remediation_review_evidence(
             f"AIMBA_REVIEW_EVIDENCE net_diff_sha256 mismatch: got {net_sha!r}, expected {exp_digest!r}"
         )
 
-    r1_reply_sha = validate_reviewer_reply_approval(
-        "reviewer_1", evidence.get("reviewer_1_reply"), expected_head_sha=exp_head
-    )
-    r2_reply_sha = validate_reviewer_reply_approval(
-        "reviewer_2", evidence.get("reviewer_2_reply"), expected_head_sha=exp_head
-    )
-    if r1_reply_sha == r2_reply_sha:
-        raise RemediationEvidenceError(
-            "AIMBA_REVIEW_EVIDENCE reviewer_1_reply and reviewer_2_reply must be distinct independent reviews"
-        )
-    for role, computed_sha in (("reviewer_1", r1_reply_sha), ("reviewer_2", r2_reply_sha)):
-        declared = evidence.get(f"{role}_reply_sha256")
-        if declared is not None:
-            declared_norm = str(declared).strip().lower()
-            if not SHA256_RE.fullmatch(declared_norm) or declared_norm != computed_sha:
-                raise RemediationEvidenceError(
-                    f"AIMBA_REVIEW_EVIDENCE {role}_reply_sha256 mismatch: got {declared_norm!r}, expected {computed_sha!r}"
-                )
+    _validate_reviewer_reply_pair(evidence, exp_head)
 
     if session_verifier is None:
         if require_session_verifier:
@@ -584,19 +592,16 @@ def build_sqlite_session_verifier(
                         "chatgpt_jobs schema must contain both resolved_account and requested_account columns for reviewer account verification",
                     )
                 acct_expr = "COALESCE(NULLIF(TRIM(resolved_account), ''), NULLIF(TRIM(requested_account), ''))"
+                try:
+                    r1_digest, r2_digest = _validate_reviewer_reply_pair(ev, head)
+                except RemediationEvidenceError as exc:
+                    return False, str(exc)
                 reply_digests: set[str] = set()
                 reviewer_accounts: list[str] = []
-                for role, sess_id in (("reviewer_1", rev1), ("reviewer_2", rev2)):
-                    try:
-                        expected_reply_digest = validate_reviewer_reply_approval(
-                            role, ev.get(f"{role}_reply"), expected_head_sha=head
-                        )
-                    except RemediationEvidenceError as exc:
-                        return False, str(exc)
-                    declared_digest = ev.get(f"{role}_reply_sha256")
-                    if declared_digest is not None and str(declared_digest).strip().lower() != expected_reply_digest:
-                        return False, f"{role}_reply_sha256 does not match {role}_reply content digest"
-
+                for role, sess_id, expected_reply_digest in (
+                    ("reviewer_1", rev1, r1_digest),
+                    ("reviewer_2", rev2, r2_digest),
+                ):
                     cur.execute(
                         "SELECT COUNT(*) FROM chatgpt_jobs WHERE lower(conversation_id) = ? "
                         "AND operation = 'session.create' AND status = 'succeeded'",
