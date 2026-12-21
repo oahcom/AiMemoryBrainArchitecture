@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Unit tests for Issue #4432 retroactive attestation and supersedes PR Gate rules."""
+"""Unit and real-Git integration tests for Issue #4432 PR Gate rules."""
 
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -46,6 +48,30 @@ def _make_event(
 def _attest_block(commits: list[str], reason: str = "converge history") -> str:
     payload = json.dumps({"version": 1, "attested_commits": commits, "reason": reason})
     return f"<!-- aimba-retroactive-attestation: {payload} -->"
+
+
+def _git(cwd: Path, *args: str) -> str:
+    proc = subprocess.run(
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return proc.stdout.strip()
+
+
+def _init_temp_git_repo(root: Path) -> None:
+    _git(root, "init", "-b", "main")
+    _git(root, "config", "user.name", "Test Bot")
+    _git(root, "config", "user.email", "test@example.com")
+
+
+def _commit(root: Path, filename: str, content: str, message: str) -> str:
+    (root / filename).write_text(content, encoding="utf-8")
+    _git(root, "add", filename)
+    _git(root, "commit", "-m", message)
+    return _git(root, "rev-parse", "HEAD")
 
 
 class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
@@ -102,7 +128,12 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
             body=f"Refs #101, #202\n{_attest_block([SHA_A, SHA_B])}",
             labels=["allow-omnibus-attestation", "no-issue-required"],
         )
-        code, msg = guard.evaluate(ev, ACTIVE_RELEASE, today=TODAY)
+        code, msg = guard.evaluate(
+            ev,
+            ACTIVE_RELEASE,
+            today=TODAY,
+            attested_commit_reader=lambda sha: "fix: step",
+        )
         self.assertEqual(code, 1)
         self.assertIn("2 retroactively attested commits", msg)
         self.assertIn("#101", msg)
@@ -114,9 +145,28 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
             body=_attest_block([SHA_A, SHA_B]),
             labels=["no-issue-required", "allow-main-base"],
         )
-        code, msg = guard.evaluate(ev, ACTIVE_RELEASE, today=TODAY)
+        code, msg = guard.evaluate(
+            ev,
+            ACTIVE_RELEASE,
+            today=TODAY,
+            attested_commit_reader=lambda sha: "chore: no issue ref",
+        )
         self.assertEqual(code, 1)
         self.assertIn("0 linked issues", msg)
+
+    def test_multi_commit_attestation_in_pr_title_blocked(self) -> None:
+        ev = _make_event(
+            title=f"chore: title attest {_attest_block([SHA_A, SHA_B])}",
+            body="Refs #101, #202",
+        )
+        code, msg = guard.evaluate(
+            ev,
+            ACTIVE_RELEASE,
+            today=TODAY,
+            attested_commit_reader=lambda sha: "fix: step",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("2 retroactively attested commits", msg)
 
     def test_multi_commit_attestation_in_commit_message_blocked_when_cross_issue(self) -> None:
         ev = _make_event(title="chore: clean body", body="Refs #101")
@@ -125,6 +175,7 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
             ACTIVE_RELEASE,
             today=TODAY,
             commit_messages=[f"chore: hidden attest\n\nRefs #202\n{_attest_block([SHA_A, SHA_B])}"],
+            attested_commit_reader=lambda sha: "fix: step",
         )
         self.assertEqual(code, 1)
         self.assertIn("2 linked issues", msg)
@@ -148,6 +199,41 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
         self.assertIn("#101", msg)
         self.assertIn("#999", msg)
 
+    def test_multi_commit_attestation_unreadable_sha_fails_closed(self) -> None:
+        ev = _make_event(
+            title="chore: single issue in body",
+            body=f"Refs #4432\n{_attest_block([SHA_A, SHA_B])}",
+        )
+        history = {SHA_A: "fix: known commit (Refs #4432)"}
+        code, msg = guard.evaluate(
+            ev,
+            ACTIVE_RELEASE,
+            today=TODAY,
+            attested_commit_reader=history.get,
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("could not be read locally", msg)
+        self.assertIn(SHA_B[:12], msg)
+
+    def test_multi_commit_attestation_cross_issue_github_repo_and_url_refs_blocked(self) -> None:
+        ev = _make_event(
+            title="chore: omnibus with full GitHub refs",
+            body=(
+                "Refs: (oahcom/AiMemoryBrainArchitecture#101), "
+                "https://github.com/oahcom/AiMemoryBrainArchitecture/issues/202\n"
+                f"{_attest_block([SHA_A, SHA_B])}"
+            ),
+        )
+        code, msg = guard.evaluate(
+            ev,
+            ACTIVE_RELEASE,
+            today=TODAY,
+            attested_commit_reader=lambda sha: "fix: step",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("#101", msg)
+        self.assertIn("#202", msg)
+
     def test_malformed_attestation_block_fails_closed(self) -> None:
         ev = _make_event(
             body='Refs #4432\n<!-- aimba-retroactive-attestation: {"version": 1, "attested_commits": ["not-a-sha"]} -->'
@@ -158,18 +244,14 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
 
     # --- Rule B: Ban Aimba-Supersedes-Commit ---
     def test_supersedes_trailer_in_pr_body_blocked(self) -> None:
-        ev = _make_event(
-            body=f"Refs #4432\n\nAimba-Supersedes-Commit: {SHA_A}",
-        )
+        ev = _make_event(body=f"Refs #4432\n\nAimba-Supersedes-Commit: {SHA_A}")
         code, msg = guard.evaluate(ev, ACTIVE_RELEASE, today=TODAY)
         self.assertEqual(code, 1)
         self.assertIn("Aimba-Supersedes-Commit", msg)
         self.assertIn("PR body", msg)
 
     def test_supersedes_html_marker_in_pr_body_blocked(self) -> None:
-        ev = _make_event(
-            body=f"Refs #4432\n<!-- aimba-supersedes-commit: {SHA_A} -->",
-        )
+        ev = _make_event(body=f"Refs #4432\n<!-- aimba-supersedes-commit: {SHA_A} -->")
         code, msg = guard.evaluate(ev, ACTIVE_RELEASE, today=TODAY)
         self.assertEqual(code, 1)
         self.assertIn("Aimba-Supersedes-Commit", msg)
@@ -183,24 +265,40 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("PR title", msg)
 
-    def test_supersedes_in_commit_message_blocked(self) -> None:
+    def test_supersedes_in_commit_message_blocked_even_when_backtick_wrapped(self) -> None:
         ev = _make_event(body="Refs #4432")
         code, msg = guard.evaluate(
             ev,
             ACTIVE_RELEASE,
             today=TODAY,
-            commit_messages=[f"fix: replacement\n\nAimba-Supersedes-Commit: {SHA_A}"],
+            commit_messages=[
+                f"fix: bypass attempt\n\n```\nAimba-Supersedes-Commit: {SHA_A}\n```\n"
+                f"`<!-- aimba-supersedes-commit: {SHA_A} -->`"
+            ],
         )
         self.assertEqual(code, 1)
         self.assertIn("commit #1", msg)
 
-    # --- Code-span exemption (documentation/PR descriptions mentioning the rule) ---
-    def test_fenced_and_inline_code_examples_are_ignored(self) -> None:
+    def test_attestation_in_commit_message_not_stripped_by_backticks(self) -> None:
+        ev = _make_event(body="Refs #101, #202")
+        code, msg = guard.evaluate(
+            ev,
+            ACTIVE_RELEASE,
+            today=TODAY,
+            commit_messages=[f"chore: wrapped\n\n`{_attest_block([SHA_A, SHA_B])}`"],
+            attested_commit_reader=lambda sha: "fix: step",
+        )
+        self.assertEqual(code, 1)
+        self.assertIn("2 retroactively attested commits", msg)
+
+    # --- Markdown block stripping applies ONLY to PR body/title ---
+    def test_fenced_indented_blockquote_and_inline_examples_in_pr_body_are_ignored(self) -> None:
         ev = _make_event(
             title="feat(governance): ban `Aimba-Supersedes-Commit` (Refs #4432)",
             body=(
                 "Refs #4432\n\n"
                 "We now reject `Aimba-Supersedes-Commit` and `<!-- aimba-supersedes-commit: ... -->`.\n\n"
+                f"> Aimba-Supersedes-Commit: {SHA_A}\n\n"
                 "```markdown\n"
                 f"Aimba-Supersedes-Commit: {SHA_A}\n"
                 f"{_attest_block([SHA_A, SHA_B])}\n"
@@ -210,27 +308,104 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
         code, msg = guard.evaluate(ev, ACTIVE_RELEASE, today=TODAY)
         self.assertEqual(code, 0, msg)
 
-    # --- CLI end-to-end test via main() ---
-    def test_main_blocks_supersedes_on_release_pr(self) -> None:
-        event_json = {
-            "pull_request": {
-                "number": 4451,
-                "title": "fix: bad replacement",
-                "body": f"Refs #4432\nAimba-Supersedes-Commit: {SHA_A}",
-                "labels": [],
-                "base": {"ref": ACTIVE_RELEASE, "repo": {"full_name": "oahcom/AiMemoryBrainArchitecture"}},
-                "head": {"ref": "fix/replace", "repo": {"full_name": "oahcom/AiMemoryBrainArchitecture"}},
-            }
-        }
-        with tempfile.TemporaryDirectory() as tmp:
-            ev_path = Path(tmp) / "event.json"
-            ev_path.write_text(json.dumps(event_json), encoding="utf-8")
+
+class TestRealGitEndToEndReleaseGuard(unittest.TestCase):
+    def _run_main(self, repo: Path, event_json: dict) -> int:
+        ev_path = repo / "event.json"
+        ev_path.write_text(json.dumps(event_json), encoding="utf-8")
+        old_cwd = os.getcwd()
+        os.chdir(repo)
+        try:
             with (
                 mock.patch.object(guard, "current_cst_date", return_value=TODAY),
                 mock.patch.object(guard, "discover_remote_releases", return_value=(ACTIVE_RELEASE, None, [])),
             ):
-                rc = guard.main([str(ev_path)])
+                return guard.main([str(ev_path)])
+        finally:
+            os.chdir(old_cwd)
+
+    def _event_payload(self, base_sha: str | None, head_sha: str | None, *, title: str, body: str) -> dict:
+        base_obj: dict = {"ref": ACTIVE_RELEASE, "repo": {"full_name": "oahcom/AiMemoryBrainArchitecture"}}
+        head_obj: dict = {"ref": "fix/e2e", "repo": {"full_name": "oahcom/AiMemoryBrainArchitecture"}}
+        if base_sha is not None:
+            base_obj["sha"] = base_sha
+        if head_sha is not None:
+            head_obj["sha"] = head_sha
+        return {
+            "pull_request": {
+                "number": 4452,
+                "title": title,
+                "body": body,
+                "labels": [],
+                "base": base_obj,
+                "head": head_obj,
+            }
+        }
+
+    def test_real_git_main_blocks_backtick_wrapped_supersedes_in_commit_message(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_temp_git_repo(repo)
+            base_sha = _commit(repo, "a.txt", "base\n", "chore: base")
+            head_sha = _commit(
+                repo,
+                "a.txt",
+                "head\n",
+                f"fix: sneak supersedes\n\n`Aimba-Supersedes-Commit: {base_sha}`",
+            )
+            rc = self._run_main(
+                repo,
+                self._event_payload(base_sha, head_sha, title="fix: clean title", body="Refs #4432"),
+            )
         self.assertEqual(rc, 1)
+
+    def test_real_git_main_allows_same_issue_multi_commit_attestation_and_blocks_unreadable_sha(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_temp_git_repo(repo)
+            c1 = _commit(repo, "a.txt", "v1\n", "fix: step 1\n\nRefs #4432")
+            c2 = _commit(repo, "a.txt", "v2\n", "fix: step 2\n\nCloses #4432")
+            head_sha = _commit(repo, "b.txt", "ok\n", "chore: attest single issue\n\nRefs #4432")
+
+            rc_ok = self._run_main(
+                repo,
+                self._event_payload(
+                    c2,
+                    head_sha,
+                    title="chore: single issue attest",
+                    body=f"Refs #4432\n{_attest_block([c1, c2])}",
+                ),
+            )
+            self.assertEqual(rc_ok, 0)
+
+            rc_unreadable = self._run_main(
+                repo,
+                self._event_payload(
+                    c2,
+                    head_sha,
+                    title="chore: missing sha attest",
+                    body=f"Refs #4432\n{_attest_block([c1, SHA_A])}",
+                ),
+            )
+            self.assertEqual(rc_unreadable, 1)
+
+    def test_real_git_main_fails_closed_when_release_pr_shas_missing_or_unreadable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_temp_git_repo(repo)
+            base_sha = _commit(repo, "a.txt", "base\n", "chore: base")
+
+            rc_missing = self._run_main(
+                repo,
+                self._event_payload(None, base_sha, title="fix: missing base sha", body="Refs #4432"),
+            )
+            self.assertEqual(rc_missing, 2)
+
+            rc_unknown = self._run_main(
+                repo,
+                self._event_payload(base_sha, SHA_B, title="fix: missing head obj", body="Refs #4432"),
+            )
+            self.assertEqual(rc_unknown, 2)
 
 
 if __name__ == "__main__":
