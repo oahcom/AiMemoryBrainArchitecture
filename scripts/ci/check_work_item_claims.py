@@ -38,11 +38,13 @@ try:  # imported as scripts.ci.check_work_item_claims
     from scripts.ci.check_work_item_uniqueness import event_matches_claim_identity
     from scripts.ci import release_promotion_claim as _release_promotion
     from scripts.ci import work_item_claim_events as _claim_events
+    from scripts.ci import work_item_claim_records as _claim_records
     from scripts.ci import work_item_rollup_inheritance as _rollup
 except ImportError:  # run directly: python scripts/ci/check_work_item_claims.py
     from check_work_item_uniqueness import event_matches_claim_identity  # type: ignore[no-redef]
     import release_promotion_claim as _release_promotion  # type: ignore[no-redef]
     import work_item_claim_events as _claim_events  # type: ignore[no-redef]
+    import work_item_claim_records as _claim_records  # type: ignore[no-redef]
     import work_item_rollup_inheritance as _rollup  # type: ignore[no-redef]
 
 AID_RE = re.compile(r"AID-[0-9]{4}-[0-9]{3,4}\Z")
@@ -301,33 +303,27 @@ def merge_base(base: str, head: str) -> str:
 
 
 def list_claim_refs(remote: str) -> dict[str, str]:
-    """Map AID -> ref object SHA. A failed listing is INCOMPLETE, never empty."""
-    result = try_git("ls-remote", "--heads", remote, f"{CLAIM_REF_PREFIX}*")
+    """Fetch once, then enumerate one local post-fetch ref snapshot."""
+    result = try_git("for-each-ref", "--format=%(objectname)\t%(refname)", "refs/aid-claims-check/")
     if result is None or result.returncode:
         detail = "" if result is None else result.stderr.strip()
-        raise Incomplete(
-            f"cannot list {CLAIM_REF_PREFIX}* on {remote}: {detail or 'git ls-remote failed'}"
-        )
+        raise Incomplete(f"cannot enumerate fetched claim refs: {detail or 'git for-each-ref failed'}")
     claims: dict[str, str] = {}
     for line in result.stdout.splitlines():
         sha, _, ref = line.partition("\t")
-        if not ref.startswith(CLAIM_REF_PREFIX):
+        if not ref.startswith("refs/aid-claims-check/"):
             continue
-        work_item_id = ref[len(CLAIM_REF_PREFIX):]
-        if not AID_RE.match(work_item_id):
+        work_item_id = ref[len("refs/aid-claims-check/"):]
+        if not AID_RE.fullmatch(work_item_id):
             raise Incomplete(f"claim ref {ref} does not carry an AID suffix")
         claims[work_item_id] = sha.strip()
     return claims
 
 
-def fetch_claim_refs(remote: str, claims: dict[str, str]) -> None:
-    if not claims:
-        return
+def fetch_claim_refs(remote: str, claims: dict[str, str] | None = None) -> None:
+    """Refresh the complete namespace before callers enumerate its snapshot."""
     result = try_git(
-        "fetch",
-        "--no-tags",
-        "--quiet",
-        remote,
+        "fetch", "--prune", "--no-tags", "--quiet", remote,
         f"+{CLAIM_REF_PREFIX}*:refs/aid-claims-check/*",
     )
     if result is None or result.returncode:
@@ -336,47 +332,11 @@ def fetch_claim_refs(remote: str, claims: dict[str, str]) -> None:
 
 
 def read_record(sha: str, work_item_id: str) -> tuple[dict | None, str]:
-    """Return (record, reason). A missing or unreadable record is a violation."""
-    path = RECORD_PATH_TEMPLATE.format(work_item_id=work_item_id)
-    result = try_git("show", f"{sha}:{path}")
-    if result is None or result.returncode:
-        # Read-only compatibility for pre-schema claim refs. These records
-        # predate records/<AID>.yaml and contain a root-level `branch`.
-        # Never update the ref or synthesize a new claim record.
-        legacy_path = "claim.yaml"
-        legacy = try_git("show", f"{sha}:{legacy_path}")
-        if legacy is None or legacy.returncode:
-            return None, f"claim ref {sha} carries no readable {path}"
-        try:
-            old = yaml.safe_load(legacy.stdout)
-        except yaml.YAMLError as exc:
-            return None, f"{legacy_path} at {sha} is not valid YAML: {exc}"
-        if not isinstance(old, dict):
-            return None, f"{legacy_path} at {sha} is not a mapping"
-        if old.get("work_item_id") != work_item_id:
-            return None, (
-                f"{legacy_path} at {sha} declares work_item_id "
-                f"{old.get('work_item_id')!r}, expected {work_item_id!r}"
-            )
-        branch = old.get("branch")
-        if not isinstance(branch, str) or not branch.strip():
-            return None, (
-                f"{legacy_path} at {sha} has no readable root-level branch"
-            )
-        return {
-            "work_item_id": work_item_id,
-            "status": old.get("status"),
-            "claim": {
-                "source_branch": branch.strip(),
-            },
-        }, ""
-    try:
-        data = yaml.safe_load(result.stdout)
-    except yaml.YAMLError as exc:
-        return None, f"{path} at {sha} is not valid YAML: {exc}"
-    if not isinstance(data, dict):
-        return None, f"{path} at {sha} is not a mapping"
-    return data, ""
+    return _claim_records.read_record(
+        sha, work_item_id,
+        try_git_fn=try_git,
+        record_path_template=RECORD_PATH_TEMPLATE,
+    )
 
 
 def read_quarantine(sha: str, work_item_id: str) -> dict | None:
@@ -683,8 +643,8 @@ def _check(
     base = resolve(base_ref, "base")
     head = resolve(head_ref, "candidate")
 
+    fetch_claim_refs(remote)
     claims = list_claim_refs(remote)
-    fetch_claim_refs(remote, claims)
     event_refs = list_event_refs(remote)
     fetch_event_refs(remote, event_refs)
 

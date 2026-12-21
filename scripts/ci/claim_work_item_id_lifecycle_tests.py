@@ -522,9 +522,13 @@ class TreeFallbackTests(unittest.TestCase):
                 }
 
         with self.assertRaises(claim_tool.ApiError):
-            claim_tool._blob_text(UnencodedBlobApi(), "deadbeef")
+            claim_tool._blob_text(
+                UnencodedBlobApi(), "deadbeef", repo_root=self.fixture.path
+            )
         with self.assertRaises(claim_tool.ApiError):
-            claim_tool._blob_text(UnencodedBlobApi(), "cafe")
+            claim_tool._blob_text(
+                UnencodedBlobApi(), "cafe", repo_root=self.fixture.path
+            )
 
 
 
