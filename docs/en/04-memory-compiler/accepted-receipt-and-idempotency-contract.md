@@ -50,9 +50,9 @@ document_metadata:
 - Document ID: E-RECEIPT-001
 - Version: 1.0
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
-Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `d14f4a8677e48438d5bb93c10c8966988f345f7d` unchanged)
-- PR base source Blob: `d14f4a8677e48438d5bb93c10c8966988f345f7d` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
-- Source revision: d14f4a8677e48438d5bb93c10c8966988f345f7d
+Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
+- PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
+- Source revision: 2d41560a40dfb1b5cf8c990c344afa00d66277eb
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head
@@ -318,10 +318,9 @@ E persists the D-issued 5-tuple CanonicalCommitCursor `(authority_identity, epoc
 
 - OPEN-REC-01: Storage transaction/WAL durability, replication and crash-recovery profile for AcceptedReceipt + payload ref + idempotency row + CompileIntent/outbox.
 - OPEN-REC-02 (**PARTIALLY CLOSED in Phase 1 pure-arch contract, #3324; `h2e-op:v2:` projection pending ratification**): canonical semantic digest profile `aimba:idempotency-request-digest:v1` (RFC 8785 JCS + SHA-256) and 6-field `HIdempotencyIdentity` are frozen in §3.1 and §3.5, whereas the `h2e-op:v2:` Event Store projection (authoritatively using the §3.1 `schema_major`-injective `"h2e-op:v2:v" + DECIMAL(schema_major) + ":" + ...` formula, superseding the older unversioned draft formula in the Informative Draft companions pending follow-up companion sync) remains a Candidate / Pending Ratification profile awaiting formal Owner E and B/H/I ratification (not yet frozen).
-- **Recompile Child Work Identity (`CM15-05` / `CM16-03` folded, `#4459`):** Recompilation from a terminal parent work item MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (closing `OPEN-RECOMPILE-01` / `OPEN-D-RECOMPILE-01` / `OPEN-REC-05`); in-place mutation of a terminal parent receipt or work item is strictly forbidden.
 - OPEN-REC-03 (**CLOSED in Phase 1 pure-arch contract, #3324 / #3120**): H/E dual-coordinate retention horizon (`IDEMPOTENCY_WINDOW_EXPIRED`) and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are frozen in §3.5 (numeric deployment durations remain I-policy-configured).
 - OPEN-REC-04: exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
-- OPEN-REC-05: recompile registration shape (child work item vs new registered item) remains D-owned.
+- OPEN-REC-05 (**CLOSED in Phase 1 pure-arch contract, `CM15-05` / `CM16-03` folded, #4459**): recompilation from a terminal parent work item MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (closing `OPEN-RECOMPILE-01` / `OPEN-D-RECOMPILE-01` / `OPEN-REC-05`); in-place mutation of a terminal parent receipt or work item is strictly forbidden.
 
 
 

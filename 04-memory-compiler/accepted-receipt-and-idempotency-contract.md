@@ -306,10 +306,9 @@ E persists the D-issued 5-tuple CanonicalCommitCursor `(authority_identity, epoc
 
 - OPEN-REC-01: Storage transaction/WAL durability, replication and crash-recovery profile for AcceptedReceipt + payload ref + idempotency row + CompileIntent/outbox.
 - OPEN-REC-02 (**PARTIALLY CLOSED in Phase 1 pure-arch contract, #3324; `h2e-op:v2:` projection pending ratification**): canonical semantic digest profile `aimba:idempotency-request-digest:v1` (RFC 8785 JCS + SHA-256) and 6-field `HIdempotencyIdentity` are frozen in §3.1 and §3.5, whereas the `h2e-op:v2:` Event Store projection (authoritatively using the §3.1 `schema_major`-injective `"h2e-op:v2:v" + DECIMAL(schema_major) + ":" + ...` formula, superseding the older unversioned draft formula in the Informative Draft companions pending follow-up companion sync) remains a Candidate / Pending Ratification profile awaiting formal Owner E and B/H/I ratification (not yet frozen).
-- **Recompile Child Work Identity (`CM15-05` / `CM16-03` folded, `#4459`):** Recompilation from a terminal parent work item MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (closing `OPEN-RECOMPILE-01` / `OPEN-D-RECOMPILE-01` / `OPEN-REC-05`); in-place mutation of a terminal parent receipt or work item is strictly forbidden.
 - OPEN-REC-03 (**CLOSED in Phase 1 pure-arch contract, #3324 / #3120**): H/E dual-coordinate retention horizon (`IDEMPOTENCY_WINDOW_EXPIRED`) and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are frozen in §3.5 (numeric deployment durations remain I-policy-configured).
 - OPEN-REC-04: exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
-- OPEN-REC-05: recompile registration shape (child work item vs new registered item) remains D-owned.
+- OPEN-REC-05 (**CLOSED in Phase 1 pure-arch contract, `CM15-05` / `CM16-03` folded, #4459**): recompilation from a terminal parent work item MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (closing `OPEN-RECOMPILE-01` / `OPEN-D-RECOMPILE-01` / `OPEN-REC-05`); in-place mutation of a terminal parent receipt or work item is strictly forbidden.
 
 
 
