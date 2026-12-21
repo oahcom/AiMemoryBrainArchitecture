@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-ENTITIES-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/core-entities.md)
-- 源版本： 981218be91222be8bd32336eab22d3a0a8187254
+- 源版本： 97846eb1e2b14d127d5017c34b9624f129a7b0a3
 - 对应英文：[Core Domain Entities](../../en/02-domain-model/core-entities.md)
 - 状态：除非另有明确标记，否则语义为 DECIDED
 - Owner：Memory Domain Model（MB-01）
@@ -236,6 +236,8 @@ Evidence 的来源可用性转换属于来源级事件：当 availability_state 
 Provenance 字段：provenance_id（必填）、target_ref（必填）、source_edges（必填）、derivation_kind（必填：direct_capture、extraction、normalization、summarization、consolidation、inference、human_correction、migration）、method_ref（必填）、derived_at（必填）、input_digest_refs（必填）、parent_provenance_refs（必填）、unavailable_reason（可空，但不完整时必填）。
 
 Memory Source 字段：memory_source_id、source_ref（尽可能使用类型化且带版本的引用）、source_role（primary、supporting、contradicting、context）、locator、scope_refs、created_at。除 locator 外均为必填。
+
+**Stage-2 历史表述协调说明（`#1168`，`Draft / Candidate / Unverified`）：** 上述将 `locator`、`scope_refs`、`created_at` 归属给 `Memory Source` 的历史表述正处于协调状态，现以 `02-domain-model/memory-source-provenance-contract.md` 为准（当前状态仍为 `Draft / Candidate / Unverified`、`canonical_conflict_status: Under-Review`、`normative_status: Informative`；正式取代与规范性提升须待 Owner B 批准）。按该候选契约，`Provenance`（`Provenance.source_edges[]`）是唯一的派生血缘权威；`MemorySource` 是通过不可变 `provenance_edge_ref = (provenance_id, edge_index)` 一对一绑定的受约束特化记录，仅复述 `memory_source_id`、`source_ref` 与 `source_role`（`role`）；源级 `locator`、`scope_refs`、`created_at`、可用性及完整性摘要权威仍由 `Evidence` 独占持有（依据 `02-domain-model/relationships-and-provenance.md` §12.1，`Provenance.source_edges[]` 仅可携带可选边级 `locator_spans[]`）。消费方 MUST NOT 将 `MemorySource` 视为独立血缘图或 `locator`、`scope_refs`、`created_at` 的权威载体；缺失底层边（`ORPHAN_MEMORY_SOURCE_REJECTED`）或字段漂移（`MEMORY_SOURCE_PROVENANCE_DIVERGENCE`）均须 fail-closed 拒绝。
 
 Method Reference 描述处理过程，不证明结果正确。
 
