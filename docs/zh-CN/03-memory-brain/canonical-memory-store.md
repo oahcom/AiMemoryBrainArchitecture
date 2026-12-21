@@ -198,7 +198,7 @@ Canonical Transaction 边界包含 Identity/Version 行、Current Pointer、Comm
 
 ## 18. 开放问题
 
-- RESOLVED（候选 ADR-001 / §6 对齐，`#4457`）：`Fact` 已按 `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` 与本文档 §6 对齐为规范 `Claim` 模型（正式 Owner 冻结签批继续由 `ADR-001` 跟踪）。
+- RESOLVED（候选 ADR-001 / §6 对齐，`#4457`）：`Claim` 与 `Fact` 的语义分离模型（Option A + I1：可变聚合 `aggregate_revision` 与不可变 `ClaimRevision`/`FactRevision` 关联至 `MemoryVersion`）已按 `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` 与本文档 §6 收敛；物理 DDL、表结构布局与线缆编码仍保持 OPEN，待 `ADR-001` 正式 Owner 冻结签批。
 - CANDIDATE：稳定 Claim ID + 不可变 ClaimRevision；需与 E/F/G 确认。
 - OPEN：Transaction/Outbox 实现及原子性保证。
 - DECIDED：`CanonicalCommitCursor` 仅定义 tenant/shard 分区内的偏序；不同分区的游标不可比较（详见 `01-system-architecture/system-boundaries.md` §15.6–§15.8 与 `03-memory-brain/commit-cursor-semantics.md` §10）。

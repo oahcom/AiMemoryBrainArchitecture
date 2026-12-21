@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: deff3177c1afc3dadc8f270b54514cc74e25cb15
+- Source revision: 8ef6e70998652ae34d99e1bdcd19778bbff124fc
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -49,23 +49,24 @@ document_metadata:
 
 在 `02-domain-model` 与 `03-memory-brain` 之间，`ConflictSet` 唯一权威逻辑生命周期枚举冻结为：
 
+- **规范 5 态大写枚举对齐（`#4457`）：** 与 `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md` 对齐，规范 `ConflictSet` 状态枚举为 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`；旧版小写持久化标记 `{open, resolved, accepted_coexistence}` 与 `retired` 作为弃用别名确定性映射至 `{OPEN, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`。为保持 `RESOLVED`/`DISSOLVED` 严格终态不变量，Forget 导致裁决失效且剩余 `>= 2` 条活跃成员时，旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`（不足 2 条则进入 `DISSOLVED`）。
 - `open`（`OPEN` 的弃用别名）：存在两条及以上活跃且未被遗忘的冲突声明/记忆等待裁决。
 - `resolved`（`RESOLVED` 的弃用别名）：权威裁决已选定胜出声明/谱系，并替代或降级竞争成员。
 - `accepted_coexistence`（`COEXISTENT_SCOPED` 的弃用别名）：权威裁决明确允许竞争声明在受限范围/上下文规则下共存。
-- **规范 5 态大写枚举对齐（`#4457`）：** 与 `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md` 对齐，规范 `ConflictSet` 状态枚举为 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`；旧版小写持久化标记 `{open, resolved, accepted_coexistence}` 与 `retired` 作为弃用别名确定性映射至 `{OPEN, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`。为保持 `RESOLVED`/`DISSOLVED` 严格终态不变量，Forget 导致裁决失效且剩余 `>= 2` 条活跃成员时，旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`（不足 2 条则进入 `DISSOLVED`）。
+- `retired`（`DISSOLVED` 的弃用别名）：活跃未遗忘成员基数不足两条或显式权威解散时进入的终态非活跃状态。
 
 **跨层权威边界：** Owner B（`02-domain-model/relationships-and-provenance.md`）保留领域实体、关系与领域标识/状态语义权威；Owner D（`03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 及本契约）拥有规范记忆生命周期执行、Forget/Tombstone 传播与 Forget T1 幂等重入语义权威。`03-memory-brain/memory-lifecycle-manager.md` 中尚未收敛的 `Claim` 标识/修订 ADR 事项与本契约解耦，不得重新打开本文对齐的规范 5 态 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}` 枚举（旧版小写标记 `{open, resolved, accepted_coexistence}` 与 `retired` 仅作为弃用别名保留）以及遗忘传播与 T1 重入不变量。
 
 **确定性遗留标签映射：** 持久化层的分歧标签（如 `Open`、`Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须执行下述确定性映射——只要存在成员被遗忘，该映射即严格从属于低于法定成员数的退场不变量及第 3 节第 3 项的遗忘后裁决失效规则——并在缺少必需的消歧证据或证据存在歧义时必须 fail-closed 拒绝：
 
-- `Open` 映射为 `open`（受低于法定成员数的退场不变量约束；其遗忘触发情形见第 3 节第 3 项；不足两条时退场）。
-- `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧（受活跃未遗忘成员基数 `>= 2` 约束，且只要存在成员被遗忘，即必须完整满足第 3 节第 3 项全部三条非决定性证据条件）：符合条件的胜出/替代裁决映射为 `resolved`；符合条件的明确受限共存裁决映射为 `accepted_coexistence`；对于遗忘后仍剩余 `>= 2` 条活跃未遗忘成员但不满足全部三条第 3 节第 3 项非决定性证据条件的记录，必须使既有裁决失效并映射为 `open`（不足两条时退场）；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
-- `Closed` 必须严格依据权威生命周期/裁决证据消歧：显式权威退场或活跃未遗忘成员基数不足两条（无论源自第 3 节第 3 项的 Forget/Tombstone 还是其他权威生命周期事件）映射为已退场（排除出活跃 `ConflictSet` 状态）——当仍剩余两条及以上活跃未遗忘成员时，单凭曾发生遗忘事件绝不得直接推定退场（必须按第 3 节第 3 项处理：迁移至 `open`，或仅当存续权威证据完整满足第 3 节第 3 项全部三条非决定性证据条件时才保留 `resolved`/`accepted_coexistence`）；具备权威胜出证据、活跃未遗忘成员不少于两条、且（若存在成员被遗忘）完整满足第 3 节第 3 项全部三条非决定性证据条件的已裁决记录映射为 `resolved`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
+- `Open` 映射为 `OPEN`（弃用别名 `open`；受活跃未遗忘成员基数 `>= 2` 与低于法定成员数的退场不变量约束，其遗忘触发情形见第 3 节第 3 项；不足两条时迁移至 `DISSOLVED` / 弃用别名 `retired`）。
+- `Adjudicated` 必须严格依据已记录的权威裁决结果证据消歧（受活跃未遗忘成员基数 `>= 2` 约束，且只要存在成员被遗忘，即必须完整满足第 3 节第 3 项全部三条非决定性证据条件）：符合条件的胜出/替代裁决映射为 `RESOLVED`（弃用别名 `resolved`）；符合条件的明确受限共存裁决映射为 `COEXISTENT_SCOPED`（弃用别名 `accepted_coexistence`）；对于遗忘后仍剩余 `>= 2` 条活跃未遗忘成员但不满足全部三条第 3 节第 3 项非决定性证据条件的记录，必须使既有裁决失效、将旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`（不足两条时迁移至 `DISSOLVED`）；缺少权威裁决结果证据的历史记录必须 fail-closed 拒绝，严禁猜测状态。
+- `Closed` 必须严格依据权威生命周期/裁决证据消歧：显式权威退场/解散或活跃未遗忘成员基数不足两条（无论源自第 3 节第 3 项的 Forget/Tombstone 还是其他权威生命周期事件）映射为 `DISSOLVED`（弃用别名 `retired`，排除出活跃 `ConflictSet` 状态）——当仍剩余两条及以上活跃未遗忘成员时，单凭曾发生遗忘事件绝不得直接推定进入 `DISSOLVED`（必须按第 3 节第 3 项处理：作废原裁决并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`，或仅当存续权威证据完整满足第 3 节第 3 项全部三条非决定性证据条件时才保留 `RESOLVED`/`COEXISTENT_SCOPED`）；具备权威胜出证据、活跃未遗忘成员不少于两条、且（若存在成员被遗忘）完整满足第 3 节第 3 项全部三条非决定性证据条件的已裁决记录映射为 `RESOLVED`；存在歧义或缺少证据的 `Closed` 记录必须 fail-closed 拒绝。
 - 任何未识别状态标记均必须 fail-closed 拒绝。
 
-**低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须退场并排除出活跃的 `{open, resolved, accepted_coexistence}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3 节第 3 项规定）还是任何其他权威生命周期事件，均适用本不变量。退场过程不得泄露已遗忘或已退场成员的任何信息。
+**低于法定成员数的退场不变量（通用）：** 任何 `ConflictSet`，只要其活跃且未遗忘的成员基数低于两条，即必须迁移至 `DISSOLVED`（弃用别名 `retired`）并排除出活跃的 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED}` 状态集合；无论成员减少源自权威 Forget/Tombstone（该情形由第 3 节第 3 项规定）还是任何其他权威生命周期事件，均适用本不变量。解散/退场过程不得泄露已遗忘或已退场成员的任何信息。
 
-**活跃未遗忘成员基数（计数口径）：** 本契约中一切基数判定所指的“活跃未遗忘成员”，均指仍存在于该 `ConflictSet` 中、且未被权威 `ForgetFence`/Tombstone 覆盖的成员。裁决结果不得改变计数：被裁决判定为胜出、被替代、被降级或落败的成员仍然存在并继续计入；成员只有在被权威遗忘或被显式退场时才离开计数。因此，合法的两成员 `resolved` 集合基数仍为两条，不得仅因裁决降级了其中一名成员即触发退场。
+**活跃未遗忘成员基数（计数口径）：** 本契约中一切基数判定所指的“活跃未遗忘成员”，均指仍存在于该 `ConflictSet` 中、且未被权威 `ForgetFence`/Tombstone 覆盖的成员。裁决结果不得改变计数：被裁决判定为胜出、被替代、被降级或落败的成员仍然存在并继续计入；成员只有在被权威遗忘或被显式退场时才离开计数。因此，合法的两成员 `RESOLVED` 集合基数仍为两条，不得仅因裁决降级了其中一名成员即迁移至 `DISSOLVED`。
 
 ## 2. `ConflictSet` 与 `TypedSupersedes` 的 Fail-Closed 门控与并发线性化
 
@@ -83,11 +84,11 @@ document_metadata:
 1. **聚合载荷擦除**：在 T1 同步失效边界内，已遗忘成员的内容、摘要、摘录与标识性元数据必须从 `ConflictSet` 聚合体的所有受治理读取路径上变为不可取回，且其持久的按资源失效义务必须随 T1 围栏一并提交；失效记录本身在线性化点之后按第 4.2 节写入。底层持久载荷的物理删除遵循第 4.1 节的逻辑/物理分离，且不得假定跨存储的原子性。
 2. **`TypedSupersedes` 边失效**：凡源端或目标端被权威 Forget Tombstone 覆盖的 `TypedSupersedes` 边，均必须失效并从谱系遍历、检索与冲突消解中排除。
 3. **确定性裁决作废与状态迁移（覆盖全部既有状态）**：
-   - **剩余活跃未遗忘成员不足两条**（无论原处于 `open`、`resolved` 或 `accepted_coexistence`，包括原处于 `open` 状态的两成员集合退化为单成员）：原裁决（若有）必须作废，该 `ConflictSet` 必须清理退场且不泄露已遗忘成员信息。
-   - **仍剩余两条及以上活跃未遗忘成员，且原处于 `open`，或原处于 `resolved`/`accepted_coexistence` 且原裁决已作废**（被遗忘成员起决定性作用，或缺少明确证明原裁决继续有效的权威证据）：已作废裁决不得继续保留为 `resolved` 或 `accepted_coexistence`，该集合必须保持或迁移至 `open` 重新裁决。
-   - **仍剩余两条及以上活跃未遗忘成员，且原处于 `resolved` 或 `accepted_coexistence` 并具备明确权威非决定性证据**：仅当权威裁决证据明确证明被遗忘成员非决定性且原裁决在清除全部已遗忘成员数据后仍有效时，方可保留原 `resolved` 或 `accepted_coexistence` 状态；证据缺失或存在歧义时必须 fail-closed 作废原裁决并迁移至 `open`。
+   - **剩余活跃未遗忘成员不足两条**（无论原处于 `OPEN`、`UNDER_REVIEW`、`RESOLVED` 或 `COEXISTENT_SCOPED`，包括原处于 `OPEN` 状态的两成员集合退化为单成员）：原裁决（若有）必须作废，该 `ConflictSet` 必须迁移至 `DISSOLVED`（弃用别名 `retired`）且不泄露已遗忘成员信息。
+   - **仍剩余两条及以上活跃未遗忘成员，且原处于 `OPEN`/`UNDER_REVIEW`，或原处于 `RESOLVED`/`COEXISTENT_SCOPED` 且原裁决已作废**（被遗忘成员起决定性作用，或缺少明确证明原裁决继续有效的权威证据）：已作废裁决不得继续保留为 `RESOLVED` 或 `COEXISTENT_SCOPED`；原处于 `OPEN`/`UNDER_REVIEW` 的集合保持或迁移至 `OPEN` 重新裁决，而原处于 `RESOLVED`/`COEXISTENT_SCOPED` 且裁决作废时须将旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`。
+   - **仍剩余两条及以上活跃未遗忘成员，且原处于 `RESOLVED` 或 `COEXISTENT_SCOPED` 并具备明确权威非决定性证据**：仅当权威裁决证据明确证明被遗忘成员非决定性且原裁决在清除全部已遗忘成员数据后仍有效时，方可保留原 `RESOLVED` 或 `COEXISTENT_SCOPED` 状态；证据缺失或存在歧义时必须 fail-closed 作废原裁决、将旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`。
 
-**非决定性证据的最低可验证条件：** 依前一分支保留原裁决时，必须存在已记录的权威裁决结果，且同时满足：(i) 明确点名被遗忘成员；(ii) 明确记录该成员对裁决结果不具决定性；(iii) 在清除被遗忘成员载荷之后仍可独立校验。留存记录缺少上述任一项，或证据在清除后无法重新校验的，一律视为存在歧义，必须作废原裁决并将集合迁移至 `open`（或按低于法定成员数的退场不变量清理退场）。
+**非决定性证据的最低可验证条件：** 依前一分支保留原裁决时，必须存在已记录的权威裁决结果，且同时满足：(i) 明确点名被遗忘成员；(ii) 明确记录该成员对裁决结果不具决定性；(iii) 在清除被遗忘成员载荷之后仍可独立校验。留存记录缺少上述任一项，或证据在清除后无法重新校验的，一律视为存在歧义，必须作废原裁决、将旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`（或按低于法定成员数的退场不变量迁移至 `DISSOLVED`）。
 
 ## 4. Forget T1 同步失效集合与幂等重入等价性
 
@@ -119,11 +120,11 @@ T1 的逻辑原子性是围栏中介的可见性保证，而非跨库物理事�
 
 ## 5. 规范不变量（`CSFP-I01`–`CSFP-I07`）与负向向量
 
-- `CSFP-I01`：`{open, resolved, accepted_coexistence}` 为 `ConflictSet` 唯一权威状态枚举；遗留标签严格依据权威证据映射，否则 fail-closed 拒绝。
+- `CSFP-I01`：`{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}` 为 `ConflictSet` 唯一权威状态枚举（旧版小写标记 `{open, resolved, accepted_coexistence, retired}` 仅作为弃用别名保留）；遗留标签严格依据权威证据映射，否则 fail-closed 拒绝。
 - `CSFP-I02`：所有 `ConflictSet` 与 `TypedSupersedes` 操作均对 `ForgetFence`、`PermissionEpoch` 与 `RestoreFenced` 执行 fail-closed 门控，并与 `ForgetFence` 安装线性化且在提交边界重校验。
 - `CSFP-I03`：已遗忘成员的内容、摘要与元数据在自 T1 边界起的任何受治理读取路径上均不可取回；物理擦除的完成由经 Owner I 接受的按资源终态记录证明（第 4.1 节，SC-17），绝不从跨库事务推断。
 - `CSFP-I04`：凡触及已遗忘端点的 `TypedSupersedes` 边均失效并排除出遍历路径。
-- `CSFP-I05`：遗忘决定性成员将作废既有的 `resolved`/`accepted_coexistence` 裁决；任何受影响 `ConflictSet`（无论原为 `open`、`resolved` 或 `accepted_coexistence`）在剩余活跃未遗忘成员不足两条时均清理退场且零泄露。
+- `CSFP-I05`：遗忘决定性成员将作废既有的 `RESOLVED`/`COEXISTENT_SCOPED` 裁决（剩余活跃成员 `>= 2` 时将旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`）；任何受影响 `ConflictSet`（无论原为 `OPEN`、`UNDER_REVIEW`、`RESOLVED` 或 `COEXISTENT_SCOPED`）在剩余活跃未遗忘成员不足两条时均迁移至 `DISSOLVED`（弃用别名 `retired`）且零泄露。
 - `CSFP-I06`：Forget T1 幂等重入执行完整同步失效集合（含向量/派生索引失效），零跳步。
 - `CSFP-I07`：基于围栏前快照的在途裁决或变更不得在权威 `ForgetFence` 生效后提交，且并发读取观测原子 T1 后可见性边界。
 
@@ -131,14 +132,14 @@ T1 的逻辑原子性是围栏中介的可见性保证，而非跨库物理事�
 |---|---|---|
 | `CSFP-NEG-01` | 持久化层返回未识别状态或缺少权威消歧证据的 `Adjudicated`/`Closed` 记录 | fail-closed；拒绝未映射或歧义状态标记 |
 | `CSFP-NEG-02` | `RestoreFenced` 或 `ForgetFence` 权威缺失时读写 `ConflictSet` | fail-closed；零读取且零变更 |
-| `CSFP-NEG-03` | 遗忘覆盖 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 的决定性成员（或缺少非决定性证据） | 在 T1 使聚合载荷不可取回，作废原裁决（不得保留 `resolved`/`accepted_coexistence`），按剩余活跃成员迁移至 `open`（`>= 2`）或退场（`< 2`）且零泄露，并按第 4.1 节完成物理清除 |
+| `CSFP-NEG-03` | 遗忘覆盖 `RESOLVED` 或 `COEXISTENT_SCOPED` 状态 `ConflictSet` 的决定性成员（或缺少非决定性证据） | 在 T1 使聚合载荷不可取回，作废原裁决（不得保留 `RESOLVED`/`COEXISTENT_SCOPED`），按剩余活跃成员将旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`（`>= 2`）或迁移至 `DISSOLVED`（`< 2`）且零泄露，并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-04` | 遗忘覆盖 `TypedSupersedes` 源端或目标端 | 边失效并从谱系/检索中排除 |
 | `CSFP-NEG-05` | 存在带外遗留向量索引条目时触发 Forget T1 幂等重入 | 重放原子逻辑集合 `（a）`、`（b）`、`（d）`，在 T1 逻辑抑制遗留向量索引条目，并按第 4.1 节重驱其物理删除直至终态记录 |
 | `CSFP-NEG-06` | 重入分支因围栏已存在而企图跳过逻辑索引失效或物理删除重驱 | 按违反 `CSFP-I06` 契约拒绝 |
-| `CSFP-NEG-07` | 遗忘覆盖原处于 `open` 状态的两成员 `ConflictSet` 之一 | 在 T1 使聚合载荷不可取回，使退化后的单成员集合清理退场且零泄露（`CSFP-I05`），并按第 4.1 节完成物理清除 |
+| `CSFP-NEG-07` | 遗忘覆盖原处于 `OPEN` 状态的两成员 `ConflictSet` 之一 | 在 T1 使聚合载荷不可取回，使退化后的单成员集合迁移至 `DISSOLVED` 且零泄露（`CSFP-I05`），并按第 4.1 节完成物理清除 |
 | `CSFP-NEG-08` | 基于围栏前快照的并发裁决与权威 `ForgetFence` 安装发生竞态 | 在提交边界重校验 fail-closed 拒绝或重试；零围栏后提交（`CSFP-I02`、`CSFP-I07`） |
 | `CSFP-NEG-09` | 实现宣告全局遗忘完成，但某个按资源物理删除缺失、失败、缺少终态记录，或终态记录尚未获 Owner I 接受 | 按虚假完成拒绝；该资源保持逻辑抑制，结论为未完成（`CSFP-I03`、第 4.1 节、SC-17） |
-| `CSFP-POS-01` | 遗忘覆盖成员数 `>= 3` 的 `resolved` 或 `accepted_coexistence` 状态 `ConflictSet` 之一（剩余活跃未遗忘成员 `>= 2`），且留存权威裁决记录在载荷清除后仍满足第 3 节全部三项非决定性条件 (i)–(iii) | 在 T1 使已遗忘成员载荷不可取回，按第 4.1 节完成物理清除，且可在不泄露已遗忘成员的前提下保留原 `resolved` 或 `accepted_coexistence` 状态（第 3 节第 3 项） |
+| `CSFP-POS-01` | 遗忘覆盖成员数 `>= 3` 的 `RESOLVED` 或 `COEXISTENT_SCOPED` 状态 `ConflictSet` 之一（剩余活跃未遗忘成员 `>= 2`），且留存权威裁决记录在载荷清除后仍满足第 3 节全部三项非决定性条件 (i)–(iii) | 在 T1 使已遗忘成员载荷不可取回，按第 4.1 节完成物理清除，且可在不泄露已遗忘成员的前提下保留原 `RESOLVED` 或 `COEXISTENT_SCOPED` 状态（第 3 节第 3 项） |
 
 ## 6. 变更控制与非目标
 
