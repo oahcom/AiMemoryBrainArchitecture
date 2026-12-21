@@ -870,8 +870,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 scripts/ci/test_check_pr_base_release_guard.py
-          python3 scripts/ci/test_release_attestation_supersedes_guard.py
+          python3 scripts/ci/test_check_pr_base_release_guard.py && python3 scripts/ci/test_release_attestation_supersedes_guard.py
           python3 -m unittest scripts/ci/test_release_diff_fingerprint.py -v
           python3 -m unittest scripts/ci/test_check_release_boarding_preflight.py -v
 
