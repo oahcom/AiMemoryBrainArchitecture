@@ -217,6 +217,39 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("AIMBA_REQUIRE_UNVERIFIED_INDEX=1", result.stdout + result.stderr)
 
+    def test_fast_pass_allows_pr_issue_linkage_skip_when_unverified_index_disabled(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "FAST_PASS": "true",
+            "AIMBA_REQUIRE_UNVERIFIED_INDEX": "0",
+            "OUT_PR_ISSUE_LINKAGE": "skipped",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("| Validate PR-Issue linkage | `skipped` | **SKIPPED (fast-pass)** |", result.summary)
+
+    def test_fast_pass_fails_when_checkout_base_fails(self) -> None:
+        values = self.outcomes()
+        values.update({
+            "FAST_PASS": "true",
+            "OUT_CHECKOUT_BASE": "failure",
+        })
+        result = run_script(REACH, values)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("Trusted-base checkout required", result.stdout + result.stderr)
+
+    def test_fast_pass_fails_on_hotfix_base_or_head(self) -> None:
+        for label, overrides in (
+            ("hotfix_base", {"PR_BASE_REF": "hotfix/2026-12-21"}),
+            ("hotfix_head", {"PR_HEAD_REF": "hotfix/2026-12-21"}),
+        ):
+            with self.subTest(case=label):
+                values = self.outcomes()
+                values.update({"FAST_PASS": "true", **overrides})
+                result = run_script(REACH, values)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("hotfix/*", result.stdout + result.stderr)
+
     def test_empty_pr_base_ref_cannot_skip_release_owner_gate(self) -> None:
         values = self.outcomes()
         values.update({"PR_BASE_REF": "", "OUT_RELEASE_PR_OWNER_GATE": "skipped"})
