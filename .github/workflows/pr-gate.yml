@@ -746,11 +746,6 @@ jobs:
           fi
           "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
 
-      - name: Check test reachability
-        id: test_reachability
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        run: python3 scripts/ci/check_test_reachability.py
-
       - name: Install pinned YAML parser
         id: python_deps
         if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
@@ -769,6 +764,11 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/test_pr_context.py
           python3 scripts/ci/pr_context.py --github-env
+
+      - name: Check test reachability
+        id: test_reachability
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        run: python3 scripts/ci/check_test_reachability.py
 
       - name: Clean merge-base fast-pass unit tests
         id: clean_merge_base_tests
