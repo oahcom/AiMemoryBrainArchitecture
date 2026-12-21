@@ -47,7 +47,7 @@ document_metadata:
 
 # Forget 栅栏、生产者准入与派生发布契约
 
-> 源版本：`3ea0c2c39b60377d8e48542720730b37c683ef89`
+> 源版本：`1c686a523401610b8588015b48e94ce2abba0181`
 
 **状态：** 候选 E 执行约束契约；D 的规范语义为 DECIDED；D/E/Storage 原子登记与最终发布门为 **OPEN / BLOCKING**。I/H/B 契约为候选输入，不是已冻结 schema。
 **所有者：** Session E —— Memory Compiler。
