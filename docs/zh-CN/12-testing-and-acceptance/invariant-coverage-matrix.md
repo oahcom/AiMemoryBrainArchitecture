@@ -29,7 +29,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：Owners B/C/D/E/F/G/H/I、Architecture Governance、Testing/QA
 - 源规范：[Layer-12 逐条不变量双向覆盖矩阵（规范源）](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- 源版本：46dc623a9004b79b2b22b413de117ec443186e3a
+- 源版本：f2186b6e7532148b43199533516fc8c8fa3df9da
 - 对应英文：[Layer-12 Bidirectional Invariant Coverage Matrix](../../en/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - 状态：`Draft` / `TO_VALIDATE`（纯架构可追踪性契约；不宣称任何未闭环 `RT` 为 `PROVEN` 或任何测试为 `PASS`）
 
@@ -113,7 +113,7 @@ De-Rust（`#4131`）前的历史实时覆盖汇总锚定至 `13-engineering-deci
 | `RT-05` | `PARTIAL`（`coverage_complete=false`） | `I-13`, `I-15`, `I-16`, `I-17` | `TC-05` | 在 `bmcp-server` 生产读路径绕过 `VerifiedReadAuthority` 或接受跨域游标/纪元重放时判伪。 |
 | `RT-06` | `PARTIAL`（`coverage_complete=false`） | `I-13`, `I-20` | `TC-02`, `TC-07` | 在 `bmcp-server` 生产读路径未接入 `VerifiedReadAuthority` 以拦截撤销后过期 `PermissionEpoch` 时判伪。 |
 | `RT-07` | `PARTIAL`（`coverage_complete=false`） | `I-15`, `I-20` | `TC-05`, `TC-07` | 若 zero-generation 水位转为非 `unknown` 状态，或多分区快照边界断言未能保留 gap，即判伪。 |
-| `RT-08` | `UNVERIFIED`（`coverage_complete=false`，`#4465` 替换规范已定义） | `I-07`, `I-09`, `I-11`, `I-17` | `TC-08` | 以规范验收标准替换同义反复断言 `history == history.clone()`：(1) 将多轮历史传入生产 Stage 转换；(2) 断言转换前后规范哈希严格一致（`I-07`）；(3) 断言并发 `base_version` 下 CAS 拒绝（`I-09`/`I-17`）；(4) 断言装配中途零泄漏（`I-11`）。下游实现执行仍为 `TO_VALIDATE`。 |
+| `RT-08` | `UNVERIFIED`（`coverage_complete=false`，`#4465` 替换规范已定义） | `I-07`, `I-09`, `I-11`, `I-17` | `TC-08` | 在 `rt_08_history_ordering.rs` 仍仅断言 `history == history.clone()` 而未调用生产 Stage 转换函数时判伪；替换规范验收标准 MUST：(1) 将多轮历史传入生产 Stage 转换并断言严格排序不变量；(2) 断言转换前后规范哈希严格一致（`I-07`）；(3) 断言并发 `base_version` 下 CAS 拒绝（`I-09`/`I-17`）；(4) 断言装配中途零泄漏（`I-11`）。下游实现执行仍为 `TO_VALIDATE`。 |
 | `RT-09` | `PARTIAL`（`coverage_complete=false`） | `I-07`, `I-11`, `I-19` | `TC-08` | 若 `ThinkingView` 隔离与摘要失效未在生产渲染与投影路径获得端到端绑定证明，即判伪。 |
 | `RT-10` | `PARTIAL`（`coverage_complete=false`） | `I-07`, `I-09`, `I-11` | `TC-08` | 在混合污点批次（同批含 `clean` + `untrusted`）未于运行时 E2E 装配中证明三档缓存策略语义等价前判伪。 |
 | `RT-11` | `PARTIAL`（`coverage_complete=false`） | `I-08`, `I-09`, `I-11`, `I-19` | `TC-08` | 在整轮 `ConversationTurn` 尾部轮转与 `ToolCall`/`ToolResult` 配对未于运行时 Prompt 装配及 Provider Wire E2E 测试中获证前判伪。 |
@@ -126,6 +126,9 @@ De-Rust（`#4131`）前的历史实时覆盖汇总锚定至 `13-engineering-deci
 | `RT-18` | `PARTIAL`（`coverage_complete=false`） | `I-02`, `I-03`, `I-12`, `I-16` | `TC-11` | 在 `rt_18_catalog_parity.rs` 仍输出超范围 `RT18_EIGHT_PARITY_DIMENSIONS_PASS` 且缺失 `OutputTaintPolicy` 与 `EffectParity` 运行时证明时判伪。 |
 | `RT-19` | `PARTIAL`（`coverage_complete=false`） | `I-03`, `I-21` | `TC-12` | 若 `memory-compiler` 重新引入 `rusqlite` 或 `default = ["sqlite"]`，或在 Rust 解冻后未通过全工作区编译与依赖复核，即判伪。 |
 | `RT-20` | `PARTIAL`（`coverage_complete=false`） | `I-03`, `I-21`, `I-22` | `TC-12` | 在 `nt10.rs` 仍保留 3 项 `ScenarioOutcome::unsupported`（长读 WAL、T2 清理延迟、崩溃恢复）或缺乏强制全量 CI 门禁时判伪。 |
+| `RT-21` | `PLANNED_UNVERIFIED`（`coverage_complete=false`，`TO_VALIDATE`） | `I-06` | `TC-01`, `TC-03`, `TC-10` | 若未执行意图、计划或预测在缺少显式结果证据事件时被提升为 `VerifiedFact` 或 `CompletedOutcome`（`GATE-COMP-01` / `AF-04-PLAN-NO-PROMOTE`），即判伪。 |
+| `RT-22` | `PLANNED_UNVERIFIED`（`coverage_complete=false`，`TO_VALIDATE`） | `I-10` | `TC-08`, `TC-09` | 若 Brain 在下发/投递时即标为 `Applied`，而未收到绑定精确最终提交请求摘要的 Adapter `AppliedAttestation`，即判伪。 |
+| `RT-23` | `PLANNED_UNVERIFIED`（`coverage_complete=false`，`TO_VALIDATE`） | `I-18` | `TC-09`, `TC-11` | 若任一 API/Schema/证明契约将 `AppliedAttestation` 夸大为模型语义理解或下游行为合规宣称，即判伪。 |
 
 ## 5. 非声明边界（Non-Claims）与纯架构约束
 
