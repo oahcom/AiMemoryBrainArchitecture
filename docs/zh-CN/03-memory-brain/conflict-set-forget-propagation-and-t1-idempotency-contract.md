@@ -34,7 +34,7 @@ document_metadata:
 ---
 
 - Source: [Canonical specification](../../../03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md)
-- Source revision: 013dde3da34fd68060babef95b821690f9cfeb70
+- Source revision: deff3177c1afc3dadc8f270b54514cc74e25cb15
 
 # ConflictSet/TypedSupersedes 遗忘传播与 Forget T1 幂等重入契约
 
@@ -49,12 +49,12 @@ document_metadata:
 
 在 `02-domain-model` 与 `03-memory-brain` 之间，`ConflictSet` 唯一权威逻辑生命周期枚举冻结为：
 
-- `open`：存在两条及以上活跃且未被遗忘的冲突声明/记忆等待裁决。
-- `resolved`：权威裁决已选定胜出声明/谱系，并替代或降级竞争成员。
+- `open`（`OPEN` 的弃用别名）：存在两条及以上活跃且未被遗忘的冲突声明/记忆等待裁决。
+- `resolved`（`RESOLVED` 的弃用别名）：权威裁决已选定胜出声明/谱系，并替代或降级竞争成员。
 - `accepted_coexistence`（`COEXISTENT_SCOPED` 的弃用别名）：权威裁决明确允许竞争声明在受限范围/上下文规则下共存。
 - **规范 5 态大写枚举对齐（`#4457`）：** 与 `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md` 对齐，规范 `ConflictSet` 状态枚举为 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`；旧版小写持久化标记 `{open, resolved, accepted_coexistence}` 与 `retired` 作为弃用别名确定性映射至 `{OPEN, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`。为保持 `RESOLVED`/`DISSOLVED` 严格终态不变量，Forget 导致裁决失效且剩余 `>= 2` 条活跃成员时，旧 `ConflictSet` 标记为 superseded/inactive 并铸造携带 `supersedes_conflict_set_id` 的新一代 `OPEN` `ConflictSet`（不足 2 条则进入 `DISSOLVED`）。
 
-**跨层权威边界：** Owner B（`02-domain-model/relationships-and-provenance.md`）保留领域实体、关系与领域标识/状态语义权威；Owner D（`03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 及本契约）拥有规范记忆生命周期执行、Forget/Tombstone 传播与 Forget T1 幂等重入语义权威。`03-memory-brain/memory-lifecycle-manager.md` 中尚未收敛的 `Claim` 标识/修订 ADR 事项与本契约解耦，不得重新打开本文已冻结的 `{open, resolved, accepted_coexistence}` 枚举以及遗忘传播与 T1 重入不变量。
+**跨层权威边界：** Owner B（`02-domain-model/relationships-and-provenance.md`）保留领域实体、关系与领域标识/状态语义权威；Owner D（`03-memory-brain/canonical-memory-store.md`、`03-memory-brain/memory-lifecycle-manager.md` 及本契约）拥有规范记忆生命周期执行、Forget/Tombstone 传播与 Forget T1 幂等重入语义权威。`03-memory-brain/memory-lifecycle-manager.md` 中尚未收敛的 `Claim` 标识/修订 ADR 事项与本契约解耦，不得重新打开本文对齐的规范 5 态 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}` 枚举（旧版小写标记 `{open, resolved, accepted_coexistence}` 与 `retired` 仅作为弃用别名保留）以及遗忘传播与 T1 重入不变量。
 
 **确定性遗留标签映射：** 持久化层的分歧标签（如 `Open`、`Adjudicated` 或 `Closed`）不具权威性，不得引入独立语义状态。任何持久化适配器均必须执行下述确定性映射——只要存在成员被遗忘，该映射即严格从属于低于法定成员数的退场不变量及第 3 节第 3 项的遗忘后裁决失效规则——并在缺少必需的消歧证据或证据存在歧义时必须 fail-closed 拒绝：
 
