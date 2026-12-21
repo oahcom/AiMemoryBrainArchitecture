@@ -44,8 +44,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ]; then
-            echo "Owner Gate script not present on trusted base; skipping OIDC trigger."
+          if [ ! -f "_trusted_base/scripts/ci/check_release_pr_owner_gate.py" ] || ! grep -q -- '--trigger-only' "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"; then
+            echo "Owner Gate --trigger-only not yet present on trusted base; skipping OIDC trigger."
             exit 0
           fi
           env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py --trigger-only
