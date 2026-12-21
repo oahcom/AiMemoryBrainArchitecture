@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
 - 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：be5466b557d44084743d63e8949397a3b76a7d38
+- 源版本：78a33792679a7e32ff4bb5aa110543dbd773dfe0
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
@@ -99,7 +99,7 @@ RECEIVED -> VALIDATING -> ACCEPTED -> D_REGISTRATION_PENDING -> REGISTERED
 - `RETRY_QUEUED -> DLQ_PARKED` 在仍可能重放或发布时属于非终态；仅重试预算耗尽或 DLQ 停泊绝不自动转为 `TERMINAL`。`LEASE_EXPIRED` 是 Attempt/Lease 条件，不是 Work 终态。
 - Lease 过期时允许 `LEASED -> RETRY_QUEUED`；保留相同 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在读取源或执行前重新验证当前 D Fence 与 I 授权。
 - 只有经过授权的重放才允许 `DLQ_PARKED -> RETRY_QUEUED`；保留相同 WorkItemId 和血缘，分配新的 AttemptId/LeaseId，并在 Dispatch 前重新验证当前 D Fence 与 I 授权。
-- `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`（**受活跃 `ForgetFence` 覆盖时的自动收敛路径，Issue #3094**）：只要活跃 `ForgetFence` 覆盖某 `DLQ_PARKED` 工作项的源血缘，E 绝不得等待人工重放 DLQ；经受权栅栏血缘抑制校验后，E 撤销全部 DLQ/outbox 重放路径并隔离暂存数据，直接转为 `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`，并提交 `CompleteProducerWork` 以获取 D 的不可变 `ProducerWorkTerminalReceipt`，避免 `BARRIER_OPEN` 永久死锁。
+- `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`（**受活跃 `ForgetFence` 覆盖时的自动收敛路径，Issue #3094**）：只要活跃 `ForgetFence` 覆盖某 `DLQ_PARKED` 工作项的源血缘，E 绝不得等待人工重放 DLQ；经受权栅栏血缘抑制校验后，E 撤销全部 DLQ/outbox 重放路径并隔离暂存数据，先转为 `DLQ_PARKED -> SUPPRESSED_QUARANTINED`，提交 `CompleteProducerWork`，并在取得 D 的不可变 `ProducerWorkTerminalReceipt` 后进入 `TERMINAL`（若栅栏、授权或回滚校验不可用，则 Fail-Closed 保持 `UNKNOWN_RECONCILIATION` / `DLQ_PARKED`），避免 `BARRIER_OPEN` 永久死锁。
 - Fence/Permission 拒绝或已接受的中止可使私有 Work 转为 `SUPPRESSED_QUARANTINED`；只有持久化证明未来不可能发布且 D 接受后才能终结。
 - `QUEUED / LEASED / RUNNING / STAGED_PRIVATE / DEPENDENCIES_COMPLETE -> SUPPRESSED_QUARANTINED` 覆盖取消、策略抑制与永久拒绝处置（例如 `CANCELLED_NO_OUTPUT`）。只有在取得“未来不可能再发布”的持久证明并获得 D 接受后才到达 `TERMINAL`；本状态机不另设 Cancelled 状态。
 
@@ -366,7 +366,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 
 ### 4. 规范状态机映射（不构成独立状态机）
 
-唯一规范 E 侧转换定义于 `compiler-state-and-producer-admission.md` §2，而 D 侧唯一权威 10 态 `ProducerWork` 枚举（`Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`）及其与 §2 的 1-to-1 无歧义映射已冻结于 `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1。本阶段记录仅将其生命周期术语映射到 §2 与 D 侧 10 态枚举；不增加任何转换，也不另行定义终态规则。
+唯一规范 E 侧转换定义于 `compiler-state-and-producer-admission.md` §2，而 D 侧唯一权威 10 态 `ProducerWork` 枚举（`Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`）及其自 §2 的确定性多对一投影已冻结于 `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1（与 `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3 对齐）。本阶段记录仅将其生命周期术语映射到 §2 与 D 侧 10 态枚举；不增加任何转换，也不另行定义终态规则。
 
 | Phase 3.6 标签 | 规范状态 | 说明 |
 |---|---|---|
@@ -374,13 +374,13 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | `DEPENDENCY_REGISTRATION_PENDING` | `DEPENDENCY_REGISTRATION_PENDING` | 未知/部分登记仍保持私有 |
 | `DEPENDENCY_REGISTERED` | `DEPENDENCIES_COMPLETE` | 必须具备完整 D Dependency Receipt 集 |
 | `PUBLISH_PENDING` | `PREPARE_HIDDEN` 或 `DECISION_PENDING` | 仅当每个必要参与者均已持久 Prepare 时使用 `PREPARE_HIDDEN`；否则继续 Pending/Private |
-| `UNKNOWN_RECONCILIATION` | `UNKNOWN_RECONCILIATION` | 使用相同 Operation ID/Digest 查询；不得根据超时推断 |
+| `UNKNOWN_RECONCILIATION` | `UNKNOWN_RECONCILIATION` | 保留歧义前 D 状态（`PublishEligible` / `RetryPending` / `CapturedByBarrier` / Phase 3.6.2 `OUTCOME_UNKNOWN`）的 Fail-Closed 对账挂起态，并冻结尝试（禁止签发新 `AttemptId`/`LeaseEpoch`）；按所属权威使用相同 Operation ID/Digest 查询；不得根据超时推断 |
 | `PUBLISHED` | `PUBLISHED` | 必须重新读取参与者提交与匹配的持久化 PublicationReceipt |
 | `SUPPRESSED_QUARANTINED` | `SUPPRESSED_QUARANTINED` | 在证明未来不可能发布且 D 接受前仍为非终态 |
 | `RETRY_QUEUED` / `DLQ_PARKED` | 相同规范状态（D `RetryPending`） | 仅 DLQ 在仍可 Replay 时不是终态；受活跃 `ForgetFence` 覆盖时自动收敛 `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` 并提交 `ProducerWorkTerminalReceipt` |
 | D `ProducerWork.ABSENT` | `RECEIVED` / `VALIDATING` / `ACCEPTED` / `D_REGISTRATION_PENDING` | D 侧准入前状态。如果登记请求可能已发送但 ACK 丢失，必须保持 `D_REGISTRATION_PENDING`，并按稳定 ProducerWorkItemId + Digest 解析；观察到记录缺失本身不能证明未准入 |
 | D `ProducerWork.Registered` | `REGISTERED`（`QUEUED` / `LEASED` / `RUNNING` 为尝试子阶段） | D 权威登记已存在；执行子阶段归属 `AttemptId`/`LeaseId` |
-| D `ProducerWork.CapturedByBarrier` | 栅栏前非终态 E 状态的屏障成员叠加态 | 正交屏障纳入态（`ProducerRegistrationSequence <= ProducerRegistrationHighWater`）；不赋予发布许可 |
+| D `ProducerWork.CapturedByBarrier` | 被 `BarrierSnapshot` 捕获的栅栏前 `REGISTERED` / 在途 `RUNNING` | 规范顶层状态（`Registered -> CapturedByBarrier`，`ProducerRegistrationSequence <= ProducerRegistrationHighWater`，仅限既有栅栏前 `AttemptId`/`LeaseId`；不赋予发布许可）；后续非终态（`Staged`、`DependencyRegistered`、`PublishEligible`、`RetryPending`）作为 `barrier-open` 快照成员继续追踪，从而每个规范 E 状态均无歧义地投影到单一 D 枚举值 |
 | D `ProducerWork.Staged` | `STAGED_PRIVATE` / `DEPENDENCY_REGISTRATION_PENDING` | 私有暂存；依赖集不完整时不可见 |
 | D `ProducerWork.DependencyRegistered` | `DEPENDENCIES_COMPLETE` | 完整直接/传递依赖回执集已持久 |
 | D `ProducerWork.PublishEligible` | `PREPARE_HIDDEN` / `DECISION_PENDING` / `COMMIT_DECIDED` / `OWNER_COMMIT_PENDING` | 仅可撤销预提交评估；在原子可见性提交与 `PublicationReceipt` 回读前保持隐藏 |
@@ -388,7 +388,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | D `ProducerWork.Suppressed` | `ABORT_DECIDED` / `SUPPRESSED_QUARANTINED` | 已抑制/隔离；仅在取得无后续发布证明并获 D 接受后进入 `Terminal` |
 | D `ProducerWork.Rejected` | `REJECTED` | 已持久拒绝；D 记录拒绝处置后进入 `Terminal` |
 | D `ProducerWork.Terminal` | `TERMINAL` | 不可变 D `ProducerWorkTerminalReceipt` 已提交 |
-| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | D 侧发布/决议结果歧义；必须使用相同 Operation ID/Digest 对账，不得根据超时或本地状态缺失推断提交或中止 |
+| D Phase 3.6.2 `OUTCOME_UNKNOWN` | `UNKNOWN_RECONCILIATION` | 保留歧义前 D 状态（`PublishEligible` / `RetryPending` / `CapturedByBarrier`）的 Fail-Closed 对账挂起态，并冻结尝试（禁止签发新 `AttemptId`/`LeaseEpoch`）；必须使用相同 Operation ID/Digest 对账，不得根据超时或本地状态缺失推断提交或中止 |
 | D `Publish.PRIVATE_STAGED` | `STAGED_PRIVATE` | D 侧投影标签，指同一私有暂存状态 |
 | D `Publish.DEPENDENCIES_DURABLE` | `DEPENDENCIES_COMPLETE` | D 侧投影标签；完整集合已持久 |
 | D `Publish.FINAL_GATE_PENDING` | `PREPARE_HIDDEN` / `DECISION_PENDING` | D 侧投影标签，指开放的 Prepare/决议窗口 |

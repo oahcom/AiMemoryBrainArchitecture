@@ -52,7 +52,7 @@ document_metadata:
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
 - PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
-- Source revision: 238b615f6caaa1b11e3f3be2b1c205d9460a5992
+- Source revision: 9d0a787262b76ad8f9833f0ff8d7134041a4580d
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head
@@ -464,7 +464,7 @@ Same identity + same digest returns the original immutable receipt/outcome. Same
 
 ### 5. Terminal and reconciliation
 
-A work item is not terminal merely because a worker returned, queue entry disappeared, lease expired, retry budget exhausted, DLQ parking occurred, or a local completion event was written. E submits CompleteProducerWork only after every run, attempt, staged artifact, dependency registration, canonical operation, publication operation, outbox and DLQ replay path is resolved. **Active-`ForgetFence` auto-convergence for `DLQ_PARKED` (Issue #3094):** when an active `ForgetFence` covers a `DLQ_PARKED` work item's source lineage, E MUST NOT wait for manual DLQ replay; after authorized fence-lineage suppression validation, E revokes all DLQ/outbox replay paths, transitions directly `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`, and submits `CompleteProducerWork` to obtain D's immutable `ProducerWorkTerminalReceipt`, preventing permanent `BARRIER_OPEN` deadlock. D `ProducerWorkTerminalReceipt` is required before E marks D barrier disposition terminal.
+A work item is not terminal merely because a worker returned, queue entry disappeared, lease expired, retry budget exhausted, DLQ parking occurred, or a local completion event was written. E submits CompleteProducerWork only after every run, attempt, staged artifact, dependency registration, canonical operation, publication operation, outbox and DLQ replay path is resolved. **Active-`ForgetFence` auto-convergence for `DLQ_PARKED` (Issue #3094):** when an active `ForgetFence` covers a `DLQ_PARKED` work item's source lineage, E MUST NOT wait for manual DLQ replay; after authorized fence-lineage suppression validation, E revokes all DLQ/outbox replay paths, isolates any staged data, transitions `DLQ_PARKED -> SUPPRESSED_QUARANTINED`, submits `CompleteProducerWork`, and enters `TERMINAL` upon D's immutable `ProducerWorkTerminalReceipt` (retaining fail-closed `UNKNOWN_RECONCILIATION` / `DLQ_PARKED` if fence, authorization, or rollback verification is unavailable), preventing permanent `BARRIER_OPEN` deadlock. D `ProducerWorkTerminalReceipt` is required before E marks D barrier disposition terminal.
 
 ### 6. Conformance status
 

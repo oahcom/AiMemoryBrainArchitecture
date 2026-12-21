@@ -302,7 +302,7 @@ InstallForgetFence is not an E API call. E consumes its durable outcome and ensu
 
 The evidence bundle proves only the named publication boundary. It is not a global Forget completion proof, physical-erasure proof, F index watermark or G context delivery proof.
 
-### 5. Explicit OPEN contract gaps (aligned with Phase 3.5 Addendum & `compiler-state-and-producer-admission.md` L292)
+### 5. Explicit OPEN contract gaps (aligned with `compiler-state-and-producer-admission.md` Phase 3.5 Addendum)
 
 - OPEN-E/D-01 (`RegisterProducerWork`): **SUPERSEDED on D semantics** (D operation inputs, outputs, idempotency, high-water type, and semantic error codes are DECIDED in `03-memory-brain/forget-fence-operation-and-publication-gate.md`); narrowed to `OPEN-API-01`, `OPEN-REGISTRY-GLOBAL-01`, and `OPEN-RECOMPILE-01`.
 - OPEN-E/D-02 (`RegisterProducerWork` vs `InstallForgetFence`): **SUPERSEDED on D semantics** (two-outcome shared linearization rule is DECIDED by D); narrowed to `OPEN-STORAGE-01` and `OPEN-TEST-01`.

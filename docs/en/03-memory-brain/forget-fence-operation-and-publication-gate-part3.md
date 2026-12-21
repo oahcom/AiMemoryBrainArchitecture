@@ -53,9 +53,9 @@ document_metadata:
 # Forget Fence Atomicity — Part 3: Phase 3.6 Linearization and Proof Matrix
 
 - Document ID: D-FORGET-GATE-001-P3
-- Source revision: 8085f3e2b861c899cb8973efe1af940cf567c0c0
+- Source revision: fad6fd70915f35656ad8ac8c14fa6e2410eed470
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md) — Part 3 of the four-part split reading set derived from the root-level canonical source artifact; it corresponds to the Phase 3.6 linearization and proof-matrix material. The root-level file remains the canonical source artifact; this split reading copy does not replace or supersede it.
-- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `8085f3e2b861c899cb8973efe1af940cf567c0c0`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
+- Historical lineage: The root-level canonical source artifact `../../../03-memory-brain/forget-fence-operation-and-publication-gate.md` is currently represented by source revision `fad6fd70915f35656ad8ac8c14fa6e2410eed470`. The earlier source revision `f333d17d520658ec07ad95c85f99fbdaef384a66` is retained as historical lineage evidence (commit `bb79adc92cf186bbd3acc7c081b1dff6561b1422`, 80,203 bytes; 626 lines (`wc -l`)); its historical source-body Blob `4da0b61ba3656a768ea56b4a2a24e09da4e21cd5` is preserved as lineage evidence, not as the current source revision or as evidence that the canonical source artifact is missing.
 - Chinese counterpart: [第 3 部分 — Phase 3.6 线性化与证明矩阵](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md)
 
 # Phase 3.6 — Forget Fence Linearization & Atomicity Semantics
@@ -126,22 +126,24 @@ A linearization point is the single durable event that determines the externally
 
 ## 3. Producer Work State Machine
 
-### 3.1 States (Single Authoritative `ProducerWork` Table & 1-to-1 E Mapping)
+### 3.1 States (Single Authoritative `ProducerWork` Table & Deterministic Many-to-One E Projection)
 
-This table is the **single authoritative `ProducerWork` state definition** across §4, Phase 3.6, and Phase 3.6.2, and establishes the unambiguous 1-to-1 mapping to E's canonical compiler state machine (`04-memory-compiler/compiler-state-and-producer-admission.md` §2). Pre-registration E states (`RECEIVED`, `VALIDATING`, `ACCEPTED`, `D_REGISTRATION_PENDING`) correspond to D logical `ABSENT` prior to durable `RegisterProducerWork`.
+This table is the **single authoritative `ProducerWork` state definition** across §4, Phase 3.6, and Phase 3.6.2, and establishes the deterministic many-to-one projection from E's canonical compiler state machine (`04-memory-compiler/compiler-state-and-producer-admission.md` §2) onto D's 10-state enum (aligned with `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3). Pre-registration E states (`RECEIVED`, `VALIDATING`, `ACCEPTED`, `D_REGISTRATION_PENDING`) project to D logical `ABSENT` prior to durable `RegisterProducerWork`.
 
-| State (D Canonical 10-State Enum) | Meaning | Publication capability | 1-to-1 E Canonical State Mapping (`compiler-state-and-producer-admission.md` §2) |
+| State (D Canonical 10-State Enum) | Meaning | Publication capability | Deterministic Many-to-One E State Projection (`compiler-state-and-producer-admission.md` §2) |
 |---|---|---|---|
 | `Registered` | Stable WorkItemId and durable D registration receipt exist | None until later checks | `REGISTERED` (with attempt/execution sub-phases `QUEUED`, `LEASED`, `RUNNING` owned by `AttemptId`/`LeaseId`) |
-| `CapturedByBarrier` | An installed fence's immutable barrier snapshot includes this work (`ProducerRegistrationSequence <= ProducerRegistrationHighWater`) | None by virtue of capture | Barrier-membership overlay on any pre-fence non-terminal E state (`REGISTERED`..`DLQ_PARKED` / `UNKNOWN_RECONCILIATION`) |
+| `CapturedByBarrier` | Canonical top-level state entered via `Registered -> CapturedByBarrier` when an installed fence's immutable `BarrierSnapshot` captures the registration sequence (`ProducerRegistrationSequence <= ProducerRegistrationHighWater`) | None by virtue of capture (`CapturedByBarrier -> Staged` allowed solely for already-running pre-fence work without conferring publish permission) | Pre-fence `REGISTERED` / in-flight `RUNNING` captured in `BarrierSnapshot` (existing pre-fence `AttemptId`/`LeaseId` only; later pre-terminal states `Staged`, `DependencyRegistered`, `PublishEligible`, `RetryPending` remain tracked as `barrier-open` snapshot members so every canonical E state projects unambiguously to a single D enum value) |
 | `Staged` | Candidate artifact exists only in private staging | Forbidden | `STAGED_PRIVATE`, `DEPENDENCY_REGISTRATION_PENDING` |
 | `DependencyRegistered` | Complete dependency set is durably recorded | Forbidden until final gate | `DEPENDENCIES_COMPLETE` |
 | `PublishEligible` | All preconditions currently appear satisfied; this is a revocable evaluation, not a durable permit | No standalone capability; must revalidate at commit | `PREPARE_HIDDEN`, `DECISION_PENDING`, `COMMIT_DECIDED`, `OWNER_COMMIT_PENDING` (all remain hidden/revocable until visibility commit readback) |
 | `Published` | Exact artifact/version has a committed PUBLISHED receipt and authoritative visibility marker | Only while current read-time fence/authorization checks permit | `PUBLISHED` |
 | `Suppressed` | Work/output is durably prevented from ordinary publication or exposure | Forbidden | `ABORT_DECIDED`, `SUPPRESSED_QUARANTINED` |
 | `Rejected` | Admission, dependency or publication was durably denied | Forbidden | `REJECTED` |
-| `RetryPending` | Same logical WorkItemId remains open; a new attempt may be issued after fresh checks | Forbidden for stale/currently unvalidated attempt | `RETRY_QUEUED`, `DLQ_PARKED`, `UNKNOWN_RECONCILIATION` |
+| `RetryPending` | Same logical WorkItemId remains open; a new attempt may be issued after fresh checks | Forbidden for stale/currently unvalidated attempt | `RETRY_QUEUED`, `DLQ_PARKED` |
 | `Terminal` | Durable final disposition proves no unresolved or future publication path remains | Forbidden except a separately registered, authorized new work item not derived from a fenced lineage | `TERMINAL` |
+
+> **Fail-closed `UNKNOWN_RECONCILIATION` projection (aligned with `forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3):** E's `UNKNOWN_RECONCILIATION` (corresponding to D Phase 3.6.2 `OUTCOME_UNKNOWN`) MUST NOT project to `RetryPending` as a retryable state that mints a new `AttemptId`/`LeaseEpoch`. Instead, it projects as a fail-closed, `barrier-open` reconciliation hold preserving the pre-ambiguity D state (`PublishEligible` / `RetryPending` / `CapturedByBarrier` / Phase 3.6.2 `OUTCOME_UNKNOWN`) with attempts frozen (no new `AttemptId`/`LeaseEpoch`, zero visibility, nonterminal) until the owning authority (D / I / Coordinator) resolves the original operation ID and digest.
 
 ### 3.2 Allowed transitions and guards
 

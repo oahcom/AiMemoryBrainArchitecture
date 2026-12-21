@@ -304,7 +304,7 @@ InstallForgetFence 不是 E 的 API 调用。E 消费其持久结果，并确保
 
 证据包仅证明所指的发布边界。它不是全局 Forget 完成证明、物理擦除证明、F 索引水位或 G 上下文投递证明。
 
-### 5. 显式 OPEN 契约缺口（与 Phase 3.5 附录及 `compiler-state-and-producer-admission.md` L292 对齐）
+### 5. 显式 OPEN 契约缺口（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录对齐）
 
 - OPEN-E/D-01（`RegisterProducerWork`）：**D 语义已 SUPERSEDED**（D 操作输入、输出、幂等、高水位类型与语义错误码已在 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 中 DECIDED）；收敛至 `OPEN-API-01`、`OPEN-REGISTRY-GLOBAL-01` 与 `OPEN-RECOMPILE-01`。
 - OPEN-E/D-02（`RegisterProducerWork` 与 `InstallForgetFence`）：**D 语义已 SUPERSEDED**（D 已 DECIDED 两结果共享线性化规则）；收敛至 `OPEN-STORAGE-01` 与 `OPEN-TEST-01`。
