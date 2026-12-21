@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied 证据契约
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 609f52b0e9555d3e268247efb2ad6c262cb880da
+- Source revision: 4cf4dcd7f0c7c95b6a2c2d7e177e158b5e9255d7
 决议 ID：APPLIED-EVIDENCE-01
 授权人：user-authorized operator (delegated by account owner)
 日期：2026-11-26
@@ -411,3 +411,7 @@ AppliedAttestation 至少绑定上述三元组，以及 Context 身份/Session�
 - 携带过期 `fence_epoch` 的证据返回 `STALE_FENCE`；违背 `F3`/`F4` 偏序返回 `CAUSAL_ORDER_VIOLATION`；未鉴权或失权立即 `AUTH_FAILED -> CLOSED`。
 - 外部 validator/trust 签收与 H36 门禁挂接 `#1871`（`GOVERNANCE-BLOCKED`）。
 <!-- END:ISSUE-3124-C2-APPLIED-EVIDENCE -->
+
+## 收敛增补 — `SSOT-6` 载体对齐（`#4464`）
+
+- **规范 ForgetFence 绑定：** 上文 `F7 Applied Evidence` 中的 `fence_epoch` 为 `ForgetFenceCurrentnessCarrierV1`（`01-system-architecture/system-boundaries.md` §14.1，`proof_schema_version = "aimba.forget.fence.proof.v1"`，携带 `target_set_digest` = 小写 64 位十六进制 `SHA256(JCS(sorted_unique(canonical_target_refs)))`）的非规范废弃别名。载体或摘要缺失、失配或未校验时 MUST 以 `STALE_FENCE` fail-closed 拒绝。历史 `approved_version` 与 `Not-Applicable-To-Current-Version` 治理钉选保持不变，待 `#1871` 正式批准。

@@ -391,3 +391,8 @@ Promotion out of `CANDIDATE` MUST satisfy: (1) dedicated semantic validator enfo
 ### Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Ledger
 
 - [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.md) (English sibling: [`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md)): Consolidates the 4 child issues (`#348`, `#874`, `#1203`, `#1849`), dual version-axis provenance (`BMCP-1.2.17-BASELINE-STATUS-01`), 22-type conformance gap summary, and the `H_OWNER` + `ARCHITECTURE_OWNER` ratification exit checklist without promoting `1.2.17` to `canonical-current` or archiving prior versions.
+
+### Dual-Blindspot Sidecar Schema Placement & `PG7-03` Crosswalk (`#4464`)
+
+- **7 Tier-B Blindspot Types Live in Sidecar Schemas:** The 7 Tier-B `message_type` entries (`I_JF10_TERMINAL_DECISION_OBSERVED`, `OWNER_ADMISSION_ENTRY`, `OWNER_ADMISSION_SNAPSHOT_ATTESTATION`, `OWNER_GATE_RELEASE_ATTESTATION`, `STORAGE_JF10_PARTICIPANT_RESOLVED`, `Storage.PreparedParticipantReceipt`, `Storage.StorageResolutionProof`) are defined in sidecar schemas (`applied-ack-1.1.1`, `recovery-cutoff-1.0.5`, `storage-prepared-participant-proof-1.0.0`), not inside the monolithic `1.2.17` envelope schema; dedicated semantic validators and conformance fixtures remain required before `CANDIDATE -> DECIDED`.
+- **`PG7-03` Version-Lineage Cross-Link:** Per `version-release-policy.yaml` (`PG7-03`), `1.0.5` remains preserved immutably as `SUPERSEDED_BY_UNIFIED` pointing to the `1.2.17` unified Phase 1 baseline (`BMCP-1.2.17-BASELINE-STATUS-01`).

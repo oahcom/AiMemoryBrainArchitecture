@@ -387,3 +387,8 @@ Phase 1 基线问题已经由 ADR 裁定。任何尚未完成的双重批准要�
 ### 总单 `#1873`（`U-08-BMCP`）收敛与核准台账
 
 - [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.md)（英文对应：[`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md)）：汇总 4 个子单（`#348`、`#874`、`#1203`、`#1849`）、双版本轴溯源（`BMCP-1.2.17-BASELINE-STATUS-01`）、22 类消息符合性缺口摘要及 `H_OWNER` + `ARCHITECTURE_OWNER` 双签退出清单，且不将 `1.2.17` 越权晋升为 `canonical-current` 或归档旧版本。
+
+### 7 个双盲区消息类型的 Sidecar Schema 归属与 `PG7-03` 映射（`#4464`）
+
+- **7 个 Tier-B 盲区类型位于 Sidecar Schema：** 上述 7 个 Tier-B `message_type`（`I_JF10_TERMINAL_DECISION_OBSERVED`、`OWNER_ADMISSION_ENTRY`、`OWNER_ADMISSION_SNAPSHOT_ATTESTATION`、`OWNER_GATE_RELEASE_ATTESTATION`、`STORAGE_JF10_PARTICIPANT_RESOLVED`、`Storage.PreparedParticipantReceipt`、`Storage.StorageResolutionProof`）定义在 Sidecar Schema（`applied-ack-1.1.1`、`recovery-cutoff-1.0.5`、`storage-prepared-participant-proof-1.0.0`）中，而非单一 `1.2.17` 信封 Schema 内；在 `CANDIDATE -> DECIDED` 晋级前仍须补齐独立语义校验器与一致性测试向量。
+- **`PG7-03` 版本谱系互链：** 依据 `version-release-policy.yaml`（`PG7-03`），`1.0.5` 以 `SUPERSEDED_BY_UNIFIED` 不可变保留并指向 `1.2.17` 统一 Phase 1 基线（`BMCP-1.2.17-BASELINE-STATUS-01`）。

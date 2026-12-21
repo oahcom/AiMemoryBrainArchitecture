@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied Evidence Contract
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: 609f52b0e9555d3e268247efb2ad6c262cb880da
+- Source revision: 4cf4dcd7f0c7c95b6a2c2d7e177e158b5e9255d7
 Decision ID: APPLIED-EVIDENCE-01
 Authority: user-authorized operator (delegated by account owner)
 Date: 2026-11-26
@@ -414,3 +414,7 @@ Any semantic change requires paired updates to the English source, English mirro
   - Unauthenticated or revoked sessions fail closed immediately with `AUTH_FAILED -> CLOSED`.
 - **Layer-B Separation**: External validator/trust sign-off and H36 test gating remain decoupled in parent `#1871` (`GOVERNANCE-BLOCKED`).
 <!-- END:ISSUE-3124-C2-APPLIED-EVIDENCE -->
+
+## Convergence Addendum — `SSOT-6` Carrier Alignment (`#4464`)
+
+- **Normative ForgetFence Binding:** References to `fence_epoch` in `F7 Applied Evidence` above are deprecated non-normative aliases of `ForgetFenceCurrentnessCarrierV1` (`01-system-architecture/system-boundaries.md` §14.1, `proof_schema_version = "aimba.forget.fence.proof.v1"`, carrying `target_set_digest` = lowercase 64-hex `SHA256(JCS(sorted_unique(canonical_target_refs)))`). Missing, mismatched, or unverified carrier/digest fails closed with `STALE_FENCE`. Historical `approved_version` and `Not-Applicable-To-Current-Version` frontmatter pins remain preserved pending `#1871` ratification.

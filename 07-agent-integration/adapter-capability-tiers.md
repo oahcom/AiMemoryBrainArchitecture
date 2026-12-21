@@ -309,3 +309,7 @@ Adapter capability tier (`Tier-1`, `Tier-2` (`controlled_hook` / `bypassed`), `T
 - **Closed `enforcement_guarantee` enum:** `FULL_BOUNDARY` (`Tier-1`), `CONTROLLED_HOOK_ONLY` (`Tier-2` with verified non-bypassed `controlled_hook`), `ADVISORY_ONLY` (`Tier-3` or bypassed `Tier-2` read-only data), and `NONE`.
 - **Mandatory fail-closed prohibition:** For `Policy-Sensitive` and `Irreversible-External` actions, `Tier-3` and any bypassed `Tier-2` **MUST** fail closed at preflight with `FAIL_CLOSED_UNSUPPORTED` and `enforcement_guarantee = NONE` (bypassed `Tier-2` likewise returns `FAIL_CLOSED_UNSUPPORTED` / `NONE` for `Reversible-Local`).
 - **Zero default-allow:** Missing, malformed, or unknown `action_risk_class`, `adapter_tier`, capability evidence, or `enforcement_guarantee` **MUST** return `FAIL_CLOSED_UNKNOWN_CAPABILITY` with `enforcement_guarantee = NONE`.
+
+## 17. Orthogonality to Runtime Degradation Tiers (`#4464`)
+
+- **Opposite-Direction Axis Notice:** Adapter `CapabilityTier` (`Tier1` strongest full-capability adapter -> `Tier3` weakest minimal-capability adapter; `Tier0` non-serializable no-capability condition) is strictly orthogonal to—and numbered in the opposite direction of—Runtime adaptive-retrieval / degradation tiers (`AR-T1`..`AR-T3`). Neither enum may be cast, compared, or mapped 1-to-1 to the other. Tracking issue `#1213` remains `OPEN` pending downstream implementation verification.

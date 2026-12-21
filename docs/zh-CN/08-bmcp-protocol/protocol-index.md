@@ -29,7 +29,7 @@ document_metadata:
 - 回归测试：`python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - 英文对应文档：[BMCP Protocol Message Index](../../en/08-bmcp-protocol/protocol-index.md)
 - 源规范：[08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- 源版本：4c26b820c15bd2c9e4bc1338ec6386ba31e2d7ef
+- 源版本：31edc8267c03fa156be2143717fc458f80a748e0
 
 ## 清点方法与实测结果
 
@@ -464,3 +464,8 @@ Recovery Cutoff、Recovery Join、attestation 及相关 schemas 仍为 `EQUIVALE
 ### 总单 `#1873`（`U-08-BMCP`）收敛与核准台账
 
 - [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md)（英文对应：[`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md)）：汇总 4 个子单（`#348`、`#874`、`#1203`、`#1849`）、`BMCP-1.2.17-BASELINE-STATUS-01` 状态元组、22 类消息符合性缺口与 `H_OWNER` + `ARCHITECTURE_OWNER` 双签退出清单，且不将 `1.2.17` 越权晋升为 `canonical-current`。
+
+### 7 个双盲区消息类型的 Sidecar Schema 归属与 `PG7-03` 映射（`#4464`）
+
+- **7 个 Tier-B 盲区类型位于 Sidecar Schema：** 上述 7 个 Tier-B `message_type`（`I_JF10_TERMINAL_DECISION_OBSERVED`、`OWNER_ADMISSION_ENTRY`、`OWNER_ADMISSION_SNAPSHOT_ATTESTATION`、`OWNER_GATE_RELEASE_ATTESTATION`、`STORAGE_JF10_PARTICIPANT_RESOLVED`、`Storage.PreparedParticipantReceipt`、`Storage.StorageResolutionProof`）定义在 Sidecar Schema（`applied-ack-1.1.1`、`recovery-cutoff-1.0.5`、`storage-prepared-participant-proof-1.0.0`）中，而非单一 `1.2.17` 信封 Schema 内；在 `CANDIDATE -> DECIDED` 晋级前仍须补齐独立语义校验器与一致性测试向量。
+- **`PG7-03` 版本谱系互链：** 依据 `version-release-policy.yaml`（`PG7-03`），`1.0.5` 以 `SUPERSEDED_BY_UNIFIED` 不可变保留并指向 `1.2.17` 统一 Phase 1 基线（`BMCP-1.2.17-BASELINE-STATUS-01`）。
