@@ -29,7 +29,7 @@ document_metadata:
 - Coordinator: A — Principal Integration
 - Contributors: Owners B/C/D/E/F/G/H/I, Architecture Governance, Testing/QA
 - Source: [Layer-12 Bidirectional Invariant Coverage Matrix](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- Source revision: f2186b6e7532148b43199533516fc8c8fa3df9da
+- Source revision: 9c5414cbea61c2d8a03bee42e9c6282c402147ab
 - Chinese counterpart: [Layer-12 逐条不变量双向覆盖矩阵](../../zh-CN/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - Status: `Draft` / `TO_VALIDATE` (pure-architecture traceability contract; does not claim any unclosed `RT` as `PROVEN` or any test as `PASS`)
 
@@ -42,7 +42,7 @@ This document closes Issue `#3112` AC-3 by providing a complete, per-invariant b
    - **Axis 1 (Design Readiness)**: `TO_VALIDATE` | `DESIGN_FROZEN`.
    - **Axis 2 (Execution & Evidence Integrity)**: `NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`.
    - **Axis 3 (Proof Depth)**: `UNVERIFIED` | `TESTED` | `DST_CHECKED` | `PROVEN` (legacy `PARTIAL` maps transitionally to `TESTED`; `PROVEN` requires `DESIGN_FROZEN` + `PASS` satisfying `AV-01..AV-06` + `coverage_complete == true` with dual-key formal & DST evidence).
-3. **Fail-Closed Rule for Unmapped or Tautological Items**: Any invariant lacking an explicit `TC-*` or `RT-*` mapping, or mapped only to a tautological test (such as `RT-08`), MUST remain `UNVERIFIED` / `NON_RT_DESIGN_ONLY` until its falsifiable pure-architecture criterion below is satisfied by executable evidence.
+3. **Fail-Closed Rule for Unmapped, Planned, or Tautological Items**: Any invariant lacking an explicit `TC-*` or `RT-*` mapping, mapped only to a planned pure-architecture gate (`RT-21..RT-23`, not yet registered in `rt-evidence-ledger` or `rt_verdict_v2.py`), or mapped only to a tautological test (such as `RT-08`), MUST remain `UNVERIFIED` / `PLANNED_UNVERIFIED` / `NON_RT_DESIGN_ONLY` until its falsifiable pure-architecture criterion below is satisfied by executable evidence.
 
 ## 2. Forward Matrix: `I-01..I-24` → Layers (01–10 / Governance) → `TC-01..TC-12` → `RT-01..RT-20` & Falsifiable Closure Criteria
 
@@ -87,22 +87,22 @@ To directly address the three cross-layer verification fractures called out in I
 
 | Suite | Accountable Owner | Covered Invariants (`I-*`) | Mapped `RT-*` Gates | Pure-Architecture Exit Gate |
 |---|---|---|---|---|
-| `TC-01` Domain identity and references | B | `I-02`, `I-04`, `I-05`, `I-06`, `I-14` | `RT-04` (partial; non-Evidence pending) | All domain entity/fact/claim identity ADRs approved and non-coercion + immutable-version resolution tests executable. |
+| `TC-01` Domain identity and references | B | `I-02`, `I-04`, `I-05`, `I-06`, `I-14` | `RT-04`, `RT-21` (Planned / `TO_VALIDATE`; non-Evidence pending) | All domain entity/fact/claim identity ADRs approved and non-coercion + immutable-version resolution tests executable. |
 | `TC-02` Scope/identity/permission | I | `I-12`, `I-13` | `RT-06`, `RT-15`, `RT-16` | Production `bmcp-server` read/write paths enforce `VerifiedReadAuthority` and reject forged payload identity with zero cross-tenant leak. |
-| `TC-03` Event Accepted/idempotency | E | `I-06`, `I-15`, `I-16` | `NONE` (pending dedicated RT / `GATE-COMP-01`) | Durable Event + compile-intent acceptance, idempotent retry, digest-conflict rejection, and `AF-04-PLAN-NO-PROMOTE` verified end-to-end. |
+| `TC-03` Event Accepted/idempotency | E | `I-06`, `I-15`, `I-16` | `RT-21` (Planned / `TO_VALIDATE`; `GATE-COMP-01`) | Durable Event + compile-intent acceptance, idempotent retry, digest-conflict rejection, and `AF-04-PLAN-NO-PROMOTE` verified end-to-end. |
 | `TC-04` Canonical commit/revision/lifecycle | D | `I-01`, `I-05`, `I-07`, `I-14`, `I-16` | `RT-01`, `RT-02` | Single `SqliteUnitOfWork` (`ActiveWriteTx`) covers all 7 ports including `AdmissionLedgerPort` with atomic rollback on failure. |
 | `TC-05` Typed cursors/watermarks | D / E / G / A | `I-01`, `I-09`, `I-15`, `I-17`, `I-20` | `RT-02`, `RT-05`, `RT-07` | Zero cross-namespace cursor coercion; D sole issuer of `CanonicalCommitCursor` and `ForgetFence`; zero-generation stays `unknown`. |
 | `TC-06` Forget/anti-resurrection | I | `I-08`, `I-20` | `RT-02`, `RT-03`, `RT-12`, `RT-13`, `RT-14` | T1 online Forget, T2 physical purge, backup restore gate, and cross-process OS-crash purge recovery leave zero resurrected derivatives. |
 | `TC-07` Retrieval freshness/cache | F | `I-13`, `I-20` | `RT-03`, `RT-06`, `RT-07`, `RT-16` | Multi-partition watermark boundary, cache invalidation on `PermissionEpoch`/`ForgetFenceGeneration`, and zero `Unchecked` production bypass. |
-| `TC-08` Context CAS/reconciliation/delivery | G | `I-01`, `I-07`, `I-08`, `I-09`, `I-10`, `I-11`, `I-17`, `I-19` | `RT-08`, `RT-09`, `RT-10`, `RT-11` | Replace tautological `RT-08`; prove CAS serialization, mixed-taint cache equivalence (`RT-10`), and runtime/wire assembly (`RT-09`, `RT-11`). |
-| `TC-09` Applied final-request attestation | H | `I-10`, `I-11`, `I-18` | `NONE` (pending dedicated RT) | `Applied` state bound strictly to cryptographic/final-request Adapter attestation without claiming model comprehension. |
-| `TC-10` Provenance/lifecycle/temporal | B | `I-04`, `I-05`, `I-06`, `I-14`, `I-15`, `I-19` | `RT-04` (Evidence only; temporal/lineage pending) | Tri-temporal (`event_time`, `recorded_at`, `valid_at`) separation, conflict history preservation, and compaction source-pointer retention proven. |
-| `TC-11` Adapter/security prompt boundary | C | `I-02`, `I-03`, `I-11`, `I-12`, `I-18` | `RT-17`, `RT-18` | Untrusted memory confined to managed prompt data region; `OutputTaintPolicy` and `EffectParity` verified on live adapter/BMCP wire. |
+| `TC-08` Context CAS/reconciliation/delivery | G | `I-01`, `I-07`, `I-08`, `I-09`, `I-10`, `I-11`, `I-17`, `I-19` | `RT-08`, `RT-09`, `RT-10`, `RT-11`, `RT-22` (Planned / `TO_VALIDATE`) | Replace tautological `RT-08`; prove CAS serialization, mixed-taint cache equivalence (`RT-10`), and runtime/wire assembly (`RT-09`, `RT-11`). |
+| `TC-09` Applied final-request attestation | H | `I-10`, `I-11`, `I-18` | `RT-22`, `RT-23` (Planned / `TO_VALIDATE`) | `Applied` state bound strictly to cryptographic/final-request Adapter attestation without claiming model comprehension. |
+| `TC-10` Provenance/lifecycle/temporal | B | `I-04`, `I-05`, `I-06`, `I-14`, `I-15`, `I-19` | `RT-04`, `RT-21` (Planned / `TO_VALIDATE`; temporal/lineage pending) | Tri-temporal (`event_time`, `recorded_at`, `valid_at`) separation, conflict history preservation, and compaction source-pointer retention proven. |
+| `TC-11` Adapter/security prompt boundary | C | `I-02`, `I-03`, `I-11`, `I-12`, `I-18` | `RT-17`, `RT-18`, `RT-23` (Planned / `TO_VALIDATE`) | Untrusted memory confined to managed prompt data region; `OutputTaintPolicy` and `EffectParity` verified on live adapter/BMCP wire. |
 | `TC-12` Workload/performance | Engineering | `I-03`, `I-21`, `I-22` | `RT-13`, `RT-19`, `RT-20` | Full 14-crate DAG + `memory-compiler` storage decoupling + `nt10.rs` zero `ScenarioOutcome::unsupported` under declared hardware/corpus. |
 
 ## 4. Reverse Matrix 2: `RT-01..RT-20` → `I-01..I-24`, `TC-01..TC-12` & Falsifiable Closure Criteria
 
-Historical pre-De-Rust (`#4131`) live status summary pinned to `13-engineering-decisions/rt-evidence-ledger.en.md` and `scripts/ci/schemas/rt_verdict_v2.schema.json`: **1/20 `coverage_complete=true` (`RT-04`)**, **18/20 `PARTIAL`**, **1/20 `UNVERIFIED` tautology (`RT-08`)**.
+Historical pre-De-Rust (`#4131`) live status summary pinned to `13-engineering-decisions/rt-evidence-ledger.en.md` and `scripts/ci/schemas/rt_verdict_v2.schema.json` (the `/20` baseline denominator remains unchanged): **1/20 `coverage_complete=true` (`RT-04`)**, **18/20 `PARTIAL`**, **1/20 `UNVERIFIED` tautology (`RT-08`)**. Planned pure-architecture gates `RT-21..RT-23` (`PLANNED_UNVERIFIED` / `TO_VALIDATE`) are appended below for traceability only and are **not yet registered** in `rt-evidence-ledger` or `scripts/ci/rt_verdict_v2.py`.
 
 | RT ID | Ledger / Verdict Status (`rt-evidence-ledger.en.md`) | Mapped Invariants (`I-*`) | Mapped `TC-*` | Falsifiable Pure-Architecture Criterion to Close Remaining Gap (Coordinated with `#2620`) |
 |---|---|---|---|---|

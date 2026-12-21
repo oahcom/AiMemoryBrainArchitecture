@@ -29,7 +29,7 @@ document_metadata:
 - 协调方：A — Principal Integration
 - 参与方：Owners B/C/D/E/F/G/H/I、Architecture Governance、Testing/QA
 - 源规范：[Layer-12 逐条不变量双向覆盖矩阵（规范源）](../../../12-testing-and-acceptance/invariant-coverage-matrix.md)
-- 源版本：f2186b6e7532148b43199533516fc8c8fa3df9da
+- 源版本：9c5414cbea61c2d8a03bee42e9c6282c402147ab
 - 对应英文：[Layer-12 Bidirectional Invariant Coverage Matrix](../../en/12-testing-and-acceptance/invariant-coverage-matrix.md)
 - 状态：`Draft` / `TO_VALIDATE`（纯架构可追踪性契约；不宣称任何未闭环 `RT` 为 `PROVEN` 或任何测试为 `PASS`）
 
@@ -42,7 +42,7 @@ document_metadata:
    - **Axis 1（设计就绪态）**：`TO_VALIDATE` | `DESIGN_FROZEN`。
    - **Axis 2（执行与证据完整性）**：`NOT_RUN` | `BLOCKED` | `FAIL` | `PASS`。
    - **Axis 3（证明深度）**：`UNVERIFIED` | `TESTED` | `DST_CHECKED` | `PROVEN`（既有台账中的 `PARTIAL` 过渡映射为 `TESTED`；仅当 `DESIGN_FROZEN` + 满足 `AV-01..AV-06` 的 `PASS` + `coverage_complete == true` 且具备形式化与 DST 双钥匙证据时方可晋升 `PROVEN`）。
-3. **未映射与同义反复 Fail-Closed 规则**：任何缺少显式 `TC-*` 或 `RT-*` 映射、或仅映射到同义反复测试（如 `RT-08`）的不变量，在下方可证伪纯架构判据获得可执行证据满足前，MUST 维持 `UNVERIFIED` / `NON_RT_DESIGN_ONLY`。
+3. **未映射、已规划与同义反复 Fail-Closed 规则**：任何缺少显式 `TC-*` 或 `RT-*` 映射、仅映射到已规划纯架构门禁（`RT-21..RT-23`，尚未登记于 `rt-evidence-ledger` 或 `rt_verdict_v2.py`）、或仅映射到同义反复测试（如 `RT-08`）的不变量，在下方可证伪纯架构判据获得可执行证据满足前，MUST 维持 `UNVERIFIED` / `PLANNED_UNVERIFIED` / `NON_RT_DESIGN_ONLY`。
 
 ## 2. 正向矩阵：`I-01..I-24` → 层级（01–10 / 治理）→ `TC-01..TC-12` → `RT-01..RT-20` 与可证伪闭环判据
 
@@ -87,22 +87,22 @@ document_metadata:
 
 | 套件 | 负责 Owner | 覆盖不变量（`I-*`） | 关联 `RT-*` 门禁 | 纯架构退出门槛 |
 |---|---|---|---|---|
-| `TC-01` 领域身份和引用 | B | `I-02`, `I-04`, `I-05`, `I-06`, `I-14` | `RT-04`（部分；非 Evidence 待补） | 全部领域实体/事实/主张身份 ADR 获批，且非强转与不可变版本解析测试可执行。 |
+| `TC-01` 领域身份和引用 | B | `I-02`, `I-04`, `I-05`, `I-06`, `I-14` | `RT-04`, `RT-21`（已规划 / `TO_VALIDATE`；非 Evidence 待补） | 全部领域实体/事实/主张身份 ADR 获批，且非强转与不可变版本解析测试可执行。 |
 | `TC-02` Scope/身份/权限 | I | `I-12`, `I-13` | `RT-06`, `RT-15`, `RT-16` | `bmcp-server` 生产读写路径接入 `VerifiedReadAuthority`，拒绝伪造 Payload 身份且零跨租户泄漏。 |
-| `TC-03` Event Accepted/Idempotency | E | `I-06`, `I-15`, `I-16` | `NONE`（待补专属 RT / `GATE-COMP-01`） | Event 与可恢复编译意图持久化、幂等重试、摘要冲突拒绝与 `AF-04-PLAN-NO-PROMOTE` 端到端验证通过。 |
+| `TC-03` Event Accepted/Idempotency | E | `I-06`, `I-15`, `I-16` | `RT-21`（已规划 / `TO_VALIDATE`；`GATE-COMP-01`） | Event 与可恢复编译意图持久化、幂等重试、摘要冲突拒绝与 `AF-04-PLAN-NO-PROMOTE` 端到端验证通过。 |
 | `TC-04` Canonical Commit/Revision/Lifecycle | D | `I-01`, `I-05`, `I-07`, `I-14`, `I-16` | `RT-01`, `RT-02` | 单 `SqliteUnitOfWork`（`ActiveWriteTx`）覆盖含 `AdmissionLedgerPort` 在内的全部 7 个 Port 并具备失败原子回滚。 |
 | `TC-05` Typed Cursor/Watermark | D / E / G / A | `I-01`, `I-09`, `I-15`, `I-17`, `I-20` | `RT-02`, `RT-05`, `RT-07` | 零跨命名空间游标强转；D 唯一签发 `CanonicalCommitCursor` 与 `ForgetFence`；zero-generation 保持 `unknown`。 |
 | `TC-06` Forget/Anti-resurrection | I | `I-08`, `I-20` | `RT-02`, `RT-03`, `RT-12`, `RT-13`, `RT-14` | T1 在线遗忘、T2 物理擦除、备份恢复门控与跨进程 OS 崩溃擦除恢复均零复活派生物。 |
 | `TC-07` Retrieval Freshness/Cache | F | `I-13`, `I-20` | `RT-03`, `RT-06`, `RT-07`, `RT-16` | 多分区水位边界、`PermissionEpoch`/`ForgetFenceGeneration` 缓存失效与零 `Unchecked` 生产绕过。 |
-| `TC-08` Context CAS/Reconciliation/Delivery | G | `I-01`, `I-07`, `I-08`, `I-09`, `I-10`, `I-11`, `I-17`, `I-19` | `RT-08`, `RT-09`, `RT-10`, `RT-11` | 替换同义反复 `RT-08`；证明 CAS 串行化、混合污点三策略缓存等价（`RT-10`）与运行时/Wire 装配（`RT-09`、`RT-11`）。 |
-| `TC-09` Applied Final-request Attestation | H | `I-10`, `I-11`, `I-18` | `NONE`（待补专属 RT） | `Applied` 状态严格绑定最终提交请求的 Adapter 证明，且不宣称模型理解。 |
-| `TC-10` Provenance/Lifecycle/Temporal | B | `I-04`, `I-05`, `I-06`, `I-14`, `I-15`, `I-19` | `RT-04`（仅 Evidence；时间/谱系待补） | 三时间轴（`event_time`、`recorded_at`、`valid_at`）分离、冲突历史保留与压缩源指针保留均获证明。 |
-| `TC-11` Adapter/Security Prompt Boundary | C | `I-02`, `I-03`, `I-11`, `I-12`, `I-18` | `RT-17`, `RT-18` | 不可信记忆严格限制在受管数据区；`OutputTaintPolicy` 与 `EffectParity` 在实时 Adapter/BMCP 链路获证。 |
+| `TC-08` Context CAS/Reconciliation/Delivery | G | `I-01`, `I-07`, `I-08`, `I-09`, `I-10`, `I-11`, `I-17`, `I-19` | `RT-08`, `RT-09`, `RT-10`, `RT-11`, `RT-22`（已规划 / `TO_VALIDATE`） | 替换同义反复 `RT-08`；证明 CAS 串行化、混合污点三策略缓存等价（`RT-10`）与运行时/Wire 装配（`RT-09`、`RT-11`）。 |
+| `TC-09` Applied Final-request Attestation | H | `I-10`, `I-11`, `I-18` | `RT-22`, `RT-23`（已规划 / `TO_VALIDATE`） | `Applied` 状态严格绑定最终提交请求的 Adapter 证明，且不宣称模型理解。 |
+| `TC-10` Provenance/Lifecycle/Temporal | B | `I-04`, `I-05`, `I-06`, `I-14`, `I-15`, `I-19` | `RT-04`, `RT-21`（已规划 / `TO_VALIDATE`；时间/谱系待补） | 三时间轴（`event_time`、`recorded_at`、`valid_at`）分离、冲突历史保留与压缩源指针保留均获证明。 |
+| `TC-11` Adapter/Security Prompt Boundary | C | `I-02`, `I-03`, `I-11`, `I-12`, `I-18` | `RT-17`, `RT-18`, `RT-23`（已规划 / `TO_VALIDATE`） | 不可信记忆严格限制在受管数据区；`OutputTaintPolicy` 与 `EffectParity` 在实时 Adapter/BMCP 链路获证。 |
 | `TC-12` Workload/Performance | Engineering | `I-03`, `I-21`, `I-22` | `RT-13`, `RT-19`, `RT-20` | 完整 14-Crate DAG、`memory-compiler` 去存储解耦与 `nt10.rs` 在声明硬件/语料下零 `ScenarioOutcome::unsupported`。 |
 
 ## 4. 反向矩阵 2：`RT-01..RT-20` → `I-01..I-24`、`TC-01..TC-12` 与未闭环项可证伪判据
 
-De-Rust（`#4131`）前的历史实时覆盖汇总锚定至 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/schemas/rt_verdict_v2.schema.json`：**1/20 `coverage_complete=true`（`RT-04`）**、**18/20 `PARTIAL`**、**1/20 `UNVERIFIED` 同义反复（`RT-08`）**。
+De-Rust（`#4131`）前的历史实时覆盖汇总锚定至 `13-engineering-decisions/rt-evidence-ledger.md` 与 `scripts/ci/schemas/rt_verdict_v2.schema.json`（`/20` 基线分母保持不变）：**1/20 `coverage_complete=true`（`RT-04`）**、**18/20 `PARTIAL`**、**1/20 `UNVERIFIED` 同义反复（`RT-08`）**。下方追加的已规划纯架构门禁 `RT-21..RT-23`（`PLANNED_UNVERIFIED` / `TO_VALIDATE`）仅作追踪用途，**尚未登记**于 `rt-evidence-ledger` 与 `scripts/ci/rt_verdict_v2.py`。
 
 | RT 编号 | 台账 / 裁决状态（`rt-evidence-ledger.md`） | 覆盖不变量（`I-*`） | 关联 `TC-*` | 未闭环缺口的可证伪纯架构闭环判据（与 `#2620` 协同） |
 |---|---|---|---|---|
