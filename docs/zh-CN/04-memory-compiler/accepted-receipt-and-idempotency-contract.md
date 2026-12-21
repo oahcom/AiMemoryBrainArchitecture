@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `78febcaf24700c3fd0e26daef2bafa8063cf7b93`）
-- 源版本：2d41560a40dfb1b5cf8c990c344afa00d66277eb
+- 源版本：43f878d3eba2bcdfa639fb921fa1b1f7be884c00
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -362,7 +362,7 @@ AcceptedReceipt 自身的持久化 Commit Profile 仍由 OPEN-REC-01 单独跟�
 - Receipt Commit 未知时使用相同 Namespace/Key/Digest 解析；不得创建新 Key、乐观返回成功或 Dispatch 重复 Work。
 - Receipt Lookup 必须授权；其他 Principal 不能枚举 Receipt 是否存在。
 - Outbox/DLQ Replay 保留 EventRef、CompileIntentId 和 ProducerWorkItemId；只有新执行才改变 AttemptId。Forget 后 Replay 必须重新授权/检查 Fence，不能重建已遗忘 Payload。
-- Recompile 不等于重复 Accepted Submission：使用新的关联 DerivationRunId，不产生新 AcceptedReceipt；OPEN-RECOMPILE-01 管理子 WorkItem 重新 Admission。
+- Recompile 不等于重复 Accepted Submission：不产生新 AcceptedReceipt；非终态 retry/replay 复用原 `ProducerWorkItemId`，而从终态父工作项触发的 Recompile MUST 铸造新 `DerivationRunId` 与携带不可变 `parent_work_item_id` 血缘的独立子 `ProducerWorkItemId != parent_work_item_id`（`OPEN-RECOMPILE-01` / `OPEN-REC-05` 已闭环，`#4459`）。
 - D Registration/Dependency/Publication/Terminal ACK 丢失时，使用原 Operation ID/Digest。UNKNOWN 意味着 Artifact 保持 Private 且 Barrier 保持打开。
 
 Canonical Digest Profile（`aimba:idempotency-request-digest:v1`）、六字段类型化身份序列化（`h2e-op:v2:`）、H/E 双坐标保留窗口对账（`IDEMPOTENCY_WINDOW_EXPIRED`）与 Forget 后非披露墓碑优先级（`FORGOTTEN_TOMBSTONE`）已在 §3.1–§3.6（`#3324`）收敛；部署数值保留期限仍由 I 策略配置，下游运行时一致性验证仍为 `NOT RUN`。

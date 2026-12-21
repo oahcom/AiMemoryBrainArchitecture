@@ -367,7 +367,7 @@ The AcceptedReceipt's own durable commit profile remains separately OPEN under O
 - Unknown receipt commit is resolved using the same namespace/key/digest; do not mint a new key, return optimistic success or dispatch duplicate work.
 - Receipt lookup is authorization-checked; another Principal cannot enumerate receipt existence or payload metadata.
 - Outbox/DLQ replay preserves EventRef, CompileIntentId and ProducerWorkItemId; AttemptId changes only for a new execution. Replay after Forget is reauthorized and re-fenced; it cannot reconstruct forgotten payload.
-- Recompile is not duplicate Accepted submission: new linked DerivationRunId, no new AcceptedReceipt, and OPEN-RECOMPILE-01 governs child WorkItem re-admission.
+- Recompile is not duplicate Accepted submission: no new AcceptedReceipt is minted; whereas non-terminal retry/replay reuses the existing `ProducerWorkItemId`, recompilation from a terminal parent work item MUST mint a new `DerivationRunId` and a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (`OPEN-RECOMPILE-01` / `OPEN-REC-05` closed, `#4459`).
 - Lost D registration/dependency/publication/terminal ACKs use the original operation ID/digest. UNKNOWN keeps artifact private and work barrier-open.
 
 Canonical digest profile (`aimba:idempotency-request-digest:v1`), 6-field typed identity serialization (`h2e-op:v2:`), H/E dual-coordinate retention horizon reconciliation (`IDEMPOTENCY_WINDOW_EXPIRED`), and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are converged in §3.1–§3.6 (`#3324`); numeric deployment retention durations remain I-policy-configured and downstream runtime conformance remains `NOT RUN`.
