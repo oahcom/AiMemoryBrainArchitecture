@@ -468,7 +468,7 @@ jobs:
         id: python_deps
         if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5" # synced main f5bce209bae6
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5"
 
       - name: Checkout trusted base revision in isolated directory
         id: checkout_base
