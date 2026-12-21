@@ -148,13 +148,13 @@ class GuardTests(unittest.TestCase):
         with self.assertRaises(guard.MetadataError):
             guard.parse_remote_refs(output)
 
-    def test_no_active_release_same_repo_main_base_is_allowed(self) -> None:
+    def test_no_active_release_main_base_fails_closed_without_label(self) -> None:
         code, out, err = self.run_guard(
             make_event(), ref("release/hotfix")
         )
-        self.assertEqual(code, 0)
-        self.assertIn("same-repo PR #42 targeting main directly", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertIn("no valid active release branch could be verified", err)
+        self.assertIn("allow-main-base", err)
 
     def test_no_active_release_main_base_allows_explicit_label(self) -> None:
         code, out, err = self.run_guard(
@@ -164,28 +164,16 @@ class GuardTests(unittest.TestCase):
         self.assertIn("explicit allow-main-base label", out)
         self.assertEqual(err, "")
 
-    def test_same_repo_pr_to_main_is_allowed_during_dual_track(self) -> None:
+    def test_daily_pr_to_main_is_blocked(self) -> None:
         code, out, err = self.run_guard(
             make_event(number=42), ref(ACTIVE)
         )
-        self.assertEqual(code, 0)
-        self.assertIn("same-repo PR #42 targeting main directly", out)
-        self.assertEqual(err, "")
-
-    def test_fork_pr_to_main_is_blocked(self) -> None:
-        for labels in ([], ["allow-main-base"]):
-            with self.subTest(labels=labels):
-                code, out, err = self.run_guard(
-                    make_event(
-                        number=42,
-                        labels=labels,
-                        head_repo="fork-owner/AiMemoryBrainArchitecture",
-                    ),
-                    ref(ACTIVE),
-                )
-                self.assertEqual(code, 1)
-                self.assertIn("fork branch", err)
-                self.assertEqual(out, "")
+        self.assertEqual(code, 1)
+        self.assertIn(
+            "gh pr edit 42 --base release/2026-12-07", err
+        )
+        self.assertIn(ACTIVE, err)
+        self.assertIn("allow-main-base", err)
 
     def test_allow_main_base_case_insensitive(self) -> None:
         for label in (
@@ -380,9 +368,7 @@ class GuardTests(unittest.TestCase):
 
     def test_discover_active_release_ignores_future_remote_refs(self) -> None:
         refs = "\n".join([ref("release/2026-12-08"), ref(ACTIVE)])
-        code, _, err = self.run_guard(
-            make_event(base="release/2026-12-06", number=99), refs
-        )
+        code, _, err = self.run_guard(make_event(number=99), refs)
         self.assertEqual(code, 1)
         self.assertIn("gh pr edit 99 --base release/2026-12-07", err)
         self.assertNotIn("release/2026-12-08", err)
@@ -519,8 +505,8 @@ class GuardTests(unittest.TestCase):
         self.assertIn(branch_d, err)
         self.assertEqual(out, "")
 
-    def test_expired_active_release_allows_same_repo_main_base(self) -> None:
-        """Dual-track allows same-repo normal PRs targeting main even if active release expired."""
+    def test_expired_active_release_blocks_main_base_fail_closed(self) -> None:
+        """D+2 must not silently promote main-base PRs."""
         day_d2 = date(2026, 12, 9)
         branch_d = "release/2026-12-07"
 
@@ -530,9 +516,12 @@ class GuardTests(unittest.TestCase):
             today=day_d2,
         )
 
-        self.assertEqual(code, 0)
-        self.assertIn("same-repo PR #92 targeting main directly", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertIn("no valid active release branch", err)
+        self.assertIn("Active release expired", err)
+        self.assertIn(branch_d, err)
+        self.assertIn("allow-main-base", err)
+        self.assertEqual(out, "")
 
     def test_newer_remote_release_resets_rollover_age(self) -> None:
         """An existing D+1 remote release becomes active on D+2."""
@@ -556,31 +545,12 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(err, "")
 
     def test_git_failure_is_fail_closed(self) -> None:
-        for event in (
-            make_event(base=ACTIVE),
-            make_event(base="main", head=ACTIVE),
-        ):
-            with self.subTest(base=event["pull_request"]["base"]["ref"], head=event["pull_request"]["head"]["ref"]):
-                code, _, err = self.run_guard(
-                    event,
-                    git_error=subprocess.CalledProcessError(128, "git"),
-                )
-                self.assertEqual(code, 2)
-                self.assertIn("infrastructure failure", err)
-
-    def test_same_repo_main_base_skips_git_ls_remote(self) -> None:
-        for labels, expected in (
-            ([], "same-repo PR #42 targeting main directly"),
-            (["allow-main-base"], "explicit allow-main-base label"),
-        ):
-            with self.subTest(labels=labels):
-                code, out, err = self.run_guard(
-                    make_event(base="main", head="feature/example", labels=labels),
-                    git_error=OSError("Git must not run"),
-                )
-                self.assertEqual(code, 0)
-                self.assertIn(expected, out)
-                self.assertEqual(err, "")
+        code, _, err = self.run_guard(
+            make_event(),
+            git_error=subprocess.CalledProcessError(128, "git"),
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("infrastructure failure", err)
 
     def test_malformed_event_json_is_fail_closed(self) -> None:
         code, _, err = self.run_guard("{invalid json")
@@ -605,7 +575,7 @@ class GuardTests(unittest.TestCase):
 
     def test_summary_written_when_blocked(self) -> None:
         code, _, _ = self.run_guard(
-            make_event(base="release/2026-12-06", number=77), ref(ACTIVE)
+            make_event(number=77), ref(ACTIVE)
         )
         self.assertEqual(code, 1)
 

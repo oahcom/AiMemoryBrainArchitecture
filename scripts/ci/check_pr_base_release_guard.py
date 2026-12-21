@@ -542,15 +542,19 @@ def _hotfix_promotion_result(
     )
 
 
-def _main_base_result(event: dict[str, Any]) -> tuple[int, str]:
+def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
     number = event["number"]
-    if not event["is_same_repo"]:
-        return 1, (f"PR #{number} attempts to merge fork branch {event['head_ref']} into main.\n"
-                   "Reason: only same-repository branches may target main directly.")
-    if "allow-main-base" in event["labels"]:
-        return 0, "Allowed: explicit allow-main-base label."
-    return 0, (f"Allowed: same-repo PR #{number} targeting main directly "
-               "(dual-track transition).")
+    if "allow-main-base" in event["labels"]: return 0, "Allowed: explicit allow-main-base label."
+    if active is None:
+        msg = (f"PR #{number} targets main, but no valid active release branch could be verified.\n"
+               "Reason: main-base PRs are blocked fail-closed when the active release cannot be determined.\n"
+               "Infrastructure PR exception: add the allow-main-base label.")
+        if problem: msg += f"\nActive release status: {problem}"
+        return 1, msg + "\nFix: create or verify the active release branch, then run " + f"gh pr edit {number} --base <verified active release>."
+    return 1, (f"PR #{number} targets main, but the active release branch is {active}.\n"
+               "Reason: daily business PRs must target the active release train.\n"
+               f"Fix: gh pr edit {number} --base {active}\n"
+               "Infrastructure PR exception: add the allow-main-base label.")
 
 
 def _strip_markdown_prose(text: str) -> str:
@@ -782,7 +786,7 @@ def evaluate(event: dict[str, Any], active: str | None, today: date | None = Non
     if promotion is not None: return promotion
     hotfix = _hotfix_promotion_result(event, release_tips=release_tips, lineage_checker=lineage_checker)
     if hotfix is not None: return hotfix
-    return _main_base_result(event)
+    return _main_base_result(event, active, active_problem)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -797,24 +801,16 @@ def main(argv: list[str] | None = None) -> int:
         today_cst = current_cst_date()
 
         base_ref = event["base_ref"]
-        head_ref = event["head_ref"]
         base_date = valid_release_branch(base_ref)
-        head_date = valid_release_branch(head_ref)
-        head_hotfix_date = valid_hotfix_branch(head_ref)
-        # Query remote release refs only for valid non-future release/* bases,
-        # same-repo release/* -> main promotions, or same-repo hotfix/* -> main promotions.
-        needs_active_release = (
-            (base_date is not None and base_date <= today_cst)
-            or (
-                base_ref == "main"
-                and event["is_same_repo"]
-                and (
-                    (head_date is not None and head_date <= today_cst)
-                    or (head_hotfix_date is not None and head_hotfix_date <= today_cst)
-                )
-            )
+        # Invalid/future release refs are rejected locally before any network call.
+        head_ref = event["head_ref"]
+        head_hotfix_invalid = (
+            _invalid_hotfix_ref(event["number"], head_ref, "head") is not None
+            or _future_hotfix_ref(event["number"], head_ref, valid_hotfix_branch(head_ref), today_cst, "head") is not None
         )
-        if needs_active_release:
+        if (base_ref == "main" and not head_hotfix_invalid) or (
+            base_date is not None and base_date <= today_cst
+        ):
             active, active_problem, release_tips = discover_remote_releases(
                 today=today_cst
             )
