@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
 - 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：9eeb283c782c7a5d04dcf807c4d914f44d9d4d59
+- 源版本：4baf9254762163a39f66452a51964df7999de90b
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
@@ -71,7 +71,7 @@ document_metadata:
 | DependencyRegistrationId | 稳定幂等 Key | D Dependency Registration 协调身份 |
 | PublicationOperationId | 稳定幂等 Key | Final Gate/Visibility 协调身份 |
 
-ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权威。Recompile 创建新的 DerivationRunId，并重新检查授权/Fence；D 是否要求新的 ProducerWorkItemId，还是在原 Work 下登记 Child，仍为 OPEN 的 D Interface Decision。无论哪种方式，都不得绕过原始 Source Lineage 或 Barrier。
+ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权威。从终态父工作项触发的 Recompile 创建新的 DerivationRunId 并重新检查授权/Fence，且必须签发不同子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父工作项不可变（已关闭 `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`，`#4459`；区别于非终态 Retry/Replay 复用原 `ProducerWorkItemId`）。无论哪种方式，都不得绕过原始 Source Lineage 或 Barrier。
 
 Owner C 对可见性/恢复决策表的参与仍记录为 Issue #2914 中的待决事项；本文不声称 C 已接受。
 
@@ -163,7 +163,7 @@ E 需要一个 D 操作，在 Enqueue/Execution 前持久化登记逻辑 Produce
 
 最低结果：持久化 ProducerRegistrationReceipt、Registration Ledger Sequence/High-water Token，以及 Accepted/Rejected Disposition。按 ProducerWorkItemId + Digest 查询 Receipt 必须幂等。
 
-**OPEN：** D 必须定义在尚无 Canonical MemoryRef 的 EventRef-only Ingress 场景下如何登记，以及一个逻辑 Work Item 是否对应一条 Ledger Entry，或每个 Attempt/Recompile 都单独登记。
+**OPEN：** D 必须定义在尚无 Canonical MemoryRef 的 EventRef-only Ingress 场景下如何登记。（Retry 与 Recompile 的身份登记规则已在 `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`（`#4459`）中关闭：非终态 Retry/Replay 复用原 `ProducerWorkItemId` 并分配新 `AttemptId`，而从终态父工作项重编译必须登记不同子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘。）
 
 ### 4.2 Dependency Registration
 

@@ -66,7 +66,7 @@ document_metadata:
 | DependencyRegistrationId | Stable idempotency key | D dependency-registration reconciliation |
 | PublicationOperationId | Stable idempotency key | Final gate/visibility reconciliation |
 
-IDs are opaque and allocated durably. Payload-supplied IDs are never trusted as authority. A recompile creates a new DerivationRunId and fresh authorization/fence checks; whether D requires a new ProducerWorkItemId or a child registration under the original item is an OPEN D interface decision. It may never bypass the original source lineage or barrier.
+IDs are opaque and allocated durably. Payload-supplied IDs are never trusted as authority. A recompile from a terminal parent creates a new DerivationRunId and fresh authorization/fence checks and MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage while keeping the terminal parent immutable (closing `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`, `#4459`; distinct from non-terminal retry/replay reusing the existing `ProducerWorkItemId`). It may never bypass the original source lineage or barrier.
 
 ## 2. Canonical compiler and publication state machine
 
@@ -157,7 +157,7 @@ E needs a D operation that durably registers the logical producer work before en
 
 Minimum result: durable ProducerRegistrationReceipt, registration ledger sequence/high-water token and accepted/rejected disposition. Receipt lookup by ProducerWorkItemId + digest must be idempotent.
 
-**OPEN:** D must define how EventRef-only ingress registers before any canonical MemoryRef exists, and whether one logical work item or each attempt/recompile is a separate ledger entry.
+**OPEN:** D must define how EventRef-only ingress registers before any canonical MemoryRef exists. (Closed for retry vs. recompile identity under `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`, `#4459`: non-terminal retry/replay reuses the existing `ProducerWorkItemId` with a new `AttemptId`, whereas recompilation from a terminal parent MUST register a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage.)
 
 ### 4.2 Dependency registration
 
