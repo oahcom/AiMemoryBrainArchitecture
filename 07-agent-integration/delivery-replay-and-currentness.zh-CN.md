@@ -243,3 +243,9 @@ document_metadata:
 - 未鉴权或中途失权优先触发 `AUTH_FAILED -> CLOSED`（零缓冲吐出）；`CURSOR_OUT_OF_RANGE` 转 `RESYNC_REQUIRED`；连续屏障推进超限原子返 `RESYNC_LIMIT_EXCEEDED -> CLOSED`。
 - **活跃已鉴权 Forget-Fence 跨越跃迁**：处于活跃消费态（`ACTIVE_STREAM`、`AWAITING_ACK` 或 `REPLAYING_FROM_CURSOR`）的已鉴权对端跨越新提交 `ForgetFence`（`FORGET_FENCE_ADVANCE`）时，必须立即跃迁至 `RESYNC_REQUIRED`，服务端立即使旧游标失效并拒绝继续消费，直至完成 post-fence 洁净快照恢复。
 <!-- END:ISSUE-3124-C2-DELIVERY-REPLAY -->
+
+## 收敛增补 — `SSOT-6` ForgetFence 时效性载体绑定（`#4464`）
+
+- **唯一规范载体（`01-system-architecture/system-boundaries.md` §14.1）：** 交付、重连与 Applied 证据的唯一规范时效性载体为 `ForgetFenceCurrentnessCarrierV1`（`ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`，封装于 DSSE + RFC 8785 JCS 签名信封，含 `proof_schema_version = "aimba.forget.fence.proof.v1"`、`d_authority_id`、`fence_issued_at_utc`（RFC 3339 UTC）、`proof_digest_sha256` 与指向 Owner I 持久化防回滚锚点的 `i_anchor_ref`）。
+- **全部 7 个废弃别名：** 旧字段名（`forget_fence_namespace_ref`、`forget_fence_generation_high_water`、`forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`fence_epoch`、`fence_watermark_seq`、`tombstone_set_digest`）均为映射到 `ForgetFenceCurrentnessCarrierV1` 的非规范废弃别名，MUST NOT 作为竞争 wire schema 发出。
+- **规范 `target_set_digest`：** 按小写 64 位十六进制 `SHA256(JCS(sorted_unique(canonical_target_refs)))` 计算，其中 `canonical_target_refs` 为去重后的规范 `TypedObjectRef` 字符串列表并按 UTF-8 码元字典序升序排列；`lineage_manifest_digest` MUST NOT 替代。Frontmatter 中的 `decision_status`、`approved_version` 与 `Not-Applicable-To-Current-Version` 治理钉选保持不变，待正式 Owner 批准。
