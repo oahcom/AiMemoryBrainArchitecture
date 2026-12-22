@@ -50,13 +50,13 @@ document_metadata:
 # 多模态 `CanonicalSourceSpan` 线协议、遗忘级联血缘与本地 GPU 降级迟滞契约（`CM16-02`）
 
 - 源规范：[根级完整规范文档](../../../04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
-- 源文件版本：b107f219431a8d226c2de002e23f92a9fb45c025
+- 源文件版本：0de02dea326a1cdcd5fca9834480148cb041f10e
 - 英文对应：[Multimodal CanonicalSourceSpan Wire Profile, Forget Cascade Lineage, and Local GPU Degradation Hysteresis Contract](../../en/04-memory-compiler/multimodal-source-span-lineage-and-gpu-degradation-benchmark-contract.md)
 - 状态：`Under-Review` / `Unverified`（面向 Issue `#3491` / `CM16-02` 的 Stage-1 Pure-Arch 规范契约；绑定 `I-05`、`I-12`、`I-20`、`I-22`、`I-23`、`I-24`，严格遵守 `I-01..I-24`）。
 
 ## 1. 无浮点 `CanonicalSourceSpanWireProfile` 与遗忘级联交接
 
-- 所有多模态 Span MUST 采用 RFC 8785 JCS UTF-8（`cm16-02.span.v1`）序列化且零浮点字段：`IMAGE` 微单位 `[0, 1_000_000]`、`TEXT` NFC 字节/码点区间、`MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`、`STREAM` `(seq_start, seq_end, chunk_digest_sha256)`，强制携带 `root_source_digest`、`derived_artifact_refs[]`、`taint_class: "UNTRUSTED_MULTIMODAL_DERIVATIVE"`（`I-12`）与 `span_digest_sha256`。
+- 所有多模态 Span MUST 采用 RFC 8785 JCS UTF-8（`cm16-02.span.v1`）序列化且零浮点字段：`IMAGE` 微单位 `[0, 1_000_000]`、`TEXT` NFC 字节/码点区间、`MEDIA` `(track_id, start_ms, end_ms, keyframe_index)`、`STREAM` `(seq_start, seq_end, chunk_digest_sha256)`，强制携带 `root_source_digest`、`derived_artifact_refs[]`、`taint_class: "external_untrusted"`（对齐 `SEC12-03` 5 级 SSOT）、`taint_origin: "UNTRUSTED_MULTIMODAL_RAW"`（对齐 `SEC13-06`，`I-12`）与 `span_digest_sha256`。
 - `forget_cascade_key = "fck:v1:" + root_source_digest`；发布前 Owner E MUST 获取 Owner D `registration_receipt_id`，已墓碑化根源 MUST Fail-Closed 返回 `REJECTED_ALREADY_FORGOTTEN`（`I-20`）。
 
 ## 2. 本地 GPU 降级迟滞与可证伪验收门禁（`GATE-CM16-02-01`..`06`）
