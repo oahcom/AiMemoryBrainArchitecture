@@ -52,6 +52,7 @@ DEFAULT_TRIGGER_AUDIENCE = "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger"
 DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
 _RECEIPT_SIG_DOMAIN = "aimba-owner-gate-receipt-v1"
 _SIG_HEX_RE = re.compile(r"^[0-9a-f]{128}$")
+_NO_AUTO_TRIGGER_STATUSES = frozenset({"changes_requested", "rejected", "owner_reject", "owner_rejected"})
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
@@ -502,6 +503,24 @@ def evaluate_receipts(
     )
 
 
+def should_trigger_owner_review(receipts: list[OwnerReceipt], gate_code: int) -> tuple[bool, str]:
+    """Return (should_trigger, reason) deciding whether to emit an immediate OIDC trigger.
+
+    Triggers only when blocked due to missing receipts (0/2) or a stale passed/auto_bypassed
+    receipt whose HEAD changed without a matching diff fingerprint. Suppresses noisy OIDC
+    POSTs when the latest trusted receipt is already an explicit changes_requested or
+    owner-rejected state awaiting human fixes or an explicit retry trigger.
+    """
+    if gate_code == 0:
+        return False, "gate_passed"
+    if not receipts:
+        return True, "missing_receipt"
+    latest_status = receipts[-1].status.strip().lower()
+    if latest_status in _NO_AUTO_TRIGGER_STATUSES:
+        return False, f"awaiting_human_action:{latest_status}"
+    return True, f"stale_{latest_status}"
+
+
 def _write_summary(message: str) -> None:
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
@@ -607,25 +626,41 @@ def main(argv: list[str] | None = None) -> int:
                 or event.get("base_sha")
                 or f"origin/{event['base_ref']}"
             )
+            receipts = extract_trusted_receipts(
+                comments,
+                logins,
+                event=event,
+                signing_pubkey_pem=signing_pubkey_pem,
+                require_signature=require_sig,
+            )
             code, msg = evaluate_receipts(
                 event,
-                extract_trusted_receipts(
-                    comments,
-                    logins,
-                    event=event,
-                    signing_pubkey_pem=signing_pubkey_pem,
-                    require_signature=require_sig,
-                ),
+                receipts,
                 diff_fingerprint=os.environ.get(DIFF_FP_ENV) or None,
                 repo_root=repo_root,
                 base_ref=base_ref,
             )
-            if code != 0:
+            do_trigger, trig_reason = should_trigger_owner_review(receipts, code)
+            if do_trigger:
                 triggered, trig_detail = trigger_owner_gate_if_configured(event)
                 if triggered:
-                    print(f"[owner-gate] Immediate review trigger accepted ({trig_detail}).")
+                    print(f"[owner-gate] Immediate review trigger accepted ({trig_detail}, reason={trig_reason}).")
+                    if trigger_only:
+                        _write_summary(
+                            f"### Release PR Owner Gate OIDC Trigger: ACCEPTED\n\n"
+                            f"Immediate review trigger accepted (`{trig_detail}`, reason=`{trig_reason}`).\n"
+                        )
+                elif trigger_only:
+                    warn_msg = (
+                        f"Release PR Owner Gate OIDC trigger skipped/failed ({trig_detail}, reason={trig_reason}): "
+                        f"verify {TRIGGER_URL_ENV} and GitHub Actions OIDC id-token configuration."
+                    )
+                    print(f"::warning::{warn_msg}", file=sys.stderr)
+                    _write_summary(f"### Release PR Owner Gate OIDC Trigger: WARNING\n\n{warn_msg}\n")
                 elif trig_detail != "trigger_url_unset":
                     print(f"[owner-gate] WARNING: immediate review trigger skipped/failed ({trig_detail}).", file=sys.stderr)
+            elif trigger_only and code != 0:
+                print(f"[owner-gate-trigger] OIDC trigger suppressed ({trig_reason}).")
     except GateError as exc:
         msg = f"Release PR Owner Gate failed closed: {exc}"
         print(f"::error::{msg}", file=sys.stderr)

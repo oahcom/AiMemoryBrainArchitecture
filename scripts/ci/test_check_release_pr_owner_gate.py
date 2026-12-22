@@ -128,6 +128,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         token: str = "test-token",
         fetch_side_effect: Exception | None = None,
         extra_env: dict[str, str] | None = None,
+        argv: list[str] | None = None,
     ) -> tuple[int, str, str]:
         with tempfile.TemporaryDirectory() as tmp:
             env = {
@@ -165,7 +166,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                         gate, "fetch_pr_commits", side_effect=AssertionError("commits API must not be called")
                     )
                 with comments_patcher, commits_patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
-                    rc = gate.main([])
+                    rc = gate.main([] if argv is None else argv)
             return rc, out_buf.getvalue(), err_buf.getvalue()
 
     def test_skip_non_release_bases_without_api(self) -> None:
@@ -625,7 +626,14 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(trig_job["permissions"].get("id-token"), "write")
         trig_step = next(s for s in trig_job["steps"] if "check_release_pr_owner_gate.py" in str(s.get("run", "")))
         self.assertIn("AIMBA_OWNER_GATE_TRIGGER_URL", trig_step["env"])
+        self.assertEqual(trig_step["env"].get("AIMBA_GIT_REPO_ROOT"), "${{ github.workspace }}/_owner_gate_repo")
+        self.assertEqual(trig_step["env"].get("PR_BASE_REF"), "${{ github.event.pull_request.base.ref }}")
+        self.assertEqual(trig_step["env"].get("PR_HEAD_SHA"), "${{ github.event.pull_request.head.sha }}")
         self.assertIn("--trigger-only", trig_step["run"])
+        self.assertIn("--filter=blob:none", trig_step["run"])
+        self.assertIn("_owner_gate_repo", trig_step["run"])
+        self.assertIn("env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py --trigger-only", trig_step["run"])
+        self.assertNotIn("git checkout", trig_step["run"])
 
         step_index = {s.get("id"): idx for idx, s in enumerate(steps) if s.get("id")}
         unit_step_obj = next(s for s in steps if s.get("id") == "release_pr_owner_gate_tests")
@@ -859,6 +867,129 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             )
             self.assertEqual(rc_block, 1)
             m_trig.assert_called_once()
+
+    def test_changes_requested_and_owner_rejected_suppress_oidc_trigger(self) -> None:
+        env = {
+            gate.TRIGGER_URL_ENV: "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger",
+            "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.test/token",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "req-secret",
+        }
+        for status in ("changes_requested", "rejected", "owner_reject", "owner_rejected"):
+            for head_sha in (SHA_1, SHA_2):
+                for argv in ([], ["--trigger-only"]):
+                    with self.subTest(status=status, head_sha=head_sha[:6], argv=argv):
+                        comments = [make_comment(receipt_marker(1, SHA_1, status), login="oahcom")]
+                        with mock.patch.object(
+                            gate, "trigger_owner_gate_if_configured", return_value=(True, "http_202")
+                        ) as m_trig:
+                            rc, out, _ = self.run_main(
+                                make_event(number=4445, head_sha=head_sha),
+                                comments=comments,
+                                extra_env=env,
+                                argv=argv,
+                            )
+                            m_trig.assert_not_called()
+                            if "--trigger-only" in argv:
+                                self.assertEqual(rc, 0)
+                                self.assertIn("OIDC trigger suppressed", out)
+                            else:
+                                self.assertEqual(rc, 1)
+
+        # Stale passed receipt (HEAD changed without matching fp) still triggers OIDC review
+        stale_comments = [make_comment(receipt_marker(1, SHA_1, "passed", fp="a" * 32), login="oahcom")]
+        with mock.patch.object(gate, "trigger_owner_gate_if_configured", return_value=(True, "http_202")) as m_trig:
+            rc_stale, out_stale, _ = self.run_main(
+                make_event(number=4445, head_sha=SHA_2),
+                comments=stale_comments,
+                extra_env={**env, gate.DIFF_FP_ENV: "b" * 32},
+                argv=["--trigger-only"],
+            )
+            self.assertEqual(rc_stale, 0)
+            m_trig.assert_called_once()
+            self.assertIn("reason=stale_passed", out_stale)
+
+    def test_trigger_only_warns_and_writes_summary_when_url_or_oidc_missing(self) -> None:
+        cases = (
+            (
+                "trigger_url_unset",
+                {
+                    gate.TRIGGER_URL_ENV: "",
+                    "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.test/token",
+                    "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "req-secret",
+                },
+            ),
+            (
+                "oidc_env_unavailable",
+                {
+                    gate.TRIGGER_URL_ENV: "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger",
+                    "ACTIONS_ID_TOKEN_REQUEST_URL": "",
+                    "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "",
+                },
+            ),
+        )
+        for expected_detail, env_vars in cases:
+            with self.subTest(detail=expected_detail), tempfile.TemporaryDirectory() as tmp:
+                summary_file = Path(tmp) / "step_summary.md"
+                rc, out, err = self.run_main(
+                    make_event(number=4445, head_sha=SHA_1),
+                    comments=[],
+                    extra_env={**env_vars, "GITHUB_STEP_SUMMARY": str(summary_file)},
+                    argv=["--trigger-only"],
+                )
+                self.assertEqual(rc, 0)
+                self.assertIn("::warning::", err)
+                self.assertIn(expected_detail, err)
+                self.assertIn(gate.TRIGGER_URL_ENV, err)
+                self.assertIn("trigger-only complete", out)
+                summary_text = summary_file.read_text(encoding="utf-8")
+                self.assertIn("WARNING", summary_text)
+                self.assertIn(expected_detail, summary_text)
+
+    def test_ed25519_openssl_fallback_when_cryptography_import_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            priv = Path(tmp) / "signing.key"
+            pub = Path(tmp) / "signing.pub"
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(priv)], check=True, capture_output=True)
+            subprocess.run(["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(pub)], check=True, capture_output=True)
+            pub_pem = pub.read_bytes()
+
+            event = {"repo": REPO, "number": 4445}
+            valid_receipt = gate.OwnerReceipt(1, SHA_1, "passed", fp="a" * 32)
+            payload = gate.canonical_receipt_payload(event, valid_receipt)
+            msg_file = Path(tmp) / "msg.bin"
+            sig_file = Path(tmp) / "sig.bin"
+            msg_file.write_bytes(payload)
+            subprocess.run(
+                ["openssl", "pkeyutl", "-sign", "-inkey", str(priv), "-rawin", "-in", str(msg_file), "-out", str(sig_file)],
+                check=True,
+                capture_output=True,
+            )
+            sig_hex = sig_file.read_bytes().hex()
+            signed_receipt = gate.OwnerReceipt(1, SHA_1, "passed", fp="a" * 32, sig=sig_hex)
+            forged_sig = ("0" if sig_hex[0] != "0" else "1") + sig_hex[1:]
+            forged_receipt = gate.OwnerReceipt(1, SHA_1, "passed", fp="a" * 32, sig=forged_sig)
+            tampered_event = {"repo": REPO, "number": 4446}
+
+            blocked_crypto = {
+                "cryptography": None,
+                "cryptography.exceptions": None,
+                "cryptography.hazmat": None,
+                "cryptography.hazmat.primitives": None,
+                "cryptography.hazmat.primitives.asymmetric": None,
+                "cryptography.hazmat.primitives.asymmetric.ed25519": None,
+                "cryptography.hazmat.primitives.serialization": None,
+            }
+            real_run = subprocess.run
+            with mock.patch.dict(sys.modules, blocked_crypto), mock.patch.object(
+                gate.subprocess, "run", wraps=real_run
+            ) as spy_run:
+                self.assertTrue(gate.verify_receipt_signature(event, signed_receipt, pub_pem))
+                self.assertFalse(gate.verify_receipt_signature(event, forged_receipt, pub_pem))
+                self.assertFalse(gate.verify_receipt_signature(tampered_event, signed_receipt, pub_pem))
+                self.assertEqual(spy_run.call_count, 3)
+                for call in spy_run.call_args_list:
+                    cmd = call.args[0]
+                    self.assertEqual(cmd[:3], ["openssl", "pkeyutl", "-verify"])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
