@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: E-PRODUCER-ADMISSION-001
 - Version: 1.0
 - Source: [`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md) (Canonical root source; this file is a Non-Canonical English mirror).
-- Source revision: 6e35fb1553da100d8964de51c70c835671ee1385
+- Source revision: 9eeb283c782c7a5d04dcf807c4d914f44d9d4d59
 - Chinese counterpart: [Compiler 状态机与 D Producer Admission 接口](../../zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
 - **Owner:** Session E — Memory Compiler.
@@ -378,7 +378,7 @@ No E queue insertion, lease, source dereference, execution, retry, DLQ replay, r
 - Lease expiry revokes the old lease/attempt's ability to publish. Recovery preserves WorkItemId and lineage, creates a new AttemptId/LeaseId, and re-resolves D work state plus current I PermissionEpoch and D ForgetFence before source access.
 - Retry and DLQ parking alone do not close D barrier membership; DLQ is nonterminal while replay or publication remains possible. However, when an active `ForgetFence` covers a `DLQ_PARKED` item's source lineage, E MUST execute authorized fence-suppression auto-convergence (`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`), revoke all replay paths, and submit `CompleteProducerWork` for `ProducerWorkTerminalReceipt` without waiting for manual DLQ replay.
 - DLQ replay/outbox replay uses the same WorkItemId, CompileIntentId, source EventRef/MemoryVersion and request digest; it creates a new AttemptId and lease, then rechecks all current controls.
-- Recompile uses the same WorkItemId and original source lineage, a new DerivationRunId and immutable output artifact/version IDs. It must not mint a new AcceptedReceipt or use a new WorkItemId to evade an old fence. D must explicitly confirm any child-registration representation while preserving root barrier identity.
+- Recompile from a terminal parent MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage, original source lineage, a new `DerivationRunId`, and immutable output artifact/version IDs while keeping the terminal parent immutable (whereas non-terminal retry/replay reuses the existing `WorkItemId`). It must not mint a new `AcceptedReceipt` or use a child `ProducerWorkItemId` to evade an old fence; D must explicitly confirm the child registration while preserving root source/parent lineage and barrier ancestry.
 - Terminal disposition is allowed only after all attempts are revoked/expired, all outputs are either published with receipts or suppressed/quarantined, no dependency/publication outcome is UNKNOWN, no outbox/DLQ/replay path can dispatch, and D accepts CompleteProducerWork. FAILED_PARKED is nonterminal.
 - A stale worker may not publish or terminalize after a newer attempt/lease takes ownership. D's final gate validates the active attempt/lease and Storage must serialize that validation with visibility.
 

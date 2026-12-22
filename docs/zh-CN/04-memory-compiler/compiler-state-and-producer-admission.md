@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
 - 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：6e35fb1553da100d8964de51c70c835671ee1385
+- 源版本：9eeb283c782c7a5d04dcf807c4d914f44d9d4d59
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
@@ -360,7 +360,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 - Lease Expiry 撤销旧 Lease/Attempt 的 Publication 能力。Recovery 保留 WorkItemId 和 Lineage，创建新的 AttemptId/LeaseId，并在访问 Source 前重新解析 D Work State、当前 I PermissionEpoch 和 D ForgetFence。
 - 仅 Retry 和 DLQ Parking 不关闭 D Barrier Membership；只要仍可能 Replay/Publication，DLQ 就不是 Terminal。但当活跃 `ForgetFence` 覆盖 `DLQ_PARKED` 条目的源血缘时，E 必须执行受权栅栏抑制自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`），撤销全部重放路径并提交 `CompleteProducerWork` 以获取 `ProducerWorkTerminalReceipt`，无需等待人工重放 DLQ。
 - DLQ Replay/Outbox Replay 使用相同 WorkItemId、CompileIntentId、Source EventRef/MemoryVersion 和 Request Digest；创建新的 AttemptId/Lease，再重新检查全部当前控制。
-- Recompile 使用相同 WorkItemId 和原始 Source Lineage、新 DerivationRunId，以及不可变的新 Output Artifact/Version ID。不得创建新的 AcceptedReceipt，也不得使用新的 WorkItemId 逃避旧 Fence。D 必须明确确认任何 Child Registration 表示法，并保留 Root Barrier Identity。
+- 从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id`，携带不可变 `parent_work_item_id` 血缘、原始 Source Lineage、新 `DerivationRunId` 及不可变的新 Output Artifact/Version ID，并保持终态父项不可变（而非终态 retry/replay 复用原 `WorkItemId`）。不得创建新的 `AcceptedReceipt`，也不得借子 `ProducerWorkItemId` 逃避旧 Fence；D 必须在保留根来源/父血缘与 Barrier 祖先关系的前提下明确确认子工作项登记。
 - 只有在所有 Attempt 均已撤销/过期、所有 Output 均已带 Receipt 发布或被抑制/隔离、没有 Dependency/Publication UNKNOWN、没有 Outbox/DLQ/Replay Dispatch 路径，且 D 接受 CompleteProducerWork 后，才允许 Terminal Disposition。FAILED_PARKED 不是 Terminal。
 - 旧 Worker 不得在新 Attempt/Lease 接管后发布或终结 Work。D Final Gate 必须校验活动 Attempt/Lease；Storage 必须将该校验与 Visibility 串行化。
 
