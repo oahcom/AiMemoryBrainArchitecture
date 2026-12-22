@@ -50,7 +50,7 @@ document_metadata:
 - Owner: Session I
 - Status: **CANDIDATE global governance contract; D/E/F/G/H implementation and external-recipient proof OPEN**
 - Related: INT-P0-03, INT-X-02, INT-X-04, D-REV-P1-003, CT-004, CT-009..014, CT-020.
-- Source revision: 4c44490882cde9f2d7231de12a5836ac9fa6a4ef
+- Source revision: 295c084e7e837582b9018e52a39e27bb861a69f5
 - Source: [09-security-governance/forget-retention-backup-and-erasure-policy.md](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md); this English file and the Chinese counterpart are mirrors.
 
 ## 1. Purpose and promises
@@ -322,7 +322,7 @@ The global result is a versioned vector, not a Boolean. Every component is typed
 | `runtime_context_adapter_suppression` | F indexes/caches/Working Sets, G Context/delivery, H managed regions cannot expose forgotten target | F/G/H | Per-partition F watermarks; G reconciliation/delivery dispositions; H per-region ACKs |
 | `external_copy_handling` | External recipients have acknowledged, failed, remain unknown, or are excepted | I + recipient | Recipient-specific request/receipt/ACK, onward-copy scope and exception reference |
 | `backup_retention_restore` | Backup copies are isolated, retention-bounded, restore-suppressed and eventually expired/erased | Owner G (`FGT_FAM_09`) + I | Backup catalog, retention/expiry, restore-quarantine test, suppression-ledger replay, erasure proof if required |
-| `physical_erasure` | Controlled copies/media have met the applicable irreversible-erasure standard | Owner G (`FGT_FAM_09`)/recipient + I policy | Exact systems/media/key scope, method, operator, postcondition/expiry and residual-copy statement |
+| `physical_erasure` | Controlled copies/media have met the applicable irreversible-erasure standard | Owner G (`FGT_FAM_08`)/recipient + I policy | Exact systems/media/key scope, method, operator, postcondition/expiry and residual-copy statement |
 
 Each component is represented as `Pending | Confirmed | Failed | Unknown | PolicyException | NotApplicable`, with NotApplicable permitted only when the sealed inventory proves the class is absent and the verifier approves the rationale. Component records include owner, target set, scope, typed watermark/reference, evidence digest, verifier, timestamp and policy version.
 
