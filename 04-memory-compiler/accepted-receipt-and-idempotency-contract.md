@@ -280,7 +280,7 @@ Accepted is a custody/receipt assertion only. It must never be described as comp
 | Duplicate key + different semantic digest | Idempotency conflict; original record unchanged | No new compile or canonical effect |
 | Duplicate arrives while receipt commit outcome unknown | Resolve by same key/digest; do not create a second key | Hold dispatch until resolution |
 | Duplicate after compilation started/completed | Return original receipt plus current evidence references/status | Do not implicitly rerun compile |
-| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; D work-registration shape remains OPEN | New run only; no new AcceptedReceipt |
+| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; terminal-parent recompile MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage while keeping the terminal parent immutable (closing `OPEN-REC-05` / `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`, `#4459`; non-terminal retry/replay reuses the existing `ProducerWorkItemId`) | New child D work registration and run; no new AcceptedReceipt |
 | Replay after Forget | Policy-safe suppress/reject; do not reconstruct payload or derivative; keep audit metadata non-reconstructive | No visibility or resurrection |
 | Receipt tombstone retained after payload expiry/Forget | Return only policy-safe non-content status if authorized | Never recreate Event bytes or compile intent |
 

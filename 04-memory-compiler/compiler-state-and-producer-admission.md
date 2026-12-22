@@ -295,7 +295,6 @@ D's current operation-level specification already defines ProducerClass and Prod
 The remaining OPEN work is limited to:
 - callable API/transport schema and authenticated B/I/H identity serialization;
 - global completeness reconciliation between D's local ProducerClass registry and I/A producer/recipient inventories;
-- E's explicit recompile child/re-admission identity rule;
 - assignment and validation of the Storage/Consistency implementation owner and shared serialization/visibility boundary;
 - executable crash/race/fault tests and retained evidence.
 

@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `78febcaf24700c3fd0e26daef2bafa8063cf7b93`）
-- 源版本：7b9724891775282aab59b1b54f0a4b3125d4ae5d
+- 源版本：30bd99829b23b998183425910d693b404ec4a6f1
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -284,7 +284,7 @@ Accepted 只是 Custody/Receipt 声明。绝不能描述为已编译、已保存
 | 重复 Key + 不同语义 Digest | Idempotency Conflict；原记录不变 | 不产生新 Compile/Canonical Effect |
 | Receipt Commit 结果未知时收到重复提交 | 使用相同 Key/Digest 解析；不创建第二个 Key | 解析完成前暂停 Dispatch |
 | Compilation 已开始/完成后收到重复提交 | 返回原 Receipt 和当前 Evidence Ref/Status | 不隐式重跑 Compile |
-| 显式 Recompile | 新 DerivationRunId；当前 Auth/Fence 检查；链接原 Source/Intent；D Work Registration 形式仍 OPEN | 仅新 Run；不创建新 AcceptedReceipt |
+| 显式 Recompile | 新 DerivationRunId；当前 Auth/Fence 检查；链接原 Source/Intent；从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父项不可变（已关闭 `OPEN-REC-05` / `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`，`#4459`；非终态 retry/replay 复用原 `ProducerWorkItemId`） | 新子 D Work Registration 与 Run；不创建新 AcceptedReceipt |
 | Forget 后 Replay | 按策略安全抑制/拒绝；不重建 Payload/Derivative；保留不可反向重建审计元数据 | 不可见、不复活 |
 | Payload 过期/Forget 后保留 Receipt Tombstone | 在授权情况下仅返回策略安全、无内容的状态 | 绝不重建 Event Bytes 或 Compile Intent |
 

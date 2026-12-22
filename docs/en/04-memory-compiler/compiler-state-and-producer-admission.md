@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: E-PRODUCER-ADMISSION-001
 - Version: 1.0
 - Source: [`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md) (Canonical root source; this file is a Non-Canonical English mirror).
-- Source revision: 4baf9254762163a39f66452a51964df7999de90b
+- Source revision: 34486805be9883e4ec061f78d1dc8080cf31d9b6
 - Chinese counterpart: [Compiler 状态机与 D Producer Admission 接口](../../zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
 - **Owner:** Session E — Memory Compiler.
@@ -302,7 +302,6 @@ D's current operation-level specification already defines ProducerClass and Prod
 The remaining OPEN work is limited to:
 - callable API/transport schema and authenticated B/I/H identity serialization;
 - global completeness reconciliation between D's local ProducerClass registry and I/A producer/recipient inventories;
-- E's explicit recompile child/re-admission identity rule;
 - assignment and validation of the Storage/Consistency implementation owner and shared serialization/visibility boundary;
 - executable crash/race/fault tests and retained evidence.
 

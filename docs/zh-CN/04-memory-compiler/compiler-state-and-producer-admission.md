@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
 - 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：4baf9254762163a39f66452a51964df7999de90b
+- 源版本：34486805be9883e4ec061f78d1dc8080cf31d9b6
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
@@ -290,7 +290,6 @@ D 当前 Operation-level Specification 已定义 ProducerClass/ProducerWork Regi
 剩余 OPEN 工作仅包括：
 - 可调用 API/Transport Schema 和已认证 B/I/H Identity Serialization；
 - D 本地 ProducerClass Registry 与 I/A Producer/Recipient Inventory 的全局完整性协调；
-- E 明确 Recompile Child/Re-admission Identity Rule；
 - Storage/Consistency 实现 Owner 的指定，以及共享 Serialization/Visibility Boundary；
 - 可执行 Crash/Race/Fault 测试和证据留存。
 

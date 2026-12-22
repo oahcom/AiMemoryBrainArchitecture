@@ -52,7 +52,7 @@ document_metadata:
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
 - PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
-- Source revision: 7b9724891775282aab59b1b54f0a4b3125d4ae5d
+- Source revision: 30bd99829b23b998183425910d693b404ec4a6f1
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head
@@ -292,7 +292,7 @@ Accepted is a custody/receipt assertion only. It must never be described as comp
 | Duplicate key + different semantic digest | Idempotency conflict; original record unchanged | No new compile or canonical effect |
 | Duplicate arrives while receipt commit outcome unknown | Resolve by same key/digest; do not create a second key | Hold dispatch until resolution |
 | Duplicate after compilation started/completed | Return original receipt plus current evidence references/status | Do not implicitly rerun compile |
-| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; D work-registration shape remains OPEN | New run only; no new AcceptedReceipt |
+| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; terminal-parent recompile MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage while keeping the terminal parent immutable (closing `OPEN-REC-05` / `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`, `#4459`; non-terminal retry/replay reuses the existing `ProducerWorkItemId`) | New child D work registration and run; no new AcceptedReceipt |
 | Replay after Forget | Policy-safe suppress/reject; do not reconstruct payload or derivative; keep audit metadata non-reconstructive | No visibility or resurrection |
 | Receipt tombstone retained after payload expiry/Forget | Return only policy-safe non-content status if authorized | Never recreate Event bytes or compile intent |
 
