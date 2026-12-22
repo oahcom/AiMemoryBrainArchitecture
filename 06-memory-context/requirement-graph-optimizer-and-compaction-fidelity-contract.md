@@ -3,7 +3,7 @@ document_metadata:
   authority:
     canonical_conflict_status: None
     canonical_status: Non-Canonical
-    normative_status: Normative
+    normative_status: Informative
   bilingual_counterpart:
     en: docs/en/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md
     zh-CN: docs/zh-CN/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md
@@ -15,12 +15,14 @@ document_metadata:
       last_verified_date: null
       verification_status: Unverified
     modification_status: Modified
-    usage_status: Active
+    usage_status: Superseded
   role: design-specification
   steward: "Architecture Governance"
 ---
 # Task Requirement Graph, Submodular CELF Budget Optimizer, Fail-Closed Compaction Fidelity, and Six-Stage Overflow Contract
-**Document ID:** MC-REQ-OPT-001 ; **Status:** Draft / Candidate normative design specification (tracks `#3393`, wave `CM14-04`, closes `MG-OPEN-01`) ; **Owner:** Owner G (Memory Context — primary), Owner I (`POLICY_SAFETY` filter), Owner C (Task intent & telemetry), Owner F (Candidate recall), Owner H (Wire protocol & rendered token accounting) ; **Baseline:** `release/2026-12-10` (`f57ed70c85`)
+**Document ID:** MC-REQ-OPT-001 ; **Status:** Superseded (by `CM17-05` & `06-memory-context/context-budget-and-sufficiency.md` under `MG-OPEN-01` / `#4461`; historical `CM14-04` draft `#3393`) ; **Owner:** Owner G (Memory Context — primary), Owner I (`POLICY_SAFETY` filter), Owner C (Task intent & telemetry), Owner F (Candidate recall), Owner H (Wire protocol & rendered token accounting) ; **Baseline:** `release/2026-12-10` (`f57ed70c85`)
+
+> **SUPERSEDED (`MG-OPEN-01`, `#4461`):** This `CM14-04` (`MC-REQ-OPT-001`) draft is **Superseded / Non-Canonical / Informative**. The sole normative authority for Stage B optimization, dual-track budget accounting, quota split, 5-stage `L1–L5` overflow degradation, and deterministic 4-tuple tie-breaking is `06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md` (`CM17-05`) together with `06-memory-context/context-budget-and-sufficiency.md` (with L3 surgical compaction delegated to `CM16-04`). Do not implement the retired `CM14-04` static multipliers (`1.25/1.50/2.00`), monotone submodular CELF claim, separate `8%` reserve bucket, or 6-stage `FAIL_CLOSED_ESCALATE` ladder.
 ## 1. Scope, `MG-OPEN-01` Closure, and Cross-Owner Boundary
 This specification closes **`MG-OPEN-01`** (tracked by **CM14-04 `#3393`**) via a standalone zero-collision normative contract under `06-memory-context/`, deferring cross-reference updates in `06-memory-context/context-budget-and-sufficiency.md` behind in-flight PRs `#3363`/`#3242` and touching zero `crates/**` or CI implementation files. ; **Invariant Preservation**: This contract strictly preserves the frozen 24 system invariants (`I-01` through `I-24`) and MUST NOT introduce any new invariant identifier. It enforces **`I-07`** (Memory Context edits never mutate Canonical Memory), **`I-08`** (context pruning/overflow never triggers Canonical Forget), and **`I-19`** (verifiable compaction fidelity and source expandability). ; **Cross-Owner Responsibility Boundary**: ; **Owner G (Memory Context)** owns `TaskRequirementGraph` assembly, the deterministic CELF budget optimizer, `CompactionFidelityValidator`, and `OverflowPlanner`. ; **Owner I (Security Governance)** owns the `POLICY_SAFETY` hard pre-filter; items denied by Owner I MUST NOT enter optimization candidates. ; **Owner C (Agent Integration)** supplies structured task intent and runtime telemetry inputs. ; **Owner F (Memory Runtime)** supplies fence-compliant candidate recall sets. ; **Owner H (BMCP Protocol)** owns wire serialization and rendered token accounting.
 ## 2. Ten-Dimensional `TaskRequirementGraph` and Five-Dimensional `BudgetVector`

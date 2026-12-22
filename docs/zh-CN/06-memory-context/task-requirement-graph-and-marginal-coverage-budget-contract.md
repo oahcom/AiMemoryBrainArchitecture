@@ -21,9 +21,10 @@ document_metadata:
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
-      supersedes: []
-      supersession_reason: null
-      effective_date: null
+      supersedes:
+        - "docs/zh-CN/06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md"
+      supersession_reason: "Adjudicates MG-OPEN-01 (#4461): CM17-05 + context-budget-and-sufficiency.md supersede CM14-04 dual-optimizer, static-multiplier, quota-split, and 6-stage overflow clauses."
+      effective_date: "2026-12-21"
     archival:
       archived_date: null
       archival_reason: null
@@ -38,7 +39,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[`06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md`](../../../06-memory-context/task-requirement-graph-and-marginal-coverage-budget-contract.md)
-- 源版本：eb6ee50ec1439316871a9c449003864da90a2167
+- 源版本：40bc97b4de8680162e18a8ce49696278e56ce29b
 
 # 任务需求图、硬过滤依赖门控边际覆盖与跨分词器预算契约（`CM17-05`）
 
@@ -58,6 +59,8 @@ document_metadata:
 - **阶段 A — 不可绕过硬过滤与成本守卫**：在阶段 B 打分前，必须（MUST）100% 拦截触发 `AUTHZ_DENIED_I13`、`FORGOTTEN_I20`、`STALE_TEMPORAL`、`ENV_MISMATCH` 或 `INTEGRITY_FAIL` 的候选，且必须（MUST）对 `cost(e) <= 0`、`NaN`、`Inf` 或缺失字节/Token 成本的候选执行失败封闭拒绝（`ERR_INVALID_CANDIDATE_COST`）。
 - **阶段 B — 依赖门控覆盖目标与确定性平局决胜**：定义依赖门控覆盖目标函数 $F(S) = \sum_{r \in V} w_r \cdot \text{eff\_cov}_r(S) - \Phi_{\text{pen}}(S)$，其中 $\text{cov}_r(S) = \min(1, \sum_{e \in S} c(e,r))$，依赖覆盖下限组合规则为：当且仅当 $\forall v \in \text{deps}(u),\; \text{eff\_cov}_v(S) \ge \text{min\_coverage\_floor}_v$ 时 $\text{eff\_cov}_u(S) = \text{cov}_u(S)$，否则为 $0$（注：前置阈值门控会引入非次模互补跃迁，故阶段 B 执行受约束依赖门控贪心启发式而不再宣称次模 $(1-1/e)$ 近似保证）；$\Phi_{\text{pen}}(S)$ 聚合冗余、延迟、压缩失真与不确定性隐藏惩罚（所有权重标 `[TO_VALIDATE]`）。贪心选择最大化 $\Delta F(e \mid S) / \text{cost}(e)$，并列时必须（MUST）按 `(priority_tier_rank, -p0_conflict_floor_gain, cost(e), canonical_candidate_id)` 升序字典序执行确定性平局决胜。
 - **显式充分性报告**：当必选或依赖门控底线无法装入时，必须（MUST）显式输出 `SUFFICIENCY_INCOMPLETE` + `unmet_requirements[]` + `OverflowPlan`；严禁（FORBIDDEN）静默截断 `I-14` `CONFLICT_DISCLOSURE` 节点。
+
+> **MG-OPEN-01 优化器优先级声明（`#4461`）：** 本契约（**`CM17-05`**）与 `06-memory-context/context-budget-and-sufficiency.md`（以及委派 L3 手术式压缩的 `CM16-04`）共同作为 `MG-OPEN-01` 的唯一规范权威（约束依赖门控贪心 Stage B 优化器、双轨字节分桶 + `T_framing` + `rho_min` 预算核算、`25/45/20/10` 配额划分、以 `ERR_MANDATORY_BUDGET_EXHAUSTED` 结尾的 5 阶段 `L1–L5` 溢出阶梯及四元组平局决胜），并**正式取代** `06-memory-context/requirement-graph-optimizer-and-compaction-fidelity-contract.md`（`CM14-04`，现已标记为 `Superseded`）。
 
 ## 3. `CrossTokenizerBudgetAccountingContract`（`Owner G` <-> `Owner H`）
 

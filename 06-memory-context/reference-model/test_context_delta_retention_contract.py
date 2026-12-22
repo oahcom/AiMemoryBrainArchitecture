@@ -69,8 +69,13 @@ def ledger_record():
         "adapter_ack_id": "ack-1",
         "adapter_ack_digest": "b" * 64,
         "apply_coverage": "FULL",
-        "permission_capability_epoch": 4,
+        "permission_capability_epoch": {
+            "authority_domain": "owner_i",
+            "policy_domain": "default",
+            "epoch": 4,
+        },
         "forget_fence_cursor": {
+            "authority_domain": "owner_d",
             "fence_scope_key": "tenant-1/context-1",
             "generation": 3,
             "target_set_digest": SHA,
@@ -96,6 +101,7 @@ def contract_document():
     return {
         "contract_version": "1.0.0",
         "algorithm_id": "aimba-ctx-snap-sha256-jcs-v1",
+        "algorithm_status": "CANDIDATE_NON_GRADUATED",
         "canonicalization_profile": "RFC7493-I-JSON+RFC8785-JCS",
         "hash_algorithm": "SHA-256",
         "snapshot_included_fields": [
@@ -338,6 +344,7 @@ class LedgerProtocolModel:
     def _valid_fence_cursor(cursor):
         return (
             isinstance(cursor, dict)
+            and cursor.get("authority_domain") == "owner_d"
             and isinstance(cursor.get("fence_scope_key"), str)
             and bool(cursor["fence_scope_key"])
             and isinstance(cursor.get("generation"), int)
@@ -347,11 +354,30 @@ class LedgerProtocolModel:
             and re.fullmatch(r"[0-9a-f]{64}", cursor["target_set_digest"]) is not None
         )
 
+    @staticmethod
+    def _valid_fence_epoch(epoch):
+        return (
+            isinstance(epoch, dict)
+            and isinstance(epoch.get("fence_scope_key"), str)
+            and bool(epoch["fence_scope_key"])
+            and isinstance(epoch.get("generation"), int)
+            and not isinstance(epoch.get("generation"), bool)
+            and epoch["generation"] >= 0
+            and isinstance(epoch.get("target_set_digest"), str)
+            and re.fullmatch(r"[0-9a-f]{64}", epoch["target_set_digest"]) is not None
+        )
+
     @classmethod
     def _same_fence_cursor(cls, left, right):
         fields = ("fence_scope_key", "generation", "target_set_digest")
         return (cls._valid_fence_cursor(left) and cls._valid_fence_cursor(right)
                 and all(left[field] == right[field] for field in fields))
+
+    @classmethod
+    def _same_fence_tuple(cls, cursor, epoch):
+        fields = ("fence_scope_key", "generation", "target_set_digest")
+        return (cls._valid_fence_cursor(cursor) and cls._valid_fence_epoch(epoch)
+                and all(cursor[field] == epoch[field] for field in fields))
 
     def append_and_ack(self, record, *, adapter_ack=None, expected=None, fsync_ok=True):
         # Full-tree I-JSON and the contract's complete appliedLedgerRecord schema
@@ -409,10 +435,12 @@ class LedgerProtocolModel:
         ack_cursor = adapter_ack.get("forget_fence_cursor")
         record_cursor = record.get("forget_fence_cursor")
         record_epoch = record.get("forget_fence_epoch")
-        for candidate in (ack_cursor, record_cursor, record_epoch):
+        for candidate in (ack_cursor, record_cursor):
             if not self._same_fence_cursor(candidate, authoritative):
                 raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: stale or mismatched ForgetFence cursor")
-        if not self._same_fence_cursor(ack_cursor, record_cursor) or not self._same_fence_cursor(record_cursor, record_epoch):
+        if not self._same_fence_tuple(authoritative, record_epoch):
+            raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: stale or mismatched ForgetFence cursor")
+        if not self._same_fence_cursor(ack_cursor, record_cursor) or not self._same_fence_tuple(record_cursor, record_epoch):
             raise ValueError("ERR_CTX_VER_ADAPTER_ACK_INVALID: inconsistent ForgetFence representations")
 
         if not adapter_ack.get("protected_zone_integrity_ref") or record.get("protected_zone_integrity_ref") != adapter_ack["protected_zone_integrity_ref"]:
@@ -506,6 +534,7 @@ class CM18_05SchemaTests(unittest.TestCase):
             "owner_signoffs": ["G", "B", "D", "H", "I"],
             "graduated": True,
         })
+        contract["algorithm_status"] = "GRADUATED_NORMATIVE"
         self.assertEqual(list(VALIDATOR.iter_errors(contract)), [])
         evidence["owner_signoffs"].remove("I")
         self.assertTrue(list(VALIDATOR.iter_errors(contract)))
@@ -516,6 +545,41 @@ class CM18_05SchemaTests(unittest.TestCase):
         self.assertTrue(list(VALIDATOR.iter_errors(contract)))
         contract = contract_document()
         contract["applied_ledger_record_schema"]["apply_mode"] = "UNKNOWN"
+        self.assertTrue(list(VALIDATOR.iter_errors(contract)))
+
+    def test_retention_policy_allows_phase1_defaults_and_rejects_max_lt_min(self):
+        contract = contract_document()
+        contract["retention_policy"].update({
+            "max_retained_delta_count": 100,
+            "max_delta_chain_len_for_catchup": 50,
+            "max_cumulative_delta_to_snapshot_bytes_ratio": 0.70,
+        })
+        self.assertEqual(list(VALIDATOR.iter_errors(contract)), [])
+        for invalid_max in (1, 63):
+            bad = contract_document()
+            bad["retention_policy"]["max_retained_delta_count"] = invalid_max
+            self.assertTrue(list(VALIDATOR.iter_errors(bad)))
+
+    def test_compiled_segments_rejects_unconstrained_objects(self):
+        for bad_segment in ({}, {"arbitrary": 1}, {"segment_id": "seg-1", "ordinal": 0, "extra": True}):
+            contract = contract_document()
+            contract["snapshot_projection_schema"]["compiled_segments"] = [bad_segment]
+            self.assertTrue(list(VALIDATOR.iter_errors(contract)))
+
+    def test_ledger_record_enforces_typed_owner_d_cursor_and_owner_i_epoch(self):
+        bad_scalar_epoch = contract_document()
+        bad_scalar_epoch["applied_ledger_record_schema"]["permission_capability_epoch"] = 4
+        self.assertTrue(list(VALIDATOR.iter_errors(bad_scalar_epoch)))
+        bad_epoch_domain = contract_document()
+        bad_epoch_domain["applied_ledger_record_schema"]["permission_capability_epoch"]["authority_domain"] = "owner_d"
+        self.assertTrue(list(VALIDATOR.iter_errors(bad_epoch_domain)))
+        bad_cursor_domain = contract_document()
+        bad_cursor_domain["applied_ledger_record_schema"]["forget_fence_cursor"]["authority_domain"] = "owner_i"
+        self.assertTrue(list(VALIDATOR.iter_errors(bad_cursor_domain)))
+
+    def test_algorithm_status_gates_ungraduated_jcs_algorithm(self):
+        contract = contract_document()
+        contract["algorithm_status"] = "GRADUATED_NORMATIVE"
         self.assertTrue(list(VALIDATOR.iter_errors(contract)))
 
 
@@ -779,7 +843,10 @@ class CM18_05SemanticTests(unittest.TestCase):
         record = ledger_record(); model = self._model(); expected = self._expected(record)
         with self.assertRaisesRegex(ValueError, "missing authenticated"):
             model.append_and_ack(record, expected=expected)
-        for field, value in (("delivery_attempt_id", "attempt-old"), ("permission_capability_epoch", 3)):
+        for field, value in (
+            ("delivery_attempt_id", "attempt-old"),
+            ("permission_capability_epoch", {"authority_domain": "owner_i", "policy_domain": "default", "epoch": 3}),
+        ):
             with self.subTest(field=field):
                 bad_record = copy.deepcopy(record); bad_ack = self._valid_ack(record)
                 bad_record[field] = value; bad_ack[field] = value
@@ -792,9 +859,10 @@ class CM18_05SemanticTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "trusted authoritative"):
             self._model().append_and_ack(record, adapter_ack=ack)
         stale = {**expected["forget_fence_cursor"], "generation": 2}
+        stale_epoch = {k: v for k, v in stale.items() if k != "authority_domain"}
         for mutate in (
             lambda r, a: (r.update(forget_fence_cursor=stale), a.update(forget_fence_cursor=stale)),
-            lambda r, a: r.update(forget_fence_epoch=stale),
+            lambda r, a: r.update(forget_fence_epoch=stale_epoch),
             lambda r, a: (r.update(forget_fence_cursor={**expected["forget_fence_cursor"], "fence_scope_key":"tenant-2/context-1"}), a.update(forget_fence_cursor={**expected["forget_fence_cursor"], "fence_scope_key":"tenant-2/context-1"})),
         ):
             bad_record=copy.deepcopy(record); bad_ack=copy.deepcopy(ack); mutate(bad_record,bad_ack)
@@ -833,7 +901,7 @@ class CM18_05SemanticTests(unittest.TestCase):
             ("ledger_seq_bool", lambda r: r.update(ledger_seq=True)),
             ("cursor_generation_unsafe", lambda r: r["forget_fence_cursor"].update(generation=2**53)),
             ("epoch_generation_unsafe", lambda r: r["forget_fence_epoch"].update(generation=2**53)),
-            ("permission_epoch_unsafe", lambda r: r.update(permission_capability_epoch=2**53)),
+            ("permission_epoch_unsafe", lambda r: r["permission_capability_epoch"].update(epoch=2**53)),
         )
         for defect, mutate in mutations:
             with self.subTest(defect=defect):
