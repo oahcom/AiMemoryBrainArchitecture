@@ -149,7 +149,7 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
 
     def test_hard_gate_failure_and_unexpected_skip_fail(self) -> None:
         for key in (
-            "OUT_TEST_REACHABILITY", "OUT_CLEAN_MERGE_BASE_TESTS",
+            "OUT_PYTHON_DEPS", "OUT_TEST_REACHABILITY", "OUT_CLEAN_MERGE_BASE_TESTS",
             "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS", "OUT_PR_BASE_RELEASE_GUARD",
             "OUT_PR_ISSUE_LINKAGE",
         ):
@@ -165,6 +165,7 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         values.update({
             "FAST_PASS": "true",
             "OUT_CHECKOUT_HEAD": "skipped",
+            "OUT_PYTHON_DEPS": "skipped",
             "OUT_TEST_REACHABILITY": "skipped",
             "OUT_CLEAN_MERGE_BASE_TESTS": "skipped",
             "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS": "skipped",
