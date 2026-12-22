@@ -205,7 +205,7 @@ Domain Model (B) for typed semantics; Lifecycle Manager for transitions; E for p
 
 ## 18. Open Questions
 
-- OPEN: INT-P0-01 ADR must resolve Fact/Claim before schema freeze.
+- RESOLVED (Candidate ADR-001 / §6 alignment, `#4457`): Semantic `Claim` vs `Fact` separation (Option A + I1: mutable aggregate `aggregate_revision` and immutable `ClaimRevision`/`FactRevision` linked to `MemoryVersion`s) is converged per `02-domain-model/adr/ADR-001-fact-claim-canonical-model.md` and §6 of this document; physical DDL, table layout, and wire encoding remain OPEN pending formal Owner freeze sign-off under `ADR-001`.
 - CANDIDATE: stable Claim ID + immutable ClaimRevision; confirm with E/F/G.
 - OPEN: transaction/outbox implementation and atomicity guarantees.
 - DECIDED: `CanonicalCommitCursor` defines a tenant/shard-partition partial order only; cursors from different partitions are incomparable (see `01-system-architecture/system-boundaries.md` §§15.6–15.8 and `03-memory-brain/commit-cursor-semantics.md` §10).
