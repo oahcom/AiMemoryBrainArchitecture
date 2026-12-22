@@ -403,7 +403,7 @@ No arithmetic, numeric comparison, coercion or token substitution is permitted a
 | Candidate Produced | CandidateProduced evidence | A candidate/IR/provenance checkpoint exists privately for the named run | Staging visibility, dependency completeness, canonical commit or publication |
 | Dependency Registered | D DependencyRegistrationReceipt | Complete artifact/version and required lineage edges are durably recorded in D inventory | Final gate passed or artifact visible |
 | Canonical Commit | D CanonicalCommitReceipt + CanonicalCommitCursor | D committed the named canonical mutation | Derived artifact publication, index application, Context activation or global Forget completion |
-| Derived Artifact Published | D/Storage PublicationReceipt + visibility commit identity | Exact artifact/version passed final gate and became visible at the atomic visibility commit | Canonical commit unless separately referenced; F IndexWatermark; G ContextVersion; global Forget completion or physical erasure |
+| Derived Artifact Published | Owner D PublicationReceipt + visibility commit identity | Exact artifact/version passed final gate and became visible at the atomic visibility commit | Canonical commit unless separately referenced; F IndexWatermark; G ContextVersion; global Forget completion or physical erasure |
 
 **CompilerCompletionReceipt** is an E roll-up referencing whichever stage receipts actually exist. It cannot upgrade CandidateProduced into DependencyRegistered, CanonicalCommit or Published. Each stage is append-only and independently resolvable.
 
@@ -442,7 +442,7 @@ Same identity + same digest returns the original immutable receipt/outcome. Same
 | Duplicate attempt | Enforce attempt/lease epoch and one active publication identity; stale attempt is rejected at final gate | No double publication |
 | DLQ replay | Same WorkItemId, new AttemptId/LeaseId; fresh auth/fence checks and same D registration | DLQ remains barrier-open until terminal receipt |
 | Outbox replay | At-least-once dispatch using stable outbox event/operation identity; resolve D receipt before action | No duplicate logical work |
-| Recompile | Same WorkItemId and original source lineage; new DerivationRunId and immutable artifact version; current auth/fence checks | Cannot reset fence applicability or receipt stage |
+| Recompile | Terminal-parent recompile MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` with immutable `parent_work_item_id` lineage and original source lineage, new `DerivationRunId` and immutable artifact version, and current auth/fence checks (non-terminal retry/replay reuses the existing `WorkItemId`) | Cannot reset fence applicability or receipt stage |
 | Dependency partial commit | Resolve same DependencyRegistrationId/digest; finish complete set or quarantine | No partial visibility |
 | Canonical commit ACK lost | Resolve same D canonical operation ID/digest | Never issue a second canonical mutation |
 | Publication ACK lost | Resolve same PublicationOperationId/digest; distinguish committed/aborted/unknown | Unknown remains private; committed returns original PublicationReceipt |

@@ -52,7 +52,7 @@ document_metadata:
 - 源规范：[Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 历史源文件观测修订（HISTORICAL_ONLY）：`9cef7e293b90c2988ae85461ed4df040abb5b8f8`（实时 PR 基线修订由 GitHub PR #2885 在 `release/2026-12-07` 上的元数据动态解析；规范源 Blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` 保持不变）
 - PR 目标基线源 Blob：`9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6`（`release/2026-12-13` 基线 `78febcaf24700c3fd0e26daef2bafa8063cf7b93`）
-- 源版本：43f878d3eba2bcdfa639fb921fa1b1f7be884c00
+- 源版本：7b9724891775282aab59b1b54f0a4b3125d4ae5d
 
 `PR 目标基线源 Blob` 固定表示当前 PR 目标基线（`release/2026-12-13`）中的 Canonical 根源版本，
 `源版本` 固定表示与本镜像同步的当前 PR HEAD Canonical 根源最新 Blob（二者均不表示该内容最初形成时的历史提交）。
@@ -394,7 +394,7 @@ Canonical Digest Profile（`aimba:idempotency-request-digest:v1`）、六字段�
 | Candidate Produced | CandidateProduced Evidence | 指定 Run 的 Candidate/IR/Provenance Checkpoint 在 Private 状态存在 | 不证明 Staging Visibility、Dependency Completeness、Canonical Commit 或 Publication |
 | Dependency Registered | D DependencyRegistrationReceipt | 完整 Artifact/Version 和必需 Lineage Edge 已持久记录在 D Inventory | 不证明 Final Gate 已通过或 Artifact 可见 |
 | Canonical Commit | D CanonicalCommitReceipt + CanonicalCommitCursor | D 提交了指定 Canonical Mutation | 不证明派生 Artifact Publication、Index Application、Context Activation 或 Global Forget Completion |
-| Derived Artifact Published | D/Storage PublicationReceipt + Visibility Commit Identity | 准确 Artifact/Version 通过 Final Gate，并在原子 Visibility Commit 时变为可见 | 除非另行引用，否则不证明 Canonical Commit；也不证明 F IndexWatermark、G ContextVersion、Global Forget Completion 或 Physical Erasure |
+| Derived Artifact Published | Owner D PublicationReceipt + Visibility Commit Identity | 准确 Artifact/Version 通过 Final Gate，并在原子 Visibility Commit 时变为可见 | 除非另行引用，否则不证明 Canonical Commit；也不证明 F IndexWatermark、G ContextVersion、Global Forget Completion 或 Physical Erasure |
 
 **CompilerCompletionReceipt** 是 E 对实际存在的 Stage Receipt 的汇总引用。它不能把 CandidateProduced 升级成 DependencyRegistered、CanonicalCommit 或 Published。每个 Stage 都是追加式且可独立解析的证据。
 
@@ -433,7 +433,7 @@ Canonical Digest Profile（`aimba:idempotency-request-digest:v1`）、六字段�
 | 重复 Attempt | 强制 Attempt/Lease Epoch 和唯一活动 Publication Identity；最终 Gate 拒绝过期 Attempt | 不得重复发布 |
 | DLQ Replay | 同 WorkItemId、新 AttemptId/LeaseId；重新 Auth/Fence 检查并使用同一 D Registration | Terminal Receipt 前 DLQ 保持 Barrier-open |
 | Outbox Replay | 使用稳定 Outbox Event/Operation Identity At-least-once Dispatch；动作前解析 D Receipt | 不产生重复逻辑 Work |
-| Recompile | 相同 WorkItemId 和原 Source Lineage；新 DerivationRunId/不可变 Artifact Version；当前 Auth/Fence 检查 | 不得重置 Fence Applicability 或 Receipt Stage |
+| Recompile | 终态父项 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id`，携带不可变 `parent_work_item_id` 血缘与原 Source Lineage、新 `DerivationRunId` 和不可变 Artifact Version，并执行当前 Auth/Fence 检查（非终态 retry/replay 复用现有 `WorkItemId`） | 不得重置 Fence Applicability 或 Receipt Stage |
 | Dependency 部分提交 | 解析相同 DependencyRegistrationId/Digest；完成完整集合或隔离 | 不得部分可见 |
 | Canonical Commit ACK 丢失 | 解析相同 D Canonical Operation ID/Digest | 绝不发起第二次 Canonical Mutation |
 | Publication ACK 丢失 | 解析相同 PublicationOperationId/Digest；区分 Committed/Aborted/Unknown | Unknown 保持 Private；Committed 返回原 PublicationReceipt |
