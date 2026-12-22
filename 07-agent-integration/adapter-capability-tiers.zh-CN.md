@@ -328,6 +328,6 @@ crate 现在提供 `ContextDeliveryAdapter` trait 和 `InMemoryContextDeliveryAd
 - **强制 Fail-Closed 禁令：** 对于 `Policy-Sensitive` 与 `Irreversible-External` 动作，`Tier-3` 及任何被绕过的 `Tier-2` **MUST** 在预检阶段失败关闭，返回 `FAIL_CLOSED_UNSUPPORTED` 且 `enforcement_guarantee = NONE`（被绕过的 `Tier-2` 对 `Reversible-Local` 同样返回 `FAIL_CLOSED_UNSUPPORTED` / `NONE`）。
 - **零默认放行：** 当 `action_risk_class`、`adapter_tier`、能力证据或 `enforcement_guarantee` 缺失、格式非法或未知时，**MUST** 返回 `FAIL_CLOSED_UNKNOWN_CAPABILITY` 且 `enforcement_guarantee = NONE`。
 
-## 18. 与防回滚见证档位（`AR-T1..AR-T3`）的正交性说明（`#4464`）
+## 18. 与防回滚见证部署配置的正交性说明（`#4464`）
 
-- **反向编号轴声明：** 适配器 `CapabilityTier`（`Tier1` 最强全能力适配器 -> `Tier3` 最弱最小能力适配器；`Tier0` 为不可序列化的无能力态）与 `09-security-governance/forget-anti-rollback-recovery-addendum.md` 中的防回滚见证档位（`AR-T3` 最强 `CloudExternalWitness` -> `AR-T1` 最弱非合规开发沙箱）完全正交且编号方向相反。两个枚举之间 MUST NOT 互转、直接比较或 1-to-1 映射。追踪单 `#1213` 在下游实现验证完成前保持 `OPEN`。
+- **正交维度声明：** 适配器 `CapabilityTier`（`Tier1` 最强全能力适配器 -> `Tier3` 最弱最小能力适配器；`Tier0` 为不可序列化的无能力态）与 Owner I 在 `09-security-governance/forget-anti-rollback-recovery-addendum.md`（`### Independent anti-rollback witness and restore verification`）中定义的防回滚见证部署配置（Phase 1 本地优先离线校验的 `LocalHardwareWitness` 与在线/多设备校验的 `CloudExternalWitness`）严格正交。适配器能力层级约束 Agent 边界的强制执行与协商能力，而防回滚见证部署配置约束 ForgetFence 现时性与恢复防回滚隔离；两个维度之间 MUST NOT 互转、直接比较、混同或 1-to-1 映射。追踪单 `#1213` 在下游实现验证完成前保持 `OPEN`。

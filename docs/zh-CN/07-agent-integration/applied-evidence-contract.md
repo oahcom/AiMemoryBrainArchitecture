@@ -52,7 +52,7 @@ document_metadata:
 # C/G Applied 证据契约
 
 - Source: [07-agent-integration/applied-evidence-contract.md](../../../07-agent-integration/applied-evidence-contract.md)
-- Source revision: de60838f22299f09633039ae690a22dc3c1b3ff4
+- Source revision: e015e2c0eecf7169e074d613918583234281e746
 决议 ID：APPLIED-EVIDENCE-01
 授权人：user-authorized operator (delegated by account owner)
 日期：2026-11-26
@@ -412,6 +412,6 @@ AppliedAttestation 至少绑定上述三元组，以及 Context 身份/Session�
 - 外部 validator/trust 签收与 H36 门禁挂接 `#1871`（`GOVERNANCE-BLOCKED`）。
 <!-- END:ISSUE-3124-C2-APPLIED-EVIDENCE -->
 
-## 收敛增补 — `SSOT-6` 载体对齐（`#4464`）
+## 收敛增补 — ForgetFence 载体对齐（`#4464`）
 
-- **规范 ForgetFence 绑定：** 上文 `F7 Applied Evidence` 中的 `fence_epoch` 为 `ForgetFenceCurrentnessCarrierV1`（`01-system-architecture/system-boundaries.md` §14.1，`proof_schema_version = "aimba.forget.fence.proof.v1"`，携带 `d_authority_id`、`fence_issued_at_utc`（RFC 3339 UTC）、`proof_digest_sha256`、指向 Owner I 持久化防回滚锚点的 `i_anchor_ref`，以及 `target_set_digest` = 对去重并按 UTF-8 码元字典序升序排列的规范 `TypedObjectRef` 列表 `canonical_target_refs` 计算的小写 64 位十六进制 `SHA256(JCS(sorted_unique(canonical_target_refs)))`；`lineage_manifest_digest` MUST NOT 替代）的非规范废弃别名。载体或摘要缺失、失配或未校验时 MUST 以 `STALE_FENCE` fail-closed 拒绝。历史 `approved_version` 与 `Not-Applicable-To-Current-Version` 治理钉选保持不变，待 `#1871` 正式批准。
+- **规范 ForgetFence 绑定（`07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md` §3 与 `01-system-architecture/system-boundaries.md` §14）：** `F7 Applied Evidence` 携带四字段 `ForgetFenceCurrentnessCarrier`（`fence_epoch`（`uint64`）、`fence_watermark_seq`（`uint64`）、`tombstone_set_digest`（`sha256:<64-hex>`）与 `fence_issued_at_utc`（RFC 3339 ms）），遵循 Owner D 的唯一逻辑 ForgetFence 权威（`01-system-architecture/system-boundaries.md` §14）以及 Owner D/I 的原子推进与签发职责（`I-20`）。上文 `F7 Applied Evidence` 中引用的 `fence_epoch` MUST 与完整四字段载体共同携带（`lineage_manifest_digest` MUST NOT 替代 `tombstone_set_digest`）。载体字段缺失或格式非法时以 `FORGET_FENCE_CARRIER_INVALID`（`I-20`）失败关闭；`fence_epoch` 过期/陈旧或 post-fence `F4` 谱系未通过校验时以 `STALE_FENCE` 失败关闭。历史 `approved_version` 与 `Not-Applicable-To-Current-Version` 治理钉选保持不变，待 `#1871` 正式批准。
