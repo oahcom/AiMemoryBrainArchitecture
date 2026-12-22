@@ -149,7 +149,7 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
 
     def test_hard_gate_failure_and_unexpected_skip_fail(self) -> None:
         for key in (
-            "OUT_TEST_REACHABILITY", "OUT_CLEAN_MERGE_BASE_TESTS",
+            "OUT_PYTHON_DEPS", "OUT_TEST_REACHABILITY", "OUT_CLEAN_MERGE_BASE_TESTS",
             "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS", "OUT_PR_BASE_RELEASE_GUARD",
             "OUT_PR_ISSUE_LINKAGE",
         ):
@@ -165,6 +165,7 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         values.update({
             "FAST_PASS": "true",
             "OUT_CHECKOUT_HEAD": "skipped",
+            "OUT_PYTHON_DEPS": "skipped",
             "OUT_TEST_REACHABILITY": "skipped",
             "OUT_CLEAN_MERGE_BASE_TESTS": "skipped",
             "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS": "skipped",
@@ -301,6 +302,9 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         )
         step_env = agg_step.get("env") or {}
         self.assertEqual(step_env.get("OUT_PR_CONTEXT"), "${{ steps.pr_context.outcome }}")
+        python_deps_step = next(step for step in steps if step.get("id") == "python_deps")
+        self.assertIsNot(python_deps_step.get("continue-on-error"), True)
+        self.assertIn("always()", agg_step.get("if", ""))
 
         script_text = REACH.read_text(encoding="utf-8")
         referenced_vars = set(re.findall(r"\$\{(OUT_[A-Z0-9_]+)(?::-[^}]*)?\}", script_text))

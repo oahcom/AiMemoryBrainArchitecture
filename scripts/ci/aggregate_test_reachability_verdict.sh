@@ -41,6 +41,7 @@ is_hard_skip_allowed() {
 hard_failed=()
 hard_pairs=(
   "checkout_head=${OUT_CHECKOUT_HEAD:-}"
+  "python_deps=${OUT_PYTHON_DEPS:-}"
   "test_reachability=${OUT_TEST_REACHABILITY:-}"
   "clean_merge_base_tests=${OUT_CLEAN_MERGE_BASE_TESTS:-}"
   "required_context_execution_tests=${OUT_REQUIRED_CONTEXT_EXECUTION_TESTS:-}"
@@ -90,7 +91,6 @@ done
 
 advisory_pairs=(
   "setup_python=${OUT_SETUP_PYTHON:-}"
-  "python_deps=${OUT_PYTHON_DEPS:-}"
   "pr_context=${OUT_PR_CONTEXT:-}"
   "Branch freshness vs base=${OUT_BRANCH_FRESHNESS:-}"
   "Required context drift=${OUT_REQUIRED_CONTEXT_DRIFT:-}"

@@ -477,11 +477,6 @@ jobs:
         with:
           python-version: "3.13"
 
-      - name: Install pinned YAML parser
-        id: python_deps
-        if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5" # synced main 852594c841ef
-
       - name: Checkout trusted base revision in isolated directory
         id: checkout_base
         if: always() && !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
@@ -725,15 +720,10 @@ jobs:
           fi
           "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
 
-      - name: Check test reachability
-        id: test_reachability
-        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        run: python3 scripts/ci/check_test_reachability.py
-
-      - name: Clean merge-base fast-pass unit tests
-        id: clean_merge_base_tests
-        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
-        run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py tests/ci/test_check_clean_merge_base_workflow_contract.py tests/ci/test_aggregate_pr_gate_verdicts.py
+      - name: Install pinned YAML parser
+        id: python_deps
+        if: always() && !cancelled() && steps.setup_python.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        run: python -m pip install --quiet --disable-pip-version-check PyYAML==6.0.2 "jsonschema>=4.23,<5"
 
       - name: Self-check and resolve PR context
         id: pr_context
@@ -747,6 +737,16 @@ jobs:
           set -euo pipefail
           python3 scripts/ci/test_pr_context.py
           python3 scripts/ci/pr_context.py --github-env
+
+      - name: Check test reachability
+        id: test_reachability
+        if: always() && !cancelled() && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        run: python3 scripts/ci/check_test_reachability.py
+
+      - name: Clean merge-base fast-pass unit tests
+        id: clean_merge_base_tests
+        if: always() && !cancelled() && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        run: python3 -m unittest tests/ci/test_check_clean_merge_base_skip.py tests/ci/test_check_clean_merge_base_workflow_contract.py tests/ci/test_aggregate_pr_gate_verdicts.py
 
       - name: Branch freshness vs base
         id: branch_freshness
