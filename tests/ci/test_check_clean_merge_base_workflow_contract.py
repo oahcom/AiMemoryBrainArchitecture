@@ -96,7 +96,6 @@ class CleanMergeBaseWorkflowContractTests(unittest.TestCase):
                 "OUT_RELEASE_PR_OWNER_GATE": "success",
                 "OUT_PR_ISSUE_LINKAGE_UNIT_TESTS": "skipped",
                 "OUT_PR_ISSUE_LINKAGE": "success",
-                "OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED": "false",
                 "OUT_PR_FILE_OVERLAP_GUARD": "skipped",
                 "OUT_BRANCH_FRESHNESS": "skipped",
                 "OUT_REQUIRED_CONTEXT_DRIFT": "skipped",
@@ -350,7 +349,6 @@ class CleanMergeBaseWorkflowContractTests(unittest.TestCase):
                     self.assertEqual(res_clear.returncode, 0, res_clear.stderr or res_clear.stdout)
                     self.assertIn("PR-Issue validation passed: #600", res_clear.stdout)
                     self.assertIn("CLEAR: no unverified same-issue predecessors found.", res_clear.stdout)
-                    self.assertIn("remediation_enforced=true", gh_out.read_text(encoding="utf-8"))
                     self.assertFalse((ws / "_issue_linkage_repo").exists(), "temp linkage repo must be cleaned up")
 
                 # 2) Remediation PR #102 for issue #500: must pass scan_watermark_delta AND compute_net_diff

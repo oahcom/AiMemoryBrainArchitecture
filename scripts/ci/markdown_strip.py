@@ -34,7 +34,7 @@ def strip_markdown_blocks(text: str) -> list[str]:
     """Return lines outside fenced/indented code blocks and Markdown blockquotes."""
     kept: list[str] = []
     fence: tuple[str, int] | None = None
-    bq_fence: tuple[str, int] | None = None
+    bq_fence: tuple[str, int, int] | None = None
     para = False
     indented = False
     in_blockquote = False
@@ -45,7 +45,12 @@ def strip_markdown_blocks(text: str) -> list[str]:
                 para, fence = False, None
             continue
         if _BQ_LINE_RE.match(line):
-            rem = _BQ_PREFIX_RE.sub("", line)
+            prefix_match = _BQ_PREFIX_RE.match(line)
+            prefix = prefix_match.group(0) if prefix_match else ""
+            depth = prefix.count(">")
+            rem = line[len(prefix):]
+            if bq_fence is not None and depth < bq_fence[2]:
+                bq_fence = None
             if bq_fence is not None:
                 m = _FENCE_CLOSE_RE.fullmatch(rem)
                 if m and m.group(1)[0] == bq_fence[0] and len(m.group(1)) >= bq_fence[1]:
@@ -54,9 +59,9 @@ def strip_markdown_blocks(text: str) -> list[str]:
             else:
                 op = _FENCE_OPEN_RE.match(rem)
                 if op and (op.group(1)[0] == "~" or "`" not in op.group(2)):
-                    bq_fence, in_blockquote = (op.group(1)[0], len(op.group(1))), False
+                    bq_fence, in_blockquote = (op.group(1)[0], len(op.group(1)), depth), False
                 else:
-                    in_blockquote = bool(rem.strip(" \t")) and not bool(_BQ_BREAK_RE.match(rem))
+                    in_blockquote = bool(rem.strip(" \t")) and not bool(_NONPARA_RE.match(rem))
             para, indented = False, False
             continue
         bq_fence = None

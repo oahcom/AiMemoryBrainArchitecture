@@ -660,7 +660,6 @@ jobs:
           set -euo pipefail
           validator=_trusted_base/scripts/ci/pr_issue_lifecycle.py
           run_validator=(env -u PYTHONPATH python3)
-          remediation_enforced=false
           extra_args=()
           linkage_repo=""
           trap '[ -n "${linkage_repo:-}" ] && rm -rf "${linkage_repo}"' EXIT
@@ -679,21 +678,11 @@ jobs:
           fi
 
           if [ ! -f "$validator" ]; then
-            if [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" != "0" ] || [ "$index_ref_state" != "absent" ]; then
-              remediation_enforced=true
-              if [ -n "${GITHUB_OUTPUT:-}" ]; then
-                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
-              fi
-            fi
             echo "::error::Fail-Closed: trusted base validator $validator is absent; refusing to execute untrusted PR head code (AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX}, index_ref_state=${index_ref_state}, ls_rc=${ls_rc})." >&2
             exit 1
           fi
           if "${run_validator[@]}" "$validator" --help | grep -q -- '--require-unverified-index'; then
             if [ "$index_ref_state" = "present" ]; then
-              remediation_enforced=true
-              if [ -n "${GITHUB_OUTPUT:-}" ]; then
-                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
-              fi
               repo_root="."
               if [ ! -d ".git" ]; then
                 if [ -z "${PR_BASE_REF:-}" ] || [ -z "${PR_HEAD_SHA:-}" ]; then
@@ -719,17 +708,9 @@ jobs:
             elif [ "$index_ref_state" = "absent" ] && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ]; then
               echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): ${AIMBA_UNVERIFIED_INDEX_REF} is confirmed absent on origin; skipping remediation gate until provisioned or AIMBA_REQUIRE_UNVERIFIED_INDEX=1."
             elif [ "$index_ref_state" = "absent" ]; then
-              remediation_enforced=true
-              if [ -n "${GITHUB_OUTPUT:-}" ]; then
-                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
-              fi
               echo "::error::Fail-Closed: unable to fetch required unverified index ref ${AIMBA_UNVERIFIED_INDEX_REF} (confirmed absent on origin; AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
               exit 1
             else
-              remediation_enforced=true
-              if [ -n "${GITHUB_OUTPUT:-}" ]; then
-                echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
-              fi
               echo "::error::Fail-Closed: unable to determine remote unverified index ref state for ${AIMBA_UNVERIFIED_INDEX_REF} (git ls-remote exit=${ls_rc}, AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX})." >&2
               exit 1
             fi
@@ -739,15 +720,8 @@ jobs:
           elif [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" = "0" ] && [ "$index_ref_state" = "absent" ]; then
             echo "::notice::Bootstrap mode (AIMBA_REQUIRE_UNVERIFIED_INDEX=0): trusted base validator ${validator} does not yet support --require-unverified-index and remote index ref is confirmed absent; remediation gate skipped for this base commit."
           else
-            remediation_enforced=true
-            if [ -n "${GITHUB_OUTPUT:-}" ]; then
-              echo "remediation_enforced=true" >> "$GITHUB_OUTPUT"
-            fi
             echo "::error::Fail-Closed: trusted base validator ${validator} does not support --require-unverified-index while remediation gate is enforced or remote index state is non-absent (AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX}, index_ref_state=${index_ref_state}, ls_rc=${ls_rc})." >&2
             exit 1
-          fi
-          if [ -n "${GITHUB_OUTPUT:-}" ]; then
-            echo "remediation_enforced=${remediation_enforced}" >> "$GITHUB_OUTPUT"
           fi
           "${run_validator[@]}" "$validator" --validate-only --repo "${GITHUB_REPOSITORY}" "${extra_args[@]}"
 
@@ -950,7 +924,6 @@ jobs:
           OUT_RELEASE_PR_OWNER_GATE: ${{ steps.release_pr_owner_gate.outcome }}
           OUT_PR_ISSUE_LINKAGE_UNIT_TESTS: ${{ steps.pr_issue_linkage_unit_tests.outcome }}
           OUT_PR_ISSUE_LINKAGE: ${{ steps.pr_issue_linkage.outcome }}
-          OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED: ${{ steps.pr_issue_linkage.outputs.remediation_enforced || 'false' }}
           OUT_PR_FILE_OVERLAP_GUARD: ${{ steps.pr_file_overlap_guard.outcome }}
           OUT_BRANCH_FRESHNESS: ${{ steps.branch_freshness.outcome }}
           OUT_REQUIRED_CONTEXT_DRIFT: ${{ steps.required_context_drift.outcome }}

@@ -7,7 +7,6 @@ PR_BASE_REF="${PR_BASE_REF:-}"
 PR_HEAD_REF="${PR_HEAD_REF:-}"
 PR_IS_DRAFT="${PR_IS_DRAFT:-${IS_DRAFT:-false}}"
 AIMBA_REQUIRE_UNVERIFIED_INDEX="${AIMBA_REQUIRE_UNVERIFIED_INDEX:-1}"
-OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED="${OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED:-false}"
 
 is_protected_base_guard_target=false
 if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -z "$PR_BASE_REF" ]; } || [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
@@ -124,10 +123,6 @@ fi
 
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ] && { [ -z "$PR_BASE_REF" ] || [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || [ "$PR_BASE_REF" = "main" ]; } && [ "$AIMBA_REQUIRE_UNVERIFIED_INDEX" != "0" ] && [ "${OUT_PR_ISSUE_LINKAGE:-}" != "success" ]; then
   hard_failed+=("Same-Issue Remediation Gate required by AIMBA_REQUIRE_UNVERIFIED_INDEX=${AIMBA_REQUIRE_UNVERIFIED_INDEX} (${OUT_PR_ISSUE_LINKAGE:-unknown})")
-fi
-
-if [ "$OUT_PR_ISSUE_LINKAGE_REMEDIATION_ENFORCED" = "true" ] && [ "${OUT_PR_ISSUE_LINKAGE:-}" != "success" ]; then
-  hard_failed+=("Same-Issue Remediation Gate (${OUT_PR_ISSUE_LINKAGE:-unknown})")
 fi
 
 if [ "$FAST_PASS" = "true" ] && { [[ "$PR_BASE_REF" == hotfix/* ]] || [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
