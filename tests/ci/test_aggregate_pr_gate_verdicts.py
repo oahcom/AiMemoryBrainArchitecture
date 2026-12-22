@@ -302,6 +302,9 @@ class AggregateTestReachabilityVerdictTests(unittest.TestCase):
         )
         step_env = agg_step.get("env") or {}
         self.assertEqual(step_env.get("OUT_PR_CONTEXT"), "${{ steps.pr_context.outcome }}")
+        python_deps_step = next(step for step in steps if step.get("id") == "python_deps")
+        self.assertIsNot(python_deps_step.get("continue-on-error"), True)
+        self.assertIn("always()", agg_step.get("if", ""))
 
         script_text = REACH.read_text(encoding="utf-8")
         referenced_vars = set(re.findall(r"\$\{(OUT_[A-Z0-9_]+)(?::-[^}]*)?\}", script_text))
