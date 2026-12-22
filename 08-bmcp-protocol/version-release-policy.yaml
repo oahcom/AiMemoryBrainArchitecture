@@ -167,9 +167,9 @@
           "version": "1.0.0",
           "filename": "bmcp.applied-delivery-evidence-1.0.0.schema.json",
           "artifact_path": "08-bmcp-protocol/schemas/bmcp.applied-delivery-evidence-1.0.0.schema.json",
-          "schema_id": "https://schemas.aimba.dev/bmcp.applied-delivery-evidence-1.0.0.schema.json",
+          "schema_id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.applied-delivery-evidence/1.0.0",
           "status": "CANDIDATE",
-          "sha256": "9af5f1cc1f75b681cdf75a1b9e7ac8294b3701ae7da4e3eae1bd48748eca4c6c",
+          "sha256": "e8c919e55b24c4d70797e2964bf62b6aaed3b005d2bf8d02d05972d1b5f46f97",
           "lifecycle_state": "CANDIDATE",
           "frozen_at_utc": null
         }

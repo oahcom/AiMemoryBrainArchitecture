@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://schemas.aimba.dev/bmcp.applied-delivery-evidence-1.0.0.schema.json",
+  "$id": "https://schemas.aimemorybrainarchitecture.invalid/bmcp.applied-delivery-evidence/1.0.0",
   "title": "BMCP Applied Delivery Evidence 1.0.0",
-  "description": "Versioned H Adapter/Runtime delivery evidence. This schema does not modify Unified 1.2.15 Gateway C Provider Outcome messages.",
+  "description": "Versioned H Adapter/Runtime delivery evidence. This schema does not modify Unified 1.2.17 (Phase 1 baseline) Gateway C Provider Outcome messages.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -15,37 +15,37 @@
     "issuer_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "sender_authority_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "sender_subject_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "audience": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "message_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "message_nonce": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "signing_sequence_namespace_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "signing_record_sequence": {
       "type": "string",
@@ -55,52 +55,52 @@
     "signature_profile_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this signature MUST contain authentication material; an empty string cannot authenticate evidence."
+      "description": "This required signature MUST contain authentication material; an empty string cannot authenticate evidence."
     },
     "key_id_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "key_version": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+      "description": "This required typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
     },
     "adapter_instance_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "runtime_session_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "delivery_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "delivery_attempt_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "inference_request_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "final_request_boundary_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "adapter_capability_epoch": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+      "description": "This required typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
     },
     "evidence_kind": {
       "enum": [
@@ -120,42 +120,42 @@
     "adapter_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "runtime_instance_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "context_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "context_version": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+      "description": "This required typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
     },
     "materialized_context_version": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+      "description": "This required typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
     },
     "final_request_boundary_type": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "managed_region_id": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "managed_region_revision": {
       "type": "string",
       "minLength": 1,
-      "description": "When supplied, this protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
+      "description": "This required protocol value MUST be non-empty; an empty string cannot carry the identifier or evidence value represented by this field."
     },
     "managed_region_inventory_digest": {
       "type": "string",
@@ -178,17 +178,17 @@
     "digest_profile": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this digest MUST carry its complete canonical content commitment; an empty string is not a digest."
+      "description": "This required digest MUST carry its complete canonical content commitment; an empty string is not a digest."
     },
     "evidence_issuer_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "evidence_schema_version": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
+      "description": "This required typed sequence, generation, epoch, or version token MUST be parseable and comparable in its declared namespace."
     },
     "submission_observed_at": {
       "type": "string",
@@ -202,27 +202,27 @@
     "correlation_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "causation_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "audit_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "c_submit_outcome_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "c_outcome_record_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     },
     "c_outcome_record_sequence": {
       "type": "string",
@@ -242,12 +242,12 @@
     "signature": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this signature MUST contain authentication material; an empty string cannot authenticate evidence."
+      "description": "This required signature MUST contain authentication material; an empty string cannot authenticate evidence."
     },
     "integrity_proof_ref": {
       "type": "string",
       "minLength": 1,
-      "description": "When present, this reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
+      "description": "This required reference/identity MUST be non-empty; empty text cannot identify the referenced protocol object, authority, recipient, or resource."
     }
   },
   "required": [
