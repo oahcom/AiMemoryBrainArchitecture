@@ -52,7 +52,7 @@ document_metadata:
 - Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
 - PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
-- Source revision: 9d0a787262b76ad8f9833f0ff8d7134041a4580d
+- Source revision: 30bd99829b23b998183425910d693b404ec4a6f1
 
 `PR base source Blob` pins the canonical root source as it exists at the current
 PR base (`release/2026-12-13`); `Source revision` pins the current PR head
@@ -75,7 +75,7 @@ These evidence objects prove different facts and MUST NOT be collapsed into one 
 | CompilerCompletionReceipt | E | A named compile run reached a durable terminal compiler outcome with stage/provenance refs | Canonical Memory committed or derived output visible |
 | CanonicalCommitReceipt | D | D accepted canonical transaction and committed canonical effects; includes D CanonicalCommitCursor and exact aggregate revision refs | Derived projection/index applied, Context updated or physical erasure |
 | DerivedRegistrationReceipt | D (or D-designated authoritative ledger) | Specific derived artifact/source dependency registrations are durably present in D dependency inventory | Artifact is visible or final publication allowed |
-| PublicationReceipt | Final gate authority; D/Storage ownership of receipt schema remains OPEN | Exact artifact/version passed final gate and atomic visibility transition committed | F IndexWatermark advanced or G ContextVersion changed |
+| PublicationReceipt | Owner D (sole schema owner and issuer per `CM19-03`; `#4459`) | Exact artifact/version passed final gate and atomic visibility transition committed | F IndexWatermark advanced or G ContextVersion changed |
 | IndexAppliedAcknowledgement | F | Named index/channel partition durably accounted for a canonical prefix and returns its typed IndexWatermark | Forget completion or physical deletion |
 
 A transport ACK, HTTP 2xx, queue enqueue, AcceptedReceipt, CompilerCompletionReceipt, D RegistrationReceipt or local database commit is not a substitute for another row.
@@ -270,7 +270,7 @@ H/I/B packages are CANDIDATE; this document consumes their semantics without fre
 | CandidateProduced | A named candidate/staged artifact and provenance checkpoint exist privately | Runtime visibility, canonical commit, dependency completeness or publication | E |
 | CanonicalCommit | D CanonicalCommitReceipt confirms canonical transaction commit with D-issued CanonicalCommitCursor | Derived artifact publication, index application or Forget completion | D |
 | DerivedDependencyRegistered | D dependency inventory durably records exact artifact/source edges | Artifact is visible or publication gate passed | D / designated inventory owner |
-| DerivedArtifactPublished | Final gate and atomic visibility transition have durable PublicationReceipt | Canonical commit, F index watermark, G ContextVersion or global Forget completion | D/Storage ownership OPEN; E reconciles |
+| DerivedArtifactPublished | Final gate and atomic visibility transition have durable PublicationReceipt | Canonical commit, F index watermark, G ContextVersion or global Forget completion | Owner D (sole issuer per `CM19-03`); E reconciles |
 
 Accepted is a custody/receipt assertion only. It must never be described as compiled, saved to memory, committed or published.
 
@@ -292,7 +292,7 @@ Accepted is a custody/receipt assertion only. It must never be described as comp
 | Duplicate key + different semantic digest | Idempotency conflict; original record unchanged | No new compile or canonical effect |
 | Duplicate arrives while receipt commit outcome unknown | Resolve by same key/digest; do not create a second key | Hold dispatch until resolution |
 | Duplicate after compilation started/completed | Return original receipt plus current evidence references/status | Do not implicitly rerun compile |
-| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; D work-registration shape remains OPEN | New run only; no new AcceptedReceipt |
+| Explicit recompile | New DerivationRunId, current authorization/fence checks, linked to original source and intent; terminal-parent recompile MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage while keeping the terminal parent immutable (closing `OPEN-REC-05` / `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`, `#4459`; non-terminal retry/replay reuses the existing `ProducerWorkItemId`) | New child D work registration and run; no new AcceptedReceipt |
 | Replay after Forget | Policy-safe suppress/reject; do not reconstruct payload or derivative; keep audit metadata non-reconstructive | No visibility or resurrection |
 | Receipt tombstone retained after payload expiry/Forget | Return only policy-safe non-content status if authorized | Never recreate Event bytes or compile intent |
 
@@ -320,7 +320,7 @@ E persists the D-issued 5-tuple CanonicalCommitCursor `(authority_identity, epoc
 - OPEN-REC-02 (**PARTIALLY CLOSED in Phase 1 pure-arch contract, #3324; `h2e-op:v2:` projection pending ratification**): canonical semantic digest profile `aimba:idempotency-request-digest:v1` (RFC 8785 JCS + SHA-256) and 6-field `HIdempotencyIdentity` are frozen in §3.1 and §3.5, whereas the `h2e-op:v2:` Event Store projection (authoritatively using the §3.1 `schema_major`-injective `"h2e-op:v2:v" + DECIMAL(schema_major) + ":" + ...` formula, superseding the older unversioned draft formula in the Informative Draft companions pending follow-up companion sync) remains a Candidate / Pending Ratification profile awaiting formal Owner E and B/H/I ratification (not yet frozen).
 - OPEN-REC-03 (**CLOSED in Phase 1 pure-arch contract, #3324 / #3120**): H/E dual-coordinate retention horizon (`IDEMPOTENCY_WINDOW_EXPIRED`) and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are frozen in §3.5 (numeric deployment durations remain I-policy-configured).
 - OPEN-REC-04: exact D lookup operations/error codes for producer registration, dependency registration, publication and terminal completion.
-- OPEN-REC-05: recompile registration shape (child work item vs new registered item) remains D-owned.
+- OPEN-REC-05 (**CLOSED in Phase 1 pure-arch contract, `CM15-05` / `CM16-03` folded, #4459**): recompilation from a terminal parent work item MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (closing `OPEN-RECOMPILE-01` / `OPEN-D-RECOMPILE-01` / `OPEN-REC-05`); in-place mutation of a terminal parent receipt or work item is strictly forbidden.
 
 
 
@@ -379,7 +379,7 @@ The AcceptedReceipt's own durable commit profile remains separately OPEN under O
 - Unknown receipt commit is resolved using the same namespace/key/digest; do not mint a new key, return optimistic success or dispatch duplicate work.
 - Receipt lookup is authorization-checked; another Principal cannot enumerate receipt existence or payload metadata.
 - Outbox/DLQ replay preserves EventRef, CompileIntentId and ProducerWorkItemId; AttemptId changes only for a new execution. Replay after Forget is reauthorized and re-fenced; it cannot reconstruct forgotten payload.
-- Recompile is not duplicate Accepted submission: new linked DerivationRunId, no new AcceptedReceipt, and OPEN-RECOMPILE-01 governs child WorkItem re-admission.
+- Recompile is not duplicate Accepted submission: no new AcceptedReceipt is minted; whereas non-terminal retry/replay reuses the existing `ProducerWorkItemId`, recompilation from a terminal parent work item MUST mint a new `DerivationRunId` and a distinct child `ProducerWorkItemId != parent_work_item_id` carrying immutable `parent_work_item_id` lineage (`OPEN-RECOMPILE-01` / `OPEN-REC-05` closed, `#4459`).
 - Lost D registration/dependency/publication/terminal ACKs use the original operation ID/digest. UNKNOWN keeps artifact private and work barrier-open.
 
 Canonical digest profile (`aimba:idempotency-request-digest:v1`), 6-field typed identity serialization (`h2e-op:v2:`), H/E dual-coordinate retention horizon reconciliation (`IDEMPOTENCY_WINDOW_EXPIRED`), and non-disclosing post-Forget tombstone precedence (`FORGOTTEN_TOMBSTONE`) are converged in §3.1–§3.6 (`#3324`); numeric deployment retention durations remain I-policy-configured and downstream runtime conformance remains `NOT RUN`.
@@ -415,7 +415,7 @@ No arithmetic, numeric comparison, coercion or token substitution is permitted a
 | Candidate Produced | CandidateProduced evidence | A candidate/IR/provenance checkpoint exists privately for the named run | Staging visibility, dependency completeness, canonical commit or publication |
 | Dependency Registered | D DependencyRegistrationReceipt | Complete artifact/version and required lineage edges are durably recorded in D inventory | Final gate passed or artifact visible |
 | Canonical Commit | D CanonicalCommitReceipt + CanonicalCommitCursor | D committed the named canonical mutation | Derived artifact publication, index application, Context activation or global Forget completion |
-| Derived Artifact Published | D/Storage PublicationReceipt + visibility commit identity | Exact artifact/version passed final gate and became visible at the atomic visibility commit | Canonical commit unless separately referenced; F IndexWatermark; G ContextVersion; global Forget completion or physical erasure |
+| Derived Artifact Published | Owner D PublicationReceipt + visibility commit identity | Exact artifact/version passed final gate and became visible at the atomic visibility commit | Canonical commit unless separately referenced; F IndexWatermark; G ContextVersion; global Forget completion or physical erasure |
 
 **CompilerCompletionReceipt** is an E roll-up referencing whichever stage receipts actually exist. It cannot upgrade CandidateProduced into DependencyRegistered, CanonicalCommit or Published. Each stage is append-only and independently resolvable.
 
@@ -454,7 +454,7 @@ Same identity + same digest returns the original immutable receipt/outcome. Same
 | Duplicate attempt | Enforce attempt/lease epoch and one active publication identity; stale attempt is rejected at final gate | No double publication |
 | DLQ replay | Same WorkItemId, new AttemptId/LeaseId; fresh auth/fence checks and same D registration | DLQ remains barrier-open until terminal receipt |
 | Outbox replay | At-least-once dispatch using stable outbox event/operation identity; resolve D receipt before action | No duplicate logical work |
-| Recompile | Same WorkItemId and original source lineage; new DerivationRunId and immutable artifact version; current auth/fence checks | Cannot reset fence applicability or receipt stage |
+| Recompile | Terminal-parent recompile MUST mint a distinct child `ProducerWorkItemId != parent_work_item_id` with immutable `parent_work_item_id` lineage and original source lineage, new `DerivationRunId` and immutable artifact version, and current auth/fence checks (non-terminal retry/replay reuses the existing `WorkItemId`) | Cannot reset fence applicability or receipt stage |
 | Dependency partial commit | Resolve same DependencyRegistrationId/digest; finish complete set or quarantine | No partial visibility |
 | Canonical commit ACK lost | Resolve same D canonical operation ID/digest | Never issue a second canonical mutation |
 | Publication ACK lost | Resolve same PublicationOperationId/digest; distinguish committed/aborted/unknown | Unknown remains private; committed returns original PublicationReceipt |

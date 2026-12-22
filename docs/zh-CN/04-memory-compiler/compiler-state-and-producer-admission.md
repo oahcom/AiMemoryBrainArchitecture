@@ -50,7 +50,7 @@ document_metadata:
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
 - 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：78a33792679a7e32ff4bb5aa110543dbd773dfe0
+- 源版本：34486805be9883e4ec061f78d1dc8080cf31d9b6
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
@@ -71,7 +71,7 @@ document_metadata:
 | DependencyRegistrationId | 稳定幂等 Key | D Dependency Registration 协调身份 |
 | PublicationOperationId | 稳定幂等 Key | Final Gate/Visibility 协调身份 |
 
-ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权威。Recompile 创建新的 DerivationRunId，并重新检查授权/Fence；D 是否要求新的 ProducerWorkItemId，还是在原 Work 下登记 Child，仍为 OPEN 的 D Interface Decision。无论哪种方式，都不得绕过原始 Source Lineage 或 Barrier。
+ID 必须不透明并持久分配。不得信任 Payload 提供的 ID 作为权威。从终态父工作项触发的 Recompile 创建新的 DerivationRunId 并重新检查授权/Fence，且必须签发不同子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父工作项不可变（已关闭 `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`，`#4459`；区别于非终态 Retry/Replay 复用原 `ProducerWorkItemId`）。无论哪种方式，都不得绕过原始 Source Lineage 或 Barrier。
 
 Owner C 对可见性/恢复决策表的参与仍记录为 Issue #2914 中的待决事项；本文不声称 C 已接受。
 
@@ -163,7 +163,7 @@ E 需要一个 D 操作，在 Enqueue/Execution 前持久化登记逻辑 Produce
 
 最低结果：持久化 ProducerRegistrationReceipt、Registration Ledger Sequence/High-water Token，以及 Accepted/Rejected Disposition。按 ProducerWorkItemId + Digest 查询 Receipt 必须幂等。
 
-**OPEN：** D 必须定义在尚无 Canonical MemoryRef 的 EventRef-only Ingress 场景下如何登记，以及一个逻辑 Work Item 是否对应一条 Ledger Entry，或每个 Attempt/Recompile 都单独登记。
+**OPEN：** D 必须定义在尚无 Canonical MemoryRef 的 EventRef-only Ingress 场景下如何登记。（Retry 与 Recompile 的身份登记规则已在 `OPEN-D-RECOMPILE-01` / `OPEN-RECOMPILE-01`（`#4459`）中关闭：非终态 Retry/Replay 复用原 `ProducerWorkItemId` 并分配新 `AttemptId`，而从终态父工作项重编译必须登记不同子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘。）
 
 ### 4.2 Dependency Registration
 
@@ -234,7 +234,7 @@ E 需要一个 D 权威 Final Gate，检查最新 ForgetFenceCursor 和 Registra
 | DLQ | 持久化 Parked Record，包含 Reason、Source Lineage 和 Replay Policy；D Registration 仍开放 | 只要可 Replay，DLQ 就不是 Terminal |
 | DLQ Replay | 新 AttemptId/LeaseId，相同 ProducerWorkItemId；Dispatch 前按同 ID/Digest 解析 D Registration | Replay 不能逃离原 Barrier |
 | Operator Replay | 已认证/授权操作；保留 Source Lineage 和 Work ID；审计 Operator/Reason | 不得有未登记旁路 |
-| Recompile | 新 DerivationRunId 和不可变 Output Identity；检查当前 Policy/Fence；链接原 Intent/Run。是否为 Child Attempt 或单独登记的 Child Work 仍为 OPEN-D-RECOMPILE-01 | 永远不得绕过 Source Ancestry 或先前 Fence |
+| Recompile | 新 DerivationRunId 和不可变 Output Identity；检查当前 Policy/Fence；链接原 Intent/Run。从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘（关闭 `OPEN-D-RECOMPILE-01`）；非终态 retry/replay 复用原 `WorkItemId` | 永远不得绕过 Source Ancestry 或先前 Fence |
 | Terminal Disposition | 持久化“不再发布”声明，并协调所有 Output/Dependency/Publication Outcome | 只有 D 接受 Terminal Evidence 后才关闭 Barrier Item |
 
 Attempt Identity 不可变且只追加。Retry/Recovery 不复用 AttemptId；Lease Renewal 不创建新逻辑 Work Item。WorkItem Identity 不从 Payload 文本重新计算，也不能删除来隐藏卡住的 Item。
@@ -266,7 +266,7 @@ Terminal Assertion 必须包含 ProducerWorkItemId、Registration Receipt、Term
 
 - OPEN-D-CLASS-01：D ProducerClass Registration、Class Disable/Revocation 和 Class Registry Version 的 Operation/Schema/顺序。
 - OPEN-D-REG-02：RegisterProducerWork 准确 Request/Response、High-water Token、Duplicate/Conflict Error，以及与 InstallForgetFence 的串行化。
-- OPEN-D-RECOMPILE-01：Recompile 是 Child Work Registration，还是链接原 Lineage 的新 ProducerWorkItemId。
+- OPEN-D-RECOMPILE-01（**已闭环，已折叠 `CM15-05` / `CM16-03`，`#4459`**）：从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘；非终态 retry/replay 复用原 `WorkItemId`。
 - OPEN-D-TERMINAL-01：D 接受的 Terminal Disposition Schema 和 Evidence Validation Rule。
 - OPEN-I-AUTH-01：已认证 ProducerIdentity/ActorRef/ScopeRef Binding 仍需 B/I/H 协议；B Fact/Claim 仍 ADR-BLOCKED。
 - OPEN-STORAGE-01：Durable Lease、Staging、Outbox、Dependency 和 Visibility Transaction 实现尚未选型/测试。
@@ -290,7 +290,6 @@ D 当前 Operation-level Specification 已定义 ProducerClass/ProducerWork Regi
 剩余 OPEN 工作仅包括：
 - 可调用 API/Transport Schema 和已认证 B/I/H Identity Serialization；
 - D 本地 ProducerClass Registry 与 I/A Producer/Recipient Inventory 的全局完整性协调；
-- E 明确 Recompile Child/Re-admission Identity Rule；
 - Storage/Consistency 实现 Owner 的指定，以及共享 Serialization/Visibility Boundary；
 - 可执行 Crash/Race/Fault 测试和证据留存。
 
@@ -310,12 +309,12 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 | Retry | 相同 WorkItemId；新的 AttemptId | 复用 D Registration；重新检查当前 Authorization/Fence。Retry 不创建第二条逻辑 Registration。 |
 | DLQ | 相同 WorkItemId/Lineage，持久化失败原因 | 只要仍可能 Replay/Publication，就保持 Barrier-open；仅 Park/Delete Queue Entry 不构成 Terminal。在活跃 `ForgetFence` 覆盖其源血缘时，受权自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` + `ProducerWorkTerminalReceipt`）无需人工重放即可排空屏障。 |
 | Replay | 相同 WorkItemId、新 AttemptId、原始 Source/Receipt Ref | 重新认证/授权；在 Dereference、Staging、Dependency Registration 和 Publication 前重新检查 Fence。 |
-| Recompile | 新 DerivationRunId，链接原始 Source/Intent | D 要求明确的 Linked Child/Re-admission 决策。是否需要独立 Child ProducerWorkItemId 仍为 OPEN-RECOMPILE-01。 |
+| Recompile | 新 DerivationRunId 与经不可变 `parent_work_item_id` 关联的独立子 `ProducerWorkItemId != parent_work_item_id` | 从终态父工作项触发的 Recompile MUST 登记携带 `parent_work_item_id` 血缘的独立子 `ProducerWorkItemId`（关闭 `OPEN-RECOMPILE-01`）并保持终态父项不可变；非终态 retry/replay 复用原 `WorkItemId`。 |
 | Terminal Disposition | D ProducerWorkTerminalReceipt + 全部 Output/Attempt Evidence | 只有每个 Output 都有 Publication Receipt，或已 Suppressed/Quarantined 且不存在后续发布可能时，才可 CompleteProducerWork。 |
 
 本节消费的 Work 生命周期是本文 §2 的唯一规范状态机；本 Phase 3.5 复述不新增状态、不新增转换。Retry 在相同 WorkItemId 下以新 AttemptId 重新进入 `RETRY_QUEUED`；仅 `DLQ_PARKED` 与 Lease Expiry 都不是终态，但当活跃 `ForgetFence` 覆盖其源血缘时，触发受权自动收敛 `DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL` 并提交 `ProducerWorkTerminalReceipt`。Suppression/Quarantine Path 必须具备持久化的“未来不可能再发布”证据，并获得 D 终态接受。
 
-**D 已 DECIDED：** ProducerClass/WorkItem 区分；RegisterProducerWork/InstallForgetFence 共享排序；不可变 ProducerRegistryVersion + ProducerRegistrationHighWater；Dependency 在 Visibility 前持久化；最终 Publish Linearization；Terminal/Reconciliation Receipt。**OPEN：** 可调用 Transport/API 和 Wire Error；H/B/I Identity Serialization；I PermissionEpoch 当前决策绑定；I 全局 Inventory Reconciliation；准确 Recompile Child Identity；指定 Storage Owner 和已验证原子实现；可执行一致性测试。本文不声称任何 Endpoint/Implementation 已存在或通过。
+**D 已 DECIDED：** ProducerClass/WorkItem 区分；RegisterProducerWork/InstallForgetFence 共享排序；不可变 ProducerRegistryVersion + ProducerRegistrationHighWater；Dependency 在 Visibility 前持久化；最终 Publish Linearization；Terminal/Reconciliation Receipt；终态父项 Recompile 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘（与复用 `WorkItemId` 的非终态 retry/replay 明确区分）。**OPEN：** 可调用 Transport/API 和 Wire Error；H/B/I Identity Serialization；I PermissionEpoch 当前决策绑定；I 全局 Inventory Reconciliation；指定 Storage Owner 和已验证原子实现；可执行一致性测试。本文不声称任何 Endpoint/Implementation 已存在或通过。
 
 ## Phase 3.6 — 由 Fence 强制执行的 Producer Work 协议
 
@@ -326,9 +325,9 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 逻辑 Producer Work Identity 在整个恢复/重新处理生命周期中不可变：
 
 - **ProducerClass：** 由 D 登记、带版本且启用的 Producer Capability Class。E 的 Compiler Ingress、Extraction/Normalization、Consolidation、Retry Scheduler、DLQ Replay、Worker Recovery、Outbox Dispatcher、Rebuild/Recompile Initiator，按 D/I Inventory Policy 声明为独立能力。本地 E Allow-list 不是 Admission Authority。
-- **WorkItemId / ProducerWorkItemId：** 一个逻辑 Source-to-Derived Work 义务的稳定身份。在 Dispatch 前创建并持久化。Retry、DLQ、Replay、Recompile、Outbox Replay、Lease Expiry、Worker Recovery 和进程重启期间保持不变。同一 ID 搭配不同语义请求必须 Conflict；新的 AttemptId/DerivationRunId 绝不创建新的 WorkItemId。
+- **WorkItemId / ProducerWorkItemId：** 一个逻辑 Source-to-Derived Work 义务的稳定身份。在 Dispatch 前创建并持久化。在非终态 Retry、DLQ、Replay、Outbox Replay、Lease Expiry、Worker Recovery 和进程重启期间保持不变。同一 ID 搭配不同语义请求必须 Conflict；新的 AttemptId 绝不创建新的 WorkItemId。与之区分，从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘，同时保持终态父项不可变。
 - **AttemptId：** 单次执行尝试的不可变身份；每次 Retry/Replay/Recovery 都创建新的 AttemptId。
-- **DerivationRunId：** 一次 Extraction/Normalization/Consolidation Run 的不可变身份。Recompile 创建新的 Run，并链接原 WorkItemId、已接收来源和 Lineage；它不创建替代 WorkItemId。D 要求的任何 Child/Re-admission Operation 都必须保留 Root WorkItemId 作为 Barrier Identity，并在 Dispatch 前由 D 明确确认。
+- **DerivationRunId：** 一次 Extraction/Normalization/Consolidation Run 的不可变身份。非终态 Retry/Replay 复用原 `WorkItemId`，而从终态父工作项触发的 Recompile 在独立子 `ProducerWorkItemId != parent_work_item_id` 下创建新的 `DerivationRunId`，携带不可变 `parent_work_item_id` 血缘、已接收来源与完整祖先链。任何子 Recompile 登记都必须保留根来源/父血缘与 Barrier 祖先关系，并在 Dispatch 前由 D 明确确认。
 - **RegistrationReceipt：** E 分别保存 D 签发的 ProducerClassRegistrationReceipt 和 ProducerRegistrationReceipt。后者绑定 WorkItemId、Canonical Request Digest、ProducerClass/Registry Version、Source Lineage、ScopeRefs、Admission Disposition 和 ProducerRegistrationSequence。它不是 AcceptedReceipt、Lease 或 Publish Permit。
 - **Lease：** 有时限的 Worker Claim，绑定 WorkItemId、AttemptId、Worker Identity、LeaseId、Lease Epoch/Expiry、Observed ForgetFenceCursor 和 PermissionEpoch。Lease Acquire/Renew 必须是条件式且持久化。Lease 永远不是 Admission Authority；Expiry 只使该 Attempt 失效。
 - **Source MemoryVersion：** 若存在 Canonical Memory，使用准确不可变 Source MemoryRef + MemoryVersionRef/Revision；Event-only Ingress 则保留 EventRef + 不可变 Payload Digest。每次 Recompile/Derivative-of-Derivative 都保留完整 Source Ancestry 和 Lineage Digest。
@@ -360,7 +359,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 - Lease Expiry 撤销旧 Lease/Attempt 的 Publication 能力。Recovery 保留 WorkItemId 和 Lineage，创建新的 AttemptId/LeaseId，并在访问 Source 前重新解析 D Work State、当前 I PermissionEpoch 和 D ForgetFence。
 - 仅 Retry 和 DLQ Parking 不关闭 D Barrier Membership；只要仍可能 Replay/Publication，DLQ 就不是 Terminal。但当活跃 `ForgetFence` 覆盖 `DLQ_PARKED` 条目的源血缘时，E 必须执行受权栅栏抑制自动收敛（`DLQ_PARKED -> SUPPRESSED_QUARANTINED -> TERMINAL`），撤销全部重放路径并提交 `CompleteProducerWork` 以获取 `ProducerWorkTerminalReceipt`，无需等待人工重放 DLQ。
 - DLQ Replay/Outbox Replay 使用相同 WorkItemId、CompileIntentId、Source EventRef/MemoryVersion 和 Request Digest；创建新的 AttemptId/Lease，再重新检查全部当前控制。
-- Recompile 使用相同 WorkItemId 和原始 Source Lineage、新 DerivationRunId，以及不可变的新 Output Artifact/Version ID。不得创建新的 AcceptedReceipt，也不得使用新的 WorkItemId 逃避旧 Fence。D 必须明确确认任何 Child Registration 表示法，并保留 Root Barrier Identity。
+- 从终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id`，携带不可变 `parent_work_item_id` 血缘、原始 Source Lineage、新 `DerivationRunId` 及不可变的新 Output Artifact/Version ID，并保持终态父项不可变（而非终态 retry/replay 复用原 `WorkItemId`）。不得创建新的 `AcceptedReceipt`，也不得借子 `ProducerWorkItemId` 逃避旧 Fence；D 必须在保留根来源/父血缘与 Barrier 祖先关系的前提下明确确认子工作项登记。
 - 只有在所有 Attempt 均已撤销/过期、所有 Output 均已带 Receipt 发布或被抑制/隔离、没有 Dependency/Publication UNKNOWN、没有 Outbox/DLQ/Replay Dispatch 路径，且 D 接受 CompleteProducerWork 后，才允许 Terminal Disposition。FAILED_PARKED 不是 Terminal。
 - 旧 Worker 不得在新 Attempt/Lease 接管后发布或终结 Work。D Final Gate 必须校验活动 Attempt/Lease；Storage 必须将该校验与 Visibility 串行化。
 
@@ -401,3 +400,9 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 E 的本地状态（Queued、Leased、Running、Candidate、Staged、Retry、DLQ）是 Execution Telemetry。D 的 RegistrationReceipt、DependencyRegistrationReceipt、PublicationReceipt 和 ProducerWorkTerminalReceipt 才是权威 Ledger Evidence。本地 Row、Queue ACK、Object Store 存在、Lease Heartbeat 或 Worker Success Log 都不能替代 D Receipt。
 
 D Producer Registration Sequence/High-water、D ForgetFenceGeneration、D CanonicalCommitCursor 和 I PermissionEpoch 属于不同类型化 Namespace。E 必须分别存入各自类型字段，并将 Currentness/Coverage 评估交给签发方。
+
+## 收敛增补 — Recompile 子工作项身份与三方 Stage FSM 对齐（`#4459`）
+
+- **终态父项 Recompile 身份（已折叠 `CM15-05` / `CM16-03`）：** 从任何终态父工作项触发的 Recompile MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘（关闭 `OPEN-RECOMPILE-01` 与 `OPEN-D-RECOMPILE-01`）；终态父回执与工作记录保持严格不可变。
+- **统一五阶段编译器 FSM（`CM14-03` / `CM15-03` / `CM18-04`）：** 规范编译器阶段 1:1 映射为 `S1=INGESTION -> S2=EXTRACTION -> S3=NORMALIZATION -> S4=STAGING -> S5=PUBLICATION_GATE`，重试上限 `[1, 5] [TO_VALIDATE]`。`SUPPRESSED_QUARANTINED` 明确为**非终态**，直至 Owner D 签发终态 `CompleteProducerWork` 回执（保持 Forget 屏障完备性）。
+- **`PublicationReceipt` 归属（`CM19-03`）：** Owner D 为 `PublicationReceipt` 的唯一规范 Schema 所有者与签发权威。
