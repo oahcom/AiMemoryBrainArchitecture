@@ -142,7 +142,7 @@ Bound memory by per-session bytes/entries, global cache bytes (respecting `runti
 
 ### Phase 1 Finite Positive Cache & TTL Bounds (Local-First 12–16 GB RAM/VRAM; Refs #3912)
 All Working Set byte/entry quotas, Single-Flight in-flight fill limits, and per-family cache TTLs MUST be validated at config admission as **strictly finite positive values (`> 0` and bounded by a finite ceiling)**; `0`, negative values, `NaN`/`Inf`, or unbounded/infinite defaults MUST be rejected fail-closed (TTL remains an optimization bound only and never replaces `I PermissionEpoch` or `D ForgetFence`):
-- **Per-Family TTL Bounds**: `cache_ttl_s > 0` with a finite Phase 1 ceiling (`1 s .. 3600 s` by family sensitivity).
+- **Per-Family TTL Bounds (Cacheable Entries Only)**: `cache_ttl_s > 0` with a finite Phase 1 ceiling (`1 s .. 3600 s` by family sensitivity). `RESTRICTED` and `SECRET` classified objects MUST NOT use `cache_ttl_s = 0`; they MUST enforce explicit `cache_bypass = true` (`NO_CACHE`, aligned with `SR19-03` §3) so `cache_ttl_s = 0` remains fail-closed rejected at config admission.
 - **Working Set & Single-Flight Bounds**: `working_set_max_bytes > 0` and `max_inflight_fills > 0` (strictly capped within §6 tier ceilings `48 MiB / 256 MiB / 1 GiB`).
 
 ## 14. Observability
