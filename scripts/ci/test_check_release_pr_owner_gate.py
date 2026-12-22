@@ -911,7 +911,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
     def test_trigger_only_warns_and_writes_summary_when_url_or_oidc_missing(self) -> None:
         cases = (
             (
-                "trigger_url_unset",
+                "trigger_url_unset", 0, "::warning::", "WARNING",
                 {
                     gate.TRIGGER_URL_ENV: "",
                     "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.test/token",
@@ -919,7 +919,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 },
             ),
             (
-                "oidc_env_unavailable",
+                "oidc_env_unavailable", 1, "::error::", "FAILED",
                 {
                     gate.TRIGGER_URL_ENV: "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger",
                     "ACTIONS_ID_TOKEN_REQUEST_URL": "",
@@ -927,7 +927,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 },
             ),
         )
-        for expected_detail, env_vars in cases:
+        for expected_detail, expected_rc, expected_level, expected_summary, env_vars in cases:
             with self.subTest(detail=expected_detail), tempfile.TemporaryDirectory() as tmp:
                 summary_file = Path(tmp) / "step_summary.md"
                 rc, out, err = self.run_main(
@@ -936,13 +936,14 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                     extra_env={**env_vars, "GITHUB_STEP_SUMMARY": str(summary_file)},
                     argv=["--trigger-only"],
                 )
-                self.assertEqual(rc, 0)
-                self.assertIn("::warning::", err)
+                self.assertEqual(rc, expected_rc)
+                self.assertIn(expected_level, err)
                 self.assertIn(expected_detail, err)
                 self.assertIn(gate.TRIGGER_URL_ENV, err)
-                self.assertIn("trigger-only complete", out)
+                if expected_rc == 0:
+                    self.assertIn("trigger-only complete", out)
                 summary_text = summary_file.read_text(encoding="utf-8")
-                self.assertIn("WARNING", summary_text)
+                self.assertIn(expected_summary, summary_text)
                 self.assertIn(expected_detail, summary_text)
 
     def test_ed25519_openssl_fallback_when_cryptography_import_fails(self) -> None:

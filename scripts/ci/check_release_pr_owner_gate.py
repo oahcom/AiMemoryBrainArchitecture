@@ -651,12 +651,21 @@ def main(argv: list[str] | None = None) -> int:
                             f"Immediate review trigger accepted (`{trig_detail}`, reason=`{trig_reason}`).\n"
                         )
                 elif trigger_only:
-                    warn_msg = (
-                        f"Release PR Owner Gate OIDC trigger skipped/failed ({trig_detail}, reason={trig_reason}): "
-                        f"verify {TRIGGER_URL_ENV} and GitHub Actions OIDC id-token configuration."
-                    )
-                    print(f"::warning::{warn_msg}", file=sys.stderr)
-                    _write_summary(f"### Release PR Owner Gate OIDC Trigger: WARNING\n\n{warn_msg}\n")
+                    if trig_detail == "trigger_url_unset":
+                        warn_msg = (
+                            f"Release PR Owner Gate OIDC trigger skipped ({trig_detail}, reason={trig_reason}): "
+                            f"set {TRIGGER_URL_ENV} to enable immediate OIDC triggering."
+                        )
+                        print(f"::warning::{warn_msg}", file=sys.stderr)
+                        _write_summary(f"### Release PR Owner Gate OIDC Trigger: WARNING\n\n{warn_msg}\n")
+                    else:
+                        err_msg = (
+                            f"Release PR Owner Gate OIDC trigger failed ({trig_detail}, reason={trig_reason}): "
+                            f"verify {TRIGGER_URL_ENV}, vm-43-ubuntu 127.0.0.1:8794 health, and GitHub Actions OIDC configuration."
+                        )
+                        print(f"::error::{err_msg}", file=sys.stderr)
+                        _write_summary(f"### Release PR Owner Gate OIDC Trigger: FAILED\n\n{err_msg}\n")
+                        return 1
                 elif trig_detail != "trigger_url_unset":
                     print(f"[owner-gate] WARNING: immediate review trigger skipped/failed ({trig_detail}).", file=sys.stderr)
             elif trigger_only and code != 0:
