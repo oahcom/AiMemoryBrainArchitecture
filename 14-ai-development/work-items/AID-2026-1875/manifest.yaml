@@ -34,7 +34,7 @@ scope:
   acceptance_criteria:
     - "All 16 Appendix D conflicts/omissions and BR-06 retain explicit, evidence-consistent dispositions."
     - "01-10 and 13 have a current-normative-versus-historical-archive boundary register, with 04/06/07 stale clauses identified as superseded."
-    - "A11-1..A11-4 and A12 obligations remain traceable, including normative_status binding force, bidirectional mirror pinning, four identity domains, and Phase boundary isolation."
+    - "A11-1..A11-4 and A12 obligations remain traceable, including normative_status binding force, unidirectional mirror pinning, four identity domains, and Phase boundary isolation."
     - "Current pure-arch baseline and historical Cargo measurement baseline are separately stated with reproducible read-only checks."
     - "The #1865-#1875 live snapshot is updated to the observed states and 0/194 checkbox count without fabrication."
     - "Local governance, bilingual, work-item, link, pure-arch, and diff checks pass with zero new violations attributable to this change."
@@ -49,10 +49,10 @@ documentation:
     blob_sha: "ee172cd36849c41839933216655240279a66319f"
   - path: "docs/en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
     relationship: reference
-    blob_sha: "807a996c5c632b64dfd92f0ac0f1ce897fbcc5f8"
+    blob_sha: "f55e4581114a6afe1f30dd988b2bd682c04144ba"
   - path: "docs/zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
     relationship: reference
-    blob_sha: "1acece767601ba30a33569733d1502a609846171"
+    blob_sha: "4e4bef5b72bb0cd6505ac9eda3cf096a945d2f29"
   - path: "14-ai-development/work-items/AID-2026-1875/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
