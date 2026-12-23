@@ -67,6 +67,7 @@ def _build_signed_v2_fixture(
     supersedes: str | None = None,
     write_sidecar: bool = True,
     extra_signers: list[tuple[Any, str]] | None = None,
+    decision: str = "APPROVED",
 ) -> tuple[Path, Path]:
     doc_path = root / doc_rel
     doc_path.parent.mkdir(parents=True, exist_ok=True)
@@ -80,7 +81,7 @@ def _build_signed_v2_fixture(
         "schema_version: 2",
         f'record_id: "{record_id}"',
         f'document_path: "{doc_rel}"',
-        'decision: "APPROVED"',
+        f'decision: "{decision}"',
         f'approver: "{approver_login}"',
         f'change_type: "{change_type}"',
     ]
@@ -108,7 +109,7 @@ def _build_signed_v2_fixture(
         "predicate": {
             "record_id": record_id,
             "document_path": doc_rel,
-            "decision": "APPROVED",
+            "decision": decision,
             "change_type": change_type,
             "supersedes": supersedes,
             "approver_identity": {

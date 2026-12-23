@@ -46,8 +46,8 @@ Record schema (one YAML file per decision, never rewritten):
 Records live in `09-security-governance/approval-records/`. AMEND appends a
 new file naming `supersedes`; nothing is edited in place, so the history of
 claims stays auditable. `schema_version: 2` records prove a document only
-when `check_approval_dsse.py` verifies their DSSE sidecar and the record is
-not revoked.
+when `check_approval_dsse.py` verifies their DSSE sidecar, the DAG/supersedes
+checks pass, and the record is not revoked.
 
 Baseline: `scripts/ci/baselines/approved-without-provenance.txt`, one
 `path<TAB>body_sha256<TAB>registered_date` line per document that is Approved
@@ -352,6 +352,8 @@ def _verified_v2_documents(root: Path) -> tuple[set[str], list[str]]:
     problems = [f"APR-v2 DSSE gate: {err}" for err in report.errors]
     approved: set[str] = set()
     revoked: set[str] = set()
+    # verified_records contains only records that passed cryptographic and
+    # post-loop DAG/supersedes validation (DAG-invalid records are excluded).
     for meta in report.verified_records:
         doc = meta.get("document_path")
         if not isinstance(doc, str):
