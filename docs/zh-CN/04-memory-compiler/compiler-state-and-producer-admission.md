@@ -49,8 +49,7 @@ document_metadata:
 
 - 文档 ID：E-PRODUCER-ADMISSION-001
 - 版本：1.0
-- 源规范：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（规范根源文件；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
-- 源版本：34486805be9883e4ec061f78d1dc8080cf31d9b6
+- 规范根源文件：[`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md)（`release/2026-12-08` 观测快照 `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` 根 Blob：`fd85dab5c5aa9a0d3ce6d55b2a60329d91d7643e`；本文为 Non-Canonical 简体中文镜像；历史源分支 `session-e-memory-compiler-2026-11-16` 历史 Blob `e59f517fff161ab882aa0ddc4a5bda513964ae1a` 仅作溯源参考）。
 - 对应英文：[Compiler State Machine and D Producer Admission Interface](../../en/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **状态：** CANDIDATE E 生命周期/适配器契约；D 语义操作契约与线性化已 DECIDED；可调用传输/API 绑定与 Storage 原子实现仍为 OPEN。
 - **Owner：** Session E — Memory Compiler。
