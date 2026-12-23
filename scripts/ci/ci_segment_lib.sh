@@ -57,15 +57,15 @@ resolve_push_before_value() {
   local fallback_reason=""
 
   if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
+    [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
+      echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
+      exit 2
+    }
     if [ "$before_sha" = "$zero_sha" ]; then
       fallback_reason="all-zero push before SHA"
     elif [[ "${REF_NAME:-}" == release-staging/* ]] && [ "${EVENT_FORCED:-}" = "true" ]; then
       fallback_reason="force-pushed release-staging branch (${before_sha})"
     else
-      [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
-        echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
-        exit 2
-      }
       if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
         git fetch --no-tags --unshallow origin 2>/dev/null || true
       fi
