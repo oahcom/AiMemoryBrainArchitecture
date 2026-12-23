@@ -154,6 +154,7 @@ class ValidationReport:
     mode: str
     total_records: int = 0
     v2_verified: int = 0
+    verified_records: list[dict[str, Any]] = field(default_factory=list)
     grandfathered_v1: list[str] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
