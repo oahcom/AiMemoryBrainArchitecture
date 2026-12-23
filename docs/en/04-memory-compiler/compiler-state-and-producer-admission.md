@@ -51,8 +51,7 @@ document_metadata:
 
 - Document ID: E-PRODUCER-ADMISSION-001
 - Version: 1.0
-- Source: [`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md) (Canonical root source; this file is a Non-Canonical English mirror).
-- Source revision: 34486805be9883e4ec061f78d1dc8080cf31d9b6
+- Canonical root source: [`04-memory-compiler/compiler-state-and-producer-admission.md`](../../../04-memory-compiler/compiler-state-and-producer-admission.md) (observed `release/2026-12-08` snapshot `d53fea4e74cbb71e5f9f8bbebf2ad49b4c3cf742` root Blob: `fd85dab5c5aa9a0d3ce6d55b2a60329d91d7643e`; this file is a Non-Canonical English mirror).
 - Chinese counterpart: [Compiler 状态机与 D Producer Admission 接口](../../zh-CN/04-memory-compiler/compiler-state-and-producer-admission.md)
 - **Status:** CANDIDATE E lifecycle/adapter contract; D semantic operation contracts and linearization are DECIDED; callable transport/API binding and Storage atomic realization remain OPEN.
 - **Owner:** Session E — Memory Compiler.

@@ -49,15 +49,13 @@ document_metadata:
 
 - Document ID: E-RECEIPT-001
 - Version: 1.0
-- Source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
+- Canonical source: [Accepted Receipt, Compiler Completion and Idempotency Contract](../../../04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 Historical source observation revision (HISTORICAL_ONLY): `9cef7e293b90c2988ae85461ed4df040abb5b8f8` (live PR base revision is resolved dynamically from GitHub PR #2885 metadata on `release/2026-12-07`; canonical source blob `f6578f7fc72c32e81ef79e151bc66f2eab3edc96` unchanged)
-- PR base source Blob: `9b95d765f8cfe4de5fa1c3c6d260bca69b2bc3b6` (`release/2026-12-13` at `78febcaf24700c3fd0e26daef2bafa8063cf7b93`)
-- Source revision: 30bd99829b23b998183425910d693b404ec4a6f1
+- PR base source Blob: `f6578f7fc72c32e81ef79e151bc66f2eab3edc96`
 
-`PR base source Blob` pins the canonical root source as it exists at the current
-PR base (`release/2026-12-13`); `Source revision` pins the current PR head
-canonical root source blob synchronized with this mirror (neither identifies the
-historical commit where the content originated).
+These pins identify the canonical root source as it exists at the current
+PR base; they do not identify the historical commit where its content
+originated.
 - Chinese counterpart: [Accepted Receipt、Compiler 完成与幂等契约](../../zh-CN/04-memory-compiler/accepted-receipt-and-idempotency-contract.md)
 - Status: CANDIDATE E contract; durable Storage realization, D producer APIs, H envelope and I policy approval remain OPEN
 **Owner:** Session E — Memory Compiler.
