@@ -178,6 +178,24 @@ def _rel(path: Path, root: Path) -> str:
     return path.relative_to(root).as_posix()
 
 
+def _canonical_document_key(root: Path, raw_path: str) -> str:
+    """Resolve a repo-relative document_path to its canonical POSIX key if within root."""
+    doc_rel = raw_path.strip().replace("\\", "/")
+    if not doc_rel:
+        return ""
+    doc_rel_path = Path(doc_rel)
+    if doc_rel_path.is_absolute() or doc_rel.startswith("/"):
+        return doc_rel
+    root_resolved = root.resolve()
+    try:
+        target_resolved = (root_resolved / doc_rel_path).resolve()
+    except OSError:
+        return doc_rel
+    if not target_resolved.is_relative_to(root_resolved):
+        return doc_rel
+    return target_resolved.relative_to(root_resolved).as_posix()
+
+
 def approved_documents(root: Path) -> list[tuple[str, str, str]]:
     """Return (path, body_hash, approver) for every Approved document."""
     ParseError, body_hash, read_metadata = _load_document_management()
@@ -267,7 +285,7 @@ def load_records(root: Path) -> dict[str, list[Record]]:
         seen_ids[record_id] = rel
         document = data.get("document_path")
         if isinstance(document, str) and document.strip():
-            key = document.strip().replace("\\", "/")
+            key = _canonical_document_key(root, document)
             by_document.setdefault(key, []).append(Record(rel, data))
     return by_document
 
@@ -356,12 +374,18 @@ def _verified_v2_documents(root: Path) -> tuple[set[str], set[str], list[str]]:
     # verified_records contains only records that passed cryptographic and
     # post-loop DAG/supersedes validation (DAG-invalid records are excluded).
     for meta in report.verified_records:
-        doc = meta.get("document_path")
-        if not isinstance(doc, str):
+        raw_doc = meta.get("document_path")
+        if not isinstance(raw_doc, str) or not raw_doc.strip():
             continue
+        doc = _canonical_document_key(root, raw_doc)
         if meta.get("change_type") == "REVOKE" or meta.get("decision") == "REVOKED":
             revoked.add(doc)
         elif meta.get("decision") == "APPROVED" and meta.get("change_type") in {"INITIAL", "AMEND"}:
+            if doc in ("", ".") or raw_doc.strip() != doc or "\\" in raw_doc:
+                problems.append(
+                    f"APR-v2 DSSE gate: non-canonical document_path {raw_doc!r} (expected {doc!r})"
+                )
+                continue
             approved.add(doc)
     return approved - revoked, revoked, problems
 

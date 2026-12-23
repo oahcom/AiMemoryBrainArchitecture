@@ -214,6 +214,97 @@ class ApprovalDSSEChainAndProvenanceSecurityTests(ApprovalDSSETestBase, unittest
             self.assertEqual(rep.verified_records, [])
             self.assertTrue(any("supersedes cycle" in e for e in rep.errors), rep.errors)
 
+    def test_non_canonical_v2_initial_blocks_duplicate_initial_and_v1_fallback(self) -> None:
+        bad_paths = (
+            "./09-security-governance/demo.md",
+            "09-security-governance//demo.md",
+            "09-security-governance/./demo.md",
+        )
+        for bad_rel in bad_paths:
+            with self.subTest(bad_rel=bad_rel), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(root)
+                self._legacy_initial(root)
+                dsse._build_signed_v2_fixture(
+                    root, self.ed_priv, "kms-ed-1", "APR-2026-0048",
+                    bad_rel, self.sample_doc,
+                    extra_signers=[(self.ec_priv, "kms-ec-1")],
+                )
+                rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+                self.assertFalse(rep.ok)
+                self.assertEqual(rep.verified_records, [])
+                self.assertTrue(any("non-canonical document_path" in e for e in rep.errors), rep.errors)
+                self.assertTrue(any("duplicate INITIAL" in e for e in rep.errors), rep.errors)
+                findings, problems = provenance.collect_findings(root)
+                self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
+                self.assertTrue(any("APR-v2 DSSE gate" in p for p in problems), problems)
+
+            with self.subTest(v2_dup=bad_rel), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(root)
+                self._v2_demo(root, record_id="APR-2026-0048")
+                dsse._build_signed_v2_fixture(
+                    root, self.ed_priv, "kms-ed-1", "APR-2026-0049",
+                    bad_rel, self.sample_doc,
+                    extra_signers=[(self.ec_priv, "kms-ec-1")],
+                )
+                rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+                self.assertFalse(rep.ok)
+                self.assertEqual(rep.verified_records, [])
+                self.assertTrue(any("non-canonical document_path" in e for e in rep.errors), rep.errors)
+                self.assertTrue(any("duplicate INITIAL" in e for e in rep.errors), rep.errors)
+
+    def test_non_canonical_v2_revoke_cannot_fallback_to_legacy_v1(self) -> None:
+        bad_paths = (
+            "./09-security-governance/demo.md",
+            "09-security-governance//demo.md",
+            "09-security-governance/./demo.md",
+        )
+        for bad_rel in bad_paths:
+            with self.subTest(bad_rel=bad_rel), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(root)
+                self._legacy_initial(root)
+                dsse._build_signed_v2_fixture(
+                    root, self.ed_priv, "kms-ed-1", "APR-2026-0048",
+                    bad_rel, self.sample_doc,
+                    change_type="REVOKE", supersedes="APR-2026-0001", decision="REVOKED",
+                    extra_signers=[(self.ec_priv, "kms-ec-1")],
+                )
+                rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+                self.assertFalse(rep.ok)
+                self.assertEqual(rep.verified_records, [])
+                self.assertTrue(any("non-canonical document_path" in e for e in rep.errors), rep.errors)
+                findings, problems = provenance.collect_findings(root)
+                self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
+                self.assertTrue(any("APR-v2 DSSE gate" in p for p in problems), problems)
+
+    def test_non_canonical_tampered_v2_record_cannot_fallback_to_legacy_v1(self) -> None:
+        bad_paths = (
+            "./09-security-governance/demo.md",
+            "09-security-governance//demo.md",
+            "09-security-governance/./demo.md",
+        )
+        for bad_rel in bad_paths:
+            with self.subTest(bad_rel=bad_rel), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(root)
+                self._legacy_initial(root)
+                _, sidecar = dsse._build_signed_v2_fixture(
+                    root, self.ed_priv, "kms-ed-1", "APR-2026-0048",
+                    bad_rel, self.sample_doc,
+                    change_type="AMEND", supersedes="APR-2026-0001",
+                    extra_signers=[(self.ec_priv, "kms-ec-1")],
+                )
+                self._tamper_sidecar_signature(sidecar)
+                rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+                self.assertFalse(rep.ok)
+                self.assertEqual(rep.verified_records, [])
+                self.assertTrue(any("non-canonical document_path" in e for e in rep.errors), rep.errors)
+                findings, problems = provenance.collect_findings(root)
+                self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
+                self.assertTrue(any("APR-v2 DSSE gate" in p for p in problems), problems)
+
 
 if __name__ == "__main__":
     unittest.main()
