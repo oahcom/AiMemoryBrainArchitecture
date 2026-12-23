@@ -21,6 +21,7 @@ if str(SCRIPTS_CI) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_CI))
 
 import check_approval_dsse as dsse  # noqa: E402
+import check_approved_status_provenance as provenance  # noqa: E402
 from _approval_dsse_test_helpers import (  # noqa: E402
     ApprovalDSSETestBase,
     _make_fulcio_leaf_cert,
@@ -478,6 +479,59 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
             self.assertEqual(rep.v2_verified, 1)
 
 
+
+    def _legacy_initial(self, root: Path, record_id: str = "APR-2026-0001") -> None:
+        rec_dir = root / dsse.RECORDS_DIR
+        rec_dir.mkdir(parents=True, exist_ok=True)
+        (rec_dir / f"{record_id}.yaml").write_text(
+            f'schema_version: 1\nrecord_id: "{record_id}"\n'
+            'document_path: "09-security-governance/demo.md"\nchange_type: INITIAL\n',
+            encoding="utf-8",
+        )
+
+    def test_v2_initial_cannot_duplicate_legacy_v1_initial(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(root)
+            self._legacy_initial(root)
+            dsse._build_signed_v2_fixture(
+                root, self.ed_priv, "kms-ed-1", "APR-2026-0048",
+                "09-security-governance/demo.md", self.sample_doc,
+                extra_signers=[(self.ec_priv, "kms-ec-1")],
+            )
+            rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+            self.assertFalse(rep.ok)
+            self.assertTrue(any("duplicate INITIAL" in e and "APR-2026-0001" in e for e in rep.errors), rep.errors)
+
+    def test_v2_amend_superseding_legacy_v1_initial_is_accepted(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(root)
+            self._legacy_initial(root)
+            dsse._build_signed_v2_fixture(
+                root, self.ed_priv, "kms-ed-1", "APR-2026-0048",
+                "09-security-governance/demo.md", self.sample_doc,
+                change_type="AMEND", supersedes="APR-2026-0001",
+                extra_signers=[(self.ec_priv, "kms-ec-1")],
+            )
+            rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+            self.assertTrue(rep.ok, rep.errors)
+
+    def test_provenance_gate_accepts_verified_v2_record(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            dsse._build_signed_v2_fixture(
+                root, self.ed_priv, "kms-ed-1", "APR-2026-0048",
+                "09-security-governance/demo.md", self.sample_doc,
+                extra_signers=[(self.ec_priv, "kms-ec-1")],
+            )
+            findings, problems = provenance.collect_findings(root)
+            self.assertEqual(findings, [])
+            self.assertEqual(problems, [])
+            (root / "09-security-governance/demo.md").write_text(self.sample_doc + "tampered\n", encoding="utf-8")
+            findings, _ = provenance.collect_findings(root)
+            self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
 
 class TrustedRootsAndMerkleTests(unittest.TestCase):
     def test_repo_trusted_roots_registry_loads_without_placeholder_active_keys(self) -> None:

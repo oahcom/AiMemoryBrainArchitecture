@@ -16,6 +16,9 @@ Ratchet / grandfathering policy:
     any in-place historical mutation (with `--base-ref`) fails closed (exit 1).
   * `--strict` / `--mode strict` (alias `--strict-v2`) disables grandfathering and fails closed on
     every unsigned v1 record.
+  * Duplicate `INITIAL` records are rejected across the verified v2 set and against any
+    legacy v1 `INITIAL` for the same `document_path`; migrating a legacy approval uses
+    `AMEND` with `supersedes` instead of a second `INITIAL`.
 """
 
 from __future__ import annotations
@@ -378,6 +381,7 @@ def _validate_v2_record(
     meta = {
         "record_id": record_id,
         "document_path": doc_rel,
+        "decision": decision,
         "change_type": change_type,
         "supersedes": supersedes,
         "path": rel_yaml,
@@ -471,6 +475,7 @@ def validate_repository(
 
     v2_records_by_id: dict[str, dict[str, Any]] = {}
     all_records_by_id: dict[str, dict[str, Any]] = {}
+    legacy_initials_by_doc: dict[str, list[str]] = {}
     v2_initials_by_doc: dict[str, list[str]] = {}
     seen_record_ids: dict[str, str] = {}
 
@@ -520,6 +525,8 @@ def validate_repository(
         all_records_by_id[record_id] = {"document_path": doc_path, "schema_version": schema_version}
 
         if str(schema_version) == "1":
+            if data.get("change_type") == "INITIAL" and doc_path:
+                legacy_initials_by_doc.setdefault(doc_path, []).append(record_id)
             if (
                 mode == "ratchet"
                 and _is_grandfathered_id(record_id)
@@ -553,9 +560,18 @@ def validate_repository(
             report.errors.extend(errs)
         else:
             report.v2_verified += 1
+            if meta is not None:
+                report.verified_records.append(meta)
         if meta:
             v2_records_by_id[meta["record_id"]] = meta
             if meta["change_type"] == "INITIAL":
+                legacy_ids = legacy_initials_by_doc.get(meta["document_path"], [])
+                if legacy_ids:
+                    report.errors.append(
+                        f"{meta['path']}: duplicate INITIAL for {meta['document_path']}: "
+                        f"already declared by schema_version 1 record(s) "
+                        f"{', '.join(sorted(set(legacy_ids)))}"
+                    )
                 v2_initials_by_doc.setdefault(meta["document_path"], []).append(meta["record_id"])
 
     # Enforce DAG uniqueness & supersedes integrity across v2 records.
