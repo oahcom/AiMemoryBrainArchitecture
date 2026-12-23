@@ -225,4 +225,3 @@ Implementations and future conformance suites MUST verify the following falsifia
 - JSON-RPC 2.0 Specification: https://www.jsonrpc.org/specification
 - Agent2Agent (A2A) Protocol Specification: https://a2a-protocol.org/latest/specification/
 - CloudEvents Specification: https://github.com/cloudevents/spec/blob/main/cloudevents/spec.md
-<!-- Aimba-Supersedes-Reconciliation: #4046 (4aacef5c8a50af418d4ca5565c2a06a7b8d02cd8) -->
