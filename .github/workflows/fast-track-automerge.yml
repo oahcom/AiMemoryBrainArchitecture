@@ -515,12 +515,12 @@ jobs:
                   break
               rev_page += 1
 
-          decision_review_states = {"APPROVED", "CHANGES_REQUESTED", "DISMISSED"}
+          _DECISION_REVIEW_STATES = frozenset({"APPROVED", "CHANGES_REQUESTED", "DISMISSED"})
           latest_review_by_user = {}
           active_approved_on_head = set()
           for rev in reviews:
               state = str(rev.get("state") or "").strip().upper()
-              if state not in decision_review_states:
+              if state not in _DECISION_REVIEW_STATES:
                   continue
               login = str(((rev.get("user") or {}).get("login") or "")).strip().lower()
               if not login:
