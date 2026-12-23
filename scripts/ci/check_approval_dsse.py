@@ -478,6 +478,8 @@ def validate_repository(
     legacy_initials_by_doc: dict[str, list[str]] = {}
     v2_initials_by_doc: dict[str, list[str]] = {}
     seen_record_ids: dict[str, str] = {}
+    valid_v2_ids: set[str] = set()
+    dag_invalid_ids: set[str] = set()
 
     for yaml_path in yaml_files:
         report.total_records += 1
@@ -558,28 +560,28 @@ def validate_repository(
         errs, meta = _validate_v2_record(root, yaml_path, data, trusted_config)
         if errs:
             report.errors.extend(errs)
-        else:
-            report.v2_verified += 1
-            if meta is not None:
-                report.verified_records.append(meta)
         if meta:
             v2_records_by_id[meta["record_id"]] = meta
+            if not errs:
+                valid_v2_ids.add(meta["record_id"])
             if meta["change_type"] == "INITIAL":
-                legacy_ids = legacy_initials_by_doc.get(meta["document_path"], [])
-                if legacy_ids:
-                    report.errors.append(
-                        f"{meta['path']}: duplicate INITIAL for {meta['document_path']}: "
-                        f"already declared by schema_version 1 record(s) "
-                        f"{', '.join(sorted(set(legacy_ids)))}"
-                    )
                 v2_initials_by_doc.setdefault(meta["document_path"], []).append(meta["record_id"])
 
-    # Enforce DAG uniqueness & supersedes integrity across v2 records.
+    # Enforce DAG uniqueness & supersedes integrity across all records.
     for doc_path, ids in v2_initials_by_doc.items():
         if len(ids) > 1:
             report.errors.append(
                 f"duplicate INITIAL v2 approval records for {doc_path}: {', '.join(sorted(ids))}"
             )
+            dag_invalid_ids.update(ids)
+        legacy_ids = sorted(set(legacy_initials_by_doc.get(doc_path, [])))
+        if legacy_ids:
+            report.errors.append(
+                f"duplicate INITIAL for {doc_path}: schema_version 2 INITIAL record(s) "
+                f"{', '.join(sorted(ids))} already declared by schema_version 1 record(s) "
+                f"{', '.join(legacy_ids)}"
+            )
+            dag_invalid_ids.update(ids)
 
     for rec_id, meta in v2_records_by_id.items():
         sup = meta.get("supersedes")
@@ -587,24 +589,35 @@ def validate_repository(
             continue
         if sup == rec_id:
             report.errors.append(f"{meta['path']}: record cannot supersede itself ({rec_id})")
+            dag_invalid_ids.add(rec_id)
             continue
         parent = all_records_by_id.get(sup)
         if parent is None:
             report.errors.append(f"{meta['path']}: supersedes target {sup!r} does not exist")
+            dag_invalid_ids.add(rec_id)
         elif parent["document_path"] != meta["document_path"]:
             report.errors.append(
                 f"{meta['path']}: supersedes target {sup!r} belongs to {parent['document_path']!r}, "
                 f"not {meta['document_path']!r}"
             )
+            dag_invalid_ids.add(rec_id)
         # Cycle check within v2 chain.
         visited = {rec_id}
         cursor = sup
         while cursor in v2_records_by_id:
             if cursor in visited:
                 report.errors.append(f"{meta['path']}: supersedes cycle detected involving {cursor}")
+                dag_invalid_ids.update(visited)
                 break
             visited.add(cursor)
             cursor = v2_records_by_id[cursor].get("supersedes")
+
+    report.verified_records = [
+        meta
+        for rec_id, meta in v2_records_by_id.items()
+        if rec_id in valid_v2_ids and rec_id not in dag_invalid_ids
+    ]
+    report.v2_verified = len(report.verified_records)
 
     return report
 
