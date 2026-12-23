@@ -20,7 +20,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3400 PG3-05 Stage 0-3 degradation algebra, JCS+SHA-256 CanonicalDeclarationDigest, and 4-field ForgetFence carrier contract; pending ratification."
+      last_verification_note: "Issue #3400 PG3-05 Stage 0-3 degradation algebra, JCS+SHA-256 CanonicalDeclarationDigest, and ForgetFenceCurrentnessCarrierV1 carrier contract; pending ratification."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -43,10 +43,10 @@ document_metadata:
 # Stage 0-3 Degradation Algebra, CanonicalDeclarationDigest, and ForgetFence Carrier Contract
 
 - Source: [Normative source specification](../../../07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
-- Source revision: 1ad4375f9b43d6755f46b4063e91622c3718e3ad
-- Chinese counterpart: [Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与四字段 ForgetFence 载体契约](../../zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
+- Source revision: 2f3be71b03be34040a0de2c56aba8bec19dc9cca
+- Chinese counterpart: [Stage 0-3 渐进降级代数、CanonicalDeclarationDigest 与 ForgetFenceCurrentnessCarrierV1 载体契约](../../zh-CN/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md)
 
-**Authority & Scope:** Agent Integration contract under `07-agent-integration/` tracking Issue #3400 (related: #1871). **Owner C (Agent Integration)** owns integration delivery, cache tiering, and `CanonicalDeclarationDigest`; **Owner G (Memory Context)** owns `WorkingContextView` Stage 0–3 projection degradation (`I-07`/`I-08`/`I-19`); **Owner H (BMCP Protocol)** owns idempotency wire status codes (`I-16`); **Owner D (Canonical Memory / Forget Fence Authority)** and **Owner I (Security Governance)** own atomic advancement and issuance of `ForgetFenceCurrentnessCarrier` (`I-20`). This file is standalone and zero-collision with `context-staging-and-cache-policy.md` and `delivery-replay-and-currentness.md`.
+**Authority & Scope:** Agent Integration contract under `07-agent-integration/` tracking Issue #3400 (related: #1871). **Owner C (Agent Integration)** owns integration delivery, cache tiering, and `CanonicalDeclarationDigest`; **Owner G (Memory Context)** owns `WorkingContextView` Stage 0–3 projection degradation (`I-07`/`I-08`/`I-19`); **Owner H (BMCP Protocol)** owns idempotency wire status codes (`I-16`); **Owner D (Canonical Memory / Forget Fence Authority)** and **Owner I (Security Governance)** own atomic advancement and issuance of `ForgetFenceCurrentnessCarrierV1` (`I-20`). This file is standalone and zero-collision with `context-staging-and-cache-policy.md` and `delivery-replay-and-currentness.md`.
 
 ## 1. Stage 0–3 Progressive Degradation State Machine & Cache Policy
 
@@ -66,9 +66,9 @@ To close the `OPEN / UNVERIFIED` specification in `delivery-replay-and-currentne
 
 Using the canonical 6-tuple idempotency identity `HIdempotencyIdentity = (tenant_id, owner_id, namespace, operation_type, idempotency_key, schema_major)` (`#3324` / `#4244` SSOT; `principal_id` is verified via Owner I authorization rather than collapsing `owner_id`/`namespace`/`schema_major`), handlers MUST classify requests deterministically as `NEW_EXECUTION`, `409 IN_FLIGHT_CONFLICT`, `422 IDENTITY_CONFLICT` (digest mismatch), or `DUPLICATE` (`I-16`).
 
-## 3. Four-Field `ForgetFenceCurrentnessCarrier` & No-Resurrection Rule
+## 3. `ForgetFenceCurrentnessCarrierV1` & No-Resurrection Rule
 
-1. **Exact Four-Field Schema:** `ForgetFenceCurrentnessCarrier` MUST contain exactly four required fields: `fence_epoch` (`uint64`), `fence_watermark_seq` (`uint64`), `tombstone_set_digest` (`sha256:<64-hex>`), and `fence_issued_at_utc` (RFC 3339 ms). Missing fields or digest conflicts MUST fail-closed with `FORGET_FENCE_CARRIER_INVALID` (`I-20`).
+1. **Sole Normative Carrier (`01-system-architecture/system-boundaries.md` §14.1):** `ForgetFenceCurrentnessCarrierV1` is the only normative currentness carrier: the Owner D cursor tuple `ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` inside a DSSE + RFC 8785 JCS signed proof envelope with `proof_schema_version = "aimba.forget.fence.proof.v1"`, `d_authority_id`, `fence_issued_at_utc` (RFC 3339 UTC), `proof_digest_sha256`, and `i_anchor_ref` referencing Owner I's durable anti-rollback anchor. `target_set_digest` MUST be lowercase 64-hex `SHA256(JCS(sorted_unique(canonical_target_refs)))` over the deduplicated canonical `TypedObjectRef` strings sorted lexicographically by UTF-8 code unit; `lineage_manifest_digest` MUST NOT substitute. The retired legacy four-field carrier names (`fence_epoch`, `fence_watermark_seq`, `tombstone_set_digest`) are deprecated non-normative aliases mapped 1-to-1 to `ForgetFenceCurrentnessCarrierV1` and MUST NOT be emitted as competing wire schemas; `fence_issued_at_utc` is retained only as the §14.1 envelope field. Missing, malformed, mismatched, or unverified carrier/digest MUST fail-closed with `FORGET_FENCE_CARRIER_INVALID` (`I-20`).
 2. **No-Resurrection on `DUPLICATE` Replay:** When a cached `DUPLICATE` receipt carries $C_{\text{receipt}} \prec C_{\text{live}}$, handlers MUST NOT blindly replay forgotten entities; handlers MUST re-filter against $C_{\text{live}}$ and re-stamp $C_{\text{live}}$, or MUST fail-closed with `RECEIPT_SUPERSEDED_BY_FORGET_FENCE`.
 
 ## 4. Falsifiable Acceptance Gates (`GATE-INT-STG-01..06`)
@@ -80,4 +80,4 @@ Using the canonical 6-tuple idempotency identity `HIdempotencyIdentity = (tenant
 | `GATE-INT-STG-03` | Prefix cache stability | Zero volatile metadata before cache breakpoint; `context.stage_transition.v1` emitted |
 | `GATE-INT-STG-04` | `CanonicalDeclarationDigest` parity | Cross-runtime bit-exact RFC 8785 JCS + `sha256:<64-hex>`; `NaN`/duplicate keys rejected |
 | `GATE-INT-STG-05` | Composite idempotency classification | `NEW_EXECUTION`, `409 IN_FLIGHT_CONFLICT`, `422 IDENTITY_CONFLICT`, `DUPLICATE` with tenant isolation |
-| `GATE-INT-STG-06` | Four-field carrier & no-resurrection | Missing field -> `FORGET_FENCE_CARRIER_INVALID`; stale receipt -> re-filtered or `RECEIPT_SUPERSEDED_BY_FORGET_FENCE` |
+| `GATE-INT-STG-06` | `ForgetFenceCurrentnessCarrierV1` & no-resurrection | Missing/invalid carrier or digest -> `FORGET_FENCE_CARRIER_INVALID`; stale receipt -> re-filtered or `RECEIPT_SUPERSEDED_BY_FORGET_FENCE` |

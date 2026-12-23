@@ -49,7 +49,7 @@ document_metadata:
 # 交付、重放与现时性契约（中文镜像）
 
 - Source: [07-agent-integration/delivery-replay-and-currentness.md](./delivery-replay-and-currentness.md)
-- Source revision: 0fa561e8eb9df077188afee815fc8725b345920a
+- Source revision: 459d9ffaa4f0f86785d9cab50f1f58f82221009c
 
 ## 1. 范围与非声明
 
@@ -90,6 +90,8 @@ document_metadata:
 **CANDIDATE：** correlation ID 的职责仅是将请求与其响应或 receipt 关联起来。它不是 idempotency key，不是 idempotency identity，也不能替代规范 6 元组 `HIdempotencyIdentity`。不同幂等身份使用相同 correlation ID，本身不能证明发生了重复提交。是否对 correlation ID 冲突采取拒绝措施，仍须有独立、明确的规则依据。
 
 ## 3. Delivery-side ForgetFence currentness carrier
+
+**已裁定（`#4464` 下方收敛增补 / `01-system-architecture/system-boundaries.md` §14.1）：** `ForgetFenceCurrentnessCarrierV1` 为唯一规范载体，其证明 Schema（`aimba.forget.fence.proof.v1`）与 `target_set_digest` 规范化规则已由 §14.1 冻结。本节保留的 CANDIDATE/OPEN 表述仅记录冻结前的设计历史；如与 §14.1 或收敛增补冲突，以 §14.1 与收敛增补为准。
 
 **CANDIDATE：** delivery/application boundary 最终需要能够在 delivery payload 和由该操作产生的 Applied evidence 中同时承载以下四项 D-owned ForgetFence currentness 引用：
 
@@ -216,9 +218,9 @@ document_metadata:
 
 - **OPEN：** H 规则的权威来源、版本、适用范围及 receipt 特定要求尚未确定。
 - **OPEN：** canonical declaration 的完整 Schema、相等性算法、规范化规则和 `DUPLICATE` receipt 的原始结果引用行为尚未确定。
-- **OPEN：** 四字段 ForgetFence currentness carrier 尚未实现；其持久化、解析、target-set binding 和端到端 consumer 验证仍待定义与验证。
+- **OPEN（仅实现与验证）：** §14.1 已冻结的 `ForgetFenceCurrentnessCarrierV1` 的持久化、解析与端到端 consumer 验证仍待完成；载体 Schema 与 `target_set_digest` 规范化规则已由 `01-system-architecture/system-boundaries.md` §14.1 及下方 `#4464` 收敛增补冻结。
 - **OPEN：** branch-local currentness API 的独立审查尚未完成，不得将其描述为完整 ForgetFence 保障。
-- **OPEN：** target-set identifier、规范排序、digest 算法及 proof 绑定规则尚未获得完整定义。
+- **OPEN（仅实现与验证）：** target-set binding 的运行时验证仍待完成；target-set identifier、规范排序、digest 算法与 proof 绑定规则已由 `01-system-architecture/system-boundaries.md` §14.1 冻结。
 - **OPEN：** Stage transition signal、transition reason、loss declaration 的 Schema 和审计规则尚未确定。
 - **OPEN：** Stage 3 的 `removed` 加 tombstone 仍为候选表示，尚未获得规范性采纳。
 - **OPEN：** transition commit 与 `context_version` 的原子提交机制、版本推进规则和故障恢复语义尚未确定。
