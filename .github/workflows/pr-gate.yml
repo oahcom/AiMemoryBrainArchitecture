@@ -153,7 +153,7 @@ jobs:
           python3 scripts/ci/check_approval_dsse.py --self-test
           if [ "$EVENT_NAME" = "merge_group" ] && [ -n "${MERGE_GROUP_BASE_SHA:-}" ]; then base_ref="$MERGE_GROUP_BASE_SHA"; elif [ -n "${BASE_REF:-}" ]; then base_ref="origin/${BASE_REF}"; else base_ref=""; fi
           python3 scripts/ci/check_approval_dsse.py --root . --mode ratchet ${base_ref:+--base-ref "$base_ref"}
-          python3 -m unittest scripts/ci/test_check_approval_dsse.py scripts/ci/test_check_approval_dsse_security.py scripts/ci/test_bmcp_transport_security_controls.py -v
+          python3 -m unittest scripts/ci/test_check_approval_dsse.py scripts/ci/test_check_approval_dsse_security.py scripts/ci/test_check_approval_dsse_provenance_security.py scripts/ci/test_bmcp_transport_security_controls.py -v
 
       - name: Resolve current PR context
         id: pr_context

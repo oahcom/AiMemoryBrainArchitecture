@@ -524,7 +524,13 @@ def validate_repository(
             report.errors.append(f"{rel}: document_path must be a string, got {type(raw_doc_path).__name__}")
             continue
 
-        all_records_by_id[record_id] = {"document_path": doc_path, "schema_version": schema_version}
+        all_records_by_id[record_id] = {
+            "document_path": doc_path,
+            "schema_version": schema_version,
+            "supersedes": data.get("supersedes"),
+        }
+        if str(schema_version) == "2" and data.get("change_type") == "INITIAL" and doc_path:
+            v2_initials_by_doc.setdefault(doc_path, []).append(record_id)
 
         if str(schema_version) == "1":
             if data.get("change_type") == "INITIAL" and doc_path:
@@ -564,53 +570,111 @@ def validate_repository(
             v2_records_by_id[meta["record_id"]] = meta
             if not errs:
                 valid_v2_ids.add(meta["record_id"])
-            if meta["change_type"] == "INITIAL":
-                v2_initials_by_doc.setdefault(meta["document_path"], []).append(meta["record_id"])
 
     # Enforce DAG uniqueness & supersedes integrity across all records.
-    for doc_path, ids in v2_initials_by_doc.items():
+    for doc_path, raw_ids in v2_initials_by_doc.items():
+        ids = sorted(set(raw_ids))
         if len(ids) > 1:
             report.errors.append(
-                f"duplicate INITIAL v2 approval records for {doc_path}: {', '.join(sorted(ids))}"
+                f"duplicate INITIAL v2 approval records for {doc_path}: {', '.join(ids)}"
             )
             dag_invalid_ids.update(ids)
         legacy_ids = sorted(set(legacy_initials_by_doc.get(doc_path, [])))
         if legacy_ids:
             report.errors.append(
                 f"duplicate INITIAL for {doc_path}: schema_version 2 INITIAL record(s) "
-                f"{', '.join(sorted(ids))} already declared by schema_version 1 record(s) "
+                f"{', '.join(ids)} already declared by schema_version 1 record(s) "
                 f"{', '.join(legacy_ids)}"
             )
             dag_invalid_ids.update(ids)
 
-    for rec_id, meta in v2_records_by_id.items():
-        sup = meta.get("supersedes")
-        if not sup:
-            continue
-        if sup == rec_id:
-            report.errors.append(f"{meta['path']}: record cannot supersede itself ({rec_id})")
-            dag_invalid_ids.add(rec_id)
-            continue
-        parent = all_records_by_id.get(sup)
-        if parent is None:
-            report.errors.append(f"{meta['path']}: supersedes target {sup!r} does not exist")
-            dag_invalid_ids.add(rec_id)
-        elif parent["document_path"] != meta["document_path"]:
-            report.errors.append(
-                f"{meta['path']}: supersedes target {sup!r} belongs to {parent['document_path']!r}, "
-                f"not {meta['document_path']!r}"
-            )
-            dag_invalid_ids.add(rec_id)
-        # Cycle check within v2 chain.
-        visited = {rec_id}
-        cursor = sup
-        while cursor in v2_records_by_id:
-            if cursor in visited:
-                report.errors.append(f"{meta['path']}: supersedes cycle detected involving {cursor}")
-                dag_invalid_ids.update(visited)
-                break
-            visited.add(cursor)
-            cursor = v2_records_by_id[cursor].get("supersedes")
+    grandfathered_legacy = set(report.grandfathered_v1)
+
+    def _mark_dag_invalid(rec_id: str, message: str) -> bool:
+        if rec_id in dag_invalid_ids:
+            return False
+        dag_invalid_ids.add(rec_id)
+        report.errors.append(message)
+        return True
+
+    # Fixed-point propagation: a record is invalid when its supersedes parent is
+    # missing, DAG-invalid, or failed verification (crypto/sidecar/binding).
+    # Legacy v1 parents are accepted only as grandfathered migration anchors.
+    changed = True
+    while changed:
+        changed = False
+        for rec_id, meta in v2_records_by_id.items():
+            if rec_id in dag_invalid_ids:
+                continue
+            sup = meta.get("supersedes")
+            if not sup:
+                continue
+            path = meta["path"]
+            if not isinstance(sup, str) or not RECORD_ID_RE.match(sup):
+                changed = _mark_dag_invalid(
+                    rec_id, f"{path}: supersedes target {sup!r} is not a valid record_id"
+                ) or changed
+                continue
+            if sup == rec_id:
+                changed = _mark_dag_invalid(
+                    rec_id, f"{path}: record cannot supersede itself ({rec_id})"
+                ) or changed
+                continue
+            parent = all_records_by_id.get(sup)
+            if parent is None:
+                changed = _mark_dag_invalid(
+                    rec_id, f"{path}: supersedes target {sup!r} does not exist"
+                ) or changed
+                continue
+            if parent["document_path"] != meta["document_path"]:
+                changed = _mark_dag_invalid(
+                    rec_id,
+                    f"{path}: supersedes target {sup!r} belongs to {parent['document_path']!r}, "
+                    f"not {meta['document_path']!r}",
+                ) or changed
+                continue
+            # Cycle check across the supersedes chain (including legacy v1 nodes).
+            visited = {rec_id}
+            cursor: Any = sup
+            cycle_detected = False
+            while isinstance(cursor, str) and cursor in all_records_by_id:
+                if cursor in visited:
+                    report.errors.append(f"{path}: supersedes cycle detected involving {cursor}")
+                    dag_invalid_ids.update(visited)
+                    changed = True
+                    cycle_detected = True
+                    break
+                visited.add(cursor)
+                cursor = all_records_by_id[cursor].get("supersedes")
+            if cycle_detected:
+                continue
+            parent_schema = str(parent.get("schema_version"))
+            if parent_schema == "1":
+                if sup not in grandfathered_legacy:
+                    changed = _mark_dag_invalid(
+                        rec_id,
+                        f"{path}: supersedes target {sup!r} is a non-grandfathered schema_version 1 record",
+                    ) or changed
+                continue
+            if parent_schema != "2":
+                changed = _mark_dag_invalid(
+                    rec_id,
+                    f"{path}: supersedes target {sup!r} has unsupported schema_version "
+                    f"{parent.get('schema_version')!r}",
+                ) or changed
+                continue
+            if sup not in valid_v2_ids:
+                changed = _mark_dag_invalid(
+                    rec_id,
+                    f"{path}: supersedes target {sup!r} failed verification and cannot anchor a v2 record",
+                ) or changed
+                continue
+            if sup in dag_invalid_ids:
+                changed = _mark_dag_invalid(
+                    rec_id,
+                    f"{path}: supersedes target {sup!r} is DAG-invalid and cannot anchor a v2 record",
+                ) or changed
+                continue
 
     report.verified_records = [
         meta

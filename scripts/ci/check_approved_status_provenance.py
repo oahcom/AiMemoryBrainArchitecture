@@ -47,7 +47,8 @@ Records live in `09-security-governance/approval-records/`. AMEND appends a
 new file naming `supersedes`; nothing is edited in place, so the history of
 claims stays auditable. `schema_version: 2` records prove a document only
 when `check_approval_dsse.py` verifies their DSSE sidecar, the DAG/supersedes
-checks pass, and the record is not revoked.
+checks pass, and the record is not revoked. A revoked or invalid v2 record
+cannot be bypassed by a legacy v1 record: v2 state wins fail-closed.
 
 Baseline: `scripts/ci/baselines/approved-without-provenance.txt`, one
 `path<TAB>body_sha256<TAB>registered_date` line per document that is Approved
@@ -346,8 +347,8 @@ def _load_approval_dsse():
         return check_approval_dsse
 
 
-def _verified_v2_documents(root: Path) -> tuple[set[str], list[str]]:
-    """Return documents proven by verified v2 records, plus APR-v2 gate errors."""
+def _verified_v2_documents(root: Path) -> tuple[set[str], set[str], list[str]]:
+    """Return (proven, revoked, APR-v2 gate errors) for verified v2 records."""
     report = _load_approval_dsse().validate_repository(root, mode="ratchet")
     problems = [f"APR-v2 DSSE gate: {err}" for err in report.errors]
     approved: set[str] = set()
@@ -362,7 +363,7 @@ def _verified_v2_documents(root: Path) -> tuple[set[str], list[str]]:
             revoked.add(doc)
         elif meta.get("decision") == "APPROVED" and meta.get("change_type") in {"INITIAL", "AMEND"}:
             approved.add(doc)
-    return approved - revoked, problems
+    return approved - revoked, revoked, problems
 
 
 def collect_findings(
@@ -378,13 +379,23 @@ def collect_findings(
         for entries in records.values() for record in entries
     )
     v2_proven: set[str] = set()
+    v2_revoked: set[str] = set()
     if has_v2:
-        v2_proven, v2_problems = _verified_v2_documents(root)
+        v2_proven, v2_revoked, v2_problems = _verified_v2_documents(root)
         problems.extend(v2_problems)
     for rel, digest, _approver in approved_documents(root):
         if rel in v2_proven:
             continue
         candidates = records.get(rel, [])
+        if rel in v2_revoked:
+            # A verified v2 REVOKE/REVOKED record defeats any legacy v1 approval.
+            findings.append(Finding(rel, digest))
+            continue
+        if any(str(record.data.get("schema_version")) == "2" for record in candidates):
+            # Fail closed: an unverified/invalid v2 record for this document
+            # must not be bypassed by falling back to a legacy v1 record.
+            findings.append(Finding(rel, digest))
+            continue
         proven = False
         for record in candidates:
             if str(record.data.get("schema_version")) == "2":
