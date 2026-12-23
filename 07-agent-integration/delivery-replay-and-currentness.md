@@ -82,6 +82,8 @@ document_metadata:
 
 ## 3. Delivery-side ForgetFence currentness carrier
 
+**RESOLVED (`#4464` Convergence Addendum below / `01-system-architecture/system-boundaries.md` §14.1):** `ForgetFenceCurrentnessCarrierV1` is the sole normative carrier, and its proof schema (`aimba.forget.fence.proof.v1`) with `target_set_digest` canonicalization are frozen by §14.1. The CANDIDATE/OPEN wording retained in this section records pre-freeze design history only; where it conflicts with §14.1 or the Convergence Addendum, §14.1 and the Convergence Addendum control.
+
 **CANDIDATE:** The proposed delivery/application boundary MUST eventually carry the following four D-owned ForgetFence currentness references in both the delivery payload and resulting Applied evidence:
 
 - `forget_fence_currentness_proof_ref`
@@ -137,7 +139,7 @@ document_metadata:
 
 - **OPEN:** H rule provenance, version, applicability, and receipt-specific requirements.
 - **OPEN:** Canonical declaration schema, canonical equality procedure, and DUPLICATE receipt result-reference behavior.
-- **OPEN:** Four-field ForgetFence currentness carrier, persistence, resolution, target-set binding, and end-to-end consumer verification.
+- **OPEN (implementation and verification only):** Persistence, resolution, and end-to-end consumer verification of the §14.1-frozen `ForgetFenceCurrentnessCarrierV1`; the carrier schema and `target_set_digest` canonicalization are frozen by `01-system-architecture/system-boundaries.md` §14.1 and the `#4464` Convergence Addendum below.
 - **OPEN:** Branch-local currentness API verification and any broader ForgetFence protection claims.
 - **OPEN:** Transition signal/reason definitions, loss declaration schema, Stage 3 representation, atomic commit protocol, and `context_version` advancement rule.
 - **OPEN:** Stage-transition idempotency namespace, canonical declaration, encoding, and retention.
