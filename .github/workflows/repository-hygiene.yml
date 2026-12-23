@@ -452,6 +452,7 @@ jobs:
             scripts/test_document_management_facade.py \
             scripts/test_precheck_delivery.py \
             tests/test_check_bilingual_docs_full.py \
+            tests/test_dm14_metadata_repair.py \
             tests/test_doc_mgmt_bilingual_v4.py \
             tests/test_v3_freeze_ssot.py \
             tests/test_policy_inheritance.py; do

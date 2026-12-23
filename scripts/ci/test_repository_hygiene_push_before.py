@@ -183,9 +183,15 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
         self.assertIn("resolve_push_before_sha", step.get("run", ""))
 
         hygiene_step = self._load_pr_gate_step("seg_repository_hygiene")
+        hygiene_run = hygiene_step.get("run", "")
+        if "scripts/ci/run_pr_gate_segments_456.sh" in hygiene_run:
+            seg_script = self.PR_GATE_WORKFLOW_PATH.parents[2] / "scripts" / "ci" / "run_pr_gate_segments_456.sh"
+            hygiene_source = seg_script.read_text(encoding="utf-8")
+        else:
+            hygiene_source = hygiene_run
         self.assertIn(
             "scripts.ci.test_repository_hygiene_push_before",
-            hygiene_step.get("run", ""),
+            hygiene_source,
         )
 
     def test_ci_segment_lib_release_staging_force_push_fallback(self) -> None:
