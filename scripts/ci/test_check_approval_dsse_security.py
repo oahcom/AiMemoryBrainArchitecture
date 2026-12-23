@@ -478,8 +478,6 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
             self.assertTrue(rep.ok, rep.errors)
             self.assertEqual(rep.v2_verified, 1)
 
-
-
     def _legacy_initial(self, root: Path, record_id: str = "APR-2026-0001") -> None:
         rec_dir = root / dsse.RECORDS_DIR
         rec_dir.mkdir(parents=True, exist_ok=True)
@@ -560,6 +558,19 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
             findings, _ = provenance.collect_findings(root)
             self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
 
+    def test_non_canonical_v2_document_path_rejected_and_catches_duplicate_initial(self) -> None:
+        for bad_rel in ("./09-security-governance/demo.md", "09-security-governance//demo.md", "09-security-governance/./demo.md"):
+            with self.subTest(bad_rel=bad_rel), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                roots = self._write_trusted_roots(root)
+                self._legacy_initial(root)
+                dsse._build_signed_v2_fixture(root, self.ed_priv, "kms-ed-1", "APR-2026-0048", bad_rel, self.sample_doc, extra_signers=[(self.ec_priv, "kms-ec-1")])
+                rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+                self.assertFalse(rep.ok)
+                self.assertEqual(rep.verified_records, [])
+                self.assertTrue(any("non-canonical document_path" in e for e in rep.errors), rep.errors)
+                self.assertTrue(any("duplicate INITIAL" in e for e in rep.errors), rep.errors)
+
 class TrustedRootsAndMerkleTests(unittest.TestCase):
     def test_repo_trusted_roots_registry_loads_without_placeholder_active_keys(self) -> None:
         roots_path = Path(__file__).resolve().parents[2] / dsse.DEFAULT_TRUSTED_ROOTS
@@ -587,8 +598,6 @@ class TrustedRootsAndMerkleTests(unittest.TestCase):
         h_b = hashlib.sha256(b"\x00" + leaf_b).digest()
         expected = hashlib.sha256(b"\x01" + h_a + h_b).hexdigest()
         self.assertEqual(dsse.rfc9162_merkle_root([leaf_a, leaf_b]), expected)
-
-
 
 class StrictJsonDuplicateKeyTests(ApprovalDSSETestBase, unittest.TestCase):
     def test_strict_json_loads_rejects_duplicate_keys_and_nonstandard_constants(self) -> None:

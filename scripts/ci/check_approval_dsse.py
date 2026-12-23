@@ -185,6 +185,23 @@ def _extract_doc_decision_status(doc_text: str) -> str | None:
     return None
 
 
+def _canonicalize_doc_key(root_resolved: Path, raw_doc_path: str) -> str:
+    """Resolve a repo-relative document_path to its canonical POSIX key if within root."""
+    doc_rel = raw_doc_path.strip().replace("\\", "/")
+    if not doc_rel:
+        return ""
+    doc_rel_path = Path(doc_rel)
+    if doc_rel_path.is_absolute() or doc_rel.startswith("/"):
+        return doc_rel
+    try:
+        target_resolved = (root_resolved / doc_rel_path).resolve()
+    except OSError:
+        return doc_rel
+    if not target_resolved.is_relative_to(root_resolved):
+        return doc_rel
+    return target_resolved.relative_to(root_resolved).as_posix()
+
+
 def _validate_v2_record(
     root: Path,
     yaml_path: Path,
@@ -214,6 +231,12 @@ def _validate_v2_record(
         return [f"{rel_yaml}: invalid document_path {doc_rel!r}: {exc}"], None
     if not target_resolved.is_relative_to(root_resolved):
         return [f"{rel_yaml}: document_path escapes repository root: {doc_rel!r}"], None
+    canonical_rel = target_resolved.relative_to(root_resolved).as_posix()
+    if canonical_rel in ("", ".") or doc_rel != canonical_rel or "\\" in doc_path_str:
+        return [
+            f"{rel_yaml}: non-canonical document_path {doc_path_str!r} (expected {canonical_rel!r})"
+        ], None
+    doc_rel = canonical_rel
 
     # Validate sidecar exists.
     sidecar_path = yaml_path.with_suffix(".sigstore.json")
@@ -480,6 +503,7 @@ def validate_repository(
     seen_record_ids: dict[str, str] = {}
     valid_v2_ids: set[str] = set()
     dag_invalid_ids: set[str] = set()
+    root_resolved = root.resolve()
 
     for yaml_path in yaml_files:
         report.total_records += 1
@@ -494,7 +518,8 @@ def validate_repository(
         record_id = raw_record_id.strip() if isinstance(raw_record_id, str) else ""
         schema_version = data.get("schema_version")
         raw_doc_path = data.get("document_path")
-        doc_path = raw_doc_path.strip().replace("\\", "/") if isinstance(raw_doc_path, str) else ""
+        raw_doc_str = raw_doc_path.strip().replace("\\", "/") if isinstance(raw_doc_path, str) else ""
+        doc_path = _canonicalize_doc_key(root_resolved, raw_doc_str) if raw_doc_str else ""
 
         id_error = False
         if raw_record_id is not None and not isinstance(raw_record_id, str):
