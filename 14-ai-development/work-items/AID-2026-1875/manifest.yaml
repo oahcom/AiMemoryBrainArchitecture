@@ -1,0 +1,111 @@
+work_item_id: AID-2026-1875
+title: "V3 Appendix D 16-item disposition & cross-module authority convergence contract refresh (#2621)"
+class: DOC
+risk: LOW
+risk_rationale: >-
+  Documentation-only Pure-Arch refresh of the existing Issue #2621 convergence contract and 1:1 EN/zh-CN mirrors; corrects governance binding-force wording, records per-module authority boundaries, refreshes evidence-pinned umbrella status, and preserves zero changes to crates/**, scripts/**, or architecture-freeze-v3-contract*.md. No runtime implementation or production claim is made.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: >-
+  Standalone Pure-Arch convergence-contract refresh and Work Item registration for P0 Issue #2621 targeting release/2026-12-23.
+date: "2026-12-23"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+branch: "fix/issue-2621-20261223"
+base_branch: release/2026-12-23
+base_commit_sha: 6c61713342f82e72e6b9b47b798c9c8deb91ef8b
+scope:
+  objective: >-
+    Refresh the existing Issue #2621 convergence contract and bilingual mirrors so V3 Appendix D 16-item dispositions and BR-06 remain explicit, binding force is calibrated solely to normative_status, every 01-10 and 13 module records its current versus historical authority boundary, A11/A12 guardrails are preserved, the current pure-arch review baseline is distinguished from historical Cargo measurements, and the live #1865-#1875 umbrella snapshot is evidence-pinned.
+  in_scope:
+    - "13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    - "docs/en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    - "docs/zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    - "14-ai-development/work-items/AID-2026-1875/manifest.yaml"
+    - "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2026-1875/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, Cargo.toml, Cargo.lock, *.rs, scripts/**, or architecture-freeze-v3-contract*.md."
+    - "Modifying 14-ai-development/work-items/INDEX.md or any other Work Item bundle."
+    - "Merging the PR, closing Issue #2621, or editing GitHub Issue checkboxes/comments."
+  acceptance_criteria:
+    - "All 16 Appendix D conflicts/omissions and BR-06 retain explicit, evidence-consistent dispositions."
+    - "01-10 and 13 have a current-normative-versus-historical-archive boundary register, with 04/06/07 stale clauses identified as superseded."
+    - "A11-1..A11-4 and A12 obligations remain traceable, including normative_status binding force, bidirectional mirror pinning, four identity domains, and Phase boundary isolation."
+    - "Current pure-arch baseline and historical Cargo measurement baseline are separately stated with reproducible read-only checks."
+    - "The #1865-#1875 live snapshot is updated to the observed states and 0/194 checkbox count without fabrication."
+    - "Local governance, bilingual, work-item, link, pure-arch, and diff checks pass with zero new violations attributable to this change."
+evidence:
+  record: "14-ai-development/work-items/AID-2026-1875/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2026-1875/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    relationship: design
+    blob_sha: "ee172cd36849c41839933216655240279a66319f"
+  - path: "docs/en/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    relationship: reference
+    blob_sha: "807a996c5c632b64dfd92f0ac0f1ce897fbcc5f8"
+  - path: "docs/zh-CN/13-engineering-decisions/v3-appendix-d-and-cross-module-authority-convergence-contract.md"
+    relationship: reference
+    blob_sha: "1acece767601ba30a33569733d1502a609846171"
+  - path: "14-ai-development/work-items/AID-2026-1875/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
+    relationship: reference
+    blob_sha: "a96a3c65894de085d0a98d9659efb76910d70787"
+  - path: "14-ai-development/work-items/AID-2026-1875/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: NOT_APPLICABLE
+  summary: "Pure-Arch documentation and governance contract refresh; no code or runtime behavior changes."
+  files_changed: []
+  tests:
+    - "git diff --check"
+    - "scripts/check_source_revision_pointers.py"
+    - "scripts/check_bilingual_docs.py"
+    - "scripts/check_document_management.py --require-changed 6c61713342f82e72e6b9b47b798c9c8deb91ef8b"
+    - "scripts/ci/check_markdown_link_integrity.py"
+    - "scripts/ci/check_work_item_documentation_links.py --tree HEAD"
+    - "scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "scripts/ci/check_work_item_uniqueness.py"
+    - "scripts/ci/check_work_item_claims.py"
+    - "scripts/ci/check_work_item_placeholders.py --root ."
+    - "scripts/ci/check_module_doc_map.py"
+    - "scripts/ci/pure_arch_guard.py"
+session_evidence:
+  - role: "Worker session for P0 Issue #2621 convergence contract refresh and AID-2026-1875 registration."
+    issue_refs:
+      - "#1872"
+    implementing_ai_session: "NOT_EXPOSED_BY_PLATFORM"
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
+    executed_prompt_sha256: "5ea18ef436e17b85b5344d97558888461d203b02c035e27dcd56d4c2deca10f3"
+    executed_prompt_bytes: 2234
+    prompt_file_blob_sha: "a96a3c65894de085d0a98d9659efb76910d70787"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2026-1875/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
+prompt_sha256: "5ea18ef436e17b85b5344d97558888461d203b02c035e27dcd56d4c2deca10f3"
+prompt_bytes: 2234
+prompt_file_blob_sha: "a96a3c65894de085d0a98d9659efb76910d70787"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: "NOT_EXPOSED_BY_PLATFORM"
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2026-1875/session-evidence.md"
+    - "14-ai-development/work-items/AID-2026-1875/prompt-v1.md"
+  blocker_reason: "Independent review, exact-head CI, and Owner acceptance remain pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
