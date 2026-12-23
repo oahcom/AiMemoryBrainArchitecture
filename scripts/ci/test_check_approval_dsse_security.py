@@ -483,10 +483,26 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
     def _legacy_initial(self, root: Path, record_id: str = "APR-2026-0001") -> None:
         rec_dir = root / dsse.RECORDS_DIR
         rec_dir.mkdir(parents=True, exist_ok=True)
+        _, body_hash, _ = provenance._load_document_management()
+        document_version = body_hash(self.sample_doc)
         (rec_dir / f"{record_id}.yaml").write_text(
             f'schema_version: 1\nrecord_id: "{record_id}"\n'
-            'document_path: "09-security-governance/demo.md"\nchange_type: INITIAL\n',
+            'document_path: "09-security-governance/demo.md"\n'
+            'decision: "APPROVED"\n'
+            f'document_version: "{document_version}"\n'
+            'approver: "Alice Example"\n'
+            'approved_at: "2026-12-02T10:00:00+08:00"\n'
+            'authority_ref: "GOV-OWNER-001"\n'
+            'external_anchor:\n'
+            '  type: "github_issue_comment"\n'
+            '  repository: "oahcom/AiMemoryBrainArchitecture"\n'
+            '  issue: 2600\n'
+            '  comment_id: 123456\n'
+            'recorded_at: "2026-12-02T11:00:00+08:00"\n'
+            'recorded_by: "Bob Example"\n'
+            'change_type: "INITIAL"\n',
             encoding="utf-8",
+            newline="\n",
         )
 
     def _v2_demo(self, root: Path, record_id: str = "APR-2026-0048", **kw):
@@ -496,16 +512,25 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
         )
 
     def test_v2_initial_cannot_duplicate_legacy_v1_initial_in_any_lexical_order(self) -> None:
-        for v2_id in ("APR-2026-0000", "APR-2026-0048"):
-            with self.subTest(v2_id=v2_id), tempfile.TemporaryDirectory() as tmp:
+        cases = (
+            ("APR-2026-0001", "APR-2025-0001"),  # v2 sorts before legacy
+            ("APR-2026-0001", "APR-2026-0000"),
+            ("APR-2026-0047", "APR-2026-0000"),
+            ("APR-2026-0001", "APR-2026-0048"),  # legacy sorts before v2
+        )
+        for legacy_id, v2_id in cases:
+            with self.subTest(legacy_id=legacy_id, v2_id=v2_id), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp)
                 roots = self._write_trusted_roots(root)
-                self._legacy_initial(root)
+                self._legacy_initial(root, legacy_id)
                 self._v2_demo(root, v2_id)
                 rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
                 self.assertFalse(rep.ok)
                 self.assertEqual(rep.verified_records, [])
-                self.assertTrue(any("duplicate INITIAL" in e and "APR-2026-0001" in e for e in rep.errors), rep.errors)
+                self.assertTrue(
+                    any("duplicate INITIAL" in e and legacy_id in e for e in rep.errors),
+                    rep.errors,
+                )
 
     def test_v2_amend_superseding_legacy_v1_initial_is_accepted(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -547,6 +572,123 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
             findings, problems = provenance.collect_findings(root)
             self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
             self.assertEqual(problems, [])
+
+    def test_v2_revoke_overrides_legacy_v1_approval(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(root)
+            self._legacy_initial(root)
+            doc_path = root / "09-security-governance/demo.md"
+            doc_path.parent.mkdir(parents=True, exist_ok=True)
+            doc_path.write_text(self.sample_doc, encoding="utf-8", newline="\n")
+            findings, problems = provenance.collect_findings(root)
+            self.assertEqual((findings, problems), ([], []))
+
+            self._v2_demo(
+                root,
+                change_type="REVOKE",
+                supersedes="APR-2026-0001",
+                decision="REVOKED",
+            )
+            rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+            self.assertTrue(rep.ok, rep.errors)
+            self.assertEqual(
+                [meta["record_id"] for meta in rep.verified_records],
+                ["APR-2026-0048"],
+            )
+            findings, problems = provenance.collect_findings(root)
+            self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
+            self.assertEqual(problems, [])
+
+    def test_supersedes_chain_propagates_invalid_parent_signature(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            self._v2_demo(root, record_id="APR-2026-0048")
+            self._v2_demo(
+                root,
+                record_id="APR-2026-0049",
+                change_type="AMEND",
+                supersedes="APR-2026-0048",
+            )
+            self._v2_demo(
+                root,
+                record_id="APR-2026-0050",
+                change_type="AMEND",
+                supersedes="APR-2026-0049",
+            )
+            sidecar = root / dsse.RECORDS_DIR / "APR-2026-0048.sigstore.json"
+            bundle = json.loads(sidecar.read_text(encoding="utf-8"))
+            sig = bytearray(base64.b64decode(bundle["dsseEnvelope"]["signatures"][0]["sig"]))
+            sig[0] ^= 0xFF
+            bundle["dsseEnvelope"]["signatures"][0]["sig"] = base64.b64encode(bytes(sig)).decode("ascii")
+            sidecar.write_text(json.dumps(bundle, indent=2) + "\n", encoding="utf-8")
+
+            rep = dsse.validate_repository(root, mode="ratchet")
+            self.assertFalse(rep.ok)
+            self.assertEqual(rep.verified_records, [])
+            self.assertTrue(
+                any(
+                    "APR-2026-0049" in e
+                    and "supersedes invalid parent" in e
+                    and "APR-2026-0048" in e
+                    for e in rep.errors
+                ),
+                rep.errors,
+            )
+            self.assertTrue(
+                any(
+                    "APR-2026-0050" in e
+                    and "supersedes invalid parent" in e
+                    and "APR-2026-0049" in e
+                    for e in rep.errors
+                ),
+                rep.errors,
+            )
+            findings, problems = provenance.collect_findings(root)
+            self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
+            self.assertTrue(any("APR-v2 DSSE gate" in p for p in problems), problems)
+
+    def test_supersedes_chain_propagates_dag_invalid_parent(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self._write_trusted_roots(root)
+            self._v2_demo(root, record_id="APR-2026-0048")
+            self._v2_demo(root, record_id="APR-2026-0049")
+            self._v2_demo(
+                root,
+                record_id="APR-2026-0050",
+                change_type="AMEND",
+                supersedes="APR-2026-0048",
+            )
+            self._v2_demo(
+                root,
+                record_id="APR-2026-0051",
+                change_type="AMEND",
+                supersedes="APR-2026-0050",
+            )
+
+            rep = dsse.validate_repository(root, mode="ratchet")
+            self.assertFalse(rep.ok)
+            self.assertEqual(rep.verified_records, [])
+            self.assertTrue(any("duplicate INITIAL" in e for e in rep.errors), rep.errors)
+            self.assertTrue(
+                any(
+                    "APR-2026-0050" in e and "supersedes invalid parent" in e
+                    for e in rep.errors
+                ),
+                rep.errors,
+            )
+            self.assertTrue(
+                any(
+                    "APR-2026-0051" in e and "supersedes invalid parent" in e
+                    for e in rep.errors
+                ),
+                rep.errors,
+            )
+            findings, problems = provenance.collect_findings(root)
+            self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
+            self.assertTrue(any("APR-v2 DSSE gate" in p for p in problems), problems)
 
     def test_provenance_gate_accepts_verified_v2_record(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

@@ -346,8 +346,8 @@ def _load_approval_dsse():
         return check_approval_dsse
 
 
-def _verified_v2_documents(root: Path) -> tuple[set[str], list[str]]:
-    """Return documents proven by verified v2 records, plus APR-v2 gate errors."""
+def _verified_v2_documents(root: Path) -> tuple[set[str], set[str], list[str]]:
+    """Return (approved, revoked, gate errors) from verified v2 records."""
     report = _load_approval_dsse().validate_repository(root, mode="ratchet")
     problems = [f"APR-v2 DSSE gate: {err}" for err in report.errors]
     approved: set[str] = set()
@@ -362,7 +362,7 @@ def _verified_v2_documents(root: Path) -> tuple[set[str], list[str]]:
             revoked.add(doc)
         elif meta.get("decision") == "APPROVED" and meta.get("change_type") in {"INITIAL", "AMEND"}:
             approved.add(doc)
-    return approved - revoked, problems
+    return approved - revoked, revoked, problems
 
 
 def collect_findings(
@@ -378,25 +378,26 @@ def collect_findings(
         for entries in records.values() for record in entries
     )
     v2_proven: set[str] = set()
+    v2_revoked: set[str] = set()
     if has_v2:
-        v2_proven, v2_problems = _verified_v2_documents(root)
+        v2_proven, v2_revoked, v2_problems = _verified_v2_documents(root)
         problems.extend(v2_problems)
     for rel, digest, _approver in approved_documents(root):
         if rel in v2_proven:
             continue
-        candidates = records.get(rel, [])
         proven = False
-        for record in candidates:
-            if str(record.data.get("schema_version")) == "2":
-                continue
-            defects = record_problems(record, now)
-            if defects:
-                problems.append(
-                    f"{record.path}: " + "; ".join(defects)
-                )
-                continue
-            if record.data.get("document_version") == digest:
-                proven = True
+        if rel not in v2_revoked:
+            for record in records.get(rel, []):
+                if str(record.data.get("schema_version")) == "2":
+                    continue
+                defects = record_problems(record, now)
+                if defects:
+                    problems.append(
+                        f"{record.path}: " + "; ".join(defects)
+                    )
+                    continue
+                if record.data.get("document_version") == digest:
+                    proven = True
         if not proven:
             findings.append(Finding(rel, digest))
     return findings, problems

@@ -587,6 +587,9 @@ def validate_repository(
         sup = meta.get("supersedes")
         if not sup:
             continue
+        if not isinstance(sup, str):
+            dag_invalid_ids.add(rec_id)
+            continue
         if sup == rec_id:
             report.errors.append(f"{meta['path']}: record cannot supersede itself ({rec_id})")
             dag_invalid_ids.add(rec_id)
@@ -604,13 +607,52 @@ def validate_repository(
         # Cycle check within v2 chain.
         visited = {rec_id}
         cursor = sup
-        while cursor in v2_records_by_id:
+        while isinstance(cursor, str) and cursor in v2_records_by_id:
             if cursor in visited:
                 report.errors.append(f"{meta['path']}: supersedes cycle detected involving {cursor}")
                 dag_invalid_ids.update(visited)
                 break
             visited.add(cursor)
             cursor = v2_records_by_id[cursor].get("supersedes")
+
+    # Propagate invalid ancestor state down the supersedes chain.  A v2 record
+    # is a valid parent only after signature/schema validation and DAG
+    # validation; legacy v1 parents must have been accepted as grandfathered.
+    valid_v1_ids = set(report.grandfathered_v1)
+    invalid_v2_ids = {
+        rec_id
+        for rec_id, parent in all_records_by_id.items()
+        if str(parent.get("schema_version")) == "2" and rec_id not in valid_v2_ids
+    }
+    invalid_v2_ids.update(dag_invalid_ids)
+
+    changed = True
+    while changed:
+        changed = False
+        for rec_id, meta in v2_records_by_id.items():
+            if rec_id in invalid_v2_ids:
+                continue
+            sup = meta.get("supersedes")
+            if not isinstance(sup, str) or not sup:
+                continue
+            parent = all_records_by_id.get(sup)
+            if parent is None:
+                continue
+            parent_schema = str(parent.get("schema_version"))
+            if parent_schema == "2":
+                parent_invalid = sup in invalid_v2_ids
+            elif parent_schema == "1":
+                parent_invalid = sup not in valid_v1_ids
+            else:
+                parent_invalid = True
+            if parent_invalid:
+                report.errors.append(
+                    f"{meta['path']}: supersedes invalid parent {sup!r} "
+                    "(parent failed signature/schema or DAG validation)"
+                )
+                dag_invalid_ids.add(rec_id)
+                invalid_v2_ids.add(rec_id)
+                changed = True
 
     report.verified_records = [
         meta
