@@ -1,0 +1,126 @@
+work_item_id: AID-2028-016
+title: "docs(attestation): 1-to-1 retroactive attestation for #4137 (457d9d2e0b82, Refs #4109)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Adds a strict 1-to-1 retroactive attestation record and audit work-item for
+  historical ancestor PR #4137 (457d9d2e0b8218f6eb2399a06ec7405c837bf42b, Issue
+  #4109) on release/2026-12-24. Pure non-canonical governance documentation with
+  zero edits to normative specifications, crates/**, or .github/**.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  1-to-1 retroactive attestation targeting release/2026-12-24 for historical PR
+  #4137 (commit 457d9d2e0b8218f6eb2399a06ec7405c837bf42b, unit:issue:4109,4135).
+
+date: "2026-12-24"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-24
+base_commit_sha: "81d153b22d43034e55087f00f80ad48ca900e475"
+
+scope:
+  objective: >-
+    Deliver a clean 1-to-1 retroactive attestation on release/2026-12-24 for
+    historical PR #4137 (457d9d2e0b8218f6eb2399a06ec7405c837bf42b, Issue #4109),
+    documenting engineering audit findings and origin/main merge-tree replay
+    analysis to unblock unit:issue:4109,4135 (#4232 30b04f30f186).
+  in_scope:
+    - "14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    - "docs/en/14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    - "docs/zh-CN/14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    - "14-ai-development/work-items/AID-2028-016/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+  out_of_scope:
+    - "Modifying any files touched by open PRs #4722, #4749, #4750, #4751, or #4752."
+    - "Modifying normative specifications, crates/**, .github/**, or oahcom/aimba-release-train."
+    - "Merging the PR or applying ready-for-release prior to independent 2x blind reviews."
+  acceptance_criteria:
+    - "1-to-1 attestation markers (Aimba-Attests-Commit: 457d9d2e0b8218f6eb2399a06ec7405c837bf42b) appear in commit trailer, PR body, attestation reports, and session evidence."
+    - "Historical PR #4137 diff audited against live workflows/scripts and origin/main merge-tree replay outcome documented with verified root cause."
+    - "All local manifest, claim, base-pointer, blob-pin, placeholder, source-revision, document-management, and git diff --check validations pass."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+  implementation: NOT_APPLICABLE
+
+documentation:
+  - path: "14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    relationship: evidence
+  - path: "docs/en/14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    relationship: evidence
+  - path: "docs/zh-CN/14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2028-016/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+    relationship: reference
+    blob_sha: "7ea9e41f11b06123fbbb291795b60f2abb210d3c"
+  - path: "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: NOT_APPLICABLE
+  summary: >-
+    1-to-1 retroactive attestation record (trilingual report plus AID-2028-016
+    work-item evidence) for historical PR #4137 (457d9d2e0b8218f6eb2399a06ec7405c837bf42b).
+  files_changed:
+    - "14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    - "docs/en/14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    - "docs/zh-CN/14-ai-development/reports/attestations/attest-pr-4137-2026-12-24.md"
+    - "14-ai-development/work-items/AID-2028-016/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+  tests:
+    - "python3 scripts/ci/check_manifest_parse.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_claims.py --base-ref origin/release/2026-12-24 --head-ref HEAD --repository oahcom/AiMemoryBrainArchitecture"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-24"
+    - "python3 scripts/ci/check_work_item_placeholders.py"
+    - "python3 scripts/check_document_management.py --require-changed origin/release/2026-12-24"
+    - "python3 scripts/check_source_revision_pointers.py"
+    - "git diff --check origin/release/2026-12-24"
+
+session_evidence:
+  - role: "1-to-1 retroactive attestation and engineering audit for historical PR #4137 (457d9d2e0b8218f6eb2399a06ec7405c837bf42b, Issue #4109)."
+    issue_refs:
+      - "#4109"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+    executed_prompt_sha256: "52dffdbbba40af6b1822b8607813437bb0759ac2b0274a2136b5bbe85abc6fc3"
+    executed_prompt_bytes: 1428
+    prompt_file_blob_sha: "7ea9e41f11b06123fbbb291795b60f2abb210d3c"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+prompt_sha256: "52dffdbbba40af6b1822b8607813437bb0759ac2b0274a2136b5bbe85abc6fc3"
+prompt_bytes: 1428
+prompt_file_blob_sha: "7ea9e41f11b06123fbbb291795b60f2abb210d3c"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2028-016/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-016/prompt-v1.md"
+  blocker_reason: "Independent 2x blind reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
