@@ -29,7 +29,7 @@ document_metadata:
 - Regression tests: `python3 -m unittest discover -s 08-bmcp-protocol/tests -p 'test_protocol_index_consistency.py' -v`
 - Chinese counterpart: [BMCP 协议消息类型索引](../../zh-CN/08-bmcp-protocol/protocol-index.md)
 - Source: [08-bmcp-protocol/protocol-index.md](../../../08-bmcp-protocol/protocol-index.md)
-- Source revision: 4c26b820c15bd2c9e4bc1338ec6386ba31e2d7ef
+- Source revision: 3c2b2c600c57cc23c3c25e253093a7582f29faff
 
 ## Inventory method and measured result
 
@@ -464,3 +464,8 @@ Promotion out of `CANDIDATE` MUST satisfy: (1) dedicated semantic validator enfo
 ### Umbrella `#1873` (`U-08-BMCP`) Convergence & Ratification Ledger
 
 - [`bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.en.md) (Chinese sibling: [`bmcp-umbrella-1873-convergence-and-ratification-ledger.md`](../../../08-bmcp-protocol/bmcp-umbrella-1873-convergence-and-ratification-ledger.md)): Consolidates child issues (`#348`, `#874`, `#1203`, `#1849`), `BMCP-1.2.17-BASELINE-STATUS-01`, the 22-type conformance matrix, and the `H_OWNER` + `ARCHITECTURE_OWNER` ratification exit gate without promoting `1.2.17` to `canonical-current`.
+
+### Dual-Blindspot Sidecar Schema Placement & `PG7-03` Crosswalk (`#4464`)
+
+- **7 Tier-B Blindspot Types Live in Sidecar Schemas:** The 7 Tier-B `message_type` entries (`I_JF10_TERMINAL_DECISION_OBSERVED`, `OWNER_ADMISSION_ENTRY`, `OWNER_ADMISSION_SNAPSHOT_ATTESTATION`, `OWNER_GATE_RELEASE_ATTESTATION`, `STORAGE_JF10_PARTICIPANT_RESOLVED`, `Storage.PreparedParticipantReceipt`, `Storage.StorageResolutionProof`) are defined exclusively in three sidecar schemas (`schemas/bmcp.applied-ack-1.1.1-jf10-prepared-gid.schema.json`, `schemas/bmcp.recovery-cutoff-1.0.5.schema.json`, `schemas/bmcp.storage-prepared-participant-proof-1.0.0.schema.json`), not inside the unified `schemas/bmcp.coc-jf10-unified-1.2.17.schema.json` envelope schema; dedicated semantic validators and conformance fixtures remain required before `CANDIDATE -> DECIDED`.
+- **`PG7-03` Cross-Family Equivalence Cross-Link:** Per `pg7-03-recovery-cutoff-105-unified-1217-equivalence-contract.md` (distinct from `version-release-policy.yaml`'s closed artifact-status enum `{CANDIDATE, DECIDED, SUPERSEDED, ARCHIVED}`), `1.0.5` remains preserved immutably and classified as `SUPERSEDED_BY_UNIFIED` pointing to the `1.2.17` unified Phase 1 baseline (`BMCP-1.2.17-BASELINE-STATUS-01`).
