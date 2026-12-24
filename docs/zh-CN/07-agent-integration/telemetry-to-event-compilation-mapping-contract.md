@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: "Architecture Governance"
+  steward: Owner C
   lifecycle:
     approval:
       decision_status: Draft
@@ -50,7 +50,7 @@ document_metadata:
 # C 遥测到 B 事件与 E 编译语义映射契约
 
 - 源规范：[07-agent-integration/telemetry-to-event-compilation-mapping-contract.md](../../../07-agent-integration/telemetry-to-event-compilation-mapping-contract.md)
-- 源版本：d1d131dfe820477f4f76c3ffe01d3aa4c36a9595
+- 源版本：7c186ba5f81209e437c9d33d4c8cac2251651b7d
 - **Issue**：#1185（Stage 1 纯架构跨域语义闭环；不授权 Stage 2 实现或数据库 Schema DDL）
 - **Owner**：C（遥测信封）、B（Event/Claim 认识论权威）、E（确定性编译与 `Inferred` 语义）、H（传输 Schema）、I（信任与授权）
 
