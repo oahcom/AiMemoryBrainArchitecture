@@ -378,5 +378,4 @@ The contract freezes verification behavior and bounded offline historical replay
 | Offline historical archive/recovery replay uses a key transitioned from `GRACE` to `REVOKED`, even when the historical timestamp lies within the registered validity window | DENY | Current authoritative RevocationState (revocation strictly overrides grace) |
 
 A revocation event that races an in-flight request MUST be checked again at the request's own commit/disclosure linearization point. If that point has not passed, the request aborts when the current epoch denies it; if it has passed, no retroactive rollback of disclosed bytes is claimed, but all subsequent protected work is stopped and the race is audited.
-<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->
 <!-- aimba-conflict-reconcile: #4084 on release/2026-12-21 -->

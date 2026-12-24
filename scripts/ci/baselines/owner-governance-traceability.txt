@@ -30,7 +30,6 @@ STEWARD_UNAUTHORIZED	03-memory-brain/forget-fence-operation-and-publication-gate
 STEWARD_UNAUTHORIZED	04-memory-compiler/event-store-contract.md
 STEWARD_UNAUTHORIZED	04-memory-compiler/phase-1-event-store-contract-zh-CN.md
 STEWARD_UNAUTHORIZED	04-memory-compiler/phase-1-event-store-contract.md
-STEWARD_UNAUTHORIZED	07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/engineering-memory-data-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/mcp-transport-and-memory-read-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
