@@ -565,5 +565,49 @@ class SingleEventTimestampAndReleaseIdentityTests(unittest.TestCase):
             )
         )
 
+    def test_claim_released_with_mismatched_issue_number_is_rejected(self) -> None:
+        from scripts.ci import work_item_claim_liveness as liveness
+        from scripts.ci import work_item_claim_refs as uniq_claims
+
+        record = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "status": "CLAIMED",
+            "claim": {
+                "pull_request_number": 42,
+                "issue_number": 1765,
+                "source_branch": "work/demo",
+            },
+        }
+        mismatch_issue_event = {
+            "work_item_id": self.WORK_ITEM_ID,
+            "event_type": "CLAIM_RELEASED",
+            "related_pr": 42,
+            "claim_ref_sha": self.CLAIM_SHA,
+            "schema_version": 2,
+            "issue_number": 9999,
+            "source_branch": "work/demo",
+            "created_at": "2026-12-12T01:00:00Z",
+            "event_id": "ev-rel-wrong-issue",
+        }
+        eff_pr, live_problems = liveness.replay_claim_binding_events(
+            record,
+            work_item_id=self.WORK_ITEM_ID,
+            claim_ref_sha=self.CLAIM_SHA,
+            events=[mismatch_issue_event],
+            pr_state_fn=lambda pr, repo: "CLOSED",
+        )
+        self.assertIsNone(eff_pr)
+        self.assertTrue(any("CLAIM_RELEASED" in p and "contradicts claim identity" in p for p in live_problems), live_problems)
+        self.assertFalse(
+            uniq_claims.a_claim_authorises(
+                record,
+                42,
+                events={self.WORK_ITEM_ID: [mismatch_issue_event]},
+                claim_ref_sha=self.CLAIM_SHA,
+                pr_state_fn=lambda pr, repo: "CLOSED",
+            )
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
