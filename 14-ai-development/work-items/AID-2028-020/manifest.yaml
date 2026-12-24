@@ -1,0 +1,119 @@
+work_item_id: AID-2028-020
+title: "test(ci): add contract unit tests for scripts/ci/work_item_claim_records.py (Refs #4809)"
+class: CODE
+risk: R1
+risk_rationale: >-
+  Adds standalone Python 3.11 -S stdlib-only contract unit tests for
+  scripts/ci/work_item_claim_records.py under tests/ci/fast_track/ plus
+  work-item registration evidence. Zero modifications to existing source,
+  workflow, normative specification, or crates/** files.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  Standalone contract unit-test PR targeting release/2026-12-24 for
+  scripts/ci/work_item_claim_records.py (Refs #4809).
+
+date: "2026-12-24"
+repository: oahcom/AiMemoryBrainArchitecture
+pull_request: null
+base_branch: release/2026-12-24
+base_commit_sha: "e01f8076a5813f1a733ce01fdc20a60c035d3184"
+
+scope:
+  objective: >-
+    Add comprehensive, Python 3.11 -S stdlib-only contract unit tests in
+    tests/ci/fast_track/test_work_item_claim_records_contract.py covering
+    scripts/ci/work_item_claim_records.py without modifying any existing
+    source or workflow files.
+  in_scope:
+    - "tests/ci/fast_track/test_work_item_claim_records_contract.py"
+    - "14-ai-development/work-items/AID-2028-020/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+  out_of_scope:
+    - "Modifying scripts/ci/work_item_claim_records.py or any existing source or workflow file."
+    - "Modifying normative specifications or crates/**."
+    - "Merging the PR or applying ready-for-release prior to independent reviews."
+  acceptance_criteria:
+    - "tests/ci/fast_track/test_work_item_claim_records_contract.py passes under /home/ubuntu/.local/bin/python3.11 -S -m unittest with zero third-party imports."
+    - "AID-2028-020 is atomically claimed, projected into work-item-claims, and bound to the opened pull request."
+    - "All required manifest, claim, uniqueness, PR body path-claim, and git diff --check validations exit 0."
+
+evidence:
+  record: "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+  prompt:
+    - "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+  session:
+    - "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+  implementation: "tests/ci/fast_track/test_work_item_claim_records_contract.py"
+
+documentation:
+  - path: "tests/ci/fast_track/test_work_item_claim_records_contract.py"
+    relationship: code
+  - path: "scripts/ci/work_item_claim_records.py"
+    relationship: reference
+  - path: "14-ai-development/work-items/AID-2028-020/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+    relationship: reference
+    blob_sha: "e859e868e4ec7ba9fdd329d2e365ffab7ef551b9"
+  - path: "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+    relationship: evidence
+
+implementation:
+  status: IMPLEMENTED
+  summary: >-
+    Added 15 stdlib-only contract and real-Git integration unit tests in
+    tests/ci/fast_track/test_work_item_claim_records_contract.py covering
+    scripts/ci/work_item_claim_records.py.
+  files_changed:
+    - "tests/ci/fast_track/test_work_item_claim_records_contract.py"
+    - "14-ai-development/work-items/AID-2028-020/manifest.yaml"
+    - "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+  tests:
+    - "/home/ubuntu/.local/bin/python3.11 -S -m unittest tests/ci/fast_track/test_work_item_claim_records_contract.py -v"
+    - "python3 scripts/ci/check_manifest_parse.py"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py"
+    - "python3 scripts/ci/check_work_item_claims.py"
+    - "python3 scripts/ci/check_work_item_uniqueness.py"
+    - "python3 scripts/ci/check_pr_body_path_claims.py"
+    - "git diff --check origin/release/2026-12-24"
+
+session_evidence:
+  - role: "Contract unit-test implementation and work-item evidence registration for scripts/ci/work_item_claim_records.py (Refs #4809)."
+    issue_refs:
+      - "#4809"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+    executed_prompt_sha256: "243cd90c3ac469ed56e3ac0c717bcc98dd9a8e5a67c3c5087bcfab70bfdc0ea1"
+    executed_prompt_bytes: 1772
+    prompt_file_blob_sha: "e859e868e4ec7ba9fdd329d2e365ffab7ef551b9"
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+
+prompt_file: "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+prompt_sha256: "243cd90c3ac469ed56e3ac0c717bcc98dd9a8e5a67c3c5087bcfab70bfdc0ea1"
+prompt_bytes: 1772
+prompt_file_blob_sha: "e859e868e4ec7ba9fdd329d2e365ffab7ef551b9"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2028-020/session-evidence.md"
+    - "14-ai-development/work-items/AID-2028-020/prompt-v1.md"
+  blocker_reason: "Independent 2x blind reviews and Owner acceptance are pending."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
