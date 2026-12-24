@@ -2,7 +2,7 @@
 document_metadata:
   domain: agent-integration
   role: design-specification
-  steward: "Architecture Governance"
+  steward: Owner C
   lifecycle:
     approval:
       decision_status: Draft
