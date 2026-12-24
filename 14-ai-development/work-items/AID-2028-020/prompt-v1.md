@@ -1,8 +1,0 @@
-Create a clean, standalone, zero-overlap contract unit-test PR targeting `release/2026-12-24` in `oahcom/AiMemoryBrainArchitecture` that adds `tests/ci/fast_track/test_work_item_claim_records_contract.py` testing `scripts/ci/work_item_claim_records.py`.
-
-Strict Requirements:
-1. Work in an isolated temporary clone on `vm-43-ubuntu` based on fresh `origin/release/2026-12-24` (clean up `/tmp/...` before finishing).
-2. Create 1 brand-new GitHub Issue in `oahcom/AiMemoryBrainArchitecture` (`test(ci): add contract unit tests for scripts/ci/work_item_claim_records.py`) and link it with `Refs #<issue>` and `Related issue(s): #<issue>` in the commit and PR body.
-3. Read `scripts/ci/work_item_claim_records.py` and existing `tests/ci/fast_track/test_*_contract.py` examples in full. Write comprehensive, real-behavior contract unit tests in `tests/ci/fast_track/test_work_item_claim_records_contract.py` that are 100% Python 3.11 `-S` stdlib-only (no third-party imports like `yaml`, verified with `/home/ubuntu/.local/bin/python3.11 -S -m unittest tests/ci/fast_track/test_work_item_claim_records_contract.py -v`). Do NOT modify any existing source/workflow files.
-4. Allocate and atomically claim a fresh `AID-2028-*` work item (`AID-2028-020`) using the repo's official claim script (`manifest.yaml`, `prompt-v1.md`, `session-evidence.md`), open the PR targeting `release/2026-12-24`, and immediately bind and project the `AID-2028-020` claim to the newly opened PR number via `scripts/ci/bind_claim_to_pull_request.py` and `scripts/ci/claim_work_item.py --repair-projection` so `work_item_uniqueness` and `check_work_item_claims.py` pass with 0 violations.
-5. Verify all local test, manifest, claim, uniqueness, PR body path-claim, and `git diff --check` gates exit 0.
