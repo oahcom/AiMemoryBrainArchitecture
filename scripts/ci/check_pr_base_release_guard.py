@@ -246,7 +246,7 @@ def write_summary(markdown: str) -> None:
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary_path:
         with Path(summary_path).open("a", encoding="utf-8") as handle:
-            handle.write(markdown)
+            handle.write(markdown.rstrip() + "\n")
 
 
 def _invalid_release_ref(number: int, ref: str, role: str) -> tuple[int, str] | None:
@@ -328,13 +328,13 @@ def _future_hotfix_ref(number: int, ref: str, parsed: date | None, today: date, 
                "Reason: pre-creating or using a next-day/future hotfix/YYYY-MM-DD branch is strictly forbidden.")
 
 
-def _run_git(args: list[str], *, check: bool = True) -> subprocess.CompletedProcess[str]:
+def _run_git(args: list[str], *, check: bool = True, timeout: int = 20) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
         ["git", *args],
         check=check,
         capture_output=True,
         text=True,
-        timeout=20,
+        timeout=timeout,
     )
 
 
@@ -365,19 +365,19 @@ def _ensure_hotfix_git_objects(
 ) -> None:
     shallow_proc = _run_git(["rev-parse", "--is-shallow-repository"])
     if shallow_proc.stdout.strip().lower() == "true":
-        _run_git(["fetch", "--no-tags", "--unshallow", "origin"])
+        _run_git(["fetch", "--no-tags", "--unshallow", "origin"], timeout=90)
 
     main_shas = [base_sha]
     if live_main_sha and live_main_sha != base_sha:
         main_shas.append(live_main_sha)
     if any(not _has_commit(sha) for sha in main_shas):
-        _run_git(["fetch", "--no-tags", "origin", "refs/heads/main"])
+        _run_git(["fetch", "--no-tags", "origin", "refs/heads/main"], timeout=90)
         for sha in main_shas:
             if not _has_commit(sha):
                 raise MetadataError(f"Cannot verify hotfix main commit {sha}: commit not found locally.")
 
     if not _has_commit(head_sha):
-        _run_git(["fetch", "--no-tags", "origin", f"refs/heads/{head_ref}"])
+        _run_git(["fetch", "--no-tags", "origin", f"refs/heads/{head_ref}"], timeout=90)
         if not _has_commit(head_sha):
             raise MetadataError(f"Cannot verify hotfix head commit {head_sha}: commit not found locally.")
 
@@ -387,7 +387,10 @@ def _ensure_hotfix_git_objects(
         if not _has_commit(rel_sha)
     ]
     if missing_releases:
-        _run_git(["fetch", "--no-tags", "origin", "refs/heads/release/*:refs/remotes/origin/release/*"])
+        _run_git(
+            ["fetch", "--no-tags", "origin", "+refs/heads/release/*:refs/remotes/origin/release/*"],
+            timeout=90,
+        )
         for rel_branch, rel_sha in missing_releases:
             if not _has_commit(rel_sha):
                 raise MetadataError(
@@ -445,6 +448,8 @@ def verify_hotfix_lineage(
         )
 
     for _, rel_branch, rel_sha in release_tips:
+        if _run_git(["merge-base", "--is-ancestor", rel_sha, live_main_sha], check=False).returncode == 0:
+            continue
         mb_proc = _run_git(["merge-base", "--all", rel_sha, head_sha], check=False)
         if mb_proc.returncode == 1:
             continue

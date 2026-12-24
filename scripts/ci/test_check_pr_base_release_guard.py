@@ -683,15 +683,24 @@ class GuardTests(unittest.TestCase):
         self.assertIn("head.repo.full_name", err)
 
     def test_workflow_checkout_credentials_and_label_triggers(self) -> None:
+        import yaml
+
         wf_dir = Path(__file__).resolve().parents[2] / ".github" / "workflows"
         workflow = (wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
         pr_gate = (wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
+        workflow_doc = yaml.safe_load(workflow)
+        pr_gate_doc = yaml.safe_load(pr_gate)
+
         self.assertIn("uses: actions/checkout@v4", workflow)
         self.assertIn("persist-credentials: false", workflow)
-        self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
-        self.assertIn("branches: [main, 'release/**', 'hotfix/**']", pr_gate)
-        self.assertIn("labeled", pr_gate)
-        self.assertIn("unlabeled", pr_gate)
+        self.assertEqual(workflow_doc.get("permissions"), {"contents": "read"})
+
+        on_block = pr_gate_doc.get("on", pr_gate_doc.get(True))
+        pr_trigger = on_block["pull_request"]
+        self.assertEqual(pr_trigger["branches"], ["main", "release/**", "hotfix/**"])
+        pr_types = pr_trigger["types"]
+        for required_type in ("opened", "synchronize", "reopened", "edited", "labeled", "unlabeled", "ready_for_review"):
+            self.assertIn(required_type, pr_types)
         self.assertIn("check_pr_base_release_guard.py", pr_gate)
 
     def test_same_repo_hotfix_to_main_is_allowed_with_verified_lineage(self) -> None:
@@ -922,6 +931,47 @@ class HotfixRealGitLineageTests(unittest.TestCase):
         code, _, err = self._run_real_guard("hotfix/2026-12-24-stale", self.main_sha, head_sha)
         self.assertEqual(code, 1)
         self.assertIn("not based on latest main", err)
+
+    def test_clean_linear_hotfix_passes_after_remote_release_force_push(self) -> None:
+        self._git(["checkout", "-b", "hotfix/2026-12-24-clean", "main"], cwd=self.work)
+        (self.work / "fix.txt").write_text("minimal fix\n", encoding="utf-8")
+        self._git(["add", "fix.txt"], cwd=self.work)
+        self._git(["commit", "-m", "minimal hotfix"], cwd=self.work)
+        self._git(["push", "-u", "origin", "hotfix/2026-12-24-clean"], cwd=self.work)
+        head_sha = self._rev("HEAD")
+
+        # Rewrite release/2026-12-24 non-fast-forward from a separate clone so self.work
+        # still has the stale origin/release/2026-12-24 tracking ref and lacks the new commit.
+        other = Path(self.temp.name) / "other"
+        self._git(["clone", str(self.origin), str(other)], cwd=Path(self.temp.name))
+        self._git(["config", "user.name", "Other Bot"], cwd=other)
+        self._git(["config", "user.email", "other@example.com"], cwd=other)
+        self._git(["checkout", "-B", "release/2026-12-24", "origin/main"], cwd=other)
+        (other / "rel.txt").write_text("rewritten release history\n", encoding="utf-8")
+        self._git(["add", "rel.txt"], cwd=other)
+        self._git(["commit", "-m", "rewrite release branch"], cwd=other)
+        self._git(["push", "--force", "origin", "release/2026-12-24"], cwd=other)
+        rewritten_rel_sha = self._git(["rev-parse", "HEAD"], cwd=other)
+        self.assertNotEqual(rewritten_rel_sha, self.rel_sha)
+
+        prev_cwd = os.getcwd()
+        try:
+            os.chdir(self.work)
+            result = guard.verify_hotfix_lineage(
+                4793,
+                "hotfix/2026-12-24-clean",
+                self.main_sha,
+                head_sha,
+                [(date(2026, 12, 24), "release/2026-12-24", rewritten_rel_sha)],
+            )
+        finally:
+            os.chdir(prev_cwd)
+        self.assertIsNone(result)
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-24-clean", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("verified clean main lineage", out)
+        self.assertEqual(err, "")
 
 
 class WorkflowContractTests(unittest.TestCase):
