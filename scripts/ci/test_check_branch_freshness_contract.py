@@ -18,7 +18,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+REPO_ROOT = Path(__file__).resolve().parents[2]
 SCRIPTS_DIR = REPO_ROOT / "scripts"
 GATE_SCRIPT = SCRIPTS_DIR / "ci" / "check_branch_freshness.py"
 
@@ -26,7 +26,7 @@ for _import_dir in (str(SCRIPTS_DIR / "ci"), str(SCRIPTS_DIR)):
     if _import_dir not in sys.path:
         sys.path.insert(0, _import_dir)
 
-import bilingual_config  # noqa: E402
+import check_bilingual_docs  # noqa: E402
 import check_branch_freshness as gate  # noqa: E402
 
 SUBPROCESS_TIMEOUT_S = 30
@@ -71,9 +71,9 @@ def _init_minimal_repo(tmp_dir: Path) -> Path:
 
     # check_bilingual_docs validates NORMATIVE_ROOTS dirs and EMBEDDED_BILINGUAL_SOURCES
     # files on disk at import time; keep them tracked so branch switches preserve them.
-    for root_name in sorted(bilingual_config.NORMATIVE_ROOTS):
+    for root_name in sorted(check_bilingual_docs.NORMATIVE_ROOTS):
         _write_file(repo, f"{root_name}/.gitkeep", "")
-    for rel_source in sorted(bilingual_config.EMBEDDED_BILINGUAL_SOURCES):
+    for rel_source in sorted(check_bilingual_docs.EMBEDDED_BILINGUAL_SOURCES):
         _write_file(repo, rel_source, "embedded bilingual fixture\n")
 
     _write_file(repo, "00-governance/policy.md", "policy v1\n")
