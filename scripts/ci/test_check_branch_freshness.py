@@ -10,6 +10,8 @@ branch is stale.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import os
 import shutil
 import subprocess
@@ -20,6 +22,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 GATE = HERE / "check_branch_freshness.py"
 REPO = HERE.parents[1]
+if str(HERE) not in sys.path:
+    sys.path.insert(0, str(HERE))
+import check_branch_freshness as gate  # noqa: E402
 # Real paths in this pure-architecture tree. `scripts/ci` and `docs/en` are
 # real guarded classes; never fabricate deleted `crates/` directories.
 SCRIPT_FILE = "scripts/ci/check_test_reachability.py"
@@ -251,6 +256,109 @@ def main() -> int:
             delete_conflict_head,
             repo,
         )
+
+        # Helper boundary checks (pure unit assertions, no extra repo copy).
+        RESULTS.append((
+            "GUARDED_ROOTS includes normative, bilingual, and scripts/ci",
+            all(r in gate.GUARDED_ROOTS for r in ("00-governance", "14-ai-development", "docs/en", "docs/zh-CN", "scripts/ci")),
+            f"GUARDED_ROOTS={sorted(gate.GUARDED_ROOTS)}",
+        ))
+        RESULTS.append((
+            "names() parses NUL-separated paths preserving spaces",
+            gate.names("\0docs/en/file with spaces.md\0\0scripts/ci/check.py\0README.md\0")
+            == {"docs/en/file with spaces.md", "scripts/ci/check.py", "README.md"}
+            and gate.names("") == set()
+            and gate.names("\0\0") == set(),
+            "names() mismatch",
+        ))
+        guarded_ok = all(
+            gate.is_guarded(p)
+            for p in ("00-governance", "00-governance/policy.md", "docs/en", "docs/zh-CN", "scripts/ci", "scripts/ci/check_branch_freshness.py")
+        ) and all(
+            not gate.is_guarded(p)
+            for p in ("", "README.md", "00-governance-extra/file.md", "docs/english/spec.md", "docs/zh-CN-alt/spec.md", "scripts/ci-extra/tool.py")
+        )
+        RESULTS.append(("is_guarded() enforces exact and prefix boundaries", guarded_ok, "is_guarded() boundary mismatch"))
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            undec_code = gate.undecidable("test reason")
+        RESULTS.append((
+            "undecidable() emits ::error:: and returns exit 2",
+            undec_code == 2 and "::error::branch freshness cannot be determined: test reason" in buf.getvalue(),
+            f"code={undec_code} out={buf.getvalue()!r}",
+        ))
+
+        # Case 12: whitespace-padded identical BASE/HEAD is fresh.
+        case("whitespace-padded identical BASE/HEAD is fresh", 0, f"fresh: {base[:9]}", f"  {base} ", f"\t{base}\n", repo)
+
+        # Case 13: unrelated orphan history fails closed (exit 2).
+        git(repo, "checkout", "--orphan", "unrelated-orphan")
+        git(repo, "rm", "-rfq", ".")
+        (repo / "orphan.txt").write_text("orphan\n", encoding="utf-8")
+        git(repo, "add", "orphan.txt")
+        git(repo, "commit", "-qm", "orphan root")
+        orphan_sha = git(repo, "rev-parse", "HEAD")
+        git(repo, "checkout", "-q", advanced)
+        case("unrelated orphan history fails closed", 2, "no merge base for", base, orphan_sha, repo)
+
+        # Case 14: PR deletes a guarded file while base modifies it.
+        git(repo, "checkout", "-q", "-b", "pr-deletes-doc", base)
+        git(repo, "rm", "-q", DOC_FILE)
+        git(repo, "commit", "-qm", "PR deletes guarded doc")
+        pr_del_head = git(repo, "rev-parse", "HEAD")
+        case("PR deletion overlaps base modification on guarded file", 1, "both-sides: " + DOC_FILE, advanced, pr_del_head, repo)
+
+        # Case 15: base renames a guarded file -> blocks overlap on both old and new paths.
+        git(repo, "checkout", "-q", "-b", "base-renames-doc", base)
+        renamed_doc = "docs/en/00-governance/architecture-invariants-renamed.md"
+        git(repo, "mv", DOC_FILE, renamed_doc)
+        git(repo, "commit", "-qm", "base renames guarded doc")
+        renamed_base = git(repo, "rev-parse", "HEAD")
+        case("base rename blocks stale PR editing old guarded path", 1, "guarded: " + DOC_FILE, renamed_base, doc_head, repo)
+        git(repo, "checkout", "-q", "-b", "pr-creates-renamed", base)
+        (repo / renamed_doc).write_text("new file at renamed path\n", encoding="utf-8")
+        git(repo, "add", renamed_doc)
+        git(repo, "commit", "-qm", "PR adds renamed path")
+        pr_new_renamed = git(repo, "rev-parse", "HEAD")
+        case("base rename blocks stale PR adding new guarded path", 1, "guarded: " + renamed_doc, renamed_base, pr_new_renamed, repo)
+
+        # Case 16: guarded path containing spaces is detected via NUL-delimited diff.
+        spaced_doc = "docs/en/00-governance/spec with spaces.md"
+        git(repo, "checkout", "-q", "-b", "base-spaced", base)
+        (repo / spaced_doc).write_text("v1\n", encoding="utf-8")
+        git(repo, "add", spaced_doc)
+        git(repo, "commit", "-qm", "add spaced doc")
+        base_spaced = git(repo, "rev-parse", "HEAD")
+        (repo / spaced_doc).write_text("v2 on base\n", encoding="utf-8")
+        git(repo, "commit", "-qam", "base updates spaced doc")
+        base_spaced_next = git(repo, "rev-parse", "HEAD")
+        git(repo, "checkout", "-q", "-b", "pr-spaced", base_spaced)
+        (repo / spaced_doc).write_text("v2 on pr\n", encoding="utf-8")
+        git(repo, "commit", "-qam", "PR updates spaced doc")
+        pr_spaced = git(repo, "rev-parse", "HEAD")
+        case("guarded path with spaces detected via NUL diff", 1, "guarded: " + spaced_doc, base_spaced_next, pr_spaced, repo)
+
+        # Case 17: >20 conflicting guarded paths truncates output with '... and 2 more'.
+        bulk_paths = [f"docs/en/00-governance/bulk_{i:02d}.md" for i in range(22)]
+        git(repo, "checkout", "-q", "-b", "base-bulk", base)
+        for p in bulk_paths:
+            (repo / p).write_text("base bulk\n", encoding="utf-8")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "base adds 22 guarded docs")
+        base_bulk = git(repo, "rev-parse", "HEAD")
+        git(repo, "checkout", "-q", "-b", "pr-bulk", base)
+        for p in bulk_paths:
+            (repo / p).write_text("pr bulk\n", encoding="utf-8")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-qm", "PR adds 22 guarded docs")
+        pr_bulk = git(repo, "rev-parse", "HEAD")
+        bulk_code, bulk_out = run_gate(repo, base_bulk, pr_bulk)
+        guarded_lines = [ln for ln in bulk_out.splitlines() if ln.startswith("  guarded: ")]
+        RESULTS.append((
+            "more than 20 conflicting guarded paths truncates output",
+            bulk_code == 1 and len(guarded_lines) == 20 and "  ... and 2 more" in bulk_out,
+            f"exit={bulk_code} guarded_lines={len(guarded_lines)}\n{bulk_out}",
+        ))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
