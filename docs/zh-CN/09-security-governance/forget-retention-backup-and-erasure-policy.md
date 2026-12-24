@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Canonical source blob f14cb2149ca3f817229533005ab89dbdc7f0b3a8 on session-i-security-governance-2026-11-16"
+        - "Canonical source blob 295c084e7e837582b9018e52a39e27bb861a69f5 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
@@ -46,6 +46,9 @@ document_metadata:
     source: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
 ---
 # Forget、保留、备份与物理擦除政策
+
+- 源规范：[规范性原文](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)
+- 源版本：295c084e7e837582b9018e52a39e27bb861a69f5
 
 ## 中文镜像状态
 
@@ -476,4 +479,3 @@ All policy decisions remain subject to the OPEN register. This document does not
 6. **Fail-closed：** I 控制面不可用、损坏、不完整、回滚或不可验证时，拒绝 Restore，并拒绝受影响读取、发布、索引重建及交付。Backup 本地计数器、本地投影、缓存或人工覆盖均不可替代。仅在 D/I 协调及证明通过后解除闭锁。
 
 以上是架构义务，不代表生产控制面、分布式锁、物理擦除执行器或恢复测试已经存在。
-<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

@@ -640,6 +640,7 @@ jobs:
           OUTCOME_PCT_HISTORICAL_REGRESSION: ${{ steps.pct_historical_regression.outcome }}
           OUTCOME_PCT_UPLOAD_SNAPSHOTS: ${{ steps.pct_upload_snapshots.outcome }}
           OUTCOME_PCT_ENFORCE_RATCHET: ${{ steps.pct_enforce_ratchet.outcome }}
+          OUTCOME_PCT_BASE_RESOLUTION_TESTS: ${{ steps.pct_base_resolution_tests.outcome }}
         run: |
           set -euo pipefail
           failed=()
@@ -693,6 +694,7 @@ jobs:
           check_outcome "pct_historical_regression" "$OUTCOME_PCT_HISTORICAL_REGRESSION"
           check_outcome "pct_upload_snapshots" "$OUTCOME_PCT_UPLOAD_SNAPSHOTS"
           check_outcome "pct_enforce_ratchet" "$OUTCOME_PCT_ENFORCE_RATCHET"
+          check_outcome "pct_base_resolution_tests" "$OUTCOME_PCT_BASE_RESOLUTION_TESTS"
           if [ "${#failed[@]}" -gt 0 ]; then
             echo "::error::Work Item manifest schema consolidated gates failed (${#failed[@]} step(s)): ${failed[*]}"
             printf ' - %s\n' "${failed[@]}"

@@ -15,7 +15,7 @@ document_metadata:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference:
-        - "Canonical source blob f14cb2149ca3f817229533005ab89dbdc7f0b3a8 on session-i-security-governance-2026-11-16"
+        - "Canonical source blob 295c084e7e837582b9018e52a39e27bb861a69f5 on session-i-security-governance-2026-11-16"
         - "AID-2026-109 bilingual source mirror; translation parity not implied"
       revocation: null
     evidence_verification:
@@ -46,6 +46,9 @@ document_metadata:
     source: "09-security-governance/forget-retention-backup-and-erasure-policy.md"
 ---
 # Forget, Retention, Backup and Physical Erasure Policy
+
+- Source: [Normative source](../../../09-security-governance/forget-retention-backup-and-erasure-policy.md)
+- Source revision: 295c084e7e837582b9018e52a39e27bb861a69f5
 
 - Owner: Session I
 - Status: **CANDIDATE global governance contract; D/E/F/G/H implementation and external-recipient proof OPEN**
@@ -459,4 +462,3 @@ The four lifecycles remain independent; they are not collapsed into one state ma
 6. **Fail-closed, including I's own rollback:** I MUST verify its own current state against a trusted monotonic checkpoint whose authority is independent of the I control-plane storage and the protected database/backup set (for example, an independently witnessed append-only checkpoint or external anchor receipt). Verification MUST establish that the observed I high-water is not older than the last trusted checkpoint and that its checkpoint digest/sequence and predecessor continuity match. An I-local counter or a copy of the same I database is not an independent witness. If the current I high-water, external-anchor receipt, monotonic continuity or D-to-I acknowledgement cannot be proven—or I is unavailable, corrupt, incomplete, rolled back or unverifiable—reject restore and deny affected reads, publication, index rebuild and delivery. No backup-local counter, local projection, cache or manual override substitutes. Reopen only after independently verified I checkpoint, D/I reconciliation and catch-up proof.
 
 These are architecture obligations, not claims that a production control plane, distributed lock, physical-erasure executor or recovery test already exists.
-<!-- aimba-supersedes-reconcile: 9743196158394f449e2545ee8b7e347fe1545ab4 (Wave 2 Batch 3) -->

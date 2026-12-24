@@ -31,6 +31,10 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+
 if __package__:
     from scripts.ci.issue_closure_reconcile import (
         compute_since_timestamp,

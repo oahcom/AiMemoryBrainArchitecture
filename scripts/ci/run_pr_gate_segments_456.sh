@@ -318,7 +318,9 @@ for item in "4:Segment 4 - Repository hygiene" "5:Segment 5 - Work Item manifest
   idx="${item%%:*}"
   title="${item#*:}"
   echo "===== ${title} ====="
-  [ -f "$seg_dir/seg${idx}.log" ] && cat "$seg_dir/seg${idx}.log"
+  if [ -f "$seg_dir/seg${idx}.log" ]; then
+    cat "$seg_dir/seg${idx}.log"
+  fi
   if [ -n "$REAL_STEP_SUMMARY" ] && [ -f "$seg_dir/seg${idx}.summary.md" ]; then
     cat "$seg_dir/seg${idx}.summary.md" >> "$REAL_STEP_SUMMARY"
   fi
