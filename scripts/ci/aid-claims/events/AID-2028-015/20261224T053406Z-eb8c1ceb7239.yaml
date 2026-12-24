@@ -1,0 +1,12 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261224T053406Z-eb8c1ceb7239
+work_item_id: AID-2028-015
+actor: oahcom0831-design
+created_at: '2026-12-24T05:34:11Z'
+reason: 'Bind existing issue-originated claim AID-2028-015 to PR #4752'
+related_pr: 4752
+claim_ref_sha: 2e76ca57638127e3b83fbb92a5e5d501330558dd
+issue_number: 3420
+source_branch: docs/attest-pr-4238-20261224-v1
+repository: oahcom/AiMemoryBrainArchitecture
