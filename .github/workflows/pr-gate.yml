@@ -654,6 +654,15 @@ jobs:
             ${{ runner.temp }}/fast_track_ack_status.md
           if-no-files-found: ignore
 
+      - name: Run issue-closure audit and reconcile unit tests
+        id: issue_closure_unit_tests
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_audit_clients.py'
+          python3 -m unittest discover -s scripts/ci -p 'test_issue_closure_reconcile.py'
+
       - name: Release PR Owner Gate unit tests
         id: release_pr_owner_gate_tests
         if: always() && !cancelled()
