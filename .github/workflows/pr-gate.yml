@@ -388,25 +388,6 @@ jobs:
           python3 scripts/ci/test_check_branch_freshness.py
           python3 scripts/ci/check_branch_freshness.py
 
-      - name: PR Base Release Guard (enforce-release-base)
-        id: pr_base_release_guard
-        if: >-
-          always() && !cancelled() && github.event_name == 'pull_request' &&
-          ((github.event.action != 'labeled' &&
-            github.event.action != 'unlabeled' &&
-            (github.event.action != 'edited' ||
-              github.event.changes.body != null ||
-              github.event.changes.base != null)) ||
-            github.event.label.name == 'allow-stale-release-carryover' ||
-            github.event.label.name == 'allow-main-base')
-        continue-on-error: true
-        env:
-          GH_EVENT_PATH: ${{ github.event_path }}
-        run: |
-          set -euo pipefail
-          python3 scripts/ci/test_check_pr_base_release_guard.py
-          python3 scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
-
       - name: Required context execution tests (hard gate)
         id: required_context_execution_tests
         if: always() && !cancelled()
@@ -446,6 +427,33 @@ jobs:
           path: _trusted_base
           fetch-depth: 1
           persist-credentials: false
+
+      - name: PR Base Release Guard (enforce-release-base)
+        id: pr_base_release_guard
+        if: always() && !cancelled() && github.event_name == 'pull_request'
+        continue-on-error: false
+        shell: bash
+        env:
+          GH_EVENT_PATH: ${{ github.event_path }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then
+            echo "::error::PR Base Release Guard failed closed: trusted base checkout did not succeed." >&2
+            exit 1
+          fi
+          python3 scripts/ci/test_check_pr_base_release_guard.py
+          if [ ! -f "_trusted_base/scripts/ci/check_pr_base_release_guard.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then
+            echo "::notice::Base lacks PR Base Release Guard files; staging trusted copies from origin/main."
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            for rel in scripts/ci/check_pr_base_release_guard.py scripts/ci/markdown_strip.py; do
+              if ! git show "origin/main:${rel}" > "_trusted_base/${rel}"; then
+                echo "::error::PR Base Release Guard failed closed: ${rel} unavailable on trusted base or origin/main." >&2
+                exit 1
+              fi
+            done
+          fi
+          env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
 
       - name: Session Evidence - self-test trusted base and PR head
         id: se_selftest
@@ -725,6 +733,7 @@ jobs:
             "release_pr_owner_gate=${{ steps.release_pr_owner_gate.outcome }}"
           )
           if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
             hard_pairs+=("Validate PR-Issue linkage=${{ steps.pr_issue_linkage.outcome }}")
           fi
           for pair in "${hard_pairs[@]}"; do
@@ -751,19 +760,23 @@ jobs:
             echo "|---|---|---|"
           } >> "$GITHUB_STEP_SUMMARY"
 
-          for pair in \
-            "setup_python=${{ steps.setup_python.outcome }}" \
-            "python_deps=${{ steps.python_deps.outcome }}" \
-            "pr_context=${{ steps.pr_context.outcome }}" \
-            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}" \
-            "PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}" \
-            "Required context drift=${{ steps.required_context_drift.outcome }}" \
-            "checkout_base=${{ steps.checkout_base.outcome }}" \
-            "Session Evidence self-test=${{ steps.se_selftest.outcome }}" \
-            "Session Evidence validate=${{ steps.se_validate.outcome }}" \
-            "Session Evidence bind=${{ steps.se_bind.outcome }}" \
-            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}" \
-            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"; do
+          advisory_pairs=(
+            "setup_python=${{ steps.setup_python.outcome }}"
+            "python_deps=${{ steps.python_deps.outcome }}"
+            "pr_context=${{ steps.pr_context.outcome }}"
+            "Branch freshness vs base=${{ steps.branch_freshness.outcome }}"
+            "Required context drift=${{ steps.required_context_drift.outcome }}"
+            "checkout_base=${{ steps.checkout_base.outcome }}"
+            "Session Evidence self-test=${{ steps.se_selftest.outcome }}"
+            "Session Evidence validate=${{ steps.se_validate.outcome }}"
+            "Session Evidence bind=${{ steps.se_bind.outcome }}"
+            "Session identity ratchet=${{ steps.session_identity_ratchet.outcome }}"
+            "Validate Fast-Track Owner ACKs=${{ steps.fast_track_owner_ack.outcome }}"
+          )
+          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then
+            advisory_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")
+          fi
+          for pair in "${advisory_pairs[@]}"; do
             label="${pair%%=*}"
             val="${pair#*=}"
             case "$val" in
