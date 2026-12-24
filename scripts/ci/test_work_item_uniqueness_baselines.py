@@ -470,5 +470,251 @@ class SchemaVersionBoolConfusionTests(unittest.TestCase):
                 os.chdir(old_cwd)
 
 
+_WORK_ITEMS_ROOT = "14-ai-development/work-items"
+SCRIPT_PATH = SCRIPT
+
+
+class CheckWorkItemUniquenessCliContractTests(unittest.TestCase):
+    """End-to-end CLI contract tests for scripts/ci/check_work_item_uniqueness.py."""
+
+    @staticmethod
+    def _run_cli(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [sys.executable, str(SCRIPT_PATH), *args],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=30,
+            check=False,
+        )
+
+    def test_unique_4_digit_aid_short_fix_and_yml_extension_pass(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo, _ = init_repo(Path(tmp_dir))
+            base = commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/AID-2026-101/manifest.yaml",
+                "work_item_id: AID-2026-101\n",
+                "base item",
+            )
+            commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/AID-2026-1002/manifest.yaml",
+                "work_item_id: AID-2026-1002\n",
+                "4-digit aid",
+            )
+            commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/FIX-2026-A/manifest.yaml",
+                "work_item_id: FIX-2026-A\n",
+                "short fix item",
+            )
+            head = commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/FIX-2026-CI-01/manifest.yml",
+                "work_item_id: FIX-2026-CI-01\n",
+                "fix yml item",
+            )
+            proc = self._run_cli(repo, "--base", base, "--head", head)
+
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("WORK-ITEM UNIQUENESS: PASS", proc.stdout)
+        self.assertIn("introduced=3", proc.stdout)
+        self.assertIn("shared=1", proc.stdout)
+
+    def test_invalid_conflicting_and_unauthorized_identity_shapes_fail(self) -> None:
+        cases = (
+            (
+                "bad_id_format",
+                "work_item_id: BAD-ID\n",
+                "work_item_id is not a valid work-item id",
+            ),
+            (
+                "lowercase_aid",
+                "work_item_id: aid-2026-001\n",
+                "work_item_id is not a valid work-item id",
+            ),
+            (
+                "conflicting_fields",
+                "work_item_id: AID-2026-001\naid: AID-2026-002\n",
+                "conflicting work-item identity declarations",
+            ),
+            (
+                "wrong_record_type",
+                (
+                    "record_type: OTHER_TYPE\n"
+                    "work_item:\n"
+                    "  proposed_id: AID-2026-004\n"
+                    "  identifier_status: coordinator_verified_unique_see_identifier_evidence\n"
+                ),
+                "record_type must be 'STAGE_0_WORK_ITEM_REGISTRATION'",
+            ),
+        )
+        for label, yaml_body, expected_msg in cases:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    repo, base = init_repo(Path(tmp_dir))
+                    head = commit_file(
+                        repo,
+                        f"{_WORK_ITEMS_ROOT}/AID-2026-001/manifest.yaml",
+                        yaml_body,
+                        label,
+                    )
+                    proc = self._run_cli(repo, "--base", base, "--head", head)
+
+                self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                self.assertIn("WORK_ITEM_ID_MISSING", proc.stdout)
+                self.assertIn(expected_msg, proc.stdout)
+                self.assertIn("WORK-ITEM UNIQUENESS: VIOLATION", proc.stdout)
+
+    def test_duplicate_work_item_id_same_directory_yaml_and_yml_isolated(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo, base = init_repo(Path(tmp_dir))
+            commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/AID-2026-301/manifest.yaml",
+                "work_item_id: AID-2026-301\n",
+                "canonical yaml",
+            )
+            head = commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/AID-2026-301/manifest.yml",
+                "work_item_id: AID-2026-301\n",
+                "duplicate yml in same directory",
+            )
+            proc = self._run_cli(repo, "--base", base, "--head", head)
+
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("DUPLICATE_WORK_ITEM_ID AID-2026-301", proc.stdout)
+        self.assertIn("is declared by 2 record paths in the candidate tree", proc.stdout)
+        self.assertNotIn("WORK_ITEM_PATH_ID_MISMATCH", proc.stdout)
+        self.assertIn("WORK-ITEM UNIQUENESS: VIOLATION", proc.stdout)
+
+    def test_unparseable_and_non_mapping_manifest_return_incomplete_with_reason(
+        self,
+    ) -> None:
+        cases = (
+            ("unparseable", "work_item_id: [unterminated\n", "is unreadable:"),
+            ("non_mapping", "- item1\n- item2\n", "is not a mapping"),
+        )
+        for label, bad_yaml, expected_reason in cases:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    repo, base = init_repo(Path(tmp_dir))
+                    head = commit_file(
+                        repo,
+                        f"{_WORK_ITEMS_ROOT}/AID-2026-450/manifest.yaml",
+                        bad_yaml,
+                        label,
+                    )
+                    proc = self._run_cli(repo, "--base", base, "--head", head)
+
+                self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                self.assertIn("WORK-ITEM UNIQUENESS: INCOMPLETE", proc.stdout)
+                self.assertIn(expected_reason, proc.stdout)
+
+    def test_non_canonical_paths_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo, base = init_repo(Path(tmp_dir))
+            commit_file(repo, f"{_WORK_ITEMS_ROOT}/README.md", "ignored\n", "readme")
+            commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/NOTES/manifest.yaml",
+                "not: a-record\n",
+                "non-id dir",
+            )
+            commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/AID-2026-501/nested/manifest.yaml",
+                "work_item_id: AID-2026-501\n",
+                "nested path",
+            )
+            head = commit_file(
+                repo,
+                f"{_WORK_ITEMS_ROOT}/AID-2026-501/manifest.yaml",
+                "work_item_id: AID-2026-501\n",
+                "canonical",
+            )
+            proc = self._run_cli(repo, "--base", base, "--head", head)
+
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("WORK-ITEM UNIQUENESS: PASS", proc.stdout)
+        self.assertIn("introduced=1", proc.stdout)
+
+    def test_candidate_introduced_in_tree_ledger_rejected_with_retirement_reason(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo, base = init_repo(Path(tmp_dir))
+            head = commit_file(
+                repo,
+                LEDGER,
+                "schema_version: 1\nclaims: []\n",
+                "candidate adds ledger",
+            )
+            proc = self._run_cli(repo, "--base", base, "--head", head)
+
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("WORK-ITEM UNIQUENESS: INCOMPLETE", proc.stdout)
+        self.assertIn("in-tree ledger bootstrap is retired", proc.stdout)
+
+    def test_malformed_base_ledger_schema_version_returns_incomplete(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo, _ = init_repo(Path(tmp_dir))
+            base = commit_file(
+                repo,
+                LEDGER,
+                "schema_version: 99\nclaims: []\n",
+                "bad schema version",
+            )
+            proc = self._run_cli(repo, "--base", base, "--head", base)
+
+        self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+        self.assertIn("WORK-ITEM UNIQUENESS: INCOMPLETE", proc.stdout)
+        self.assertIn("does not declare schema_version: 1", proc.stdout)
+
+    def test_cli_boundary_and_argument_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            repo, _ = init_repo(Path(tmp_dir))
+            base = commit_file(
+                repo,
+                LEDGER,
+                "schema_version: 1\nclaims: []\n",
+                "ledger",
+            )
+
+            missing_head = self._run_cli(repo, "--base", base)
+            self.assertEqual(missing_head.returncode, 2)
+            self.assertIn("missing required ref(s): --head", missing_head.stdout)
+
+            missing_base = self._run_cli(repo, "--head", base)
+            self.assertEqual(missing_base.returncode, 2)
+            self.assertIn("missing required ref(s): --base", missing_base.stdout)
+
+            pr_no_repo = self._run_cli(
+                repo, "--base", base, "--head", base, "--pull-request", "42"
+            )
+            self.assertEqual(pr_no_repo.returncode, 2)
+            self.assertIn("--pull-request requires --repository", pr_no_repo.stdout)
+
+            bad_ref = self._run_cli(
+                repo, "--base", base, "--head", "nonexistent-ref-xyz"
+            )
+            self.assertEqual(bad_ref.returncode, 2)
+            self.assertIn(
+                "git rev-parse --verify nonexistent-ref-xyz^{commit} exited 128",
+                bad_ref.stdout,
+            )
+
+            auth_no_remote = self._run_cli(
+                repo, "--base", base, "--head", base, "--registry-ref", base
+            )
+            self.assertEqual(auth_no_remote.returncode, 2)
+            self.assertIn(
+                "authoritative mode requires --remote", auth_no_remote.stdout
+            )
+
+
 if __name__ == "__main__":
     unittest.main()
