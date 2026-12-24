@@ -5,22 +5,33 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Draft
-      approver: null
-      decision_date: null
-      approved_version: null
+      decision_status: Under-Review
+      approver: "oahcom"
+      decision_date: "2026-12-04"
+      approved_version:
+        scheme: content-hash
+        value: "4b2702045a3e203361dcfc8899d5ad39561c1cd8a1ff24172f02359e9915d2fc"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - "09-security-governance/approval-records/APR-2026-0008.yaml"
+      revocation: null
     evidence_verification:
-      verification_status: Unverified
+      verification_status: "Verified"
+      last_verified_date: "2026-12-09"
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
-    canonical_status: Non-Canonical
+    canonical_status: Canonical
     normative_status: Normative
     canonical_conflict_status: None
+    canonical_scope_id: "architecture/architecture-freeze-v3-contract"
+    canonical_scope: "Architecture freeze v3 bilingual contract (Normative SSOT)"
+    canonical_scope_keywords:
+      - "architecture-freeze"
+      - "v3-contract"
+      - "bilingual-ssot"
   bilingual_counterpart:
     source: null
     en: null
@@ -30,7 +41,6 @@ document_metadata:
 # Sources and Status
 
 ## Source Documents and Evidence Boundary
-
 The source decision record is:
 
 - `D:\code\opencode-supervisor\research_reports\ARCH_FREEZE_2180_2186_V3.md` — 169 lines, read-only and not ingested into the repository.
@@ -39,21 +49,19 @@ The source decision record is:
 The source files above are external read-only materials and are not distributed with the repository. This document is the sole verifiable carrier of the frozen decisions within the repository. It records the approved requirements and their applicability; it does not claim that implementation or verification has been completed.
 
 ## Approval and Freeze Status
-
 - Historical Owner approval time: `2026-12-02 18:10` (Owner comment `7342121372` on issue #2180).
-- Historical version-specific approval record: `APR-2026-0008`, approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
-- Current document version status: `Draft` / `Pending-Reapproval`. PR #2746 added Known Debt content after that approval record, and PR #2832 subsequently reconciled Appendix D and recorded the BR-06 provenance verdict. Neither change is covered by the historical version-specific approval; no Owner reapproval for the current body is recorded.
+- Historical version-specific approval record: `APR-2026-0008` (for this English normative SSOT `.en.md`; paired Chinese informative mirror record is `APR-2026-0007`), approved by `oahcom` at `2026-12-04 14:00 +08:00`; its external anchor is issue #2686 comment `7402952042`.
+- Current document version status: `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` (verified on `2026-12-09` under Issue #3116 SSOT convergence, incorporating PR #2746 Known Debt content, PR #2832 Appendix D reconciliation and BR-06 provenance verdict, and the #3116 bilingual governance alignment; awaiting Owner re-approval to supersede historical record `APR-2026-0008`).
 - Architecture review freeze order: `LIFTED`.
 - Approved scope: the complete V3 decision set, including OD-01–OD-04 and the per-issue decisions #2180–#2186.
 - Baseline recorded by the source: `origin/main @ 5df3a0daba`.
 - Latest tracked baseline recorded by the source, including #2206: `origin/main @ 44b05c15dc`.
 
-The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. The historical Owner approval authorized execution against those frozen decisions; it does not waive the evidence requirements or red-team acceptance gates, and it does not constitute approval of the current document body after PR #2746's Known Debt registration and PR #2832's Appendix D reconciliation. Neither the historical approval nor the current `Draft` / `Pending-Reapproval` status means that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
+The V3 decision set incorporates the negotiation chain, red-team findings BR-01–BR-07 and NT-01–NT-10, and acceptance gates RT-01–RT-20. Historical Owner approval (`APR-2026-0008`) authorized execution against the frozen V3 baseline; the current revision (including PR #2746's Known Debt registration, PR #2832's Appendix D reconciliation, and Issue #3116's SSOT convergence) is `Under-Review` / `Not-Applicable-To-Current-Version` / `Pending-Reapproval` awaiting Owner re-approval. Neither historical approval nor pending re-approval waives evidence requirements or red-team acceptance gates, and does not mean that any acceptance gate has passed. Every acceptance gate must still be verified item by item against actual implementation and test evidence.
 
 # §1 Scope, Authority and Applicability
 
 ## 1.1 Scope
-
 This document records the V3 architecture decisions for the `oahcom/AiMemoryBrainArchitecture` repository. Its scope covers:
 
 - The workspace architecture and dependency boundaries across all 14 crates, together with `benchmarks/brain-bench`.
@@ -66,13 +74,11 @@ This document records the V3 architecture decisions for the `oahcom/AiMemoryBrai
 - The RT-01–RT-20 red-team acceptance gates.
 
 ## 1.2 Authority
+The V3 decisions were historically approved by the Owner (`APR-2026-0008`) and remain normative within their stated scope. The current document body—including the #2746 Known Debt registration, the #2832 Appendix D reconciliation, and the #3116 SSOT governance convergence—is `Under-Review` (`Not-Applicable-To-Current-Version`, `Pending-Reapproval`) as verified on `2026-12-09` and awaits Owner re-approval. Where an implementation, document, test, or existing interface conflicts with these frozen V3 decisions, this contract governs unless Architecture Governance or the Owner explicitly approves a subsequent change.
 
-The V3 decisions were historically approved by the Owner and remain normative within their stated scope. The current document body includes the later #2746 Known Debt registration and the subsequent #2832 Appendix D reconciliation, and remains pending reapproval; the historical approval is not a claim that this current body is approved. Where an implementation, document, test, or existing interface conflicts with the historically approved decisions, those decisions govern unless the Owner explicitly approves a subsequent change.
-
-This document is `Non-Canonical` but `Normative`. It carries the approved decisions into the repository; it does not replace the external source record or claim to be the canonical source of every implementation detail.
+This document is `Canonical` and `Normative` as the in-repository SSOT for the V3 architecture freeze contract. It carries the approved decisions into the repository; it does not replace the external read-only source record or claim to be the canonical source of every implementation detail.
 
 ## 1.3 Applicability and Verification Status
-
 The decisions apply to the current approved V3 architecture and its implementation work. Approval and execution authorization must not be confused with implementation completion or evidence verification.
 
 In particular:
@@ -86,7 +92,6 @@ In particular:
 # §2 Owner Sign-Off Decisions (OD-01–OD-04)
 
 ## OD-01 — Single Physical SQLite File and Unified Write Transaction
-
 **Decision: Approved.**
 
 Phase 1 uses one physical `brain.sqlite` file for canonical data, D Fence state, accepted events, `compile_outbox`, and the admission ledger. These records must participate in one `SqliteUnitOfWork` so that the relevant authority and canonical mutations share a single transaction boundary.
@@ -98,7 +103,6 @@ The normal dependency from `memory-event-store-sqlite` to `memory-storage-sqlite
 The governance and delivery obligations for `benchmarks/brain-bench` are part of this decision. The benchmark suite must exercise the architecture through its authorized runtime boundaries rather than bypassing them.
 
 ## OD-02 — Two-Stage Forget and Erasure Guarantees
-
 **Decision: Approved.**
 
 Forget is divided into two distinct stages:
@@ -113,7 +117,6 @@ Plaintext SQLite may claim no more than L3 erasure. L4, Media-Level Irrecoverabi
 The exact service-level targets and latency thresholds remain `[pending empirical calibration]`. Backup and snapshot coverage must be explicitly defined and verified rather than assumed.
 
 ## OD-03 — Cache Policy and Calibration-Driven Runtime Parameters
-
 **Decision: Approved.**
 
 `CachePolicy::Balanced` is the default policy.
@@ -132,7 +135,6 @@ These values are `[pending empirical calibration]` and must be measured and reco
 Calibration may evaluate recovery fidelity, Forget latency and completeness, token and storage cost, cache behavior, and P95 latency. It must not trade away authorization, Forget visibility, canonical-data correctness, or other hard safety invariants.
 
 ## OD-04 — Phase 1 Time Semantics and Read-Only BMCP
-
 **Decision: Approved.**
 
 Phase 1 adopts the minimal time model and read-only BMCP capabilities.
@@ -146,13 +148,10 @@ BMCP write operations and the multi-agent principal registry are Phase 2 capabil
 # §3 Per-Issue Frozen Decisions
 
 ## #2180 — Workspace Architecture, Dependency DAG and Single Write Coordinator
-
 ### 1. Workspace Scope
-
 The frozen workspace consists of all 14 workspace crates plus `benchmarks/brain-bench`. The dependency graph and the responsibility boundaries below are normative. Implementations must not introduce dependencies that bypass the designated domain, storage, event, authorization, or runtime boundaries.
 
 ### 2. Domain Value Objects and Cursor Separation
-
 The following pure domain value objects belong in `memory-domain`:
 
 - `PermissionEpoch`
@@ -166,7 +165,6 @@ The four cursor/epoch domains are distinct and non-interchangeable. They must no
 In particular, an index generation or index watermark must never be used as a substitute for `CanonicalCommitCursor`.
 
 ### 3. Frozen Crate Responsibilities and Dependency Boundaries
-
 | Crate / component | Layer | Frozen dependency and responsibility boundary |
 |---|---:|---|
 | `memory-domain` | L0 | No dependencies. Owns pure domain types and the frozen value objects. |
@@ -186,7 +184,6 @@ In particular, an index generation or index watermark must never be used as a su
 | `benchmarks/brain-bench` | Test / Benchmark | No normal dependencies; six dev-dependencies: `bmcp-server`, `memory-compiler`, `memory-domain`, `memory-storage`, `memory-storage-sqlite`, `memory-store`. Calibration code resides under `benches/`. `memory-runtime` is intentionally absent because benchmarks directly measure storage, store, compiler, and server components without claiming production-runtime safety. |
 
 ### 4. Single SQLite Write Coordinator (BR-01, NT-06)
-
 The architecture must distinguish three separate concepts:
 
 1. **Same physical file**
@@ -208,7 +205,6 @@ The following are mandatory verification areas:
 Their exact operational values and thresholds are `[pending empirical calibration]`.
 
 ### 5. Mandatory `brain-bench` Stress Scenarios (NT-10)
-
 The benchmark and test suite must include, at minimum:
 
 - Concurrent Forget, Read, and Index operations.
@@ -222,9 +218,7 @@ The benchmark and test suite must include, at minimum:
 These scenarios must exercise the runtime and authorized transaction boundaries. A benchmark that bypasses `memory-runtime` cannot establish compliance with the frozen architecture.
 
 ## #2181 — D Fence Authority, Read-Only Projections and Verified Read Evidence
-
 ### 1. Sole D Fence Authority
-
 `memory-event-store-sqlite` is the sole persistence authority for D Fence/Cursor state, exposed through `AuthoritativeForgetFence` and `DAuthorityPort`. The architectural constraint requires D to be the sole Fence/Cursor issuer; however, the current production implementation still contains the two local-minting debt items S1 and S2 registered in this section.
 
 The following structures in `memory-storage-sqlite` are strictly read-only, derived projections:
@@ -240,7 +234,6 @@ A storage projection must never outrank or independently replace the authoritati
 `memory-authorization::ForgetFence` performs pure policy evaluation. It does not persist or independently establish D Fence authority.
 
 ### 2. Atomic Forget / Canonical / Index Write Sequence
-
 Forget, canonical mutation, and index invalidation must participate in the same `ActiveWriteTx`. The required sequence is:
 
 1. Validate the caller, Scope, Epoch, and D Authority.
@@ -255,7 +248,6 @@ No step may escape the shared transaction boundary.
 An adapter must not re-query a potentially stale local projection to decide whether an operation is authorized. In particular, the `fts5.rs` pattern that uses `Self::is_fenced` against local state and starts its own `transaction_with_behavior` is prohibited: it loses independent D Authority and creates a nested transaction boundary.
 
 ### 3. BR-02 — Unforgeable Verified Read Authority Evidence
-
 The external `AuthorityProvider: Sealed` trap must be removed.
 
 Evidence types must enforce their authority boundary through construction and serialization rules:
@@ -278,17 +270,14 @@ Evidence types must enforce their authority boundary through construction and se
 A mismatch, stale value, or unknown field must fail closed. Evidence must not be accepted merely because it can be constructed or replayed by a caller.
 
 ### 4. BR-02b — Separate Persisted and Verified Index Watermarks
-
 The persisted `memory-storage::IndexWatermark` and runtime-verified `memory-runtime::DerivedIndexWatermark` are distinct types with distinct responsibilities.
 
-There must be one auditable, explicit, pure conversion boundary between them. The conversion must preserve gaps and unknown states rather than fabricating a verified generation or defaulting `has_gap` to `false`.
+There must be one auditable, explicit, pure conversion boundary between them. The conversion must preserve gaps and unknown states rather than fabricating `verified_generation` or defaulting `has_gap` to `false`.
 
 Neither type may be substituted for the other, and a persisted watermark alone must not be treated as proof of verified index freshness.
 
 ## Known Debt: Local Minting of D Fence/Cursor Values (KNOWN DEBT)
-
 ### 1. Debt Definition and Violated Architectural Constraint
-
 The V3 architecture contract establishes that **D is the sole issuer of Fence/Cursor values**. D Fence and D Commit Cursor values must be issued by D Authority. The Storage layer may consume, validate, and project D-issued authoritative values, but must not independently mint D values.
 
 The current implementation still contains two local minting paths in production code. These paths are inconsistent with the above architectural constraint.
@@ -296,7 +285,6 @@ The current implementation still contains two local minting paths in production 
 They are formally recorded here as known architectural debt. This registration does not mean that either issue has been fixed, nor does it grant an exemption from the normative architecture constraint.
 
 ### 2. The Two Named Debt Items
-
 **S1 — Local Minting of D Commit Cursor**
 
 Location: `crates/memory-storage-sqlite/src/authority.rs:220-246`.
@@ -341,7 +329,6 @@ Production callers:
 Both items therefore affect production execution paths; they are not merely legacy implementations confined to tests.
 
 ### 3. Why These Items Cannot Yet Be Deleted
-
 The actual D-issued path, which consumes D-issued values rather than minting them locally in Storage, is not yet connected to production callers:
 
 1. `DAuthorityPort::advance_fence(tx, &AuthoritativeCanonicalFence)` (the relevant interface and implementation boundary at `authority.rs:52` and `:132`) currently has test callers only and no production caller.
@@ -354,7 +341,6 @@ Consequently, simply deleting S1 and S2 now would break existing production call
 Both items must remain explicitly registered as debt. Their existence must not be represented as compliance with the sole D issuer constraint.
 
 ### 4. Conditions Required Before Debt Removal
-
 Both local minting implementations may be deleted only after **all seven** conditions below have been satisfied:
 
 1. **D signing channel is operational:** A production D signer for `DAuthorityPort::advance_fence` must be available. Production paths must consume D-issued Fence/Cursor values instead of generating them locally in Storage.
@@ -368,7 +354,6 @@ Both local minting implementations may be deleted only after **all seven** condi
 No individual activity, including deploying a signing channel, changing interface definitions, adding tests, or modifying the local SQL implementation, is sufficient to satisfy the complete deletion requirements.
 
 ### 5. CI Gate and Debt Visibility
-
 `scripts/ci/check_fence_issuer.py` must continue to manage both items through named `KNOWN_DEBT` entries.
 
 The existing registrations must preserve these exact matching conditions:
@@ -389,7 +374,6 @@ The gate must preserve the following behavior:
 Passing this gate means only that known debt remains precisely registered and visible. It does not mean that the debt has been resolved.
 
 ### 6. Status Declaration
-
 **S1 and S2 remain unresolved production architectural debt.**
 
 This section records the actual gap between the current implementation and the target architecture in the V3 normative root, and specifies the complete requirements for eventual debt removal.
@@ -397,9 +381,7 @@ This section records the actual gap between the current implementation and the t
 Until all seven deletion conditions have been implemented and supported by verified SC-11 evidence, neither `KNOWN_DEBT` entry may be removed. The production implementation must not be represented as already having D as its actual sole Fence/Cursor issuer, and the existing local minting behavior must not be described as fixed.
 
 ## #2182 — Two-Stage Forget, Physical Erasure and Lexical Fallback
-
 ### 1. T1 — Atomic Logical Suppression and Invalidation
-
 T1 must execute within one write transaction. The following operations must be committed atomically:
 
 1. Advance the authoritative D Fence.
@@ -416,7 +398,6 @@ Only after this transaction commits may the operation be considered T1-complete.
 T1 MUST NOT wait for `VACUUM`, WAL checkpoint `TRUNCATE`, or global connection closure. The per-document FTS5 `'delete'` in T1 is part of transactional index invalidation; it does not mean that T1 performs physical file compaction or complete physical reclamation.
 
 ### 2. T2 — Physical Erasure
-
 T2 is a separate physical-cleanup entry point. It requires the corresponding T1 Forget Fence to have committed; without that Fence, it must fail closed.
 
 The current implementation performs the following operations:
@@ -439,7 +420,6 @@ Long-running readers must not cause an already committed T1 transaction to be ro
 T1 and T2 must retain independent completion conditions, execution windows and SLAs. Completion of T2 physical cleanup must never be a prerequisite for T1 Forget effectiveness.
 
 ### 3. Erasure Levels and Claims
-
 The erasure levels are distinguished as follows:
 
 - **L1 — Logical suppression:** The authoritative D Fence prevents affected data from being read or written through authorized paths.
@@ -452,7 +432,6 @@ L3 does not automatically cover operating-system snapshots, SSD wear-leveling, o
 Plaintext SQLite MUST NEVER claim L4. L4 requires an independently validated encryption and key-destruction mechanism.
 
 ### 4. FTS5 Production Use Restriction
-
 Until FTS5 clears SC-04–SC-18, TAB-G1–G5, and the applicable erasure gates, ALL production search paths MUST use Lexical Fallback.
 
 During this period:
@@ -463,7 +442,6 @@ During this period:
 - No feature flag, environment variable, or alternate execution path may bypass this restriction.
 
 ### 5. NT-05 — Bounded Lexical Fallback
-
 Lexical Fallback must enforce bounded resource consumption. The following limits remain `[pending empirical calibration]`:
 
 - Maximum scan bytes.
@@ -477,9 +455,7 @@ The fallback must enforce Scope, Lifecycle, D Fence, and Epoch filtering. It mus
 Before returning results, it must re-verify the authority snapshot. If the Epoch or Fence changes during the scan, the operation must abort or fail closed; it must not return results based on a stale authority snapshot.
 
 ## #2183 — Projection Stages, ThinkingView and Provider Wire Adaptation
-
 ### 1. Projection Stage Ordering and Migration
-
 The canonical projection stage ordering is:
 
 1. `Stage0Full` — Full
@@ -505,10 +481,9 @@ Legacy serialized stage values must be mapped explicitly, in the same direction 
 > Repository-side data audit: LANE-AUDIT-S0 (`REPO_SCOPE_ZERO_HIT`: 3298 tracked files / 583 structured data files / 0 real database files / positive control 72 hits). Production databases, Event Store payloads, snapshots, backups, and offline import packages are unreachable and unaudited, so zero hits on the production side are not claimed. If data was written under the inverted decode, a separate migration is required; this correction contains no data migration.
 
 ### 2. Region-Scoped Promotion
-
 `new_entity_or_symbol_jump` must upgrade only the affected Region toward `Stage0Full`.
 
-It must not globally reset unrelated Regions. A local semantic change must not cause unrelated prompt regions to be regenerated or their provider cache prefixes to be unnecessarily invalidated. This avoids unnecessary KV-cache busting.
+It MUST NOT globally reset unrelated Regions. A local semantic change must not cause unrelated prompt regions to be regenerated or their provider cache prefixes to be unnecessarily invalidated. This avoids unnecessary KV-cache busting.
 
 ### 3. ThinkingView Lifecycle, Recoverability and Authority
 
@@ -763,10 +738,10 @@ Parity CI must check:
 - Schema <-> Dispatch.
 - Catalog <-> Authorization.
 - OutputSchema <-> ActualReturn.
-- Input parity.
-- Phase parity.
-- Identity parity.
-- Effect parity.
+- `InputParity` (input definition parity).
+- `PhaseParity` (phase restriction parity).
+- `IdentityParity` (identity requirement parity).
+- `EffectParity` (operation effect parity).
 
 Unknown or unauthorized tools must fail closed.
 
@@ -799,7 +774,7 @@ All gates below are acceptance requirements. Their status remains `Pending` unti
 
 # §5 Hard Constraints That Remain Effective After Unfreezing
 
-Lifting the architecture review freeze authorizes execution. It does not cancel, weaken, or supersede the approved architecture decisions or their hard safety constraints.
+Setting `ARCHITECTURE_REVIEW_FREEZE` to `LIFTED` authorizes execution. It does not cancel, weaken, or supersede the approved architecture decisions or their hard safety constraints.
 
 The following constraints remain in effect:
 
@@ -829,7 +804,7 @@ Unless separately supported by verifiable evidence:
 - No RT-01–RT-20 acceptance gate is claimed to have passed merely because it appears in this document.
 - No runtime numeric parameter marked `[pending empirical calibration]` is claimed to have been calibrated.
 
-The evidence-verification status in the document metadata is therefore `Unverified`. Verification must be established through reproducible implementation and test evidence, with results recorded against the relevant acceptance gates.
+The document metadata `evidence_verification.verification_status` is `"Verified"` solely for contract-text and metadata consistency (last verified `2026-12-09` under `#3116`). Implementation, integration tests, crash-recovery checks, physical erasure, benchmarks, and all `RT-01`–`RT-20` gates remain unverified (`Pending`) until supported by reproducible evidence.
 
 # Appendix A — Red-Team Findings (BR-01–BR-07)
 
@@ -843,7 +818,7 @@ Verified read evidence must not be forgeable through external construction, dese
 
 ## BR-02b — Persisted and Verified Index Watermark Separation
 
-`memory-storage::IndexWatermark` and `memory-runtime::DerivedIndexWatermark` are distinct. Their conversion must occur through one auditable pure boundary that preserves gaps and unknown states. A persisted watermark must not be promoted to verified runtime evidence by inventing a generation or defaulting `has_gap` to `false`.
+`memory-storage::IndexWatermark` and `memory-runtime::DerivedIndexWatermark` are distinct. Their conversion must occur through one auditable pure boundary that preserves gaps and unknown states. A persisted watermark must not be promoted to verified runtime evidence by fabricating `verified_generation` or defaulting `has_gap` to `false`.
 
 ## BR-03 — D Fence Authority and Read-Only Storage Projections
 
@@ -913,7 +888,7 @@ A single `tool_catalog.rs` must define the tool descriptors used for listing, di
 
 ## NT-08 — BMCP Catalog and Runtime Parity
 
-CI must verify parity across Schema and Dispatch, Catalog and Authorization, OutputSchema and actual return values, input definitions, phase restrictions, identity, and effects. Listing a tool does not replace runtime authorization. Unknown or unauthorized tools must fail closed.
+CI must verify parity across Schema and Dispatch, Catalog and Authorization, OutputSchema and actual return values, `InputParity` (input definitions), `PhaseParity` (phase restrictions), `IdentityParity` (identity requirements), and `EffectParity` (operation effects). Listing a tool does not replace runtime authorization. Unknown or unauthorized tools must fail closed.
 
 ## NT-09 — Cache Policy Semantic Equivalence
 
@@ -1143,3 +1118,31 @@ This change only reconciles historical Appendix D descriptions with current fact
 - Measured on `origin/main @ c70edbf8e6`: `actual=32 expected=32 unexpected=4 missing=13 layer_violations=0`, exit 1. The 13 `MISSING_EDGE` entries are group A (1) plus group B (12); the 4 `UNEXPECTED_EDGE` entries are the three group C conflicts plus the optional `memory-compiler -> memory-event-store-sqlite`.
 - Decision: **do not land**. The script re-walks `cargo metadata` and hard-codes the V3 matrix as a second implementation with no ratchet or baseline concept. Even reduced to print-only with exit 0, it would publish a verdict on "is V3 implemented yet" that duplicates the group B registration duty of `check_crate_layering.py`, adding a permanently red report to every PR for no gate value. Its analysis is preserved here; take the implementation back from that branch if it is ever needed, but do not run it as a second gate beside `check_crate_layering.py`.
 
+<!-- BEGIN #3116-V3-CLAUSE-DISPOSITION-LEDGER -->
+## #3116 Bilingual Alignment & Clause Disposition Ledger (`V3-CL-01` .. `V3-CL-13`)
+
+### Bilingual Authority & Fail-Closed Conflict Arbitration
+- **Normative SSOT**: `13-engineering-decisions/architecture-freeze-v3-contract.en.md` (`canonical_status: Canonical`, `normative_status: Normative`, `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, `usage_status: Active`).
+- **Informative Mirror**: `13-engineering-decisions/architecture-freeze-v3-contract.md` (`canonical_status: Non-Canonical`, `normative_status: Informative`, `decision_status: Under-Review`, `modification_status: Pending-Reapproval`, `approval_applicability: Not-Applicable-To-Current-Version`, `usage_status: Active`).
+- **Fail-Closed Arbitration Rule**: Measured on `origin/release/2026-12-20` (`cd84910d7818f7a6f4a1b071615864a873e807ad`), the pre-reconciliation baseline is `.md` **1,792L** (1,200 non-blank, 592 blank) vs `.en.md` **1,146L** (771 non-blank, 375 blank) — an exact **+646L** structural delta (**+429** non-blank + **+217** blank lines), with **0** divergent `OD-*`/`BR-*`/`NT-*`/`RT-*`/`V3-CL-*` IDs. In any ambiguity, translation discrepancy, or coverage gap, `.en.md` MUST prevail as the sole Normative SSOT. `.en.md` MUST NOT be downgraded to `Informative`; unpromoted legacy Chinese draft wording not incorporated into `.en.md` is retired under `RETIRE_AS_SUPERSEDED`.
+- **Parity Gaps Closed in This Revision (`#3116`)**: (1) Reconciled `§6` metadata contradiction (`verification_status: "Verified"` for document/metadata consistency vs `Pending` runtime tests/gates); (2) promoted exact identifier `ARCHITECTURE_REVIEW_FREEZE` (`LIFTED`) to `§5`; (3) promoted `verified_generation` to `§3 #2181` (`BR-02b`) and Appendix A `BR-02b`; (4) promoted `InputParity`, `PhaseParity`, `IdentityParity`, `EffectParity` to `§3 #2186` (`NT-07/NT-08`) and Appendix B `NT-08`.
+
+### 1-to-1 Clause Disposition Ledger
+
+| Clause ID | Topic | EN Range (Lines) | ZH Range (Lines) | Delta (L / Non-Blank) | Disposition | Arbitration & Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| `V3-CL-01` | Sources & Approval Provenance | `1–61` (61L) | `1–58` (58L) | `-3L` / `-5 nb` | `INFORMATIVE_ONLY` | Provenance metadata only; authoritative status defers to `document_metadata`. |
+| `V3-CL-02` | Scope, Authority & Phase 1/2 Applicability | `62–91` (30L) | `59–98` (40L) | `+10L` / `+7 nb` | `PROMOTE_TO_EN_SSOT` | Enforces Phase 1/2 boundary; ZH `§1.4` prose expansion is `INFORMATIVE_ONLY`. |
+| `V3-CL-03` | Owner Sign-Off Decisions `OD-01..OD-04` | `92–147` (56L) | `99–153` (55L) | `-1L` / `0 nb` | `PROMOTE_TO_EN_SSOT` | Exact non-blank parity (`33 nb` each) for `OD-01..OD-04`. |
+| `V3-CL-04` | `#2180` Workspace DAG & Single `SqliteUnitOfWork` | `148–219` (72L) | `154–230` (77L) | `+5L` / `+3 nb` | `PROMOTE_TO_EN_SSOT` | Bound to `.en.md` `§3 #2180`; ZH `验收门禁` recap is `INFORMATIVE_ONLY`. |
+| `V3-CL-05` | `#2181` D Fence Authority & `BR-02`/`BR-02b` + Known Debt | `220–382` (163L) | `231–393` (163L) | `0L` / `+2 nb` | `PROMOTE_TO_EN_SSOT` | `verified_generation` promoted to EN `BR-02b`; Known Debt 1-to-1 aligned. |
+| `V3-CL-06` | `#2182` Two-Stage Forget (`T1/T2`), `L1-L4` & Lexical Fallback | `383–456` (74L) | `394–504` (111L) | `+37L` / `+20 nb` | `PROMOTE_TO_EN_SSOT` | Verbose ZH step formatting (`+17` blank, `+20 nb`) is `INFORMATIVE_ONLY`. |
+| `V3-CL-07` | `#2183` Projection Stages, `ThinkingView` & Two-Layer Prompt/Wire | `457–565` (109L) | `505–673` (169L) | `+60L` / `+40 nb` | `PROMOTE_TO_EN_SSOT` | Verbose ZH sub-tables/bullets (`+20` blank, `+40 nb`) are `INFORMATIVE_ONLY`. |
+| `V3-CL-08` | `#2184` Calibration Suite & `[pending empirical calibration]` | `566–610` (45L) | `674–723` (50L) | `+5L` / `+3 nb` | `PROMOTE_TO_EN_SSOT` | Explicit `[pending empirical calibration]` markers governed by `.en.md` `§3 #2184`. |
+| `V3-CL-09` | `#2185` Temporal Semantics, `FactRevision -> ClaimRevision` & CAS/Lease | `611–648` (38L) | `724–787` (64L) | `+26L` / `+15 nb` | `PROMOTE_TO_EN_SSOT` | Verbose ZH phrasing (`+11` blank, `+15 nb`) is `INFORMATIVE_ONLY`. |
+| `V3-CL-10` | `#2186` BMCP Phase 1 Read-Only, `BR-05`/`BR-05b` & `NT-07`/`NT-08` | `649–747` (99L) | `788–913` (126L) | `+27L` / `+20 nb` | `PROMOTE_TO_EN_SSOT` | `InputParity`/`PhaseParity`/`IdentityParity`/`EffectParity` promoted to EN `NT-08`. |
+| `V3-CL-11` | `RT-01..RT-20`, Post-Unfreeze Hard Constraints & Verification Status | `748–808` (61L) | `914–1055` (142L) | `+81L` / `+57 nb` | `PROMOTE_TO_EN_SSOT` | `ARCHITECTURE_REVIEW_FREEZE` promoted to EN `§5`; `§6` metadata contradiction fixed. |
+| `V3-CL-12` | Appendices A/B/C (`BR-01..07`, `NT-01..10`, `#2206`) | `809–932` (124L) | `1056–1578` (523L) | `+399L` / `+267 nb` | `PROMOTE_TO_EN_SSOT` | `61.8%` of total delta: expanded ZH commentary on identical IDs (`BR-01..07`, `NT-01..10`, `#2206`) is `INFORMATIVE_ONLY`; `verified_generation` & 4 `NT-08` parity names promoted to EN. |
+| `V3-CL-13` | Appendix D Dependency Matrix Reconciliation & Retired `check_crate_dag.py` | `933–1146` (214L) | `1579–1792` (214L) | `0L` / `0 nb` | `INFORMATIVE_ONLY` / `RETIRE_AS_SUPERSEDED` | Exact line/non-blank parity (`214L`, `143 nb` each); unpromoted legacy draft phrasing retired under `RETIRE_AS_SUPERSEDED`. |
+| **Total** | **All 13 Clauses (Pre-Reconciliation Baseline)** | **`1–1146` (1,146L)** | **`1–1792` (1,792L)** | **`+646L` / `+429 nb` (`+217` blank)** | **100% Accounted** | **100% of 646L delta reconciled; `0` missing normative IDs.** |
+<!-- END #3116-V3-CLAUSE-DISPOSITION-LEDGER -->
