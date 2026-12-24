@@ -1,4 +1,6 @@
 """Regression tests for push-before SHA resolution in repository-hygiene.yml and pr-gate.yml."""
+# Supersedes reconciliation: #4300 (bb997e805a784025dbd5f1e74531b38327c77b1c)
+# Supersedes reconciliation: #4069 (913e505c7326c550158380e293509ec44ea17678)
 
 from __future__ import annotations
 
@@ -69,8 +71,12 @@ class RepositoryHygienePushBeforeTests(unittest.TestCase):
         gh_env = tmpdir / "github_env.txt"
         gh_output.write_text("", encoding="utf-8")
         gh_env.write_text("", encoding="utf-8")
-        env = dict(os.environ)
-        env.pop("GITHUB_SHA", None)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_"))
+            and k not in {"HEAD_SHA", "BASE_SHA", "BASE_REF", "BASELINE_REF", "EVENT_NAME", "EVENT_BEFORE", "PUSH_BEFORE", "CANDIDATE_SHA"}
+        }
         env["GITHUB_OUTPUT"] = str(gh_output)
         env["GITHUB_ENV"] = str(gh_env)
         env.update(env_overrides)
@@ -141,8 +147,12 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
         gh_env = tmpdir / "github_env.txt"
         gh_output.write_text("", encoding="utf-8")
         gh_env.write_text("", encoding="utf-8")
-        env = dict(os.environ)
-        env.pop("GITHUB_SHA", None)
+        env = {
+            k: v
+            for k, v in os.environ.items()
+            if not k.startswith(("GITHUB_", "PR_", "MERGE_GROUP_", "SEG4_"))
+            and k not in {"HEAD_SHA", "BASE_SHA", "BASE_REF", "BASELINE_REF", "EVENT_NAME", "EVENT_BEFORE", "PUSH_BEFORE", "CANDIDATE_SHA"}
+        }
         env["GITHUB_OUTPUT"] = str(gh_output)
         env["GITHUB_ENV"] = str(gh_env)
         env.update(env_overrides)
@@ -203,6 +213,7 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
                 ("true", missing_before),
                 ("false", missing_before),
                 ("true", head_sha),
+                ("true", "0" * 40),
             ):
                 with self.subTest(event_forced=forced_val, event_before=before_val):
                     proc, outputs, _ = self._run_resolve_push_before_sha(
@@ -232,6 +243,28 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
                             "GITHUB_EVENT_NAME": "push",
                             "EVENT_BEFORE": bad_before,
                             "EVENT_FORCED": "false",
+                            "REF_NAME": "release-staging/split-2026-12-12-test",
+                            "HEAD_SHA": head_sha,
+                        },
+                    )
+                    self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
+                    self.assertIn("push.before unavailable", proc.stderr)
+                    self.assertEqual(outputs, {})
+
+    def test_ci_segment_lib_release_staging_forced_malformed_or_empty_before_fails_closed_exit_2(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmpdir = Path(td)
+            _, head_sha = _init_repo_with_main_and_staging(tmpdir)
+            for bad_before in ("", "not-a-sha", "1234", "g" * 40, "A" * 40):
+                with self.subTest(event_before=bad_before):
+                    proc, outputs, _ = self._run_resolve_push_before_sha(
+                        tmpdir,
+                        {
+                            "GITHUB_EVENT_NAME": "push",
+                            "EVENT_BEFORE": bad_before,
+                            "EVENT_FORCED": "true",
                             "REF_NAME": "release-staging/split-2026-12-12-test",
                             "HEAD_SHA": head_sha,
                         },
@@ -387,6 +420,28 @@ class CiSegmentLibPushBeforeTests(unittest.TestCase):
             self.assertEqual(outputs_wd.get("before_sha"), main_sha)
             self.assertEqual(env_wd.get("BASE_SHA"), main_sha)
             self.assertEqual(env_wd.get("HEAD_SHA"), head_sha)
+
+    def test_pr_gate_segments_456_subshells_clear_inherited_errexit(self) -> None:
+        seg_script = self.PR_GATE_WORKFLOW_PATH.parents[2] / "scripts" / "ci" / "run_pr_gate_segments_456.sh"
+        syntax = subprocess.run(
+            ["bash", "-n", str(seg_script)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(syntax.returncode, 0, syntax.stdout + syntax.stderr)
+        content = seg_script.read_text(encoding="utf-8")
+        self.assertEqual(content.count("set +e; set -uo pipefail"), 3)
+        # Verify in bash that `set +e; set -uo pipefail` inside a subshell clears
+        # `-e` inherited from the parent shell so `finish_segment` still runs.
+        probe = subprocess.run(
+            ["bash", "-c", 'set -euo pipefail; ( set +e; set -uo pipefail; false; echo "REACHED_FINISH" )'],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(probe.returncode, 0, probe.stdout + probe.stderr)
+        self.assertIn("REACHED_FINISH", probe.stdout)
 
 
 if __name__ == "__main__":

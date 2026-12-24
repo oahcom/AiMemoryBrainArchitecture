@@ -13,8 +13,6 @@
 # Four additional steward entries represent measured Draft metadata defects.
 # These entries remain fatal until their source documents are repaired.
 # Preserve this explanatory header when replacing the entries.
-APPROVAL_AUTHORITY_UNRESOLVED	14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.md
-APPROVAL_AUTHORITY_UNRESOLVED	14-ai-development/prompts/global/chatgpt-session-contract-v2.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/domain-semantics-conflict-register-successor.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/domain-model-research/DOMAIN-REALITY-001-B/fact-claim-identity-adr-successor.md
 DECISION_EXEMPTION_UNJUDGEABLE	13-engineering-decisions/req02-fts5-vs-like-decision.md
@@ -32,6 +30,7 @@ STEWARD_UNAUTHORIZED	03-memory-brain/forget-fence-operation-and-publication-gate
 STEWARD_UNAUTHORIZED	04-memory-compiler/event-store-contract.md
 STEWARD_UNAUTHORIZED	04-memory-compiler/phase-1-event-store-contract-zh-CN.md
 STEWARD_UNAUTHORIZED	04-memory-compiler/phase-1-event-store-contract.md
+STEWARD_UNAUTHORIZED	07-agent-integration/telemetry-to-event-compilation-mapping-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/engineering-memory-data-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/mcp-transport-and-memory-read-contract.md
 STEWARD_UNAUTHORIZED	08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md
@@ -79,6 +78,7 @@ STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-111/session-evidence.
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1139/session-evidence.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1201/prompt-v1.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1201/session-evidence.md
+STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1218/prompt-v1.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1221/prompt-v1.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1221/session-evidence.md
 STEWARD_UNAUTHORIZED	14-ai-development/work-items/AID-2027-1229/prompt-v1.md

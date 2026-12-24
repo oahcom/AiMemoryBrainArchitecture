@@ -57,15 +57,15 @@ resolve_push_before_value() {
   local fallback_reason=""
 
   if [ "${GITHUB_EVENT_NAME:-}" = "push" ]; then
+    [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
+      echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
+      exit 2
+    }
     if [ "$before_sha" = "$zero_sha" ]; then
       fallback_reason="all-zero push before SHA"
     elif [[ "${REF_NAME:-}" == release-staging/* ]] && [ "${EVENT_FORCED:-}" = "true" ]; then
       fallback_reason="force-pushed release-staging branch (${before_sha})"
     else
-      [[ "$before_sha" =~ ^[0-9a-f]{40}$ ]] || {
-        echo "::error::INCOMPLETE: push.before unavailable (${before_sha:-empty})" >&2
-        exit 2
-      }
       if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
         git fetch --no-tags --unshallow origin 2>/dev/null || true
       fi
@@ -125,6 +125,31 @@ resolve_push_before_sha() {
     echo "BASE_SHA=${before_sha}" >> "$GITHUB_ENV"
     echo "HEAD_SHA=${GITHUB_SHA:-$target_head}" >> "$GITHUB_ENV"
   fi
+}
+
+resolve_source_revision_pointer_base_ref() {
+  local event_name="${GITHUB_EVENT_NAME:-${EVENT_NAME:-}}"
+  local zero_sha="0000000000000000000000000000000000000000"
+  local base_ref=""
+  case "$event_name" in
+    pull_request)
+      base_ref="${PR_BASE_SHA:-${SEG4_PR_BASE_SHA:-${BASELINE_REF:-}}}"
+      ;;
+    merge_group)
+      base_ref="${MERGE_GROUP_BASE_SHA:-${MG_BASE:-${SEG4_PR_BASE_SHA:-${BASELINE_REF:-}}}}"
+      ;;
+    push)
+      base_ref="${PUSH_BEFORE:-${EVENT_BEFORE:-${SEG4_PR_BASE_SHA:-${BASELINE_REF:-}}}}"
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+  if [ -z "$base_ref" ] || [ "$base_ref" = "$zero_sha" ]; then
+    echo "::error::source_revision_pointers ratchet failed closed: missing or zero base SHA for ${event_name} event" >&2
+    return 2
+  fi
+  printf '%s\n' "$base_ref"
 }
 
 run_pr_body_live_check() {
