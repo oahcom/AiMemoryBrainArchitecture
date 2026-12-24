@@ -350,6 +350,12 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
         self.assertIn("check_pr_size_guard.py", reach_wf)
         self.assertIn("test_check_pr_size_guard.py", reach_wf)
 
+    def test_mirror_paths_excluded_from_logical_file_limit(self) -> None:
+        self.assertTrue(guard.is_mirror_path("docs/en/00-governance/design-principles.md"))
+        self.assertTrue(guard.is_mirror_path("docs/zh-CN/00-governance/design-principles.md"))
+        self.assertFalse(guard.is_mirror_path("00-governance/design-principles.md"))
+        self.assertFalse(guard.is_mirror_path("scripts/ci/check_pr_size_guard.py"))
+
 
 if __name__ == "__main__":
     unittest.main()
