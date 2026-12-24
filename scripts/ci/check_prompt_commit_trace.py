@@ -71,6 +71,10 @@ except ModuleNotFoundError:
 
 _YAML_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
+PLACEHOLDERS = {
+    "", "PENDING", "NOT_STARTED", "NOT_VERIFIED", "NOT_RECORDED",
+    "NOT_APPLICABLE", "N/A", "NULL", "NONE",
+}
 PRE_IMPLEMENTATION_TOP_STATUSES = frozenset({
     "", "PROPOSED", "NOT_STARTED", "DISPATCHED", "IN_PROGRESS",
     "IMPLEMENTATION_IN_PROGRESS", "DRAFT", "CLAIMED", "OPEN", "PLANNED",
@@ -87,6 +91,29 @@ POST_IMPLEMENTATION_STATUSES = frozenset({
     "DELIVERED", "COMPLETE", "FIXED", "CLOSED", "CLOSED_AT_MERGE",
     "CLOSED_MERGED",
 })
+PRIMARY = (
+    "NO_TRACE",
+    "DIGEST_UNPINNED",
+    "DIGEST_MISMATCH",
+    "COMMIT_UNREACHABLE",
+    "TRACEABLE",
+)
+PROMPT_DIMENSIONS = (
+    "PINNED_OK", "HEAD_MATCH", "UNPINNED_MISMATCH", "ABSENT",
+)
+COMMIT_DIMENSIONS = ("REACHABLE", "UNREACHABLE", "ABSENT")
+FINDINGS = (
+    "digest_absent",
+    "digest_not_verified",
+    "digest_unpinned",
+    "digest_head_mismatch",
+    "digest_pinned_mismatch",
+    "commit_absent",
+    "commit_pending",
+    "commit_unresolvable",
+    "commit_unreachable",
+    "commit_unexpected_for_lifecycle",
+)
 SEVERITY = {
     "TRACEABLE": 0,
     "COMMIT_UNREACHABLE": 1,
