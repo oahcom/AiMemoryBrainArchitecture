@@ -126,39 +126,45 @@ class GuardTests(unittest.TestCase):
             make_event(), ref("release/hotfix")
         )
         self.assertEqual(code, 1)
+        self.assertEqual(out, "")
         self.assertIn("no valid active release branch could be verified", err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
 
-    def test_no_active_release_main_base_allows_explicit_label(self) -> None:
+    def test_no_active_release_main_base_blocks_even_with_allow_main_base_label(self) -> None:
         code, out, err = self.run_guard(
             make_event(labels=["allow-main-base"]), ref("release/hotfix")
         )
-        self.assertEqual(code, 0)
-        self.assertIn("explicit allow-main-base label", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertIn("no valid active release branch could be verified", err)
+        self.assertNotIn("allow-main-base", err)
 
     def test_daily_pr_to_main_is_blocked(self) -> None:
         code, out, err = self.run_guard(
             make_event(number=42), ref(ACTIVE)
         )
         self.assertEqual(code, 1)
+        self.assertEqual(out, "")
         self.assertIn(
             "gh pr edit 42 --base release/2026-12-07", err
         )
         self.assertIn(ACTIVE, err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
 
-    def test_allow_main_base_case_insensitive(self) -> None:
+    def test_allow_main_base_variants_are_blocked_fail_closed(self) -> None:
         for label in (
             "allow-main-base",
             "ALLOW-MAIN-BASE",
             " Allow-Main-Base ",
         ):
-            with self.subTest(label=label):
-                code, _, _ = self.run_guard(
-                    make_event(labels=[label]), ref(ACTIVE)
-                )
-                self.assertEqual(code, 0)
+            for refs_input in (ref(ACTIVE), ref("release/hotfix")):
+                with self.subTest(label=label, refs=refs_input):
+                    code, out, err = self.run_guard(
+                        make_event(labels=[label]), refs_input
+                    )
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertNotIn("allow-main-base", err)
 
     def test_same_day_release_promotion_is_allowed(self) -> None:
         code, out, _ = self.run_guard(
@@ -493,7 +499,7 @@ class GuardTests(unittest.TestCase):
         self.assertIn("no valid active release branch", err)
         self.assertIn("Active release expired", err)
         self.assertIn(branch_d, err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
         self.assertEqual(out, "")
 
     def test_newer_remote_release_resets_rollover_age(self) -> None:
@@ -558,7 +564,7 @@ class GuardTests(unittest.TestCase):
 
     def test_summary_written_when_allowed(self) -> None:
         code, _, _ = self.run_guard(
-            make_event(labels=["allow-main-base"]), ""
+            make_event(base=ACTIVE), ref(ACTIVE)
         )
 
         self.assertEqual(code, 0)
@@ -680,6 +686,49 @@ class GuardTests(unittest.TestCase):
         self.assertIn("labeled", pr_gate)
         self.assertIn("unlabeled", pr_gate)
         self.assertIn("check_pr_base_release_guard.py", pr_gate)
+        self.assertNotIn("allow-main-base", workflow)
+        self.assertNotIn("allow-main-base", pr_gate)
+        self.assertIn(
+            "continue-on-error: ${{ !(github.base_ref == 'main' || startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/')) }}",
+            pr_gate,
+        )
+        self.assertIn("PR_BASE_REF: ${{ github.base_ref }}", pr_gate)
+        self.assertIn("is_protected_base_guard_target=true", pr_gate)
+        self.assertIn(
+            'hard_pairs+=("PR Base Release Guard=${{ steps.pr_base_release_guard.outcome }}")',
+            pr_gate,
+        )
+        self.assertIn(
+            'if [ "$is_protected_base_guard_target" != "true" ]; then',
+            pr_gate,
+        )
+        self.assertIn(
+            'python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"',
+            pr_gate,
+        )
+        self.assertLess(
+            pr_gate.index("id: checkout_base"),
+            pr_gate.index("id: pr_base_release_guard\n"),
+        )
+        self.assertIn(
+            'if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then',
+            pr_gate,
+        )
+        self.assertIn(
+            "for rel in scripts/ci/check_pr_base_release_guard.py scripts/ci/markdown_strip.py; do",
+            pr_gate,
+        )
+        self.assertIn(
+            'if [ ! -f "_trusted_base/scripts/ci/check_pr_base_release_guard.py" ] || [ ! -f "_trusted_base/scripts/ci/markdown_strip.py" ]; then',
+            pr_gate,
+        )
+        hard_pairs_block = pr_gate.split("hard_pairs=(", 1)[1].split("\n          )", 1)[0]
+        advisory_pairs_block = pr_gate.split("advisory_pairs=(", 1)[1].split("\n          )", 1)[0]
+        self.assertIn(
+            "pr_base_release_guard_tests=${{ steps.pr_base_release_guard_tests.outcome }}",
+            hard_pairs_block,
+        )
+        self.assertNotIn("pr_base_release_guard_tests=", advisory_pairs_block)
 
     def test_same_repo_hotfix_to_main_is_allowed(self) -> None:
         code, out, err = self.run_guard(

@@ -21,8 +21,7 @@ jobs:
         (github.event.action != 'edited' ||
           github.event.changes.body != null ||
           github.event.changes.base != null)) ||
-      github.event.label.name == 'allow-stale-release-carryover' ||
-      github.event.label.name == 'allow-main-base'
+      github.event.label.name == 'allow-stale-release-carryover'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
