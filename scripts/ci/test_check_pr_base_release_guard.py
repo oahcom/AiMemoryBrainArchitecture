@@ -154,15 +154,16 @@ class GuardTests(unittest.TestCase):
         )
         self.assertEqual(code, 1)
         self.assertIn("no valid active release branch could be verified", err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
 
-    def test_no_active_release_main_base_allows_explicit_label(self) -> None:
+    def test_no_active_release_main_base_blocks_retired_allow_main_base_label(self) -> None:
         code, out, err = self.run_guard(
             make_event(labels=["allow-main-base"]), ref("release/hotfix")
         )
-        self.assertEqual(code, 0)
-        self.assertIn("explicit allow-main-base label", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertIn("no valid active release branch could be verified", err)
+        self.assertNotIn("allow-main-base", err)
+        self.assertEqual(out, "")
 
     def test_daily_pr_to_main_is_blocked(self) -> None:
         code, out, err = self.run_guard(
@@ -173,19 +174,22 @@ class GuardTests(unittest.TestCase):
             "gh pr edit 42 --base release/2026-12-07", err
         )
         self.assertIn(ACTIVE, err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
 
-    def test_allow_main_base_case_insensitive(self) -> None:
+    def test_retired_allow_main_base_label_blocked_case_insensitive(self) -> None:
         for label in (
             "allow-main-base",
             "ALLOW-MAIN-BASE",
             " Allow-Main-Base ",
         ):
             with self.subTest(label=label):
-                code, _, _ = self.run_guard(
+                code, out, err = self.run_guard(
                     make_event(labels=[label]), ref(ACTIVE)
                 )
-                self.assertEqual(code, 0)
+                self.assertEqual(code, 1)
+                self.assertIn(ACTIVE, err)
+                self.assertNotIn("allow-main-base", err)
+                self.assertEqual(out, "")
 
     def test_same_day_release_promotion_is_allowed(self) -> None:
         code, out, _ = self.run_guard(
@@ -520,7 +524,7 @@ class GuardTests(unittest.TestCase):
         self.assertIn("no valid active release branch", err)
         self.assertIn("Active release expired", err)
         self.assertIn(branch_d, err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
         self.assertEqual(out, "")
 
     def test_newer_remote_release_resets_rollover_age(self) -> None:
@@ -585,7 +589,7 @@ class GuardTests(unittest.TestCase):
 
     def test_summary_written_when_allowed(self) -> None:
         code, _, _ = self.run_guard(
-            make_event(labels=["allow-main-base"]), ""
+            make_event(base=ACTIVE), ref(ACTIVE)
         )
 
         self.assertEqual(code, 0)

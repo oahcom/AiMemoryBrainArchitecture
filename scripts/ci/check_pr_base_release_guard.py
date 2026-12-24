@@ -544,17 +544,14 @@ def _hotfix_promotion_result(
 
 def _main_base_result(event: dict[str, Any], active: str | None, problem: str | None) -> tuple[int, str]:
     number = event["number"]
-    if "allow-main-base" in event["labels"]: return 0, "Allowed: explicit allow-main-base label."
     if active is None:
         msg = (f"PR #{number} targets main, but no valid active release branch could be verified.\n"
-               "Reason: main-base PRs are blocked fail-closed when the active release cannot be determined.\n"
-               "Infrastructure PR exception: add the allow-main-base label.")
+               "Reason: main-base PRs are blocked fail-closed when the active release cannot be determined.")
         if problem: msg += f"\nActive release status: {problem}"
         return 1, msg + "\nFix: create or verify the active release branch, then run " + f"gh pr edit {number} --base <verified active release>."
     return 1, (f"PR #{number} targets main, but the active release branch is {active}.\n"
                "Reason: daily business PRs must target the active release train.\n"
-               f"Fix: gh pr edit {number} --base {active}\n"
-               "Infrastructure PR exception: add the allow-main-base label.")
+               f"Fix: gh pr edit {number} --base {active}")
 
 
 def _strip_markdown_prose(text: str) -> str:

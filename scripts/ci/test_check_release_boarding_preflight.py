@@ -150,7 +150,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
 
     def test_skip_non_release_bases_without_blocking_labels_and_draft_without_api(self) -> None:
         for base, labels in (
-            ("main", ["allow-main-base"]),
+            ("main", []),
             ("hotfix/2026-12-14", []),
             ("develop", ["enhancement"]),
         ):
@@ -165,9 +165,8 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn("draft", out_d)
         self.assertEqual(err_d, "")
 
-    def test_non_release_bases_and_allow_main_base_block_on_blocking_labels_without_api(self) -> None:
+    def test_non_release_bases_block_on_blocking_labels_without_api(self) -> None:
         for base, extra_labels in (
-            ("main", ["allow-main-base"]),
             ("main", []),
             ("hotfix/2026-12-14", []),
             ("develop", []),
@@ -502,17 +501,19 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertGreater(base_guard_idx, checkout_base_idx)
         self.assertIn("startsWith(github.base_ref, 'release/')", base_guard_step["if"])
         self.assertIn("startsWith(github.base_ref, 'hotfix/')", base_guard_step["if"])
-        self.assertIn("github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')", base_guard_step["if"])
+        self.assertIn("github.base_ref == 'main'", base_guard_step["if"])
+        self.assertNotIn("allow-main-base", base_guard_step["if"])
         expected_continue_on_error = (
             "${{ !(startsWith(github.base_ref, 'release/') || "
             "startsWith(github.base_ref, 'hotfix/') || "
-            "(github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/'))) }}"
+            "github.base_ref == 'main') }}"
         )
         self.assertEqual(
             base_guard_step["continue-on-error"],
             expected_continue_on_error,
         )
         base_guard_run = base_guard_step["run"]
+        self.assertNotIn("allow-main-base", base_guard_run)
         self.assertIn('if [ "${{ steps.checkout_base.outcome }}" != "success" ]; then', base_guard_run)
         self.assertIn("python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py", base_guard_run)
         self.assertNotIn("python3 scripts/ci/check_pr_base_release_guard.py", base_guard_run)
@@ -547,6 +548,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn("PR_HEAD_REPO", preflight_step.get("env", {}))
         self.assertIn('^release/[0-9]{4}-[0-9]{2}-[0-9]{2}$', preflight_run)
         self.assertIn("Skipped (bootstrap):", preflight_run)
+        self.assertNotIn("allow-main-base", preflight_run)
         self.assertNotIn("continue-on-error", preflight_tests_step)
         preflight_tests_run = preflight_tests_step["run"]
         self.assertIn("scripts/ci/test_release_diff_fingerprint.py", preflight_tests_run)
@@ -629,6 +631,68 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
             )
         self.assertEqual(rc, 1)
         self.assertIn("BLOCKED:", err)
+
+    def test_verdict_aggregator_hard_gates_all_main_base_prs(self) -> None:
+        script_path = (
+            Path(__file__).resolve().parents[2]
+            / "scripts"
+            / "ci"
+            / "aggregate_test_reachability_verdict.sh"
+        )
+        base_env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "GITHUB_EVENT_NAME": "pull_request",
+            "FAST_PASS": "false",
+            "PR_BASE_REF": "main",
+            "PR_IS_DRAFT": "false",
+            "OUT_CHECKOUT_HEAD": "success",
+            "OUT_CHECKOUT_BASE": "success",
+            "OUT_PYTHON_DEPS": "success",
+            "OUT_TEST_REACHABILITY": "success",
+            "OUT_CLEAN_MERGE_BASE_TESTS": "success",
+            "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS": "success",
+            "OUT_FAST_TRACK_WORKFLOW_TESTS": "success",
+            "OUT_RELEASE_BOARDING_PREFLIGHT_TESTS": "success",
+            "OUT_RELEASE_BOARDING_PREFLIGHT": "success",
+            "OUT_RELEASE_PR_OWNER_GATE_TESTS": "success",
+            "OUT_RELEASE_PR_OWNER_GATE": "skipped",
+            "OUT_ISSUE_CLOSURE_UNIT_TESTS": "success",
+            "OUT_PR_ISSUE_LINKAGE_UNIT_TESTS": "success",
+            "OUT_PR_ISSUE_LINKAGE": "success",
+        }
+        with tempfile.TemporaryDirectory() as tmpdir:
+            summary_fail = Path(tmpdir) / "summary_fail.md"
+            env_fail = {
+                **base_env,
+                "GITHUB_STEP_SUMMARY": str(summary_fail),
+                "PR_HEAD_REF": "chore/reconcile-foo",
+                "OUT_PR_BASE_RELEASE_GUARD": "failure",
+            }
+            proc_fail = subprocess.run(
+                ["bash", str(script_path)],
+                env=env_fail,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_fail.returncode, 1, proc_fail.stdout + proc_fail.stderr)
+            self.assertIn("PR Base Release Guard (failure)", proc_fail.stdout + proc_fail.stderr)
+
+            summary_pass = Path(tmpdir) / "summary_pass.md"
+            env_pass = {
+                **base_env,
+                "GITHUB_STEP_SUMMARY": str(summary_pass),
+                "PR_HEAD_REF": "release/2026-12-24",
+                "OUT_PR_BASE_RELEASE_GUARD": "success",
+            }
+            proc_pass = subprocess.run(
+                ["bash", str(script_path)],
+                env=env_pass,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc_pass.returncode, 0, proc_pass.stdout + proc_pass.stderr)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
