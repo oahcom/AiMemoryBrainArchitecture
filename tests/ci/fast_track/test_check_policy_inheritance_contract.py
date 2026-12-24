@@ -286,14 +286,28 @@ class TestMainCliContract(unittest.TestCase):
         self.assertIn("FAIL: declaration file missing:", err_dir)
 
     def test_main_relative_declaration_resolved_against_repo_and_passes(self) -> None:
-        rc, stdout, stderr = _run_main(
-            [
-                "--repo",
-                str(REPO_ROOT),
-                "--declaration",
-                ".governance/GOV-DOC-001-inheritance.json",
-            ]
-        )
+        rel_decl = ".governance/GOV-DOC-001-inheritance.json"
+        decl_path = self.tmp_path / rel_decl
+        decl_path.parent.mkdir(parents=True, exist_ok=True)
+        decl_path.write_text(json.dumps(_valid_declaration()), encoding="utf-8")
+
+        resolved_repo = self.tmp_path.resolve()
+        with (
+            mock.patch.object(mod, "git_history_is_shallow", return_value=False) as shallow_mock,
+            mock.patch.object(
+                mod,
+                "git",
+                side_effect=[mod.SOURCE_COMMIT, mod.APPROVED_BLOB, "blob"],
+            ) as git_mock,
+        ):
+            rc, stdout, stderr = _run_main(
+                [
+                    "--repo",
+                    str(self.tmp_path),
+                    "--declaration",
+                    rel_decl,
+                ]
+            )
         self.assertEqual(rc, 0, stderr)
         self.assertEqual(stderr, "")
         expected_lines = [
@@ -305,6 +319,15 @@ class TestMainCliContract(unittest.TestCase):
             "POLICY INHERITANCE: PASS",
         ]
         self.assertEqual(stdout.splitlines(), expected_lines)
+        shallow_mock.assert_called_once_with(resolved_repo)
+        self.assertEqual(
+            git_mock.call_args_list,
+            [
+                mock.call(resolved_repo, "rev-parse", "--verify", f"{mod.SOURCE_COMMIT}^{{commit}}"),
+                mock.call(resolved_repo, "rev-parse", f"{mod.SOURCE_COMMIT}:{mod.SOURCE_PATH}"),
+                mock.call(resolved_repo, "cat-file", "-t", mod.APPROVED_BLOB),
+            ],
+        )
 
     def test_main_non_git_repo_exits_2_with_error_annotation(self) -> None:
         decl_path = self.tmp_path / "decl.json"
