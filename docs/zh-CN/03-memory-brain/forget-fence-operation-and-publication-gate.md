@@ -56,7 +56,7 @@ document_metadata:
 - 文档 ID：D-FORGET-GATE-001
 - 版本：1.0（拆分式双语伴随文档）
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：fad6fd70915f35656ad8ac8c14fa6e2410eed470
+- 源文件版本：578eee7eab35e4bf71a6294a6998db5f18a69a84
 - 源规范：[完整的根级源文件](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 英文对应：[Forget Fence Operation and Publication Gate](../../en/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - 状态：Phase 1 纯架构规范契约已收敛（`SQLiteDurabilityProfile-V1`、统一状态机与 `PublicationGateCommitProof`）；多域 XA/COC 显式标记为 `PHASE2_DEFERRED`；运行时实现与故障注入执行仍为 `NOT RUN / RUNTIME_UNVERIFIED`。
@@ -169,10 +169,4 @@ document_metadata:
 1. **统一状态机（§4 与 Phase 3.6 §3.1，Refs #3094）：** 冻结唯一规范的 8 态 `ForgetOperation` 枚举（6 个正向推进阶段 `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加可重开 `Blocked` 与终态失败处置 `Failed`）与 10 态 `ProducerWork` 枚举（`Registered`..`Terminal`，以 Phase 3.6 §3.1 为单一权威表并定义自 `04-memory-compiler/compiler-state-and-producer-admission.md` §2 的确定性多对一投影），补齐 `PublishEligible -> Suppressed | Rejected | RetryPending` 撤销回退边，并补充受活跃 `ForgetFence` 覆盖时的 `DLQ_PARKED` 自动收敛路径（`DLQ_PARKED -> SUPPRESSED_QUARANTINED`，提交 `CompleteProducerWork`，在取得 `ProducerWorkTerminalReceipt` 后进入 `TERMINAL`）以消除 `BARRIER_OPEN` 永久死锁。
 2. **`PublicationGateCommitProof`（§7.1）：** 显式分离 `fence_cursor: ForgetFenceCursor` 与 `permission_attestation`，并在 `AIMBA-TRUST-CHAIN` 下绑定 Phase 1 短事务持久化 Intent 字段（`intent_id`、`fencing_lease_epoch`、`intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`）。
 3. **Phase 1 与 `PHASE2_DEFERRED` 解耦（Phase 3.6.2）：** 将 Phase 1 `SQLiteDurabilityProfile-V1` 与分布式 XA `prepared-XID` / COC 法定人数 / 多策略域原子性（`PHASE2_DEFERRED`）彻底解耦，解除 Phase 1 `JF-10` 规范收口死锁，同时如实保持运行时执行套件为 `NOT RUN / RUNTIME_UNVERIFIED`。
-## 阶段 2 — JF-10 多 PolicyDomain 反向指针（Refs #3410）
-
-阶段 1 规范 [《多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约》](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md) 定义了延期的五阶段协议、恢复账本、fail-closed 断言及 `GATE-SR-MPD-01`..`06`。
-
-此指针保留既有边界：多 PolicyDomain 原子性仍为 **`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`**；单 PolicyDomain 的 D 决议不构成多域验收。未来状态转换须满足 Owner D 与 Owner I 联合接受，并具备独立举证的 Storage 执行/符合性证据。运行时门禁仍为 **`SPECIFIED / NOT RUN`**；本索引不授权实现或生产启用。
-
 <!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

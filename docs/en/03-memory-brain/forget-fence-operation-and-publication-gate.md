@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: fad6fd70915f35656ad8ac8c14fa6e2410eed470
+- Source revision: 578eee7eab35e4bf71a6294a6998db5f18a69a84
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: Pure-Arch specification contract CONVERGED for Phase 1 (`SQLiteDurabilityProfile-V1`, unified state machines, and `PublicationGateCommitProof`); multi-domain XA/COC explicitly `PHASE2_DEFERRED`; runtime implementation and fault-injection execution remain `NOT RUN / RUNTIME_UNVERIFIED`.
@@ -167,10 +167,4 @@ The complete root-level canonical source (`03-memory-brain/forget-fence-operatio
 1. **Unified State Machines (§4 & Phase 3.6 §3.1, Refs #3094):** Freezes one canonical 8-state `ForgetOperation` enum (6 progression states `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus reopenable `Blocked` and terminal `Failed`) and one canonical 10-state `ProducerWork` enum (`Registered`..`Terminal`) in the single authoritative Phase 3.6 §3.1 table with a deterministic many-to-one projection from E's canonical state machine (`04-memory-compiler/compiler-state-and-producer-admission.md` §2), mandatory `PublishEligible -> Suppressed | Rejected | RetryPending` revocation edges, and active-`ForgetFence` auto-convergence for `DLQ_PARKED` (`DLQ_PARKED -> SUPPRESSED_QUARANTINED`, submit `CompleteProducerWork`, then `TERMINAL` upon `ProducerWorkTerminalReceipt`) to prevent permanent `BARRIER_OPEN` deadlock.
 2. **`PublicationGateCommitProof` (§7.1):** Explicitly separates `fence_cursor: ForgetFenceCursor` from `permission_attestation` and binds Phase 1 short-transaction persistent intent fields (`intent_id`, `fencing_lease_epoch`, `intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`) under `AIMBA-TRUST-CHAIN`.
 3. **Phase 1 vs `PHASE2_DEFERRED` Decoupling (Phase 3.6.2):** Decouples Phase 1 `SQLiteDurabilityProfile-V1` from distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity (`PHASE2_DEFERRED`), unblocking Phase 1 `JF-10` specification convergence while keeping runtime execution suites honestly `NOT RUN / RUNTIME_UNVERIFIED`.
-## Stage 2 — JF-10 multi-PolicyDomain reverse pointer (Refs #3410)
-
-The Stage 1 specification, [Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md), defines the deferred five-phase protocol, recovery ledger, fail-closed assertions and `GATE-SR-MPD-01`..`06`.
-
-This pointer preserves the existing boundary: multi-PolicyDomain atomicity remains **`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`**; the single-PolicyDomain D decision is not multi-domain acceptance. Future transition requires joint Owner D and Owner I acceptance plus independently evidenced Storage execution/conformance. Runtime gates remain **`SPECIFIED / NOT RUN`**; this index does not authorize implementation or production activation.
-
 <!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->
