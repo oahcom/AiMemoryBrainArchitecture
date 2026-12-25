@@ -6,23 +6,14 @@ on:
 
 permissions:
   contents: read
-  pull-requests: read
 
 concurrency:
-  group: pr-base-release-guard-${{ github.event.pull_request.number || github.run_id }}
+  group: pr-base-release-guard-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
   guard:
     name: enforce-release-base
-    if: >-
-      (github.event.action != 'labeled' &&
-        github.event.action != 'unlabeled' &&
-        (github.event.action != 'edited' ||
-          github.event.changes.body != null ||
-          github.event.changes.base != null)) ||
-      github.event.label.name == 'allow-stale-release-carryover' ||
-      github.event.label.name == 'allow-main-base'
     runs-on: ubuntu-latest
     timeout-minutes: 5
 
@@ -33,11 +24,13 @@ jobs:
           fetch-depth: 1
           persist-credentials: false
 
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Install pinned YAML parser
+        run: python3 -m pip install --no-cache-dir PyYAML==6.0.2
+
       - name: Test PR base release guard
         run: python3 scripts/ci/test_check_pr_base_release_guard.py
-
-      - name: Check PR base against active release
-        env:
-          GH_EVENT_PATH: ${{ github.event_path }}
-        run: |
-          python3 scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"

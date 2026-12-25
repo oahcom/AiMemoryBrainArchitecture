@@ -143,7 +143,7 @@ class TestReleaseAttestationAndSupersedesGuard(unittest.TestCase):
         ev = _make_event(
             title="chore: unbound omnibus attestation",
             body=_attest_block([SHA_A, SHA_B]),
-            labels=["no-issue-required", "allow-main-base"],
+            labels=["no-issue-required"],
         )
         code, msg = guard.evaluate(
             ev,

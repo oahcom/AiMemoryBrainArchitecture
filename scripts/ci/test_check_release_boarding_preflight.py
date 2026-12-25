@@ -150,7 +150,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
 
     def test_skip_non_release_bases_without_blocking_labels_and_draft_without_api(self) -> None:
         for base, labels in (
-            ("main", ["allow-main-base"]),
+            ("main", []),
             ("hotfix/2026-12-14", []),
             ("develop", ["enhancement"]),
         ):
@@ -165,16 +165,11 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn("draft", out_d)
         self.assertEqual(err_d, "")
 
-    def test_non_release_bases_and_allow_main_base_block_on_blocking_labels_without_api(self) -> None:
-        for base, extra_labels in (
-            ("main", ["allow-main-base"]),
-            ("main", []),
-            ("hotfix/2026-12-14", []),
-            ("develop", []),
-        ):
+    def test_non_release_bases_block_on_blocking_labels_without_api(self) -> None:
+        for base in ("main", "hotfix/2026-12-14", "develop"):
             for label in ("release-ejected", "owner-reject", "owner-rejected", "needs-owner-triage"):
                 with self.subTest(base=base, label=label):
-                    rc, out, err = self.run_main(make_event(base_ref=base, labels=[*extra_labels, label]))
+                    rc, out, err = self.run_main(make_event(base_ref=base, labels=[label]))
                     self.assertEqual(rc, 1)
                     self.assertEqual(out, "")
                     self.assertIn("BLOCKED:", err)
@@ -502,11 +497,12 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertGreater(base_guard_idx, checkout_base_idx)
         self.assertIn("startsWith(github.base_ref, 'release/')", base_guard_step["if"])
         self.assertIn("startsWith(github.base_ref, 'hotfix/')", base_guard_step["if"])
-        self.assertIn("github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')", base_guard_step["if"])
+        self.assertIn("github.base_ref == 'main'", base_guard_step["if"])
+        self.assertNotIn("github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')", base_guard_step["if"])
         expected_continue_on_error = (
             "${{ !(startsWith(github.base_ref, 'release/') || "
             "startsWith(github.base_ref, 'hotfix/') || "
-            "(github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/'))) }}"
+            "github.base_ref == 'main') }}"
         )
         self.assertEqual(
             base_guard_step["continue-on-error"],
