@@ -48,6 +48,7 @@ document_metadata:
 - **Invariants Bound**: `I-10`, `I-12`, `I-13`, `I-18`, `I-23`, `I-24`.
 
 ## 2. MemoryTaintLatticeAndLabel
+- **Single Taint Lattice SSOT Projection (`#4462`):** `SEC12-03` (`09-security-governance/memory-poisoning-taint-lattice-and-i12-isolation-contract.md`) is the sole normative SSOT for the 5-level ascending-risk `taint_class` lattice (`verified_internal < user_direct < tool_untrusted < external_untrusted < quarantined`), while `SEC13-06` `taint_origin` carries orthogonal provenance metadata. This contract's 3-level `integrity_trust_class` (`UNTRUSTED_MEMORY_DATA < USER_DIRECT_INPUT < SYSTEM_POLICY`) is a **lossless egress projection** of `SEC12-03` (`{tool_untrusted, external_untrusted, quarantined}` -> `UNTRUSTED_MEMORY_DATA`, `user_direct` -> `USER_DIRECT_INPUT`, `verified_internal` -> `SYSTEM_POLICY`) and MUST NOT redefine or invert `SEC12-03`.
 - Every retrieved memory item and derived turn artifact carries a two-dimensional label `(confidentiality_scope_set, integrity_trust_class)` where `integrity_trust_class` forms the strict total order `UNTRUSTED_MEMORY_DATA < USER_DIRECT_INPUT < SYSTEM_POLICY`.
 - **Join Semantics**: For any turn output or tool invocation `T` derived from inputs `{x_1, ..., x_n}`, the combined label MUST be computed as `L(T) = (Union(C(x_i)), min(I(x_i)))`.
 - **Non-Self-Attestation (`I-12`, `I-18`)**: Self-declared safety tags, trust claims, or declassification markers emitted inside LLM output MUST be ignored by the runtime policy engine.
