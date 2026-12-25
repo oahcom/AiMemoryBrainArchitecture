@@ -210,7 +210,7 @@ pid4=$!
     python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
   '
   run_check "prompt_commit_trace" bash -euo pipefail -c '
-    python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration -v
+    python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
     case "$EVENT_NAME" in
       pull_request) test -n "$PR_BASE_SHA" || exit 2; git rev-parse --verify -q refs/remotes/origin/main >/dev/null || exit 2; git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2; BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")" ;;
       push|workflow_dispatch) [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2; BASE_SHA="$EVENT_BEFORE" ;;
