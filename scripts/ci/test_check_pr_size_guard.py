@@ -3,9 +3,11 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 from pathlib import Path
 
@@ -291,12 +293,46 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
         with self.assertRaises(guard.SizeGuardError):
             guard.parse_numstat_z(b"1\t1\t\x00only_old_path\x00")
 
+    def _extract_inline_verdict_script(self, pr_gate: str) -> str:
+        step_marker = "- name: Aggregate GOV-DOC-001 structural checks verdict (hard-gate vs advisory)"
+        lines = pr_gate.splitlines()
+        step_idx = next((i for i, line in enumerate(lines) if line.strip() == step_marker), None)
+        self.assertIsNotNone(step_idx, f"missing step: {step_marker}")
+        assert step_idx is not None
+        step_indent = len(lines[step_idx]) - len(lines[step_idx].lstrip(" "))
+        step_lines: list[str] = []
+        for line in lines[step_idx + 1:]:
+            if line.strip() and (len(line) - len(line.lstrip(" "))) <= step_indent:
+                break
+            step_lines.append(line)
+        run_idx = next(
+            (i for i, line in enumerate(step_lines) if re.match(r"^[ \t]*run:\s*\|\s*$", line)),
+            None,
+        )
+        self.assertIsNotNone(run_idx, "missing run: | block in Aggregate GOV-DOC-001 verdict step")
+        assert run_idx is not None
+        block_lines: list[str] = []
+        base_indent: int | None = None
+        for line in step_lines[run_idx + 1:]:
+            if not line.strip():
+                if base_indent is not None:
+                    block_lines.append("")
+                continue
+            indent = len(line) - len(line.lstrip(" "))
+            if base_indent is None:
+                base_indent = indent
+            elif indent < base_indent:
+                break
+            block_lines.append(line)
+        script = textwrap.dedent("\n".join(block_lines)).strip()
+        self.assertTrue(script, "extracted inline GOV-DOC-001 verdict script is empty")
+        return script + "\n"
+
     def test_workflow_wiring_and_pr_gate_line_budget(self) -> None:
         pr_gate = (REPO_ROOT / ".github" / "workflows" / "pr-gate.yml").read_text(encoding="utf-8")
         self.assertLess(len(pr_gate.splitlines()), 1000, "pr-gate.yml must stay strictly under 1,000 lines")
         self.assertIn("id: seg_gov_doc_001", pr_gate)
         self.assertIn("run: bash scripts/ci/run_gov_doc_001_step.sh", pr_gate)
-        self.assertIn("OUT_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}", pr_gate)
 
         # Ensure seg_gov_doc_001 does not skip pull_request:edited events.
         seg_gov_start = pr_gate.index("id: seg_gov_doc_001")
@@ -313,30 +349,46 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
         self.assertNotIn("test_check_pr_size_guard.py", seg456)
 
         # End-to-end verification that a seg_gov_doc_001 failure blocks the required verdict.
+        verdict_script = REPO_ROOT / "scripts" / "ci" / "aggregate_gov_doc_001_verdict.sh"
         with tempfile.TemporaryDirectory() as verdict_tmp:
             summary_file = Path(verdict_tmp) / "step-summary.md"
             env = {
                 "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
                 "GITHUB_STEP_SUMMARY": str(summary_file),
-                "OUT_PUSH_BEFORE": "success",
-                "OUT_SETUP_PYTHON": "success",
-                "OUT_PYTHON_DEPS": "success",
-                "OUT_APR_DSSE_GATE": "success",
-                "OUT_PR_CONTEXT": "success",
-                "OUT_GOV_DOC_001": "failure",
-                "OUT_REPO_HYGIENE": "success",
-                "OUT_MANIFEST_SCHEMA": "success",
-                "OUT_UPLOAD_PCT": "success",
-                "OUT_GOV_DOC_002": "success",
-                "OUT_PURE_ARCH": "success",
-                "OUT_WORK_ITEM_CLAIM": "success",
-                "OUT_CM18_03": "success",
-                "OUT_PROT_RECORDS": "success",
-                "OUT_ACTIONLINT": "success",
-                "OUT_ZIZMOR": "success",
             }
+            if verdict_script.is_file():
+                self.assertIn("OUT_GOV_DOC_001: ${{ steps.seg_gov_doc_001.outcome }}", pr_gate)
+                env.update(
+                    {
+                        "OUT_PUSH_BEFORE": "success",
+                        "OUT_SETUP_PYTHON": "success",
+                        "OUT_PYTHON_DEPS": "success",
+                        "OUT_APR_DSSE_GATE": "success",
+                        "OUT_PR_CONTEXT": "success",
+                        "OUT_GOV_DOC_001": "failure",
+                        "OUT_REPO_HYGIENE": "success",
+                        "OUT_MANIFEST_SCHEMA": "success",
+                        "OUT_UPLOAD_PCT": "success",
+                        "OUT_GOV_DOC_002": "success",
+                        "OUT_PURE_ARCH": "success",
+                        "OUT_WORK_ITEM_CLAIM": "success",
+                        "OUT_CM18_03": "success",
+                        "OUT_PROT_RECORDS": "success",
+                        "OUT_ACTIONLINT": "success",
+                        "OUT_ZIZMOR": "success",
+                    }
+                )
+                cmd = ["bash", str(verdict_script)]
+            else:
+                self.assertIn("GOV-DOC-001=${{ steps.seg_gov_doc_001.outcome }}", pr_gate)
+                inline_script = self._extract_inline_verdict_script(pr_gate)
+                inline_script = inline_script.replace("${{ steps.seg_gov_doc_001.outcome }}", "failure")
+                inline_script = re.sub(r"\$\{\{\s*steps\.[^}]+\}\}", "success", inline_script)
+                self.assertNotIn("${{", inline_script, "unsubstituted GitHub expression in inline verdict script")
+                cmd = ["bash", "-c", inline_script]
+
             verdict = subprocess.run(
-                ["bash", str(REPO_ROOT / "scripts" / "ci" / "aggregate_gov_doc_001_verdict.sh")],
+                cmd,
                 env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
