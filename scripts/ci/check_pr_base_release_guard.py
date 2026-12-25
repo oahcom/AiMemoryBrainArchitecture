@@ -485,8 +485,13 @@ def verify_hotfix_lineage(
         )
 
     for _, rel_branch, rel_sha in release_tips:
-        if _run_git(["merge-base", "--is-ancestor", rel_sha, live_main_sha], check=False).returncode == 0:
+        rel_anc_proc = _run_git(["merge-base", "--is-ancestor", rel_sha, live_main_sha], check=False)
+        if rel_anc_proc.returncode == 0:
             continue
+        if rel_anc_proc.returncode != 1:
+            raise MetadataError(
+                f"git merge-base --is-ancestor failed for {rel_branch} ({rel_sha}) and {live_main_sha}: {rel_anc_proc.stderr.strip()}"
+            )
         mb_proc = _run_git(["merge-base", "--all", rel_sha, head_sha], check=False)
         if mb_proc.returncode == 1:
             continue
@@ -804,14 +809,17 @@ def main(argv: list[str] | None = None) -> int:
 
         base_ref = event["base_ref"]
         base_date = valid_release_branch(base_ref)
-        # Invalid/future release refs are rejected locally before any network call.
+        # Invalid/future release or hotfix refs are rejected locally before any network call.
         head_ref = event["head_ref"]
-        head_hotfix_invalid = (
-            _invalid_hotfix_ref(event["number"], head_ref, "head") is not None
+        head_ref_invalid = (
+            _invalid_release_ref(event["number"], head_ref, "head") is not None
+            or _future_release_ref(event["number"], head_ref, valid_release_branch(head_ref), today_cst, "head") is not None
+            or _invalid_hotfix_ref(event["number"], head_ref, "head") is not None
             or _future_hotfix_ref(event["number"], head_ref, valid_hotfix_branch(head_ref), today_cst, "head") is not None
         )
-        if (base_ref == "main" and not head_hotfix_invalid) or (
-            base_date is not None and base_date <= today_cst
+        if (
+            (base_ref == "main" and not head_ref_invalid)
+            or (base_date is not None and base_date <= today_cst and not head_ref_invalid)
         ):
             active, active_problem, release_tips = discover_remote_releases(
                 today=today_cst
