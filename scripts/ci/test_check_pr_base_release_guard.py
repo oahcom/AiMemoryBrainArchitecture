@@ -153,39 +153,45 @@ class GuardTests(unittest.TestCase):
             make_event(), ref("release/hotfix")
         )
         self.assertEqual(code, 1)
+        self.assertEqual(out, "")
         self.assertIn("no valid active release branch could be verified", err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
 
-    def test_no_active_release_main_base_allows_explicit_label(self) -> None:
+    def test_no_active_release_main_base_blocks_allow_main_base_label(self) -> None:
         code, out, err = self.run_guard(
             make_event(labels=["allow-main-base"]), ref("release/hotfix")
         )
-        self.assertEqual(code, 0)
-        self.assertIn("explicit allow-main-base label", out)
-        self.assertEqual(err, "")
+        self.assertEqual(code, 1)
+        self.assertEqual(out, "")
+        self.assertIn("no valid active release branch could be verified", err)
+        self.assertNotIn("allow-main-base", err)
 
     def test_daily_pr_to_main_is_blocked(self) -> None:
         code, out, err = self.run_guard(
             make_event(number=42), ref(ACTIVE)
         )
         self.assertEqual(code, 1)
+        self.assertEqual(out, "")
         self.assertIn(
             "gh pr edit 42 --base release/2026-12-07", err
         )
         self.assertIn(ACTIVE, err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
 
-    def test_allow_main_base_case_insensitive(self) -> None:
-        for label in (
-            "allow-main-base",
-            "ALLOW-MAIN-BASE",
-            " Allow-Main-Base ",
-        ):
-            with self.subTest(label=label):
-                code, _, _ = self.run_guard(
-                    make_event(labels=[label]), ref(ACTIVE)
-                )
-                self.assertEqual(code, 0)
+    def test_allow_main_base_variants_all_blocked_fail_closed(self) -> None:
+        for refs in (ref(ACTIVE), ""):
+            for label in (
+                "allow-main-base",
+                "ALLOW-MAIN-BASE",
+                " Allow-Main-Base ",
+            ):
+                with self.subTest(refs=refs, label=label):
+                    code, out, err = self.run_guard(
+                        make_event(labels=[label]), refs
+                    )
+                    self.assertEqual(code, 1)
+                    self.assertEqual(out, "")
+                    self.assertNotIn("allow-main-base", err)
 
     def test_same_day_release_promotion_is_allowed(self) -> None:
         code, out, _ = self.run_guard(
@@ -520,7 +526,7 @@ class GuardTests(unittest.TestCase):
         self.assertIn("no valid active release branch", err)
         self.assertIn("Active release expired", err)
         self.assertIn(branch_d, err)
-        self.assertIn("allow-main-base", err)
+        self.assertNotIn("allow-main-base", err)
         self.assertEqual(out, "")
 
     def test_newer_remote_release_resets_rollover_age(self) -> None:
@@ -585,7 +591,7 @@ class GuardTests(unittest.TestCase):
 
     def test_summary_written_when_allowed(self) -> None:
         code, _, _ = self.run_guard(
-            make_event(labels=["allow-main-base"]), ""
+            make_event(head=ACTIVE), ref(ACTIVE)
         )
 
         self.assertEqual(code, 0)
@@ -697,15 +703,25 @@ class GuardTests(unittest.TestCase):
         self.assertIn("head.repo.full_name", err)
 
     def test_workflow_checkout_credentials_and_label_triggers(self) -> None:
+        import yaml
+
         wf_dir = Path(__file__).resolve().parents[2] / ".github" / "workflows"
         workflow = (wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
         pr_gate = (wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
+        workflow_doc = yaml.safe_load(workflow)
+        pr_gate_doc = yaml.safe_load(pr_gate)
+
         self.assertRegex(workflow, r"uses:\s+actions/checkout@[0-9a-f]{40}\b")
+        self.assertRegex(workflow, r"uses:\s+actions/setup-python@[0-9a-f]{40}\b")
         self.assertIn("persist-credentials: false", workflow)
-        self.assertIn("permissions:\n  contents: read\n  pull-requests: read", workflow)
-        self.assertIn("branches: [main, 'release/**', 'hotfix/**']", pr_gate)
-        self.assertIn("labeled", pr_gate)
-        self.assertIn("unlabeled", pr_gate)
+        self.assertEqual(workflow_doc.get("permissions"), {"contents": "read"})
+
+        on_block = pr_gate_doc.get("on", pr_gate_doc.get(True))
+        pr_trigger = on_block["pull_request"]
+        self.assertEqual(pr_trigger["branches"], ["main", "release/**", "hotfix/**"])
+        pr_types = pr_trigger["types"]
+        for required_type in ("opened", "synchronize", "reopened", "edited", "labeled", "unlabeled", "ready_for_review"):
+            self.assertIn(required_type, pr_types)
         self.assertIn("check_pr_base_release_guard.py", pr_gate)
 
     def test_same_repo_hotfix_to_main_is_allowed(self) -> None:
@@ -978,6 +994,284 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         code, _, err = self._run_real_guard("hotfix/2026-12-15-missing", self.main_sha, "f" * 40)
         self.assertEqual(code, 2)
         self.assertIn("infrastructure failure", err)
+
+    def test_real_git_clean_hotfix_passes_after_remote_release_force_push(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-clean", "main")
+        head_sha = self._commit("fix.txt", "minimal fix\n", "minimal hotfix")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-clean")
+
+        # Rewrite release/2026-12-15 non-fast-forward from a separate clone so self.work
+        # retains the stale origin/release/2026-12-15 tracking ref and lacks the new commit.
+        other = Path(self.temp.name) / "other"
+        self._git(Path(self.temp.name), "clone", str(self.origin), str(other))
+        self._git(other, "config", "user.name", "Other Bot")
+        self._git(other, "config", "user.email", "other@example.com")
+        self._git(other, "checkout", "-B", "release/2026-12-15", "origin/main")
+        (other / "rel.txt").write_text("rewritten release history\n", encoding="utf-8")
+        self._git(other, "add", "rel.txt")
+        self._git(other, "commit", "-m", "rewrite release branch")
+        self._git(other, "push", "--force", "origin", "release/2026-12-15")
+        rewritten_rel_sha = self._git(other, "rev-parse", "HEAD")
+        self.assertNotEqual(rewritten_rel_sha, self.release_sha)
+
+        prev_cwd = os.getcwd()
+        try:
+            os.chdir(self.work)
+            result = guard.verify_hotfix_lineage(
+                4793,
+                "hotfix/2026-12-15-clean",
+                self.main_sha,
+                head_sha,
+                [(date(2026, 12, 15), "release/2026-12-15", rewritten_rel_sha)],
+            )
+        finally:
+            os.chdir(prev_cwd)
+        self.assertIsNone(result)
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-15-clean", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("verified clean main lineage", out)
+        self.assertEqual(err, "")
+
+    def test_real_git_merged_release_tip_is_pruned_and_does_not_block_clean_hotfix(self) -> None:
+        # Create an earlier release branch and merge it into main so its tip is an ancestor of live main.
+        self._git(self.work, "checkout", "-b", "release/2026-12-14", "main")
+        self._commit("rel_old.txt", "old release work\n", "old release commit")
+        merged_rel_sha = self._rev_parse("HEAD")
+        self._git(self.work, "push", "-u", "origin", "release/2026-12-14")
+
+        self._git(self.work, "checkout", "main")
+        self._git(self.work, "merge", "--no-ff", "release/2026-12-14", "-m", "promote release/2026-12-14")
+        merged_main_sha = self._rev_parse("HEAD")
+        self._git(self.work, "push", "origin", "main")
+
+        # Cut a clean hotfix directly from updated main after the release merge.
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-post-merge", "main")
+        head_sha = self._commit("fix.txt", "post-merge fix\n", "clean hotfix after release merge")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-post-merge")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-15-post-merge", merged_main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("verified clean main lineage", out)
+        self.assertEqual(err, "")
+
+        # Verify directly that an already-merged release tip is pruned even when passed explicitly.
+        prev_cwd = os.getcwd()
+        try:
+            os.chdir(self.work)
+            result = guard.verify_hotfix_lineage(
+                4793,
+                "hotfix/2026-12-15-post-merge",
+                merged_main_sha,
+                head_sha,
+                [
+                    (date(2026, 12, 15), "release/2026-12-15", self.release_sha),
+                    (date(2026, 12, 14), "release/2026-12-14", merged_rel_sha),
+                ],
+            )
+        finally:
+            os.chdir(prev_cwd)
+        self.assertIsNone(result)
+
+    def test_real_git_shallow_clone_unshallows_and_verifies_hotfix_cleanly(self) -> None:
+        self._git(self.origin, "symbolic-ref", "HEAD", "refs/heads/main")
+        self._git(self.work, "checkout", "main")
+        self._commit("main_extra.txt", "m1\n", "extra main commit so depth=1 is truly shallow")
+        latest_main_sha = self._rev_parse("HEAD")
+        self._git(self.work, "push", "origin", "main")
+
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-shallow", "main")
+        head_sha = self._commit("fix_shallow.txt", "shallow fix\n", "hotfix for shallow clone test")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-shallow")
+
+        shallow_work = Path(self.temp.name) / "shallow_work"
+        self._git(Path(self.temp.name), "clone", "--no-local", "--depth", "1", str(self.origin), str(shallow_work))
+        self.assertEqual(self._git(shallow_work, "rev-parse", "--is-shallow-repository"), "true")
+
+        event = make_event(
+            base="main",
+            head="hotfix/2026-12-15-shallow",
+            base_sha=latest_main_sha,
+            head_sha=head_sha,
+        )
+        self.event_path.write_text(json.dumps(event), encoding="utf-8")
+        old_cwd = os.getcwd()
+        os.chdir(shallow_work)
+        try:
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(self.summary_path)}):
+                with patch.object(guard, "current_cst_date", return_value=date(2026, 12, 15)):
+                    from contextlib import redirect_stdout, redirect_stderr
+                    from io import StringIO
+
+                    stdout = StringIO()
+                    stderr = StringIO()
+                    with redirect_stdout(stdout), redirect_stderr(stderr):
+                        code = guard.main([str(self.event_path)])
+        finally:
+            os.chdir(old_cwd)
+
+        self.assertEqual(code, 0, msg=stderr.getvalue())
+        self.assertIn("verified clean main lineage", stdout.getvalue())
+        self.assertEqual(stderr.getvalue(), "")
+        self.assertEqual(self._git(shallow_work, "rev-parse", "--is-shallow-repository"), "false")
+
+
+class WorkflowContractTests(unittest.TestCase):
+    """YAML-parsed workflow contract and real bash aggregate verdict tests."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        import yaml
+
+        cls.repo_root = Path(__file__).resolve().parents[2]
+        cls.wf_dir = cls.repo_root / ".github" / "workflows"
+        cls.pr_gate_raw = (cls.wf_dir / "pr-gate.yml").read_text(encoding="utf-8")
+        cls.pr_gate = yaml.safe_load(cls.pr_gate_raw)
+        cls.legacy_raw = (cls.wf_dir / "pr-base-release-guard.yml").read_text(encoding="utf-8")
+        cls.legacy = yaml.safe_load(cls.legacy_raw)
+        cls.verdict_script_path = cls.repo_root / "scripts" / "ci" / "aggregate_test_reachability_verdict.sh"
+
+    def test_pr_gate_trusted_base_guard_contract(self) -> None:
+        self.assertNotIn("allow-main-base", self.pr_gate_raw)
+        steps = self.pr_gate["jobs"]["test-reachability"]["steps"]
+        by_id = {step.get("id"): (idx, step) for idx, step in enumerate(steps) if step.get("id")}
+        self.assertIn("checkout_base", by_id)
+        self.assertIn("pr_base_release_guard", by_id)
+
+        base_idx, _ = by_id["checkout_base"]
+        guard_idx, guard_step = by_id["pr_base_release_guard"]
+        self.assertGreater(guard_idx, base_idx, "pr_base_release_guard must run after checkout_base")
+        self.assertEqual(
+            guard_step.get("continue-on-error"),
+            "${{ !(startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || github.base_ref == 'main') }}",
+        )
+        guard_if = str(guard_step.get("if", ""))
+        self.assertIn("github.base_ref == 'main'", guard_if)
+        self.assertNotIn("github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')", guard_if)
+        run_script = guard_step.get("run", "")
+        self.assertIn("steps.checkout_base.outcome", run_script)
+        self.assertIn(
+            'env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"',
+            run_script,
+        )
+
+    def test_legacy_workflow_has_no_dead_pr_conditions_or_allow_main_base(self) -> None:
+        self.assertNotIn("allow-main-base", self.legacy_raw)
+        self.assertNotIn("github.event.action", self.legacy_raw)
+        self.assertNotIn("github.event.changes", self.legacy_raw)
+        self.assertNotIn("github.event.label", self.legacy_raw)
+        self.assertNotIn('check_pr_base_release_guard.py "$GH_EVENT_PATH"', self.legacy_raw)
+        self.assertNotIn("pull-requests:", self.legacy_raw)
+
+        on_block = self.legacy.get("on", self.legacy.get(True))
+        self.assertEqual(list(on_block.keys()), ["workflow_dispatch"])
+        guard_job = self.legacy["jobs"]["guard"]
+        self.assertNotIn("if", guard_job)
+        steps = guard_job["steps"]
+        setup_idx = next(i for i, s in enumerate(steps) if "actions/setup-python@" in str(s.get("uses", "")))
+        pip_idx = next(i for i, s in enumerate(steps) if "PyYAML==6.0.2" in str(s.get("run", "")))
+        test_idx = next(i for i, s in enumerate(steps) if "test_check_pr_base_release_guard.py" in str(s.get("run", "")))
+        self.assertLess(setup_idx, pip_idx)
+        self.assertLess(pip_idx, test_idx)
+        self.assertEqual(steps[setup_idx]["with"]["python-version"], "3.13")
+
+    def _run_aggregate_script(
+        self,
+        event_name: str,
+        pr_base_ref: str,
+        pr_head_ref: str,
+        overrides: dict[str, str],
+    ) -> tuple[int, str, str, str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            summary_file = Path(tmp) / "summary.md"
+            env = os.environ.copy()
+            env.update({
+                "GITHUB_EVENT_NAME": event_name,
+                "FAST_PASS": "false",
+                "PR_BASE_REF": pr_base_ref,
+                "PR_HEAD_REF": pr_head_ref,
+                "PR_IS_DRAFT": "false",
+                "AIMBA_REQUIRE_UNVERIFIED_INDEX": "1",
+                "GITHUB_STEP_SUMMARY": str(summary_file),
+                "OUT_CHECKOUT_HEAD": "success",
+                "OUT_SETUP_PYTHON": "success",
+                "OUT_PYTHON_DEPS": "success",
+                "OUT_PR_CONTEXT": "success",
+                "OUT_CHECKOUT_BASE": "success",
+                "OUT_PR_BASE_RELEASE_GUARD": "success",
+                "OUT_TEST_REACHABILITY": "success",
+                "OUT_CLEAN_MERGE_BASE_TESTS": "success",
+                "OUT_REQUIRED_CONTEXT_EXECUTION_TESTS": "success",
+                "OUT_ISSUE_CLOSURE_UNIT_TESTS": "success",
+                "OUT_FAST_TRACK_WORKFLOW_TESTS": "success",
+                "OUT_RELEASE_BOARDING_PREFLIGHT_TESTS": "success",
+                "OUT_RELEASE_PR_OWNER_GATE_TESTS": "success",
+                "OUT_RELEASE_BOARDING_PREFLIGHT": "success",
+                "OUT_RELEASE_PR_OWNER_GATE": "skipped" if pr_base_ref != "release/2026-12-25" else "success",
+                "OUT_PR_ISSUE_LINKAGE_UNIT_TESTS": "success",
+                "OUT_PR_ISSUE_LINKAGE": "success",
+                "OUT_PR_FILE_OVERLAP_GUARD": "success",
+                "OUT_BRANCH_FRESHNESS": "success",
+                "OUT_REQUIRED_CONTEXT_DRIFT": "success",
+                "OUT_SE_SELFTEST": "success",
+                "OUT_SE_VALIDATE": "success",
+                "OUT_SE_BIND": "success",
+                "OUT_SESSION_IDENTITY_RATCHET": "success",
+                "OUT_FAST_TRACK_OWNER_ACK": "success",
+                "OUT_UPLOAD_FAST_TRACK_OWNER_ACK": "success",
+            })
+            env.update(overrides)
+            proc = subprocess.run(
+                ["bash", str(self.verdict_script_path)],
+                env=env,
+                text=True,
+                capture_output=True,
+                timeout=20,
+            )
+            summary = summary_file.read_text(encoding="utf-8") if summary_file.exists() else ""
+            return proc.returncode, proc.stdout, proc.stderr, summary
+
+    def test_aggregate_verdict_hard_gates_all_main_base_prs_including_non_hotfix(self) -> None:
+        for base_ref, head_ref in (
+            ("main", "fix/foo"),
+            ("main", "hotfix/2026-12-25-urgent"),
+            ("main", "release/2026-12-25"),
+            ("release/2026-12-25", "feat/bar"),
+        ):
+            for outcome, expected_rc in (("failure", 1), ("skipped", 1), ("success", 0)):
+                with self.subTest(base_ref=base_ref, head_ref=head_ref, pr_base_release_guard=outcome):
+                    rc, _, _, summary = self._run_aggregate_script(
+                        "pull_request",
+                        base_ref,
+                        head_ref,
+                        {"OUT_PR_BASE_RELEASE_GUARD": outcome},
+                    )
+                    self.assertEqual(rc, expected_rc, msg=summary)
+
+    def test_aggregate_verdict_keeps_non_protected_feature_base_advisory_and_push_skippable(self) -> None:
+        rc_adv, _, _, summary_adv = self._run_aggregate_script(
+            "pull_request",
+            "develop",
+            "fix/foo",
+            {"OUT_PR_BASE_RELEASE_GUARD": "failure"},
+        )
+        self.assertEqual(rc_adv, 0, msg=summary_adv)
+        self.assertIn("PR Base Release Guard", summary_adv)
+
+        rc_push, _, _, summary_push = self._run_aggregate_script(
+            "push",
+            "main",
+            "",
+            {
+                "OUT_CHECKOUT_BASE": "skipped",
+                "OUT_PR_ISSUE_LINKAGE": "skipped",
+                "OUT_PR_BASE_RELEASE_GUARD": "skipped",
+                "OUT_RELEASE_BOARDING_PREFLIGHT": "skipped",
+                "OUT_RELEASE_PR_OWNER_GATE": "skipped",
+            },
+        )
+        self.assertEqual(rc_push, 0, msg=summary_push)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

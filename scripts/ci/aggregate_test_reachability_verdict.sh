@@ -9,7 +9,7 @@ PR_IS_DRAFT="${PR_IS_DRAFT:-${IS_DRAFT:-false}}"
 AIMBA_REQUIRE_UNVERIFIED_INDEX="${AIMBA_REQUIRE_UNVERIFIED_INDEX:-1}"
 
 is_protected_base_guard_target=false
-if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -z "$PR_BASE_REF" ]; } || [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || { [ "$PR_BASE_REF" = "main" ] && [[ "$PR_HEAD_REF" == hotfix/* ]]; }; then
+if { [ "$GITHUB_EVENT_NAME" = "pull_request" ] && [ -z "$PR_BASE_REF" ]; } || [[ "$PR_BASE_REF" == release/* ]] || [[ "$PR_BASE_REF" == hotfix/* ]] || [ "$PR_BASE_REF" = "main" ]; then
   is_protected_base_guard_target=true
 fi
 
