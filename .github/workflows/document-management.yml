@@ -46,6 +46,11 @@ jobs:
       - name: Self-test the claim ledger gate
         run: python3 scripts/ci/test_work_item_claims.py
 
+      - name: Self-test PR-bound claim liveness gate
+        run: |
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness.py
+          python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness_edge.py
+
       - name: Self-check PR context resolution
         run: python3 scripts/ci/test_pr_context.py
 
