@@ -734,6 +734,31 @@ class GuardTests(unittest.TestCase):
         self.assertIn("hotfix promotion", out)
         self.assertEqual(err, "")
 
+    def test_same_repo_hotfix_to_main_is_allowed_with_verified_lineage(self) -> None:
+        with patch.object(guard, "verify_hotfix_lineage", return_value=None):
+            code, out, err = self.run_guard(
+                make_event(
+                    base="main",
+                    head="hotfix/2026-12-13",
+                    base_sha="1" * 40,
+                    head_sha="2" * 40,
+                ),
+                ref("release/2026-12-13"),
+                today=date(2026, 12, 13),
+            )
+        self.assertEqual(code, 0)
+        self.assertIn("hotfix promotion", out)
+        self.assertEqual(err, "")
+
+    def test_hotfix_missing_sha_metadata_fails_closed(self) -> None:
+        code, _, err = self.run_guard(
+            make_event(base="main", head="hotfix/2026-12-13", base_sha=None, head_sha=None),
+            ref("release/2026-12-13"),
+            today=date(2026, 12, 13),
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("missing verified base/head SHA metadata", err)
+
     def test_fork_hotfix_to_main_is_blocked(self) -> None:
         code, _, err = self.run_guard(
             make_event(
@@ -772,29 +797,39 @@ class GuardTests(unittest.TestCase):
             with self.subTest(bad_head=bad_head):
                 code, _, err = self.run_guard(
                     make_event(base="main", head=bad_head),
-                    ref("release/2026-12-13"),
+                    git_error=OSError("Git must not run"),
                     today=date(2026, 12, 13),
                 )
                 self.assertEqual(code, 1)
                 self.assertIn("invalid hotfix branch", err)
 
     def test_future_hotfix_head_is_blocked_without_git(self) -> None:
-        code, _, err = self.run_guard(
-            make_event(base="main", head="hotfix/2026-12-16-urgent"),
-            git_error=OSError("Git must not run"),
-            today=date(2026, 12, 15),
-        )
-        self.assertEqual(code, 1)
-        self.assertIn("future hotfix branch", err)
+        for bad_head, today_val in (
+            ("hotfix/2026-12-16-urgent", date(2026, 12, 15)),
+            ("hotfix/2099-01-01-evil", date(2026, 12, 13)),
+        ):
+            with self.subTest(bad_head=bad_head):
+                code, _, err = self.run_guard(
+                    make_event(base="main", head=bad_head),
+                    git_error=OSError("Git must not run"),
+                    today=today_val,
+                )
+                self.assertEqual(code, 1)
+                self.assertIn(f"future hotfix branch {bad_head}", err)
 
     def test_future_hotfix_base_is_blocked_without_git(self) -> None:
-        code, _, err = self.run_guard(
-            make_event(base="hotfix/2026-12-16", head="fix/urgent-patch"),
-            git_error=OSError("Git must not run"),
-            today=date(2026, 12, 15),
-        )
-        self.assertEqual(code, 1)
-        self.assertIn("future hotfix branch", err)
+        for bad_base, today_val in (
+            ("hotfix/2026-12-16", date(2026, 12, 15)),
+            ("hotfix/2099-01-01-future", date(2026, 12, 13)),
+        ):
+            with self.subTest(bad_base=bad_base):
+                code, _, err = self.run_guard(
+                    make_event(base=bad_base, head="fix/urgent-patch"),
+                    git_error=OSError("Git must not run"),
+                    today=today_val,
+                )
+                self.assertEqual(code, 1)
+                self.assertIn(f"future hotfix branch {bad_base}", err)
 
     def test_invalid_hotfix_base_is_blocked_without_git(self) -> None:
         for bad_base in ("hotfix/dm02-dm12-event-store-contract", "hotfix/2026-02-30"):
@@ -828,6 +863,33 @@ class GuardTests(unittest.TestCase):
                 )
                 self.assertEqual(code, 2)
                 self.assertIn(".sha", err)
+
+    def test_hotfix_release_tip_is_ancestor_error_fails_closed(self) -> None:
+        def _failing_git(args, *, check=True, timeout=20):
+            if args[:2] == ["merge-base", "--is-ancestor"] and args[2] == "3" * 40:
+                return subprocess.CompletedProcess(
+                    ["git", *args], 128, stdout="", stderr="fatal: bad object"
+                )
+            if args[:2] == ["merge-base", "--is-ancestor"]:
+                return subprocess.CompletedProcess(["git", *args], 0, stdout="", stderr="")
+            if args[:2] == ["rev-list", "--merges"]:
+                return subprocess.CompletedProcess(["git", *args], 0, stdout="", stderr="")
+            raise AssertionError(f"Unexpected git command: {args}")
+
+        with (
+            patch.object(guard, "discover_remote_main_sha", return_value="1" * 40),
+            patch.object(guard, "_ensure_hotfix_git_objects", return_value=None),
+            patch.object(guard, "_run_git", side_effect=_failing_git),
+        ):
+            with self.assertRaises(guard.MetadataError) as ctx:
+                guard.verify_hotfix_lineage(
+                    4814,
+                    "hotfix/2026-12-13-urgent",
+                    "1" * 40,
+                    "2" * 40,
+                    [(date(2026, 12, 13), "release/2026-12-13", "3" * 40)],
+                )
+        self.assertIn("merge-base --is-ancestor failed", str(ctx.exception))
 
 
 class HotfixLineageGitIntegrationTests(unittest.TestCase):
