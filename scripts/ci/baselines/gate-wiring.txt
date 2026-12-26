@@ -30,6 +30,8 @@ scripts/ci/audit_closed_pr_content.py expires_on=2027-06-30
 # scripts/ci/audit_stale_work_item_claims.py
 #   The only workflow invocation was `--help` in workflow_dispatch-only
 #   repository-hygiene.yml; it did not audit claim/event refs or PR state.
-#   Keep this explicit, short-lived debt until an event-scoped, bounded audit
-#   is wired into the automatic PR gate.
-scripts/ci/audit_stale_work_item_claims.py expires_on=2026-12-27
+#   Re-justified 2026-12-27 (+14d): dry-run `--offline --fail-on-stale` exits 1
+#   with historical STALE_UNVERIFIED claims (e.g., AID-2026-015, AID-2026-1000)
+#   because offline mode skips live PR merge-state lookup. Keep this short-lived
+#   debt until an event-scoped, bounded PR audit is wired into the automatic gate.
+scripts/ci/audit_stale_work_item_claims.py expires_on=2027-01-10
