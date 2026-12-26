@@ -220,6 +220,9 @@ jobs:
           '
           run_check "test_manifest_blob_pin_suite" bash -euo pipefail -c '
             python3 scripts/ci/test_check_manifest_blob_pins.py
+            python3 scripts/ci/test_manifest_blob_pins_batch.py
+            python3 scripts/ci/test_git_batch_reader.py
+            python3 scripts/ci/test_git_close_reap.py
             python3 scripts/ci/test_failure_set_diff.py
             python3 tests/test_manifest_pin_ledger.py
             python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py

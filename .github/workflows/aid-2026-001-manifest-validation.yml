@@ -10,6 +10,7 @@ jobs:
   manifest-yaml:
     name: Strict Manifest YAML parse and required-field checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out exact commit
         uses: actions/checkout@v4

@@ -38,6 +38,7 @@ permissions:
 jobs:
   serial-automerge:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     environment: fast-track-automerge
     if: github.ref_protected == true && (github.ref == 'refs/heads/main' || github.ref == format('refs/heads/{0}', inputs.base_branch))
     steps:

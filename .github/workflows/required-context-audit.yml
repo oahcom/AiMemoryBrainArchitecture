@@ -30,6 +30,7 @@ jobs:
   required-context-audit:
     name: required-context-audit
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 

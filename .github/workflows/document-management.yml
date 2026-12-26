@@ -22,6 +22,7 @@ jobs:
   document-management:
     name: GOV-DOC-002 metadata checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -285,6 +286,7 @@ jobs:
   work-item-uniqueness:
     name: Work-item claim uniqueness
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: read
       pull-requests: read
