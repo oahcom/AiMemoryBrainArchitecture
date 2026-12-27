@@ -67,9 +67,7 @@ document_metadata:
 ## 2. `Accepted` 前后边界与 `discard_transient` 物理禁令
 
 - **Pre-`Accepted`**：队列饱和或依赖不可用时拒绝接纳并透传背压，返回 `DEPENDENCY_UNAVAILABLE (RETRYABLE_DEPENDENCY_UNAVAILABLE)` 与 `retry_after_ms [TO_VALIDATE]`（建议初始探测区间 `250–2000 ms [TO_VALIDATE]`），并记录拒绝指标（`queue_id`、`policy_version`、`retry_after_ms`）。
-- **Post-`Accepted`（`CM15-03`）**：**严格禁止静默丢弃（silent drop）**。过载、超时或显存余量不足时仅允许：
-  1. 合法降级至 `REPLACEABLE_TELEMETRY`（仅限非 `P0_DIRECT_WRITE`、非 `CRITICAL_OUTCOME`）；
-  2. 转入 Stage Journal `DEFERRED`。
+- **Post-`Accepted`（`CM15-03 §2`）**：**严格禁止静默丢弃（silent drop）**。`CRITICAL_OUTCOME` 与 `INTERACTIVE_EVENT`（及任何非遥测 Post-`Accepted` 事件）**严禁**降级至 `REPLACEABLE_TELEMETRY` 或与遥测合并；过载、超时或显存余量不足时**仅允许**转入 Stage Journal `DEFERRED` 并持久化落盘（`durable non-drop`）。
 - 每次 Post-`Accepted` 处置**必须**产出可审计的 `triage_disposition` 回执：`event_id`、`bucket`、`queue_id`、`fsm_state`、`disposition_reason`、`policy_version`、`timestamp_utc`。
 - **`discard_transient` 物理禁令**：任何配置、环境变量或下游调用传入 `discard_transient`，**必须**立即 Fail-Closed 并发出审计事件 `DISCARD_TRANSIENT_FORBIDDEN`（严禁静默忽略）。
 
@@ -80,17 +78,17 @@ document_metadata:
 | `CriticalPreferenceOrGovernance` | `CRITICAL_OUTCOME` | 保障 `>= 40%` | 撤销、Forget、事实纠错、用户硬约束、关键决策；支持 `P0_DIRECT_WRITE`；禁止降级或与遥测合并 |
 | `FactExtractionCandidate` | `INTERACTIVE_EVENT` | 保障 `>= 35%` | 交互事件与事实抽取；由 Tier 0 `det_confidence` 驱动路由 |
 | `RawArchiveOnly` | `BULK_IMPORT` | `<= 15%`，空闲借用上限 `<= 30%` | 批量归档导入；不得抢占保障配额 |
-| `EphemeralTelemetryCandidate` | `REPLACEABLE_TELEMETRY` | `<= 10%`，空闲借用上限 `<= 15%` | 临时遥测；**唯一合法可合并（coalesce）队列** |
+| `EphemeralTelemetryCandidate` | `REPLACEABLE_TELEMETRY` | `<= 10%`，空闲借用上限 `<= 15%` | 临时遥测；**唯一合法可合并（coalesce）队列**（`I-05` 守卫：仅当 `lane == REPLACEABLE_TELEMETRY && coalesceable == true && coalesce_key != null` 时允许同键合并，且必须完整保留全部 `superseded_event_ids[]`） |
 
 注：上述配额比例与触发水位尚待压测验证 `[TO_VALIDATE]`。
 
 **七态 Stage Journal FSM**（严格对齐 `CM15-03` 与 `#4459`）：**5 个非终态**（`QUEUED`、`IN_PROGRESS`、`DEFERRED`、`RETRY_QUEUED`、`DLQ_PARKED`）与 **2 个终态**（`STAGE_COMMITTED`、`SUPPRESSED_QUARANTINED`）。
-- 合法状态转换：
-  - `QUEUED` → `IN_PROGRESS` | `DEFERRED` | `SUPPRESSED_QUARANTINED`
+- 合法状态转换（严格对齐 `CM15-03 §4`，**严禁**绕过 `IN_PROGRESS` 直接跨态跃迁）：
+  - `QUEUED` → `IN_PROGRESS`
   - `IN_PROGRESS` → `STAGE_COMMITTED` | `DEFERRED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `DEFERRED` → `QUEUED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `RETRY_QUEUED` → `IN_PROGRESS` | `DEFERRED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `DLQ_PARKED` → `RETRY_QUEUED`（授权重放） | `SUPPRESSED_QUARANTINED`（活跃 `ForgetFence` 覆盖自动收敛）
+  - `DEFERRED` → `QUEUED`（重入后须分配新 `AttemptId`/`LeaseId` 并同步复检 `ForgetFence` + `PermissionEpoch`）
+  - `RETRY_QUEUED` → `IN_PROGRESS`（重入前须同步复检 `ForgetFence` + `PermissionEpoch`）
+  - `DLQ_PARKED` → `RETRY_QUEUED`（授权重放；经 `RETRY_QUEUED` → `IN_PROGRESS` 双点复检后，若命中活跃 `ForgetFence` 或 `STALE_PERMISSION_EPOCH` 则收口至 `SUPPRESSED_QUARANTINED`）
 - 终态**不可逆**；关闭 Owner D Forget 屏障前，`SUPPRESSED_QUARANTINED` 必须提交持久无未来发布证明并取得 Owner D `CompleteProducerWork` / `ProducerWorkTerminalReceipt` 终态确认（本地日志状态不可单独关闭 D 屏障）。非法跃迁必须 Fail-Closed 并返回 `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`。
 
 ## 4. Tier 0 分类、逐级升级与本地显存保护
@@ -123,14 +121,18 @@ document_metadata:
 | :--- | :--- | :--- | :--- |
 | `AIMBA_DG_BACKEND_KIND` | `local_onnx` \| `http_systemone`（对齐待合入 PR `#4904` `ADR-TEC-011` 二元枚举） | `local_onnx` | 未知枚举（禁止第 3 变体）或生产档误设 `oc/jev-1.13-free` |
 | `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | 本地只读路径 | 随包分发路径 `[TO_VALIDATE]` | 不存在、摘要不符或尝试联网 |
-| `AIMBA_DG_HTTP_BASE_URL` | loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | 非回环且未显式开启 `allow_external_egress = true` |
-| `AIMBA_DG_TAU_DET` | 浮点数 `(0.0, 1.0]` | `0.85 [TO_VALIDATE]` | 越界或非数值 |
-| `AIMBA_DG_TAU_1A` | 浮点数 `(0.0, 1.0]` | `0.78 [TO_VALIDATE]` | 越界或 `> TAU_DET` |
-| `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | 浮点数 `> 0.0` | `2.0 [TO_VALIDATE]` | 非正数或低于安全下限 |
-| `AIMBA_DG_VRAM_HEADROOM_TIER1B_GIB` | 浮点数 `> 0.0` | `2.5 [TO_VALIDATE]` | 非正数或 `< Tier 1a` |
-| `AIMBA_DG_RETRY_AFTER_MS` | 正整数（毫秒） | `500 [TO_VALIDATE]` | `<= 0` 或非整数 |
-| `AIMBA_DG_DISCARD_POLICY` | 禁止 `discard_transient` | `defer_or_downgrade` | 传入 `discard_transient` → `DISCARD_TRANSIENT_FORBIDDEN` |
-| `AIMBA_DG_MODALITY_RECEIPT_REQUIRED` | 布尔值 `true` | `true` | 含非文本模态时设为 `false` |
+| `AIMBA_DG_W3_ENABLED` | 布尔值 `bool` | `false` | 非布尔值或域 3 开关非法 |
+| `AIMBA_DG_HTTP_BASE_URL` | 仅限 loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | 非 loopback/LAN 或公网出口 URL（生产写路径严禁外部公网出口） |
+| `AIMBA_DG_TIER0_TAU_DET`（alias: `AIMBA_DG_TAU_DET`） | 浮点数 `[0.70, 0.95]` | `0.85 [TO_VALIDATE]` | 缺失、`NaN`、越界或非数值 |
+| `AIMBA_DG_TIER1A_TAU_1A`（alias: `AIMBA_DG_TAU_1A`） | 浮点数 `[0.65, 0.90]` | `0.78 [TO_VALIDATE]` | 缺失、`NaN`、越界或 `> TAU_DET` |
+| `AIMBA_DG_QUEUE_PCT_CRITICAL_MIN` / `AIMBA_DG_QUEUE_PCT_INTERACTIVE_MIN` | 整数 `>= 40` / `>= 35` | `40` / `35` | 低于 `CM15-03` 保底下限 |
+| `AIMBA_DG_QUEUE_PCT_BULK_MAX` / `AIMBA_DG_QUEUE_PCT_TELEMETRY_MAX` | 整数 `<= 15` / `<= 10` | `15` / `10` | 超出 `CM15-03` 饱和上限 |
+| `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | 浮点数 `>= 2.0` | `2.0 [TO_VALIDATE]` | 低于 `2.0 GiB` 下限或 `NaN` |
+| `AIMBA_DG_VRAM_HEADROOM_TIER1B_GIB` | 浮点数 `>= 2.5` | `2.5 [TO_VALIDATE]` | 低于 `2.5 GiB` 下限或 `< Tier 1a` |
+| `AIMBA_DG_PRE_ACCEPT_RETRY_AFTER_MS`（alias: `AIMBA_DG_RETRY_AFTER_MS`） | 正整数 `u64 > 0`（毫秒） | `250 [TO_VALIDATE]` | `<= 0` 或非整数 |
+| `AIMBA_DG_DEFERRED_MAX_TTL_MS` / `AIMBA_DG_RETRY_MAX_ATTEMPTS` | `u64 > 0` / `u32 ∈ [1, 5]` | `[TO_VALIDATE]` / `3` | `<= 0` 或越界 |
+| `AIMBA_DG_FORBID_DISCARD_TRANSIENT`（遗留字符串别名: `AIMBA_DG_DISCARD_POLICY`） | 布尔值恒 `true`（别名仅允 `defer`，禁止 `discard_transient`） | `true` | 设为 `false` 或传入 `discard_transient` → `DISCARD_TRANSIENT_FORBIDDEN` |
+| `AIMBA_DG_REQUIRE_MODALITY_RECEIPT`（alias: `AIMBA_DG_MODALITY_RECEIPT_REQUIRED`） | 布尔值恒 `true` | `true` | 设为 `false` 直接拒启 |
 | `AIMBA_DG_MODALITY_RECEIPT_MAX_AGE_S` | 正整数（秒） | `300 [TO_VALIDATE]` | `<= 0` 或超出策略上限 |
 | `AIMBA_DG_AUTHORITY_TIMEOUT_MS` | 正整数（毫秒） | `200 [TO_VALIDATE]` | `<= 0` |
 | `AIMBA_DG_POLICY_VERSION` | 非空字符串 | `dg-tier0-v1 [TO_VALIDATE]` | 为空 |
@@ -144,7 +146,7 @@ document_metadata:
 | `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION` | `INVARIANT_FATAL` | 阻断非法 FSM 跃迁并保持原状态 |
 | `DISCARD_TRANSIENT_FORBIDDEN` | `INVARIANT_FATAL` | 拦截禁用丢弃策略 |
 | `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | 最高优先级阻断并转 `SUPPRESSED_QUARANTINED` |
-| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | 拒绝提交并要求调用方重检 |
+| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | Pre-`Accepted` 拒收；Post-`Accepted` 按 `CM15-03 §4` 与 `I-13` 转入终态 `SUPPRESSED_QUARANTINED`（隔离暂存产物并禁用后续发布，待 Owner D 终态回执关闭屏障） |
 | `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | 阻断提交（严禁 Fail-Open） |
 | `modality_sanitizer_receipt` 缺失/过期/篡改 | `VALIDATION_INVALID` / `AUTHZ_DENIED` | Pre-`Accepted` 拒收；Post-`Accepted` 转 `SUPPRESSED_QUARANTINED` |
 

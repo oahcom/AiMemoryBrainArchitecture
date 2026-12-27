@@ -67,9 +67,7 @@ This specification defines the pure-architecture design contract for AIMBA Issue
 ## 2. Pre-`Accepted` vs Post-`Accepted` Boundary & Physical Ban on `discard_transient`
 
 - **Pre-`Accepted`**: Queue saturation or unavailable dependency rejects admission and propagates backpressure with `DEPENDENCY_UNAVAILABLE (RETRYABLE_DEPENDENCY_UNAVAILABLE)` and `retry_after_ms [TO_VALIDATE]` (initial probe `250–2000 ms [TO_VALIDATE]`). Emit rejection metrics (`queue_id`, `policy_version`, `retry_after_ms`).
-- **Post-`Accepted` (`CM15-03`)**: Silent drop is **STRICTLY FORBIDDEN**. Under overload, timeout, or low VRAM, only two controlled dispositions are allowed:
-  1. Downgrade to `REPLACEABLE_TELEMETRY` (non-`P0_DIRECT_WRITE`, non-`CRITICAL_OUTCOME` only);
-  2. Transition to Stage Journal `DEFERRED`.
+- **Post-`Accepted` (`CM15-03 §2`)**: Silent drop is **STRICTLY FORBIDDEN**. `CRITICAL_OUTCOME` and `INTERACTIVE_EVENT` (and any non-telemetry Post-`Accepted` event) **MUST NOT** be downgraded to `REPLACEABLE_TELEMETRY` or coalesced with telemetry; under overload, timeout, or low VRAM, the **sole** allowed disposition is durable transition to Stage Journal `DEFERRED` (`durable non-drop`).
 - Every Post-`Accepted` disposition **MUST** emit an auditable `triage_disposition` receipt with: `event_id`, `bucket`, `queue_id`, `fsm_state`, `disposition_reason`, `policy_version`, `timestamp_utc`.
 - **Physical ban on `discard_transient`**: Any config, env var, or downstream call supplying `discard_transient` **MUST** Fail-Closed immediately and emit audit event `DISCARD_TRANSIENT_FORBIDDEN` (never silently ignored).
 
@@ -80,17 +78,17 @@ This specification defines the pure-architecture design contract for AIMBA Issue
 | `CriticalPreferenceOrGovernance` | `CRITICAL_OUTCOME` | Guaranteed `>= 40%` | Revocation, Forget, factual correction, user hard constraints, key decisions; supports `P0_DIRECT_WRITE`; never downgraded or coalesced |
 | `FactExtractionCandidate` | `INTERACTIVE_EVENT` | Guaranteed `>= 35%` | Interactive events & fact extraction routed via Tier 0 `det_confidence` |
 | `RawArchiveOnly` | `BULK_IMPORT` | `<= 15%`, idle borrow `<= 30%` | Raw archive bulk import; cannot preempt guaranteed quotas |
-| `EphemeralTelemetryCandidate` | `REPLACEABLE_TELEMETRY` | `<= 10%`, idle borrow `<= 15%` | Ephemeral telemetry; **sole legal coalesce queue** |
+| `EphemeralTelemetryCandidate` | `REPLACEABLE_TELEMETRY` | `<= 10%`, idle borrow `<= 15%` | Ephemeral telemetry; **sole legal coalesce queue** (`I-05` guard: allowed only when `lane == REPLACEABLE_TELEMETRY && coalesceable == true && coalesce_key != null`, retaining all `superseded_event_ids[]`) |
 
 (Note: quota percentages and watermarks remain `[TO_VALIDATE]` under load testing.)
 
 **7-State Stage Journal FSM** (aligned with `CM15-03` and `#4459`): **5 non-terminal states** (`QUEUED`, `IN_PROGRESS`, `DEFERRED`, `RETRY_QUEUED`, `DLQ_PARKED`) and **2 terminal states** (`STAGE_COMMITTED`, `SUPPRESSED_QUARANTINED`).
-- Allowed transitions:
-  - `QUEUED` → `IN_PROGRESS` | `DEFERRED` | `SUPPRESSED_QUARANTINED`
+- Allowed transitions (strictly aligned with `CM15-03 §4`; bypassing `IN_PROGRESS` is **FORBIDDEN**):
+  - `QUEUED` → `IN_PROGRESS`
   - `IN_PROGRESS` → `STAGE_COMMITTED` | `DEFERRED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `DEFERRED` → `QUEUED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `RETRY_QUEUED` → `IN_PROGRESS` | `DEFERRED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `DLQ_PARKED` → `RETRY_QUEUED` (authorized replay) | `SUPPRESSED_QUARANTINED` (automatic convergence under active `ForgetFence`)
+  - `DEFERRED` → `QUEUED` (re-entry MUST assign new `AttemptId`/`LeaseId` and synchronously re-check `ForgetFence` + `PermissionEpoch`)
+  - `RETRY_QUEUED` → `IN_PROGRESS` (MUST synchronously re-check `ForgetFence` + `PermissionEpoch` before entry)
+  - `DLQ_PARKED` → `RETRY_QUEUED` (authorized replay; after `RETRY_QUEUED` → `IN_PROGRESS` dual-point re-check, active `ForgetFence` or `STALE_PERMISSION_EPOCH` converges to `SUPPRESSED_QUARANTINED`)
 - Terminal states are **irreversible**. Before closing an Owner D Forget barrier, `SUPPRESSED_QUARANTINED` MUST submit durable no-future-publication proof and obtain Owner D `CompleteProducerWork` / `ProducerWorkTerminalReceipt` terminal acknowledgment (local journal state alone cannot close the D barrier). Illegal transitions Fail-Closed with `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`.
 
 ## 4. Tier 0 Classification, Escalation & Local VRAM Protection
@@ -123,14 +121,18 @@ Invalid type, out-of-range value, or banned policy (`discard_transient`) trigger
 | :--- | :--- | :--- | :--- |
 | `AIMBA_DG_BACKEND_KIND` | `local_onnx` \| `http_systemone` (2-value enum per pending PR `#4904` `ADR-TEC-011`) | `local_onnx` | Unknown enum (no 3rd variant) or prod `oc/jev-1.13-free` |
 | `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | Local read-only path | Bundled `[TO_VALIDATE]` | Missing, digest mismatch, or network fetch |
-| `AIMBA_DG_HTTP_BASE_URL` | Loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | Non-loopback without explicit `allow_external_egress = true` |
-| `AIMBA_DG_TAU_DET` | Float `(0.0, 1.0]` | `0.85 [TO_VALIDATE]` | Out-of-range / non-numeric |
-| `AIMBA_DG_TAU_1A` | Float `(0.0, 1.0]` | `0.78 [TO_VALIDATE]` | Out-of-range or `> TAU_DET` |
-| `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | Float `> 0.0` | `2.0 [TO_VALIDATE]` | Non-positive / below floor |
-| `AIMBA_DG_VRAM_HEADROOM_TIER1B_GIB` | Float `> 0.0` | `2.5 [TO_VALIDATE]` | Non-positive / `< Tier 1a` |
-| `AIMBA_DG_RETRY_AFTER_MS` | Positive int (ms) | `500 [TO_VALIDATE]` | `<= 0` / non-integer |
-| `AIMBA_DG_DISCARD_POLICY` | Bans `discard_transient` | `defer_or_downgrade` | `discard_transient` → `DISCARD_TRANSIENT_FORBIDDEN` |
-| `AIMBA_DG_MODALITY_RECEIPT_REQUIRED` | Bool `true` | `true` | `false` with non-text enabled |
+| `AIMBA_DG_W3_ENABLED` | Bool `bool` | `false` | Non-boolean or invalid Domain 3 switch |
+| `AIMBA_DG_HTTP_BASE_URL` | Loopback/LAN HTTP(S) only | `http://127.0.0.1:8080` `[TO_VALIDATE]` | Non-loopback/LAN or public egress URL (external public egress strictly forbidden on prod write path) |
+| `AIMBA_DG_TIER0_TAU_DET` (alias: `AIMBA_DG_TAU_DET`) | Float `[0.70, 0.95]` | `0.85 [TO_VALIDATE]` | Missing, `NaN`, out-of-range, or non-numeric |
+| `AIMBA_DG_TIER1A_TAU_1A` (alias: `AIMBA_DG_TAU_1A`) | Float `[0.65, 0.90]` | `0.78 [TO_VALIDATE]` | Missing, `NaN`, out-of-range, or `> TAU_DET` |
+| `AIMBA_DG_QUEUE_PCT_CRITICAL_MIN` / `AIMBA_DG_QUEUE_PCT_INTERACTIVE_MIN` | Int `>= 40` / `>= 35` | `40` / `35` | Below `CM15-03` guaranteed floor |
+| `AIMBA_DG_QUEUE_PCT_BULK_MAX` / `AIMBA_DG_QUEUE_PCT_TELEMETRY_MAX` | Int `<= 15` / `<= 10` | `15` / `10` | Above `CM15-03` saturation cap |
+| `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | Float `>= 2.0` | `2.0 [TO_VALIDATE]` | Below `2.0 GiB` floor or `NaN` |
+| `AIMBA_DG_VRAM_HEADROOM_TIER1B_GIB` | Float `>= 2.5` | `2.5 [TO_VALIDATE]` | Below `2.5 GiB` floor or `< Tier 1a` |
+| `AIMBA_DG_PRE_ACCEPT_RETRY_AFTER_MS` (alias: `AIMBA_DG_RETRY_AFTER_MS`) | Positive int `u64 > 0` (ms) | `250 [TO_VALIDATE]` | `<= 0` or non-integer |
+| `AIMBA_DG_DEFERRED_MAX_TTL_MS` / `AIMBA_DG_RETRY_MAX_ATTEMPTS` | `u64 > 0` / `u32 ∈ [1, 5]` | `[TO_VALIDATE]` / `3` | `<= 0` or out-of-range |
+| `AIMBA_DG_FORBID_DISCARD_TRANSIENT` (legacy string alias: `AIMBA_DG_DISCARD_POLICY`) | Bool constant `true` (alias allows `defer` only; bans `discard_transient`) | `true` | `false` or `discard_transient` → `DISCARD_TRANSIENT_FORBIDDEN` |
+| `AIMBA_DG_REQUIRE_MODALITY_RECEIPT` (alias: `AIMBA_DG_MODALITY_RECEIPT_REQUIRED`) | Bool constant `true` | `true` | `false` fails startup closed |
 | `AIMBA_DG_MODALITY_RECEIPT_MAX_AGE_S` | Positive int (s) | `300 [TO_VALIDATE]` | `<= 0` / exceeds policy cap |
 | `AIMBA_DG_AUTHORITY_TIMEOUT_MS` | Positive int (ms) | `200 [TO_VALIDATE]` | `<= 0` |
 | `AIMBA_DG_POLICY_VERSION` | Non-empty string | `dg-tier0-v1 [TO_VALIDATE]` | Empty string |
@@ -144,7 +146,7 @@ Invalid type, out-of-range value, or banned policy (`discard_transient`) trigger
 | `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION` | `INVARIANT_FATAL` | Reject illegal FSM transition; keep prior state |
 | `DISCARD_TRANSIENT_FORBIDDEN` | `INVARIANT_FATAL` | Block banned drop policy |
 | `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | Highest-priority block; transition to `SUPPRESSED_QUARANTINED` |
-| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | Reject commit and force caller re-check |
+| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | Pre-`Accepted` reject; Post-`Accepted` transitions to terminal `SUPPRESSED_QUARANTINED` per `CM15-03 §4` & `I-13` (isolating staged output and forbidding future publication until Owner D terminal receipt closes the barrier) |
 | `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | Block commit (never Fail-Open) |
 | Missing/expired/tampered `modality_sanitizer_receipt` | `VALIDATION_INVALID` / `AUTHZ_DENIED` | Pre-`Accepted` reject; Post-`Accepted` `SUPPRESSED_QUARANTINED` |
 
