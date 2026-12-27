@@ -835,7 +835,7 @@ jobs:
 
       - name: Session Evidence - bind verdict to judged PR body and Check Run
         id: se_bind
-        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && steps.trusted_main_sync_gate.outputs.exempt != 'true' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         env:
           CHECK_RUN_NAME: Test reachability

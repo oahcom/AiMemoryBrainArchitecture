@@ -36,11 +36,11 @@ if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
     TRUSTED_MAIN_SYNC_EXEMPT=0
     echo "trusted_main_sync not exempted (${sync_proof_out})"
   fi
+  size_guard_args=(--base "${BASE_SHA:-}" --head "${HEAD_SHA:-}" --base-ref "${GITHUB_BASE_REF:-}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}")
   if [ "$TRUSTED_MAIN_SYNC_EXEMPT" -eq 1 ]; then
-    echo "SKIPPED(trusted-main-sync-5proof): check_pr_size_guard exempted for verified zero-diff main->release sync PR"
-  else
-    run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py --base "${BASE_SHA:-}" --head "${HEAD_SHA:-}" --base-ref "${GITHUB_BASE_REF:-}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}"
+    size_guard_args+=(--trusted-main-sync-exempt)
   fi
+  run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py "${size_guard_args[@]}"
 else
   echo "SKIPPED(non-pull-request-size-guard): ${GITHUB_EVENT_NAME} event"
 fi

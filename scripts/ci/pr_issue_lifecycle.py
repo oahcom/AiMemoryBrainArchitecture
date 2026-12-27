@@ -734,9 +734,9 @@ def _maybe_exempt_trusted_main_sync(
     if "no-issue-required" in labels or parse_issue_references(body):
         return None
     try:
+        from trusted_main_sync import evaluate_trusted_main_sync
+    except ModuleNotFoundError:
         from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
-    except ImportError:
-        from trusted_main_sync import evaluate_trusted_main_sync  # type: ignore[no-redef]
     decision = evaluate_trusted_main_sync(
         payload,
         event_name=event_name,
