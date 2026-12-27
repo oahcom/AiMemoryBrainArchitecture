@@ -1,0 +1,149 @@
+---
+document_metadata:
+  domain: "memory-compiler"
+  role: "design-specification"
+  steward: "Architecture Governance"
+  lifecycle:
+    approval:
+      decision_status: "Draft"
+      approver: null
+      decision_date: null
+      approved_version: null
+      approval_scope:
+        type: "Full-document"
+      approval_applicability: "Not-Applicable-To-Current-Version"
+      evidence_reference:
+        - "Issue #4877 (WI-DG-03), Parent Umbrella #4871; no normative approval asserted"
+      revocation: null
+    evidence_verification:
+      verification_status: "Unverified"
+      last_verified_date: null
+      last_verification_note: "Pure-Arch specification aligned with 2026-12-27 #4871 DecisionBackend architecture; runtime implementation and fault-injection verification remain Unverified."
+    usage_status: "Active"
+    modification_status: "Modified"
+    supersession:
+      supersedes: []
+      supersession_reason: null
+      effective_date: null
+    archival:
+      archived_date: null
+      archival_reason: null
+      archival_reference: null
+  authority:
+    canonical_status: "Non-Canonical"
+    canonical_scope: "Domain 3 Memory Compiler Tier 0 TriageBucket routing, modality pre-classification, zero silent drop, and dual-point ForgetFence/PermissionEpoch re-check (#4877)."
+    canonical_scope_id: "memory-compiler/decision-gate-tier0-triage-and-modality"
+    canonical_scope_keywords:
+      - "memory-compiler"
+      - "decision-gate"
+      - "triage-bucket"
+      - "cm15-03"
+      - "sec13-06"
+      - "modality-receipt"
+    canonical_conflict_status: "None"
+    canonical_conflict_resolution: null
+    normative_status: "Informative"
+  bilingual_counterpart:
+    source: null
+    en: null
+    zh-CN: null
+---
+
+# Memory Compiler Tier 0 分诊路由与多模态预分类契约（`WI-DG-03` / `#4877`）
+
+## 1. 目标与架构绑定
+
+本规范定义 AIMBA Issue `#4877`（`WI-DG-03`，Owner E，父级总括 `#4871`）在 Domain 3 Memory Compiler 中的纯架构设计契约，与 `2026-12-27` 对齐的 `#4871` `DecisionBackend` 架构及 `#4875` `ADR-TEC-011` 保持一致。
+
+- **嵌入定位**：将 `#4875` `aimba-decision-gate` 嵌入为 Memory Compiler 写入分诊与多模态预分类的 `CM15-03` Tier 0 确定性/System-1 加固层。
+- **架构红线**：生产写路径不得依赖外部公网模型服务；所有未实证数值均显式标记 `[TO_VALIDATE]`。
+
+| 运行档位 | 后端实现 | 模型与量化规格 | 网络与隔离边界 | 目标硬件与适用场景 |
+| :--- | :--- | :--- | :--- | :--- |
+| 默认零 GPU 生产档 | `LocalOnnxBackend` | `MoritzLaurer/mDeBERTa-v3-base-mnli-xnli`（MIT），ONNX INT8 | 零网络、进程内本地推理 | 无 GPU 节点，生产默认主路径 |
+| 可选本地 AMD GPU 升级档 | `HttpSystemOneBackend` | `perplexity-ai/pplx-decider-flash-v1.3`（4B），Q8 约 `4.5 GB [TO_VALIDATE]` / Q4 约 `2.8 GB [TO_VALIDATE]`，`llama.cpp`/Ollama | 仅限 loopback/LAN | RX 6600（8 GB）或 RX 6800 XT（16 GB） |
+| Shadow / 离线评测档 | `oc/jev-1.13-free` | 经由 `9router` + CF WARP 路由 | 严禁进入在线生产主路径 | 仅限离线回放与阈值校准 |
+
+## 2. `Accepted` 前后边界与 `discard_transient` 物理禁令
+
+- **Pre-`Accepted`**：队列饱和或依赖不可用时拒绝接纳并透传背压，返回 `DEPENDENCY_UNAVAILABLE (RETRYABLE_DEPENDENCY_UNAVAILABLE)` 与 `retry_after_ms [TO_VALIDATE]`（建议初始探测区间 `250–2000 ms [TO_VALIDATE]`），并记录拒绝指标（`queue_id`、`policy_version`、`retry_after_ms`）。
+- **Post-`Accepted`（`CM15-03`）**：**严格禁止静默丢弃（silent drop）**。过载、超时或显存余量不足时仅允许：
+  1. 合法降级至 `REPLACEABLE_TELEMETRY`（仅限非 `P0_DIRECT_WRITE`、非 `CRITICAL_OUTCOME`）；
+  2. 转入 Stage Journal `DEFERRED`。
+- 每次 Post-`Accepted` 处置**必须**产出可审计的 `triage_disposition` 回执：`event_id`、`bucket`、`queue_id`、`fsm_state`、`disposition_reason`、`policy_version`、`timestamp_utc`。
+- **`discard_transient` 物理禁令**：任何配置、环境变量或下游调用传入 `discard_transient`，**必须**立即 Fail-Closed 并发出审计事件 `DISCARD_TRANSIENT_FORBIDDEN`（严禁静默忽略）。
+
+## 3. 四档 `TriageBucket` ↔ `CM15-03` 隔离队列与七态 Stage Journal FSM
+
+| `TriageBucket` 枚举 | 对应 `CM15-03` 隔离队列 | 配额与借用上限 | 典型负载与行为约束 |
+| :--- | :--- | :--- | :--- |
+| `CriticalPreferenceOrGovernance` | `CRITICAL_OUTCOME` | 保障 `>= 40%` | 撤销、Forget、事实纠错、用户硬约束、关键决策；支持 `P0_DIRECT_WRITE`；禁止降级或与遥测合并 |
+| `FactExtractionCandidate` | `INTERACTIVE_EVENT` | 保障 `>= 35%` | 交互事件与事实抽取；由 Tier 0 `det_confidence` 驱动路由 |
+| `RawArchiveOnly` | `BULK_IMPORT` | `<= 15%`，空闲借用上限 `<= 30%` | 批量归档导入；不得抢占保障配额 |
+| `EphemeralTelemetryCandidate` | `REPLACEABLE_TELEMETRY` | `<= 10%`，空闲借用上限 `<= 15%` | 临时遥测；**唯一合法可合并（coalesce）队列** |
+
+注：上述配额比例与触发水位尚待压测验证 `[TO_VALIDATE]`。
+
+**七态 Stage Journal FSM**：`QUEUED`、`IN_PROGRESS`、`DEFERRED`、`RETRY_QUEUED`、`DLQ_PARKED`（终态）、`STAGE_COMMITTED`（终态）、`SUPPRESSED_QUARANTINED`（终态）。
+- 合法状态转换：
+  - `QUEUED` → `IN_PROGRESS` | `DEFERRED` | `SUPPRESSED_QUARANTINED`
+  - `IN_PROGRESS` → `STAGE_COMMITTED` | `DEFERRED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
+  - `DEFERRED` → `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
+  - `RETRY_QUEUED` → `IN_PROGRESS` | `DEFERRED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
+- 终态**不可逆**；非法跃迁必须 Fail-Closed 并返回 `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`。
+
+## 4. Tier 0 分类、逐级升级与本地显存保护
+
+输入载荷先完成 `DATA_ONLY` 净化，Tier 0 输出 `det_confidence in [0.0, 1.0]`：
+
+| 层级 | 触发条件 | 目标模型 | 最低显存余量 | 资源不足时 Post-`Accepted` 行为 |
+| :--- | :--- | :--- | :--- | :--- |
+| Tier 0 | 默认入口 | `LocalOnnxBackend` / `HttpSystemOneBackend` | CPU 零显存 / GPU `[TO_VALIDATE]` | Pre-`Accepted` 背压；Post-`Accepted` `DEFERRED` |
+| Tier 1a | `< tau_det`（`0.85 [TO_VALIDATE]`） | 本地 3B/4B | `>= 2.0 GiB [TO_VALIDATE]` | 禁止强行加载；`DEFERRED` / `RETRY_QUEUED` |
+| Tier 1b | `< tau_1a`（`0.78 [TO_VALIDATE]`） | 本地 8B | `>= 2.5 GiB [TO_VALIDATE]` | 禁止强行加载；`DEFERRED` / `RETRY_QUEUED` |
+
+在 `8 GB`（`RX 6600`）或 `12–16 GB`（`RX 6800 XT`）宿主机上，升级前必须实时采样可用 VRAM 余量；余量不足时**绝不得触发 OOM kill**，Post-`Accepted` 事件平滑转入 `DEFERRED` / `RETRY_QUEUED` 并产出 `triage_disposition` 回执。
+
+## 5. `P0_DIRECT_WRITE`、`SEC13-06` 多模态回执与双点同步复核
+
+- **`P0_DIRECT_WRITE`**：撤销、Forget、事实纠错、用户硬约束绕过普通 Triage 直入 `CRITICAL_OUTCOME`，禁止降级或与 `REPLACEABLE_TELEMETRY` 合并。
+- **`SEC13-06` `modality_sanitizer_receipt`**：非文本模态进入前必须验签（1）可信签名、（2）有效期窗口（`[TO_VALIDATE]`）、（3）字节流摘要完全一致。缺失/过期/篡改触发 **100% Fail-Closed**（Pre-`Accepted` 拒收，Post-`Accepted` 转 `SUPPRESSED_QUARANTINED`）。
+- **双点同步复核**（**Pre-Tier-1** 与 **Pre-Commit**）：实时校验 `ForgetFence` + `PermissionEpoch`，优先级严格固定：
+  1. `FORGET_FENCE_BLOCKED`
+  2. `STALE_PERMISSION_EPOCH`
+  3. `AUTHORITY_UNAVAILABLE_FAIL_CLOSED`（严禁 Fail-Open）
+
+## 6. 环境变量配置表、验收门禁与残余盲点
+
+### 6.1 `#4877` 环境变量配置表
+类型非法、越界或出现 `discard_transient` 均触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`。
+
+| 环境变量名 | 合法值 / 类型 | 默认参考值 | Fail-Closed 触发条件 |
+| :--- | :--- | :--- | :--- |
+| `AIMBA_DG_BACKEND` | `local_onnx` \| `http_system_one` \| `shadow_only` | `local_onnx` | 未知枚举或生产档误设 `oc/jev-1.13-free` |
+| `AIMBA_DG_ONNX_MODEL_PATH` | 本地只读路径 | 随包分发路径 `[TO_VALIDATE]` | 不存在、摘要不符或尝试联网 |
+| `AIMBA_DG_HTTP_SYSTEM_ONE_URL` | loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | 公网/非 LAN 地址 |
+| `AIMBA_DG_TAU_DET` | 浮点数 `(0.0, 1.0]` | `0.85 [TO_VALIDATE]` | 越界或非数值 |
+| `AIMBA_DG_TAU_1A` | 浮点数 `(0.0, 1.0]` | `0.78 [TO_VALIDATE]` | 越界或 `> TAU_DET` |
+| `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | 浮点数 `> 0.0` | `2.0 [TO_VALIDATE]` | 非正数或低于安全下限 |
+| `AIMBA_DG_VRAM_HEADROOM_TIER1B_GIB` | 浮点数 `> 0.0` | `2.5 [TO_VALIDATE]` | 非正数或 `< Tier 1a` |
+| `AIMBA_DG_RETRY_AFTER_MS` | 正整数（毫秒） | `500 [TO_VALIDATE]` | `<= 0` 或非整数 |
+| `AIMBA_DG_DISCARD_POLICY` | 禁止 `discard_transient` | `defer_or_downgrade` | 传入 `discard_transient` → `DISCARD_TRANSIENT_FORBIDDEN` |
+| `AIMBA_DG_MODALITY_RECEIPT_REQUIRED` | 布尔值 `true` | `true` | 含非文本模态时设为 `false` |
+| `AIMBA_DG_MODALITY_RECEIPT_MAX_AGE_S` | 正整数（秒） | `300 [TO_VALIDATE]` | `<= 0` 或超出策略上限 |
+| `AIMBA_DG_AUTHORITY_TIMEOUT_MS` | 正整数（毫秒） | `200 [TO_VALIDATE]` | `<= 0` |
+| `AIMBA_DG_POLICY_VERSION` | 非空字符串 | `dg-tier0-v1 [TO_VALIDATE]` | 为空 |
+
+### 6.2 验收门禁
+
+| 门禁编号 | 验收目标 | 核心判定准则 | 当前状态 |
+| :--- | :--- | :--- | :--- |
+| `GATE-DG-06` | `CM15-03` 零丢弃、`discard_transient` 禁令与隔离 | Post-`Accepted` 静默丢弃率 `= 0%`；完整 `triage_disposition` 回执；100% 拦截 `discard_transient` 并记 `DISCARD_TRANSIENT_FORBIDDEN`；`P0_DIRECT_WRITE` 零降级/零合并 | `Unverified` |
+| `GATE-DG-10` | `SEC13-06` 回执、双点复核与 VRAM 防 OOM | 非法 `modality_sanitizer_receipt` 100% 拒收或隔离；严格遵守 `FORGET_FENCE_BLOCKED > STALE_PERMISSION_EPOCH > AUTHORITY_UNAVAILABLE_FAIL_CLOSED`；RX 6600 / RX 6800 XT OOM kill `= 0` | `Unverified` |
+
+### 6.3 残余盲点
+1. `tau_det`（`0.85 [TO_VALIDATE]`）与 `tau_1a`（`0.78 [TO_VALIDATE]`）尚缺中英混合语料 Shadow 校准。
+2. 显存余量门槛（`2.0`/`2.5 GiB [TO_VALIDATE]`）尚未覆盖 ROCm/Vulkan 桌面并发与碎片化尖峰。
+3. 多节点 `modality_sanitizer_receipt` 过期校验时钟偏移容差尚未实测 `[TO_VALIDATE]`。
+4. 权威源长期不可用导致的 `DEFERRED`/`RETRY_QUEUED` 积压需联动存储配额告警 `[TO_VALIDATE]`。
+5. 上游多模态净化器故障将导致非文本模态 100% 拒收或隔离，需独立恢复演练评估。
