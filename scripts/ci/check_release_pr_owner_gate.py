@@ -26,7 +26,7 @@ try:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
-    from trusted_main_sync import evaluate_trusted_main_sync
+    from trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
     from scripts.ci.release_diff_fingerprint import (
@@ -36,7 +36,7 @@ except ModuleNotFoundError:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
-    from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
+    from scripts.ci.trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
@@ -51,7 +51,6 @@ REQUIRE_SIG_ENV = "AIMBA_OWNER_GATE_REQUIRE_SIG"
 TRIGGER_URL_ENV = "AIMBA_OWNER_GATE_TRIGGER_URL"
 TRIGGER_AUDIENCE_ENV = "AIMBA_OWNER_GATE_OIDC_AUDIENCE"
 DEFAULT_TRIGGER_AUDIENCE = "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger"
-DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
 _RECEIPT_SIG_DOMAIN = "aimba-owner-gate-receipt-v1"
 _SIG_HEX_RE = re.compile(r"^[0-9a-f]{128}$")
 _NO_AUTO_TRIGGER_STATUSES = frozenset({"changes_requested", "rejected", "owner_reject", "owner_rejected"})
@@ -349,58 +348,10 @@ def fetch_pr_comments(
     raise GateError(f"PR comment pagination exceeded {MAX_COMMENT_PAGES} pages")
 
 
-def fetch_pr_commits(
-    repo: str,
-    pr_number: int,
-    token: str,
-    api_url: str = DEFAULT_API_URL,
-    opener: Callable[..., Any] = urllib.request.urlopen,
-) -> list[dict[str, Any]] | None:
-    """Fetch PR commits (single page, max 100). Return None if empty or paginated overflow."""
-    if not token or not token.strip():
-        raise GateError("GITHUB_TOKEN is required to verify sync PR commits")
-    url = f"{api_url.rstrip('/')}/repos/{repo}/pulls/{pr_number}/commits?per_page=100"
-    req = urllib.request.Request(url, headers=_github_headers(token), method="GET")
-    try:
-        with opener(req, timeout=TIMEOUT_SECONDS) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            headers_obj = getattr(resp, "headers", None)
-            link_header = headers_obj.get("Link", "") if headers_obj else ""
-    except (urllib.error.URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise GateError(f"Failed to fetch PR commits: {exc}") from exc
-    if not isinstance(data, list):
-        raise GateError("Unexpected GitHub API commits response")
-    if not data or len(data) >= 100 or 'rel="next"' in link_header:
-        return None
-    return data
-
-
-def all_commits_trusted(commits: list[dict[str, Any]] | None, trusted_logins: frozenset[str]) -> bool:
-    """Return True iff commits is non-empty and every commit author/committer is trusted."""
-    if not commits:
-        return False
-    for commit in commits:
-        if not isinstance(commit, dict):
-            return False
-        author = commit.get("author")
-        author_login = author.get("login") if isinstance(author, dict) else None
-        if not isinstance(author_login, str) or author_login.strip().lower() not in trusted_logins:
-            return False
-        committer = commit.get("committer")
-        committer_login = committer.get("login") if isinstance(committer, dict) else None
-        if not isinstance(committer_login, str):
-            return False
-        norm_committer = committer_login.strip().lower()
-        if norm_committer != "web-flow" and norm_committer not in trusted_logins:
-            return False
-    return True
-
-
 def check_skip(
     event: dict[str, Any],
     trusted_logins: frozenset[str] | None = None,
     *,
-    commits_loader: Callable[[], list[dict[str, Any]] | None] | None = None,
     repo_root: Path | str | None = None,
     github_token: str | None = None,
     api_url: str = DEFAULT_API_URL,
@@ -408,7 +359,6 @@ def check_skip(
     commit_fetcher: Callable[[str], dict[str, Any]] | None = None,
 ) -> tuple[int, str] | None:
     """Return (0, reason) if PR is exempt from release Owner gate, else None."""
-    _ = commits_loader  # Superseded by 5-proof trusted_main_sync verifier.
     logins = DEFAULT_TRUSTED_LOGINS if trusted_logins is None else trusted_logins
     if not event["base_ref"].startswith("release/"):
         return 0, f"Skipped: base_ref {event['base_ref']!r} is not a release/* branch."

@@ -21,6 +21,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_release_pr_owner_gate as gate
 import release_diff_fingerprint as fp_mod
+import trusted_main_sync
 
 SHA_1 = "1" * 40
 SHA_2 = "2" * 40
@@ -30,13 +31,7 @@ REPO = "oahcom/AiMemoryBrainArchitecture"
 
 
 def _git(repo: Path, *args: str) -> str:
-    proc = subprocess.run(
-        ["git", "-C", str(repo), *args],
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    return proc.stdout.strip()
+    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
 def _init_git_repo(repo: Path, base_branch: str = "release/2026-12-14") -> None:
@@ -94,10 +89,7 @@ def receipt_marker(run: int, head: str, status: str, *, fp: str | None = None, f
 
 
 def make_commit(author: str | None = "oahcom", committer: str | None = "web-flow") -> dict:
-    return {
-        "author": {"login": author} if author is not None else None,
-        "committer": {"login": committer} if committer is not None else None,
-    }
+    return {"author": {"login": author} if author is not None else None, "committer": {"login": committer} if committer is not None else None}
 
 
 class FakeResponse:
@@ -106,14 +98,9 @@ class FakeResponse:
         self.headers = headers or {}
         self.status = status
 
-    def read(self) -> bytes:
-        return self._raw
-
-    def __enter__(self) -> FakeResponse:
-        return self
-
-    def __exit__(self, exc_type, exc, tb) -> bool:
-        return False
+    def read(self) -> bytes: return self._raw
+    def __enter__(self) -> FakeResponse: return self
+    def __exit__(self, exc_type, exc, tb) -> bool: return False
 
 
 class ReleasePrOwnerGateTests(unittest.TestCase):
@@ -122,20 +109,13 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         event: dict | None,
         comments: list[dict] | None = None,
         *,
-        commits: list[dict] | None = None,
-        commits_overflow: bool = False,
-        commits_side_effect: Exception | None = None,
         token: str = "test-token",
         fetch_side_effect: Exception | None = None,
         extra_env: dict[str, str] | None = None,
         argv: list[str] | None = None,
     ) -> tuple[int, str, str]:
         with tempfile.TemporaryDirectory() as tmp:
-            env = {
-                "GITHUB_TOKEN": token,
-                "GITHUB_API_URL": "https://api.github.test",
-                gate.TRUSTED_LOGINS_ENV: "",
-            }
+            env = {"GITHUB_TOKEN": token, "GITHUB_API_URL": "https://api.github.test", gate.TRUSTED_LOGINS_ENV: ""}
             if extra_env:
                 env.update(extra_env)
             if event is not None:
@@ -152,22 +132,37 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 elif comments is not None:
                     comments_patcher = mock.patch.object(gate, "fetch_pr_comments", return_value=comments)
                 else:
-                    comments_patcher = mock.patch.object(
-                        gate, "fetch_pr_comments", side_effect=AssertionError("API must not be called")
-                    )
-                if commits_side_effect is not None:
-                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", side_effect=commits_side_effect)
-                elif commits_overflow:
-                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", return_value=None)
-                elif commits is not None:
-                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", return_value=commits)
-                else:
-                    commits_patcher = mock.patch.object(
-                        gate, "fetch_pr_commits", side_effect=AssertionError("commits API must not be called")
-                    )
-                with comments_patcher, commits_patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
+                    comments_patcher = mock.patch.object(gate, "fetch_pr_comments", side_effect=AssertionError("API must not be called"))
+                with comments_patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
                     rc = gate.main([] if argv is None else argv)
             return rc, out_buf.getvalue(), err_buf.getvalue()
+
+    @staticmethod
+    def _build_clean_sync_merge_repo(repo: Path) -> tuple[str, str, str]:
+        _init_git_repo(repo, base_branch="main")
+        root_sha = _commit_file(repo, "README.md", "root\n", "root")
+        _git(repo, "checkout", "-b", "release/2026-12-13")
+        rel_sha = _commit_file(repo, "rel.txt", "r\n", "release")
+        _git(repo, "checkout", "-b", "main-tip", root_sha)
+        main_sha = _commit_file(repo, "main.txt", "m\n", "main")
+        _git(repo, "update-ref", "refs/remotes/origin/main", main_sha)
+        _git(repo, "checkout", "-b", "sync/main-to-release-2026-12-13", rel_sha)
+        _git(repo, "merge", "--no-ff", "-m", "sync main into release", main_sha)
+        merge_sha = _git(repo, "rev-parse", "HEAD")
+        return rel_sha, main_sha, merge_sha
+
+    def _assert_sync_denied(self, repo: Path, rel_sha: str, head_sha: str, *, fetcher, expected_code: str) -> tuple[dict, trusted_main_sync.TrustedMainSyncDecision]:
+        raw = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", base_sha=rel_sha, head_sha=head_sha)
+        ev_file = repo / "ev.json"
+        ev_file.write_text(json.dumps(raw), encoding="utf-8")
+        parsed = gate.parse_event(str(ev_file))
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            raw, event_name="pull_request", repository=REPO, repo_root=str(repo), trusted_logins=gate.DEFAULT_TRUSTED_LOGINS, commit_fetcher=fetcher
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, expected_code)
+        self.assertIsNone(gate.check_skip(parsed, gate.DEFAULT_TRUSTED_LOGINS, repo_root=repo, commit_fetcher=fetcher))
+        return raw, dec
 
     def test_skip_non_release_bases_without_api(self) -> None:
         for base in ("main", "hotfix/2026-12-13", "develop"):
@@ -209,49 +204,50 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             self.assertIn("0/2", err_bad)
 
     def test_trusted_sync_pr_with_untrusted_commit_author_is_not_exempt(self) -> None:
-        rc, _, err = self.run_main(
-            make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
-            comments=[],
-        )
-        self.assertEqual(rc, 1)
-        self.assertIn("0/2", err)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            rel_sha, _main_sha, merge_sha = self._build_clean_sync_merge_repo(repo)
+            raw = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", base_sha=rel_sha, head_sha=merge_sha)
+            ev_file = repo / "ev.json"
+            ev_file.write_text(json.dumps(raw), encoding="utf-8")
+            ok_skip = gate.check_skip(gate.parse_event(str(ev_file)), gate.DEFAULT_TRUSTED_LOGINS, repo_root=repo, commit_fetcher=lambda _sha: make_commit("oahcom", "web-flow"))
+            self.assertIsNotNone(ok_skip)
+            assert ok_skip is not None
+            self.assertEqual(ok_skip[0], 0)
+            self.assertIn("EXEMPT_CLEAN_MAIN_MERGE", ok_skip[1])
+            raw, dec = self._assert_sync_denied(repo, rel_sha, merge_sha, fetcher=lambda _sha: make_commit("regular-collaborator", "web-flow"), expected_code="DENY_UNTRUSTED_COMMIT_IDENTITY")
+            self.assertIn("regular-collaborator", dec.reason)
+            with mock.patch.object(trusted_main_sync, "_fetch_github_commit", return_value=make_commit("regular-collaborator", "web-flow")):
+                rc, _, err = self.run_main(raw, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+            self.assertEqual(rc, 1)
+            self.assertIn("0/2", err)
 
     def test_trusted_sync_pr_rejects_missing_author_untrusted_committer_and_overflow(self) -> None:
-        # Legacy all_commits_trusted helper still rejects missing/untrusted/empty inputs.
-        self.assertFalse(gate.all_commits_trusted([], gate.DEFAULT_TRUSTED_LOGINS))
-        self.assertFalse(gate.all_commits_trusted([make_commit(author=None, committer="web-flow")], gate.DEFAULT_TRUSTED_LOGINS))
-        self.assertFalse(gate.all_commits_trusted([make_commit(author="oahcom", committer="regular-collaborator")], gate.DEFAULT_TRUSTED_LOGINS))
-        self.assertFalse(gate.all_commits_trusted([make_commit(author="oahcom", committer=None)], gate.DEFAULT_TRUSTED_LOGINS))
-        # Without a verified 5-proof git repo, main() fails closed to 0/2.
-        rc_ov, _, err_ov = self.run_main(
-            make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
-            comments=[],
-        )
-        self.assertEqual(rc_ov, 1)
-        self.assertIn("0/2", err_ov)
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            rel_sha, _main_sha, merge_sha = self._build_clean_sync_merge_repo(repo)
+            for label, payload in (
+                ("missing_author", make_commit(author=None, committer="web-flow")),
+                ("untrusted_committer", make_commit(author="oahcom", committer="regular-collaborator")),
+                ("missing_committer", make_commit(author="oahcom", committer=None)),
+            ):
+                with self.subTest(case=label):
+                    self._assert_sync_denied(repo, rel_sha, merge_sha, fetcher=lambda _sha, p=payload: p, expected_code="DENY_UNTRUSTED_COMMIT_IDENTITY")
 
-    def test_fetch_pr_commits_handles_normal_empty_overflow_and_errors(self) -> None:
-        one_commit = [make_commit("oahcom", "web-flow")]
-        self.assertEqual(
-            gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: FakeResponse(one_commit)),
-            one_commit,
-        )
-        self.assertIsNone(gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: FakeResponse([])))
-        self.assertIsNone(
-            gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: FakeResponse(one_commit * 100))
-        )
-        self.assertIsNone(
-            gate.fetch_pr_commits(
-                REPO,
-                4200,
-                "tok",
-                opener=lambda req, timeout=20: FakeResponse(one_commit, headers={"Link": '<https://api.github.test/p2>; rel="next"'}),
-            )
-        )
-        with self.assertRaises(gate.GateError):
-            gate.fetch_pr_commits(REPO, 4200, "")
-        with self.assertRaises(gate.GateError):
-            gate.fetch_pr_commits(REPO, 4200, "tok", opener=lambda req, timeout=20: (_ for _ in ()).throw(urllib.error.URLError("down")))
+            raw, _ = self._assert_sync_denied(repo, rel_sha, merge_sha, fetcher=lambda _sha: (_ for _ in ()).throw(urllib.error.URLError("network down")), expected_code="DENY_COMMIT_API_ERROR")
+            with mock.patch.object(trusted_main_sync, "_fetch_github_commit", side_effect=urllib.error.URLError("network down")):
+                rc_api, _, err_api = self.run_main(raw, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+            self.assertEqual(rc_api, 1)
+            self.assertIn("0/2", err_api)
+
+            for idx in range(trusted_main_sync.MAX_NON_MAIN_COMMITS):
+                _git(repo, "commit", "--allow-empty", "-m", f"extra empty {idx}")
+            overflow_sha = _git(repo, "rev-parse", "HEAD")
+            no_call = lambda _sha: (_ for _ in ()).throw(AssertionError("commit_fetcher must not be called on overflow"))
+            raw_ov, _ = self._assert_sync_denied(repo, rel_sha, overflow_sha, fetcher=no_call, expected_code="DENY_TOO_MANY_NON_MAIN_COMMITS")
+            rc_ov, _, err_ov = self.run_main(raw_ov, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+            self.assertEqual(rc_ov, 1)
+            self.assertIn("0/2", err_ov)
 
     def test_untrusted_author_sync_branch_is_not_exempt(self) -> None:
         rc, _, err = self.run_main(

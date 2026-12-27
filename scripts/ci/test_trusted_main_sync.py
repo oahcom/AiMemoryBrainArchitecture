@@ -450,6 +450,50 @@ class TrustedMainSyncTests(unittest.TestCase):
             )
             self.assertTrue(dec_allowed.exempt, dec_allowed.reason)
 
+    def test_resolve_trusted_logins_explicit_narrowing_vs_default_env(self) -> None:
+        with mock.patch.dict(
+            os.environ, {"AIMBA_OWNER_GATE_TRUSTED_LOGINS": "env-bot"}, clear=False
+        ):
+            # Unspecified (None) merges DEFAULT_TRUSTED_LOGINS and env logins.
+            default_resolved = trusted_main_sync.resolve_trusted_logins(None)
+            self.assertTrue(trusted_main_sync.DEFAULT_TRUSTED_LOGINS.issubset(default_resolved))
+            self.assertIn("env-bot", default_resolved)
+
+            # Explicitly narrowed allowlist MUST NOT silently merge defaults or env logins.
+            narrowed = trusted_main_sync.resolve_trusted_logins(frozenset({" Only-Bot "}))
+            self.assertEqual(narrowed, frozenset({"only-bot"}))
+            self.assertEqual(trusted_main_sync.resolve_trusted_logins(frozenset()), frozenset())
+
+            # End-to-end: default author 'oahcom' and env author 'env-bot' are denied when excluded.
+            for excluded_author in ("oahcom", "env-bot"):
+                with self.subTest(author=excluded_author):
+                    dec_denied = trusted_main_sync.evaluate_trusted_main_sync(
+                        _make_payload(
+                            author=excluded_author,
+                            base_sha=self.release_sha,
+                            head_sha=self.main_sha,
+                        ),
+                        event_name="pull_request",
+                        repository="oahcom/AiMemoryBrainArchitecture",
+                        repo_root=str(self.repo),
+                        trusted_logins=frozenset({"only-bot"}),
+                    )
+                    self.assertFalse(dec_denied.exempt)
+                    self.assertEqual(dec_denied.proof_code, "DENY_UNTRUSTED_PR_AUTHOR")
+
+            dec_ok = trusted_main_sync.evaluate_trusted_main_sync(
+                _make_payload(
+                    author="only-bot",
+                    base_sha=self.release_sha,
+                    head_sha=self.main_sha,
+                ),
+                event_name="pull_request",
+                repository="oahcom/AiMemoryBrainArchitecture",
+                repo_root=str(self.repo),
+                trusted_logins=frozenset({"only-bot"}),
+            )
+            self.assertTrue(dec_ok.exempt, dec_ok.reason)
+
     def test_negative_cross_day_base_and_head_date_mismatch_rejected(self) -> None:
         dec = trusted_main_sync.evaluate_trusted_main_sync(
             _make_payload(

@@ -66,9 +66,15 @@ class TrustedMainSyncDecision:
 
 
 def resolve_trusted_logins(
-    extra_logins: AbstractSet[str] | None = None,
+    trusted_logins: AbstractSet[str] | None = None,
     env_value: str | None = None,
 ) -> frozenset[str]:
+    if trusted_logins is not None:
+        return frozenset(
+            cleaned
+            for item in trusted_logins
+            if (cleaned := str(item).strip().lower())
+        )
     merged = {x.strip().lower() for x in DEFAULT_TRUSTED_LOGINS if x.strip()}
     raw_env = (
         os.environ.get("AIMBA_OWNER_GATE_TRUSTED_LOGINS", "")
@@ -79,11 +85,6 @@ def resolve_trusted_logins(
         cleaned = item.strip().lower()
         if cleaned:
             merged.add(cleaned)
-    if extra_logins:
-        for item in extra_logins:
-            cleaned = str(item).strip().lower()
-            if cleaned:
-                merged.add(cleaned)
     return frozenset(merged)
 
 
