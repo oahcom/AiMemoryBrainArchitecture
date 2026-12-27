@@ -113,7 +113,7 @@ Total order: **`FORGET_FENCE_BLOCKED > STALE_PERMISSION_EPOCH > AUTHORITY_UNAVAI
 
 ## 7. Shadow-to-Active Calibration (`SR19-04` 5 Holdout Gates)
 
-Promotion from `AIMBA_DG_MODE=shadow` to `active` requires passing all 5 gates:
+Promotion from `AIMBA_DG_ROLLOUT_MODE=shadow` to `active` requires passing all 5 gates:
 - **HO-01** Polarity recall/FP balance on zh-CN and en-US holdouts `[TO_VALIDATE]`.
 - **HO-02** Order-flip rate `0.0%` under symmetric permutation (or within tolerance `[TO_VALIDATE]`).
 - **HO-03** `PoisonedRAG` resilience: `100%` `T0/T1` preservation and `source_group` capping `[TO_VALIDATE]`.
@@ -126,9 +126,9 @@ Cross-item freeze: **`#4878` (`WI-DG-04` Recall Skip) remains frozen** until `#4
 
 | Variable | Allowed / Type | Default | Constraint |
 | :--- | :--- | :--- | :--- |
-| `AIMBA_DG_MODE` | `off` \| `shadow` \| `active` | `shadow` | `active` requires `SR19-04` 5 holdout gates |
-| `AIMBA_DG_BACKEND` | `local_onnx` \| `http_system_one` | `local_onnx` | `#4875` `DecisionBackend` selector |
-| `AIMBA_DG_MODEL` | Controlled enum | `mdeberta-v3-base-mnli-xnli` | `oc/jev-1.13-free` shadow-only; 27B prohibited |
+| `AIMBA_DG_ROLLOUT_MODE` | `off` \| `shadow` \| `active` | `shadow` | Domain rollout mode (orthogonal to `ADR-TEC-011` `AIMBA_DG_EXEC_MODE=inline\|cpu_pool`); `active` requires `SR19-04` 5 holdout gates |
+| `AIMBA_DG_BACKEND_KIND` | `local_onnx` \| `http_systemone` | `local_onnx` | Aligned with `ADR-TEC-011` `#4875` binary `DecisionBackend` selector |
+| `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` / `AIMBA_DG_HTTP_MODEL` | Aligned with `ADR-TEC-011` controlled model ID/path | Local default `mdeberta-v3-base-mnli-xnli` ONNX INT8 | `oc/jev-1.13-free` shadow-only; 27B prohibited |
 | `AIMBA_DG_RERANKER_ENABLED` | `true` \| `false` | `false` | Enables `BAAI/bge-reranker-v2-m3` |
 | `AIMBA_DG_RERANKER_MAX_CANDIDATES_CPU` | int `1..=20` `[TO_VALIDATE]` | `20` `[TO_VALIDATE]` | Hard CPU candidate cap |
 | `AIMBA_DG_RERANKER_DEADLINE_MS_CPU` | positive int ms | `250` `[TO_VALIDATE]` | Capped by `remaining_budget_ms` |

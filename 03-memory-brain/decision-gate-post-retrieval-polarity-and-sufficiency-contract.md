@@ -113,7 +113,7 @@ Layer A 对每个候选独立输出极性标签：`SUPPORT`、`CONTRADICT`、`NE
 
 ## 7. Shadow 到 Active 标定计划（`SR19-04` 5 项 Holdout 门控）
 
-从 `AIMBA_DG_MODE=shadow` 晋级 `active` 前必须全部通过以下 5 项门控：
+从 `AIMBA_DG_ROLLOUT_MODE=shadow` 晋级 `active` 前必须全部通过以下 5 项门控：
 - **HO-01**：双语 Holdout 集上极性召回与误报均衡达标 `[TO_VALIDATE]`。
 - **HO-02**：对称置换下顺序翻转率 `0.0%`（或满足容忍上限 `[TO_VALIDATE]`）。
 - **HO-03**：`PoisonedRAG` 注入下 `T0/T1` 保全率与 `source_group` 封顶率 `100%` `[TO_VALIDATE]`。
@@ -126,9 +126,9 @@ Layer A 对每个候选独立输出极性标签：`SUPPORT`、`CONTRADICT`、`NE
 
 | 环境变量名 | 合法值 / 类型 | 默认值 | 说明与约束 |
 | :--- | :--- | :--- | :--- |
-| `AIMBA_DG_MODE` | `off` \| `shadow` \| `active` | `shadow` | `active` 前须通过 `SR19-04` 5 项 Holdout 门控 |
-| `AIMBA_DG_BACKEND` | `local_onnx` \| `http_system_one` | `local_onnx` | `#4875` `DecisionBackend` 实现选择 |
-| `AIMBA_DG_MODEL` | 受控枚举 | `mdeberta-v3-base-mnli-xnli` | `oc/jev-1.13-free` 仅限 `shadow`；禁用 27B |
+| `AIMBA_DG_ROLLOUT_MODE` | `off` \| `shadow` \| `active` | `shadow` | 本域灰度发布模式（正交于 `ADR-TEC-011` `AIMBA_DG_EXEC_MODE=inline\|cpu_pool`）；`active` 前须通过 `SR19-04` 5 项 Holdout 门控 |
+| `AIMBA_DG_BACKEND_KIND` | `local_onnx` \| `http_systemone` | `local_onnx` | 对齐 `ADR-TEC-011` `#4875` `DecisionBackend` 二元实现选择 |
+| `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` / `AIMBA_DG_HTTP_MODEL` | 对齐 `ADR-TEC-011` 受控模型标识/路径 | 本地默认 `mdeberta-v3-base-mnli-xnli` ONNX INT8 | `oc/jev-1.13-free` 仅限 `shadow`；禁用 27B |
 | `AIMBA_DG_RERANKER_ENABLED` | `true` \| `false` | `false` | 是否启用 `BAAI/bge-reranker-v2-m3` |
 | `AIMBA_DG_RERANKER_MAX_CANDIDATES_CPU` | 整数 `1..=20` `[TO_VALIDATE]` | `20` `[TO_VALIDATE]` | CPU 重排候选硬上限 |
 | `AIMBA_DG_RERANKER_DEADLINE_MS_CPU` | 正整数毫秒 | `250` `[TO_VALIDATE]` | 受 `remaining_budget_ms` 封顶 |
