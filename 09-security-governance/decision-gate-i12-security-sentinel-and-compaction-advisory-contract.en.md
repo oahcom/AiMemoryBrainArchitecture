@@ -117,6 +117,18 @@ Missing, `NaN`/`Inf`, mistyped, or out-of-bounds values trigger `ERR_DG_CONFIG_I
 | `AIMBA_DG05_COMPACT_ADVISORY_ENABLED` | 4b | Shed first under `L3` pressure | `true` `[TO_VALIDATE]` |
 | `AIMBA_DG05_COMPACT_MAX_ROUNDS_AUDIT` | 4b | Taint audit window (`>= 3`) | `3` `[TO_VALIDATE]` |
 
+Note: This domain reuses the 2-value `DecisionBackend` contract (`local_onnx` | `http_systemone`) defined in pending PR `#4904` (`ADR-TEC-011`), while Subdomain 4a strictly pins the production sentinel to the physically isolated `local_onnx` path.
+
+### 6.1 `ADR-TEC-009` 5-Class Closed Error Mapping
+
+| Domain Error / Event | `ADR-TEC-009` Closed Top-Level Class | Action |
+| --- | --- | --- |
+| `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | Reject startup/reload; no silent fallback |
+| Non-loopback `HttpSystemOneBackend` override | `AUTHZ_DENIED` / `INVARIANT_FATAL` | Block egress and emit security audit event |
+| `SecurityFailClosed` (`__insufficient__` / decode overflow) | `VALIDATION_INVALID` / `AUTHZ_DENIED` | Reject high-risk request; never fail open |
+| Sentinel timeout or reserved pool unavailable | `DEPENDENCY_UNAVAILABLE` | Shed 4b first under `L3`; Fail-Closed if 4a unavailable |
+| `CONFLICT_RETRYABLE` / `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | Abort optimistic CAS; zero partial writes |
+
 ## 7. Acceptance Gates (`GATE-DG-07`, `GATE-DG-09`)
 
 | Gate ID | Scope | Mandatory Pass Criteria | Failure |

@@ -145,6 +145,18 @@ document_metadata:
 | `AIMBA_DG05_COMPACT_ADVISORY_ENABLED` | 4b | 是否启用非阻断压缩优先级建议（压力下优先关闭） | `true` `[TO_VALIDATE]` |
 | `AIMBA_DG05_COMPACT_MAX_ROUNDS_AUDIT` | 4b | 连续压缩污点审计追踪窗口轮数（至少 `3`） | `3` `[TO_VALIDATE]` |
 
+注：本域复用待合入 PR `#4904`（`ADR-TEC-011`）定义的二元 `DecisionBackend` 契约（`local_onnx` | `http_systemone`），但子域 4a 安全哨兵生产环境强制锁定 `local_onnx` 物理隔离路径。
+
+### 6.1 `ADR-TEC-009` 五类封闭错误映射
+
+| 本域错误 / 事件 | `ADR-TEC-009` 封闭顶层类 | 处置动作 |
+| --- | --- | --- |
+| `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | 阻断启动或热重载，拒绝静默回退 |
+| 非回环 `HttpSystemOneBackend` 越权覆盖 | `AUTHZ_DENIED` / `INVARIANT_FATAL` | 物理阻断外发并记安全审计事件 |
+| `SecurityFailClosed`（`__insufficient__` / 解码溢出） | `VALIDATION_INVALID` / `AUTHZ_DENIED` | 拒绝当前高风险请求，严禁放行 |
+| 哨兵推理超时或预留内存池不可用 | `DEPENDENCY_UNAVAILABLE` | `L3` 优先卸载 4b；4a 仍不可用时 Fail-Closed |
+| `CONFLICT_RETRYABLE` / `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | 乐观 CAS 失败回滚，零部分写入 |
+
 ## 7. 验收门禁（`GATE-DG-07` 与 `GATE-DG-09`）
 
 | 门禁 ID | 验证范围 | 强制通过判据 | 失败处置 |
