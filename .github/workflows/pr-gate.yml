@@ -645,7 +645,8 @@ jobs:
             rm -rf _owner_gate_repo
             git init -q _owner_gate_repo
             git -C _owner_gate_repo remote add origin "${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY}.git"
-            git -C _owner_gate_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "${PR_BASE_REF}" "+refs/heads/main:refs/remotes/origin/main" "${PR_HEAD_SHA}"
+            git -C _owner_gate_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "${PR_BASE_REF}" "${PR_HEAD_SHA}"
+            git -C _owner_gate_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "+refs/heads/main:refs/remotes/origin/main" || true
             repo_dir="_owner_gate_repo"
             export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_owner_gate_repo"
           fi
@@ -719,10 +720,11 @@ jobs:
                 rm -rf "$linkage_repo"
                 git init -q "$linkage_repo"
                 git -C "$linkage_repo" remote add origin "$origin_url"
-                if ! git -C "$linkage_repo" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}" "+refs/heads/main:refs/remotes/origin/main" "${PR_HEAD_SHA}"; then
+                if ! git -C "$linkage_repo" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}" "${PR_HEAD_SHA}"; then
                   echo "::error::Fail-Closed: failed to fetch base/head history for fast-pass remediation gate." >&2
                   exit 1
                 fi
+                git -C "$linkage_repo" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" || true
                 repo_root="$linkage_repo"
               fi
               if ! git -C "$repo_root" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+${AIMBA_UNVERIFIED_INDEX_REF}:refs/remotes/origin/ci/unverified-index"; then
