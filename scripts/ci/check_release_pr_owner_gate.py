@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:
-    from trusted_main_sync import evaluate_trusted_main_sync
+    from trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 except ModuleNotFoundError:
-    from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
+    from scripts.ci.trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 
 try:
     from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
@@ -43,7 +43,6 @@ except ModuleNotFoundError:
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
-GIT_REPO_ROOT_ENV = "AIMBA_GIT_REPO_ROOT"
 MAX_COMMENT_PAGES = 50
 MAX_OWNER_RUNS = 2
 TRUSTED_LOGINS_ENV = "AIMBA_OWNER_GATE_TRUSTED_LOGINS"
@@ -55,14 +54,12 @@ REQUIRE_SIG_ENV = "AIMBA_OWNER_GATE_REQUIRE_SIG"
 TRIGGER_URL_ENV = "AIMBA_OWNER_GATE_TRIGGER_URL"
 TRIGGER_AUDIENCE_ENV = "AIMBA_OWNER_GATE_OIDC_AUDIENCE"
 DEFAULT_TRIGGER_AUDIENCE = "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger"
-DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
 _RECEIPT_SIG_DOMAIN = "aimba-owner-gate-receipt-v1"
 _SIG_HEX_RE = re.compile(r"^[0-9a-f]{128}$")
 _NO_AUTO_TRIGGER_STATUSES = frozenset({"changes_requested", "rejected", "owner_reject", "owner_rejected"})
 _TRUTHY = frozenset({"1", "true", "yes", "on"})
 
 SHA_RE = re.compile(r"^[0-9a-fA-F]{40}$")
-globals().setdefault("GIT_REPO_ROOT_ENV", "AIMBA_GIT_REPO_ROOT")
 SYNC_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
 RECEIPT_LINE_RE = re.compile(
     r"^[ \t]*<!--\s*aimba-owner-gate:\s*"

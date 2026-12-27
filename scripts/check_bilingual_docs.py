@@ -247,6 +247,17 @@ def _main_impl() -> int:
         return 2
     trusted_main_sync_exempt = len(sys.argv) == 2 and sys.argv[1] == "--trusted-main-sync-exempt"
 
+    def parse_complete_manifest(body):
+        complete, errors = _parse_complete_manifest_impl(body)
+        if trusted_main_sync_exempt:
+            return False, errors
+        return complete, errors
+
+    def check_normative_root_departures(exception):
+        if trusted_main_sync_exempt:
+            return []
+        return _check_normative_root_departures_impl(exception)
+
     # Refuse to make any gate judgment from a shallow checkout. This must run
     # before baseline/path checks so their unrelated diagnostics cannot mask
     # the fact that provenance is unverifiable.
@@ -436,28 +447,30 @@ def _main_impl() -> int:
     return 0
 
 
-_trusted_main_sync_exempt_requested = lambda: len(sys.argv) == 2 and sys.argv[1] == "--trusted-main-sync-exempt"
 try:
-    _parse_complete_manifest_for_gate = parse_complete_manifest
+    _parse_complete_manifest_impl = parse_complete_manifest
 except NameError:
-    def _parse_complete_manifest_for_gate(body):
+    def _parse_complete_manifest_impl(body):
         return ("BILINGUAL-MANIFEST: COMPLETE" in body), []
 
 
-def parse_complete_manifest(body):
-    complete, errors = _parse_complete_manifest_for_gate(body)
-    if _trusted_main_sync_exempt_requested():
+_parse_complete_manifest_for_gate = _parse_complete_manifest_impl
+
+
+def parse_complete_manifest(body, *, trusted_main_sync_exempt=False):
+    complete, errors = _parse_complete_manifest_impl(body)
+    if trusted_main_sync_exempt:
         return False, errors
     return complete, errors
 
 
-_check_normative_root_departures_for_gate = check_normative_root_departures
+_check_normative_root_departures_impl = check_normative_root_departures
 
 
-def check_normative_root_departures(exception):
-    if _trusted_main_sync_exempt_requested():
+def check_normative_root_departures(exception, *, trusted_main_sync_exempt=False):
+    if trusted_main_sync_exempt:
         return []
-    return _check_normative_root_departures_for_gate(exception)
+    return _check_normative_root_departures_impl(exception)
 
 if __name__ == "__main__":
     sys.exit(main())
