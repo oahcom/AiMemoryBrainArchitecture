@@ -1089,6 +1089,132 @@ class TrustedMainSyncTests(unittest.TestCase):
         self.assertEqual(dec.proof_code, "DENY_EXTRA_FILE_CHANGES")
         self.assertIn("differs from clean incremental merge-tree", dec.reason)
 
+    def test_negative_stale_main_ancestor_snapshot_rejected(self) -> None:
+        # Path A: old main ancestor (main later advanced) must not pass by ancestry alone.
+        _git(self.repo, "checkout", "main")
+        newer_main = _commit_file(
+            self.repo, "main-second.txt", "second main\n", "second main commit"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", newer_main)
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=self.main_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_STALE_MAIN_SNAPSHOT")
+        self.assertIn("stale main snapshot", dec.reason)
+        self.assertIn("current base/main merge-tree", dec.reason)
+
+    def test_negative_stale_two_parent_merge_snapshot_rejected(self) -> None:
+        # Path B: clean mechanical merge of old base/main snapshots is stale once main moves.
+        _git(self.repo, "checkout", "-b", "sync/main-to-release-2026-12-27", self.release_sha)
+        _git(self.repo, "merge", "--no-ff", "-m", "stale sync merge", self.main_sha)
+        stale_merge = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "checkout", "main")
+        newer_main = _commit_file(
+            self.repo, "main-second.txt", "second main\n", "second main commit"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", newer_main)
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=stale_merge),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_STALE_MAIN_SNAPSHOT")
+        self.assertIn("stale base/main snapshot", dec.reason)
+
+    def test_negative_stale_single_parent_snapshot_rejected(self) -> None:
+        # Path C: old Synced-Main-SHA snapshot tree must not pass against current main.
+        _git(self.repo, "checkout", "main")
+        newer_main = _commit_file(
+            self.repo, "main-second.txt", "second main\n", "second main commit"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", newer_main)
+        stale_tree = _tree_of_merge(self.repo, self.release_sha, self.main_sha)
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=stale_tree,
+            trailer_sha=self.main_sha,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_STALE_MAIN_SNAPSHOT")
+        self.assertIn("stale Synced-Main-SHA", dec.reason)
+
+    def test_positive_single_parent_snapshot_matches_current_main_with_ancestor_trailer(self) -> None:
+        _git(self.repo, "checkout", "main")
+        newer_main = _commit_file(
+            self.repo, "main-second.txt", "second main\n", "second main commit"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", newer_main)
+        current_tree = _tree_of_merge(self.repo, self.release_sha, newer_main)
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=current_tree,
+            trailer_sha=self.main_sha,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertTrue(dec.exempt, dec.reason)
+        self.assertEqual(dec.proof_code, "EXEMPT_TRUSTED_LINEAR_SYNC")
+        self.assertIn("matches current base/main merge-tree", dec.reason)
+
+    def test_positive_single_parent_ours_conflict_with_ancestor_trailer_accepted(self) -> None:
+        release_tip, main_tip = self._make_conflict_divergence()
+        _git(self.repo, "checkout", "main")
+        newer_main = _commit_file(
+            self.repo, "main-after-conflict.txt", "after conflict\n", "main after conflict"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", newer_main)
+        base_tree = _git(self.repo, "rev-parse", f"{release_tip}^{{tree}}")
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=release_tip,
+            tree_sha=base_tree,
+            trailer_sha=main_tip,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=release_tip, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertTrue(dec.exempt, dec.reason)
+        self.assertEqual(dec.proof_code, "EXEMPT_TRUSTED_LINEAR_SYNC_OURS_CONFLICT")
+        self.assertIn("ours-resolution of 1 conflicted path", dec.reason)
+        self.assertIn("equals base tree", dec.reason)
+
     def test_gov_doc_001_uses_trusted_base_trusted_main_sync_copy(self) -> None:
         step = (REPO_ROOT / "scripts" / "ci" / "run_gov_doc_001_step.sh").read_text(
             encoding="utf-8"
