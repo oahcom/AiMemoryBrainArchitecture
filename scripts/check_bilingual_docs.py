@@ -234,14 +234,17 @@ def main() -> int:
 
 
 def _main_impl() -> int:
+    trusted_main_sync_exempt = False
     if len(sys.argv) == 2 and sys.argv[1] == "--write-baseline":
         try:
             return write_baseline()
         except Exception as exc:
             print(f"::error::Unable to write bilingual baseline: {exc}")
             return 2
-    if len(sys.argv) > 1:
-        print("::error::Unknown argument. Supported option: --write-baseline")
+    if len(sys.argv) == 2 and sys.argv[1] == "--trusted-main-sync-exempt":
+        trusted_main_sync_exempt = True
+    elif len(sys.argv) > 1:
+        print("::error::Unknown argument. Supported options: --write-baseline, --trusted-main-sync-exempt")
         return 2
 
     # Refuse to make any gate judgment from a shallow checkout. This must run
@@ -264,7 +267,13 @@ def _main_impl() -> int:
         return 2
 
     if not changed:
-        if _is_verified_empty_push_range():
+        if trusted_main_sync_exempt:
+            print(
+                "::notice::TRUSTED_MAIN_SYNC_EXEMPT: BASE_SHA...HEAD_SHA contains "
+                "zero changed paths for 5-proof verified main->release sync PR; "
+                "continuing repository-wide bilingual baseline and prompt-library checks."
+            )
+        elif _is_verified_empty_push_range():
             print(
                 "::notice::Push event range BASE_SHA...HEAD_SHA resolved cleanly "
                 "between distinct commits with zero changed paths "
@@ -340,7 +349,8 @@ def _main_impl() -> int:
     complete, manifest_errors = parse_complete_manifest(body)
 
     push_event = not declaration_applicable()
-    if not push_event and complete and exception:
+    skip_pr_declarations = push_event or trusted_main_sync_exempt
+    if not skip_pr_declarations and complete and exception:
         errors.append(
             "PR body cannot declare both 'BILINGUAL-MANIFEST: COMPLETE' and "
             "'BILINGUAL-EXCEPTION: APPROVED'; choose one status."
@@ -355,6 +365,12 @@ def _main_impl() -> int:
         # Structural pairing checks remain enforced.
         print(PUSH_DECLARATION_NOTICE)
         print(PUSH_DECLARATION_NOT_APPLICABLE)
+    elif trusted_main_sync_exempt:
+        print(
+            "::notice::TRUSTED_MAIN_SYNC_EXEMPT: PR-body bilingual declaration "
+            "skipped for 5-proof verified zero-diff main->release sync PR; "
+            "full-repo baseline and structural pairing remain enforced."
+        )
     else:
         errors.extend(manifest_errors)
         errors.extend(declaration_errors(changed, complete, exception))
@@ -374,7 +390,7 @@ def _main_impl() -> int:
             link_repair_declarations,
         )
     )
-    if not push_event:
+    if not skip_pr_declarations:
         errors.extend(check_normative_root_departures(exception))
 
     additions_outside_roots = outside_root_additions(statuses, NORMATIVE_ROOTS)
@@ -404,7 +420,11 @@ def _main_impl() -> int:
     scope = (
         " PR-body declarations NOT_APPLICABLE (push event)."
         if push_event
-        else ""
+        else (
+            " PR-body declarations EXEMPTED (5-proof trusted main->release sync)."
+            if trusted_main_sync_exempt
+            else ""
+        )
     )
     print(
         f"Bilingual documentation and prompt-library gate: PASS "

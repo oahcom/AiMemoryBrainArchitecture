@@ -26,6 +26,7 @@ try:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
+    from trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
     from scripts.ci.release_diff_fingerprint import (
@@ -35,6 +36,7 @@ except ModuleNotFoundError:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
+    from scripts.ci.trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
@@ -49,7 +51,6 @@ REQUIRE_SIG_ENV = "AIMBA_OWNER_GATE_REQUIRE_SIG"
 TRIGGER_URL_ENV = "AIMBA_OWNER_GATE_TRIGGER_URL"
 TRIGGER_AUDIENCE_ENV = "AIMBA_OWNER_GATE_OIDC_AUDIENCE"
 DEFAULT_TRIGGER_AUDIENCE = "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger"
-DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
 _RECEIPT_SIG_DOMAIN = "aimba-owner-gate-receipt-v1"
 _SIG_HEX_RE = re.compile(r"^[0-9a-f]{128}$")
 _NO_AUTO_TRIGGER_STATUSES = frozenset({"changes_requested", "rejected", "owner_reject", "owner_rejected"})
@@ -138,6 +139,7 @@ def parse_event(path: str) -> dict[str, Any]:
         "author": author,
         "is_same_repo": head_repo.casefold() == base_repo.casefold(),
         "draft": draft,
+        "raw_payload": raw,
     }
 
 
@@ -346,58 +348,15 @@ def fetch_pr_comments(
     raise GateError(f"PR comment pagination exceeded {MAX_COMMENT_PAGES} pages")
 
 
-def fetch_pr_commits(
-    repo: str,
-    pr_number: int,
-    token: str,
-    api_url: str = DEFAULT_API_URL,
-    opener: Callable[..., Any] = urllib.request.urlopen,
-) -> list[dict[str, Any]] | None:
-    """Fetch PR commits (single page, max 100). Return None if empty or paginated overflow."""
-    if not token or not token.strip():
-        raise GateError("GITHUB_TOKEN is required to verify sync PR commits")
-    url = f"{api_url.rstrip('/')}/repos/{repo}/pulls/{pr_number}/commits?per_page=100"
-    req = urllib.request.Request(url, headers=_github_headers(token), method="GET")
-    try:
-        with opener(req, timeout=TIMEOUT_SECONDS) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-            headers_obj = getattr(resp, "headers", None)
-            link_header = headers_obj.get("Link", "") if headers_obj else ""
-    except (urllib.error.URLError, TimeoutError, OSError, UnicodeError, json.JSONDecodeError) as exc:
-        raise GateError(f"Failed to fetch PR commits: {exc}") from exc
-    if not isinstance(data, list):
-        raise GateError("Unexpected GitHub API commits response")
-    if not data or len(data) >= 100 or 'rel="next"' in link_header:
-        return None
-    return data
-
-
-def all_commits_trusted(commits: list[dict[str, Any]] | None, trusted_logins: frozenset[str]) -> bool:
-    """Return True iff commits is non-empty and every commit author/committer is trusted."""
-    if not commits:
-        return False
-    for commit in commits:
-        if not isinstance(commit, dict):
-            return False
-        author = commit.get("author")
-        author_login = author.get("login") if isinstance(author, dict) else None
-        if not isinstance(author_login, str) or author_login.strip().lower() not in trusted_logins:
-            return False
-        committer = commit.get("committer")
-        committer_login = committer.get("login") if isinstance(committer, dict) else None
-        if not isinstance(committer_login, str):
-            return False
-        norm_committer = committer_login.strip().lower()
-        if norm_committer != "web-flow" and norm_committer not in trusted_logins:
-            return False
-    return True
-
-
 def check_skip(
     event: dict[str, Any],
     trusted_logins: frozenset[str] | None = None,
     *,
-    commits_loader: Callable[[], list[dict[str, Any]] | None] | None = None,
+    repo_root: Path | str | None = None,
+    github_token: str | None = None,
+    api_url: str = DEFAULT_API_URL,
+    main_ref: str = "origin/main",
+    commit_fetcher: Callable[[str], dict[str, Any]] | None = None,
 ) -> tuple[int, str] | None:
     """Return (0, reason) if PR is exempt from release Owner gate, else None."""
     logins = DEFAULT_TRUSTED_LOGINS if trusted_logins is None else trusted_logins
@@ -406,9 +365,41 @@ def check_skip(
     if event["draft"]:
         return 0, f"Skipped: PR #{event['number']} is a draft."
     if event["is_same_repo"] and is_valid_sync_branch(event["head_ref"]) and event["author"] in logins:
-        commits = commits_loader() if commits_loader is not None else None
-        if all_commits_trusted(commits, logins):
-            return 0, f"Skipped: trusted same-repo sync PR ({event['head_ref']} -> {event['base_ref']} by {event['author']})."
+        raw_payload = event.get("raw_payload")
+        if not isinstance(raw_payload, dict):
+            raw_payload = {
+                "pull_request": {
+                    "number": event["number"],
+                    "user": {"login": event["author"]},
+                    "base": {
+                        "ref": event["base_ref"],
+                        "sha": event.get("base_sha") or "",
+                        "repo": {"full_name": event["repo"]},
+                    },
+                    "head": {
+                        "ref": event["head_ref"],
+                        "sha": event["head_sha"],
+                        "repo": {"full_name": event["repo"] if event["is_same_repo"] else ""},
+                    },
+                }
+            }
+        decision = evaluate_trusted_main_sync(
+            raw_payload,
+            event_name="pull_request",
+            repository=str(event.get("repo") or ""),
+            repo_root=str(repo_root) if repo_root else os.getcwd(),
+            main_ref=main_ref,
+            trusted_logins=logins,
+            github_token=github_token,
+            api_base=api_url,
+            commit_fetcher=commit_fetcher,
+        )
+        if decision.exempt:
+            return (
+                0,
+                f"Skipped: trusted same-repo sync PR ({event['head_ref']} -> {event['base_ref']} "
+                f"by {event['author']}; {decision.proof_code}).",
+            )
     return None
 
 
@@ -600,15 +591,13 @@ def main(argv: list[str] | None = None) -> int:
         logins = trusted_logins_from_env()
         token = os.environ.get("GITHUB_TOKEN", "")
         api_url = os.environ.get("GITHUB_API_URL", DEFAULT_API_URL)
+        repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
         skipped = check_skip(
             event,
             logins,
-            commits_loader=lambda: fetch_pr_commits(
-                repo=event["repo"],
-                pr_number=event["number"],
-                token=token,
-                api_url=api_url,
-            ),
+            repo_root=repo_root,
+            github_token=token,
+            api_url=api_url,
         )
         if skipped is not None:
             code, msg = skipped
@@ -620,7 +609,6 @@ def main(argv: list[str] | None = None) -> int:
                 api_url=api_url,
             )
             signing_pubkey_pem, require_sig = signing_policy_from_env()
-            repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
             base_ref = (
                 (os.environ.get(BASE_REF_ENV) or "").strip()
                 or event.get("base_sha")
