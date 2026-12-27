@@ -238,7 +238,6 @@ Quantitative targets are **OPEN** until representative workloads and hardware ba
 | Agent integration | C — Agent Integration | NEEDS-HUMAN |
 | Memory Brain and lifecycle | D — Memory Brain | NEEDS-HUMAN |
 | Compilation pipeline | E — Compiler | NEEDS-HUMAN |
-| Retrieval, activation, working sets, and cache | F — Memory Runtime | NEEDS-HUMAN |
 | Context construction and sufficiency | G — Context | NEEDS-HUMAN |
 | BMCP protocol integration | H — BMCP | NEEDS-HUMAN |
 | Security and governance boundaries | I — Security Governance | NEEDS-HUMAN |
