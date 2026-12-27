@@ -84,13 +84,14 @@ This specification defines the pure-architecture design contract for AIMBA Issue
 
 (Note: quota percentages and watermarks remain `[TO_VALIDATE]` under load testing.)
 
-**7-State Stage Journal FSM**: `QUEUED`, `IN_PROGRESS`, `DEFERRED`, `RETRY_QUEUED`, `DLQ_PARKED` (terminal), `STAGE_COMMITTED` (terminal), `SUPPRESSED_QUARANTINED` (terminal).
+**7-State Stage Journal FSM** (aligned with `CM15-03` and `#4459`): **5 non-terminal states** (`QUEUED`, `IN_PROGRESS`, `DEFERRED`, `RETRY_QUEUED`, `DLQ_PARKED`) and **2 terminal states** (`STAGE_COMMITTED`, `SUPPRESSED_QUARANTINED`).
 - Allowed transitions:
   - `QUEUED` → `IN_PROGRESS` | `DEFERRED` | `SUPPRESSED_QUARANTINED`
   - `IN_PROGRESS` → `STAGE_COMMITTED` | `DEFERRED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `DEFERRED` → `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
+  - `DEFERRED` → `QUEUED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
   - `RETRY_QUEUED` → `IN_PROGRESS` | `DEFERRED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-- Terminal states are **irreversible**. Illegal transitions Fail-Closed with `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`.
+  - `DLQ_PARKED` → `RETRY_QUEUED` (authorized replay) | `SUPPRESSED_QUARANTINED` (automatic convergence under active `ForgetFence`)
+- Terminal states are **irreversible**. Before closing an Owner D Forget barrier, `SUPPRESSED_QUARANTINED` MUST submit durable no-future-publication proof and obtain Owner D `CompleteProducerWork` / `ProducerWorkTerminalReceipt` terminal acknowledgment (local journal state alone cannot close the D barrier). Illegal transitions Fail-Closed with `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`.
 
 ## 4. Tier 0 Classification, Escalation & Local VRAM Protection
 
@@ -100,7 +101,7 @@ Inputs undergo `DATA_ONLY` sanitization before Tier 0 classification. Tier 0 pro
 | :--- | :--- | :--- | :--- | :--- |
 | Tier 0 | Default entry | `LocalOnnxBackend` / `HttpSystemOneBackend` | CPU zero / GPU `[TO_VALIDATE]` | Pre-`Accepted` backpressure; Post-`Accepted` `DEFERRED` |
 | Tier 1a | `< tau_det` (`0.85 [TO_VALIDATE]`) | Local 3B/4B | `>= 2.0 GiB [TO_VALIDATE]` | No force-load; `DEFERRED` / `RETRY_QUEUED` |
-| Tier 1b | `< tau_1a` (`0.78 [TO_VALIDATE]`) | Local 8B | `>= 2.5 GiB [TO_VALIDATE]` | No force-load; `DEFERRED` / `RETRY_QUEUED` |
+| Tier 1b | `tier1a_confidence < tau_1a` (`0.78 [TO_VALIDATE]`) or `schema_validation_failed` or `ambiguous_entity_conflict` | Local 8B | `>= 2.5 GiB [TO_VALIDATE]` | No force-load; `DEFERRED` / `RETRY_QUEUED` |
 
 On `8 GB` (`RX 6600`) or `12–16 GB` (`RX 6800 XT`) hosts, sample VRAM headroom before escalation. Insufficient VRAM **MUST NEVER** trigger OOM kill; Post-`Accepted` events transition cleanly to `DEFERRED` / `RETRY_QUEUED` with a `triage_disposition` receipt.
 
@@ -120,9 +121,9 @@ Invalid type, out-of-range value, or banned policy (`discard_transient`) trigger
 
 | Variable | Allowed Value / Type | Default Ref | Fail-Closed Trigger |
 | :--- | :--- | :--- | :--- |
-| `AIMBA_DG_BACKEND` | `local_onnx` \| `http_system_one` \| `shadow_only` | `local_onnx` | Unknown enum or prod `oc/jev-1.13-free` |
-| `AIMBA_DG_ONNX_MODEL_PATH` | Local read-only path | Bundled `[TO_VALIDATE]` | Missing, digest mismatch, or network fetch |
-| `AIMBA_DG_HTTP_SYSTEM_ONE_URL` | Loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | Public/non-LAN address |
+| `AIMBA_DG_BACKEND_KIND` | `local_onnx` \| `http_systemone` (2-value enum per pending PR `#4904` `ADR-TEC-011`) | `local_onnx` | Unknown enum (no 3rd variant) or prod `oc/jev-1.13-free` |
+| `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | Local read-only path | Bundled `[TO_VALIDATE]` | Missing, digest mismatch, or network fetch |
+| `AIMBA_DG_HTTP_BASE_URL` | Loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | Non-loopback without explicit `allow_external_egress = true` |
 | `AIMBA_DG_TAU_DET` | Float `(0.0, 1.0]` | `0.85 [TO_VALIDATE]` | Out-of-range / non-numeric |
 | `AIMBA_DG_TAU_1A` | Float `(0.0, 1.0]` | `0.78 [TO_VALIDATE]` | Out-of-range or `> TAU_DET` |
 | `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | Float `> 0.0` | `2.0 [TO_VALIDATE]` | Non-positive / below floor |
@@ -133,6 +134,19 @@ Invalid type, out-of-range value, or banned policy (`discard_transient`) trigger
 | `AIMBA_DG_MODALITY_RECEIPT_MAX_AGE_S` | Positive int (s) | `300 [TO_VALIDATE]` | `<= 0` / exceeds policy cap |
 | `AIMBA_DG_AUTHORITY_TIMEOUT_MS` | Positive int (ms) | `200 [TO_VALIDATE]` | `<= 0` |
 | `AIMBA_DG_POLICY_VERSION` | Non-empty string | `dg-tier0-v1 [TO_VALIDATE]` | Empty string |
+
+
+#### `ADR-TEC-009` 5-Class Closed Error Mapping
+
+| Domain Error / Event | `ADR-TEC-009` Top-Level Class | Coordination & Action |
+| :--- | :--- | :--- |
+| `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | Sub-reason aligned with `CM15-03` `ERR_COMPILER_CONFIG_INVALID_FAIL_CLOSED` |
+| `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION` | `INVARIANT_FATAL` | Reject illegal FSM transition; keep prior state |
+| `DISCARD_TRANSIENT_FORBIDDEN` | `INVARIANT_FATAL` | Block banned drop policy |
+| `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | Highest-priority block; transition to `SUPPRESSED_QUARANTINED` |
+| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | Reject commit and force caller re-check |
+| `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | Block commit (never Fail-Open) |
+| Missing/expired/tampered `modality_sanitizer_receipt` | `VALIDATION_INVALID` / `AUTHZ_DENIED` | Pre-`Accepted` reject; Post-`Accepted` `SUPPRESSED_QUARANTINED` |
 
 ### 6.2 Acceptance Gates
 

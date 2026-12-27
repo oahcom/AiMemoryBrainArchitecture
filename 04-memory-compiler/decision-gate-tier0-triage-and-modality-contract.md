@@ -84,13 +84,14 @@ document_metadata:
 
 注：上述配额比例与触发水位尚待压测验证 `[TO_VALIDATE]`。
 
-**七态 Stage Journal FSM**：`QUEUED`、`IN_PROGRESS`、`DEFERRED`、`RETRY_QUEUED`、`DLQ_PARKED`（终态）、`STAGE_COMMITTED`（终态）、`SUPPRESSED_QUARANTINED`（终态）。
+**七态 Stage Journal FSM**（严格对齐 `CM15-03` 与 `#4459`）：**5 个非终态**（`QUEUED`、`IN_PROGRESS`、`DEFERRED`、`RETRY_QUEUED`、`DLQ_PARKED`）与 **2 个终态**（`STAGE_COMMITTED`、`SUPPRESSED_QUARANTINED`）。
 - 合法状态转换：
   - `QUEUED` → `IN_PROGRESS` | `DEFERRED` | `SUPPRESSED_QUARANTINED`
   - `IN_PROGRESS` → `STAGE_COMMITTED` | `DEFERRED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-  - `DEFERRED` → `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
+  - `DEFERRED` → `QUEUED` | `RETRY_QUEUED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
   - `RETRY_QUEUED` → `IN_PROGRESS` | `DEFERRED` | `DLQ_PARKED` | `SUPPRESSED_QUARANTINED`
-- 终态**不可逆**；非法跃迁必须 Fail-Closed 并返回 `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`。
+  - `DLQ_PARKED` → `RETRY_QUEUED`（授权重放） | `SUPPRESSED_QUARANTINED`（活跃 `ForgetFence` 覆盖自动收敛）
+- 终态**不可逆**；关闭 Owner D Forget 屏障前，`SUPPRESSED_QUARANTINED` 必须提交持久无未来发布证明并取得 Owner D `CompleteProducerWork` / `ProducerWorkTerminalReceipt` 终态确认（本地日志状态不可单独关闭 D 屏障）。非法跃迁必须 Fail-Closed 并返回 `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION`。
 
 ## 4. Tier 0 分类、逐级升级与本地显存保护
 
@@ -100,7 +101,7 @@ document_metadata:
 | :--- | :--- | :--- | :--- | :--- |
 | Tier 0 | 默认入口 | `LocalOnnxBackend` / `HttpSystemOneBackend` | CPU 零显存 / GPU `[TO_VALIDATE]` | Pre-`Accepted` 背压；Post-`Accepted` `DEFERRED` |
 | Tier 1a | `< tau_det`（`0.85 [TO_VALIDATE]`） | 本地 3B/4B | `>= 2.0 GiB [TO_VALIDATE]` | 禁止强行加载；`DEFERRED` / `RETRY_QUEUED` |
-| Tier 1b | `< tau_1a`（`0.78 [TO_VALIDATE]`） | 本地 8B | `>= 2.5 GiB [TO_VALIDATE]` | 禁止强行加载；`DEFERRED` / `RETRY_QUEUED` |
+| Tier 1b | `tier1a_confidence < tau_1a`（`0.78 [TO_VALIDATE]`）或 `schema_validation_failed` 或 `ambiguous_entity_conflict` | 本地 8B | `>= 2.5 GiB [TO_VALIDATE]` | 禁止强行加载；`DEFERRED` / `RETRY_QUEUED` |
 
 在 `8 GB`（`RX 6600`）或 `12–16 GB`（`RX 6800 XT`）宿主机上，升级前必须实时采样可用 VRAM 余量；余量不足时**绝不得触发 OOM kill**，Post-`Accepted` 事件平滑转入 `DEFERRED` / `RETRY_QUEUED` 并产出 `triage_disposition` 回执。
 
@@ -120,9 +121,9 @@ document_metadata:
 
 | 环境变量名 | 合法值 / 类型 | 默认参考值 | Fail-Closed 触发条件 |
 | :--- | :--- | :--- | :--- |
-| `AIMBA_DG_BACKEND` | `local_onnx` \| `http_system_one` \| `shadow_only` | `local_onnx` | 未知枚举或生产档误设 `oc/jev-1.13-free` |
-| `AIMBA_DG_ONNX_MODEL_PATH` | 本地只读路径 | 随包分发路径 `[TO_VALIDATE]` | 不存在、摘要不符或尝试联网 |
-| `AIMBA_DG_HTTP_SYSTEM_ONE_URL` | loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | 公网/非 LAN 地址 |
+| `AIMBA_DG_BACKEND_KIND` | `local_onnx` \| `http_systemone`（对齐待合入 PR `#4904` `ADR-TEC-011` 二元枚举） | `local_onnx` | 未知枚举（禁止第 3 变体）或生产档误设 `oc/jev-1.13-free` |
+| `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | 本地只读路径 | 随包分发路径 `[TO_VALIDATE]` | 不存在、摘要不符或尝试联网 |
+| `AIMBA_DG_HTTP_BASE_URL` | loopback/LAN HTTP(S) | `http://127.0.0.1:8080` `[TO_VALIDATE]` | 非回环且未显式开启 `allow_external_egress = true` |
 | `AIMBA_DG_TAU_DET` | 浮点数 `(0.0, 1.0]` | `0.85 [TO_VALIDATE]` | 越界或非数值 |
 | `AIMBA_DG_TAU_1A` | 浮点数 `(0.0, 1.0]` | `0.78 [TO_VALIDATE]` | 越界或 `> TAU_DET` |
 | `AIMBA_DG_VRAM_HEADROOM_TIER1A_GIB` | 浮点数 `> 0.0` | `2.0 [TO_VALIDATE]` | 非正数或低于安全下限 |
@@ -133,6 +134,19 @@ document_metadata:
 | `AIMBA_DG_MODALITY_RECEIPT_MAX_AGE_S` | 正整数（秒） | `300 [TO_VALIDATE]` | `<= 0` 或超出策略上限 |
 | `AIMBA_DG_AUTHORITY_TIMEOUT_MS` | 正整数（毫秒） | `200 [TO_VALIDATE]` | `<= 0` |
 | `AIMBA_DG_POLICY_VERSION` | 非空字符串 | `dg-tier0-v1 [TO_VALIDATE]` | 为空 |
+
+
+#### `ADR-TEC-009` 五类封闭错误映射
+
+| 本域错误 / 事件 | `ADR-TEC-009` 封闭顶层类 | 协调与处置 |
+| :--- | :--- | :--- |
+| `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | 与 `CM15-03` `ERR_COMPILER_CONFIG_INVALID_FAIL_CLOSED` 同属配置非法 Fail-Closed 子原因 |
+| `ERR_STAGE_JOURNAL_ILLEGAL_TRANSITION` | `INVARIANT_FATAL` | 阻断非法 FSM 跃迁并保持原状态 |
+| `DISCARD_TRANSIENT_FORBIDDEN` | `INVARIANT_FATAL` | 拦截禁用丢弃策略 |
+| `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | 最高优先级阻断并转 `SUPPRESSED_QUARANTINED` |
+| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | 拒绝提交并要求调用方重检 |
+| `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | 阻断提交（严禁 Fail-Open） |
+| `modality_sanitizer_receipt` 缺失/过期/篡改 | `VALIDATION_INVALID` / `AUTHZ_DENIED` | Pre-`Accepted` 拒收；Post-`Accepted` 转 `SUPPRESSED_QUARANTINED` |
 
 ### 6.2 验收门禁
 
