@@ -29,6 +29,43 @@ class GitHubAPIError(RuntimeError):
 class ExemptedPR(Exception):
     pass
 
+def _maybe_exempt_trusted_main_sync(
+    payload: Mapping[str, object],
+    *,
+    event_name: str,
+    repository: str,
+    repo_root: str = ".",
+    github_token: str | None = None,
+) -> str | None:
+    pr = payload.get("pull_request")
+    if not isinstance(pr, Mapping):
+        return None
+    labels = {str(x.get("name", "")) for x in pr.get("labels") or [] if isinstance(x, Mapping)}
+    body = str(pr.get("body") or "")
+    references = parse_issue_references(body)
+    if "no-issue-required" in labels:
+        if references:
+            raise ValidationError(
+                "Conflicting PR-Issue metadata: 'no-issue-required' label cannot be combined with explicit issue reference(s) ("
+                + ", ".join(f"#{n}" for n in references)
+                + "); remove either the label or the issue reference(s)."
+            )
+        return None
+    if references:
+        return None
+    try:
+        from trusted_main_sync import evaluate_trusted_main_sync
+    except ModuleNotFoundError:
+        from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
+    decision = evaluate_trusted_main_sync(
+        payload,
+        event_name=event_name,
+        repository=repository,
+        repo_root=repo_root,
+        github_token=github_token,
+    )
+    return f"EXEMPTED: {decision.proof_code} ({decision.reason})" if decision.exempt else None
+
 def _issue_error(issue: Mapping[str, object] | None) -> str | None:
     if issue is None:
         return "not found"
@@ -718,34 +755,6 @@ def _run_remediation_clearance_in_process(
         "net_diff_sha256": dec.net_diff_sha256,
     }
 
-def _maybe_exempt_trusted_main_sync(
-    payload: Mapping[str, object],
-    *,
-    event_name: str,
-    repository: str,
-    repo_root: str = ".",
-    github_token: str | None = None,
-) -> str | None:
-    pr = payload.get("pull_request")
-    if not isinstance(pr, Mapping):
-        return None
-    labels = {str(x.get("name", "")) for x in pr.get("labels") or [] if isinstance(x, Mapping)}
-    body = str(pr.get("body") or "")
-    if "no-issue-required" in labels or parse_issue_references(body):
-        return None
-    try:
-        from trusted_main_sync import evaluate_trusted_main_sync
-    except ModuleNotFoundError:
-        from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
-    decision = evaluate_trusted_main_sync(
-        payload,
-        event_name=event_name,
-        repository=repository,
-        repo_root=repo_root,
-        github_token=github_token,
-    )
-    return f"EXEMPTED: {decision.proof_code} ({decision.reason})" if decision.exempt else None
-
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     for opt, kw in (
@@ -767,6 +776,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         ("--require-session-provenance", {"action": "store_true"}),
     ):
         parser.add_argument(opt, **kw)
+    if not any("--repo-root" in opt.option_strings for opt in parser._actions):
+        parser.add_argument("--repo-root", default=".")
     args = parser.parse_args(argv)
     try:
         if not args.event_path:
@@ -774,6 +785,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         with open(args.event_path, encoding="utf-8") as fh:
             payload = json.load(fh)
         ev_name = os.environ.get("GITHUB_EVENT_NAME", "")
+        trusted_sync_audit = _maybe_exempt_trusted_main_sync(
+            payload,
+            event_name=ev_name,
+            repository=getattr(args, "repository", ""),
+            repo_root=getattr(args, "repo_root", "."),
+            github_token=os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN"),
+        )
+        if trusted_sync_audit:
+            raise ExemptedPR(trusted_sync_audit)
         if ev_name == "workflow_dispatch" and not (args.stage or "").strip():
             raise ValidationError("workflow_dispatch requires an explicit --stage")
         if ev_name in ("pull_request", "pull_request_target") and not args.validate_only:
@@ -804,15 +824,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
             gh_client = GitHubIssueClient(args.repository, token=tok) if args.repository else None
-            trusted_sync_audit = _maybe_exempt_trusted_main_sync(
-                payload,
-                event_name=ev_name,
-                repository=args.repository,
-                repo_root=args.repo_root,
-                github_token=tok,
-            )
-            if trusted_sync_audit:
-                raise ExemptedPR(trusted_sync_audit)
             ev = event_from_payload(payload, args.stage, args.reason, resolver=gh_client.get_issue if gh_client else None)
             rem_audit = _run_remediation_gate_in_process(
                 payload,
@@ -841,15 +852,6 @@ def main(argv: Sequence[str] | None = None) -> int:
         if (ev_name == "push" or (ev_name not in ("pull_request", "pull_request_target") and "commits" in payload)) and ref.startswith("refs/heads/"):
             print(_sync_push(client, payload, ref.removeprefix("refs/heads/"), args.reason))
             return 0
-        trusted_sync_audit = _maybe_exempt_trusted_main_sync(
-            payload,
-            event_name=ev_name,
-            repository=args.repository,
-            repo_root=args.repo_root,
-            github_token=token,
-        )
-        if trusted_sync_audit:
-            raise ExemptedPR(trusted_sync_audit)
         ev = event_from_payload(payload, args.stage, args.reason)
         print(f"Lifecycle stage {ev.stage} synchronized to {len(LifecycleSyncEngine(client).sync(ev))} issue(s).")
         return 0

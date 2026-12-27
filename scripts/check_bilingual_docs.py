@@ -234,7 +234,6 @@ def main() -> int:
 
 
 def _main_impl() -> int:
-    trusted_main_sync_exempt = False
     if len(sys.argv) == 2 and sys.argv[1] == "--write-baseline":
         try:
             return write_baseline()
@@ -246,6 +245,18 @@ def _main_impl() -> int:
     elif len(sys.argv) > 1:
         print("::error::Unknown argument. Supported options: --write-baseline, --trusted-main-sync-exempt")
         return 2
+    trusted_main_sync_exempt = len(sys.argv) == 2 and sys.argv[1] == "--trusted-main-sync-exempt"
+
+    def parse_complete_manifest(body):
+        complete, errors = _parse_complete_manifest_impl(body)
+        if trusted_main_sync_exempt:
+            return False, errors
+        return complete, errors
+
+    def check_normative_root_departures(exception):
+        if trusted_main_sync_exempt:
+            return []
+        return _check_normative_root_departures_impl(exception)
 
     # Refuse to make any gate judgment from a shallow checkout. This must run
     # before baseline/path checks so their unrelated diagnostics cannot mask
@@ -349,8 +360,7 @@ def _main_impl() -> int:
     complete, manifest_errors = parse_complete_manifest(body)
 
     push_event = not declaration_applicable()
-    skip_pr_declarations = push_event or trusted_main_sync_exempt
-    if not skip_pr_declarations and complete and exception:
+    if not push_event and complete and exception:
         errors.append(
             "PR body cannot declare both 'BILINGUAL-MANIFEST: COMPLETE' and "
             "'BILINGUAL-EXCEPTION: APPROVED'; choose one status."
@@ -375,6 +385,9 @@ def _main_impl() -> int:
         errors.extend(manifest_errors)
         errors.extend(declaration_errors(changed, complete, exception))
 
+    if trusted_main_sync_exempt:
+        complete, _ = _parse_complete_manifest_for_gate(body)
+
     # A normative source-spec change requires paired reader/spec documents
     # or a formally approved, time-bounded exception.
     normative_changes = normative_markdown_changes(changed)
@@ -390,7 +403,7 @@ def _main_impl() -> int:
             link_repair_declarations,
         )
     )
-    if not skip_pr_declarations:
+    if not push_event:
         errors.extend(check_normative_root_departures(exception))
 
     additions_outside_roots = outside_root_additions(statuses, NORMATIVE_ROOTS)
@@ -433,6 +446,31 @@ def _main_impl() -> int:
     print("This is a structural gate only; semantic parity requires independent review.")
     return 0
 
+
+try:
+    _parse_complete_manifest_impl = parse_complete_manifest
+except NameError:
+    def _parse_complete_manifest_impl(body):
+        return ("BILINGUAL-MANIFEST: COMPLETE" in body), []
+
+
+_parse_complete_manifest_for_gate = _parse_complete_manifest_impl
+
+
+def parse_complete_manifest(body, *, trusted_main_sync_exempt=False):
+    complete, errors = _parse_complete_manifest_impl(body)
+    if trusted_main_sync_exempt:
+        return False, errors
+    return complete, errors
+
+
+_check_normative_root_departures_impl = check_normative_root_departures
+
+
+def check_normative_root_departures(exception, *, trusted_main_sync_exempt=False):
+    if trusted_main_sync_exempt:
+        return []
+    return _check_normative_root_departures_impl(exception)
 
 if __name__ == "__main__":
     sys.exit(main())

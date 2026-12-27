@@ -18,6 +18,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:
+    from trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
+except ModuleNotFoundError:
+    from scripts.ci.trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
+
+try:
     from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
     from release_diff_fingerprint import (
         FP_RE,
@@ -26,7 +31,6 @@ try:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
-    from trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
     from scripts.ci.release_diff_fingerprint import (
@@ -36,7 +40,6 @@ except ModuleNotFoundError:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
-    from scripts.ci.trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
@@ -609,6 +612,7 @@ def main(argv: list[str] | None = None) -> int:
                 api_url=api_url,
             )
             signing_pubkey_pem, require_sig = signing_policy_from_env()
+            repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
             base_ref = (
                 (os.environ.get(BASE_REF_ENV) or "").strip()
                 or event.get("base_sha")
