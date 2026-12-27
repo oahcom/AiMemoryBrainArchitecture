@@ -29,9 +29,11 @@ run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_
 run_check "test_check_pr_size_guard" python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
 TRUSTED_MAIN_SYNC_EXEMPT=0
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-  TRUSTED_SYNC_DIR="_trusted_base/scripts/ci"
+  # Keep the trusted copy outside the repository worktree so the
+  # document-management census (DM-14 top-level dirs) never sees it.
+  TRUSTED_SYNC_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/trusted-main-sync.XXXXXX")"
+  trap 'rm -rf "$TRUSTED_SYNC_DIR"' EXIT
   TRUSTED_SYNC_SCRIPT="${TRUSTED_SYNC_DIR}/trusted_main_sync.py"
-  mkdir -p "$TRUSTED_SYNC_DIR"
   rm -f "$TRUSTED_SYNC_SCRIPT" "${TRUSTED_SYNC_DIR}/markdown_strip.py"
   if [ -n "${BASE_SHA:-}" ] \
     && git show "${BASE_SHA}:scripts/ci/trusted_main_sync.py" > "$TRUSTED_SYNC_SCRIPT" 2>/dev/null \

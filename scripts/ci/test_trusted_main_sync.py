@@ -963,11 +963,140 @@ class TrustedMainSyncTests(unittest.TestCase):
         self.assertFalse(dec.exempt)
         self.assertEqual(dec.proof_code, "DENY_SHALLOW_OR_BAD_REPO")
 
+    def _make_conflict_divergence(self) -> tuple[str, str]:
+        """Create an add/add conflict: release and main add docs/conflict.md differently."""
+        _git(self.repo, "checkout", "release/2026-12-27")
+        release_tip = _commit_file(
+            self.repo, "docs/conflict.md", "release (ours) version\n", "release side conflict file"
+        )
+        _git(self.repo, "checkout", "main")
+        main_tip = _commit_file(
+            self.repo, "docs/conflict.md", "main (theirs) version\n", "main side conflict file"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", main_tip)
+        return release_tip, main_tip
+
+    def test_positive_single_parent_ours_resolved_conflict_exempted(self) -> None:
+        release_tip, main_tip = self._make_conflict_divergence()
+        merge_proc = subprocess.run(
+            ["git", "-C", str(self.repo), "merge-tree", "--write-tree", release_tip, main_tip],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(merge_proc.returncode, 1, merge_proc.stdout + merge_proc.stderr)
+        self.assertIn("CONFLICT", merge_proc.stdout + merge_proc.stderr)
+
+        base_tree = _git(self.repo, "rev-parse", f"{release_tip}^{{tree}}")
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=release_tip,
+            tree_sha=base_tree,
+            trailer_sha=main_tip,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=release_tip, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertTrue(dec.exempt, dec.reason)
+        self.assertEqual(dec.proof_code, "EXEMPT_TRUSTED_LINEAR_SYNC_OURS_CONFLICT")
+        self.assertIn("ours-resolution of 1 conflicted path", dec.reason)
+        self.assertIn("equals base tree", dec.reason)
+
+    def test_negative_single_parent_ours_conflict_extra_file_blocked(self) -> None:
+        release_tip, main_tip = self._make_conflict_divergence()
+        _git(self.repo, "checkout", "-b", "forged-ours-tree", release_tip)
+        forged = _commit_file(
+            self.repo,
+            "scripts/ci/baselines/gate-wiring.txt",
+            "smuggled in ours-conflict sync\n",
+            "forged extra change",
+        )
+        forged_tree = _git(self.repo, "rev-parse", f"{forged}^{{tree}}")
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=release_tip,
+            tree_sha=forged_tree,
+            trailer_sha=main_tip,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=release_tip, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_EXTRA_FILE_CHANGES")
+        self.assertIn("is not identical to base tree", dec.reason)
+
+    def test_negative_single_parent_ours_conflict_forged_trailer_blocked(self) -> None:
+        release_tip, _main_tip = self._make_conflict_divergence()
+        base_tree = _git(self.repo, "rev-parse", f"{release_tip}^{{tree}}")
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=release_tip,
+            tree_sha=base_tree,
+            trailer_sha=release_tip,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=release_tip, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_EXTRA_FILE_CHANGES")
+        self.assertIn("is not an ancestor of", dec.reason)
+
+    def test_negative_single_parent_base_tree_when_merge_clean_blocked(self) -> None:
+        _git(self.repo, "checkout", "main")
+        main_tip = _commit_file(
+            self.repo, "main-extra.txt", "main extra\n", "main extra change"
+        )
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", main_tip)
+        base_tree = _git(self.repo, "rev-parse", f"{self.release_sha}^{{tree}}")
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=base_tree,
+            trailer_sha=main_tip,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_EXTRA_FILE_CHANGES")
+        self.assertIn("differs from clean incremental merge-tree", dec.reason)
+
     def test_gov_doc_001_uses_trusted_base_trusted_main_sync_copy(self) -> None:
         step = (REPO_ROOT / "scripts" / "ci" / "run_gov_doc_001_step.sh").read_text(
             encoding="utf-8"
         )
-        self.assertIn('TRUSTED_SYNC_DIR="_trusted_base/scripts/ci"', step)
+        # The trusted copy must live outside the repo worktree (DM-14 census).
+        self.assertNotIn("_trusted_base", step)
+        self.assertIn('TRUSTED_SYNC_DIR="$(mktemp -d "${RUNNER_TEMP:-/tmp}/trusted-main-sync.XXXXXX")"', step)
+        self.assertIn("trap 'rm -rf \"$TRUSTED_SYNC_DIR\"' EXIT", step)
         self.assertIn('git show "${BASE_SHA}:scripts/ci/trusted_main_sync.py"', step)
         self.assertIn('git show "${BASE_SHA}:scripts/ci/markdown_strip.py"', step)
         self.assertIn('env -u PYTHONPATH python3 "$TRUSTED_SYNC_SCRIPT"', step)
