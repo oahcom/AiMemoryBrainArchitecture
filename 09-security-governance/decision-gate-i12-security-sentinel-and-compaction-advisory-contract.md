@@ -51,7 +51,7 @@ document_metadata:
 
 # 域 4 规范：物理隔离的 I-12 安全前置哨兵与上下文压缩优先级建议契约（WI-DG-05 / #4879）
 
-> **范围与隔离声明**：本文件为针对 Issue `#4879`（`WI-DG-05`，父伞 `#4871`）编写的独立设计规范，严格对齐 2026-12-27 `#4871` 物理隔离裁决。本规范不修改 `01-system-architecture/`、`03-memory-brain/`、`04-memory-compiler/` 或 `13-engineering-decisions/`，不引入第 25 条架构不变量，也不声称已完成运行时实现或规范性批准。
+> **范围与隔离声明**：本文件为针对 Issue `#4879`（`WI-DG-05`，父伞 `#4871`）编写的独立设计规范，严格对齐 2026-12-27 `#4871` 物理隔离裁决。本规范以 `13-engineering-decisions/adr/ADR-TEC-011.md` 为全局 Decision-Gate 类型、环境变量与 `GATE-DG-01..10` 验收编号/判据的唯一 SSOT；本域仅细化域 4a/4b 的执行约束，不得重定义全局契约。本规范不修改 `01-system-architecture/`、`03-memory-brain/`、`04-memory-compiler/` 或 `13-engineering-decisions/`，不引入第 25 条架构不变量，也不声称已完成运行时实现或规范性批准。
 
 ## 1. L0 硬不变量
 
@@ -66,6 +66,10 @@ document_metadata:
    - 所有运行时阈值、预算与后端绑定参数均须通过环境变量显式注入。
    - 任一必填参数缺失、解析为 `NaN`/`Inf`、类型非法或越界时，系统必须立即拒绝启动或拒绝执行，并抛出 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`，严禁回退至未授权默认值。
 
+### 1.1 全局类型契约（遵循 `ADR-TEC-011` SSOT）
+
+本域所有接口必须使用 `ADR-TEC-011` 定义的正交类型，不得再引入合并型 `IntegrityTier`：`DegradeLevel { L0, L1, L2 }` 表示降级级别；`SafetyPathMode { SecurityFailClosed, AdvisoryFallback }` 表示执行路径；`TaintLevel { T0, T1, T2, T3, T4 }` 表示污点等级。子域 4a 使用 `safety_path_mode = SafetyPathMode::SecurityFailClosed`，子域 4b 的非阻断建议使用 `SafetyPathMode::AdvisoryFallback`；所有污点输入/输出均为 `TaintLevel`，并按 `max(taint_in)` 单调收紧。`SR18-05` 的资源压力标记 `L3` 是资源保护状态，不属于 `DegradeLevel`，不得与 `TaintLevel` 或 `SafetyPathMode` 混用。
+
 ## 2. 物理隔离与专用模型绑定（2026-12-27 `#4871` 强制裁决）
 
 1. **专用分类器与默认本地后端**：
@@ -78,7 +82,7 @@ document_metadata:
    - 子域 4a 接收的待检安全载荷（含原始文本、解码中间态、片段偏移与上下文指纹）**严禁**静默通过 `HttpSystemOneBackend` 或任何外部推理端点出站。
    - 在默认生产配置（`production` profile）下，任何试图将子域 4a 的后端覆盖为非回环（non-loopback）`HttpSystemOneBackend` 地址的配置或调用，必须触发 Fail-Closed 拦截，并返回 `AUTHZ_DENIED` 或 `INVARIANT_FATAL`。
 4. **双语义 `__insufficient__` Fail-Closed 规则**：
-   - 在安全路径（`SEC13-06`）上，若分类器输出不确定、置信度落入歧义带、超时、推理异常或返回 `__insufficient__` 标记，系统必须将其解释为 `SecurityFailClosed`（触发 Spotlighting 隔离与升级授权校验），**严禁**将其解释为“未命中/放行”或直接透传。
+   - 在安全路径（`SEC13-06`）上，若分类器输出不确定、置信度落入歧义带、超时、推理异常或返回 `__insufficient__` 标记，系统必须将 `safety_path_mode` 设为 `SafetyPathMode::SecurityFailClosed`（触发 Spotlighting 隔离与升级授权校验），**严禁**将其解释为“未命中/放行”或直接透传。
 
 ## 3. 固定 5 阶段不可跳过确定性预处理与全重叠扫描流水线
 
@@ -94,7 +98,7 @@ document_metadata:
 
 ## 4. `SR18-05` `L3` 资源保护与降级优先级
 
-1. **硬预留内存保护**：在 `SR18-05` `L3` 资源保护层级下，必须 100% 保护子域 4a 安全哨兵的独立内存配额 `security_gate_reserved_mb`（按部署档位 `16 / 32 / 64 MB [TO_VALIDATE]` 预留），同时严格遵守 `I-13` 与 `I-20` 资源/可靠性不变量。
+1. **硬预留内存保护**：在 `SR18-05` `L3` 资源保护层级下，必须 100% 保护子域 4a 安全哨兵的独立内存配额 `security_gate_reserved_mb`；该配额仅由全局 SSOT 环境变量 `AIMBA_DG_SECURITY_GATE_RESERVED_MB` 配置，统一部署档位为 `16 / 32 / 64 MB [TO_VALIDATE]`，同时严格遵守 `I-13` 与 `I-20` 资源/可靠性不变量。
 2. **明确降级顺序**：
    - 发生内存或算力紧张时，必须**优先卸载（shed）子域 4b 的非安全压缩优先级建议**（回退至纯确定性 `CM16-04` 压缩策略）。
    - **严禁**以节省延迟或内存为由跳过 Stage 1–5、缩短滑动窗口重叠长度、截断尾部载荷、降级 `prompt-injection-guard-small` 至通用模型或跳过子域 4a 哨兵检查。
@@ -133,7 +137,7 @@ document_metadata:
 | `AIMBA_DG05_SENTINEL_BACKEND` | 4a | 哨兵后端枚举（对齐 `ADR-TEC-011` `local_onnx` \| `http_systemone`）；生产环境仅允许 `local_onnx`（实现类型 `LocalOnnxBackend`） | `local_onnx`（禁非回环 `http_systemone` / `HttpSystemOneBackend`） |
 | `AIMBA_DG05_SENTINEL_MODEL_ID` | 4a | 物理隔离专用注入分类器标识；禁填域 2/3 通用模型 | `Horizon-Labs/prompt-injection-guard-small` |
 | `AIMBA_DG05_SENTINEL_MODEL_SHA256` | 4a | 本地 ONNX INT8 权重摘要校验值（约 303 MB） | 必填十六进制 SHA-256 `[TO_VALIDATE]` |
-| `AIMBA_DG05_SECURITY_GATE_RESERVED_MB` | 4a | `SR18-05` `L3` 安全哨兵硬预留内存（MB） | `16` / `32` / `64` `[TO_VALIDATE]` |
+| `AIMBA_DG_SECURITY_GATE_RESERVED_MB` | 4a（复用全局 SSOT） | 直接消费 `ADR-TEC-011` 唯一保留内存配置；缺失、非法或越界必须 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`，统一边界为 `16/32/64 MB [TO_VALIDATE]` | `32 [TO_VALIDATE]`（以 ADR-TEC-011 为准） |
 | `AIMBA_DG05_ZW_MAX_RATIO` | 4a (Stage 1) | 零宽字符占比上限阈值（区间 `(0, 1]`） | `0.05` `[TO_VALIDATE]` |
 | `AIMBA_DG05_DECODE_MAX_DEPTH` | 4a (Stage 4) | Base64/Hex/URL 递归解码最大深度（正整数） | `3` `[TO_VALIDATE]` |
 | `AIMBA_DG05_DECODE_MAX_EXPANSION` | 4a (Stage 4) | 编码展开最大体积倍率（大于等于 `1.0`） | `4.0` `[TO_VALIDATE]` |
@@ -145,7 +149,7 @@ document_metadata:
 | `AIMBA_DG05_COMPACT_ADVISORY_ENABLED` | 4b | 是否启用非阻断压缩优先级建议（压力下优先关闭） | `true` `[TO_VALIDATE]` |
 | `AIMBA_DG05_COMPACT_MAX_ROUNDS_AUDIT` | 4b | 连续压缩污点审计追踪窗口轮数（至少 `3`） | `3` `[TO_VALIDATE]` |
 
-注：本域复用待合入 PR `#4904`（`ADR-TEC-011`）定义的二元 `DecisionBackend` 契约（`local_onnx` | `http_systemone`），但子域 4a 安全哨兵生产环境强制锁定 `local_onnx` 物理隔离路径。
+注：本域复用 `ADR-TEC-011` 定义的二元 `DecisionBackend` 契约（`local_onnx` | `http_systemone`）及 `DegradeLevel`、`SafetyPathMode`、`TaintLevel` 正交类型；子域 4a 生产环境强制锁定 `LocalOnnxBackend` 物理隔离路径。`AIMBA_DG_SECURITY_GATE_RESERVED_MB` 是 `SR18-05` 唯一配置名，Domain 4 不定义别名；缺失、非法或越界一律按全局统一边界 Fail-Closed。
 
 ### 6.1 `ADR-TEC-009` 五类封闭错误映射
 
@@ -158,12 +162,16 @@ document_metadata:
 | `CONFLICT_RETRYABLE` | `CONFLICT_RETRYABLE` | 独立顶层可重试类：乐观 CAS `base_version` 冲突回滚后允许有界退避重试，零部分写入 |
 | `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | 不可重试校验失败，拒绝提交并回滚，零部分写入 |
 
-## 7. 验收门禁（`GATE-DG-07` 与 `GATE-DG-09`）
+## 7. 验收门禁（引用 `ADR-TEC-011` SSOT：`GATE-DG-03` 与 `GATE-DG-04`）
 
-| 门禁 ID | 验证范围 | 强制通过判据 | 失败处置 |
+本表仅列出域内支撑 `ADR-TEC-011` 全局门禁的验证证据，不构成独立门禁定义；编号、范围与权威通过判据以 ADR-TEC-011 为准。
+
+| 门禁 ID | 域内验证证据（从属 SSOT） | 强制证据 | 失败处置 |
 | --- | --- | --- | --- |
-| `GATE-DG-07` | 子域 4a 物理隔离、模型绑定、无静默外发、5 阶段流水线与 `__insufficient__` Fail-Closed | 1. 运行时仅绑定 `LocalOnnxBackend` + `Horizon-Labs/prompt-injection-guard-small`，无域 2/3 模型共享；<br>2. 注入非回环 `HttpSystemOneBackend` 覆盖时 100% 返回 `AUTHZ_DENIED`/`INVARIANT_FATAL`；<br>3. 零宽/NFKC/同形字/嵌套编码/尾部越界载荷 100% 经过 Stage 1–5 且无尾部截断；<br>4. `__insufficient__`、解码溢出、超时与配置非法 100% 触发 `SecurityFailClosed` / `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；<br>5. `L3` 资源压力下优先卸载 4b，`security_gate_reserved_mb` 100% 受保护。 | 阻断合入与发布 |
-| `GATE-DG-09` | 子域 4b `CM16-04` 包络完整性、反例钉扎、防洗白与原子 CAS | 1. 压缩输出 100% 保留 7 个不可变 `preservation_envelope` 字段；<br>2. 预算耗尽场景下 `COMPRESSION_PINNED` 反例 0% 被驱逐/合并且发出显式拒绝告警；<br>3. 连续 3 轮以上压缩后 `T3/T4` 污点洗白率严格为 `0%`（满足 `max(taint_in)` / `min(authority_cap_in)`）；<br>4. 租约外 `COMPACT` 并发冲突时 CAS 正确返回 `CONFLICT_RETRYABLE`/`COMPACTION_VALIDATION_FAILED`，持久化层零部分写入。 | 阻断合入与发布 |
+| `GATE-DG-03` | 子域 4a 物理隔离、模型绑定、无静默外发、5 阶段流水线与 `__insufficient__` Fail-Closed | 1. 运行时仅绑定 `LocalOnnxBackend` + `Horizon-Labs/prompt-injection-guard-small`，无域 2/3 模型共享；<br>2. 注入非回环 `HttpSystemOneBackend` 覆盖时 100% 返回 `AUTHZ_DENIED`/`INVARIANT_FATAL`；<br>3. 零宽/NFKC/同形字/嵌套编码/尾部越界载荷 100% 经过 Stage 1–5 且无尾部截断；<br>4. `__insufficient__`、解码溢出、超时与配置非法 100% 触发 `SecurityFailClosed` / `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；<br>5. 哨兵配置必须遵循全局 Fail-Closed 校验；资源预留与 `L3` 卸载顺序统一由 `GATE-DG-09` 验证。 | 阻断合入与发布 |
+| `GATE-DG-04` | 子域 4b `CM16-04` 包络完整性、反例钉扎、防洗白与原子 CAS | 1. 压缩输出 100% 保留 7 个不可变 `preservation_envelope` 字段；<br>2. 预算耗尽场景下 `COMPRESSION_PINNED` 反例 0% 被驱逐/合并且发出显式拒绝告警；<br>3. 连续 3 轮以上压缩后 `T3/T4` 污点洗白率严格为 `0%`（满足 `max(taint_in)` / `min(authority_cap_in)`）；<br>4. 租约外 `COMPACT` 并发冲突时 CAS 正确返回 `CONFLICT_RETRYABLE`/`COMPACTION_VALIDATION_FAILED`，持久化层零部分写入。 | 阻断合入与发布 |
+
+本域 `SR18-05` 预留内存与 `L3` 资源卸载证据统一归属全局 `GATE-DG-09`；本节不另行定义验收编号或重复验收范围。
 
 ## 8. 残余盲区（Residual Blind Spots）
 

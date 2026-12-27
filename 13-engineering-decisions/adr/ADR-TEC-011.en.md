@@ -90,11 +90,23 @@ pub struct ExecutionBudget {
     pub cancel_check_stride: usize, // default 16
 }
 
-pub enum IntegrityTier {
-    L0Canonical,
-    L1Derived,
-    L2UncertainCapped,
-    SecurityGate,
+pub enum DegradeLevel {
+    L0,
+    L1,
+    L2,
+}
+
+pub enum SafetyPathMode {
+    SecurityFailClosed,
+    AdvisoryFallback,
+}
+
+pub enum TaintLevel {
+    T0,
+    T1,
+    T2,
+    T3,
+    T4,
 }
 
 pub enum VecChannelStatus {
@@ -107,7 +119,9 @@ pub struct GateRequest<'a> {
     pub scope_id: &'a str,
     pub tenant_id: &'a str,
     pub policy_version: &'a str,
-    pub integrity_tier: IntegrityTier,
+    pub degrade_level: DegradeLevel,
+    pub safety_path_mode: SafetyPathMode,
+    pub taint_level: TaintLevel,
     pub auth_ctx_digest: [u8; 32], // RFC 8785 JCS + HMAC-SHA256
     pub vec_channel_status: VecChannelStatus,
     pub query: &'a str,
@@ -140,7 +154,7 @@ All internal and backend failures MUST normalize into the 5 closed error classes
 
 | `ADR-TEC-009` Closed Error Class | `GateSubReason` Variants | Semantics and Handling |
 | :--- | :--- | :--- |
-| `AUTHZ_DENIED` | `AuthCtxDigestInvalid`, `CrossScopeBatchRejected`, `ExternalEgressBlocked`, `SecurityPayloadEgressDenied`, `IntegrityTierMismatch` | Auth digest mismatch, cross-scope batching, unapproved external egress, or forbidden security payload egress; immediate fail-closed, non-retryable |
+| `AUTHZ_DENIED` | `AuthCtxDigestInvalid`, `CrossScopeBatchRejected`, `ExternalEgressBlocked`, `SecurityPayloadEgressDenied`, `SafetyPathModeMismatch` | Auth digest mismatch, cross-scope batching, unapproved external egress, or forbidden security payload egress; immediate fail-closed, non-retryable |
 | `VALIDATION_INVALID` | `EmptyScopeId`, `SchemaInvalid`, `CandidateLimitExceeded`, `WirePayloadMalformed`, `CacheKeyIncomplete` | Parameter/response schema violation or incomplete cache-key tuple; non-retryable |
 | `CONFLICT_RETRYABLE` | `EpochStale`, `LeasePreempted`, `CalibrationVersionDrift` | Transient policy/lease/calibration version contention; idempotent retry by Application UoW only while `remaining_budget_ms > 0` |
 | `DEPENDENCY_UNAVAILABLE` | `BudgetExhausted`, `Cancelled`, `BusyFallback`, `BackendTimeout`, `BackendUnreachable`, `HttpRateLimited`, `ReserveMemoryExhausted` | Timeout, cancellation, full CPU pool `try_send`, upstream `429`, or reserved memory exhaustion; controlled backoff or explicit degradation, fail-closed on security paths |
@@ -160,13 +174,13 @@ All internal and backend failures MUST normalize into the 5 closed error classes
   - `temporal_numeric` (time windows / numeric thresholds);
   - `ambiguous` (high-ambiguity boundary phrasing);
   - `negation_conflict` (negation, double negation, pseudo-negation, or adversative conflict).
-- **`L2` confidence cap**: When `integrity_tier == L2UncertainCapped`, calibrated confidence MUST be clamped below the `L2` cap `[TO_VALIDATE]` so uncertain data never masquerades as high-confidence canonical output.
+- **`L2` confidence cap**: When `degrade_level == DegradeLevel::L2`, calibrated confidence MUST be clamped below the `L2` cap `[TO_VALIDATE]` so uncertain data never masquerades as high-confidence canonical output.
 
 ### 7. `SSOT-5 #4246` 16-Tuple Cache Hard-Lock (Disabled in v1)
 
 - v1 hard-locks `AIMBA_DECISION_CACHE_MODE="disabled"`; any other value fails startup with `INVARIANT_FATAL / CacheModeLockViolated`.
-- Enabling caching in a future version requires full validation of the `SSOT-5 #4246` 16-tuple key space (`scope_id`, `tenant_id`, `policy_version`, `auth_ctx_digest`, `integrity_tier`, `backend_kind`, `model_id`, `model_checksum`, `wire_mode`, `calibration_version`, `z0_t_eff_digest`, `hard_floor_mask`, `query_digest`, `candidate_id`, `candidate_rev`, `vec_channel_status`), independent review, and invalidation proof.
-- **Security paths permanently uncached**: `integrity_tier == SecurityGate` and I-12 security sentinel paths are permanently uncached regardless of `AIMBA_DECISION_CACHE_MODE`.
+- Enabling caching in a future version requires full validation of the `SSOT-5 #4246` 16-tuple key space (`scope_id`, `tenant_id`, `policy_version`, `auth_ctx_digest`, `gate_state_digest`, `backend_kind`, `model_id`, `model_checksum`, `wire_mode`, `calibration_version`, `z0_t_eff_digest`, `hard_floor_mask`, `query_digest`, `candidate_id`, `candidate_rev`, `vec_channel_status`), where `gate_state_digest` is the SHA-256 digest of the RFC 8785 JCS canonical form of `degrade_level`, `safety_path_mode`, and `taint_level`; independent review, and invalidation proof.
+- **Security paths permanently uncached**: `safety_path_mode == SafetyPathMode::SecurityFailClosed` and I-12 security sentinel paths are permanently uncached regardless of `AIMBA_DECISION_CACHE_MODE`.
 
 ### 8. Concurrency, Backpressure, Cancel Stride, and `SR18-05` Security Reserve
 
@@ -195,16 +209,25 @@ All internal and backend failures MUST normalize into the 5 closed error classes
 | `AIMBA_DG_DEFAULT_BUDGET_MS` | `250 [TO_VALIDATE]` | Default hard timeout budget per gate evaluation (ms) |
 | `AIMBA_DG_CALIB_Z0` | `0.0 [TO_VALIDATE]` | Temperature calibration offset `z0` |
 | `AIMBA_DG_CALIB_T_EFF` | `1.0 [TO_VALIDATE]` | Temperature calibration effective temperature `T_eff` (`> 0`) |
-| `AIMBA_DG_L2_CONF_CAP` | `0.75 [TO_VALIDATE]` | Confidence ceiling for `L2` integrity tier |
-| `AIMBA_DG_SECURITY_GATE_RESERVED_MB` | `32 [TO_VALIDATE]` | `SR18-05` reserved memory for I-12 security sentinel (`16/32/64 MB [TO_VALIDATE]`) |
+| `AIMBA_DG_L2_CONF_CAP` | `0.75 [TO_VALIDATE]` | Confidence ceiling for `DegradeLevel::L2` |
+| `AIMBA_DG_SECURITY_GATE_RESERVED_MB` | `32 [TO_VALIDATE]` | Sole `SR18-05` I-12 security-sentinel reserve setting; only `16/32/64 MB [TO_VALIDATE]` are allowed; missing/invalid/out-of-bounds values trigger `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` |
 
-### 10. Acceptance Gates
+### 10. Acceptance Gates (Canonical Gate-ID and Criteria SSOT)
+
+This table is the sole authoritative definition of `GATE-DG-01..10`. Domain specifications may reference the assigned IDs but MUST NOT redefine, reuse, or change their acceptance scope; Domain 4 `GATE-DG-03/04` map to Subdomains 4a/4b respectively.
 
 | Gate ID | Scope and Mandatory Pass Criteria |
 | :--- | :--- |
 | `GATE-DG-01` | **Contract and supply-chain gate**: `cargo deny check` and `cargo tree -p aimba-decision-gate -e features` hit zero denied crates; default feature build contains zero `ureq`/HTTP stack; `DecisionBackend` has strictly 2 concrete implementations (`LocalOnnxBackend` and `HttpSystemOneBackend`); no 8th hexagonal port and zero `ModelProvider` (`I-03`) modification. |
-| `GATE-DG-02` | **Correctness, determinism, and isolation gate**: Full `ADR-TEC-009` 5-class closed error coverage; cross-scope batching returns `AUTHZ_DENIED / CrossScopeBatchRejected` 100%; invalid config returns `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` 100%; unapproved external URLs fail closed with zero secret leakage in logs; `0.0%` option-order flip and deterministic `(quantized_score_desc, doc_id_asc, chunk_id_asc)` sorting pass; Hard Floor and `L2` cap enforced. |
-| `GATE-DG-09` | **Backpressure, security reserve, and cache hard-lock gate**: Zero Tokio async worker blocking; saturated pool reliably returns `BusyFallback`; 16-candidate cancel/deadline stride verified; `AIMBA_DECISION_CACHE_MODE` locked to `disabled` in v1 with security paths permanently uncached; `SR18-05` reserved memory isolation passes under load. |
+| `GATE-DG-02` | **Correctness, determinism, and isolation gate**: Full `ADR-TEC-009` 5-class closed error coverage; cross-scope batching returns `AUTHZ_DENIED / CrossScopeBatchRejected` 100%; invalid config returns `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` 100%; unapproved external URLs fail closed with zero secret leakage in logs; `0.0%` option-order flip and deterministic `(quantized_score_desc, doc_id_asc, chunk_id_asc)` sorting pass; Hard Floor and `L2` confidence cap enforced. |
+| `GATE-DG-03` | **Domain 4a: I-12 security sentinel gate**: Only the physically isolated `LocalOnnxBackend` + `Horizon-Labs/prompt-injection-guard-small` is bound; non-loopback HTTP overrides are rejected 100%; all five preprocessing stages and full-overlap scans are non-skippable with zero tail truncation; `__insufficient__`, decode overflow, and sentinel inference timeout trigger `SecurityFailClosed`; the security sentinel shares neither weights nor context with general decision models. |
+| `GATE-DG-04` | **Domain 4b: CM16-04 compaction advisory gate**: All seven `preservation_envelope` fields are preserved 100%; zero `COMPRESSION_PINNED` counter-example eviction/merge; 0% `T3/T4` taint laundering over 3+ rounds; `COMPACT` runs outside writer lease and CAS conflicts produce zero partial writes. |
+| `GATE-DG-05` | **Domain 1: pre-retrieval routing gate**: Zero false skips across at least 200 samples covering chat prefixes, retractions/negation, compliance, temporal inversion, and lagging `IndexWatermark`; `conflict_channel_enforced` remains `true`; high-risk, truncated, and `L2/L3` cases forbid Recall Skip; failures fall back to `ROUTE_FALLBACK_LEXICAL`. |
+| `GATE-DG-06` | **Domain 2: post-retrieval reranking gate**: Candidate-order flip rate is 0%; all `T0/T1` true counter-examples survive `PoisonedRAG`; `downgrade_stub` leaks zero raw text; ONNX timeout falls back atomically to full `RRF_V1 (k=60)`; activation-stage `f15_async_anomaly_penalty` obeys its hard timeout and weight bounds. |
+| `GATE-DG-07` | **Domain 3: pre-write/compiler gate**: Zero silent drops after `Accepted`; revocation/Forget/correction/hard constraints use `P0_DIRECT_WRITE` 100%; missing `modality_sanitizer_receipt` is rejected 100%; four `TriageBucket` levels align with `CM15-03` queue semantics. |
+| `GATE-DG-08` | **Domain 5: external Agent SDK gate**: Tool namespace/name collisions are blocked 100%; raw-byte tool-schema drift triggers `ERR_MCP_TOOL_RUG_PULL_DRIFT` 100%; cross-service name collisions trigger `SHADOWING_VIOLATION`; `401/403/FORGET_FENCE_BLOCKED` never enter transient retry. |
+| `GATE-DG-09` | **Concurrency, degradation, and resource gate**: Zero Tokio worker blocking; saturated queues return `BusyFallback` 100%; cancellation/deadline checked every 16 candidates; `L2` degradation releases neural models per contract; `SR18-05` reserve has zero displacement under `L3`; v1 cache is hard-locked to `disabled` and security paths remain permanently uncached. |
+| `GATE-DG-10` | **Shadow calibration and observability gate (`I-22`)**: Real Chinese and mixed Chinese/English holdout sets pass all five `SR19-04` gates; metrics, logs, and audit records leak no unauthorized text, IDs, or scores; all unmeasured thresholds remain tagged `[TO_VALIDATE]`. |
 
 ## Considered Options
 
