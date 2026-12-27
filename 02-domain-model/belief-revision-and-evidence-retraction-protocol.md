@@ -5,7 +5,7 @@ document_metadata:
   steward: "Architecture Governance"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Draft
       approver: null
       decision_date: null
       approved_version: null
@@ -47,7 +47,7 @@ document_metadata:
 ---
 # Belief Revision and Evidence Retraction Protocol
 
-**Status:** Under-Review (Phase 2+ / Research Reserve; Issue #3148).
+**Status:** Draft (Phase 2+ / Research Reserve; Issue #3148).
 **Owner:** Memory Domain Model (Owner B) with Memory Brain (Owner D) coordination.
 
 ## 1. Purpose, Scope, and Phase Boundary

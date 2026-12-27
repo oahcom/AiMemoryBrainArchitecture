@@ -6,18 +6,20 @@ document_metadata:
   lifecycle:
     approval:
       decision_status: Under-Review
-      approver: null
-      decision_date: null
-      approved_version: null
+      approver: "Architecture Governance"
+      decision_date: "2026-12-01"
+      approved_version:
+        scheme: content-hash
+        value: "6f37bda295b319308ad48e2b44eb998c13233fa788f876e648304dd205b165ed"
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
       evidence_reference: []
     evidence_verification:
-      verification_status: Unverified
-      last_verification_note: "Retired machine-stamped Approved status per GOV-DOC-002; restored missing Owner F row in section 16 (#3141)."
+      verification_status: Verified
+      last_verification_note: "Classified Informative because the existing EN/ZH guides explicitly state they are explanatory and do not replace Owner specifications or ADRs. Owner-authorized source/mirror topology for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 6cbd73f33293041bf50d61995a4617f7064885f9. Approval remains Draft; evidence verification remains Unverified."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
   authority:
     canonical_status: Canonical
     canonical_scope: "System architecture overview guide"

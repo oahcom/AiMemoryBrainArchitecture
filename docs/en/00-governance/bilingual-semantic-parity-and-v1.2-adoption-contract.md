@@ -1,13 +1,13 @@
 ---
-source_blob_sha: "4c903c07489e650e40e1bc1c6c655b320d8495d3"
-source_commit_sha: "a32cad470b6d3a717bfbe1eeab3d34266825869d"
+source_blob_sha: "6fe496b5b4b157e7861e569b08d43f02fa232e6a"
+source_commit_sha: "902926229e5b9862ac96687f544ec201c193ac28"
 document_metadata:
   steward: "Architecture Governance"
   domain: architecture
   role: design-specification
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Draft
       approver: null
       decision_date: null
       approved_version: null
@@ -50,11 +50,11 @@ document_metadata:
     zh-CN: "docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md"
 ---
 - Source: [Normative source specification](../../../00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md)
-- Source revision: 07757f94268ed5b91f530be41b1bc8728d113bd5
+- Source revision: 13eba20026093597ca7391270547e28f25da388f
 # Bilingual Semantic Parity and `GOV-DOC-001` v1.2 Adoption Contract
 - Contract ID: GOV-BILINGUAL-PARITY-001
 - Version: 1.2.0
-- Status: Under-Review / Candidate (Pure-Arch specification for `#3396` / PG3-01; pending Owner A ratification)
+- Status: Draft / Candidate (Pure-Arch specification for `#3396` / PG3-01; pending Owner A ratification)
 - Owner: Owner A (Principal Integration / Architecture Governance)
 - Linked Invariants: `I-23`, `I-24` (strictly preserves the 24 canonical invariants `I-01`–`I-24`; zero new invariants beyond `I-24` are introduced)
 ## 1. Purpose, Scope, and Zero-Collision Boundaries
