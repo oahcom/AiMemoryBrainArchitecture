@@ -50,7 +50,7 @@ AID-2027-1077 — PR #3991 (Refs `#1865, #1875`) on branch `fix/track2-00-02-met
 
 ## Session role / use case
 
-AI-assisted Session Evidence provenance registration for PR `#3991` (`Refs #1865, #1875`), pinning all 15 changed files and blob SHAs, running local governance/hygiene validators, and binding `AID-2027-1077` in PR `#3991` metadata.
+AI-assisted Session Evidence provenance registration for PR `#3991` (`Refs #1865, #1875`), pinning the three documents that remain in the promoted main delta with their blob SHAs, recording the original 15-document scope, running local governance/hygiene validators, and binding `AID-2027-1077` in PR `#3991` metadata.
 
 ## Session identity
 
@@ -62,29 +62,17 @@ Captured verbatim in `14-ai-development/work-items/AID-2027-1077/prompt-v1.md` (
 
 ## AI-visible output
 
-- Base: `release/2026-12-12` @ `base_commit_sha` `a36c675db317fcd6d68529ceed2d7e8904271d22`.
+- Original PR base: `release/2026-12-12` @ `base_commit_sha` `a36c675db317fcd6d68529ceed2d7e8904271d22`. Promotion base: `main` @ `557d1ed4f17c56a993722c3954a088a8f7f6d6ca`; `base_commit_sha` is omitted from the manifest per the rebased-work-item schema rule.
 - Claim: `AID-2027-1077` claimed via `scripts/ci/claim_work_item.py` (A ref + B ledger projection) and bound to PR `#3991` (`Refs #1865, #1875`).
-- Pinned changed files (15 files):
-- `00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md` (blob `4c903c07489e650e40e1bc1c6c655b320d8495d3`)
-- `00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `c67b5c9d7db7b6e6818537a44a9f51dbe4310cd3`)
-- `01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` (blob `fcb0bca8ab3837355948c462e2386da86748d4bb`)
-- `01-system-architecture/system-overview.md` (blob `8b1234de360a4be3fbc6c989b13c641db27cf469`)
-- `02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `053db72fd19b94cef7e17b67f3d45b71ce60a60b`)
-- `docs/en/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md` (blob `bc0b27f79f882661737d163bcfaffb23ef2bb98b`)
-- `docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `5301dad95e334a2418b94f6a9ef9a1d295684971`)
-- `docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` (blob `2dcba5abcd19c425d011fec8d62ee7def0eff7d8`)
-- `docs/en/01-system-architecture/system-overview.md` (blob `e38e075efc7e1fdc8d28925f3022c4f24a66bc89`)
-- `docs/en/02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `6ef6b027eee40d2894bcc1d3605c0f131dfbc816`)
-- `docs/zh-CN/00-governance/bilingual-semantic-parity-and-v1.2-adoption-contract.md` (blob `e3f3055919893895902e3778d19c9c882db8bcb9`)
-- `docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `febb4751244fdfc66f55b5160b862c29c5681d94`)
-- `docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md` (blob `b31714282a4dc2c14c73c1ef651f6d9f9f747270`)
-- `docs/zh-CN/01-system-architecture/system-overview.md` (blob `b294b88ec8fa2affc92d075158ea54542e97fbe6`)
-- `docs/zh-CN/02-domain-model/belief-revision-and-evidence-retraction-protocol.md` (blob `9d416ac1d2cf1371e197b7c044f595affba52c34`)
+- Promoted changed files (3 files; #4930/#4932/#4934 reconciled the other 12 of PR #3991's 15 documents to main authority):
+- `00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `01925be0dd8ad25f321edee8316d0696bf969d4e`)
+- `docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `51aba0dd84e1a98ce8c308750d30454f5cb6ca74`)
+- `docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md` (blob `55d7ab0c4cefdc16d780ce18913be8e451eafca6`)
 - Work Item bundle: `14-ai-development/work-items/AID-2027-1077/{manifest.yaml,prompt-v1.md,session-evidence.md}` (zero `crates/**`, zero `INDEX.md` edits).
 
 ## Verification boundary
 
-This Work Item covers the 15 PR path(s) and the 3 `AID-2027-1077` Work Item files (18 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`.
+This Work Item covers the 3 promoted PR path(s) and the 3 `AID-2027-1077` Work Item files (6 files total). It does not modify `crates/**` or `14-ai-development/work-items/INDEX.md`. The original PR #3991 touched 15 00-02 documents; after #4930/#4932/#4934 the other 12 no longer differ from main and are not part of the promoted delta.
 
 ## Acceptance and authority
 
@@ -93,7 +81,8 @@ Informative provenance record only. Does not constitute Product Owner or Archite
 ## Final disposition
 
 - Effective timestamp: 2026-12-11T19:16:00Z
+- Promotion alignment record: 2026-12-28
 - Related issue(s): `#1865, #1875`
-- Disposition: IMPLEMENTED for PR `#3991` and `AID-2027-1077` registration.
+- Disposition: IN_PROGRESS for promotion of the reduced PR #3991 delta and `AID-2027-1077` registration.
 - Reviewer identity: `NOT_ASSIGNED`.
 - Owner approval: `NOT_RECORDED`.
