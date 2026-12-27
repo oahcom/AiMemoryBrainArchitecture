@@ -14,15 +14,19 @@ input, shallow checkout, git error, or unverifiable commit identity):
   4. PR author and all non-`origin/main` commit authors/committers are in the
      trusted release-train login set (`web-flow` allowed as committer).
   5. Zero extra file changes relative to the CURRENT `base_sha` and CURRENT
-     `main_sha`: the authoritative result is the clean mechanical
+     `main_sha`. Path A/B use the clean mechanical
      `git merge-tree --write-tree base_sha main_sha`. A main ancestor head must
      merge with the current base to that exact tree; a 2-parent clean merge
-     snapshot must have exactly that tree; a release-train single-parent linear
+     snapshot must have exactly that tree. A release-train single-parent linear
      sync commit (parent `base`/ancestor, unique valid `Synced-Main-SHA` trailer
-     ancestor of current main) must have exactly that tree, or--only when the
-     current base/main merge-tree conflicts--must have `base^{tree}` byte for
-     byte (the release-train's deterministic `--ours` resolution). Any stale
-     snapshot tree is denied with `DENY_STALE_MAIN_SNAPSHOT`.
+     ancestor of current main) uses the incremental
+     `git merge-tree --write-tree --merge-base=<prev trusted sync marker>
+     base_sha main_sha` (or the default merge-base when no previous marker
+     exists) and must have exactly that tree; when the incremental merge
+     conflicts it must have exactly the deterministic `-X ours` tree (keeping
+     release-side conflicted paths while still applying non-conflicting main
+     changes). Any stale snapshot tree is denied with
+     `DENY_STALE_MAIN_SNAPSHOT`.
 """
 
 from __future__ import annotations
@@ -537,30 +541,25 @@ def evaluate_trusted_main_sync(
     # Proof 5 (core defense): Zero extra file changes relative to current
     # base_sha and current main_sha. Ancestry alone is not enough: a stale
     # snapshot could re-introduce content main has since reverted.
+    # Path A/B use the default DAG merge-base; Path C is an incremental
+    # release-train sync and must use the previous trusted sync marker as
+    # --merge-base (computed below), not the default DAG merge-base.
     actual_tree = _git_tree_sha(repo_root, head_sha) or ""
-    current_merge_proc = _run_git(
+    default_merge_proc = _run_git(
         repo_root, ["merge-tree", "--write-tree", base_sha, main_sha]
     )
-    current_clean_tree = (
-        current_merge_proc.stdout.splitlines()[0].strip().lower()
-        if current_merge_proc.returncode == 0 and current_merge_proc.stdout.strip()
+    default_clean_tree = (
+        default_merge_proc.stdout.splitlines()[0].strip().lower()
+        if default_merge_proc.returncode == 0 and default_merge_proc.stdout.strip()
         else ""
     )
-    current_merge_clean = SHA_RE.fullmatch(current_clean_tree) is not None
-    current_conflict_paths = (
-        _merge_tree_conflict_paths(current_merge_proc.stdout)
-        if current_merge_proc.returncode == 1
-        else []
-    )
-    current_merge_conflict = (
-        current_merge_proc.returncode == 1 and bool(current_conflict_paths)
-    )
+    default_merge_clean = SHA_RE.fullmatch(default_clean_tree) is not None
 
     # Path A: head_sha is directly an ancestor of origin/main (pure main history).
     # Require merging that snapshot into the current base to equal the current
     # base/main merge-tree; an older main ancestor with different content is stale.
     if _git_is_ancestor(repo_root, head_sha, main_sha):
-        if not current_merge_clean:
+        if not default_merge_clean:
             return _deny(
                 "DENY_NON_CLEAN_MERGE",
                 f"current base/main merge-tree ({base_sha[:12]}, {main_sha[:12]}) is not clean; "
@@ -580,12 +579,12 @@ def evaluate_trusted_main_sync(
             if head_merge_proc.returncode == 0 and head_merge_proc.stdout.strip()
             else ""
         )
-        if not SHA_RE.fullmatch(head_merge_tree) or head_merge_tree != current_clean_tree:
+        if not SHA_RE.fullmatch(head_merge_tree) or head_merge_tree != default_clean_tree:
             return _deny(
                 "DENY_STALE_MAIN_SNAPSHOT",
                 f"head {head_sha[:12]} is an ancestor of {main_ref} {main_sha[:12]} but its merge "
                 f"with base {base_sha[:12]} ({head_merge_tree[:12] or 'conflict'}) does not equal "
-                f"current base/main merge-tree {current_clean_tree[:12]} (stale main snapshot)",
+                f"current base/main merge-tree {default_clean_tree[:12]} (stale main snapshot)",
                 pr_number=pr_number,
                 base_ref=base_ref,
                 head_ref=head_ref,
@@ -617,7 +616,7 @@ def evaluate_trusted_main_sync(
             reason=(
                 f"5-proof verified zero-diff main->release sync "
                 f"(head {head_sha[:12]} is an ancestor of {main_ref} {main_sha[:12]} and its merge "
-                f"with base matches current base/main merge-tree {current_clean_tree[:12]})"
+                f"with base matches current base/main merge-tree {default_clean_tree[:12]})"
             ),
             proof_code="EXEMPT_MAIN_ANCESTOR",
             pr_number=pr_number,
@@ -693,23 +692,33 @@ def evaluate_trusted_main_sync(
         prev_synced_main = _find_previous_trusted_synced_main_sha(
             repo_root,
             release_sha=base_sha,
-            main_sha=synced_main_sha,
+            main_sha=main_sha,
             allowed_author=allowed,
             allowed_committer=allowed_committers,
             commit_fetcher=fetcher,
         )
+        merge_tree_args = ["merge-tree", "--write-tree"]
+        if prev_synced_main:
+            merge_tree_args.append(f"--merge-base={prev_synced_main}")
+        merge_tree_args.extend([base_sha, main_sha])
+        merge_tree_proc = _run_git(repo_root, merge_tree_args)
         merge_base_note = (
             f" merge-base={prev_synced_main[:12]}" if prev_synced_main else " merge-base=default"
         )
-        if current_merge_clean:
-            if SHA_RE.fullmatch(actual_tree) and actual_tree == current_clean_tree:
+        if merge_tree_proc.returncode == 0:
+            expected_tree = (
+                merge_tree_proc.stdout.splitlines()[0].strip().lower()
+                if merge_tree_proc.stdout.strip()
+                else ""
+            )
+            if SHA_RE.fullmatch(expected_tree) and expected_tree == actual_tree:
                 return TrustedMainSyncDecision(
                     exempt=True,
                     reason=(
                         f"5-proof verified zero-diff main->release sync "
                         f"(single-parent train sync {head_sha[:12]} parent={parent_sha[:12]} "
                         f"synced-main={synced_main_sha[:12]} tree={actual_tree[:12]} "
-                        f"matches current base/main merge-tree{merge_base_note})"
+                        f"matches clean incremental merge-tree{merge_base_note})"
                     ),
                     proof_code="EXEMPT_TRUSTED_LINEAR_SYNC",
                     pr_number=pr_number,
@@ -724,8 +733,9 @@ def evaluate_trusted_main_sync(
                     "DENY_STALE_MAIN_SNAPSHOT",
                     f"single-parent sync commit {head_sha[:12]} uses stale Synced-Main-SHA "
                     f"{synced_main_sha[:12]} (current {main_ref} {main_sha[:12]}) and tree "
-                    f"{actual_tree[:12]} does not equal current base/main merge-tree "
-                    f"{current_clean_tree[:12]}",
+                    f"{actual_tree[:12]} does not equal current incremental merge-tree "
+                    f"{expected_tree[:12]} of base {base_sha[:12]} and main {main_sha[:12]}"
+                    f"{merge_base_note}",
                     pr_number=pr_number,
                     base_ref=base_ref,
                     head_ref=head_ref,
@@ -736,7 +746,7 @@ def evaluate_trusted_main_sync(
             return _deny(
                 "DENY_EXTRA_FILE_CHANGES",
                 f"single-parent sync commit {head_sha[:12]} tree {actual_tree[:12]} differs from clean "
-                f"incremental merge-tree {current_clean_tree[:12]} (extra/manual edits detected)",
+                f"incremental merge-tree {expected_tree[:12]} (extra/manual edits detected)",
                 pr_number=pr_number,
                 base_ref=base_ref,
                 head_ref=head_ref,
@@ -747,17 +757,41 @@ def evaluate_trusted_main_sync(
 
         # Conflict shape: release_train_main_sync resolves ancestor-prefix
         # conflicts deterministically with `--ours` (keeps the release/base
-        # side). Accept ONLY the zero-extra-change result of that resolution:
-        # the CURRENT base/main merge-tree must fail with a real conflict and
-        # head^{tree} must equal base^{tree} byte for byte, so every conflicted
-        # path keeps the base blob and every non-conflicted path still equals
-        # release (base).
-        # Any extra file, deletion, or modified byte fails closed.
-        if not current_merge_conflict:
+        # side) while still applying non-conflicting main changes. Compute that
+        # exact deterministic `-X ours` tree with the same incremental
+        # --merge-base and require head^{tree} to match it byte for byte.
+        # A bare base_tree commit must not be accepted when it would bypass
+        # non-conflicting main changes.
+        conflict_paths = _merge_tree_conflict_paths(merge_tree_proc.stdout)
+        if merge_tree_proc.returncode != 1 or not conflict_paths:
             return _deny(
                 "DENY_NON_CLEAN_MERGE",
                 f"merge-tree --write-tree failed for current base={base_sha[:12]} "
-                f"main={main_sha[:12]} (rc={current_merge_proc.returncode})",
+                f"main={main_sha[:12]} merge-base={(prev_synced_main or 'default')[:12]} "
+                f"(rc={merge_tree_proc.returncode})",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        ours_args = ["merge-tree", "--write-tree"]
+        if prev_synced_main:
+            ours_args.append(f"--merge-base={prev_synced_main}")
+        ours_args.extend(["-X", "ours", base_sha, main_sha])
+        ours_proc = _run_git(repo_root, ours_args)
+        ours_tree = (
+            ours_proc.stdout.splitlines()[0].strip().lower()
+            if ours_proc.returncode == 0 and ours_proc.stdout.strip()
+            else ""
+        )
+        if not SHA_RE.fullmatch(ours_tree):
+            return _deny(
+                "DENY_NON_CLEAN_MERGE",
+                f"deterministic -X ours merge-tree failed for current base={base_sha[:12]} "
+                f"main={main_sha[:12]} merge-base={(prev_synced_main or 'default')[:12]} "
+                f"(rc={ours_proc.returncode})",
                 pr_number=pr_number,
                 base_ref=base_ref,
                 head_ref=head_ref,
@@ -766,16 +800,20 @@ def evaluate_trusted_main_sync(
                 main_sha=main_sha,
             )
         base_tree = _git_tree_sha(repo_root, base_sha) or ""
-        if (
-            not SHA_RE.fullmatch(actual_tree)
-            or not SHA_RE.fullmatch(base_tree)
-            or actual_tree != base_tree
-        ):
-            return _deny(
-                "DENY_EXTRA_FILE_CHANGES",
-                f"single-parent sync commit {head_sha[:12]} conflicts with synced main and its tree "
-                f"{actual_tree[:12]} is not identical to base tree {base_tree[:12]} "
-                f"(ours-resolved sync must keep every path at base/release state)",
+        if SHA_RE.fullmatch(actual_tree) and actual_tree == ours_tree:
+            if SHA_RE.fullmatch(base_tree) and ours_tree == base_tree:
+                ours_tree_note = "equals base tree"
+            else:
+                ours_tree_note = f"equals deterministic --ours tree {ours_tree[:12]}"
+            return TrustedMainSyncDecision(
+                exempt=True,
+                reason=(
+                    f"5-proof verified zero-diff main->release sync "
+                    f"(single-parent train sync {head_sha[:12]} parent={parent_sha[:12]} "
+                    f"synced-main={synced_main_sha[:12]} tree={actual_tree[:12]} {ours_tree_note} "
+                    f"after ours-resolution of {len(conflict_paths)} conflicted path(s){merge_base_note})"
+                ),
+                proof_code="EXEMPT_TRUSTED_LINEAR_SYNC_OURS_CONFLICT",
                 pr_number=pr_number,
                 base_ref=base_ref,
                 head_ref=head_ref,
@@ -783,15 +821,35 @@ def evaluate_trusted_main_sync(
                 head_sha=head_sha,
                 main_sha=main_sha,
             )
-        return TrustedMainSyncDecision(
-            exempt=True,
-            reason=(
-                f"5-proof verified zero-diff main->release sync "
-                f"(single-parent train sync {head_sha[:12]} parent={parent_sha[:12]} "
-                f"synced-main={synced_main_sha[:12]} tree={actual_tree[:12]} equals base tree "
-                f"after ours-resolution of {len(current_conflict_paths)} conflicted path(s){merge_base_note})"
-            ),
-            proof_code="EXEMPT_TRUSTED_LINEAR_SYNC_OURS_CONFLICT",
+        if synced_main_sha != main_sha:
+            return _deny(
+                "DENY_STALE_MAIN_SNAPSHOT",
+                f"single-parent sync commit {head_sha[:12]} uses stale Synced-Main-SHA "
+                f"{synced_main_sha[:12]} (current {main_ref} {main_sha[:12]}) and tree "
+                f"{actual_tree[:12]} does not equal current deterministic --ours tree "
+                f"{ours_tree[:12]} (base {base_sha[:12]} main {main_sha[:12]}{merge_base_note})",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        if SHA_RE.fullmatch(base_tree) and ours_tree == base_tree:
+            deny_reason = (
+                f"single-parent sync commit {head_sha[:12]} conflicts with synced main and its tree "
+                f"{actual_tree[:12]} is not identical to base tree {base_tree[:12]} "
+                f"(ours-resolved sync must keep every path at base/release state)"
+            )
+        else:
+            deny_reason = (
+                f"single-parent sync commit {head_sha[:12]} conflicts with synced main and its tree "
+                f"{actual_tree[:12]} does not equal deterministic --ours tree {ours_tree[:12]} "
+                f"(cannot bypass non-conflicting main changes; base tree {base_tree[:12]})"
+            )
+        return _deny(
+            "DENY_EXTRA_FILE_CHANGES",
+            deny_reason,
             pr_number=pr_number,
             base_ref=base_ref,
             head_ref=head_ref,
@@ -853,7 +911,7 @@ def evaluate_trusted_main_sync(
             head_sha=head_sha,
             main_sha=main_sha,
         )
-    if not current_merge_clean:
+    if not default_merge_clean:
         return _deny(
             "DENY_NON_CLEAN_MERGE",
             f"current base/main merge-tree ({base_sha[:12]}, {main_sha[:12]}) is not clean; "
@@ -865,11 +923,11 @@ def evaluate_trusted_main_sync(
             head_sha=head_sha,
             main_sha=main_sha,
         )
-    if actual_tree != current_clean_tree:
+    if actual_tree != default_clean_tree:
         return _deny(
             "DENY_STALE_MAIN_SNAPSHOT",
             f"merge commit {head_sha[:12]} tree {actual_tree[:12]} does not match current base/main "
-            f"merge-tree {current_clean_tree[:12]} (stale base/main snapshot)",
+            f"merge-tree {default_clean_tree[:12]} (stale base/main snapshot)",
             pr_number=pr_number,
             base_ref=base_ref,
             head_ref=head_ref,
