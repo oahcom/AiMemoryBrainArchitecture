@@ -15,13 +15,12 @@ document_metadata:
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference:
-        - "14-ai-development/reports/convergence-pr-4012-no-issue.md"
+      evidence_reference: []
       revocation: null
     evidence_verification:
       verification_status: Unverified
-      last_verified_date: "2026-12-27"
-      last_verification_note: "Non-retroactive Schema V2 combine verification for PR #4012 (01e628f19e4e50e4b1479f208863b0846a8549f3) onto origin/main (579d047f57f3): the four architecture mirror paths are strictly superseded by release/2026-12-27; root component-interactions pairing remains pinned to 3ca42eed0995d940d68b5f007c6b7b0ad7cc3ffa; report-only change, 0 business edits and 0 crates changes."
+      last_verified_date: null
+      last_verification_note: "Bounded 2026-12-27 tree comparison: origin/main 2a058d0d60fef88e1755d9c7fe7864c48d0ce635, origin/release/2026-12-27 a8e81fd2700108eef9e0eecd87e9233adf144ec9; 12 of PR #4012's 28 changed paths differ between exact tree tips. GitHub owner-review scan is timestamped and limited; historical ORI remains unverified."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -48,23 +47,44 @@ document_metadata:
 
 # Combine Replay Convergence Verification — PR #4012
 
-- **Tracking Issue**: NONE (`no-issue-required`; historical tracking Issue `#3201` remains open and is not modified by this report-only PR)
-- **Combined Commit**: PR `#4012` (`01e628f19e4e50e4b1479f208863b0846a8549f3`)
-- **Target Main Baseline**: `origin/main` (`579d047f57f3f370af9b919e02e9bc47eaed16f3`)
-- **Target Release Branch**: `release/2026-12-27` (`7b5019500d199aa75ae0d2ff17e4b06e56fbfd8b`)
+- **Tracking Issue**: NONE (`no-issue-required`; historical Issue `#3201` remains open and is not modified by this report-only PR).
+- **Combined Commit**: PR `#4012` (`01e628f19e4e50e4b1479f208863b0846a8549f3`), merged `2026-12-14T12:30:38Z`.
+- **Target Main Baseline**: `origin/main` (`2a058d0d60fef88e1755d9c7fe7864c48d0ce635`).
+- **Target Release Branch**: `origin/release/2026-12-27` (`a8e81fd2700108eef9e0eecd87e9233adf144ec9`).
+- **Remote refs fetched**: `2026-12-27T09:13:18Z`; comparison uses the two exact tree tips, not a merge-base-only diff.
+- **Merge base**: `b5ffca5ad6c204f699ef3a560af816db11a149a4`; combined commit is an ancestor of the current release tip.
 
 ## combine_with_commits
 
-- PR `#4012`: `01e628f19e4e50e4b1479f208863b0846a8549f3` (verified merge commit; ancestor of `origin/release/2026-12-27`)
+- PR `#4012`: `01e628f19e4e50e4b1479f208863b0846a8549f3` (verified merge commit; ancestor of the fetched release tip).
 
 ## Verification Summary
 
-- **Content & Supersession**: Verified all four conflicting architecture mirrors on `origin/release/2026-12-27` strictly supersede `origin/main`; no main-only semantic section is lost. `component-interactions.md` EN/ZH are `+36/-29` and `+37/-30`; `data-flows.md` EN/ZH each add the same one-line reconciliation marker. This is intentional supersession, not byte-identical parity.
-- **Root Pairing**: The release root `01-system-architecture/component-interactions.md` remains blob `3ca42eed0995d940d68b5f007c6b7b0ad7cc3ffa`, matching both mirror source-revision pins. The root document is not changed by this report PR.
-- **Retained Contracts**: The Memory Observer move from Integration to Runtime preserves prior prohibitions and expands the F/E routing and no-canonical-write boundary; the recall preflight decision is promoted to DECIDED with its fail-closed contract. The EN/ZH reconciliation marker remains symmetric.
-- **Owner Review Evidence**: The turbo service evaluation record for PR `#4012` lists `release-ejected` and `needs-owner-triage`, but not `owner-reject`; the 24-hour service journal contains zero `owner_review_invalid` matches. Therefore `ori=False` for the invalid-owner-review condition. The original PR labels are left unchanged; this report does not clear `release-ejected` or `needs-owner-triage`.
-- **Manifest Pins**: No references to the old/new blobs of these four mirrors or the paired root blob were found in `scripts/ci/manifest-pin-ledger.md` or `14-ai-development/work-items/`; no repinning is required.
-- **Scope**: This PR adds only the three pure-LF trilingual verification records below (`0` business-document edits, `0` `crates/**` changes).
+- **Complete divergence accounting**: PR `#4012` changed 28 files. `git diff --name-only origin/main origin/release/2026-12-27`, intersected with the 28 paths returned by `gh pr view 4012 --json files`, identifies exactly 12 PR paths that differ between the current remote trees; the other 16 PR paths are byte-identical between these two tips. The complete 12-path list and per-path `git diff --numstat` are below.
+
+| # | PR #4012 path | Main → release | Release-side change represented |
+|---:|---|---:|---|
+| 1 | `01-system-architecture/ATTENTION-COST-001.en.md` | `+27/-4` | Approval metadata is Under-Review/Unverified/Pending-Reapproval; adds §2.6 runtime attention-cost ledger and fail-closed budget rules. |
+| 2 | `01-system-architecture/ATTENTION-COST-001.zh-CN.md` | `+27/-4` | Chinese counterpart of the §2.6 runtime ledger, attribution, budget, and fail-closed rules. |
+| 3 | `01-system-architecture/component-interactions.md` | `+38/-31` | Moves Memory Observer under Owner F/Runtime, adds durable routing to Event Ingress, and carries evidence-sufficiency/abstention semantics. |
+| 4 | `01-system-architecture/system-overview.md` | `+12/-9` | Retires machine-stamped approval metadata; clarifies Owner F Memory Observer and the runtime preflight/attention-cost boundary. |
+| 5 | `07-agent-integration/adapter-capability-tiers.md` | `+4/-0` | Adds §18: adapter capability tiers and anti-rollback witness tiers are orthogonal and numbered in opposite directions. |
+| 6 | `07-agent-integration/adapter-capability-tiers.zh-CN.md` | `+4/-0` | Chinese counterpart of the §18 tier-orthogonality and no-mapping rule. |
+| 7 | `docs/en/01-system-architecture/component-interactions.md` | `+36/-29` | English mirror of the Owner F/Memory Observer routing and evidence-sufficiency contract updates. |
+| 8 | `docs/en/01-system-architecture/data-flows.md` | `+1/-0` | Adds the Wave 2 Batch 3 supersession-reconciliation marker. |
+| 9 | `docs/en/01-system-architecture/system-overview.md` | `+11/-9` | English mirror updates approval metadata, Owner F runtime ownership, and preflight/attention-cost boundaries. |
+| 10 | `docs/zh-CN/01-system-architecture/component-interactions.md` | `+37/-30` | Chinese mirror of the Owner F/Memory Observer routing and evidence-sufficiency contract updates. |
+| 11 | `docs/zh-CN/01-system-architecture/data-flows.md` | `+1/-0` | Adds the same Wave 2 Batch 3 reconciliation marker as the English mirror. |
+| 12 | `docs/zh-CN/01-system-architecture/system-overview.md` | `+11/-9` | Chinese mirror updates approval metadata, Owner F runtime ownership, and preflight/attention-cost boundaries. |
+
+- **Root/mirror pairing**: Current release root `01-system-architecture/component-interactions.md` is blob `3ca42eed0995d940d68b5f007c6b7b0ad7cc3ffa`; the current release EN and ZH-CN component-interactions mirrors retain source-revision pins for that root. Their current release blobs are `d0d3b5ecb663d32b202475ae570eaf46ec0af067` and `20f4986b4247186539c7178d772880429c02fa1e`; the EN/ZH-CN data-flows marker-bearing blobs are `c6c1ed3c867fb516789c3a17802354efb23ffe45` and `68fa7927adb3869f37ce7c11c5300553493e2693`.
+- **Manifest pin scan**: Exact searches for those five current release-side blob IDs in `scripts/ci/manifest-pin-ledger.md` and `14-ai-development/work-items/` returned no matches on either current `origin/main` or current `origin/release/2026-12-27`. This statement is limited to those paths and those exact blob IDs.
+- **Owner-review / ORI bounded evidence**: At `2026-12-27T09:13:55Z`, `gh api repos/oahcom/AiMemoryBrainArchitecture/issues/4012` returned labels `release-ejected` and `needs-owner-triage`. A paginated scan of all 27 GitHub issue conversation comments (created `2026-12-11T20:51:09Z` through `2026-12-24T03:49:46Z`) searched case-insensitively for `owner-reject`, `owner_reject_invalid`, `owner_review_invalid`, and `aimba-owner-reject-isolation`; no comment matched. Reproduction commands: `gh api repos/oahcom/AiMemoryBrainArchitecture/issues/4012 --jq '[.labels[].name]'` and `gh api --paginate repos/oahcom/AiMemoryBrainArchitecture/issues/4012/comments --jq '[.[] | {id,created_at,updated_at,body}]'` followed by a case-insensitive scan for the four tokens.
+- **Fail-closed limitation**: This is a timestamped GitHub labels/comments snapshot only. It does not query the Turbo evaluation store, host service journal, deleted/rotated logs, or records outside the 27 returned comments; it cannot establish historical absence of an invalid owner review. No definitive negative conclusion is made. ORI remains unverified beyond the bounded GitHub scan.
+- **Scope**: PR `#4898` remains report-only and adds only these three LF-encoded report files; this report does not modify PR `#4012`, its labels, or any runtime/business source.
+  - `14-ai-development/reports/convergence-pr-4012-no-issue.md`
+  - `docs/en/14-ai-development/reports/convergence-pr-4012-no-issue.md`
+  - `docs/zh-CN/14-ai-development/reports/convergence-pr-4012-no-issue.md`
 
 ## Bilingual parity attestation
 
