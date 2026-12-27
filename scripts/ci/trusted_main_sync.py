@@ -9,7 +9,8 @@ All five proofs MUST hold simultaneously (fail-closed on any missing/invalid
 input, shallow checkout, git error, or unverifiable commit identity):
   1. Same-repo `pull_request` event (`head.repo == base.repo == repository`).
   2. `base.ref` matches `release/YYYY-MM-DD` with a valid calendar date.
-  3. `head.ref` matches `sync/main-to-release-YYYY-MM-DD` with a valid date.
+  3. `head.ref` matches `sync/main-to-release-YYYY-MM-DD` with a valid date
+     that strictly matches `base.ref`'s `YYYY-MM-DD`.
   4. PR author and all non-`origin/main` commit authors/committers are in the
      trusted release-train login set (`web-flow` allowed as committer).
   5. Zero extra file changes relative to `origin/main` and `base` (`head_sha`
@@ -22,7 +23,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-import datetime
 import json
 import os
 import re
@@ -33,6 +33,11 @@ from urllib import error as urlerror
 from urllib import parse as urlparse
 from urllib import request as urlrequest
 
+try:
+    from markdown_strip import parse_iso_calendar_date
+except ModuleNotFoundError:
+    from scripts.ci.markdown_strip import parse_iso_calendar_date
+
 RELEASE_BRANCH_RE = re.compile(r"^release/(\d{4}-\d{2}-\d{2})$")
 SYNC_HEAD_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
@@ -41,7 +46,6 @@ DEFAULT_TRUSTED_LOGINS: frozenset[str] = frozenset(
         "oahcom",
         "aimba-release-train",
         "github-actions[bot]",
-        "oahcom0831-design",
     }
 )
 TRUSTED_COMMITTER_EXTRAS: frozenset[str] = frozenset({"web-flow"})
@@ -59,14 +63,6 @@ class TrustedMainSyncDecision:
     base_sha: str = ""
     head_sha: str = ""
     main_sha: str = ""
-
-
-def _valid_iso_date(date_text: str) -> bool:
-    try:
-        datetime.date.fromisoformat(date_text)
-        return True
-    except ValueError:
-        return False
 
 
 def resolve_trusted_logins(
@@ -217,7 +213,7 @@ def evaluate_trusted_main_sync(
 
     # Proof 2: base.ref matches release/YYYY-MM-DD with a valid calendar date.
     base_match = RELEASE_BRANCH_RE.fullmatch(base_ref)
-    if not base_match or not _valid_iso_date(base_match.group(1)):
+    if not base_match or parse_iso_calendar_date(base_match.group(1)) is None:
         return _deny(
             "DENY_BASE_REF",
             f"base.ref {base_ref!r} does not match valid release/YYYY-MM-DD",
@@ -230,10 +226,20 @@ def evaluate_trusted_main_sync(
 
     # Proof 3: head.ref matches sync/main-to-release-YYYY-MM-DD with a valid date.
     head_match = SYNC_HEAD_BRANCH_RE.fullmatch(head_ref)
-    if not head_match or not _valid_iso_date(head_match.group(1)):
+    if not head_match or parse_iso_calendar_date(head_match.group(1)) is None:
         return _deny(
             "DENY_HEAD_REF",
             f"head.ref {head_ref!r} does not match valid sync/main-to-release-YYYY-MM-DD",
+            pr_number=pr_number,
+            base_ref=base_ref,
+            head_ref=head_ref,
+            base_sha=base_sha,
+            head_sha=head_sha,
+        )
+    if base_match.group(1) != head_match.group(1):
+        return _deny(
+            "DENY_DATE_MISMATCH",
+            f"base.ref date {base_match.group(1)!r} does not match head.ref date {head_match.group(1)!r}",
             pr_number=pr_number,
             base_ref=base_ref,
             head_ref=head_ref,

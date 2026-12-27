@@ -184,49 +184,48 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         self.assertEqual(err, "")
 
     def test_skip_trusted_same_repo_valid_sync_branch_requires_all_trusted_commits(self) -> None:
-        for author in ("oahcom", "aimba-release-train", "github-actions[bot]"):
-            with self.subTest(author=author):
-                rc, out, err = self.run_main(
-                    make_event(head_ref="sync/main-to-release-2026-12-13", author=author),
-                    commits=[make_commit(author=author, committer="web-flow"), make_commit(author="oahcom", committer="oahcom")],
-                )
-                self.assertEqual(rc, 0)
-                self.assertIn("trusted same-repo sync PR", out)
-                self.assertEqual(err, "")
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            _init_git_repo(repo)
+            root_sha = _commit_file(repo, "README.md", "root\n", "root")
+            _git(repo, "checkout", "-b", "release/2026-12-13")
+            rel_sha = _commit_file(repo, "rel.txt", "r\n", "release")
+            _git(repo, "checkout", "-b", "main-sync-base", root_sha)
+            main_sha = _commit_file(repo, "main.txt", "m\n", "main")
+            _git(repo, "update-ref", "refs/remotes/origin/main", main_sha)
+            for author in ("oahcom", "aimba-release-train", "github-actions[bot]"):
+                with self.subTest(author=author):
+                    ev = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author=author, base_sha=rel_sha, head_sha=main_sha)
+                    rc, out, err = self.run_main(ev, extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+                    self.assertEqual(rc, 0, err)
+                    self.assertIn("trusted same-repo sync PR", out)
+                    self.assertEqual(err, "")
+            # Smuggling gate-wiring.txt must NOT be exempted even with trusted author.
+            _git(repo, "checkout", "-b", "sync/main-to-release-2026-12-13", main_sha)
+            extra_sha = _commit_file(repo, "scripts/ci/baselines/gate-wiring.txt", "smuggled\n", "extra")
+            ev_bad = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", base_sha=rel_sha, head_sha=extra_sha)
+            rc_bad, _, err_bad = self.run_main(ev_bad, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+            self.assertEqual(rc_bad, 1)
+            self.assertIn("0/2", err_bad)
 
     def test_trusted_sync_pr_with_untrusted_commit_author_is_not_exempt(self) -> None:
         rc, _, err = self.run_main(
             make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
             comments=[],
-            commits=[
-                make_commit(author="oahcom", committer="web-flow"),
-                make_commit(author="regular-collaborator", committer="web-flow"),
-            ],
         )
         self.assertEqual(rc, 1)
         self.assertIn("0/2", err)
 
     def test_trusted_sync_pr_rejects_missing_author_untrusted_committer_and_overflow(self) -> None:
-        bad_commit_cases = (
-            ("missing_author", [make_commit(author=None, committer="web-flow")]),
-            ("untrusted_committer", [make_commit(author="oahcom", committer="regular-collaborator")]),
-            ("missing_committer", [make_commit(author="oahcom", committer=None)]),
-            ("empty_commits", []),
-        )
-        for label, bad_commits in bad_commit_cases:
-            with self.subTest(case=label):
-                rc, _, err = self.run_main(
-                    make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
-                    comments=[],
-                    commits=bad_commits,
-                )
-                self.assertEqual(rc, 1)
-                self.assertIn("0/2", err)
-
+        # Legacy all_commits_trusted helper still rejects missing/untrusted/empty inputs.
+        self.assertFalse(gate.all_commits_trusted([], gate.DEFAULT_TRUSTED_LOGINS))
+        self.assertFalse(gate.all_commits_trusted([make_commit(author=None, committer="web-flow")], gate.DEFAULT_TRUSTED_LOGINS))
+        self.assertFalse(gate.all_commits_trusted([make_commit(author="oahcom", committer="regular-collaborator")], gate.DEFAULT_TRUSTED_LOGINS))
+        self.assertFalse(gate.all_commits_trusted([make_commit(author="oahcom", committer=None)], gate.DEFAULT_TRUSTED_LOGINS))
+        # Without a verified 5-proof git repo, main() fails closed to 0/2.
         rc_ov, _, err_ov = self.run_main(
             make_event(head_ref="sync/main-to-release-2026-12-13", author="oahcom"),
             comments=[],
-            commits_overflow=True,
         )
         self.assertEqual(rc_ov, 1)
         self.assertIn("0/2", err_ov)

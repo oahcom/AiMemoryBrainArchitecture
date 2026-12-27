@@ -26,6 +26,7 @@ try:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
+    from trusted_main_sync import evaluate_trusted_main_sync
 except ModuleNotFoundError:
     from scripts.ci.markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
     from scripts.ci.release_diff_fingerprint import (
@@ -35,6 +36,7 @@ except ModuleNotFoundError:
         normalize_diff_fingerprint,
         pr_diff_fingerprint_matches,
     )
+    from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
 
 DEFAULT_API_URL = "https://api.github.com"
 TIMEOUT_SECONDS = 20
@@ -138,6 +140,7 @@ def parse_event(path: str) -> dict[str, Any]:
         "author": author,
         "is_same_repo": head_repo.casefold() == base_repo.casefold(),
         "draft": draft,
+        "raw_payload": raw,
     }
 
 
@@ -398,17 +401,55 @@ def check_skip(
     trusted_logins: frozenset[str] | None = None,
     *,
     commits_loader: Callable[[], list[dict[str, Any]] | None] | None = None,
+    repo_root: Path | str | None = None,
+    github_token: str | None = None,
+    api_url: str = DEFAULT_API_URL,
+    main_ref: str = "origin/main",
+    commit_fetcher: Callable[[str], dict[str, Any]] | None = None,
 ) -> tuple[int, str] | None:
     """Return (0, reason) if PR is exempt from release Owner gate, else None."""
+    _ = commits_loader  # Superseded by 5-proof trusted_main_sync verifier.
     logins = DEFAULT_TRUSTED_LOGINS if trusted_logins is None else trusted_logins
     if not event["base_ref"].startswith("release/"):
         return 0, f"Skipped: base_ref {event['base_ref']!r} is not a release/* branch."
     if event["draft"]:
         return 0, f"Skipped: PR #{event['number']} is a draft."
     if event["is_same_repo"] and is_valid_sync_branch(event["head_ref"]) and event["author"] in logins:
-        commits = commits_loader() if commits_loader is not None else None
-        if all_commits_trusted(commits, logins):
-            return 0, f"Skipped: trusted same-repo sync PR ({event['head_ref']} -> {event['base_ref']} by {event['author']})."
+        raw_payload = event.get("raw_payload")
+        if not isinstance(raw_payload, dict):
+            raw_payload = {
+                "pull_request": {
+                    "number": event["number"],
+                    "user": {"login": event["author"]},
+                    "base": {
+                        "ref": event["base_ref"],
+                        "sha": event.get("base_sha") or "",
+                        "repo": {"full_name": event["repo"]},
+                    },
+                    "head": {
+                        "ref": event["head_ref"],
+                        "sha": event["head_sha"],
+                        "repo": {"full_name": event["repo"] if event["is_same_repo"] else ""},
+                    },
+                }
+            }
+        decision = evaluate_trusted_main_sync(
+            raw_payload,
+            event_name="pull_request",
+            repository=str(event.get("repo") or ""),
+            repo_root=str(repo_root) if repo_root else os.getcwd(),
+            main_ref=main_ref,
+            trusted_logins=logins,
+            github_token=github_token,
+            api_base=api_url,
+            commit_fetcher=commit_fetcher,
+        )
+        if decision.exempt:
+            return (
+                0,
+                f"Skipped: trusted same-repo sync PR ({event['head_ref']} -> {event['base_ref']} "
+                f"by {event['author']}; {decision.proof_code}).",
+            )
     return None
 
 
@@ -600,15 +641,13 @@ def main(argv: list[str] | None = None) -> int:
         logins = trusted_logins_from_env()
         token = os.environ.get("GITHUB_TOKEN", "")
         api_url = os.environ.get("GITHUB_API_URL", DEFAULT_API_URL)
+        repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
         skipped = check_skip(
             event,
             logins,
-            commits_loader=lambda: fetch_pr_commits(
-                repo=event["repo"],
-                pr_number=event["number"],
-                token=token,
-                api_url=api_url,
-            ),
+            repo_root=repo_root,
+            github_token=token,
+            api_url=api_url,
         )
         if skipped is not None:
             code, msg = skipped
@@ -620,7 +659,6 @@ def main(argv: list[str] | None = None) -> int:
                 api_url=api_url,
             )
             signing_pubkey_pem, require_sig = signing_policy_from_env()
-            repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
             base_ref = (
                 (os.environ.get(BASE_REF_ENV) or "").strip()
                 or event.get("base_sha")

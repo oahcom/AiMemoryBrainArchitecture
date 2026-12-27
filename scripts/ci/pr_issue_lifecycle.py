@@ -841,6 +841,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if (ev_name == "push" or (ev_name not in ("pull_request", "pull_request_target") and "commits" in payload)) and ref.startswith("refs/heads/"):
             print(_sync_push(client, payload, ref.removeprefix("refs/heads/"), args.reason))
             return 0
+        trusted_sync_audit = _maybe_exempt_trusted_main_sync(
+            payload,
+            event_name=ev_name,
+            repository=args.repository,
+            repo_root=args.repo_root,
+            github_token=token,
+        )
+        if trusted_sync_audit:
+            raise ExemptedPR(trusted_sync_audit)
         ev = event_from_payload(payload, args.stage, args.reason)
         print(f"Lifecycle stage {ev.stage} synchronized to {len(LifecycleSyncEngine(client).sync(ev))} issue(s).")
         return 0

@@ -523,11 +523,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          if [ -f "_trusted_base/scripts/ci/trusted_main_sync.py" ] && sync_out="$(env -u PYTHONPATH python3 _trusted_base/scripts/ci/trusted_main_sync.py --event-path "$GITHUB_EVENT_PATH" --event-name "$GITHUB_EVENT_NAME" --repo "$GITHUB_REPOSITORY" --repo-root "." --main-ref "origin/main" 2>&1)"; then
+          if [ ! -f "_trusted_base/scripts/ci/trusted_main_sync.py" ]; then
+            echo "exempt=false" >> "$GITHUB_OUTPUT"
+            echo "trusted_main_sync_gate: not exempted (_trusted_base/scripts/ci/trusted_main_sync.py absent)"
+          elif sync_out="$(env -u PYTHONPATH python3 _trusted_base/scripts/ci/trusted_main_sync.py --event-path "$GITHUB_EVENT_PATH" --event-name "$GITHUB_EVENT_NAME" --repo "$GITHUB_REPOSITORY" --repo-root "." --main-ref "origin/main" 2>&1)"; then
             echo "exempt=true" >> "$GITHUB_OUTPUT"
             echo "::notice::EXEMPTED(trusted-main-sync-5proof): ${sync_out}"
           else
             echo "exempt=false" >> "$GITHUB_OUTPUT"
+            echo "trusted_main_sync_gate: not exempted (${sync_out})"
           fi
 
       - name: PR File Overlap Guard (pr-file-overlap-guard)
@@ -641,7 +645,7 @@ jobs:
             rm -rf _owner_gate_repo
             git init -q _owner_gate_repo
             git -C _owner_gate_repo remote add origin "${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY}.git"
-            git -C _owner_gate_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "${PR_BASE_REF}" "${PR_HEAD_SHA}"
+            git -C _owner_gate_repo -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --filter=blob:none origin "${PR_BASE_REF}" "+refs/heads/main:refs/remotes/origin/main" "${PR_HEAD_SHA}"
             repo_dir="_owner_gate_repo"
             export AIMBA_GIT_REPO_ROOT="${GITHUB_WORKSPACE}/_owner_gate_repo"
           fi
@@ -656,6 +660,11 @@ jobs:
             git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
             mkdir -p _trusted_base/scripts/ci
             git -C "$repo_dir" show "origin/main:scripts/ci/release_diff_fingerprint.py" > "_trusted_base/scripts/ci/release_diff_fingerprint.py" || { echo "::error::Release PR Owner Gate failed closed: scripts/ci/release_diff_fingerprint.py unavailable." >&2; exit 1; }
+          fi
+          if [ ! -f "_trusted_base/scripts/ci/trusted_main_sync.py" ] && grep -q "trusted_main_sync" "_trusted_base/scripts/ci/check_release_pr_owner_gate.py"; then
+            git -C "$repo_dir" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            mkdir -p _trusted_base/scripts/ci
+            git -C "$repo_dir" show "origin/main:scripts/ci/trusted_main_sync.py" > "_trusted_base/scripts/ci/trusted_main_sync.py" || { echo "::error::Release PR Owner Gate failed closed: scripts/ci/trusted_main_sync.py unavailable." >&2; exit 1; }
           fi
           env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_release_pr_owner_gate.py
 
@@ -710,7 +719,7 @@ jobs:
                 rm -rf "$linkage_repo"
                 git init -q "$linkage_repo"
                 git -C "$linkage_repo" remote add origin "$origin_url"
-                if ! git -C "$linkage_repo" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}" "${PR_HEAD_SHA}"; then
+                if ! git -C "$linkage_repo" -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/${PR_BASE_REF}:refs/remotes/origin/${PR_BASE_REF}" "+refs/heads/main:refs/remotes/origin/main" "${PR_HEAD_SHA}"; then
                   echo "::error::Fail-Closed: failed to fetch base/head history for fast-pass remediation gate." >&2
                   exit 1
                 fi

@@ -24,10 +24,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {ref: "${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.ref }}", fetch-depth: 1, persist-credentials: false}
       - name: Synchronize lifecycle
-        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_REPOSITORY: "${{ github.repository }}", GITHUB_EVENT_PATH: "${{ github.event_path }}", LIFECYCLE_STAGE: "${{ inputs.stage || '' }}", LIFECYCLE_REASON: "${{ inputs.reason || '' }}", DISPATCH_PR_NUMBER: "${{ inputs.pr_number || '' }}"}
+        env: {GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}", GITHUB_REPOSITORY: "${{ github.repository }}", GITHUB_EVENT_PATH: "${{ github.event_path }}", GITHUB_EVENT_NAME: "${{ github.event_name }}", AIMBA_OWNER_GATE_TRUSTED_LOGINS: "${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}", PR_BASE_REF: "${{ github.event.pull_request.base.ref || '' }}", PR_HEAD_REF: "${{ github.event.pull_request.head.ref || '' }}", PR_HEAD_SHA: "${{ github.event.pull_request.head.sha || '' }}", LIFECYCLE_STAGE: "${{ inputs.stage || '' }}", LIFECYCLE_REASON: "${{ inputs.reason || '' }}", DISPATCH_PR_NUMBER: "${{ inputs.pr_number || '' }}"}
         shell: bash
         run: |
           set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME:-}" = "pull_request" ] && [[ "${PR_BASE_REF:-}" == release/* ]] && [[ "${PR_HEAD_REF:-}" == sync/main-to-release-* ]]; then
+            auth_hdr="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+            if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+              git -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags --unshallow origin
+            fi
+            git -c "http.https://github.com/.extraheader=${auth_hdr}" fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" "${PR_HEAD_SHA}"
+          fi
           args=()
           [[ -z "$LIFECYCLE_STAGE" ]] || args+=(--stage "$LIFECYCLE_STAGE")
           [[ -z "$DISPATCH_PR_NUMBER" ]] || args+=(--pr-number "$DISPATCH_PR_NUMBER")

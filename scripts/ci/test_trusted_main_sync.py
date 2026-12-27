@@ -4,6 +4,9 @@
 from __future__ import annotations
 
 import json
+import contextlib
+import importlib.util
+import io
 import os
 from pathlib import Path
 import subprocess
@@ -16,7 +19,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from scripts.ci import pr_issue_lifecycle, trusted_main_sync
+from scripts.ci import (
+    check_pr_size_guard,
+    check_release_pr_owner_gate,
+    pr_issue_lifecycle,
+    trusted_main_sync,
+)
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -44,7 +52,7 @@ def _make_payload(
     head_ref: str = "sync/main-to-release-2026-12-27",
     base_sha: str,
     head_sha: str,
-    author: str = "oahcom0831-design",
+    author: str = "oahcom",
     head_repo: str = "oahcom/AiMemoryBrainArchitecture",
     base_repo: str = "oahcom/AiMemoryBrainArchitecture",
     labels: list[dict[str, str]] | None = None,
@@ -120,7 +128,7 @@ class TrustedMainSyncTests(unittest.TestCase):
             repository="oahcom/AiMemoryBrainArchitecture",
             repo_root=str(self.repo),
             commit_fetcher=lambda _sha: {
-                "author": {"login": "oahcom0831-design"},
+                "author": {"login": "oahcom"},
                 "committer": {"login": "web-flow"},
             },
         )
@@ -267,7 +275,7 @@ class TrustedMainSyncTests(unittest.TestCase):
             repository="oahcom/AiMemoryBrainArchitecture",
             repo_root=str(self.repo),
             commit_fetcher=lambda _sha: {
-                "author": {"login": "oahcom0831-design"},
+                "author": {"login": "oahcom"},
                 "committer": {"login": "untrusted-bot"},
             },
         )
@@ -407,6 +415,284 @@ class TrustedMainSyncTests(unittest.TestCase):
                 ]
             )
         self.assertEqual(rc, 1)
+
+    def test_default_trusted_logins_match_owner_gate_and_env_override(self) -> None:
+        self.assertEqual(
+            trusted_main_sync.DEFAULT_TRUSTED_LOGINS,
+            check_release_pr_owner_gate.DEFAULT_TRUSTED_LOGINS,
+        )
+        self.assertNotIn("oahcom0831-design", trusted_main_sync.DEFAULT_TRUSTED_LOGINS)
+        with mock.patch.dict(os.environ, {"AIMBA_OWNER_GATE_TRUSTED_LOGINS": ""}, clear=False):
+            dec_denied = trusted_main_sync.evaluate_trusted_main_sync(
+                _make_payload(
+                    author="oahcom0831-design",
+                    base_sha=self.release_sha,
+                    head_sha=self.main_sha,
+                ),
+                event_name="pull_request",
+                repository="oahcom/AiMemoryBrainArchitecture",
+                repo_root=str(self.repo),
+            )
+            self.assertFalse(dec_denied.exempt)
+            self.assertEqual(dec_denied.proof_code, "DENY_UNTRUSTED_PR_AUTHOR")
+        with mock.patch.dict(
+            os.environ, {"AIMBA_OWNER_GATE_TRUSTED_LOGINS": "oahcom0831-design"}, clear=False
+        ):
+            dec_allowed = trusted_main_sync.evaluate_trusted_main_sync(
+                _make_payload(
+                    author="oahcom0831-design",
+                    base_sha=self.release_sha,
+                    head_sha=self.main_sha,
+                ),
+                event_name="pull_request",
+                repository="oahcom/AiMemoryBrainArchitecture",
+                repo_root=str(self.repo),
+            )
+            self.assertTrue(dec_allowed.exempt, dec_allowed.reason)
+
+    def test_negative_cross_day_base_and_head_date_mismatch_rejected(self) -> None:
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(
+                base_ref="release/2026-12-27",
+                head_ref="sync/main-to-release-2026-12-26",
+                base_sha=self.release_sha,
+                head_sha=self.main_sha,
+            ),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_DATE_MISMATCH")
+
+    def test_negative_shallow_clone_fails_closed(self) -> None:
+        shallow_repo = Path(self._tmp.name) / "shallow_clone"
+        subprocess.run(
+            ["git", "clone", "--depth=1", f"file://{self.repo}", str(shallow_repo)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(_git(shallow_repo, "rev-parse", "--is-shallow-repository"), "true")
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=self.main_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(shallow_repo),
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_SHALLOW_OR_BAD_REPO")
+
+    def test_pr_issue_lifecycle_non_validate_only_exempt_and_forged_blocked(self) -> None:
+        event_file = self.repo / "sync_event.json"
+        # 1. Pure 5-proof sync PR without label or issue ref exits 0 without touching GitHub Issues API.
+        event_file.write_text(
+            json.dumps(_make_payload(base_sha=self.release_sha, head_sha=self.main_sha)),
+            encoding="utf-8",
+        )
+        with (
+            mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                    "GITHUB_TOKEN": "test-token",
+                    "AIMBA_OWNER_GATE_TRUSTED_LOGINS": "",
+                },
+                clear=False,
+            ),
+            mock.patch.object(
+                pr_issue_lifecycle,
+                "LifecycleSyncEngine",
+                side_effect=AssertionError("LifecycleSyncEngine must not run for exempted sync PR"),
+            ),
+        ):
+            rc_ok = pr_issue_lifecycle.main(
+                [
+                    "--event-path",
+                    str(event_file),
+                    "--repo",
+                    "oahcom/AiMemoryBrainArchitecture",
+                    "--repo-root",
+                    str(self.repo),
+                ]
+            )
+        self.assertEqual(rc_ok, 0)
+
+        # 2. Forged sync PR smuggling gate-wiring.txt is blocked (exit 1).
+        _git(self.repo, "checkout", "-b", "sync/main-to-release-2026-12-27", self.main_sha)
+        extra_sha = _commit_file(
+            self.repo, "scripts/ci/baselines/gate-wiring.txt", "extra\n", "extra change"
+        )
+        event_file.write_text(
+            json.dumps(_make_payload(base_sha=self.release_sha, head_sha=extra_sha)),
+            encoding="utf-8",
+        )
+        with (
+            mock.patch.dict(
+                os.environ,
+                {
+                    "GITHUB_EVENT_NAME": "pull_request",
+                    "GITHUB_REPOSITORY": "oahcom/AiMemoryBrainArchitecture",
+                    "GITHUB_TOKEN": "test-token",
+                    "AIMBA_OWNER_GATE_TRUSTED_LOGINS": "",
+                },
+                clear=False,
+            ),
+            mock.patch.object(
+                trusted_main_sync,
+                "_fetch_github_commit",
+                return_value={"author": {"login": "oahcom"}, "committer": {"login": "oahcom"}},
+            ),
+        ):
+            rc_bad = pr_issue_lifecycle.main(
+                [
+                    "--event-path",
+                    str(event_file),
+                    "--repo",
+                    "oahcom/AiMemoryBrainArchitecture",
+                    "--repo-root",
+                    str(self.repo),
+                ]
+            )
+        self.assertEqual(rc_bad, 1)
+
+    def test_pr_size_guard_blocks_forged_sync_branch_name_only(self) -> None:
+        _git(self.repo, "checkout", "-b", "sync/main-to-release-2026-12-27", self.release_sha)
+        for i in range(52):
+            p = self.repo / f"src/f_{i:02d}.py"
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(f"v = {i}\n", encoding="utf-8")
+        _git(self.repo, "add", "-A")
+        _git(self.repo, "commit", "-m", "forged oversized sync")
+        forged_sha = _git(self.repo, "rev-parse", "HEAD")
+
+        rc, msg = check_pr_size_guard.evaluate_pr_size(
+            base=self.release_sha,
+            head=forged_sha,
+            head_ref="sync/main-to-release-2026-12-27",
+            base_ref="release/2026-12-27",
+            repo_root=self.repo,
+        )
+        self.assertEqual(rc, 1, msg)
+        self.assertIn("exceeds limit", msg)
+
+    def test_owner_gate_blocks_sync_pr_smuggling_gate_wiring(self) -> None:
+        # Clean zero-diff sync PR is exempted.
+        clean_payload = _make_payload(base_sha=self.release_sha, head_sha=self.main_sha)
+        event_file = self.repo / "owner_event.json"
+        event_file.write_text(json.dumps(clean_payload), encoding="utf-8")
+        clean_ev = check_release_pr_owner_gate.parse_event(str(event_file))
+        skipped = check_release_pr_owner_gate.check_skip(
+            clean_ev,
+            check_release_pr_owner_gate.DEFAULT_TRUSTED_LOGINS,
+            repo_root=self.repo,
+            github_token="test-token",
+        )
+        self.assertIsNotNone(skipped)
+        assert skipped is not None
+        self.assertEqual(skipped[0], 0)
+
+        # Smuggling scripts/ci/baselines/gate-wiring.txt must NOT be exempted.
+        _git(self.repo, "checkout", "-b", "sync/main-to-release-2026-12-27", self.main_sha)
+        extra_sha = _commit_file(
+            self.repo,
+            "scripts/ci/baselines/gate-wiring.txt",
+            "smuggled\n",
+            "smuggle gate-wiring",
+        )
+        bad_payload = _make_payload(base_sha=self.release_sha, head_sha=extra_sha)
+        event_file.write_text(json.dumps(bad_payload), encoding="utf-8")
+        bad_ev = check_release_pr_owner_gate.parse_event(str(event_file))
+        skipped_bad = check_release_pr_owner_gate.check_skip(
+            bad_ev,
+            check_release_pr_owner_gate.DEFAULT_TRUSTED_LOGINS,
+            repo_root=self.repo,
+            github_token="test-token",
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertIsNone(skipped_bad)
+
+    def test_check_bilingual_docs_trusted_main_sync_exempt_end_to_end(self) -> None:
+        script_path = REPO_ROOT / "scripts" / "check_bilingual_docs.py"
+        spec = importlib.util.spec_from_file_location("check_bilingual_docs_e2e", script_path)
+        assert spec is not None and spec.loader is not None
+        gate = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gate)
+
+        def _run_bilingual(
+            repo: Path, base: str, head: str, *, exempt_flag: bool, pr_body: str = ""
+        ) -> tuple[int, str]:
+            bl = repo / "scripts" / "bilingual-baseline.txt"
+            ci_bl = repo / "scripts" / "ci" / "baselines" / "bilingual-docs.txt"
+            bl.parent.mkdir(parents=True, exist_ok=True)
+            ci_bl.parent.mkdir(parents=True, exist_ok=True)
+            bl.write_text("", encoding="utf-8")
+            ci_bl.write_text("", encoding="utf-8")
+            out_buf, err_buf = io.StringIO(), io.StringIO()
+            argv = ["check_bilingual_docs.py"] + (
+                ["--trusted-main-sync-exempt"] if exempt_flag else []
+            )
+            env = {
+                "GITHUB_EVENT_NAME": "pull_request",
+                "BASE_SHA": base,
+                "HEAD_SHA": head,
+                "PR_BODY": pr_body,
+            }
+            with (
+                mock.patch.object(gate, "ROOT", repo),
+                mock.patch.object(gate, "BASELINE_PATH", bl),
+                mock.patch.object(gate, "CI_BASELINE_PATH", ci_bl),
+                mock.patch.object(gate, "check_prompt_library", return_value=[]),
+                mock.patch.object(gate, "check_embedded_registration_history", return_value=[]),
+                mock.patch.object(sys, "argv", argv),
+                mock.patch.dict(os.environ, env, clear=False),
+                contextlib.redirect_stdout(out_buf),
+                contextlib.redirect_stderr(err_buf),
+            ):
+                rc = gate.main()
+            return rc, out_buf.getvalue() + err_buf.getvalue()
+
+        b_repo = Path(self._tmp.name) / "bilingual_repo"
+        b_repo.mkdir()
+        _git(b_repo, "init", "-b", "main")
+        _git(b_repo, "config", "user.name", "Test User")
+        _git(b_repo, "config", "user.email", "test@example.com")
+        base_sha = _commit_file(b_repo, "README.md", "# seed\n", "seed")
+
+        # 1. Empty diff passes with --trusted-main-sync-exempt, fails without it.
+        rc_empty_ok, out_empty_ok = _run_bilingual(b_repo, base_sha, base_sha, exempt_flag=True)
+        self.assertEqual(rc_empty_ok, 0, out_empty_ok)
+        self.assertIn("TRUSTED_MAIN_SYNC_EXEMPT", out_empty_ok)
+        rc_empty_fail, out_empty_fail = _run_bilingual(b_repo, base_sha, base_sha, exempt_flag=False)
+        self.assertEqual(rc_empty_fail, 2, out_empty_fail)
+        self.assertIn("NOT_APPLICABLE", out_empty_fail)
+
+        # 2. Non-empty paired bilingual doc change without PR-body manifest passes when exempt, fails otherwise.
+        for rel, text in (
+            ("00-governance/sync-doc.md", "# Source\n"),
+            ("docs/en/00-governance/sync-doc.md", "# EN\n"),
+            ("docs/zh-CN/00-governance/sync-doc.md", "# ZH\n"),
+        ):
+            p = b_repo / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+        _git(b_repo, "add", "-A")
+        _git(b_repo, "commit", "-m", "add paired docs")
+        paired_sha = _git(b_repo, "rev-parse", "HEAD")
+        rc_paired_ok, out_paired_ok = _run_bilingual(b_repo, base_sha, paired_sha, exempt_flag=True)
+        self.assertEqual(rc_paired_ok, 0, out_paired_ok)
+        rc_paired_fail, _ = _run_bilingual(b_repo, base_sha, paired_sha, exempt_flag=False)
+        self.assertEqual(rc_paired_fail, 1)
+
+        # 3. Adding a new unpaired bilingual gap is STILL blocked even with --trusted-main-sync-exempt.
+        gap_sha = _commit_file(b_repo, "00-governance/unpaired-gap.md", "# Gap\n", "add gap")
+        rc_gap, out_gap = _run_bilingual(b_repo, paired_sha, gap_sha, exempt_flag=True)
+        self.assertEqual(rc_gap, 2, out_gap)
+        self.assertIn("New bilingual gap outside frozen baseline", out_gap)
 
 
 if __name__ == "__main__":
