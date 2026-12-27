@@ -29,7 +29,21 @@ run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_
 run_check "test_check_pr_size_guard" python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
 TRUSTED_MAIN_SYNC_EXEMPT=0
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-  if sync_proof_out="$(python3 scripts/ci/trusted_main_sync.py --event-path "${GITHUB_EVENT_PATH:-}" --event-name "${GITHUB_EVENT_NAME:-}" --repo "${GITHUB_REPOSITORY:-}" --repo-root "." --main-ref "origin/main" 2>&1)"; then
+  TRUSTED_SYNC_DIR="_trusted_base/scripts/ci"
+  TRUSTED_SYNC_SCRIPT="${TRUSTED_SYNC_DIR}/trusted_main_sync.py"
+  mkdir -p "$TRUSTED_SYNC_DIR"
+  rm -f "$TRUSTED_SYNC_SCRIPT" "${TRUSTED_SYNC_DIR}/markdown_strip.py"
+  if [ -n "${BASE_SHA:-}" ] \
+    && git show "${BASE_SHA}:scripts/ci/trusted_main_sync.py" > "$TRUSTED_SYNC_SCRIPT" 2>/dev/null \
+    && git show "${BASE_SHA}:scripts/ci/markdown_strip.py" > "${TRUSTED_SYNC_DIR}/markdown_strip.py" 2>/dev/null; then
+    :
+  else
+    rm -f "$TRUSTED_SYNC_SCRIPT" "${TRUSTED_SYNC_DIR}/markdown_strip.py"
+    echo "trusted_main_sync not exempted (trusted copy unavailable from base ${BASE_SHA:-unset})"
+  fi
+  if [ ! -f "$TRUSTED_SYNC_SCRIPT" ]; then
+    TRUSTED_MAIN_SYNC_EXEMPT=0
+  elif sync_proof_out="$(env -u PYTHONPATH python3 "$TRUSTED_SYNC_SCRIPT" --event-path "${GITHUB_EVENT_PATH:-}" --event-name "${GITHUB_EVENT_NAME:-}" --repo "${GITHUB_REPOSITORY:-}" --repo-root "." --main-ref "origin/main" 2>&1)"; then
     TRUSTED_MAIN_SYNC_EXEMPT=1
     echo "::notice::EXEMPTED(trusted-main-sync-5proof): ${sync_proof_out}"
   else

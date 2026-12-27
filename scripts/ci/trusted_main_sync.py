@@ -14,9 +14,12 @@ input, shallow checkout, git error, or unverifiable commit identity):
   4. PR author and all non-`origin/main` commit authors/committers are in the
      trusted release-train login set (`web-flow` allowed as committer).
   5. Zero extra file changes relative to `origin/main` and `base` (`head_sha`
-     is an ancestor of `origin/main`, OR a clean 2-parent merge of an ancestor
+     is an ancestor of `origin/main`; OR a clean 2-parent merge of an ancestor
      of `base` and an ancestor of `origin/main` whose `merge-tree --write-tree`
-     equals `head_sha^{tree}`).
+     equals `head_sha^{tree}`; OR a release-train single-parent linear sync
+     commit whose parent is `base`/its ancestor, whose `Synced-Main-SHA`
+     trailer names an ancestor of `origin/main`, and whose tree equals the
+     clean incremental merge-tree of `base` with that synced main snapshot).
 """
 
 from __future__ import annotations
@@ -50,6 +53,7 @@ DEFAULT_TRUSTED_LOGINS: frozenset[str] = frozenset(
 )
 TRUSTED_COMMITTER_EXTRAS: frozenset[str] = frozenset({"web-flow"})
 MAX_NON_MAIN_COMMITS = 20
+SYNCED_MAIN_TRAILER_KEY = "Synced-Main-SHA"
 
 
 @dataclass(frozen=True)
@@ -116,6 +120,123 @@ def _git_tree_sha(repo_root: str, rev: str) -> str | None:
 def _git_is_ancestor(repo_root: str, ancestor: str, descendant: str) -> bool:
     proc = _run_git(repo_root, ["merge-base", "--is-ancestor", ancestor, descendant])
     return proc.returncode == 0
+
+
+def _git_parents(repo_root: str, rev: str) -> list[str] | None:
+    proc = _run_git(repo_root, ["rev-list", "--parents", "-n", "1", rev])
+    if proc.returncode != 0:
+        return None
+    tokens = proc.stdout.strip().split()
+    if not tokens or tokens[0].lower() != rev.lower():
+        return None
+    return [token.lower() for token in tokens[1:]]
+
+
+def _git_trailer_values(repo_root: str, rev: str, key: str) -> list[str] | None:
+    proc = _run_git(
+        repo_root,
+        ["show", "-s", f"--format=%(trailers:key={key},valueonly)", rev],
+    )
+    if proc.returncode != 0:
+        return None
+    return [line.strip().lower() for line in proc.stdout.splitlines() if line.strip()]
+
+
+def _commit_identity_trusted(
+    commit_fetcher: Callable[[str], Mapping[str, object]],
+    commit_sha: str,
+    allowed_author: AbstractSet[str],
+    allowed_committer: AbstractSet[str],
+) -> bool:
+    try:
+        meta = commit_fetcher(commit_sha)
+    except (OSError, ValueError, urlerror.URLError):
+        return False
+    if not isinstance(meta, Mapping):
+        return False
+    author_obj = meta.get("author") if isinstance(meta.get("author"), Mapping) else {}
+    committer_obj = meta.get("committer") if isinstance(meta.get("committer"), Mapping) else {}
+    author = str(author_obj.get("login") or "").strip().lower()
+    committer = str(committer_obj.get("login") or "").strip().lower()
+    return author in allowed_author and committer in allowed_committer
+
+
+def _is_valid_incremental_base(
+    repo_root: str,
+    *,
+    prev_sha: str,
+    main_sha: str,
+    release_sha: str,
+    merge_base: str,
+) -> bool:
+    if prev_sha == main_sha or not SHA_RE.fullmatch(prev_sha):
+        return False
+    if _git_commit_sha(repo_root, prev_sha) != prev_sha:
+        return False
+    if not _git_is_ancestor(repo_root, prev_sha, main_sha):
+        return False
+    if _git_is_ancestor(repo_root, prev_sha, release_sha):
+        return False
+    fp_proc = _run_git(repo_root, ["rev-list", "--first-parent", f"{merge_base}..{main_sha}"])
+    if fp_proc.returncode != 0:
+        return False
+    return prev_sha in {line.strip().lower() for line in fp_proc.stdout.splitlines() if line.strip()}
+
+
+def _find_previous_trusted_synced_main_sha(
+    repo_root: str,
+    *,
+    release_sha: str,
+    main_sha: str,
+    allowed_author: AbstractSet[str],
+    allowed_committer: AbstractSet[str],
+    commit_fetcher: Callable[[str], Mapping[str, object]] | None,
+) -> str | None:
+    """Mirror release_train_main_sync._find_latest_trusted_synced_main_sha."""
+    if commit_fetcher is None:
+        return None
+    mb_proc = _run_git(repo_root, ["merge-base", main_sha, release_sha])
+    if mb_proc.returncode != 0:
+        return None
+    merge_base = mb_proc.stdout.strip().lower()
+    if not SHA_RE.fullmatch(merge_base):
+        return None
+    log_proc = _run_git(
+        repo_root,
+        [
+            "log",
+            "--first-parent",
+            "--format=%x1e%H%x1f%(trailers:key=Synced-Main-SHA,valueonly)",
+            f"{merge_base}..{release_sha}",
+        ],
+    )
+    if log_proc.returncode != 0:
+        return None
+    for record in log_proc.stdout.split("\x1e"):
+        if not record.strip():
+            continue
+        parts = record.split("\x1f", 1)
+        if len(parts) != 2:
+            continue
+        commit_sha = parts[0].strip().lower()
+        raw_vals = [line.strip().lower() for line in parts[1].splitlines() if line.strip()]
+        if not raw_vals or not SHA_RE.fullmatch(commit_sha):
+            continue
+        if not _commit_identity_trusted(commit_fetcher, commit_sha, allowed_author, allowed_committer):
+            continue
+        if any(not SHA_RE.fullmatch(val) for val in raw_vals) or len(set(raw_vals)) != 1:
+            return None
+        prev_sha = raw_vals[-1]
+        if _is_valid_incremental_base(
+            repo_root,
+            prev_sha=prev_sha,
+            main_sha=main_sha,
+            release_sha=release_sha,
+            merge_base=merge_base,
+        ):
+            return prev_sha
+        return None
+    return None
 
 
 def _fetch_github_commit(
@@ -339,11 +460,12 @@ def evaluate_trusted_main_sync(
             head_sha=head_sha,
             main_sha=main_sha,
         )
+    allowed_committers = allowed | TRUSTED_COMMITTER_EXTRAS
+    fetcher: Callable[[str], Mapping[str, object]] | None = commit_fetcher
     if non_main_commits:
         token = github_token if github_token is not None else (
             os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
         )
-        fetcher = commit_fetcher
         if fetcher is None:
             if not token:
                 return _deny(
@@ -357,7 +479,6 @@ def evaluate_trusted_main_sync(
                     main_sha=main_sha,
                 )
             fetcher = lambda sha: _fetch_github_commit(repository, sha, token, api_base)
-        allowed_committers = allowed | TRUSTED_COMMITTER_EXTRAS
         for commit_sha in non_main_commits:
             try:
                 meta = fetcher(commit_sha)
@@ -407,10 +528,8 @@ def evaluate_trusted_main_sync(
             main_sha=main_sha,
         )
 
-    # Path B: head_sha is a clean 2-parent merge of (ancestor of base, ancestor of main)
-    # whose mechanical `git merge-tree --write-tree p1 p2` matches head_sha^{tree}.
-    parents_proc = _run_git(repo_root, ["rev-list", "--parents", "-n", "1", head_sha])
-    if parents_proc.returncode != 0:
+    parents = _git_parents(repo_root, head_sha)
+    if parents is None:
         return _deny(
             "DENY_GIT_PARENTS_FAILED",
             f"failed to inspect parents of {head_sha}",
@@ -421,11 +540,111 @@ def evaluate_trusted_main_sync(
             head_sha=head_sha,
             main_sha=main_sha,
         )
-    tokens = parents_proc.stdout.strip().split()
-    if len(tokens) != 3 or tokens[0].lower() != head_sha:
-        return _deny(
-            "DENY_EXTRA_FILE_CHANGES",
-            f"head {head_sha[:12]} is neither an ancestor of {main_ref} nor a 2-parent merge commit",
+
+    # Path C: release-train linear sync commit shape.
+    # release_train_main_sync._create_linear_sync_commit writes a single-parent
+    # commit (parent == release tip) with a Synced-Main-SHA trailer and the tree
+    # produced by replaying/incrementally merging main since the last trusted
+    # sync marker. Verify exactly that invariant; anything else fails closed.
+    if len(parents) == 1:
+        parent_sha = parents[0]
+        if not _git_is_ancestor(repo_root, parent_sha, base_sha):
+            return _deny(
+                "DENY_EXTRA_FILE_CHANGES",
+                f"single-parent head {head_sha[:12]} parent {parent_sha[:12]} is not {base_sha[:12]} or an ancestor of base",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        trailer_vals = _git_trailer_values(repo_root, head_sha, SYNCED_MAIN_TRAILER_KEY)
+        if (
+            trailer_vals is None
+            or not trailer_vals
+            or any(not SHA_RE.fullmatch(val) for val in trailer_vals)
+            or len(set(trailer_vals)) != 1
+        ):
+            return _deny(
+                "DENY_EXTRA_FILE_CHANGES",
+                f"single-parent head {head_sha[:12]} lacks exactly one valid Synced-Main-SHA trailer",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        synced_main_sha = trailer_vals[-1]
+        if not _git_commit_sha(repo_root, synced_main_sha) or not _git_is_ancestor(
+            repo_root, synced_main_sha, main_sha
+        ):
+            return _deny(
+                "DENY_EXTRA_FILE_CHANGES",
+                f"single-parent sync trailer Synced-Main-SHA {synced_main_sha[:12]} is not an ancestor of {main_ref} {main_sha[:12]}",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        prev_synced_main = _find_previous_trusted_synced_main_sha(
+            repo_root,
+            release_sha=base_sha,
+            main_sha=synced_main_sha,
+            allowed_author=allowed,
+            allowed_committer=allowed_committers,
+            commit_fetcher=fetcher,
+        )
+        merge_tree_args = ["merge-tree", "--write-tree"]
+        if prev_synced_main:
+            merge_tree_args.append(f"--merge-base={prev_synced_main}")
+        merge_tree_args.extend([base_sha, synced_main_sha])
+        merge_tree_proc = _run_git(repo_root, merge_tree_args)
+        if merge_tree_proc.returncode != 0:
+            return _deny(
+                "DENY_NON_CLEAN_MERGE",
+                f"merge-tree --write-tree failed for single-parent sync base={base_sha[:12]} "
+                f"main={synced_main_sha[:12]} merge-base={(prev_synced_main or 'default')[:12]}",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        expected_tree = (
+            merge_tree_proc.stdout.splitlines()[0].strip().lower()
+            if merge_tree_proc.stdout.strip()
+            else ""
+        )
+        actual_tree = _git_tree_sha(repo_root, head_sha) or ""
+        if not SHA_RE.fullmatch(expected_tree) or expected_tree != actual_tree:
+            return _deny(
+                "DENY_EXTRA_FILE_CHANGES",
+                f"single-parent sync commit {head_sha[:12]} tree {actual_tree[:12]} differs from clean "
+                f"incremental merge-tree {expected_tree[:12]} (extra/manual edits detected)",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
+        merge_base_note = (
+            f" merge-base={prev_synced_main[:12]}" if prev_synced_main else " merge-base=default"
+        )
+        return TrustedMainSyncDecision(
+            exempt=True,
+            reason=(
+                f"5-proof verified zero-diff main->release sync "
+                f"(single-parent train sync {head_sha[:12]} parent={parent_sha[:12]} "
+                f"synced-main={synced_main_sha[:12]} tree={actual_tree[:12]} "
+                f"matches incremental merge-tree{merge_base_note})"
+            ),
+            proof_code="EXEMPT_TRUSTED_LINEAR_SYNC",
             pr_number=pr_number,
             base_ref=base_ref,
             head_ref=head_ref,
@@ -433,7 +652,21 @@ def evaluate_trusted_main_sync(
             head_sha=head_sha,
             main_sha=main_sha,
         )
-    p1, p2 = tokens[1].lower(), tokens[2].lower()
+
+    # Path B: head_sha is a clean 2-parent merge of (ancestor of base, ancestor of main)
+    # whose mechanical `git merge-tree --write-tree p1 p2` matches head_sha^{tree}.
+    if len(parents) != 2:
+        return _deny(
+            "DENY_EXTRA_FILE_CHANGES",
+            f"head {head_sha[:12]} is neither an ancestor of {main_ref}, a 2-parent merge commit, nor a single-parent train sync commit",
+            pr_number=pr_number,
+            base_ref=base_ref,
+            head_ref=head_ref,
+            base_sha=base_sha,
+            head_sha=head_sha,
+            main_sha=main_sha,
+        )
+    p1, p2 = parents
     parents_match = (
         (_git_is_ancestor(repo_root, p1, base_sha) and _git_is_ancestor(repo_root, p2, main_sha))
         or (_git_is_ancestor(repo_root, p2, base_sha) and _git_is_ancestor(repo_root, p1, main_sha))

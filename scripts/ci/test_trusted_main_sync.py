@@ -46,6 +46,26 @@ def _commit_file(repo: Path, relpath: str, content: str, message: str) -> str:
     return _git(repo, "rev-parse", "HEAD")
 
 
+def _tree_of_merge(repo: Path, base: str, main: str, *, merge_base: str | None = None) -> str:
+    args = ["merge-tree", "--write-tree"]
+    if merge_base:
+        args.append(f"--merge-base={merge_base}")
+    args.extend([base, main])
+    return _git(repo, *args).splitlines()[0].strip()
+
+
+def _commit_linear_sync(
+    repo: Path,
+    *,
+    base_sha: str,
+    tree_sha: str,
+    trailer_sha: str,
+    subject: str = "chore(release-train): sync main into release/2026-12-27",
+) -> str:
+    message = f"{subject}\n\nSynced-Main-SHA: {trailer_sha}\n"
+    return _git(repo, "commit-tree", tree_sha, "-p", base_sha, "-m", message)
+
+
 def _make_payload(
     *,
     base_ref: str = "release/2026-12-27",
@@ -737,6 +757,221 @@ class TrustedMainSyncTests(unittest.TestCase):
         rc_gap, out_gap = _run_bilingual(b_repo, paired_sha, gap_sha, exempt_flag=True)
         self.assertEqual(rc_gap, 2, out_gap)
         self.assertIn("New bilingual gap outside frozen baseline", out_gap)
+
+
+    def test_positive_single_parent_linear_sync_trailer_exempted(self) -> None:
+        expected_tree = _tree_of_merge(self.repo, self.release_sha, self.main_sha)
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=expected_tree,
+            trailer_sha=self.main_sha,
+        )
+        payload = _make_payload(base_sha=self.release_sha, head_sha=head_sha)
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            payload,
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertTrue(dec.exempt, dec.reason)
+        self.assertEqual(dec.proof_code, "EXEMPT_TRUSTED_LINEAR_SYNC")
+        self.assertIn("single-parent train sync", dec.reason)
+
+    def test_positive_single_parent_incremental_sync_uses_previous_trusted_trailer(self) -> None:
+        first_tree = _tree_of_merge(self.repo, self.release_sha, self.main_sha)
+        prev_marker = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=first_tree,
+            trailer_sha=self.main_sha,
+        )
+        _git(self.repo, "checkout", "-b", "release/2026-12-27-next", prev_marker)
+        release_tip = _commit_file(self.repo, "release-next.txt", "release next\n", "release next")
+        _git(self.repo, "checkout", "main")
+        main_next = _commit_file(self.repo, "main-next.txt", "main next\n", "main next")
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", main_next)
+
+        expected_tree = _tree_of_merge(
+            self.repo, release_tip, main_next, merge_base=self.main_sha
+        )
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=release_tip,
+            tree_sha=expected_tree,
+            trailer_sha=main_next,
+        )
+        payload = _make_payload(base_sha=release_tip, head_sha=head_sha)
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            payload,
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertTrue(dec.exempt, dec.reason)
+        self.assertEqual(dec.proof_code, "EXEMPT_TRUSTED_LINEAR_SYNC")
+        self.assertIn(f"merge-base={self.main_sha[:12]}", dec.reason)
+
+    def test_negative_single_parent_linear_sync_tampered_tree_blocked(self) -> None:
+        _git(self.repo, "checkout", "-b", "forged-tree", self.main_sha)
+        forged = _commit_file(
+            self.repo,
+            "scripts/ci/baselines/gate-wiring.txt",
+            "smuggled in linear sync\n",
+            "forged extra change",
+        )
+        forged_tree = _git(self.repo, "rev-parse", f"{forged}^{{tree}}")
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=forged_tree,
+            trailer_sha=self.main_sha,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_EXTRA_FILE_CHANGES")
+        self.assertIn("differs from clean incremental merge-tree", dec.reason)
+
+    def test_negative_single_parent_linear_sync_trailer_mismatch_blocked(self) -> None:
+        expected_tree = _tree_of_merge(self.repo, self.release_sha, self.main_sha)
+        trusted = lambda _sha: {
+            "author": {"login": "oahcom"},
+            "committer": {"login": "oahcom"},
+        }
+
+        # Trailer pointing at a commit that is not an ancestor of origin/main.
+        wrong_target = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=expected_tree,
+            trailer_sha=self.release_sha,
+        )
+        dec_not_main = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=wrong_target),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=trusted,
+        )
+        self.assertFalse(dec_not_main.exempt)
+        self.assertEqual(dec_not_main.proof_code, "DENY_EXTRA_FILE_CHANGES")
+        self.assertIn("is not an ancestor of", dec_not_main.reason)
+
+        # Conflicting duplicate trailers must fail closed.
+        dup_msg = (
+            "chore(release-train): sync main into release/2026-12-27\n\n"
+            f"Synced-Main-SHA: {self.main_sha}\n"
+            f"Synced-Main-SHA: {self.release_sha}\n"
+        )
+        duplicate = _git(
+            self.repo, "commit-tree", expected_tree, "-p", self.release_sha, "-m", dup_msg
+        )
+        dec_dup = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=duplicate),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=trusted,
+        )
+        self.assertFalse(dec_dup.exempt)
+        self.assertEqual(dec_dup.proof_code, "DENY_EXTRA_FILE_CHANGES")
+
+        # Missing trailer must fail closed.
+        missing = _git(
+            self.repo,
+            "commit-tree",
+            expected_tree,
+            "-p",
+            self.release_sha,
+            "-m",
+            "chore(release-train): sync main into release/2026-12-27",
+        )
+        dec_missing = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=missing),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=trusted,
+        )
+        self.assertFalse(dec_missing.exempt)
+        self.assertEqual(dec_missing.proof_code, "DENY_EXTRA_FILE_CHANGES")
+
+    def test_negative_single_parent_linear_sync_untrusted_identity_blocked(self) -> None:
+        expected_tree = _tree_of_merge(self.repo, self.release_sha, self.main_sha)
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=expected_tree,
+            trailer_sha=self.main_sha,
+        )
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "regular-collaborator"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_UNTRUSTED_COMMIT_IDENTITY")
+
+    def test_negative_single_parent_linear_sync_shallow_clone_fails_closed(self) -> None:
+        expected_tree = _tree_of_merge(self.repo, self.release_sha, self.main_sha)
+        head_sha = _commit_linear_sync(
+            self.repo,
+            base_sha=self.release_sha,
+            tree_sha=expected_tree,
+            trailer_sha=self.main_sha,
+        )
+        shallow_repo = Path(self._tmp.name) / "shallow_linear_sync"
+        subprocess.run(
+            ["git", "clone", "--depth=1", f"file://{self.repo}", str(shallow_repo)],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(_git(shallow_repo, "rev-parse", "--is-shallow-repository"), "true")
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=self.release_sha, head_sha=head_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(shallow_repo),
+            commit_fetcher=lambda _sha: {
+                "author": {"login": "oahcom"},
+                "committer": {"login": "oahcom"},
+            },
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_SHALLOW_OR_BAD_REPO")
+
+    def test_gov_doc_001_uses_trusted_base_trusted_main_sync_copy(self) -> None:
+        step = (REPO_ROOT / "scripts" / "ci" / "run_gov_doc_001_step.sh").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn('TRUSTED_SYNC_DIR="_trusted_base/scripts/ci"', step)
+        self.assertIn('git show "${BASE_SHA}:scripts/ci/trusted_main_sync.py"', step)
+        self.assertIn('git show "${BASE_SHA}:scripts/ci/markdown_strip.py"', step)
+        self.assertIn('env -u PYTHONPATH python3 "$TRUSTED_SYNC_SCRIPT"', step)
+        self.assertNotIn("python3 scripts/ci/trusted_main_sync.py", step)
 
 
 if __name__ == "__main__":
