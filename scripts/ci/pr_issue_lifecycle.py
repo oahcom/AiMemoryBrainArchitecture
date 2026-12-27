@@ -718,6 +718,34 @@ def _run_remediation_clearance_in_process(
         "net_diff_sha256": dec.net_diff_sha256,
     }
 
+def _maybe_exempt_trusted_main_sync(
+    payload: Mapping[str, object],
+    *,
+    event_name: str,
+    repository: str,
+    repo_root: str = ".",
+    github_token: str | None = None,
+) -> str | None:
+    pr = payload.get("pull_request")
+    if not isinstance(pr, Mapping):
+        return None
+    labels = {str(x.get("name", "")) for x in pr.get("labels") or [] if isinstance(x, Mapping)}
+    body = str(pr.get("body") or "")
+    if "no-issue-required" in labels or parse_issue_references(body):
+        return None
+    try:
+        from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
+    except ImportError:
+        from trusted_main_sync import evaluate_trusted_main_sync  # type: ignore[no-redef]
+    decision = evaluate_trusted_main_sync(
+        payload,
+        event_name=event_name,
+        repository=repository,
+        repo_root=repo_root,
+        github_token=github_token,
+    )
+    return f"EXEMPTED: {decision.proof_code} ({decision.reason})" if decision.exempt else None
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     for opt, kw in (
@@ -776,6 +804,15 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.validate_only:
             tok = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or None
             gh_client = GitHubIssueClient(args.repository, token=tok) if args.repository else None
+            trusted_sync_audit = _maybe_exempt_trusted_main_sync(
+                payload,
+                event_name=ev_name,
+                repository=args.repository,
+                repo_root=args.repo_root,
+                github_token=tok,
+            )
+            if trusted_sync_audit:
+                raise ExemptedPR(trusted_sync_audit)
             ev = event_from_payload(payload, args.stage, args.reason, resolver=gh_client.get_issue if gh_client else None)
             rem_audit = _run_remediation_gate_in_process(
                 payload,

@@ -118,3 +118,7 @@ opencode run "$(cat 14-ai-development/OPENCODE-AGENT-GUARDRAILS-001.zh-CN.md 14-
 ```html
 <!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"0123456789abcdef0123456789abcdef01234567","worker_session":"11111111-1111-4111-8111-111111111111","reviewer_1":"22222222-2222-4222-8222-222222222222","reviewer_2":"33333333-3333-4333-8333-333333333333","verdict":"APPROVE_2X","reviewer_1_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_reply":"Final Verdict: APPROVE","reviewer_2_reply":"Final Verdict: APPROVE"} -->
 ```
+
+**审查证据发布入口（`oahcom/aimba-release-train`）：**
+- 审查前提示词自检：`python3 scripts/ci/publish_review_evidence.py prompt-check --help`
+- 核验归档并发布证据：`python3 scripts/ci/publish_review_evidence.py submit --help`（操作手册见 `oahcom/aimba-release-train` `docs/RELEASE_TRAIN_MANUAL.zh-CN.md` / `docs/RELEASE_TRAIN_MANUAL.en.md`）

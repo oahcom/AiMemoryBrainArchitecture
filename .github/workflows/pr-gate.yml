@@ -172,6 +172,7 @@ jobs:
           CHECK_RUN_NAME: GOV-DOC-001 structural checks
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
+          AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
           GITHUB_RUN_ID: ${{ github.run_id }}
           GITHUB_RUN_ATTEMPT: ${{ github.run_attempt }}
           GITHUB_EVENT_NAME: ${{ github.event_name }}
@@ -510,9 +511,28 @@ jobs:
           fi
           env -u PYTHONPATH python3 _trusted_base/scripts/ci/check_pr_base_release_guard.py "$GH_EVENT_PATH"
 
+      - name: Evaluate 5-proof trusted zero-diff main->release sync exemption
+        id: trusted_main_sync_gate
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "_trusted_base/scripts/ci/trusted_main_sync.py" ] && sync_out="$(env -u PYTHONPATH python3 _trusted_base/scripts/ci/trusted_main_sync.py --event-path "$GITHUB_EVENT_PATH" --event-name "$GITHUB_EVENT_NAME" --repo "$GITHUB_REPOSITORY" --repo-root "." --main-ref "origin/main" 2>&1)"; then
+            echo "exempt=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::EXEMPTED(trusted-main-sync-5proof): ${sync_out}"
+          else
+            echo "exempt=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: PR File Overlap Guard (pr-file-overlap-guard)
         id: pr_file_overlap_guard
-        if: always() && !cancelled() && github.event_name == 'pull_request' && (startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) || github.event.label.name == 'overlap:merge' || github.event.label.name == 'overlap:replace' || github.event.label.name == 'overlap:revert-old') && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.trusted_main_sync_gate.outputs.exempt != 'true' && (startsWith(github.base_ref, 'release/') || startsWith(github.base_ref, 'hotfix/') || (github.base_ref == 'main' && startsWith(github.head_ref, 'hotfix/')) || (github.event.action != 'labeled' && github.event.action != 'unlabeled' && (github.event.action != 'edited' || github.event.changes.body != null || github.event.changes.base != null)) || github.event.label.name == 'overlap:merge' || github.event.label.name == 'overlap:replace' || github.event.label.name == 'overlap:revert-old') && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         env:
           CHECKOUT_BASE_OUTCOME: ${{ steps.checkout_base.outcome }}
@@ -645,6 +665,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
+          AIMBA_OWNER_GATE_TRUSTED_LOGINS: ${{ vars.AIMBA_OWNER_GATE_TRUSTED_LOGINS || '' }}
           PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           AIMBA_UNVERIFIED_INDEX_REF: ${{ vars.AIMBA_UNVERIFIED_INDEX_REF || 'refs/heads/ci/unverified-index' }}
@@ -792,7 +813,7 @@ jobs:
 
       - name: Session Evidence - validate against trusted base
         id: se_validate
-        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && steps.checkout_base.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && steps.checkout_base.outcome == 'success' && steps.trusted_main_sync_gate.outputs.exempt != 'true' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         working-directory: _trusted_base
         env:
@@ -823,7 +844,7 @@ jobs:
 
       - name: Session identity ratchet
         id: session_identity_ratchet
-        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && needs.fast-pass-gate.outputs.fast_pass != 'true'
+        if: always() && !cancelled() && github.event_name == 'pull_request' && steps.python_deps.outcome == 'success' && steps.trusted_main_sync_gate.outputs.exempt != 'true' && needs.fast-pass-gate.outputs.fast_pass != 'true'
         continue-on-error: true
         shell: bash
         env:
@@ -845,7 +866,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
+          python3 -m unittest scripts/ci/test_pr_issue_lifecycle.py scripts/ci/test_trusted_main_sync.py scripts/ci/test_same_issue_remediation_gate.py scripts/ci/test_same_issue_remediation_gate_p1.py scripts/ci/test_same_issue_remediation_gate_p1_replay.py
 
       - name: Fast-Track workflow regression unit tests
         id: fast_track_workflow_tests

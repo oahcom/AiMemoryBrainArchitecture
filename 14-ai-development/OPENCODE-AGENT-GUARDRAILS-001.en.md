@@ -118,3 +118,7 @@ Complete JSON shape example (illustrative placeholders only; replace every ID, S
 ```html
 <!-- AIMBA_REVIEW_EVIDENCE: {"head_sha":"0123456789abcdef0123456789abcdef01234567","worker_session":"11111111-1111-4111-8111-111111111111","reviewer_1":"22222222-2222-4222-8222-222222222222","reviewer_2":"33333333-3333-4333-8333-333333333333","verdict":"APPROVE_2X","reviewer_1_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_reply_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_2_prompt_sha256":"0000000000000000000000000000000000000000000000000000000000000000","reviewer_1_reply":"Final Verdict: APPROVE","reviewer_2_reply":"Final Verdict: APPROVE"} -->
 ```
+
+**Review Evidence CLI (`oahcom/aimba-release-train`):**
+- Pre-review prompt check: `python3 scripts/ci/publish_review_evidence.py prompt-check --help`
+- Verify, record, and publish evidence: `python3 scripts/ci/publish_review_evidence.py submit --help` (manual: `oahcom/aimba-release-train` `docs/RELEASE_TRAIN_MANUAL.en.md` / `docs/RELEASE_TRAIN_MANUAL.zh-CN.md`)

@@ -27,8 +27,20 @@ run_check "test_doc_mgmt_archive_dm14" python3 -m unittest scripts/test_doc_mgmt
 run_check "test_bind_gov_doc_001_live_capture" python3 -m unittest -v scripts/ci/test_bind_gov_doc_001_live_capture.py
 run_check "test_manifest_blob_pins_batch" python3 scripts/ci/test_manifest_blob_pins_batch.py
 run_check "test_check_pr_size_guard" python3 -m unittest scripts/ci/test_check_pr_size_guard.py -v
+TRUSTED_MAIN_SYNC_EXEMPT=0
 if [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-  run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py --base "${BASE_SHA:-}" --head "${HEAD_SHA:-}" --base-ref "${GITHUB_BASE_REF:-}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}"
+  if sync_proof_out="$(python3 scripts/ci/trusted_main_sync.py --event-path "${GITHUB_EVENT_PATH:-}" --event-name "${GITHUB_EVENT_NAME:-}" --repo "${GITHUB_REPOSITORY:-}" --repo-root "." --main-ref "origin/main" 2>&1)"; then
+    TRUSTED_MAIN_SYNC_EXEMPT=1
+    echo "::notice::EXEMPTED(trusted-main-sync-5proof): ${sync_proof_out}"
+  else
+    TRUSTED_MAIN_SYNC_EXEMPT=0
+    echo "trusted_main_sync not exempted (${sync_proof_out})"
+  fi
+  if [ "$TRUSTED_MAIN_SYNC_EXEMPT" -eq 1 ]; then
+    echo "SKIPPED(trusted-main-sync-5proof): check_pr_size_guard exempted for verified zero-diff main->release sync PR"
+  else
+    run_check "check_pr_size_guard" python3 scripts/ci/check_pr_size_guard.py --base "${BASE_SHA:-}" --head "${HEAD_SHA:-}" --base-ref "${GITHUB_BASE_REF:-}" --head-ref "${PR_HEAD_REF:-${GITHUB_HEAD_REF:-}}"
+  fi
 else
   echo "SKIPPED(non-pull-request-size-guard): ${GITHUB_EVENT_NAME} event"
 fi
@@ -44,6 +56,8 @@ if [ "$GITHUB_EVENT_NAME" = "merge_group" ]; then
     test -f scripts/governance/merge_group/candidate.py || { echo "::error::QUEUE_MEMBERSHIP_INCOMPLETE: trusted checkout lacks candidate.py"; exit 2; }
     python3 scripts/governance/merge_group/candidate.py --output "$RUNNER_TEMP/merge-group-members.json" --exec "python3 scripts/check_bilingual_docs.py"
   '
+elif [ "$TRUSTED_MAIN_SYNC_EXEMPT" -eq 1 ]; then
+  run_check "check_bilingual_docs" python3 scripts/check_bilingual_docs.py --trusted-main-sync-exempt
 else
   run_check "check_bilingual_docs" python3 scripts/check_bilingual_docs.py
 fi
