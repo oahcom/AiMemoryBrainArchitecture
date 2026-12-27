@@ -1107,6 +1107,28 @@ class TrustedMainSyncTests(unittest.TestCase):
         self.assertIn("stale main snapshot", dec.reason)
         self.assertIn("current base/main merge-tree", dec.reason)
 
+    def test_negative_stale_main_ancestor_tree_diff_masked_by_base_rejected(self) -> None:
+        # Path A: even if merging old main into base happens to equal the current
+        # base/main merge-tree, the head tree must still match current main.
+        _git(self.repo, "checkout", "release/2026-12-27")
+        base_tip = _commit_file(
+            self.repo, "main-only.txt", "main change\n", "base independently adds same file"
+        )
+        _git(self.repo, "checkout", "main")
+        _git(self.repo, "rm", "main-only.txt")
+        _git(self.repo, "commit", "-m", "revert main-only on main")
+        newer_main = _git(self.repo, "rev-parse", "HEAD")
+        _git(self.repo, "update-ref", "refs/remotes/origin/main", newer_main)
+        dec = trusted_main_sync.evaluate_trusted_main_sync(
+            _make_payload(base_sha=base_tip, head_sha=self.main_sha),
+            event_name="pull_request",
+            repository="oahcom/AiMemoryBrainArchitecture",
+            repo_root=str(self.repo),
+        )
+        self.assertFalse(dec.exempt)
+        self.assertEqual(dec.proof_code, "DENY_STALE_MAIN_SNAPSHOT")
+        self.assertIn("differs from current main tree", dec.reason)
+
     def test_negative_stale_two_parent_merge_snapshot_rejected(self) -> None:
         # Path B: clean mechanical merge of old base/main snapshots is stale once main moves.
         _git(self.repo, "checkout", "-b", "sync/main-to-release-2026-12-27", self.release_sha)

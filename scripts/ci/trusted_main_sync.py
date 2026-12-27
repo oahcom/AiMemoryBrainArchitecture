@@ -593,6 +593,25 @@ def evaluate_trusted_main_sync(
                 head_sha=head_sha,
                 main_sha=main_sha,
             )
+        head_tree = _git_tree_sha(repo_root, head_sha) or ""
+        main_tree = _git_tree_sha(repo_root, main_sha) or ""
+        if (
+            not SHA_RE.fullmatch(head_tree)
+            or not SHA_RE.fullmatch(main_tree)
+            or head_tree != main_tree
+        ):
+            return _deny(
+                "DENY_STALE_MAIN_SNAPSHOT",
+                f"head {head_sha[:12]} is an ancestor of {main_ref} {main_sha[:12]} but head tree "
+                f"{head_tree[:12]} differs from current main tree {main_tree[:12]} "
+                "(stale main snapshot)",
+                pr_number=pr_number,
+                base_ref=base_ref,
+                head_ref=head_ref,
+                base_sha=base_sha,
+                head_sha=head_sha,
+                main_sha=main_sha,
+            )
         return TrustedMainSyncDecision(
             exempt=True,
             reason=(
