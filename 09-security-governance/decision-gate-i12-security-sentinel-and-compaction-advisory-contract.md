@@ -130,7 +130,7 @@ document_metadata:
 
 | 环境变量 | 所属子域 | 语义与约束 | 默认/参考值 |
 | --- | --- | --- | --- |
-| `AIMBA_DG05_SENTINEL_BACKEND` | 4a | 哨兵后端绑定；生产环境仅允许 `LocalOnnxBackend` | `LocalOnnxBackend`（禁非回环 `HttpSystemOneBackend`） |
+| `AIMBA_DG05_SENTINEL_BACKEND` | 4a | 哨兵后端枚举（对齐 `ADR-TEC-011` `local_onnx` \| `http_systemone`）；生产环境仅允许 `local_onnx`（实现类型 `LocalOnnxBackend`） | `local_onnx`（禁非回环 `http_systemone` / `HttpSystemOneBackend`） |
 | `AIMBA_DG05_SENTINEL_MODEL_ID` | 4a | 物理隔离专用注入分类器标识；禁填域 2/3 通用模型 | `Horizon-Labs/prompt-injection-guard-small` |
 | `AIMBA_DG05_SENTINEL_MODEL_SHA256` | 4a | 本地 ONNX INT8 权重摘要校验值（约 303 MB） | 必填十六进制 SHA-256 `[TO_VALIDATE]` |
 | `AIMBA_DG05_SECURITY_GATE_RESERVED_MB` | 4a | `SR18-05` `L3` 安全哨兵硬预留内存（MB） | `16` / `32` / `64` `[TO_VALIDATE]` |
@@ -155,7 +155,8 @@ document_metadata:
 | 非回环 `HttpSystemOneBackend` 越权覆盖 | `AUTHZ_DENIED` / `INVARIANT_FATAL` | 物理阻断外发并记安全审计事件 |
 | `SecurityFailClosed`（`__insufficient__` / 解码溢出） | `VALIDATION_INVALID` / `AUTHZ_DENIED` | 拒绝当前高风险请求，严禁放行 |
 | 哨兵推理超时或预留内存池不可用 | `DEPENDENCY_UNAVAILABLE` | `L3` 优先卸载 4b；4a 仍不可用时 Fail-Closed |
-| `CONFLICT_RETRYABLE` / `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | 乐观 CAS 失败回滚，零部分写入 |
+| `CONFLICT_RETRYABLE` | `CONFLICT_RETRYABLE` | 独立顶层可重试类：乐观 CAS `base_version` 冲突回滚后允许有界退避重试，零部分写入 |
+| `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | 不可重试校验失败，拒绝提交并回滚，零部分写入 |
 
 ## 7. 验收门禁（`GATE-DG-07` 与 `GATE-DG-09`）
 

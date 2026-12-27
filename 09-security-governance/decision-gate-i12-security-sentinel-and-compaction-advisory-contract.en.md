@@ -102,7 +102,7 @@ Missing, `NaN`/`Inf`, mistyped, or out-of-bounds values trigger `ERR_DG_CONFIG_I
 
 | Environment Variable | Subdomain | Constraint | Default / Reference |
 | --- | --- | --- | --- |
-| `AIMBA_DG05_SENTINEL_BACKEND` | 4a | Production allows only `LocalOnnxBackend` | `LocalOnnxBackend` |
+| `AIMBA_DG05_SENTINEL_BACKEND` | 4a | Backend enum (`ADR-TEC-011` `local_onnx` \| `http_systemone`); production allows only `local_onnx` (struct `LocalOnnxBackend`) | `local_onnx` (non-loopback `http_systemone` forbidden) |
 | `AIMBA_DG05_SENTINEL_MODEL_ID` | 4a | Dedicated isolated classifier only | `Horizon-Labs/prompt-injection-guard-small` |
 | `AIMBA_DG05_SENTINEL_MODEL_SHA256` | 4a | Local ONNX INT8 digest (~303 MB) | Hex SHA-256 `[TO_VALIDATE]` |
 | `AIMBA_DG05_SECURITY_GATE_RESERVED_MB` | 4a | `SR18-05` `L3` hard reservation (MB) | `16` / `32` / `64` `[TO_VALIDATE]` |
@@ -127,7 +127,8 @@ Note: This domain reuses the 2-value `DecisionBackend` contract (`local_onnx` | 
 | Non-loopback `HttpSystemOneBackend` override | `AUTHZ_DENIED` / `INVARIANT_FATAL` | Block egress and emit security audit event |
 | `SecurityFailClosed` (`__insufficient__` / decode overflow) | `VALIDATION_INVALID` / `AUTHZ_DENIED` | Reject high-risk request; never fail open |
 | Sentinel timeout or reserved pool unavailable | `DEPENDENCY_UNAVAILABLE` | Shed 4b first under `L3`; Fail-Closed if 4a unavailable |
-| `CONFLICT_RETRYABLE` / `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | Abort optimistic CAS; zero partial writes |
+| `CONFLICT_RETRYABLE` | `CONFLICT_RETRYABLE` | Standalone top-level retryable class: abort optimistic CAS on `base_version` conflict with bounded retry; zero partial writes |
+| `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | Non-retryable validation failure; reject commit and roll back; zero partial writes |
 
 ## 7. Acceptance Gates (`GATE-DG-07`, `GATE-DG-09`)
 
