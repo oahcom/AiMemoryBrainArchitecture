@@ -517,7 +517,7 @@ class ReleaseBoardingPreflightTests(unittest.TestCase):
         self.assertIn("aggregator=scripts/ci/aggregate_test_reachability_verdict.sh", agg_run)
         self.assertIn('if [ ! -f "$aggregator" ]; then', agg_run)
         self.assertIn('bash "$aggregator"', agg_run)
-        self.assertEqual(agg_step["env"]["OUT_PR_BASE_RELEASE_GUARD"], "${{ steps.pr_base_release_guard.outcome }}")
+        self.assertEqual(agg_step["env"]["OUT_PR_BASE_RELEASE_GUARD"], "${{ steps.pr_base_release_guard_hard_gate.outcome }}")
         verdict_script = (
             Path(__file__).resolve().parents[2] / "scripts" / "ci" / "aggregate_test_reachability_verdict.sh"
         ).read_text(encoding="utf-8")

@@ -1217,6 +1217,15 @@ class WorkflowContractTests(unittest.TestCase):
             run_script,
         )
 
+        hard_idx, hard_step = by_id["pr_base_release_guard_hard_gate"]
+        self.assertGreater(hard_idx, guard_idx, "the #4814 hard gate must run after the release compatibility guard")
+        self.assertEqual(hard_step.get("continue-on-error"), False)
+        self.assertEqual(hard_step.get("if"), "always() && !cancelled() && github.event_name == 'pull_request'")
+        self.assertIn(
+            "OUT_PR_BASE_RELEASE_GUARD: ${{ steps.pr_base_release_guard_hard_gate.outcome }}",
+            self.pr_gate_raw,
+        )
+
     def test_legacy_workflow_has_no_dead_pr_conditions_or_allow_main_base(self) -> None:
         self.assertNotIn("allow-main-base", self.legacy_raw)
         self.assertNotIn("github.event.action", self.legacy_raw)
