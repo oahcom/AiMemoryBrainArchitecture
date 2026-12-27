@@ -21,17 +21,24 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import check_release_pr_owner_gate as gate
 import release_diff_fingerprint as fp_mod
-import trusted_main_sync
 
 SHA_1 = "1" * 40
 SHA_2 = "2" * 40
 SHA_3 = "3" * 40
 SHA_MIXED = "aAbBcCdDeEfF0123456789aAbBcCdDeEfF012345"
 REPO = "oahcom/AiMemoryBrainArchitecture"
+import trusted_main_sync
+from _owner_gate_test_helpers import _commit_file, _git, _init_git_repo
 
 
 def _git(repo: Path, *args: str) -> str:
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+    proc = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return proc.stdout.strip()
 
 
 def _init_git_repo(repo: Path, base_branch: str = "release/2026-12-14") -> None:
@@ -109,13 +116,20 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         event: dict | None,
         comments: list[dict] | None = None,
         *,
+        commits: list[dict] | None = None,
+        commits_overflow: bool = False,
+        commits_side_effect: Exception | None = None,
         token: str = "test-token",
         fetch_side_effect: Exception | None = None,
         extra_env: dict[str, str] | None = None,
         argv: list[str] | None = None,
     ) -> tuple[int, str, str]:
         with tempfile.TemporaryDirectory() as tmp:
-            env = {"GITHUB_TOKEN": token, "GITHUB_API_URL": "https://api.github.test", gate.TRUSTED_LOGINS_ENV: ""}
+            env = {
+                "GITHUB_TOKEN": token,
+                "GITHUB_API_URL": "https://api.github.test",
+                gate.TRUSTED_LOGINS_ENV: "",
+            }
             if extra_env:
                 env.update(extra_env)
             if event is not None:
@@ -132,13 +146,26 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 elif comments is not None:
                     comments_patcher = mock.patch.object(gate, "fetch_pr_comments", return_value=comments)
                 else:
-                    comments_patcher = mock.patch.object(gate, "fetch_pr_comments", side_effect=AssertionError("API must not be called"))
-                with comments_patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
+                    comments_patcher = mock.patch.object(
+                        gate, "fetch_pr_comments", side_effect=AssertionError("API must not be called")
+                    )
+                if not hasattr(gate, "fetch_pr_commits"):
+                    commits_patcher = mock.MagicMock()
+                elif commits_side_effect is not None:
+                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", side_effect=commits_side_effect)
+                elif commits_overflow:
+                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", return_value=None)
+                elif commits is not None:
+                    commits_patcher = mock.patch.object(gate, "fetch_pr_commits", return_value=commits)
+                else:
+                    commits_patcher = mock.patch.object(
+                        gate, "fetch_pr_commits", side_effect=AssertionError("commits API must not be called")
+                    )
+                with comments_patcher, commits_patcher, redirect_stdout(out_buf), redirect_stderr(err_buf):
                     rc = gate.main([] if argv is None else argv)
             return rc, out_buf.getvalue(), err_buf.getvalue()
 
-    @staticmethod
-    def _build_clean_sync_merge_repo(repo: Path) -> tuple[str, str, str]:
+    def _build_clean_sync_merge_repo(self, repo: Path) -> tuple[str, str, str]:
         _init_git_repo(repo, base_branch="main")
         root_sha = _commit_file(repo, "README.md", "root\n", "root")
         _git(repo, "checkout", "-b", "release/2026-12-13")
@@ -152,7 +179,8 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         return rel_sha, main_sha, merge_sha
 
     def _assert_sync_denied(self, repo: Path, rel_sha: str, head_sha: str, *, fetcher, expected_code: str) -> tuple[dict, trusted_main_sync.TrustedMainSyncDecision]:
-        raw = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", base_sha=rel_sha, head_sha=head_sha)
+        raw = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", head_sha=head_sha)
+        raw["pull_request"]["base"]["sha"] = rel_sha
         ev_file = repo / "ev.json"
         ev_file.write_text(json.dumps(raw), encoding="utf-8")
         parsed = gate.parse_event(str(ev_file))
@@ -190,7 +218,8 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             _git(repo, "update-ref", "refs/remotes/origin/main", main_sha)
             for author in ("oahcom", "aimba-release-train", "github-actions[bot]"):
                 with self.subTest(author=author):
-                    ev = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author=author, base_sha=rel_sha, head_sha=main_sha)
+                    ev = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author=author, head_sha=main_sha)
+                    ev["pull_request"]["base"]["sha"] = rel_sha
                     rc, out, err = self.run_main(ev, extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
                     self.assertEqual(rc, 0, err)
                     self.assertIn("trusted same-repo sync PR", out)
@@ -198,7 +227,8 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             # Smuggling gate-wiring.txt must NOT be exempted even with trusted author.
             _git(repo, "checkout", "-b", "sync/main-to-release-2026-12-13", main_sha)
             extra_sha = _commit_file(repo, "scripts/ci/baselines/gate-wiring.txt", "smuggled\n", "extra")
-            ev_bad = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", base_sha=rel_sha, head_sha=extra_sha)
+            ev_bad = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", head_sha=extra_sha)
+            ev_bad["pull_request"]["base"]["sha"] = rel_sha
             rc_bad, _, err_bad = self.run_main(ev_bad, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
             self.assertEqual(rc_bad, 1)
             self.assertIn("0/2", err_bad)
@@ -207,7 +237,8 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)
             rel_sha, _main_sha, merge_sha = self._build_clean_sync_merge_repo(repo)
-            raw = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", base_sha=rel_sha, head_sha=merge_sha)
+            raw = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", head_sha=merge_sha)
+            raw["pull_request"]["base"]["sha"] = rel_sha
             ev_file = repo / "ev.json"
             ev_file.write_text(json.dumps(raw), encoding="utf-8")
             ok_skip = gate.check_skip(gate.parse_event(str(ev_file)), gate.DEFAULT_TRUSTED_LOGINS, repo_root=repo, commit_fetcher=lambda _sha: make_commit("oahcom", "web-flow"))
