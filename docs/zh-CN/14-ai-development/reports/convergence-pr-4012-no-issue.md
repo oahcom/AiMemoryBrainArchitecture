@@ -65,3 +65,8 @@ document_metadata:
 - **Owner 审查证据**：turbo 服务评估记录中，PR `#4012` 的标签为 `release-ejected`、`needs-owner-triage`，不含 `owner-reject`；最近 24 小时服务日志中 `owner_review_invalid` 命中数为 0。因此无效 Owner 审查条件 `ori=False`。原 PR 标签保持不变；本报告不会清除 `release-ejected` 或 `needs-owner-triage`。
 - **Manifest Pin**：在 `scripts/ci/manifest-pin-ledger.md` 和 `14-ai-development/work-items/` 中未发现这四个镜像旧/新 blob 或配对根 blob 的引用，无需重新 pin。
 - **变更范围**：本 PR 仅新增以下三份纯 LF 三语核验报告（`0` 业务文档编辑、`0` `crates/**` 变更）。
+
+## 双语语义一致性审查
+
+- **审查方**：Architecture Governance
+- **配对文档**：`14-ai-development/reports/convergence-pr-4012-no-issue.md`（EN/ZH-CN）

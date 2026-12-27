@@ -65,3 +65,8 @@ document_metadata:
 - **Owner Review Evidence**: The turbo service evaluation record for PR `#4012` lists `release-ejected` and `needs-owner-triage`, but not `owner-reject`; the 24-hour service journal contains zero `owner_review_invalid` matches. Therefore `ori=False` for the invalid-owner-review condition. The original PR labels are left unchanged; this report does not clear `release-ejected` or `needs-owner-triage`.
 - **Manifest Pins**: No references to the old/new blobs of these four mirrors or the paired root blob were found in `scripts/ci/manifest-pin-ledger.md` or `14-ai-development/work-items/`; no repinning is required.
 - **Scope**: This PR adds only the three pure-LF trilingual verification records below (`0` business-document edits, `0` `crates/**` changes).
+
+## Bilingual parity attestation
+
+- **Reviewer**: Architecture Governance
+- **Pair covered**: `14-ai-development/reports/convergence-pr-4012-no-issue.md` (EN/ZH-CN)
