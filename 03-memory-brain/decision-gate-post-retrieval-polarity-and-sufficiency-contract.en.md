@@ -60,8 +60,8 @@ document_metadata:
 
 | Layer | Attachment Point | Permitted Data | Permitted Interface | Failure / Timeout Policy |
 | :--- | :--- | :--- | :--- | :--- |
-| **Layer A** (Mode B Precision Filter) | Inside `RetrievalChannel`, **strictly AFTER `INT-P0-02` and Graph edge/target-node secondary authorization** | Candidates passing `Scope-before-Candidate`, `INT-P0-02`, Graph secondary auth, and `I-20` `ForgetFence` | `#4875` (`ADR-TEC-011`) `DecisionGate::evaluate` via `DecisionBackend` | Bounded `SR23-03` rerank or atomic `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)`; dual re-check before serialization |
-| **Layer B** (Activation Feature) | Inside `SR17-04` Activation | **`f01..f14` zero `raw_memory_text` read**; structured metadata and async scalar only | Sole legal entry: `f15_async_anomaly_penalty` | Startup assertion `w_15 <= 0` (penalty-only); hard timeout `<= 15 ms` `[TO_VALIDATE]`; returns neutral `0.0` + telemetry, never blocking Activation |
+| **Layer A** (Mode B Precision Filter) | Inside `RetrievalChannel`, **strictly AFTER `INT-P0-02` and Graph edge/target-node secondary authorization** | Candidates passing `Scope-before-Candidate`, `INT-P0-02`, Graph secondary auth, and `I-20` `ForgetFence` | prerequisite pending PR `#4904` (`#4875` / `ADR-TEC-011`) `DecisionGate::evaluate` via `DecisionBackend` | Bounded `SR23-03` rerank or atomic `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)`; dual re-check before serialization |
+| **Layer B** (Activation Feature) | Inside `SR17-04` Activation | **`f01..f14` zero `raw_memory_text` read**; structured metadata and async scalar only | Sole legal entry: `f15_async_anomaly_penalty` | Startup assertion `w_15 <= 0` (penalty-only); hard timeout `<= 15 ms` `[TO_VALIDATE]`; source-tiered timeout/outage fallback (per `SR17-04`): `VERIFIED_INTERNAL -> 0.0`, `EXTERNAL_UNVERIFIED -> 1.0` (Fail-Closed) + telemetry, never blocking Activation |
 
 Ordering chain: `Scope-before-Candidate -> INT-P0-02 -> Graph edge/target-node secondary auth -> Layer A (DecisionGate::evaluate) -> Pre-serialization dual sync re-check -> Output`.
 
@@ -138,7 +138,19 @@ Cross-item freeze: **`#4878` (`WI-DG-04` Recall Skip) remains frozen** until `#4
 | `AIMBA_DG_TIER1_MIN_MARGIN` | float `[0.0, 1.0]` | `0.15` `[TO_VALIDATE]` | Tier 1 `top1 - top2` floor |
 | `AIMBA_DG_SENSITIVE_MIN_LATENCY_MS` | non-negative int ms | `40` `[TO_VALIDATE]` | Sensitive-scope timing pad |
 | `AIMBA_DG_LAYER_B_W15` | float `<= 0.0` | `0.0` `[TO_VALIDATE]` | Asserted `<= 0.0` at startup |
-| `AIMBA_DG_LAYER_B_TIMEOUT_MS` | int `<= 15` `[TO_VALIDATE]` | `15` `[TO_VALIDATE]` | Timeout returns `0.0` |
+| `AIMBA_DG_LAYER_B_TIMEOUT_MS` | int `<= 15` `[TO_VALIDATE]` | `15` `[TO_VALIDATE]` | Timeout falls back per `SR17-04`: `VERIFIED_INTERNAL -> 0.0`, `EXTERNAL_UNVERIFIED -> 1.0` |
+
+
+### `ADR-TEC-009` 5-Class Closed Error Mapping
+
+| Domain Error / Block Signal | `ADR-TEC-009` Top-Level Class | Action |
+| :--- | :--- | :--- |
+| `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | Fail-closed at startup; reject load |
+| `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | Reject serialization; zero forgotten-content leak |
+| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | Reject serialization and force caller re-check |
+| `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | Block output (Fail-Closed, retryable) |
+| `fallback_reason` (`TIMEOUT` / `CANCELLED` / `BACKEND_ERROR`) | `DEPENDENCY_UNAVAILABLE` | Atomic fallback `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
+| `fallback_reason` (`NON_FINITE_SCORE`) | `VALIDATION_INVALID` | Atomic fallback `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
 
 ## 9. Acceptance Gates
 

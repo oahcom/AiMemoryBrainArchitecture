@@ -60,8 +60,8 @@ document_metadata:
 
 | 层级 | 挂载位置 | 允许读取的数据 | 允许调用的接口 | 故障与超时策略 |
 | :--- | :--- | :--- | :--- | :--- |
-| **Layer A（检索后 Mode B 精确过滤层）** | `RetrievalChannel` 内部，**严格位于 `INT-P0-02` 与 Graph 边/目标节点二次授权之后** | 仅已通过 `Scope-before-Candidate`、`INT-P0-02`、Graph 二次授权及当前 `I-20` `ForgetFence` 过滤的候选集合 | `#4875`（`ADR-TEC-011`）定义的 `DecisionGate::evaluate`（经由 `DecisionBackend`） | 有界 `SR23-03` 重排或原子回退 `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)`；序列化前强制双同步复核 |
-| **Layer B（Activation 特征接入层）** | `SR17-04` Activation 内部 | **严格禁止 `f01..f14` 读取任何 `raw_memory_text`**；仅允许读取结构化元数据与异步异常标量 | 唯一合法入口：`f15_async_anomaly_penalty` | 启动断言强制 `w_15 <= 0`（仅允许惩罚）；硬超时 `<= 15 ms` `[TO_VALIDATE]`；超时回退中性值 `0.0` 并上报遥测，绝不阻塞 Activation |
+| **Layer A（检索后 Mode B 精确过滤层）** | `RetrievalChannel` 内部，**严格位于 `INT-P0-02` 与 Graph 边/目标节点二次授权之后** | 仅已通过 `Scope-before-Candidate`、`INT-P0-02`、Graph 二次授权及当前 `I-20` `ForgetFence` 过滤的候选集合 | 前置待合入 PR `#4904`（`#4875` / `ADR-TEC-011`）定义的 `DecisionGate::evaluate`（经由 `DecisionBackend`） | 有界 `SR23-03` 重排或原子回退 `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)`；序列化前强制双同步复核 |
+| **Layer B（Activation 特征接入层）** | `SR17-04` Activation 内部 | **严格禁止 `f01..f14` 读取任何 `raw_memory_text`**；仅允许读取结构化元数据与异步异常标量 | 唯一合法入口：`f15_async_anomaly_penalty` | 启动断言强制 `w_15 <= 0`（仅允许惩罚）；硬超时 `<= 15 ms` `[TO_VALIDATE]`；超时/宕机按来源分级降级（对齐 `SR17-04`）：`VERIFIED_INTERNAL -> 0.0`，`EXTERNAL_UNVERIFIED -> 1.0`（Fail-Closed）并上报遥测，绝不阻塞 Activation |
 
 强制顺序链：`Scope-before-Candidate -> INT-P0-02 -> Graph 边/目标节点二次授权 -> Layer A (DecisionGate::evaluate) -> 序列化前双同步复核 -> 输出`。
 
@@ -138,7 +138,19 @@ Layer A 对每个候选独立输出极性标签：`SUPPORT`、`CONTRADICT`、`NE
 | `AIMBA_DG_TIER1_MIN_MARGIN` | 浮点数 `[0.0, 1.0]` | `0.15` `[TO_VALIDATE]` | Tier 1 `top1 - top2` 下限 |
 | `AIMBA_DG_SENSITIVE_MIN_LATENCY_MS` | 非负整数毫秒 | `40` `[TO_VALIDATE]` | 敏感作用域下限耗时填充 |
 | `AIMBA_DG_LAYER_B_W15` | 浮点数 `<= 0.0` | `0.0` `[TO_VALIDATE]` | 启动断言强制 `<= 0.0` |
-| `AIMBA_DG_LAYER_B_TIMEOUT_MS` | 整数 `<= 15` `[TO_VALIDATE]` | `15` `[TO_VALIDATE]` | 超时返回中性值 `0.0` |
+| `AIMBA_DG_LAYER_B_TIMEOUT_MS` | 整数 `<= 15` `[TO_VALIDATE]` | `15` `[TO_VALIDATE]` | 超时按 `SR17-04` 分级降级：`VERIFIED_INTERNAL -> 0.0`、`EXTERNAL_UNVERIFIED -> 1.0` |
+
+
+### `ADR-TEC-009` 五类封闭错误映射
+
+| 本域错误 / 阻断信号 | `ADR-TEC-009` 封闭顶层类 | 处置 |
+| :--- | :--- | :--- |
+| `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | 启动 fail-closed，拒绝加载 |
+| `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | 拒绝序列化，零遗忘内容泄漏 |
+| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | 拒绝序列化并要求调用方重检 |
+| `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | 阻断输出（Fail-Closed，可重试） |
+| `fallback_reason`（`TIMEOUT` / `CANCELLED` / `BACKEND_ERROR`） | `DEPENDENCY_UNAVAILABLE` | 原子回退 `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
+| `fallback_reason`（`NON_FINITE_SCORE`） | `VALIDATION_INVALID` | 原子回退 `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
 
 ## 9. 验收门控
 
