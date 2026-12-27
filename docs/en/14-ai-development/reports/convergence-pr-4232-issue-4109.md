@@ -4,7 +4,7 @@ document_metadata:
   role: work-record
   steward: "Architecture Governance"
   bilingual_counterpart:
-    en: "docs/en/14-ai-development/reports/convergence-pr-4232-issue-4109.md"
+    source: "14-ai-development/reports/convergence-pr-4232-issue-4109.md"
     zh-CN: "docs/zh-CN/14-ai-development/reports/convergence-pr-4232-issue-4109.md"
   lifecycle:
     approval:
