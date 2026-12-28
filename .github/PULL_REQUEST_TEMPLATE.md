@@ -26,6 +26,7 @@
 - [ ] **原代码设计意图与不变量已核验：** 在查 bug、设计、改代码与审查前，已通读并理解原代码的设计意图、边界契约与不变量，确认未仅改表象或静默破坏既有契约与不变量。
 
 Implementation authority / 实现依据: `scripts/ci/release_train.py`, `scripts/ci/release_approval.py`, [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md).
+  **Repository qualification / 仓库归属（#4919）：** 上述 `scripts/ci/release_train.py` 指 `oahcom/aimba-release-train` 仓的该路径；本仓的对应实现为 `scripts/ci/release_approval.py`，规范为 [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md)。
 
 ---
 
@@ -90,6 +91,10 @@ A COMMENT is not an APPROVE. Independence is a property of the reviewing session
 COMMENT 不是 APPROVE。独立性是审查会话的属性，不是 GitHub 账号的属性：未撰写该变更的另一个会话即构成独立审查，可沿用同一身份报告。在撰写会话内做 AI 角色模拟不构成独立审查，也不构成 Owner 批准。
 
 ## Bilingual documentation / 双语文档
+- Semantic parity reviewed by:
+- Pairs covered:
+
+> **Manifest guidance / 清单指引（#3972）：** `BILINGUAL-MANIFEST: COMPLETE` is a structural completeness declaration only; semantic parity requires independent review. Replace the single Manifest line below with a standalone `BILINGUAL-MANIFEST: COMPLETE` (or `- Manifest: BILINGUAL-MANIFEST: COMPLETE`) and fill each attribution field above exactly once with a concrete non-placeholder value (`Pairs covered` must list repository path(s) or `all pairs in this PR`). / `BILINGUAL-MANIFEST: COMPLETE` 仅作结构完整性声明，语义一致性须独立审查；将下方唯一 Manifest 行替换为单行 `BILINGUAL-MANIFEST: COMPLETE`（或 `- Manifest: BILINGUAL-MANIFEST: COMPLETE`），并在上方每个归因字段中仅填写一次具体非占位值（`Pairs covered` 须填仓库路径或 `all pairs in this PR`）。
 - Chinese paths:
 - English paths:
 - Parity evidence:
@@ -121,3 +126,13 @@ Do not mark a check PASS unless it ran on the exact stated Head SHA. A passing c
 除非检查确实运行于上述精确 Head SHA，否则不得标记 PASS。其他 PR 或旧 Head 的成功检查不能作为本 PR 的证据。PR 合并只证明仓库集成，不代表领域 Owner 验收、安全验收、生产就绪或部署成功。session-evidence 门禁的 `AI-SESSION-EVIDENCE: PRESENT` 结论只表示所声明的文件存在于 Head 树中且字节未发生变化，不代表证据真实、完整或由其所声称的模型产出。
 
 Reference / 规范依据: [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md), [Issue #130](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/130), [P0 Issue #134](https://github.com/oahcom/AiMemoryBrainArchitecture/issues/134).
+
+---
+
+## Release-train evidence CLI guidance / 发布列车审查证据 CLI 指引（relocated / 迁移位置）
+
+The Review Evidence CLI guidance below was added on the release branch by #4900 and clarified by #4919. It is kept at this replay-safe location so the template converges on both `main` and `release/*` without a modify/delete conflict, with no duplicated parser-controlled manifest declaration or attribution field. / 以下审查证据 CLI 指引由 #4900 添加并经 #4919 澄清，保留在迁移后的重放安全位置，使模板能在 `main` 与 `release/*` 两侧一致收敛，且不重复解析器受控的清单声明或归因字段。
+
+**Review Evidence CLI / 审查证据发布入口（commands run from the `oahcom/aimba-release-train` repo root / 命令在 `oahcom/aimba-release-train` 仓根目录执行）：**
+- Pre-review prompt check / 审查前提示词自检：`python3 scripts/ci/publish_review_evidence.py prompt-check --help`
+- Verify, record & publish / 核验归档并发布证据：`python3 scripts/ci/publish_review_evidence.py submit --help`（手册见 `oahcom/aimba-release-train` 仓 `docs/RELEASE_TRAIN_MANUAL.zh-CN.md`）
