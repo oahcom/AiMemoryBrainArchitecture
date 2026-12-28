@@ -36,7 +36,12 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-415/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 03-memory-brain/commit-cursor-semantics.md
+  - path: "03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
+    relationship: design
+    blob_sha: "c17b727e27ed1b9587016ed915508cdd9713b48b"
+  - path: "docs/en/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
+    relationship: reference
+  - path: "docs/zh-CN/03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md"
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-415/manifest.yaml"
     relationship: evidence
