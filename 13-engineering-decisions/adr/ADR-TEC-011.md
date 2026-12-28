@@ -56,7 +56,7 @@ document_metadata:
 | `HttpSystemOneBackend` | **统一 HTTP 适配**（可选本地 GPU 升档、Shadow 对照或自定义端点） | 单一实现，统一配置：`base_url` + 可选 `api_key`（仅允许 env / secret ref 注入，日志与错误回显强制脱敏）+ `model` + `wire_mode`（`systemone` 对应 `/v1/systemone`；`chat_json` 对应 `/v1/chat/completions` JSON 透传）+ 可选自定义 headers。覆盖：（a）本机/局域网 GPU 服务（`llama.cpp` / Ollama / vLLM 运行 `perplexity-ai/pplx-decider-flash-v1.3` 4B，Q8 `~4.5 GB` / Q4 `~2.8 GB`，适配 AMD RX 6600 8 GB / RX 6800 XT 16 GB）；（b）`9router` 网关（`oc/jev-1.13-free`，**仅限 Shadow / 离线标定**，严禁进生产热路径）；（c）自定义第三方 / 自建 API | 访问 **loopback / 内网以外**的外部 URL 时，**MUST** 显式设置 `allow_external_egress = true` 并受 `ExecutionBudget` 硬超时约束；未显式放行一律 fail-closed 拒绝 |
 
 **安全与物理隔离红线**：
-- **密钥隔离**：`api_key` 严禁硬编码或明文落盘，仅允许通过 `AIMBA_DG_HTTP_API_KEY_SECRET_REF`（环境变量或密钥引用）注入；任何 `tracing` 日志、指标标签、审计记录与错误消息必须强制脱敏。
+- **密钥隔离（`SecretRef` 四层硬边界）**：`api_key` 严禁硬编码或明文落盘，仅允许通过 `AIMBA_DG_HTTP_API_KEY_SECRET_REF` 注入；配置持久化 DTO（`SecretRef { scheme, target }`）仅放行白名单 scheme（`env://` 限前缀白名单、`file://` 限绝对路径/`0600`/禁 symlink 穿越），自定义 `Deserialize` 拒绝裸密钥字面量与未知前缀；运行期解析态（`ResolvedSecret`）与配置态物理分离，**禁止**实现 `serde::Serialize` 且 `Debug`/`Display` 恒输出 `"[REDACTED]"`（单向脱敏不可回读），任何 `tracing` 日志、指标标签、审计记录与错误消息零明文泄露。
 - **I-12 安全前哨物理隔离（`#4879`）**：鉴于通用决策器在伪造政策前缀对抗注入下召回率可由 `82.90%` 骤降至 `3.88%`，I-12 安全前哨 **MUST** 使用独立的 `Horizon-Labs/prompt-injection-guard-small`，默认强制绑定 `LocalOnnxBackend`，严禁与通用路由/决策模型合用，且严禁将未脱敏安全载荷静默外发至 `HttpSystemOneBackend`。
 - **Shadow 通道隔离**：`oc/jev-1.13-free`（CF WARP 实测暖连接下限 `750–900 ms`、冷连接 p50 `1,459 ms`、共享出口存在 `429` 限流风险）仅允许在非热路径离线/Shadow 对照标定中使用。
 
@@ -76,7 +76,7 @@ document_metadata:
 
 CI 必须对 `aimba-decision-gate` 执行 `cargo deny check` 与 `cargo tree -p aimba-decision-gate -e features` 硬门禁：
 - **核心契约 crate 全局禁用清单**：`serde-pickle`、`axum`、`apfel-rs`、`candle-*`、`mlx-*`、`tokio` 的 `full` feature、`xxhash-rust`。
-- **`ureq` 隔离规则**：核心契约模块与 `LocalOnnxBackend` 默认 feature 集 **MUST** 禁止引入 `ureq`（以及任何出站 HTTP 客户端）；出站 HTTP 依赖仅允许收敛在 `HttpSystemOneBackend` 专属的显式可选 feature/适配器模块内（如 `http-systemone`），启用默认构建时依赖树不得出现任何网络栈。
+- **`ureq` 隔离与禁手写协议栈规则**：核心契约模块与 `LocalOnnxBackend` 默认 feature 集 **MUST** 禁止引入 `ureq`（以及任何出站 HTTP 客户端），确保默认构建零网络栈；显式可选 feature `http-systemone`（`HttpSystemOneBackend`）**MUST** 复用成熟轻量同步 HTTP/1.1 客户端（首选 `ureq` v3 裁剪 feature 集 `default-features = false, features = ["json"]`；`vm-43-ubuntu` `rustc 1.100.0` 独立 S4 实测：无 TLS 增量仅 **`+305 KB` stripped / `20` 行依赖树 / 冷编译 `20.32s`**），**严禁**手写裸 `std::net::TcpStream` HTTP/1.1 编解码、chunked 或 keep-alive 状态机；HTTPS 场景按需启用 `rustls`/`ring` 或 `native-tls` 并显式禁用 3xx 自动重定向（防 SSRF 与凭据泄露）。
 
 ### 5. 概念 Rust 接口与 `ADR-TEC-009` 五类封闭错误映射
 
@@ -199,7 +199,7 @@ pub trait DecisionGate: Send + Sync {
 | :--- | :--- | :--- |
 | `AIMBA_DG_BACKEND_KIND` | `local_onnx` | `local_onnx` \| `http_systemone`；非法值触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` |
 | `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | 空（启用 `local_onnx` 时必填） | 本地 INT8 ONNX 模型路径，须通过 SHA-256 校验 |
-| `AIMBA_DG_HTTP_BASE_URL` | 空 | `HttpSystemOneBackend` 统一服务端点 URL（`llama.cpp` / Ollama / vLLM / `9router` / 第三方 API） |
+| `AIMBA_DG_HTTP_BASE_URL` | 空 | `HttpSystemOneBackend` **服务根地址（不含尾部 `/v1`）**；启动校验剥离尾部 `/`，若以 `/v1` 结尾则拒绝并触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；请求路径按 `wire_mode` 固定拼接 `{base}/v1/systemone` 或 `{base}/v1/chat/completions` |
 | `AIMBA_DG_HTTP_MODEL` | 空 | 远端或本地 HTTP 模型标识符 |
 | `AIMBA_DG_HTTP_WIRE_MODE` | `systemone` | `systemone`（`/v1/systemone`）\| `chat_json`（`/v1/chat/completions` JSON 透传） |
 | `AIMBA_DG_HTTP_API_KEY_SECRET_REF` | 空 | 可选密钥引用或 env 键名；严禁直接填入明文密钥值，日志强制脱敏 |
@@ -221,7 +221,7 @@ pub trait DecisionGate: Send + Sync {
 
 | 门禁编号 | 验证范围与硬判据 |
 | :--- | :--- |
-| `GATE-DG-01` | **契约与供应链门禁**：`cargo deny check` 与 `cargo tree -p aimba-decision-gate -e features` 零命中禁用清单；默认 feature 构建零 `ureq`/HTTP 栈；`DecisionBackend` 严格仅含 `LocalOnnxBackend` 与 `HttpSystemOneBackend` 2 个具体实现；无第 8 六边形端口、未修改 `ModelProvider`（`I-03`）。 |
+| `GATE-DG-01` | **契约与供应链门禁（`LocalOnnxBackend` 分 M1/M2 验收）**：`cargo deny check` 与 `cargo tree -p aimba-decision-gate -e features` 零命中禁用清单；默认 feature 构建零 `ureq`/HTTP 栈，可选 `http-systemone` feature 复用成熟轻量同步 HTTP 库（禁手写裸 TCP HTTP/1.1 状态机）；`DecisionBackend` 严格仅含 `LocalOnnxBackend` 与 `HttpSystemOneBackend` 2 个具体实现；无第 8 六边形端口、未修改 `ModelProvider`（`I-03`）。**M1** 仅验收薄契约壳；**M2** 须加载真实 INT8 `.onnx` + SHA-256 并落盘实测 P50/P99 与 RSS 后方可摘除 `stub / unverified` 标记。 |
 | `GATE-DG-02` | **正确性、确定性与隔离门禁**：`ADR-TEC-009` 5 类封闭错误全覆盖；跨作用域混批 100% 返回 `AUTHZ_DENIED / CrossScopeBatchRejected`；配置非法 100% 返回 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；外部 URL 未开启 `allow_external_egress` 100% 拒绝且密钥日志零泄漏；`0.0%` 选项顺序翻转与全序排序 `(quantized_score_desc, doc_id_asc, chunk_id_asc)` 断言通过；Hard Floor 与 `L2` 置信度上限生效。 |
 | `GATE-DG-09` | **并发、背压、降级与缓存硬锁门禁（全仓唯一规范定义）**：Tokio async worker 零阻塞；队列满时 100% 返回 `BusyFallback`；每 16 候选取消/超时步长生效；在途撤权/Forget 放行 `= 0%`；`L2 <= 5s` 释放神经模型；`SR18-05` `L3` 压力下优先卸载非安全建议路径（如域 4b）且 `AIMBA_DG_SECURITY_GATE_RESERVED_MB` 零挤占；`AIMBA_DECISION_CACHE_MODE` 在 v1 锁定 `disabled` 且 `SafetyPathMode::SecurityFailClosed` 路径永久不命中缓存。 |
 
@@ -242,3 +242,4 @@ pub trait DecisionGate: Send + Sync {
 - `~500–800 LOC`、`T_eff`、`z0`、`L2` 置信上限、`16/32/64 MB` 预留内存、工作池并发数与队列容量均为 `[TO_VALIDATE]` 初始基线，须在真实 12100KF/13600KF CPU 与 Shadow 标定集上完成实测冻结。
 - `HttpSystemOneBackend` 的 `chat_json` 透传模式依赖上游模型严格输出 JSON 结构；上游异常格式必须触发 `WirePayloadMalformed` fail-closed，而不同网关的流控头与 `429` 重试语义仍需在 `#4876`/`#4877` 联调阶段验证。
 - `mDeBERTa-v3-base-mnli-xnli` 与 `bge-reranker-v2-m3` 在领域极短文本、代码混合语料与长法规条文下的实际尾延迟分布 `[TO_VALIDATE]`，须结合 `GATE-DG-09` 压测补齐。
+- `vm-43-ubuntu` 实时基线（`2026-12-28` 实测）：4 vCPU `AMD EPYC 7K62`（仅 `AVX2`，无 `AVX-512`/`VNNI`），`3.6 GiB RAM`（可用 `~1.1 GiB`）、无 GPU；双模型 INT8 常驻存在紧内存风险，**S1/S2** 须优先在该档节点实测验证（若超限则仅常驻 `prompt-injection-guard-small`，`mDeBERTa` 按需懒加载或切至 `HttpSystemOneBackend`）。
