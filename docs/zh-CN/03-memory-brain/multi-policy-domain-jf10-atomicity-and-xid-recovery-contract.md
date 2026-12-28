@@ -18,7 +18,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob cd9a9c071d8819e4c132e47d3136fdfaacc75dcf）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
+      last_verification_note: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md 的中文镜像（blob 421b78809c5cd64d561ae71d467da07cf026d972）；门禁 GATE-SR-MPD-01..06 当前为 SPECIFIED / NOT RUN。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -47,7 +47,7 @@ document_metadata:
     en: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
 ---
 - 源规范：[`03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md)
-- 源版本：65340b2c2719421cb83ae02473faf99b3e45e77c
+- 源版本：421b78809c5cd64d561ae71d467da07cf026d972
 
 # 多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约
 
@@ -64,13 +64,13 @@ document_metadata:
 
 ## 2. 五阶段非阻塞确定性协议
 
-跨域 `JF-10` 执行 MUST 遵循以下五个单调阶段：
+严格限定于 **`PHASE2_DEFERRED`** 协议（待未来 Owner D 与 Owner I 联合批准；Phase 1 MUST 使用 `SR22-02` 非原子两阶段 Fail-Closed 协调器，严禁跨 `PolicyDomain` XA/2PC 或 `SEALED_ABORT` 补偿），跨域 `JF-10` 执行 MUST 遵循以下五个单调阶段：
 
 1. **`INTENT_REGISTERED`**：Owner D 分配单调 `fence_epoch`、跨参与域共享的 `global_op_id` 以及规范长度前缀与域分离编码的分域标识 `xid_i = lowercase_hex(SHA256("aimba:jf10:xid:v1" || u64_be(fence_epoch) || u32_be(len(policy_domain_id_i)) || utf8(policy_domain_id_i) || u32_be(len(intent_digest)) || ascii(intent_digest))[0..16])`（先截取原始 SHA-256 摘要的前 16 字节 / 128 位，再执行小写十六进制编码为精确 32 个 ASCII 十六进制字符即 32 字节，`<= 64` 字节；持久化为各域的 `xid_id`；同时消除拼接前缀碰撞与摘要字节/十六进制字符长度歧义）。
 2. **`DOMAIN_FENCED_PREPARED`**：在接受目标域的准备意图之前，各参与 `PolicyDomain` MUST 针对该精确 `policy_domain_id` 依据 Owner I 的权威 `PermissionEpoch` 校验调用方 `Scope` 与权限授权（`I-13`）；任何未授权、跨作用域或无法核验的准备意图 MUST 在写入台账或激活逻辑栅栏前 Fail-Closed 拒绝。通过分域 `Scope` 与权限校验后，各参与 `PolicyDomain` 执行本地 ACID 短事务，将意图持久化至 `StoragePreparedXidRecoveryLedger` 并激活逻辑栅栏掩码，随后立即释放本地物理数据库锁。Owner D MUST NOT 跨物理域持有数据库锁。
-3. **`BARRIER_QUORUM_SEALED`**：全部参与域通过 Owner I 的封口前分域 `Scope`、权限、撤销与 `PermissionEpoch` 新鲜度门控并确认 `DOMAIN_FENCED_PREPARED`（`PrepareIntentAck`）后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为跨 `PolicyDomain` 的逻辑原子提交点与可见性提交点（`I-20`）。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 首个原子持久化决策为唯一胜出；在提交封口前发生任意域拒绝、Owner I 封口前授权/撤销/纪元新鲜度校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`。Owner I 的 Fail-Closed `PolicyDomain` 授权、撤销与 `PermissionEpoch` 门控严格在封口前强制执行（`I-13`）；Owner D 对 `BarrierDecisionProof` 的全局封口 MUST 显式绑定 Owner I 排序器的持久化终态决策（`COMMIT` 或 `ABORT`）及规范权威库（Canonical Authority DB）回执消费证据，以及各参与域的 `PrepareIntentAck`（依据 `forget-fence-operation-and-publication-gate.md` §Phase 3.6.2 与 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` §B），不取代 Owner I 对排序器与回执消费的权责边界，并保留多 PolicyDomain 原子性在架构阶段的 `BLOCKED / NOT ACCEPTED` 边界，直至由 Storage 在其治理下提供独立执行与一致性实证并经 Owner D 与 Owner I 联合验收。一旦 Owner D 持久化 `BarrierDecisionProof(SEALED_COMMIT)`，该已封口决策在全部参与域间不可变且不持有物理数据库锁。
-4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`**：校验 Owner D 的不可变 `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`）后，各参与域 MUST 幂等收敛至 `COMMITTED` 或 `ABORTED` 并清理残留后端句柄（`I-16`、`I-20`）；封口后的 Owner I 撤销或 `PermissionEpoch` 变更 MUST NOT 在 Phase 4 传播阶段否决或回退已封口的 `BarrierDecisionProof(SEALED_COMMIT)`（Owner I 授权与撤销门控均已在封口前完成）。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) 显式绑定 Owner I 排序器持久化终态决策（`COMMIT` 或 `ABORT`）、回执消费证据及封口前分域 `PermissionEpoch` 授权的已验证 Owner D `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 按共享 `global_op_id` 及各参与域确定性分域 `xid_i`（`xid_id = xid_i`）关联的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。单 PolicyDomain JF-10 v2 架构验收不解除多 PolicyDomain 原子性的 `BLOCKED / NOT ACCEPTED` 边界。
-5. **`IN_DOUBT_QUARANTINED`**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed），且 MUST NOT 静默回滚或静默释放逻辑栅栏。若已隔离或超时域后续收到经校验的迟到 `BarrierDecisionProof(SEALED_COMMIT)`，其 MUST 安全幂等收敛至 `COMMITTED` 且不得推翻已封口决策。
+3. **`BARRIER_QUORUM_SEALED`（仅限 `PHASE2_DEFERRED`）**：全部参与域通过 Owner I 的封口前分域 `Scope`、权限、撤销与 `PermissionEpoch` 新鲜度门控并确认 `DOMAIN_FENCED_PREPARED`（`PrepareIntentAck`）后，唯一 Owner D 原子持久化 `BarrierDecisionProof(SEALED_COMMIT, fence_epoch)` 作为跨 `PolicyDomain` 的逻辑原子提交点与可见性提交点（`I-20`）。每个 `global_op_id` MUST 至多拥有一个不可变终态决策（`SEALED_COMMIT` 与 `SEALED_ABORT` 原子互斥）：末位参与域 ACK 与租约超时发生竞态时，以 Owner D 首个原子持久化决策为唯一胜出；仅在本 `PHASE2_DEFERRED` 协议下，在提交封口前发生任意域拒绝、Owner I 封口前授权/撤销/纪元新鲜度校验失败或租约超时 MUST 触发 Owner D 在任何物理擦除前封口 `SEALED_ABORT`（而在 Phase 1 下依据 `SR22-02`，多域超时或部分栅栏安装失败 MUST NOT 签发 `SEALED_ABORT` 跨域 2PC 回滚/补偿，MUST 进入前向隔离 `PARTIAL_DOMAIN_FAILED_QUARANTINED` 并返回 `ERR_CROSS_DOMAIN_FORGET_QUARANTINE`，严守 `I-13`/`I-20`）。Owner I 的 Fail-Closed `PolicyDomain` 授权、撤销与 `PermissionEpoch` 门控严格在封口前强制执行（`I-13`）；Owner D 对 `BarrierDecisionProof` 的全局封口 MUST 显式绑定 Owner I 排序器的持久化终态决策（`COMMIT` 或 `ABORT`）及规范权威库（Canonical Authority DB）回执消费证据，以及各参与域的 `PrepareIntentAck`（依据 `forget-fence-operation-and-publication-gate.md` §Phase 3.6.2 与 `phase-3.6.2-jf10-cross-authority-recovery-protocol.md` §B），不取代 Owner I 对排序器与回执消费的权责边界，并保留多 PolicyDomain 原子性在架构阶段的 `BLOCKED / NOT ACCEPTED` 边界，直至由 Storage 在其治理下提供独立执行与一致性实证并经 Owner D 与 Owner I 联合验收。一旦 Owner D 持久化 `BarrierDecisionProof(SEALED_COMMIT)`，该已封口决策在全部参与域间不可变且不持有物理数据库锁。
+4. **`COMMIT_PROPAGATING -> CONVERGED_COMMITTED | ABORT_COMPENSATED`（仅限 `PHASE2_DEFERRED`）**：校验 Owner D 的不可变 `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`）后，各参与域 MUST 幂等收敛至 `COMMITTED` 或 `ABORTED` 并清理残留后端句柄（`I-16`、`I-20`；`ABORT_COMPENSATED` 严格仅适用于经 Owner D/I 联合批准后的 `PHASE2_DEFERRED`，绝不覆盖 Phase 1 `SR22-02` 的前向隔离 `PARTIAL_DOMAIN_FAILED_QUARANTINED`）；封口后的 Owner I 撤销或 `PermissionEpoch` 变更 MUST NOT 在 Phase 4 传播阶段否决或回退已封口的 `BarrierDecisionProof(SEALED_COMMIT)`（Owner I 授权与撤销门控均已在封口前完成）。跨域 Owner D 屏障 MUST NOT 在以下三元联合条件未同时满足时关闭：(a) 显式绑定 Owner I 排序器持久化终态决策（`COMMIT` 或 `ABORT`）、回执消费证据及封口前分域 `PermissionEpoch` 授权的已验证 Owner D `BarrierDecisionProof`（`SEALED_COMMIT` 或 `SEALED_ABORT`），(b) Storage 按共享 `global_op_id` 及各参与域确定性分域 `xid_i`（`xid_id = xid_i`）关联的提交或回滚解决证据，以及 (c) Owner D 全部谱系义务（lineage obligations）已满足。单 PolicyDomain JF-10 v2 架构验收不解除多 PolicyDomain 原子性的 `BLOCKED / NOT ACCEPTED` 边界。
+5. **`IN_DOUBT_QUARANTINED`（仅限 `PHASE2_DEFERRED`）**：当 `lock_lease_expires_at` 过期或 Owner D 不可达且缺少经校验的 `BarrierDecisionProof` 时，参与域 MUST 将条目转入 `IN_DOUBT_QUARANTINED`（Fail-Closed，与 Phase 1 `SR22-02` `PARTIAL_DOMAIN_FAILED_QUARANTINED` 隔离对齐），且 MUST NOT 静默回滚或静默释放逻辑栅栏。若已隔离或超时域后续收到经校验的迟到 `BarrierDecisionProof(SEALED_COMMIT)`，其 MUST 安全幂等收敛至 `COMMITTED` 且不得推翻已封口决策。
 
 ## 3. `StoragePreparedXidRecoveryLedger` 契约与后端映射
 
@@ -81,9 +81,9 @@ document_metadata:
 | `fence_epoch` | `INTEGER NOT NULL` | 仅由 Owner D 签发的严格单调纪元 |
 | `policy_domain_id` | `TEXT NOT NULL` | 目标域标识；绑定参与 `xid_i` 派生 |
 | `intent_digest` | `TEXT NOT NULL`（64 位 SHA-256） | 每次重放/恢复均校验；不匹配 MUST 返回 `DIGEST_MISMATCH` |
-| `storage_backend_kind` | 枚举（`SQLITE_WAL`、`SQLITE_JOURNAL`、`POSTGRES_LEDGER`、`POSTGRES_NATIVE_2PC`） | 选择确定性后端恢复路径 |
-| `backend_tx_handle` | `TEXT NULL` | `POSTGRES_NATIVE_2PC` 记录 `pg_prepared_xacts.gid`；SQLite 为 `NULL` |
-| `state` | 枚举（`INTENT_REGISTERED`、`PREPARED_INTENT`、`IN_DOUBT_QUARANTINED`、`COMMITTED`、`ABORTED`） | 终态（`COMMITTED`、`ABORTED`）不可变 |
+| `storage_backend_kind` | 枚举（`SQLITE_WAL`、`SQLITE_JOURNAL`、`POSTGRES_LEDGER`、`POSTGRES_NATIVE_2PC` [`PHASE2_DEFERRED`]） | 选择确定性后端恢复路径；`POSTGRES_NATIVE_2PC` 在 Phase 1 严禁使用（`SR22-02` `GATE-SR22-02-01`） |
+| `backend_tx_handle` | `TEXT NULL` | `pg_prepared_xacts.gid` 仅限 `PHASE2_DEFERRED` 的 `POSTGRES_NATIVE_2PC`（Phase 1 禁用）；SQLite 与 `POSTGRES_LEDGER` 为 `NULL` |
+| `state` | 枚举（`INTENT_REGISTERED`、`PREPARED_INTENT`、`IN_DOUBT_QUARANTINED`、`COMMITTED`、`ABORTED` [`PHASE2_DEFERRED`]） | 终态（`COMMITTED`、`ABORTED`）不可变；跨域 `SEALED_ABORT`/`ABORTED` 补偿仅限 `PHASE2_DEFERRED`（Phase 1 采用 `SR22-02` `PARTIAL_DOMAIN_FAILED_QUARANTINED`） |
 | `lock_lease_expires_at` | 时间戳（默认 `<= 5,000 ms`；硬上限 `30,000 ms`） | 限定存疑检测窗口；MUST NOT 超过硬上限 |
 | `fence_decision_proof` | `TEXT NULL` | 来自 Owner D 的可验证 `BarrierDecisionProof` |
 | `recovery_attempt_count` | `INTEGER NOT NULL DEFAULT 0` | 单调递增重试计数，用于观测与有界退避 |
@@ -104,8 +104,8 @@ document_metadata:
 
 | 门禁编号 | 故障 / 场景 | 确定性通过断言 | 不变量 |
 | :--- | :--- | :--- | :--- |
-| `GATE-SR-MPD-01` | 3 域执行时 Domain C 在 Phase 2 挂起 | Owner D 封口 `SEALED_ABORT`；Domain A/B P99 延迟增量 `< 15%`；0 次物理锁阻塞 | `I-13` |
-| `GATE-SR-MPD-02` | PostgreSQL `PREPARE` + `SIGKILL` + 同 XID 重启 | 0 次重复 GID 错误；收敛后 `pg_prepared_xacts` 残留为 0 | `I-16` |
+| `GATE-SR-MPD-01` | `[PHASE2_DEFERRED]` 3 域执行时 Domain C 在 Phase 2 挂起 | 仅限 Phase 2：Owner D 封口 `SEALED_ABORT`；Domain A/B P99 延迟增量 `< 15%`；0 次物理锁阻塞（Phase 1 由 `SR22-02` `JF10-01` -> `PARTIAL_DOMAIN_FAILED_QUARANTINED` 管辖） | `I-13`、`I-20` |
+| `GATE-SR-MPD-02` | `[PHASE2_DEFERRED]` PostgreSQL `PREPARE` + `SIGKILL` + 同 XID 重启 | 仅限 Phase 2（依据 `SR22-02` `GATE-SR22-02-01`，Phase 1 禁用 `POSTGRES_NATIVE_2PC`）：0 次重复 GID 错误；收敛后 `pg_prepared_xacts` 残留为 0 | `I-16` |
 | `GATE-SR-MPD-03` | SQLite WAL 多库在 Phase 2 后崩溃 | 基于台账 + `BarrierDecisionProof` 幂等收敛；0 次可见性撕裂或复活 | `I-16`、`I-20` |
 | `GATE-SR-MPD-04` | Owner D 失联 `> 3x lock_lease_expires_at` + 清扫器运行 | 100% 条目转入 `IN_DOUBT_QUARANTINED`；0 次静默释放或回滚 | `I-16`、`I-20` |
 | `GATE-SR-MPD-05` | 相同 `xid_id` 重放篡改后的 `intent_digest` | 100% 拒绝并返回 `DIGEST_MISMATCH`；台账记录未被改写 | `I-16` |

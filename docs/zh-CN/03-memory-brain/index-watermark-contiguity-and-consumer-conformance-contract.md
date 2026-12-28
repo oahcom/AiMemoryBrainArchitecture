@@ -50,9 +50,9 @@ document_metadata:
 # 索引水位线连续性（无空洞推进）、消费者合规矩阵与 RYW 围栏契约（`SR18-02`）
 
 - 源规范：[根级完整规范文档](../../../03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 源版本：35a0cb4c04d296c25f72d28e248bcc4144a05796
+- 源版本：5d754e5fbc56192223dd04fb991ddfba5c3a58b4
 - 英文对应：[Index Watermark Contiguity, Consumer Conformance Matrix, and RYW ForgetFence Contract](../../en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md)
-- 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，并与 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义对齐，与 `#3411`、`#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
+- 状态：`Under-Review` / `Unverified`（面向 Issue `#3440` / `SR18-02` 的 Stage-1 Pure-Arch 规范契约；补充 `03-memory-brain/commit-cursor-semantics.md` 并严格保留其 §2/§3/§4/§6/§7/§8 归属与类型化游标不变量，直接对齐 `03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md`（`#3411` / `SR17-02`）、`03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md`（`#3737` / `SR24-01`）及 `01-system-architecture/forget-fence-and-completion-contract.md` 的作用域 `ForgetFenceCursor` 谱系语义，与 `#3374`、`#3254` 零重叠；严格绑定 `I-01`、`I-13`、`I-16`、`I-20`、`I-23`/`I-24` 与 `GOV-DOC-001`/`GOV-DOC-002`，**严禁**新增 `traceability-invariant`）。
 
 ## 1. 分区水位状态机（`IndexWatermark`）与归属模型
 
@@ -105,11 +105,11 @@ document_metadata:
 
 ## 4. Read-Your-Writes（RYW）与多谱系类型化 ForgetFence Fail-Closed 裁决
 
-读请求可携带 `min_required_commit_cursor`（分区级 `CanonicalCommitCursor`）与 `ryw_mode`（`STRICT_RYW | BOUNDED_WAIT_OR_STALE_FLAG`）：
-- **无条件多谱系类型化 ForgetFence 硬拒收红线（`I-20`）**：依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`，`ForgetFenceCursor` 仅允许在完全相同的 `(fence_scope_key, forget_operation_id, target_set_digest)` 谱系内比较。令 `active_forget_fences` 为 `Owner D` 下发、适用于目标分区/Scope 的全部活动 `ForgetFenceCursor` 谱系权威集合。类型化 ForgetFence 对齐成立**当且仅当** `active_forget_fences` 可权威验证，且**对于** `active_forget_fences` 中的**每一条** `active_fence`，`partition.acknowledged_forget_fences` 均包含以精确键 `(active_fence.fence_scope_key, active_fence.forget_operation_id, active_fence.target_set_digest)` 索引的条目 `ack`，同时满足 `ack.fence_scope_key == active_fence.fence_scope_key`、`ack.forget_operation_id == active_fence.forget_operation_id`、`ack.target_set_digest == active_fence.target_set_digest` 且 `ack.fence_generation >= active_fence.fence_generation`。无论 `ryw_mode` 为何，只要 `active_forget_fences` 无法验证，或**任意**一条活动谱系缺失、`(fence_scope_key, forget_operation_id, target_set_digest)` 不匹配或不可比、或满足 `ack.fence_generation < active_fence.fence_generation`，该分区读请求必须（MUST）立即 Fail-Closed 返回 `REJECTED_FORGET_FENCE`。确认某一条活动谱系绝不得（MUST NEVER）替代、覆盖或掩盖缺失或滞后的同级谱系，且严禁降级为 `STALE_FLAG` 返回旧结果。
-- **RYW 等待与降级语义（仅当全量多谱系类型化 ForgetFence 对齐成立时生效）**：
-  - `STRICT_RYW`：在请求截止时间（deadline）内等待同一分区满足 `highest_contiguous_cursor >= min_required_commit_cursor`；到期仍未满足时必须（MUST）返回可重试滞后错误，绝不返回陈旧数据。
-  - `BOUNDED_WAIT_OR_STALE_FLAG`：在有界等待预算内等待；超时未满足且全量多谱系类型化 ForgetFence 对齐成立时，方可返回显式标记 `STALE_FLAG` 的结果。
+读请求可携带 `min_required_commit_cursor`（分区级 `CanonicalCommitCursor`）与 `ryw_mode`（`STRICT_RYW`〔与 `SR17-02` `STRICT_CONSISTENT` 统一〕`| BOUNDED_WAIT_OR_STALE_FLAG`〔与 `SR17-02` `BOUNDED_STALE_ALLOWED` 统一〕）：
+- **无条件多谱系类型化 ForgetFence 硬拒收红线（`I-20`）**：依据 `03-memory-brain/commit-cursor-semantics.md` §2/§7 与 `01-system-architecture/forget-fence-and-completion-contract.md`，`ForgetFenceCursor` 仅允许在完全相同的 `(fence_scope_key, forget_operation_id, target_set_digest)` 谱系内比较。令 `active_forget_fences` 为 `Owner D` 下发、适用于目标分区/Scope 的全部活动 `ForgetFenceCursor` 谱系权威集合。类型化 ForgetFence 对齐成立**当且仅当** `active_forget_fences` 可权威验证，且**对于** `active_forget_fences` 中的**每一条** `active_fence`，`partition.acknowledged_forget_fences` 均包含以精确键 `(active_fence.fence_scope_key, active_fence.forget_operation_id, active_fence.target_set_digest)` 索引的条目 `ack`，同时满足 `ack.fence_scope_key == active_fence.fence_scope_key`、`ack.forget_operation_id == active_fence.forget_operation_id`、`ack.target_set_digest == active_fence.target_set_digest` 且 `ack.fence_generation >= active_fence.fence_generation`。无论 `ryw_mode` 为何，只要 `active_forget_fences` 无法验证，或**任意**一条活动谱系缺失、`(fence_scope_key, forget_operation_id, target_set_digest)` 不匹配或不可比、或满足 `ack.fence_generation < active_fence.fence_generation`，该分区读请求必须（MUST）立即 Fail-Closed 返回 `REJECTED_FORGET_FENCE`。确认某一条活动谱系绝不得（MUST NEVER）替代、覆盖或掩盖缺失或滞后的同级谱系，且严禁降级为 `freshness_status = DEGRADED_STALE`（或非正式 `STALE_FLAG`）返回旧结果。
+- **RYW 等待与降级语义（仅当全量多谱系类型化 ForgetFence 对齐成立时生效；与 `SR17-02` §4 统一）**：
+  - `STRICT_RYW`（`STRICT_CONSISTENT`）：在请求截止时间（deadline）内等待（或执行带 `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` 遮蔽的有界 `RETRIEVAL_READ_THROUGH`）同一分区满足 `highest_contiguous_cursor >= min_required_commit_cursor`；到期仍未满足时必须（MUST）Fail-Closed 返回 `INDEX_STALE_RETRYABLE`，绝不返回陈旧数据。
+  - `BOUNDED_WAIT_OR_STALE_FLAG`（`BOUNDED_STALE_ALLOWED`）：在有界等待预算内等待；超时未满足且全量多谱系类型化 ForgetFence 对齐成立时，方可返回显式标记 `freshness_status = DEGRADED_STALE`（规范标记，取代非正式 `STALE_FLAG`）、`served_cursor = highest_contiguous_cursor`（`applied_through`）与 `lag_commits` 的结果；滞后索引绝不得（MUST NOT）伪装为 `FRESH`。
 
 ## 5. 可证伪验收门禁（`GATE-SR-WMK-01`..`06`）
 
