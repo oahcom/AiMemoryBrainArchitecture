@@ -376,7 +376,7 @@ No E queue insertion, lease, source dereference, execution, retry, DLQ replay, r
 
 ### 4. Canonical state-machine mapping (not a separate machine)
 
-The only normative E transitions are in `compiler-state-and-producer-admission.md` §2, and the single authoritative D 10-state `ProducerWork` enum (`Registered`, `CapturedByBarrier`, `Staged`, `DependencyRegistered`, `PublishEligible`, `Published`, `Suppressed`, `Rejected`, `RetryPending`, `Terminal`) with its deterministic many-to-one projection from §2 is frozen in `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1 (aligned with `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3). This phase record maps its lifecycle vocabulary onto §2 and D's 10-state enum; it does not add transitions or an independent terminality rule.
+The only normative E transitions are in `compiler-state-and-producer-admission.md` §2, and the single authoritative D 10-state `ProducerWork` enum (`Registered`, `CapturedByBarrier`, `Staged`, `DependencyRegistered`, `PublishEligible`, `Published`, `Suppressed`, `Rejected`, `RetryPending`, `Terminal`) with its deterministic many-to-one projection from §2 is frozen in `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1. This phase record maps its lifecycle vocabulary onto §2 and D's 10-state enum; it does not add transitions or an independent terminality rule.
 
 | Phase 3.6 label | Canonical state | Clarification |
 |---|---|---|

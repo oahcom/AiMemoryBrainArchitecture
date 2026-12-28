@@ -364,7 +364,7 @@ E 必须原样消费 D 的语义字段。特别是 ProducerRegistrationSequence 
 
 ### 4. 规范状态机映射（不构成独立状态机）
 
-唯一规范 E 侧转换定义于 `compiler-state-and-producer-admission.md` §2，而 D 侧唯一权威 10 态 `ProducerWork` 枚举（`Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`）及其自 §2 的确定性多对一投影已冻结于 `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1（与 `03-memory-brain/forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md` §3 对齐）。本阶段记录仅将其生命周期术语映射到 §2 与 D 侧 10 态枚举；不增加任何转换，也不另行定义终态规则。
+唯一规范 E 侧转换定义于 `compiler-state-and-producer-admission.md` §2，而 D 侧唯一权威 10 态 `ProducerWork` 枚举（`Registered`、`CapturedByBarrier`、`Staged`、`DependencyRegistered`、`PublishEligible`、`Published`、`Suppressed`、`Rejected`、`RetryPending`、`Terminal`）及其自 §2 的确定性多对一投影已冻结于 `03-memory-brain/forget-fence-operation-and-publication-gate.md` Phase 3.6 §3.1。本阶段记录仅将其生命周期术语映射到 §2 与 D 侧 10 态枚举；不增加任何转换，也不另行定义终态规则。
 
 | Phase 3.6 标签 | 规范状态 | 说明 |
 |---|---|---|
