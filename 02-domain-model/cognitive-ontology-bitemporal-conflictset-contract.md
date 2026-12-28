@@ -55,7 +55,7 @@ document_metadata:
 
 ## 2. `B-ADR-FACT-CLAIM-001` Convergence & `Fact` Revocation State Machine
 
-- **Unified Status**: `B-ADR-FACT-CLAIM-001` (`02-domain-model/adr/ADR-001-fact-claim-canonical-model.md`) converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
+- **Unified Status**: `B-ADR-FACT-CLAIM-001` converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
 - **Deprecated Legacy Links**: Direct `FactRevision -> EvidenceRef` links and `Evidence.role` are formally deprecated; all `FactRevision` evidence lineage MUST traverse exact `ClaimRevisionRef` bindings.
 - **Deterministic Revocation Mapping**: When a supporting `ClaimRevision` transitions to `Retracted`:
   - If remaining independent valid supporting `ClaimRevision` count equals `0`: atomically exit `ACTIVE` visibility and transition the mutable `Fact` aggregate to `UNSUPPORTED` (non-visible; aligned with `phase-1-domain-model-freeze.md` §Bug-03). Only a separate, explicit authorized governance revocation/invalidation decision may transition `UNSUPPORTED -> INVALIDATED` (terminal) and append `FactOutcome::Revoked`.
