@@ -140,8 +140,6 @@ documentation:
     relationship: design
   - path: "03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md"
     relationship: design
-  - path: "03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
-    relationship: design
   - path: "03-memory-brain/memory-lifecycle-manager.md"
     relationship: design
   - path: "03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
@@ -190,8 +188,6 @@ documentation:
     relationship: design
   - path: "docs/en/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md"
     relationship: design
-  - path: "docs/en/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
-    relationship: design
   - path: "docs/en/03-memory-brain/memory-lifecycle-manager.md"
     relationship: design
   - path: "docs/en/03-memory-brain/proposition-envelope-and-claim-revision-storage-contract.md"
@@ -231,8 +227,6 @@ documentation:
   - path: "docs/zh-CN/03-memory-brain/canonical-memory-store.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/canonical-sequence-partitioning-and-transactional-outbox-contract.md"
-    relationship: design
-  - path: "docs/zh-CN/03-memory-brain/index-watermark-contiguity-and-consumer-conformance-contract.md"
     relationship: design
   - path: "docs/zh-CN/03-memory-brain/memory-lifecycle-manager.md"
     relationship: design

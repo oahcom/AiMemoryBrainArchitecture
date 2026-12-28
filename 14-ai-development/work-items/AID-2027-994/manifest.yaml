@@ -36,12 +36,7 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-994/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
-    relationship: design
-    blob_sha: "d811affe2ae8a96ac4f1150de5b22500b4e0db40"
-  - path: "docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md"
+  - path: 03-memory-brain/README.md
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-994/manifest.yaml"
     relationship: evidence
