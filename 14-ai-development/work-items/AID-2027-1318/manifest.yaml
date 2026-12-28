@@ -1,0 +1,101 @@
+work_item_id: AID-2027-1318
+title: 'docs(metadata): restore 2026-11-26-20 decision register Under-Review metadata with corrected 3-file provenance'
+class: GOVERNANCE
+risk: UNASSESSED
+risk_rationale: 'Governance metadata registration for the corrected 3-file provenance successor to AID-2027-1077 (#1865, #1875); zero crates/** changes.'
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: NOT_ASSIGNED
+acceptance_authority: NOT_ASSIGNED
+attribution: 'User-authorized AI-assisted authoring and corrected provenance registration for AID-2027-1318.'
+date: '2026-12-28'
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-28
+base_commit_sha: fb5ffb4d2ac353a34b3d0f16ce5f9f8fc3087a1e
+pull_request: 4938
+scope:
+  objective: 'Restore decision_status Under-Review in the three 2026-11-26-20 decision-acceptance-register documents on release/2026-12-28 and register accurate 3-document provenance via AID-2027-1318 (#1865, #1875).'
+  in_scope:
+    - 00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    - docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    - docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    - 14-ai-development/work-items/AID-2027-1318/manifest.yaml
+    - 14-ai-development/work-items/AID-2027-1318/prompt-v1.md
+    - 14-ai-development/work-items/AID-2027-1318/session-evidence.md
+  out_of_scope:
+    - 'Referencing or restoring the nonexistent 01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md mirrors.'
+    - 'Modifying or deleting legacy AID-2027-1077 files or its retained claim.'
+    - 'Modifying crates/**, 14-ai-development/work-items/INDEX.md, CI gates, or test assertions.'
+  acceptance_criteria:
+    - 'All local governance, claims, uniqueness, schema, blob-pin, base-pointer, prompt-trace, session-identity, hygiene, documentation, and registry validators exit 0 on the PR head.'
+    - 'Independent 2/2 review evidence and Owner gate pass for the exact PR head before merge.'
+evidence:
+  record: 14-ai-development/work-items/AID-2027-1318/session-evidence.md
+  prompt: 14-ai-development/work-items/AID-2027-1318/prompt-v1.md
+  session: 14-ai-development/work-items/AID-2027-1318/session-evidence.md
+  implementation: 00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+documentation:
+  - path: 00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    relationship: normative
+    blob_sha: c67b5c9d7db7b6e6818537a44a9f51dbe4310cd3
+  - path: docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    relationship: normative
+    blob_sha: 5301dad95e334a2418b94f6a9ef9a1d295684971
+  - path: docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    relationship: normative
+    blob_sha: febb4751244fdfc66f55b5160b862c29c5681d94
+  - path: 14-ai-development/work-items/AID-2027-1318/manifest.yaml
+    relationship: evidence
+  - path: 14-ai-development/work-items/AID-2027-1318/prompt-v1.md
+    relationship: reference
+  - path: 14-ai-development/work-items/AID-2027-1318/session-evidence.md
+    relationship: evidence
+implementation:
+  status: IN_PROGRESS
+  summary: 'Restores decision_status Under-Review in the three 2026-11-26-20 decision acceptance register mirrors on release/2026-12-28 and registers corrected 3-document provenance as AID-2027-1318; no missing cognitive-eval documents or legacy AID-2027-1077 files are touched.'
+  files_changed:
+    - 00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    - docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+    - docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
+  tests:
+    - 'python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json'
+    - 'python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline fb5ffb4d2ac353a34b3d0f16ce5f9f8fc3087a1e'
+    - 'python3 scripts/ci/check_work_item_placeholders.py --root .'
+    - 'python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/main'
+    - 'python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt'
+    - 'python3 scripts/ci/check_work_item_registry.py --tree HEAD'
+    - 'python3 scripts/check_document_management.py --require-changed fb5ffb4d2ac353a34b3d0f16ce5f9f8fc3087a1e'
+    - 'python3 scripts/check_bilingual_docs.py'
+session_evidence:
+  - role: 'Worker session for AID-2027-1318 corrected 3-document provenance registration (#1865, #1875).'
+    issue_refs:
+      - '#1865'
+      - '#1875'
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: 14-ai-development/work-items/AID-2027-1318/prompt-v1.md
+    executed_prompt_sha256: ac3999811cf41031106fc6d7941290b7c5546a8544c6f1aafac946ab0ced3e98
+    executed_prompt_bytes: 470
+    executed_prompt_provenance: VERIFIED
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: 14-ai-development/work-items/AID-2027-1318/session-evidence.md
+prompt_file: 14-ai-development/work-items/AID-2027-1318/prompt-v1.md
+prompt_sha256: ac3999811cf41031106fc6d7941290b7c5546a8544c6f1aafac946ab0ced3e98
+prompt_bytes: 470
+prompt_file_blob_sha: b4d13c6adf3e1dcd73c2bf060f0e5201e79e60a6
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_EXPOSED_BY_PLATFORM
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - 14-ai-development/work-items/AID-2027-1318/session-evidence.md
+    - 14-ai-development/work-items/AID-2027-1318/prompt-v1.md
+  blocker_reason: Remote CI completion, independent review evidence, and Owner acceptance remain pending.
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
