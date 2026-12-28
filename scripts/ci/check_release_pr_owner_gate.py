@@ -18,9 +18,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:
-    from trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
+    from trusted_main_sync import evaluate_trusted_main_sync
 except ModuleNotFoundError:
-    from scripts.ci.trusted_main_sync import DEFAULT_TRUSTED_LOGINS, evaluate_trusted_main_sync
+    from scripts.ci.trusted_main_sync import evaluate_trusted_main_sync
 
 try:
     from markdown_strip import parse_iso_calendar_date, strip_markdown_blocks
@@ -54,6 +54,7 @@ REQUIRE_SIG_ENV = "AIMBA_OWNER_GATE_REQUIRE_SIG"
 TRIGGER_URL_ENV = "AIMBA_OWNER_GATE_TRIGGER_URL"
 TRIGGER_AUDIENCE_ENV = "AIMBA_OWNER_GATE_OIDC_AUDIENCE"
 DEFAULT_TRIGGER_AUDIENCE = "https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger"
+DEFAULT_TRUSTED_LOGINS = frozenset({"oahcom", "aimba-release-train", "github-actions[bot]"})
 _RECEIPT_SIG_DOMAIN = "aimba-owner-gate-receipt-v1"
 _SIG_HEX_RE = re.compile(r"^[0-9a-f]{128}$")
 _NO_AUTO_TRIGGER_STATUSES = frozenset({"changes_requested", "rejected", "owner_reject", "owner_rejected"})
@@ -594,7 +595,7 @@ def main(argv: list[str] | None = None) -> int:
         logins = trusted_logins_from_env()
         token = os.environ.get("GITHUB_TOKEN", "")
         api_url = os.environ.get("GITHUB_API_URL", DEFAULT_API_URL)
-        repo_root = (os.environ.get(GIT_REPO_ROOT_ENV) or "").strip() or os.getcwd()
+        repo_root = (os.environ.get("AIMBA_GIT_REPO_ROOT") or "").strip() or os.getcwd()
         skipped = check_skip(
             event,
             logins,

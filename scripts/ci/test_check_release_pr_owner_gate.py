@@ -195,7 +195,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
                 with self.subTest(author=author):
                     ev = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author=author, head_sha=main_sha)
                     ev["pull_request"]["base"]["sha"] = rel_sha
-                    rc, out, err = self.run_main(ev, extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+                    rc, out, err = self.run_main(ev, extra_env={"AIMBA_GIT_REPO_ROOT": str(repo)})
                     self.assertEqual(rc, 0, err)
                     self.assertIn("trusted same-repo sync PR", out)
                     self.assertEqual(err, "")
@@ -204,7 +204,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             extra_sha = _commit_file(repo, "scripts/ci/baselines/gate-wiring.txt", "smuggled\n", "extra")
             ev_bad = make_event(base_ref="release/2026-12-13", head_ref="sync/main-to-release-2026-12-13", author="oahcom", head_sha=extra_sha)
             ev_bad["pull_request"]["base"]["sha"] = rel_sha
-            rc_bad, _, err_bad = self.run_main(ev_bad, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+            rc_bad, _, err_bad = self.run_main(ev_bad, comments=[], extra_env={"AIMBA_GIT_REPO_ROOT": str(repo)})
             self.assertEqual(rc_bad, 1)
             self.assertIn("0/2", err_bad)
 
@@ -224,7 +224,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             raw, dec = self._assert_sync_denied(repo, rel_sha, merge_sha, fetcher=lambda _sha: make_commit("regular-collaborator", "web-flow"), expected_code="DENY_UNTRUSTED_COMMIT_IDENTITY")
             self.assertIn("regular-collaborator", dec.reason)
             with mock.patch.object(trusted_main_sync, "_fetch_github_commit", return_value=make_commit("regular-collaborator", "web-flow")):
-                rc, _, err = self.run_main(raw, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+                rc, _, err = self.run_main(raw, comments=[], extra_env={"AIMBA_GIT_REPO_ROOT": str(repo)})
             self.assertEqual(rc, 1)
             self.assertIn("0/2", err)
 
@@ -242,7 +242,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
 
             raw, _ = self._assert_sync_denied(repo, rel_sha, merge_sha, fetcher=lambda _sha: (_ for _ in ()).throw(urllib.error.URLError("network down")), expected_code="DENY_COMMIT_API_ERROR")
             with mock.patch.object(trusted_main_sync, "_fetch_github_commit", side_effect=urllib.error.URLError("network down")):
-                rc_api, _, err_api = self.run_main(raw, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+                rc_api, _, err_api = self.run_main(raw, comments=[], extra_env={"AIMBA_GIT_REPO_ROOT": str(repo)})
             self.assertEqual(rc_api, 1)
             self.assertIn("0/2", err_api)
 
@@ -251,7 +251,7 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             overflow_sha = _git(repo, "rev-parse", "HEAD")
             no_call = lambda _sha: (_ for _ in ()).throw(AssertionError("commit_fetcher must not be called on overflow"))
             raw_ov, _ = self._assert_sync_denied(repo, rel_sha, overflow_sha, fetcher=no_call, expected_code="DENY_TOO_MANY_NON_MAIN_COMMITS")
-            rc_ov, _, err_ov = self.run_main(raw_ov, comments=[], extra_env={gate.GIT_REPO_ROOT_ENV: str(repo)})
+            rc_ov, _, err_ov = self.run_main(raw_ov, comments=[], extra_env={"AIMBA_GIT_REPO_ROOT": str(repo)})
             self.assertEqual(rc_ov, 1)
             self.assertIn("0/2", err_ov)
 
