@@ -191,7 +191,7 @@ E 内部管理：Accepted、Queued、Running、Staged、Retry Schedule、DLQ Res
 
 ## 7. D/E/Storage 原子边界 —— 收敛后的 OPEN 接口（D 语义已由 SUPERSEDED -> DECIDED）
 
-> **状态收敛说明（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录及 Issue #3094 对齐）：** D 的操作级规范（`03-memory-brain/forget-fence-operation-and-publication-gate.md`）已对全部九项 D 操作（`RegisterProducerClass`、`RegisterProducerWork`、`InstallForgetFence`、`CaptureProducerRegistrationHighWater`、`RegisterDerivedDependency`、`PublishDerivedIfFenceCurrent`、`CompleteProducerWork`、`ResolveProducerWork`、`ReconcileForgetBarrier`）的语义输入、输出、幂等性、语义错误词汇与线性化规则做出 **DECIDED** 决议。本节此前暗示上述 D 语义要素缺失的旧措辞已 **`SUPERSEDED`**。剩余 OPEN 范围严格收敛至 Phase 3.5 附录登记表（`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01`、`OPEN-TEST-01`）。
+> **状态收敛说明（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录及 Issue #3094 对齐）：** D 的操作级规范（`03-memory-brain/forget-fence-operation-and-publication-gate.md`）已对全部九项 D 操作（`RegisterProducerClass`、`RegisterProducerWork`、`InstallForgetFence`、`CaptureProducerRegistrationHighWater`、`RegisterDerivedDependency`、`PublishDerivedIfFenceCurrent`、`CompleteProducerWork`、`ResolveProducerWork`、`ReconcileForgetBarrier`）的语义输入、输出、幂等性、语义错误词汇与线性化规则做出 **DECIDED** 决议。本节此前暗示上述 D 语义要素缺失的旧措辞已 **`SUPERSEDED`**。剩余 OPEN 范围严格收敛至 Phase 3.5 附录登记表（`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-TEST-01`）；`OPEN-RECOMPILE-01` 已 **`SUPERSEDED -> DECIDED`**（`#4459`：从终态父工作项触发的重编译 MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父项不可变；非终态 retry/replay 复用原 `ProducerWorkItemId`）。
 
 | 必需 Operation 语义 | 必需输入/输出 Evidence | 原子/线性化要求 | 当前状态（收敛后） |
 |---|---|---|---|
@@ -203,7 +203,7 @@ E 内部管理：Accepted、Queued、Running、Staged、Retry Schedule、DLQ Res
 
 ### 7.1 向 D 提出的历史接口问题（D 语义层面已 SUPERSEDED）
 
-Phase 3.5 之前关于 D 操作语义输入、逻辑工作项与尝试登记关系、回执/高水位类型、登记与栅栏线性化、终态处置与对账的问题 1–10 均已被 `03-memory-brain/forget-fence-operation-and-publication-gate.md` **`SUPERSEDED`**。仅其收敛后的非语义实现/传输/策略项仍在 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01` 与 `OPEN-TEST-01` 下保持开放。
+Phase 3.5 之前关于 D 操作语义输入、逻辑工作项与尝试登记关系、回执/高水位类型、登记与栅栏线性化、终态处置与对账的问题 1–10 均已被 `03-memory-brain/forget-fence-operation-and-publication-gate.md` **`SUPERSEDED`**。仅其收敛后的非语义实现/传输/策略项仍在 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01` 与 `OPEN-TEST-01` 下保持开放（`OPEN-RECOMPILE-01` 已按 `#4459` 与 `compiler-state-and-producer-admission.md` / `accepted-receipt-and-idempotency-contract.md` 收敛为 **`SUPERSEDED -> DECIDED`**）。
 
 ### 7.2 E 必须 Fail-closed 停止的条件
 

@@ -47,7 +47,7 @@ document_metadata:
 
 # Forget 栅栏、生产者准入与派生发布契约
 
-> 源版本：`1c686a523401610b8588015b48e94ce2abba0181`
+> 源版本：`49fbfff34a09758fff2325a67adc5d001036c4f7`
 
 **状态：** 候选 E 执行约束契约；D 的规范语义为 DECIDED；D/E/Storage 原子登记与最终发布门为 **OPEN / BLOCKING**。I/H/B 契约为候选输入，不是已冻结 schema。
 **所有者：** Session E —— Memory Compiler。
@@ -187,7 +187,7 @@ E 内部管理：Accepted、Queued、Running、Staged、重试排程、DLQ 停�
 
 ## 7. D/E/Storage 原子边界 —— 收敛后的 OPEN 接口（D 语义已由 SUPERSEDED -> DECIDED）
 
-> **状态收敛说明（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录及 Issue #3094 对齐）：** D 的操作级规范（`03-memory-brain/forget-fence-operation-and-publication-gate.md`）已对全部九项 D 操作（`RegisterProducerClass`、`RegisterProducerWork`、`InstallForgetFence`、`CaptureProducerRegistrationHighWater`、`RegisterDerivedDependency`、`PublishDerivedIfFenceCurrent`、`CompleteProducerWork`、`ResolveProducerWork`、`ReconcileForgetBarrier`）的语义输入、输出、幂等性、语义错误词汇与线性化规则做出 **DECIDED** 决议。本节此前暗示上述 D 语义要素缺失的旧措辞已 **`SUPERSEDED`**。剩余 OPEN 范围严格收敛至 Phase 3.5 附录登记表（`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01`、`OPEN-TEST-01`）。
+> **状态收敛说明（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录及 Issue #3094 对齐）：** D 的操作级规范（`03-memory-brain/forget-fence-operation-and-publication-gate.md`）已对全部九项 D 操作（`RegisterProducerClass`、`RegisterProducerWork`、`InstallForgetFence`、`CaptureProducerRegistrationHighWater`、`RegisterDerivedDependency`、`PublishDerivedIfFenceCurrent`、`CompleteProducerWork`、`ResolveProducerWork`、`ReconcileForgetBarrier`）的语义输入、输出、幂等性、语义错误词汇与线性化规则做出 **DECIDED** 决议。本节此前暗示上述 D 语义要素缺失的旧措辞已 **`SUPERSEDED`**。剩余 OPEN 范围严格收敛至 Phase 3.5 附录登记表（`OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-TEST-01`）；`OPEN-RECOMPILE-01` 已 **`SUPERSEDED -> DECIDED`**（`#4459`：从终态父工作项触发的重编译 MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父项不可变；非终态 retry/replay 复用原 `ProducerWorkItemId`）。
 
 | 所需操作语义 | 所需输入/输出证据 | 原子/线性化要求 | 当前状态（收敛后） |
 |---|---|---|---|
@@ -199,7 +199,7 @@ E 内部管理：Accepted、Queued、Running、Staged、重试排程、DLQ 停�
 
 ### 7.1 向 D 提出的历史接口问题（D 语义层面已 SUPERSEDED）
 
-Phase 3.5 之前关于 D 操作语义输入、逻辑工作项与尝试登记关系、回执/高水位类型、登记与栅栏线性化、终态处置与对账的问题 1–10 均已被 `03-memory-brain/forget-fence-operation-and-publication-gate.md` **`SUPERSEDED`**（详见下文 Phase 3.5 附录）。仅其收敛后的非语义实现/传输/策略项仍在 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01`、`OPEN-RECOMPILE-01` 与 `OPEN-TEST-01` 下保持开放。
+Phase 3.5 之前关于 D 操作语义输入、逻辑工作项与尝试登记关系、回执/高水位类型、登记与栅栏线性化、终态处置与对账的问题 1–10 均已被 `03-memory-brain/forget-fence-operation-and-publication-gate.md` **`SUPERSEDED`**（详见下文 Phase 3.5 附录）。仅其收敛后的非语义实现/传输/策略项仍在 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01`、`OPEN-REGISTRY-GLOBAL-01` 与 `OPEN-TEST-01` 下保持开放（`OPEN-RECOMPILE-01` 已按 `#4459` 与 `compiler-state-and-producer-admission.md` / `accepted-receipt-and-idempotency-contract.md` 收敛为 **`SUPERSEDED -> DECIDED`**）。
 
 ### 7.2 E 的失败关闭停止条件
 
@@ -306,7 +306,7 @@ InstallForgetFence 不是 E 的 API 调用。E 消费其持久结果，并确保
 
 ### 5. 显式 OPEN 契约缺口（与 `compiler-state-and-producer-admission.md` Phase 3.5 附录对齐）
 
-- OPEN-E/D-01（`RegisterProducerWork`）：**D 语义已 SUPERSEDED**（D 操作输入、输出、幂等、高水位类型与语义错误码已在 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 中 DECIDED）；收敛至 `OPEN-API-01`、`OPEN-REGISTRY-GLOBAL-01` 与 `OPEN-RECOMPILE-01`。
+- OPEN-E/D-01（`RegisterProducerWork`）：**D 语义已 SUPERSEDED**（D 操作输入、输出、幂等、高水位类型与语义错误码已在 `03-memory-brain/forget-fence-operation-and-publication-gate.md` 中 DECIDED）；收敛至 `OPEN-API-01` 与 `OPEN-REGISTRY-GLOBAL-01`（`OPEN-RECOMPILE-01` 已按 `#4459` 收敛为 **`SUPERSEDED -> DECIDED`**：从终态父工作项触发的重编译 MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父项不可变；非终态 retry/replay 复用原 `ProducerWorkItemId`）。
 - OPEN-E/D-02（`RegisterProducerWork` 与 `InstallForgetFence`）：**D 语义已 SUPERSEDED**（D 已 DECIDED 两结果共享线性化规则）；收敛至 `OPEN-STORAGE-01` 与 `OPEN-TEST-01`。
 - OPEN-E/D-03（`RegisterDerivedDependency`）：**D 语义已 SUPERSEDED**（D 依赖清单语义、完整集合规则与语义回执/错误已 DECIDED）；收敛至 `OPEN-API-01` 与 `OPEN-STORAGE-01`。
 - OPEN-E/D-04（`PublishDerivedIfFenceCurrent`）：**D 语义已 SUPERSEDED**（D 最终门线性化、`PublicationGateCommitProof` 与 Phase 1 `SQLiteDurabilityProfile-V1` 契约已 DECIDED）；收敛至 `OPEN-API-01`、`OPEN-STORAGE-01`、`OPEN-I-AUTH-01` 与 `OPEN-TEST-01`。
@@ -398,7 +398,7 @@ ProducerRegistrationSequence / ProducerRegistrationHighWater 与 ProducerRegistr
 | OPEN-STORAGE-01 | 具名且可问责的 Storage/Consistency 所有者；选定的 事务/CAS/可串行化协议；持久隐藏准备/提交；副本/读一致性；崩溃/恢复行为；栅栏安装与可见性提交串行化的证明 | D 审阅中 Storage/Consistency 所有者未指派；语义契约不是实现证据 |
 | OPEN-I-AUTH-01 | 最终门处 I 权威 PermissionEpoch 的新鲜度/相等性/决策查询、决策有效性与撤销传播 | 归 I 所有；E 不能定义策略语义 |
 | OPEN-REGISTRY-GLOBAL-01 | 将 D 本地 ProducerRegistryVersion/ProducerRegistrationHighWater 与 I 的全局生产者/接收方清单及 A/模块所有权登记册对账；证明封闭世界完整性 | I/A + 模块所有者；仅 D 本地账本不能证明全局清单完整性 |
-| OPEN-RECOMPILE-01 | 重编译所需的精确关联子项/再准入身份规则，以及是否需要独立的 ProducerWorkItemId | D/E；D 要求显式的关联子项/再准入决策，但未冻结 E 的运行模型 |
+| OPEN-RECOMPILE-01 | **SUPERSEDED -> DECIDED**（`#4459`）：从终态父工作项触发的重编译 MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父项不可变；非终态 retry/replay 复用原 `ProducerWorkItemId` | 已闭环（D/E 已于 `compiler-state-and-producer-admission.md` 与 `accepted-receipt-and-idempotency-contract.md` 收敛） |
 | OPEN-TEST-01 | 可执行的竞争/故障夹具、存储故障注入、实际期望/观测输出与所有者签核 | D/E/Storage + 受影响消费者；此处所有矩阵仍仅为设计 |
 
 "精确字段"、"精确回执/错误 schema"、"高水位类型"与"与 InstallForgetFence 的串行化"等较早措辞，不再可作为"D 的语义契约未规定"的陈述。D 已规定语义字段与单一顺序竞争。仍开放的是其可调用传输/API 实现、全局清单对账与经测试的存储线性化。不得为填补这些实现缺口而发明 D 决策。
@@ -437,7 +437,7 @@ D 的规范操作语义按其原文消费；本表不是替代 API 或传输 sch
 | OPEN-STORAGE-01 | 具名 Storage 所有者；事务/CAS/可串行化或已验证的隐藏准备协议；提交后读、故障切换、副本与恢复语义；共享的栅栏到可见性线性化证据 | Storage + D/E |
 | OPEN-I-AUTH-01 | 最终门处 I 当前 PermissionEpoch/决策新鲜度与撤销证明 | I + D/E |
 | OPEN-REGISTRY-GLOBAL-01 | 将 I ProducerDomainInventoryEpoch/A 清单与 D ProducerRegistryVersion/ProducerRegistrationHighWater 对账；证明封闭世界完整性 | I/A + D/E/H |
-| OPEN-RECOMPILE-01 | 重编译所需的关联子项/再准入身份与屏障结算 | D/E |
+| OPEN-RECOMPILE-01 | **SUPERSEDED -> DECIDED**（`#4459`）：从终态父工作项触发的重编译 MUST 铸造独立子 `ProducerWorkItemId != parent_work_item_id` 并携带不可变 `parent_work_item_id` 血缘、保持终态父项不可变；非终态 retry/replay 复用原 `ProducerWorkItemId` | 已闭环（D/E 已收敛） |
 | OPEN-TEST-01 | 可执行夹具、崩溃/故障切换注入、实际输出与所有者审阅的证据 | D/E/Storage + 消费者 |
 
 这些不重新打开 D 的语义操作字段/错误/线性化；它们属于传输、身份、全局清单、Storage 实现与验证缺口。
