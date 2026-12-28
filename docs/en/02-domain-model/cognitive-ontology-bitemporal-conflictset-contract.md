@@ -44,7 +44,7 @@ document_metadata:
 - Status: Draft (Pending Owner B / Owner A / Owner D / Owner I sign-off)
 - Owner: Memory Domain Model (Owner B)
 - Source: [02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- Source revision: 79cca2709aaaf26e5325a5b889bb6642f420a962
+- Source revision: fd8a83cc16140849f092ab0a0438f556480109bf
 - Tracks: #3341 (CM13-01), B-ADR-FACT-CLAIM-001, B-DEC-006, B-P2-XO-05; Invariants `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - Scope: Standalone logical ontology contract; avoids collisions with active edits on `core-entities.md` and `phase-2-domain-extension.md`; defines zero physical storage DDL or implementation claims.
 
@@ -57,7 +57,7 @@ document_metadata:
 
 ## 2. `B-ADR-FACT-CLAIM-001` Convergence & `Fact` Revocation State Machine
 
-- **Unified Status**: `B-ADR-FACT-CLAIM-001` (`02-domain-model/adr/ADR-001-fact-claim-canonical-model.md`) converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
+- **Unified Status**: `B-ADR-FACT-CLAIM-001` converges to `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`.
 - **Deprecated Legacy Links**: Direct `FactRevision -> EvidenceRef` links and `Evidence.role` are formally deprecated; all `FactRevision` evidence lineage MUST traverse exact `ClaimRevisionRef` bindings.
 - **Deterministic Revocation Mapping**: When a supporting `ClaimRevision` transitions to `Retracted`:
   - If remaining independent valid supporting `ClaimRevision` count equals `0`: atomically exit `ACTIVE` visibility and transition the mutable `Fact` aggregate to `UNSUPPORTED` (non-visible; aligned with `phase-1-domain-model-freeze.md` §Bug-03). Only a separate, explicit authorized governance revocation/invalidation decision may transition `UNSUPPORTED -> INVALIDATED` (terminal) and append `FactOutcome::Revoked`.

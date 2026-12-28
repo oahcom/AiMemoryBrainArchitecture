@@ -44,7 +44,7 @@ document_metadata:
 - 状态：Draft（待 Owner B / Owner A / Owner D / Owner I 签批）
 - Owner：Memory Domain Model（Owner B）
 - 源规范：[02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md](../../../02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md)
-- 源版本：79cca2709aaaf26e5325a5b889bb6642f420a962
+- 源版本：fd8a83cc16140849f092ab0a0438f556480109bf
 - 关联追踪：#3341（CM13-01）、B-ADR-FACT-CLAIM-001、B-DEC-006、B-P2-XO-05；不变量 `I-01, I-04, I-05, I-06, I-12, I-13, I-14, I-15, I-23, I-24`
 - 范围：独立逻辑本体契约增补；避开 `core-entities.md` 与 `phase-2-domain-extension.md` 的并行修改零碰撞；不定义物理存储 DDL 或实现宣称。
 
@@ -60,7 +60,7 @@ document_metadata:
 - **统一收口状态**：`B-ADR-FACT-CLAIM-001` 收敛为 `DECIDED (Option A + I1 semantic model); OPEN (physical DDL/wire)`。
 - **废止历史直连**：正式废除 `FactRevision -> EvidenceRef` 直连与 `Evidence.role` 字段；所有 `FactRevision` 证据谱系必须经由精确 `ClaimRevisionRef` 绑定继承。
 - **确定性撤回状态映射**：当支撑 `ClaimRevision` 转入 `Retracted` 时：
-  - 若剩余独立有效支撑 `ClaimRevision == 0`：原子退出 `ACTIVE` 可见性并将可变 `Fact` 聚合置为 `UNSUPPORTED`（不可见；与 `phase-1-domain-model-freeze.md` §Bug-03 及 `ADR-001` 对齐）；仅单独、显式授权的治理撤回/失效决策可将 `UNSUPPORTED` 转为终态 `INVALIDATED` 并追加 `FactOutcome::Revoked`。
+  - 若剩余独立有效支撑 `ClaimRevision == 0`：原子退出 `ACTIVE` 可见性并将可变 `Fact` 聚合置为 `UNSUPPORTED`（不可见；与 `phase-1-domain-model-freeze.md` §Bug-03 对齐）；仅单独、显式授权的治理撤回/失效决策可将 `UNSUPPORTED` 转为终态 `INVALIDATED` 并追加 `FactOutcome::Revoked`。
   - 若仍存其他独立有效支撑：将 `Fact` 聚合置为 `REASSESSMENT_REQUIRED`（对外不可见），等待 Owner I/B 授权重评估。
 
 ## 3. 五轴时间语义与选择性双时态（`B-DEC-006`）
