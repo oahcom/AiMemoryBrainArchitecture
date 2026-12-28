@@ -48,13 +48,8 @@ evidence:
   claim_ref: "refs/heads/aid-claims/AID-2027-127"
   claim_commit_sha: "d7f40fc8fa2246bcb11154f6f1ebf84526782e96"
 documentation:
-  - path: "03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
-    relationship: design
-    blob_sha: "9442ac80f9e477dd01548115eec124959217aaef"
-  - path: "docs/en/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
-    relationship: design
-  - path: "docs/zh-CN/03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md"
-    relationship: design
+  - path: 03-memory-brain/multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-127/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-127/prompt-v1.md"
