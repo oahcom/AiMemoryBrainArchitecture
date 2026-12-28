@@ -132,7 +132,7 @@ Layer A 对每个候选独立输出极性标签：`SUPPORT`、`CONTRADICT`、`NE
 | `AIMBA_DG_RERANKER_ENABLED` | `true` \| `false` | `false` | 是否启用 `BAAI/bge-reranker-v2-m3` |
 | `AIMBA_DG_RERANKER_MAX_CANDIDATES_CPU` | 整数 `1..=20` `[TO_VALIDATE]` | `20` `[TO_VALIDATE]` | CPU 重排候选硬上限 |
 | `AIMBA_DG_RERANKER_DEADLINE_MS_CPU` | 正整数毫秒 | `250` `[TO_VALIDATE]` | 受 `remaining_budget_ms` 封顶 |
-| `AIMBA_DG_CONFLICT_QUOTA_RATIO` | 浮点数 `(0.0, 1.0]` | `0.15` `[TO_VALIDATE]` | 计算 `ceil(top_k * ratio)` |
+| `AIMBA_DG_CONFLICT_QUOTA_RATIO` | 浮点数 `[0.15, 1.0]` | `0.15` `[TO_VALIDATE]` | 锁死 `SR19-04` `0.15` 冲突反例保留下界（`< 0.15` 启动 fail-closed，抛出 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`）；计算 `ceil(top_k * ratio)` |
 | `AIMBA_DG_CONFLICT_MAX_PER_SOURCE_GROUP` | 正整数 | `1` `[TO_VALIDATE]` | 单源冲突席位上限 |
 | `AIMBA_DG_TIER1_MIN_CONFIDENCE` | 浮点数 `[0.0, 1.0]` | `0.85` `[TO_VALIDATE]` | Tier 1 `top1_score` 下限 |
 | `AIMBA_DG_TIER1_MIN_MARGIN` | 浮点数 `[0.0, 1.0]` | `0.15` `[TO_VALIDATE]` | Tier 1 `top1 - top2` 下限 |
@@ -147,7 +147,7 @@ Layer A 对每个候选独立输出极性标签：`SUPPORT`、`CONTRADICT`、`NE
 | :--- | :--- | :--- |
 | `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | 启动 fail-closed，拒绝加载 |
 | `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | 拒绝序列化，零遗忘内容泄漏 |
-| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | 拒绝序列化并要求调用方重检 |
+| `STALE_PERMISSION_EPOCH` | `CONFLICT_RETRYABLE` | 对齐 `ADR-TEC-011` `EpochStale`；拒绝序列化，仅在 `remaining_budget_ms > 0` 时由上层 Application UoW 幂等重检/重试 |
 | `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | 阻断输出（Fail-Closed，可重试） |
 | `fallback_reason`（`TIMEOUT` / `CANCELLED` / `BACKEND_ERROR`） | `DEPENDENCY_UNAVAILABLE` | 原子回退 `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
 | `fallback_reason`（`NON_FINITE_SCORE`） | `VALIDATION_INVALID` | 原子回退 `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
