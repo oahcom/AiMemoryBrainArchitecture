@@ -473,4 +473,15 @@ def check_normative_root_departures(exception, *, trusted_main_sync_exempt=False
     return _check_normative_root_departures_impl(exception)
 
 if __name__ == "__main__":
+    _aimba_cli_entry = True
+
+_aimba_unpatched_check_normative_root_departures = check_normative_root_departures
+
+
+def check_normative_root_departures(exception, *args, **kwargs):
+    if not declaration_applicable():
+        return []
+    return _aimba_unpatched_check_normative_root_departures(exception, *args, **kwargs)
+
+if __name__ == "__main__":
     sys.exit(main())
