@@ -35,8 +35,15 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-1055/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 03-memory-brain/README.md
+  - path: 03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    relationship: normative
+    blob_sha: "96a5b42c1176c2929fbc230f23ba838743bcc66f"
+  - path: docs/en/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
     relationship: reference
+    blob_sha: "88bcb316f841ce61cda2947c7c59bf3d829e88ce"
+  - path: docs/zh-CN/03-memory-brain/producer-barrier-registry-dlq-and-late-derivative-contract.md
+    relationship: reference
+    blob_sha: "744eca9f04708f6e1e0e11f02a7b0db245900a86"
   - path: 14-ai-development/work-items/AID-2027-1055/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-1055/prompt-v1.md
