@@ -90,11 +90,27 @@ pub struct ExecutionBudget {
     pub cancel_check_stride: usize, // 默认 16
 }
 
-pub enum IntegrityTier {
-    L0Canonical,
-    L1Derived,
+/// SR18-05 容量与可用性降级轴（严禁放宽 SafetyPathMode 或降级 TaintLevel）
+pub enum DegradeLevel {
+    L0Normal,
+    L1Degraded,
     L2UncertainCapped,
-    SecurityGate,
+    L3SecurityOnly,
+}
+
+/// 安全路径强制模式轴（SecurityFailClosed 永久禁缓存且遇异常必 Fail-Closed）
+pub enum SafetyPathMode {
+    Standard,
+    SecurityFailClosed,
+}
+
+/// SEC13-06 Biba/Denning 完整性/污点晶格轴（T0 最高可信 .. T4 不可信，单调上确界）
+pub enum TaintLevel {
+    T0,
+    T1,
+    T2,
+    T3,
+    T4,
 }
 
 pub enum VecChannelStatus {
@@ -107,7 +123,9 @@ pub struct GateRequest<'a> {
     pub scope_id: &'a str,
     pub tenant_id: &'a str,
     pub policy_version: &'a str,
-    pub integrity_tier: IntegrityTier,
+    pub degrade_level: DegradeLevel,
+    pub safety_path_mode: SafetyPathMode,
+    pub taint_level: TaintLevel,
     pub auth_ctx_digest: [u8; 32], // RFC 8785 JCS + HMAC-SHA256
     pub vec_channel_status: VecChannelStatus,
     pub query: &'a str,
@@ -131,6 +149,7 @@ pub trait DecisionGate: Send + Sync {
 ```
 
 - **跨作用域批处理拒绝**：若单次 `GateRequest.candidates` 内混入不同 `scope_id` 或 `tenant_id`，入口必须在进入后端前立即 fail-closed 返回 `AUTHZ_DENIED` / `CrossScopeBatchRejected`。
+- **三轴严格正交解耦（`DegradeLevel` / `SafetyPathMode` / `TaintLevel`）**：`SR18-05` 降级态（`L0..L3`）、安全路径强制模式（`Standard` / `SecurityFailClosed`）与 `SEC13-06` 污点等级（`T0..T4`）必须作为三个独立正交字段传递，严禁混叠为单一互斥枚举；`DegradeLevel` 升级严禁放宽 `SafetyPathMode` 或降级 `TaintLevel`。
 - **`auth_ctx_digest` 规范化**：授权上下文摘要 **MUST** 使用 `RFC 8785` JCS 规范化序列化后计算 `HMAC-SHA256`，严禁使用非规范化 JSON 或非密码学哈希（禁用 `xxhash-rust`）。
 - **配置 fail-closed 校验**：任何缺失、越界、未知枚举、`allow_external_egress` 未放行但指向外部 URL、或将 I-12 安全前哨误绑至非本地后端的配置，启动/热加载阶段立即返回 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`（映射 `INVARIANT_FATAL`）并拒绝服务。
 
@@ -140,7 +159,7 @@ pub trait DecisionGate: Send + Sync {
 
 | `ADR-TEC-009` 封闭错误类 | `GateSubReason` 变体 | 语义与处置策略 |
 | :--- | :--- | :--- |
-| `AUTHZ_DENIED` | `AuthCtxDigestInvalid`、`CrossScopeBatchRejected`、`ExternalEgressBlocked`、`SecurityPayloadEgressDenied`、`IntegrityTierMismatch` | 授权摘要不匹配、跨作用域混批、外部出口未放行或安全载荷禁止外发；立即 fail-closed，不可重试 |
+| `AUTHZ_DENIED` | `AuthCtxDigestInvalid`、`CrossScopeBatchRejected`、`ExternalEgressBlocked`、`SecurityPayloadEgressDenied`、`SafetyPathViolation`、`TaintDowngradeRejected` | 授权摘要不匹配、跨作用域混批、外部出口未放行、安全载荷禁止外发、安全路径违例或非法降级污点；立即 fail-closed，不可重试 |
 | `VALIDATION_INVALID` | `EmptyScopeId`、`SchemaInvalid`、`CandidateLimitExceeded`、`WirePayloadMalformed`、`CacheKeyIncomplete` | 参数/响应结构违例或缓存键维度不完整；不可重试 |
 | `CONFLICT_RETRYABLE` | `EpochStale`、`LeasePreempted`、`CalibrationVersionDrift` | 策略/租约/校准版本瞬态竞争；仅在 `remaining_budget_ms > 0` 时由上层 Application UoW 幂等重试 |
 | `DEPENDENCY_UNAVAILABLE` | `BudgetExhausted`、`Cancelled`、`BusyFallback`、`BackendTimeout`、`BackendUnreachable`、`HttpRateLimited`、`ReserveMemoryExhausted` | 超时、取消、CPU 池 `try_send` 队列满、远端 `429` 或预留内存不足；按契约退避或显式降级，安全路径 Fail-Closed |
@@ -160,19 +179,19 @@ pub trait DecisionGate: Send + Sync {
   - `temporal_numeric`（时间窗口/数值阈值）；
   - `ambiguous`（高歧义/边界表述）；
   - `negation_conflict`（否定/双重否定/伪否定/转折冲突）。
-- **`L2` 置信度上限**：当 `integrity_tier == L2UncertainCapped` 时，输出校准置信度必须被硬钳制在 `L2` 上限阈值 `[TO_VALIDATE]` 以下，禁止冒充高置信规范结论。
+- **`L2` 置信度上限**：当 `degrade_level == DegradeLevel::L2UncertainCapped` 时，输出校准置信度必须被硬钳制在 `L2` 上限阈值 `[TO_VALIDATE]` 以下，禁止冒充高置信规范结论；`DegradeLevel` 变迁严禁放宽 `SafetyPathMode` 或降级 `TaintLevel`（`T0..T4`）。
 
 ### 7. `SSOT-5 #4246` 16 元组缓存硬锁（v1 默认禁用）
 
 - v1 版本强制锁定 `AIMBA_DECISION_CACHE_MODE="disabled"`；传入任何非 `"disabled"` 值启动即返回 `INVARIANT_FATAL / CacheModeLockViolated`。
-- 后续版本若申请开启决策缓存，必须完整覆盖 `SSOT-5 #4246` 16 元组键空间（含 `scope_id`、`tenant_id`、`policy_version`、`auth_ctx_digest`、`integrity_tier`、`backend_kind`、`model_id`、`model_checksum`、`wire_mode`、`calibration_version`、`z0_t_eff_digest`、`hard_floor_mask`、`query_digest`、`candidate_id`、`candidate_rev`、`vec_channel_status`），并通过独立评审与失活证明。
-- **安全路径永久禁缓存**：`integrity_tier == SecurityGate` 与 I-12 安全前哨路径永久禁止任何结果缓存，不受 `AIMBA_DECISION_CACHE_MODE` 变更影响。
+- 后续版本若申请开启决策缓存，必须完整覆盖 `SSOT-5 #4246` 16 元组键空间（含 `scope_id`、`tenant_id`、`policy_version`、`auth_ctx_digest`、`(taint_level, degrade_level)` 复合完整性与降级维度、`backend_kind`、`model_id`、`model_checksum`、`wire_mode`、`calibration_version`、`z0_t_eff_digest`、`hard_floor_mask`、`query_digest`、`candidate_id`、`candidate_rev`、`vec_channel_status`），并通过独立评审与失活证明。
+- **安全路径永久禁缓存**：`safety_path_mode == SafetyPathMode::SecurityFailClosed` 与 I-12 安全前哨路径永久禁止任何结果缓存，不受 `AIMBA_DECISION_CACHE_MODE` 变更影响。
 
 ### 8. 并发、背压、取消步长与 `SR18-05` 安全预留
 
 - **执行模式与零异步阻塞**：支持 `inline`（仅限极小同步测试/轻量调用）与有界 CPU 工作池模式；严禁在 Tokio async worker 线程上直接执行阻塞式 ONNX 推理。工作池采用非阻塞 `try_send`，队列已满时立即返回 `DEPENDENCY_UNAVAILABLE / BusyFallback`。
 - **16 候选取消/截止步长**：批处理循环每评估 `cancel_check_stride` 个候选（默认 `16 [TO_VALIDATE]`）检查一次 `cancel_token` 与 `remaining_budget_ms`；一旦触发取消或预算耗尽，立即中止后续评估并释放资源。
-- **`SR18-05` 安全预留内存**：通过 `security_gate_reserved_mb` 为 I-12 安全前哨保留独立内存配额（建议梯度 `16/32/64 MB [TO_VALIDATE]`），确保常规检索精筛或 Compiler 预分类背压不得挤占或饥饿安全门控。
+- **`SR18-05` 安全预留内存**：通过全仓唯一规范环境变量 `AIMBA_DG_SECURITY_GATE_RESERVED_MB`（映射内部字段 `security_gate_reserved_mb`，建议梯度 `16/32/64 MB [TO_VALIDATE]`）为 I-12 安全前哨保留独立内存配额；`DegradeLevel::L3SecurityOnly` 压力下优先卸载非安全建议路径（如域 4b），确保常规检索精筛或 Compiler 预分类背压不得挤占或饥饿安全门控。
 
 ### 9. 环境变量配置表
 
@@ -195,8 +214,8 @@ pub trait DecisionGate: Send + Sync {
 | `AIMBA_DG_DEFAULT_BUDGET_MS` | `250 [TO_VALIDATE]` | 单次门控默认硬超时预算（毫秒） |
 | `AIMBA_DG_CALIB_Z0` | `0.0 [TO_VALIDATE]` | 温度校准偏移参数 `z0` |
 | `AIMBA_DG_CALIB_T_EFF` | `1.0 [TO_VALIDATE]` | 温度校准有效温度 `T_eff`（必须 `> 0`） |
-| `AIMBA_DG_L2_CONF_CAP` | `0.75 [TO_VALIDATE]` | `L2` 完整性等级置信度上限 |
-| `AIMBA_DG_SECURITY_GATE_RESERVED_MB` | `32 [TO_VALIDATE]` | `SR18-05` I-12 安全前哨预留内存（`16/32/64 MB [TO_VALIDATE]`） |
+| `AIMBA_DG_L2_CONF_CAP` | `0.75 [TO_VALIDATE]` | `DegradeLevel::L2UncertainCapped` 降级态置信度上限 |
+| `AIMBA_DG_SECURITY_GATE_RESERVED_MB` | `32 [TO_VALIDATE]` | `SR18-05` `L3` 安全前哨预留内存（`16/32/64 MB [TO_VALIDATE]`）；全仓跨域唯一规范变量名（禁各域另设别名，缺失或非法触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`） |
 
 ### 10. 验收门禁（Acceptance Gates）
 
@@ -204,7 +223,7 @@ pub trait DecisionGate: Send + Sync {
 | :--- | :--- |
 | `GATE-DG-01` | **契约与供应链门禁**：`cargo deny check` 与 `cargo tree -p aimba-decision-gate -e features` 零命中禁用清单；默认 feature 构建零 `ureq`/HTTP 栈；`DecisionBackend` 严格仅含 `LocalOnnxBackend` 与 `HttpSystemOneBackend` 2 个具体实现；无第 8 六边形端口、未修改 `ModelProvider`（`I-03`）。 |
 | `GATE-DG-02` | **正确性、确定性与隔离门禁**：`ADR-TEC-009` 5 类封闭错误全覆盖；跨作用域混批 100% 返回 `AUTHZ_DENIED / CrossScopeBatchRejected`；配置非法 100% 返回 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；外部 URL 未开启 `allow_external_egress` 100% 拒绝且密钥日志零泄漏；`0.0%` 选项顺序翻转与全序排序 `(quantized_score_desc, doc_id_asc, chunk_id_asc)` 断言通过；Hard Floor 与 `L2` 置信度上限生效。 |
-| `GATE-DG-09` | **背压、安全预留与缓存硬锁门禁**：Tokio async worker 零阻塞；队列满时稳定返回 `BusyFallback`；每 16 候选取消/超时步长生效；`AIMBA_DECISION_CACHE_MODE` 在 v1 锁定 `disabled` 且安全路径永久不命中缓存；`SR18-05` 安全预留内存隔离演练通过。 |
+| `GATE-DG-09` | **并发、背压、降级与缓存硬锁门禁（全仓唯一规范定义）**：Tokio async worker 零阻塞；队列满时 100% 返回 `BusyFallback`；每 16 候选取消/超时步长生效；在途撤权/Forget 放行 `= 0%`；`L2 <= 5s` 释放神经模型；`SR18-05` `L3` 压力下优先卸载非安全建议路径（如域 4b）且 `AIMBA_DG_SECURITY_GATE_RESERVED_MB` 零挤占；`AIMBA_DECISION_CACHE_MODE` 在 v1 锁定 `disabled` 且 `SafetyPathMode::SecurityFailClosed` 路径永久不命中缓存。 |
 
 ## Considered Options
 
