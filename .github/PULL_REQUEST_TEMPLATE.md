@@ -25,11 +25,11 @@
 - [ ] **特权创建约束：** `release/*` 与 A–I 主理人分支仅限 `sudo`/管理员特权创建，严禁普通 `ubuntu` 权限创建。
 - [ ] **原代码设计意图与不变量已核验：** 在查 bug、设计、改代码与审查前，已通读并理解原代码的设计意图、边界契约与不变量，确认未仅改表象或静默破坏既有契约与不变量。
 
-**Review Evidence CLI / 审查证据发布入口（commands run from the `oahcom/aimba-release-train` repo root / 命令在 `oahcom/aimba-release-train` 仓根目录执行）：**
+**Review Evidence CLI / 审查证据发布入口（`oahcom/aimba-release-train`）：**
 - Pre-review prompt check / 审查前提示词自检：`python3 scripts/ci/publish_review_evidence.py prompt-check --help`
-- Verify, record & publish / 核验归档并发布证据：`python3 scripts/ci/publish_review_evidence.py submit --help`（手册见 `oahcom/aimba-release-train` 仓 `docs/RELEASE_TRAIN_MANUAL.zh-CN.md`）
+- Verify, record & publish / 核验归档并发布证据：`python3 scripts/ci/publish_review_evidence.py submit --help`（手册见 `oahcom/aimba-release-train` `docs/RELEASE_TRAIN_MANUAL.zh-CN.md`）
 
-Implementation authority / 实现依据: `oahcom/aimba-release-train` 仓的 `scripts/ci/release_train.py`；本仓的 `scripts/ci/release_approval.py`；[PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md).
+Implementation authority / 实现依据: `scripts/ci/release_train.py`, `scripts/ci/release_approval.py`, [PR-GOVERNANCE-001](../14-ai-development/PR-GOVERNANCE-001.md).
 
 ---
 
