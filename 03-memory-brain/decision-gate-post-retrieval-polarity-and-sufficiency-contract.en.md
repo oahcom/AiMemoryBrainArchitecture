@@ -132,7 +132,7 @@ Cross-item freeze: **`#4878` (`WI-DG-04` Recall Skip) remains frozen** until `#4
 | `AIMBA_DG_RERANKER_ENABLED` | `true` \| `false` | `false` | Enables `BAAI/bge-reranker-v2-m3` |
 | `AIMBA_DG_RERANKER_MAX_CANDIDATES_CPU` | int `1..=20` `[TO_VALIDATE]` | `20` `[TO_VALIDATE]` | Hard CPU candidate cap |
 | `AIMBA_DG_RERANKER_DEADLINE_MS_CPU` | positive int ms | `250` `[TO_VALIDATE]` | Capped by `remaining_budget_ms` |
-| `AIMBA_DG_CONFLICT_QUOTA_RATIO` | float `(0.0, 1.0]` | `0.15` `[TO_VALIDATE]` | `ceil(top_k * ratio)` |
+| `AIMBA_DG_CONFLICT_QUOTA_RATIO` | float `[0.15, 1.0]` | `0.15` `[TO_VALIDATE]` | Locks `SR19-04` `0.15` conflict counterexample preservation floor (`< 0.15` fails closed at startup with `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`); `ceil(top_k * ratio)` |
 | `AIMBA_DG_CONFLICT_MAX_PER_SOURCE_GROUP` | positive int | `1` `[TO_VALIDATE]` | Single-source conflict cap |
 | `AIMBA_DG_TIER1_MIN_CONFIDENCE` | float `[0.0, 1.0]` | `0.85` `[TO_VALIDATE]` | Tier 1 `top1_score` floor |
 | `AIMBA_DG_TIER1_MIN_MARGIN` | float `[0.0, 1.0]` | `0.15` `[TO_VALIDATE]` | Tier 1 `top1 - top2` floor |
@@ -147,7 +147,7 @@ Cross-item freeze: **`#4878` (`WI-DG-04` Recall Skip) remains frozen** until `#4
 | :--- | :--- | :--- |
 | `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` | `INVARIANT_FATAL` | Fail-closed at startup; reject load |
 | `FORGET_FENCE_BLOCKED` | `AUTHZ_DENIED` | Reject serialization; zero forgotten-content leak |
-| `STALE_PERMISSION_EPOCH` | `AUTHZ_DENIED` | Reject serialization and force caller re-check |
+| `STALE_PERMISSION_EPOCH` | `CONFLICT_RETRYABLE` | Aligned with `ADR-TEC-011` `EpochStale`; reject serialization and allow idempotent caller/Application UoW re-check/retry only while `remaining_budget_ms > 0` |
 | `AUTHORITY_UNAVAILABLE_FAIL_CLOSED` | `DEPENDENCY_UNAVAILABLE` | Block output (Fail-Closed, retryable) |
 | `fallback_reason` (`TIMEOUT` / `CANCELLED` / `BACKEND_ERROR`) | `DEPENDENCY_UNAVAILABLE` | Atomic fallback `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
 | `fallback_reason` (`NON_FINITE_SCORE`) | `VALIDATION_INVALID` | Atomic fallback `DISCARD_PARTIAL_AND_USE_FULL_RRF (k=60)` |
