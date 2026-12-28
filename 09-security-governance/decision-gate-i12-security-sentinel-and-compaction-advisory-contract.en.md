@@ -57,10 +57,10 @@ document_metadata:
 
 1. **Subdomain 4a (I-12 Security Pre-Sentinel, Owner I)**:
    - Mounted in series after `ActorContext` construction and before `PolicyGate` authorization.
-   - Strictly **monotonically tightening**: hit triggers Spotlighting or escalated authority verification (`SecurityFailClosed`); miss MUST **never** relax isolation, skip downstream gates, or downgrade `T0..T4` taint levels.
+   - Strictly **monotonically tightening** and aligned with `ADR-TEC-011` three-axis orthogonal decoupling (`DegradeLevel` `L0..L3` / `SafetyPathMode` / `TaintLevel` `T0..T4`): Subdomain 4a runs exclusively under `SafetyPathMode::SecurityFailClosed`; hit triggers Spotlighting or escalated authority verification (`SecurityFailClosed`); miss MUST **never** relax isolation, skip downstream gates, or downgrade `TaintLevel` (`T0..T4`).
 2. **Subdomain 4b (Context Compaction Priority Advisory, Owner G)**:
    - Emits advisory-only `CompactionPriorityAdvisory` before `RetrievalChannel / ContextAssembler` compaction.
-   - MUST **never** override `CM16-04` `preservation_envelope`, evict/merge `ConflictSet` counter-examples, or launder `T3/T4` taint across 3+ compaction rounds.
+   - MUST **never** override `CM16-04` `preservation_envelope`, evict/merge `ConflictSet` counter-examples, or launder `TaintLevel` (`T3/T4`) taint across 3+ compaction rounds.
    - Heavy `COMPACT` runs outside writer lease and commits solely via atomic optimistic CAS.
 3. **Configuration Fail-Closed**:
    - All runtime parameters are injected via environment variables; missing, `NaN`/`Inf`, mistyped, or out-of-bounds values MUST raise `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`.
@@ -86,7 +86,7 @@ Any budget/memory overflow or parse error in any stage returns `SecurityFailClos
 
 ## 4. `SR18-05` `L3` Resource Protection
 
-- 100% protect `security_gate_reserved_mb` (`16 / 32 / 64 MB [TO_VALIDATE]`) and invariants `I-13`/`I-20`.
+- Under `SR18-05` `L3` (`DegradeLevel::L3SecurityOnly`), 100% protect `security_gate_reserved_mb` (injected via the single canonical cross-domain env var `AIMBA_DG_SECURITY_GATE_RESERVED_MB`, `16 / 32 / 64 MB [TO_VALIDATE]`, aligned with `ADR-TEC-011`) and invariants `I-13`/`I-20`.
 - Under pressure, shed non-security Subdomain 4b advisory first; **never** weaken/skip Subdomain 4a, shrink window overlap, truncate tail payloads, or fall back to general models. If the reserved pool is unavailable, fail closed.
 
 ## 5. Subdomain 4b: `CM16-04` Context Compaction Priority Advisory
@@ -105,7 +105,7 @@ Missing, `NaN`/`Inf`, mistyped, or out-of-bounds values trigger `ERR_DG_CONFIG_I
 | `AIMBA_DG05_SENTINEL_BACKEND` | 4a | Backend enum (`ADR-TEC-011` `local_onnx` \| `http_systemone`); production allows only `local_onnx` (struct `LocalOnnxBackend`) | `local_onnx` (non-loopback `http_systemone` forbidden) |
 | `AIMBA_DG05_SENTINEL_MODEL_ID` | 4a | Dedicated isolated classifier only | `Horizon-Labs/prompt-injection-guard-small` |
 | `AIMBA_DG05_SENTINEL_MODEL_SHA256` | 4a | Local ONNX INT8 digest (~303 MB) | Hex SHA-256 `[TO_VALIDATE]` |
-| `AIMBA_DG05_SECURITY_GATE_RESERVED_MB` | 4a | `SR18-05` `L3` hard reservation (MB) | `16` / `32` / `64` `[TO_VALIDATE]` |
+| `AIMBA_DG_SECURITY_GATE_RESERVED_MB` | 4a (per `ADR-TEC-011`) | `SR18-05` `L3` hard reservation (MB); single canonical cross-domain env var (no `AIMBA_DG05_*` alias permitted; missing/invalid triggers `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`) | `32` (`16` / `32` / `64` `[TO_VALIDATE]`) |
 | `AIMBA_DG05_ZW_MAX_RATIO` | 4a (Stage 1) | Zero-width ratio cap in `(0, 1]` | `0.05` `[TO_VALIDATE]` |
 | `AIMBA_DG05_DECODE_MAX_DEPTH` | 4a (Stage 4) | Recursive decode depth cap | `3` `[TO_VALIDATE]` |
 | `AIMBA_DG05_DECODE_MAX_EXPANSION` | 4a (Stage 4) | Max decode expansion (`>= 1.0`) | `4.0` `[TO_VALIDATE]` |
@@ -117,7 +117,7 @@ Missing, `NaN`/`Inf`, mistyped, or out-of-bounds values trigger `ERR_DG_CONFIG_I
 | `AIMBA_DG05_COMPACT_ADVISORY_ENABLED` | 4b | Shed first under `L3` pressure | `true` `[TO_VALIDATE]` |
 | `AIMBA_DG05_COMPACT_MAX_ROUNDS_AUDIT` | 4b | Taint audit window (`>= 3`) | `3` `[TO_VALIDATE]` |
 
-Note: This domain reuses the 2-value `DecisionBackend` contract (`local_onnx` | `http_systemone`) defined in pending PR `#4904` (`ADR-TEC-011`), while Subdomain 4a strictly pins the production sentinel to the physically isolated `local_onnx` path.
+Note: This domain directly aligns with `ADR-TEC-011` on the 2-value `DecisionBackend` contract (`local_onnx` | `http_systemone`), strict three-axis orthogonal decoupling (`DegradeLevel` / `SafetyPathMode` / `TaintLevel` `T0..T4`), and the single canonical `AIMBA_DG_SECURITY_GATE_RESERVED_MB` env var; Subdomain 4a strictly pins the production sentinel to the physically isolated `local_onnx` path under `SafetyPathMode::SecurityFailClosed`.
 
 ### 6.1 `ADR-TEC-009` 5-Class Closed Error Mapping
 
@@ -130,12 +130,12 @@ Note: This domain reuses the 2-value `DecisionBackend` contract (`local_onnx` | 
 | `CONFLICT_RETRYABLE` | `CONFLICT_RETRYABLE` | Standalone top-level retryable class: abort optimistic CAS on `base_version` conflict with bounded retry; zero partial writes |
 | `COMPACTION_VALIDATION_FAILED` | `VALIDATION_INVALID` | Non-retryable validation failure; reject commit and roll back; zero partial writes |
 
-## 7. Acceptance Gates (`GATE-DG-07`, `GATE-DG-09`)
+## 7. Acceptance Gates (Domain-Owned `GATE-DG-07`; Upstream Reference `GATE-DG-09`)
 
 | Gate ID | Scope | Mandatory Pass Criteria | Failure |
 | --- | --- | --- | --- |
-| `GATE-DG-07` | Subdomain 4a isolation, binding, egress, 5-stage pipeline, `__insufficient__` | 1. Only `LocalOnnxBackend` + `prompt-injection-guard-small`;<br>2. Non-loopback `HttpSystemOneBackend` override -> 100% `AUTHZ_DENIED`/`INVARIANT_FATAL`;<br>3. All adversarial payloads traverse Stages 1–5 with zero tail truncation;<br>4. `__insufficient__`/overflow/timeout/bad config -> 100% `SecurityFailClosed`/`ERR_DG_CONFIG_INVALID_FAIL_CLOSED`;<br>5. `L3` sheds 4b first, protects `security_gate_reserved_mb` 100%. | Block merge/release |
-| `GATE-DG-09` | Subdomain 4b `CM16-04` envelope, pinning, anti-laundering, CAS | 1. All 7 `preservation_envelope` fields preserved 100%;<br>2. Budget exhaustion: 0% `COMPRESSION_PINNED` eviction/merge + explicit refusal alert;<br>3. 3+ rounds: strictly `0%` `T3/T4` taint laundering;<br>4. CAS conflict -> `CONFLICT_RETRYABLE`/`COMPACTION_VALIDATION_FAILED`, zero partial writes. | Block merge/release |
+| `GATE-DG-07` | **Domain 4-owned gate**: Subdomain 4a (I-12 physical isolation, dedicated model, no silent egress, 5-stage pipeline, `__insufficient__` Fail-Closed) + Subdomain 4b (`CM16-04` envelope, pinning, anti-laundering, atomic CAS) | **Subdomain 4a**: 1. Only `LocalOnnxBackend` + `prompt-injection-guard-small` (zero Domain 2/3 sharing);<br>2. Non-loopback `HttpSystemOneBackend` override -> 100% `AUTHZ_DENIED`/`INVARIANT_FATAL`;<br>3. All adversarial payloads traverse Stages 1–5 with zero tail truncation;<br>4. `__insufficient__`/overflow/timeout/bad config -> 100% `SecurityFailClosed`/`ERR_DG_CONFIG_INVALID_FAIL_CLOSED`.<br>**Subdomain 4b**: 5. All 7 `preservation_envelope` fields preserved 100%;<br>6. Budget exhaustion: 0% `COMPRESSION_PINNED` eviction/merge + explicit refusal alert;<br>7. 3+ rounds: strictly `0%` `T3/T4` taint laundering (`max(taint_in)` / `min(authority_cap_in)`);<br>8. Out-of-lease `COMPACT` CAS conflict -> `CONFLICT_RETRYABLE`/`COMPACTION_VALIDATION_FAILED`, zero partial writes. | Block merge/release |
+| `GATE-DG-09` | **Upstream reference (owned by `ADR-TEC-011`, not redefined here)**: concurrency, backpressure, `SR18-05` degradation, and security reserve gate | Aligns with all `ADR-TEC-011` `GATE-DG-09` criteria; on Domain 4 specifically verifies that `DegradeLevel::L3SecurityOnly` sheds Subdomain 4b first, 100% protects `AIMBA_DG_SECURITY_GATE_RESERVED_MB` without crowding, and keeps `SafetyPathMode::SecurityFailClosed` paths permanently uncached. | Block merge/release |
 
 ## 8. Residual Blind Spots
 
