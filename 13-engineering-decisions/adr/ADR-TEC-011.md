@@ -76,7 +76,7 @@ document_metadata:
 
 CI 必须对 `aimba-decision-gate` 执行 `cargo deny check` 与 `cargo tree -p aimba-decision-gate -e features` 硬门禁：
 - **核心契约 crate 全局禁用清单**：`serde-pickle`、`axum`、`apfel-rs`、`candle-*`、`mlx-*`、`tokio` 的 `full` feature、`xxhash-rust`。
-- **`ureq` 隔离与禁手写协议栈规则**：核心契约模块与 `LocalOnnxBackend` 默认 feature 集 **MUST** 禁止引入 `ureq`（以及任何出站 HTTP 客户端），确保默认构建零网络栈；显式可选 feature `http-systemone`（`HttpSystemOneBackend`）**MUST** 复用成熟轻量同步 HTTP/1.1 客户端（首选 `ureq` v3 裁剪 feature 集 `default-features = false, features = ["json"]`；`vm-43-ubuntu` `rustc 1.100.0` 独立 S4 实测：无 TLS 增量仅 **`+305 KB` stripped / `20` 行依赖树 / 冷编译 `20.32s`**），**严禁**手写裸 `std::net::TcpStream` HTTP/1.1 编解码、chunked 或 keep-alive 状态机；HTTPS 场景按需启用 `rustls`/`ring` 或 `native-tls` 并显式禁用 3xx 自动重定向（防 SSRF 与凭据泄露）。
+- **`ureq` 隔离与禁手写协议栈规则**：核心契约模块与 `LocalOnnxBackend` 默认 feature 集 **MUST** 禁止引入 `ureq`（以及任何出站 HTTP 客户端），确保默认构建零网络栈；显式可选 feature `http-systemone`（`HttpSystemOneBackend`）**MUST** 复用成熟轻量同步 HTTP/1.1 客户端（首选 `ureq` v3 裁剪 feature 集 `default-features = false, features = ["json"]`；`vm-43-ubuntu` `rustc 1.100.0` 独立 S4 实测：无 TLS 增量仅 **`+305 KB` stripped / `20` 行依赖树 / release 冷编译 `20.32s`**），**严禁**手写裸 `std::net::TcpStream` HTTP/1.1 编解码、chunked 或 keep-alive 状态机；HTTPS 场景按需启用 `rustls`/`ring` 或 `native-tls` 并显式禁用 3xx 自动重定向（防 SSRF 与凭据泄露）。
 
 ### 5. 概念 Rust 接口与 `ADR-TEC-009` 五类封闭错误映射
 
@@ -199,10 +199,10 @@ pub trait DecisionGate: Send + Sync {
 | :--- | :--- | :--- |
 | `AIMBA_DG_BACKEND_KIND` | `local_onnx` | `local_onnx` \| `http_systemone`；非法值触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` |
 | `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | 空（启用 `local_onnx` 时必填） | 本地 INT8 ONNX 模型路径，须通过 SHA-256 校验 |
-| `AIMBA_DG_HTTP_BASE_URL` | 空 | `HttpSystemOneBackend` **服务根地址（不含尾部 `/v1`）**；启动校验剥离尾部 `/`，若以 `/v1` 结尾则拒绝并触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；请求路径按 `wire_mode` 固定拼接 `{base}/v1/systemone` 或 `{base}/v1/chat/completions` |
+| `AIMBA_DG_HTTP_BASE_URL` | 空 | `HttpSystemOneBackend` **服务根地址（不含尾部 `/v1`）**；启动校验连续剥离尾部 `/`（`trim_end_matches('/')`），若以 `/v1` 结尾则拒绝并触发 `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`；请求路径按 `wire_mode` 固定拼接 `{base}/v1/systemone` 或 `{base}/v1/chat/completions` |
 | `AIMBA_DG_HTTP_MODEL` | 空 | 远端或本地 HTTP 模型标识符 |
 | `AIMBA_DG_HTTP_WIRE_MODE` | `systemone` | `systemone`（`/v1/systemone`）\| `chat_json`（`/v1/chat/completions` JSON 透传） |
-| `AIMBA_DG_HTTP_API_KEY_SECRET_REF` | 空 | 可选密钥引用或 env 键名；严禁直接填入明文密钥值，日志强制脱敏 |
+| `AIMBA_DG_HTTP_API_KEY_SECRET_REF` | 空 | 可选 `SecretRef`（仅放行 `env://` 前缀白名单或 `file://` 绝对路径/`0600`/禁 symlink 穿越）；拒绝明文密钥与无前缀裸 env 键名，日志强制脱敏 |
 | `AIMBA_DG_HTTP_CUSTOM_HEADERS_JSON` | `{}` | 可选自定义 HTTP 请求头 JSON 对象（敏感头强制脱敏） |
 | `AIMBA_DG_HTTP_ALLOW_EXTERNAL_EGRESS` | `false` | 仅当设为 `true` 时允许 `HttpSystemOneBackend` 访问非 loopback/内网 URL |
 | `AIMBA_DECISION_CACHE_MODE` | `disabled` | v1 硬锁为 `disabled`；安全路径永久禁缓存 |

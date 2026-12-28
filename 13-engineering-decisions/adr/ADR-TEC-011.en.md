@@ -199,10 +199,10 @@ All internal and backend failures MUST normalize into the 5 closed error classes
 | :--- | :--- | :--- |
 | `AIMBA_DG_BACKEND_KIND` | `local_onnx` | `local_onnx` \| `http_systemone`; invalid values trigger `ERR_DG_CONFIG_INVALID_FAIL_CLOSED` |
 | `AIMBA_DG_LOCAL_ONNX_MODEL_PATH` | Empty (required for `local_onnx`) | Local INT8 ONNX model path; MUST pass SHA-256 verification |
-| `AIMBA_DG_HTTP_BASE_URL` | Empty | `HttpSystemOneBackend` **service root URL (MUST NOT include trailing `/v1`)**; startup validation trims trailing `/` and rejects trailing `/v1` with `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`; request path is fixed as `{base}/v1/systemone` or `{base}/v1/chat/completions` per `wire_mode` |
+| `AIMBA_DG_HTTP_BASE_URL` | Empty | `HttpSystemOneBackend` **service root URL (MUST NOT include trailing `/v1`)**; startup validation strips all trailing `/` (`trim_end_matches('/')`) and rejects trailing `/v1` with `ERR_DG_CONFIG_INVALID_FAIL_CLOSED`; request path is fixed as `{base}/v1/systemone` or `{base}/v1/chat/completions` per `wire_mode` |
 | `AIMBA_DG_HTTP_MODEL` | Empty | Local or remote HTTP model identifier |
 | `AIMBA_DG_HTTP_WIRE_MODE` | `systemone` | `systemone` (`/v1/systemone`) \| `chat_json` (`/v1/chat/completions` JSON passthrough) |
-| `AIMBA_DG_HTTP_API_KEY_SECRET_REF` | Empty | Optional secret reference or env var name; plaintext secrets forbidden, logs redacted |
+| `AIMBA_DG_HTTP_API_KEY_SECRET_REF` | Empty | Optional `SecretRef` (allowlisted `env://` prefix or `file://` absolute path/`0600`/no symlink traversal only); rejects plaintext keys and unprefixed bare env var names, mandatory log redaction |
 | `AIMBA_DG_HTTP_CUSTOM_HEADERS_JSON` | `{}` | Optional custom HTTP headers JSON object (sensitive headers redacted) |
 | `AIMBA_DG_HTTP_ALLOW_EXTERNAL_EGRESS` | `false` | Must be explicitly `true` to permit non-loopback/non-LAN URLs in `HttpSystemOneBackend` |
 | `AIMBA_DECISION_CACHE_MODE` | `disabled` | Hard-locked to `disabled` in v1; security paths permanently uncached |
@@ -242,4 +242,4 @@ All internal and backend failures MUST normalize into the 5 closed error classes
 - `~500–800 LOC`, `T_eff`, `z0`, `L2` confidence cap, `16/32/64 MB` reserved memory, worker concurrency, and queue capacity are initial `[TO_VALIDATE]` baselines requiring empirical calibration on target 12100KF/13600KF CPUs and Shadow datasets before freeze.
 - `HttpSystemOneBackend`'s `chat_json` passthrough depends on upstream models emitting valid JSON; malformed responses MUST fail closed with `WirePayloadMalformed`, while per-gateway rate-limit headers and `429` retry semantics require integration testing during `#4876`/`#4877`.
 - Tail-latency distributions for `mDeBERTa-v3-base-mnli-xnli` and `bge-reranker-v2-m3` on ultra-short domain snippets, mixed code/text, and long compliance clauses remain `[TO_VALIDATE]` and must be benchmarked under `GATE-DG-09`.
-- `vm-43-ubuntu` live baseline (`2026-12-28` measured): 4 vCPU `AMD EPYC 7K62` (`AVX2` only, no `AVX-512`/`VNNI`), `3.6 GiB RAM` (`~1.1 GiB` available), no GPU; dual INT8 model residency faces tight memory headroom and requires **S1/S2** validation (fallback: keep only `prompt-injection-guard-small` resident and lazy-load `mDeBERTa` or route to `HttpSystemOneBackend`).
+- `vm-43-ubuntu` live baseline (`2026-12-28` measured): 4 vCPU `AMD EPYC 7K62` (`AVX2` only, no `AVX-512`/`VNNI`), `3.6 GiB RAM` (`~1.1 GiB` available), no GPU; dual INT8 model residency faces tight memory headroom and requires prioritized **S1/S2** validation on this node tier (fallback: keep only `prompt-injection-guard-small` resident and lazy-load `mDeBERTa` or route to `HttpSystemOneBackend`).
