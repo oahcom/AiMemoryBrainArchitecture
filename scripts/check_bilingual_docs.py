@@ -2110,6 +2110,15 @@ def main() -> int:
     print("This is a structural gate only; semantic parity requires independent review.")
     return 0
 
+# Preserve the push-event exemption when this gate is replayed onto branches
+# whose check_normative_root_departures predates declaration_applicable().
+_push_guard_impl = check_normative_root_departures
+
+def check_normative_root_departures(exception, *args, **kwargs):
+    if not declaration_applicable():
+        return []
+    return _push_guard_impl(exception, *args, **kwargs)
+
 
 if __name__ == "__main__":
     sys.exit(main())
