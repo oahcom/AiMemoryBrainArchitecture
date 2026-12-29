@@ -34,7 +34,6 @@ scope:
     5-tuple CanonicalCommitCursor, 5-state IndexWatermark watermark_health, and
     07<->08 AgentAttemptId association with full EN/ZH parity.
   in_scope:
-    - "02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     - "02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     - "02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
     - "02-domain-model/formal-scope-composition-algebra-contract.md"
@@ -59,7 +58,6 @@ scope:
     - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
     - "07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     - "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
-    - "docs/en/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     - "docs/en/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     - "docs/en/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
     - "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
@@ -80,7 +78,6 @@ scope:
     - "docs/en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
     - "docs/en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     - "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
-    - "docs/zh-CN/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     - "docs/zh-CN/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     - "docs/zh-CN/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
     - "docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md"
@@ -120,8 +117,6 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-1299/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
-    relationship: design
   - path: "02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     relationship: design
   - path: "02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
@@ -168,8 +163,6 @@ documentation:
     relationship: design
   - path: "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
     relationship: design
-  - path: "docs/en/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
-    relationship: design
   - path: "docs/en/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     relationship: design
   - path: "docs/en/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
@@ -207,8 +200,6 @@ documentation:
   - path: "docs/en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     relationship: design
   - path: "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
-    relationship: design
-  - path: "docs/zh-CN/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     relationship: design
   - path: "docs/zh-CN/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     relationship: design
@@ -263,7 +254,6 @@ implementation:
     02-domain-model, 03-memory-brain, 04-memory-compiler, 07-agent-integration,
     and 08-bmcp-protocol (+ EN/ZH mirrors), registering AID-2027-1299.
   files_changed:
-    - "02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     - "02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     - "02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
     - "02-domain-model/formal-scope-composition-algebra-contract.md"
@@ -288,7 +278,6 @@ implementation:
     - "07-agent-integration/delivery-replay-and-currentness.zh-CN.md"
     - "07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     - "08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
-    - "docs/en/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     - "docs/en/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     - "docs/en/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
     - "docs/en/02-domain-model/formal-scope-composition-algebra-contract.md"
@@ -309,7 +298,6 @@ implementation:
     - "docs/en/07-agent-integration/c-h-operation-registry-crosswalk-and-mcp-binding-contract.md"
     - "docs/en/07-agent-integration/stage-degradation-algebra-and-canonical-declaration-contract.md"
     - "docs/en/08-bmcp-protocol/bmcp-operation-registry-and-error-crosswalk-contract.md"
-    - "docs/zh-CN/02-domain-model/adr/ADR-001-fact-claim-canonical-model.md"
     - "docs/zh-CN/02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md"
     - "docs/zh-CN/02-domain-model/fact-retraction-propagation-mixed-dependency-and-read-path-contract.md"
     - "docs/zh-CN/02-domain-model/formal-scope-composition-algebra-contract.md"

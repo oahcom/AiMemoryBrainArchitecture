@@ -40,7 +40,6 @@ scope:
     - "scripts/ci/run_gov_doc_001_step.sh"
     - "scripts/ci/validate_verification_evidence_envelope.py"
     - "scripts/ci/test_verification_evidence_envelope_schema.py"
-    - "01-system-architecture/README.md"
     - "01-system-architecture/forget-fence-and-completion-contract.md"
     - "01-system-architecture/system-architecture-specification.md"
     - "03-memory-brain/README.md"
@@ -57,7 +56,6 @@ scope:
     - "14-ai-development/work-items/AID-2027-1316/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1316/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1316/session-evidence.md"
-    - "docs/en/01-system-architecture/README.md"
     - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
     - "docs/en/01-system-architecture/system-architecture-specification.md"
     - "docs/en/03-memory-brain/README.md"
@@ -70,7 +68,6 @@ scope:
     - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
     - "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
     - "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
-    - "docs/zh-CN/01-system-architecture/README.md"
     - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
     - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
     - "docs/zh-CN/03-memory-brain/README.md"
@@ -108,8 +105,6 @@ evidence:
 documentation:
   - path: "00-governance/schemas/verification-evidence-envelope.schema.yaml"
     relationship: design
-  - path: "01-system-architecture/README.md"
-    relationship: design
   - path: "01-system-architecture/forget-fence-and-completion-contract.md"
     relationship: design
   - path: "01-system-architecture/system-architecture-specification.md"
@@ -143,8 +138,6 @@ documentation:
     blob_sha: "40cb987de85a75f3d819295aee92ce5d8704da72"
   - path: "14-ai-development/work-items/AID-2027-1316/session-evidence.md"
     relationship: evidence
-  - path: "docs/en/01-system-architecture/README.md"
-    relationship: design
   - path: "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
     relationship: design
   - path: "docs/en/01-system-architecture/system-architecture-specification.md"
@@ -168,8 +161,6 @@ documentation:
   - path: "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
     relationship: design
   - path: "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
-    relationship: design
-  - path: "docs/zh-CN/01-system-architecture/README.md"
     relationship: design
   - path: "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
     relationship: design
@@ -225,7 +216,6 @@ implementation:
     - "scripts/ci/test_verification_evidence_envelope_schema.py"
     - "scripts/ci/run_gov_doc_001_step.sh"
     - ".github/workflows/test-reachability.yml"
-    - "01-system-architecture/README.md"
     - "01-system-architecture/forget-fence-and-completion-contract.md"
     - "01-system-architecture/system-architecture-specification.md"
     - "03-memory-brain/README.md"
@@ -242,7 +232,6 @@ implementation:
     - "14-ai-development/work-items/AID-2027-1316/manifest.yaml"
     - "14-ai-development/work-items/AID-2027-1316/prompt-v1.md"
     - "14-ai-development/work-items/AID-2027-1316/session-evidence.md"
-    - "docs/en/01-system-architecture/README.md"
     - "docs/en/01-system-architecture/forget-fence-and-completion-contract.md"
     - "docs/en/01-system-architecture/system-architecture-specification.md"
     - "docs/en/03-memory-brain/README.md"
@@ -255,7 +244,6 @@ implementation:
     - "docs/en/12-testing-and-acceptance/invariant-coverage-matrix.md"
     - "docs/en/13-engineering-decisions/rt-evidence-gap-followup-traceability-contract.md"
     - "docs/en/13-engineering-decisions/three-axis-acceptance-provenance-and-adr-closure-contract.md"
-    - "docs/zh-CN/01-system-architecture/README.md"
     - "docs/zh-CN/01-system-architecture/forget-fence-and-completion-contract.md"
     - "docs/zh-CN/01-system-architecture/system-architecture-specification.md"
     - "docs/zh-CN/03-memory-brain/README.md"
