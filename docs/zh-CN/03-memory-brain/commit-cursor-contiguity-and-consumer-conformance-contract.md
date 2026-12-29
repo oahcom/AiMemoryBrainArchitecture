@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Issue #3737 的 Draft/Candidate 阶段 1 中文镜像规范；已锁定根规范 blob 74ed326c4655fe5da9db4884d1c678ba01887072；Owner 验收与可执行验证仍待完成。"
+      last_verification_note: "Issue #3737 的 Draft/Candidate 阶段 1 中文镜像规范；已锁定根规范 blob e434d570ff36d4a6eef19edd49e30eab085ce559；Owner 验收与可执行验证仍待完成。"
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -49,9 +49,9 @@ document_metadata:
 - 版本：1.0.0-draft
 - 状态：**Draft / Candidate**（拟议规范性架构契约；合入并通过 Owner D、E、F、G、H、I 验收前非最终 SSOT）
 - 源规范：[规范性原文](../../../03-memory-brain/commit-cursor-contiguity-and-consumer-conformance-contract.md)
-- 源版本: 74ed326c4655fe5da9db4884d1c678ba01887072
+- 源版本: e434d570ff36d4a6eef19edd49e30eab085ce559
 - 追踪 Issue：`#3737`（`Wave SR24-01`，Owner D；会签 E / F / G / H / I）
-- 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `03-memory-brain/commit-cursor-semantics.md` 与 `13-engineering-decisions/decision-register.md`（`L168`，§5.1，`C-DEC-011`）的最小交叉引用更新滞后至后续小 PR 完成。与 `SR17-02`（`#3411`）及 `SR18-02`（`#3440`）在统一 5 态 `IndexWatermark.watermark_health` 状态机（`HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`）与 `CommittedNoOpCoverageCredential` 空洞闭合规则上保持对齐；与 `SR20-02`（`#3469`）、`SR21-01`（`#3514`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
+- 阶段 1 零碰撞边界：仅新增本独立契约及其 EN/ZH-CN 双语镜像；阶段 2 对 `03-memory-brain/commit-cursor-semantics.md` 与 `13-engineering-decisions/decision-register.md`（`L168`，§5.1，`C-DEC-011`）的最小交叉引用更新滞后至后续小 PR 完成。从属于 `10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md`（`#3222`）及 `05-memory-runtime/` 现行契约定义的唯一权威四轴 `IndexWatermark` 与验证状态机 SSOT；与 `SR17-02`（`#3411`）及 `SR18-02`（`#3440`）在从属运维子状态 `watermark_health`（`HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`，其中 `GAP_HEALING`/`STALLED_GAP`/`REBUILDING` 映射至 `#3222` §5.1 的 `has_gap == true` / `GapBlocked`）及 `CommittedNoOpCoverageCredential` 空洞闭合规则上保持对齐；与 `SR20-02`（`#3469`）、`SR21-01`（`#3514`）正交无重叠。严禁修改 `crates/**`、`scripts/**`、`00-governance/**` 或 `14-ai-development/work-items/INDEX.md`。
 ## 1. 目标、不变量与权威边界
 本 Draft/Candidate 规范定义一套拟议规范性契约，用于回应 `03-memory-brain/commit-cursor-semantics.md`（`L55`、`L61-73`、`L77-85`、`L112-123`）中的 `OPEN` 存储引擎与 E/F/G 消费者一致性空白，并落实 `C-DEC-011`（`13-engineering-decisions/decision-register.md:L168 / §5.1`，引用 `10-storage-consistency/storage-physical-consistency-contract.md §6.4 Entry 1 和 Entry 2`）：（a）带严格反 `AUTOINCREMENT`/反隐式 `rowid` 隔离的 `canonical_commit_allocation_record`；（b）绑定分区级多聚合修订与单 Memory `LifecycleEventCursor` 推进的 `AtomicMultiAggregateCommitEnvelope`；（c）按分区键隔离的 `consumer_cursor_conformance_state`（有界乱序暂存、`ForgetFence` 重校验与快照至增量独占续传；实现符合性与 Owner 验收仍保持 `OPEN`）。
 - **强制执行的不变量：**
@@ -85,8 +85,8 @@ document_metadata:
 2. 收到 `commit_sequence > last_contiguous_applied_cursor + 1` 的事件 MUST 进入按分区隔离的有界乱序暂存区（`max_staged_events [TO_VALIDATE]`、`max_sequence_span [TO_VALIDATE]`、`max_staging_bytes [TO_VALIDATE]`、`max_gap_stall_duration_ms [TO_VALIDATE]`），MUST NOT 跨过未填补空洞跃迁连续水位。
 3. **同序号批完整性、重放幂等与冲突检测（`I-16`）**：多聚合提交 MAY 在同一 `commit_sequence` 下发出多个不同的 `event_id` 条目，且此类多事件提交 MUST 携带显式批完整性边界（每事务事件总数 `commit_event_count` 或带终结标记 `is_commit_terminal` 的连续批内序号）；在该 `commit_sequence` 全部事件齐备前，消费者 MUST NOT 推进 `last_contiguous_applied_cursor`，以杜绝迟到同序号事件静默丢失。与已应用或已暂存 `(partition_key, commit_sequence, event_id)` 匹配且载荷摘要一致的重复投递 MUST 作为幂等空操作处理，而同一 `(partition_key, commit_sequence, event_id)` 但载荷摘要冲突的投递 MUST fail-closed 返回 `ERR_MULTI_AGGREGATE_CURSOR_MISMATCH`。
 4. **权威 `ForgetFence` 重校验（`I-20`）**：在应用排空后的暂存事件、装载恢复快照或续传增量重放之前，消费者 MUST 重新校验当前权威 Owner D `ForgetFence` 边界，确保已遗忘目标被抑制且零复活。
-5. 暂存区超限 MUST 将该分区消费者转入统一 `watermark_health = STALLED_GAP`（取代早期别名 `STALLED_GAP_REPAIR_REQUIRED`；返回 `ERR_CONSUMER_STAGING_BUFFER_OVERFLOW`）、触发有界对账修复，并在空洞仍未闭环时升级至 `REBUILDING`（依据 `SR17-02` §3–§4 执行 `SnapshotBootstrapHandshake`）。
-6. 当 `N + 1 < authority_min_retained_cursor` 时，增量重放 MUST 被阻断（`ERR_CURSOR_HISTORY_EXPIRED_SNAPSHOT_REQUIRED`），消费者 MUST 转入统一 `watermark_health = REBUILDING`（取代早期别名 `SNAPSHOT_BOOTSTRAP_REQUIRED`，依据 `SR17-02` §3–§4 执行 `SnapshotBootstrapHandshake`），装载携带单分区 `snapshot_base_cursor = S`（跨多分区时保留多分区快照身份、参与分片游标集合与共同切面证明）的一致快照，并严格按独占语义（`> S`）续传。
+5. 暂存区超限 MUST 将该分区消费者转入从属运维子状态 `watermark_health = STALLED_GAP`（映射至 `10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` §5.1 的 `has_gap == true` / `GapBlocked`；取代早期别名 `STALLED_GAP_REPAIR_REQUIRED`；返回 `ERR_CONSUMER_STAGING_BUFFER_OVERFLOW`）、触发有界对账修复，并在空洞仍未闭环时升级至 `REBUILDING`（依据 `SR17-02` §3–§4 执行 `SnapshotBootstrapHandshake`）。
+6. 当 `N + 1 < authority_min_retained_cursor` 时，增量重放 MUST 被阻断（`ERR_CURSOR_HISTORY_EXPIRED_SNAPSHOT_REQUIRED`），消费者 MUST 转入从属运维子状态 `watermark_health = REBUILDING`（映射至 `10-storage-consistency/authoritative-four-axis-watermark-and-version-fence-contract.md` §5.1 的 `has_gap == true` / `GapBlocked`；取代早期别名 `SNAPSHOT_BOOTSTRAP_REQUIRED`，依据 `SR17-02` §3–§4 执行 `SnapshotBootstrapHandshake`），装载携带单分区 `snapshot_base_cursor = S`（跨多分区时保留多分区快照身份、参与分片游标集合与共同切面证明）的一致快照，并严格按独占语义（`> S`）续传。
 7. 未经校验一致快照的静默 `reset-to-latest` 永久禁止（`silent_reset_to_latest_policy: FORBIDDEN`，`ERR_CONSUMER_SILENT_RESET_TO_LATEST_FORBIDDEN`）。
 ## 5. Fail-Closed 错误码表
 | 错误码 | 触发条件 | 强制处置 |
