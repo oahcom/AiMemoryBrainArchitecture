@@ -36,9 +36,6 @@ scope:
     Verdict v2 mapping, and upgrading DOC-TEST-002 to fix §5 metadata parity and
     explicit Issue #3112 cross-layer invariant acceptance criteria.
   in_scope:
-    - "12-testing-and-acceptance/README.md"
-    - "docs/en/12-testing-and-acceptance/README.md"
-    - "docs/zh-CN/12-testing-and-acceptance/README.md"
     - "12-testing-and-acceptance/cross-module-conformance-guide.md"
     - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
     - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
@@ -67,12 +64,6 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-1294/session-evidence.md"
   implementation: NOT_APPLICABLE
 documentation:
-  - path: "12-testing-and-acceptance/README.md"
-    relationship: design
-  - path: "docs/en/12-testing-and-acceptance/README.md"
-    relationship: design
-  - path: "docs/zh-CN/12-testing-and-acceptance/README.md"
-    relationship: design
   - path: "12-testing-and-acceptance/cross-module-conformance-guide.md"
     relationship: design
   - path: "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
@@ -109,9 +100,6 @@ implementation:
     cross-layer invariant acceptance predicates in DOC-TEST-002, aligned all
     Source revision blob SHAs, and registered AID-2027-1294.
   files_changed:
-    - "12-testing-and-acceptance/README.md"
-    - "docs/en/12-testing-and-acceptance/README.md"
-    - "docs/zh-CN/12-testing-and-acceptance/README.md"
     - "12-testing-and-acceptance/cross-module-conformance-guide.md"
     - "docs/en/12-testing-and-acceptance/cross-module-conformance-guide.md"
     - "docs/zh-CN/12-testing-and-acceptance/cross-module-conformance-guide.md"
