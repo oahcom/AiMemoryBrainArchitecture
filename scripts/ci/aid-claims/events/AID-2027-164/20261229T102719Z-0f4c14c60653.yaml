@@ -1,0 +1,13 @@
+schema_version: 2
+event_type: PR_BOUND
+event_id: 20261229T102719Z-0f4c14c60653
+work_item_id: AID-2027-164
+actor: oahcom
+created_at: '2026-12-29T10:27:24Z'
+reason: 'Transfer released claim to replacement carrier PR #5015 for Class-B Step
+  A2 withdrawal'
+related_pr: 5015
+claim_ref_sha: a1e9ecab439ea5247f6bd50b7ea106f94de12b11
+issue_number: null
+source_branch: arch/cm14-05-06-reconciliation-env-ingress
+repository: oahcom/AiMemoryBrainArchitecture
