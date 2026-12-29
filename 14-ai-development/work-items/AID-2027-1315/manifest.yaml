@@ -36,7 +36,6 @@ scope:
     - "01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
     - "01-system-architecture/data-flows.md"
     - "01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    - "01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     - "05-memory-runtime/activation-policy-engine.md"
@@ -59,7 +58,6 @@ scope:
     - "docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
     - "docs/en/01-system-architecture/data-flows.md"
     - "docs/en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    - "docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     - "docs/en/05-memory-runtime/activation-policy-engine.md"
@@ -82,7 +80,6 @@ scope:
     - "docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
     - "docs/zh-CN/01-system-architecture/data-flows.md"
     - "docs/zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    - "docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/zh-CN/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
@@ -124,8 +121,6 @@ documentation:
   - path: "01-system-architecture/data-flows.md"
     relationship: design
   - path: "01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    relationship: design
-  - path: "01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     relationship: design
   - path: "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     relationship: design
@@ -171,8 +166,6 @@ documentation:
     relationship: design
   - path: "docs/en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
     relationship: design
-  - path: "docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
-    relationship: design
   - path: "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     relationship: design
   - path: "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
@@ -216,8 +209,6 @@ documentation:
   - path: "docs/zh-CN/01-system-architecture/data-flows.md"
     relationship: design
   - path: "docs/zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    relationship: design
-  - path: "docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     relationship: design
   - path: "docs/zh-CN/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     relationship: design
@@ -274,7 +265,6 @@ implementation:
     - "01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
     - "01-system-architecture/data-flows.md"
     - "01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    - "01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     - "05-memory-runtime/activation-policy-engine.md"
@@ -297,7 +287,6 @@ implementation:
     - "docs/en/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
     - "docs/en/01-system-architecture/data-flows.md"
     - "docs/en/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    - "docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/en/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/en/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     - "docs/en/05-memory-runtime/activation-policy-engine.md"
@@ -320,7 +309,6 @@ implementation:
     - "docs/zh-CN/01-system-architecture/cross-component-failure-isolation-telemetry-push-pull-and-boundary-conformance-contract.md"
     - "docs/zh-CN/01-system-architecture/data-flows.md"
     - "docs/zh-CN/01-system-architecture/delta-retention-horizon-and-snapshot-fallback-compaction-contract.md"
-    - "docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md"
     - "docs/zh-CN/01-system-architecture/event-ordering-out-of-order-and-delta-retention-contract.md"
     - "docs/zh-CN/01-system-architecture/proactive-preactivation-and-sync-preflight-risk-class-contract.md"
     - "docs/zh-CN/05-memory-runtime/activation-policy-engine.md"
