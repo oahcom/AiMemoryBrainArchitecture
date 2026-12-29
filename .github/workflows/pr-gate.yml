@@ -24,6 +24,7 @@ env:
 jobs:
   fast-pass-gate:
     name: Clean merge-base fast-pass gate
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -85,7 +86,7 @@ jobs:
   gov-doc-001:
     name: GOV-DOC-001 structural checks
     needs: fast-pass-gate
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -378,7 +379,7 @@ jobs:
   bmcp-conformance:
     name: BMCP conformance suite (hard gate)
     needs: fast-pass-gate
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -438,7 +439,7 @@ jobs:
   test-reachability:
     name: Test reachability
     needs: fast-pass-gate
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
