@@ -385,3 +385,5 @@ review:
   exception_ref: null
   reviewed_base_sha: null
   reviewed_head_sha: null
+
+# clean-carrier seal: binds AID-2027-164 claim to PR #5015 (no semantic change)
