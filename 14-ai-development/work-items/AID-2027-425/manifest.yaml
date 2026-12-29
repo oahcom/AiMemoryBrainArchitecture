@@ -18,12 +18,6 @@ scope:
   acceptance_criteria:
     - '1:1:1 heading tree and RFC 2119 verb parity across root/EN/ZH mirrors covering MLM-DF-G01..03; AID-2027-425 bound to PR #3464; all local governance and session-evidence validators EXIT=0.'
   in_scope:
-    - 01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
-    - docs/en/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
-    - docs/zh-CN/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
-    - 03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
-    - docs/en/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
-    - docs/zh-CN/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
     - 14-ai-development/work-items/AID-2027-425/manifest.yaml
     - 14-ai-development/work-items/AID-2027-425/prompt-v1.md
     - 14-ai-development/work-items/AID-2027-425/session-evidence.md
@@ -36,20 +30,10 @@ evidence:
   record: 14-ai-development/work-items/AID-2027-425/session-evidence.md
   session: 14-ai-development/work-items/AID-2027-425/session-evidence.md
 documentation:
-  - blob_sha: 5e5119e8b301d24569f9a75bbfad6bd6ccbe6e30
-    path: 01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
-    relationship: design
-  - path: docs/en/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
-    relationship: design
-  - path: docs/zh-CN/01-system-architecture/data-flows-sync-tombstone-isolation-addendum.md
-    relationship: design
-  - blob_sha: 53db9e63605e8a0dedd41bd32dc323fa0de453c2
-    path: 03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
-    relationship: design
-  - path: docs/en/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
-    relationship: design
-  - path: docs/zh-CN/03-memory-brain/memory-lifecycle-state-and-suppression-addendum.md
-    relationship: design
+  - path: 01-system-architecture/README.md
+    relationship: reference
+  - path: 03-memory-brain/README.md
+    relationship: reference
   - path: 14-ai-development/work-items/AID-2027-425/manifest.yaml
     relationship: evidence
   - path: 14-ai-development/work-items/AID-2027-425/prompt-v1.md
