@@ -17,9 +17,6 @@ base_commit_sha: 858b0ca823d97bb715ff71c214cf31b658b41359
 scope:
   objective: 'Record Owner Decision D-2 for Issue #1169 defining per-Relation EvidenceLink association and assessment semantics with synchronized EN/ZH-CN mirrors.'
   in_scope:
-    - 02-domain-model/relation-evidence-association-and-assessment-contract.md
-    - docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
-    - docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
     - 02-domain-model/relationships-and-provenance.md
     - docs/en/02-domain-model/relationships-and-provenance.md
     - docs/zh-CN/02-domain-model/relationships-and-provenance.md
@@ -41,15 +38,6 @@ evidence:
   session: 14-ai-development/work-items/AID-2027-1129/session-evidence.md
   implementation: NOT_APPLICABLE
 documentation:
-  - path: 02-domain-model/relation-evidence-association-and-assessment-contract.md
-    relationship: design
-    blob_sha: "a95f35741f1978f28b659c587ddd8d4910097049"
-  - path: docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
-    relationship: reference
-    blob_sha: "7f167b07adfdbfba694b7ddef13898b21747e202"
-  - path: docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
-    relationship: reference
-    blob_sha: "f0657d6ffb27ff16afe5b466e74f250ae321c2ab"
   - path: 02-domain-model/relationships-and-provenance.md
     relationship: design
     blob_sha: "5b5aa26505ed253d5010a09c777b945b763231b5"
@@ -80,9 +68,6 @@ implementation:
   status: IMPLEMENTED
   summary: 'docs(domain-model): define per-Relation EvidenceLink association contract (#1169) plus 1-to-1 AID-2027-1129 Work Item bundle.'
   files_changed:
-    - 02-domain-model/relation-evidence-association-and-assessment-contract.md
-    - docs/en/02-domain-model/relation-evidence-association-and-assessment-contract.md
-    - docs/zh-CN/02-domain-model/relation-evidence-association-and-assessment-contract.md
     - 02-domain-model/relationships-and-provenance.md
     - docs/en/02-domain-model/relationships-and-provenance.md
     - docs/zh-CN/02-domain-model/relationships-and-provenance.md
