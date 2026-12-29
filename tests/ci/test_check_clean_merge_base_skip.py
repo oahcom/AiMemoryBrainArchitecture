@@ -654,7 +654,11 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
         cb_idx = pr_gate.index("id: checkout_base\n")
         cb_snippet = pr_gate[cb_idx : cb_idx + 200]
         self.assertNotIn("fast_pass", cb_snippet)
-        self.assertEqual(pr_gate.count("if: ${{ !cancelled() }}"), 3)
+        expected_downstream_if = (
+            "if: ${{ !cancelled() && !(github.event_name == 'pull_request' "
+            "&& github.event.pull_request.merged == true) }}"
+        )
+        self.assertEqual(pr_gate.count(expected_downstream_if), 3)
         actionlint_idx = pr_gate.index("id: actionlint\n")
         self.assertIn("needs.fast-pass-gate.outputs.fast_pass != 'true'", pr_gate[actionlint_idx : actionlint_idx + 140])
         zizmor_idx = pr_gate.index("id: zizmor\n")
@@ -910,9 +914,18 @@ class CleanMergeBaseSkipTests(unittest.TestCase):
             "Fast-pass audit log",
             "Checkout trusted base",
         )
+        expected_job_if = (
+            "${{ !cancelled() && !(github.event_name == 'pull_request' "
+            "&& github.event.pull_request.merged == true) }}"
+        )
+        self.assertEqual(
+            jobs["fast-pass-gate"].get("if"),
+            "${{ !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}",
+            msg="fast-pass-gate job.if must skip already-merged pull_request events",
+        )
         for job_name in ("gov-doc-001", "bmcp-conformance", "test-reachability"):
             job = jobs[job_name]
-            self.assertEqual(job.get("if"), "${{ !cancelled() }}", msg=f"{job_name} job.if")
+            self.assertEqual(job.get("if"), expected_job_if, msg=f"{job_name} job.if")
             for step in job.get("steps", []):
                 cond = str(step.get("if") or "")
                 name = str(step.get("name") or step.get("id") or "")
