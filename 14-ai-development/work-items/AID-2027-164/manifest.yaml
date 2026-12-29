@@ -20,9 +20,6 @@ scope:
     - 06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md
     - docs/en/06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md
     - docs/zh-CN/06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md
-    - 01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md
-    - docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md
-    - docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md
     - 01-system-architecture/system-boundaries.md
     - docs/en/01-system-architecture/system-boundaries.md
     - docs/zh-CN/01-system-architecture/system-boundaries.md
@@ -48,15 +45,6 @@ documentation:
   - path: docs/zh-CN/06-memory-context/context-reconciliation-convergence-and-partial-delivery-contract.md
     relationship: design
     blob_sha: 6c1d1703b3cc804d583fa16d5185b6c09f611a17
-  - path: 01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md
-    relationship: design
-    blob_sha: ebad7130ebb4b453d1458c81e60cda4283d39e5e
-  - path: docs/en/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md
-    relationship: design
-    blob_sha: c9d87c28d24f31ff90927fa3ee55642249178daa
-  - path: docs/zh-CN/01-system-architecture/environment-ingress-telemetry-and-attention-cost-contract.md
-    relationship: design
-    blob_sha: 344aca8fd7f3d5c2f160f1d3ba3ac759bfc0d9e0
   - path: 01-system-architecture/system-boundaries.md
     relationship: reference
     blob_sha: 59d9a5030ef4aa93794160a7387ef16700fd4ae5
