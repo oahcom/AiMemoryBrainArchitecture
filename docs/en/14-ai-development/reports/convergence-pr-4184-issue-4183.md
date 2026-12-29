@@ -21,7 +21,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: "2026-12-29"
-      last_verification_note: "Explicit-parent replay for PR #4184 onto main 0ddc325d: 3 conflicts (0/3 exact main/release parity), 0 merge-back conflicts; 64 targeted tests passed."
+      last_verification_note: "Explicit-parent replay for PR #4184 onto main 35c6b43491: 3 conflicts (0/3 exact main/release parity), 0 merge-back conflicts; 64 targeted tests passed."
     usage_status: Active
     modification_status: Modified
     supersession:
@@ -53,13 +53,13 @@ document_metadata:
 - **Attestation PR**: `#4662` (merged)
 - **Related issue(s)**: `#4183`
 - **Track classification**: `cherry_pick_conflict_after_main_hotfix`
-- **Verification baseline**: `origin/main` @ `0ddc325d33760f9c863a07938922958ec06d9444`; `origin/release/2026-12-29` @ `e9daece63d09f409519829e12d09fd2d702a0ab2`
+- **Verification baseline**: `origin/main` @ `35c6b4349110cf4fee387dc93c4865f2f19a03d7`; `origin/release/2026-12-29` @ `1c03425c2fdd65b71c10414f4dd5c52feff49e5e`
 - **Source parent**: `fa1c8c94b4f325d026b93340953c1f348d851b91`
 - **Direct cherry-pick**: exit `1`; 3 conflicted paths: `scripts/ci/check_prompt_commit_trace.py`, `scripts/ci/run_pr_gate_segments_456.sh`, and `scripts/ci/test_check_prompt_commit_trace.py`.
 - **Conflict-path comparison**: exact `(mode, blob)` parity between main and release on `0/3` paths. All three paths have later main-side revisions; the current main-side implementations were retained rather than reverting them to the historical target commit.
-- **Incremental merge-back**: `0` conflicts against `origin/release/2026-12-29`. Merge-back tree: `bd140aa197a7bb7967b1e571e5c4adfb84bb8b29`.
-- **Combined main-side net diff**: synthetic commit `a1e1e97aefb351ae99a2488231841881f0a01073`, tree `ad482439bd99ee9d3641050976c2daf9eecedb2b`; one file added: `scripts/ci/prompt_commit_trace_extended_tests.py` (`958` lines). The current main branch already carries the later audit-cache validation and prompt-trace implementation revisions.
-- **Replay verification**: `git diff origin/main <synthetic-commit> | git apply --check --index` succeeded; applying the patch produced the exact synthetic tree `ad482439bd99ee9d3641050976c2daf9eecedb2b`. Merge-back had `0` conflicts.
+- **Incremental merge-back**: `0` conflicts against `origin/release/2026-12-29`. Merge-back tree: `17678e3a1303bdec52195769174778e3fe9bc3e6`.
+- **Combined main-side net diff**: synthetic commit `cefec13d6aef92680fc0f6e33063f9fdb8d7915c`, tree `7df2d216c59e847630907fd28d2054fdea93fcc6`; one file added: `scripts/ci/prompt_commit_trace_extended_tests.py` (`958` lines). The current main branch already carries the later audit-cache validation and prompt-trace implementation revisions.
+- **Replay verification**: `git diff origin/main <synthetic-commit> | git apply --check --index` succeeded; applying the patch produced the exact synthetic tree `7df2d216c59e847630907fd28d2054fdea93fcc6`. Merge-back had `0` conflicts.
 - **Targeted tests**: `scripts.ci.test_check_prompt_commit_trace` — 50 tests passed; `scripts.ci.test_run_captured` — 14 tests passed (64 total).
 - **File-size check**: the new extended test module is `958` lines, below the repository's 1,000-line ceiling.
 - **Carrier scope**: the reconciliation PR adds only this trilingual verification record. The synthetic main-side net diff above is replay evidence, not a production-code edit in the carrier branch.
