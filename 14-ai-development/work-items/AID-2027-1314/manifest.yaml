@@ -1,0 +1,290 @@
+schema_version: "2"
+work_item_id: AID-2027-1314
+title: "docs(ssot-4): unify Phase 1 SQLite Intent/Lease SSOT, Rank 0 authz, Bug-03 Fact ports, and 06/08/10 concurrency contracts (Closes #4245)"
+class: DOC
+risk: R1
+risk_rationale: >-
+  Pure-architecture SSOT-4 convergence for P0 Issue #4245 targeting
+  release/2026-12-16 across domains 02/03/06/08/10 and their EN/ZH mirrors:
+  consolidates #3472 and #3118 into a single monotonic-clock Phase 1
+  Intent/Lease SSOT (eliminating UTC wall-clock expiry), eliminates in-txn
+  external Owner I RPCs in SEC14-03 §4, extends Phase 1 storage trait & SQLite
+  adapter contracts with Bug-03 Fact aggregate & two-stage withdrawal ports,
+  adjudicates 06 concurrency commit semantics (STRICT_CAS_REJECT default vs
+  explicit opt-in disjoint reconcile), clarifies 08 Mode A read-only WAL
+  snapshot chunk/batch revalidation vs Mode B cross-store boundary, and fixes
+  SR19-05 D4->D1 lock order with Crash-Skip and authoritative-decision-only
+  terminal abort. Strictly 0 crates/**, 0 benchmarks/**, 0 *.rs, 0 Cargo.*.
+status: IN_PROGRESS
+id_status: CLAIMED
+sponsor: USER-PRINCIPAL-DELEGATED
+accountable_owner: Architecture Governance
+acceptance_authority: Architecture Governance
+attribution: >-
+  Pure-architecture SSOT-4 contract convergence for Issue #4245 targeting
+  release/2026-12-16 across 02-domain-model, 03-memory-brain, 06-memory-context,
+  08-bmcp-protocol, and 10-storage-consistency with full EN/ZH parity.
+date: "2026-12-15"
+repository: oahcom/AiMemoryBrainArchitecture
+base_branch: release/2026-12-16
+base_commit_sha: "769f3729220cf515cbfcede7e0375395c79b7a28"
+branch: arch/iss-4245-phase1-sqlite-intent-lease-ssot4
+scope:
+  objective: >-
+    Close P0 pure-architecture Issue #4245 (SSOT-4) on release/2026-12-16 by
+    unifying Phase 1 SQLite Intent/Lease fencing on a monotonic clock, removing
+    in-transaction external Owner I authz in SEC14-03 §4, upgrading Phase 1
+    storage trait and SQLite adapter contracts for Bug-03 Fact aggregates and
+    two-stage retraction propagation, adjudicating 06 concurrency commit modes,
+    clarifying 08 streaming read chunk lock granularity (Mode A vs Mode B), and
+    correcting SR19-05 D4->D1 takeover lock order and terminal abort authority.
+  in_scope:
+    - "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    - "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    - "docs/zh-CN/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    - "10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    - "docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    - "docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    - "10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    - "docs/en/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    - "docs/zh-CN/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    - "02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
+    - "docs/en/02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
+    - "docs/zh-CN/02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
+    - "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "06-memory-context/context-versioning.md"
+    - "docs/en/06-memory-context/context-versioning.md"
+    - "docs/zh-CN/06-memory-context/context-versioning.md"
+    - "06-memory-context/context-version-contract-convergence.md"
+    - "06-memory-context/context-version-contract-convergence.zh-CN.md"
+    - "docs/en/06-memory-context/context-version-contract-convergence.md"
+    - "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
+    - "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2027-1314/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+  out_of_scope:
+    - "Modifying crates/**, benchmarks/**, *.rs, Cargo.*, or .github/**."
+    - "Targeting main, creating release/2026-12-16, or merging the PR."
+    - "Claiming Tier 2 runtime conformance or Owner ratification."
+  acceptance_criteria:
+    - "Consolidate #3472 and #3118 into a single Phase 1 Intent/Lease SSOT enforcing monotonic lease_deadline_mono_ms + clock_skew_grace_ms (zero UTC wall-clock expiry), unified 5-state machine, and unified error codes (LEASE_EPOCH_STALE)."
+    - "Fix SEC14-03 §4, forget-fence-operation-and-publication-gate.md, and principal-actor-and-authorization-contract.md to remove synchronous external Owner I authz inside SQLite exclusive write transactions and close Phase 1 Mode A Txn 2 linearization via shared authz_revocation_fence atomic CAS (current_revocation_epoch <= attested_revocation_epoch and current_authz_fence_token == authz_fence_token, zero TOCTOU)."
+    - "Define persisted cross-restart monotonic clock-domain tuple (boot_id, clock_epoch) and Fail-Closed restart fencing/rebasing rules in sqlite-durability-profile-v1-intent-lease-fencing-contract.md (+ EN/ZH mirrors), prohibiting raw cross-restart monotonic deadline comparison."
+    - "Upgrade phase-1-storage-trait-contract.md and phase-1-sqlite-adapter-contract.md to include Bug-03 Fact aggregate, aggregate_revision, fencing_generation, joint serializable read-set, and two-stage withdrawal propagation ports."
+    - "Adjudicate 06 concurrency commit semantics (STRICT_CAS_REJECT default vs explicit opt-in disjoint reconcile), clarify 08 streaming read chunk revalidation lock granularity (Mode A vs Mode B), and fix SR19-05 D4->D1 lock order with Crash-Skip and authoritative-decision-only terminal abort."
+    - "All modified/added files remain <1,000 lines with full EN/ZH parity and pass local GOV-DOC-001 and manifest/hygiene checks."
+evidence:
+  record: "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+  prompt: "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+  session: "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+  implementation: NOT_APPLICABLE
+documentation:
+  - path: "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    relationship: design
+  - path: "10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    relationship: design
+  - path: "10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    relationship: design
+  - path: "docs/en/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    relationship: design
+  - path: "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    relationship: design
+  - path: "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+  - path: "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    relationship: design
+  - path: "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    relationship: design
+  - path: "09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+  - path: "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    relationship: design
+  - path: "02-domain-model/phase-1-storage-trait-contract.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/phase-1-storage-trait-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/phase-1-storage-trait-contract.md"
+    relationship: design
+  - path: "02-domain-model/phase-1-sqlite-adapter-contract.md"
+    relationship: design
+  - path: "docs/en/02-domain-model/phase-1-sqlite-adapter-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/02-domain-model/phase-1-sqlite-adapter-contract.md"
+    relationship: design
+  - path: "06-memory-context/context-versioning.md"
+    relationship: design
+  - path: "docs/en/06-memory-context/context-versioning.md"
+    relationship: design
+  - path: "docs/zh-CN/06-memory-context/context-versioning.md"
+    relationship: design
+  - path: "06-memory-context/context-version-contract-convergence.md"
+    relationship: design
+  - path: "docs/en/06-memory-context/context-version-contract-convergence.md"
+    relationship: design
+  - path: "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
+    relationship: design
+  - path: "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    relationship: design
+  - path: "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    relationship: design
+  - path: "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    relationship: design
+  - path: "14-ai-development/work-items/AID-2027-1314/manifest.yaml"
+    relationship: evidence
+  - path: "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+    relationship: reference
+    blob_sha: "8aea65e232bd6e8cac41f290456ea3d413d1a7eb"
+  - path: "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+    relationship: evidence
+implementation:
+  status: IN_PROGRESS
+  implementation_commit_sha: null
+  summary: >-
+    Unified Phase 1 SQLite Intent/Lease SSOT (#3118/#3472) with cross-restart
+    (boot_id, clock_epoch) clock-domain fencing/rebasing, closed Phase 1 Mode A
+    Owner I revocation vs Txn 2 visibility commit linearization via shared
+    authz_revocation_fence atomic CAS (CONTIGUOUS_WATERMARK and
+    SYNC_REVALIDATION_CREDENTIAL modes, zero TOCTOU), extended Phase 1 storage
+    trait & SQLite adapter contracts with Bug-03 Fact ports, adjudicated 06
+    concurrency commit modes, clarified 08 streaming read chunk lock granularity
+    (Mode A vs Mode B), fixed SR19-05 D4->D1 takeover order & terminal abort
+    authority, synced all EN/ZH mirrors and Source revision pointers, and
+    registered AID-2027-1314 for Issue #4245.
+  files_changed:
+    - "10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    - "docs/en/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    - "docs/zh-CN/10-storage-consistency/sqlite-durability-profile-v1-intent-lease-fencing-contract.md"
+    - "10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    - "docs/en/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    - "docs/zh-CN/10-storage-consistency/phase1-sqlite-intent-lease-short-txn-and-prepared-hidden-contract.md"
+    - "10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    - "docs/en/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    - "docs/zh-CN/10-storage-consistency/split-commit-fencing-epoch-and-compensation-recovery-contract.md"
+    - "02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
+    - "docs/en/02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
+    - "docs/zh-CN/02-domain-model/storage-trait-and-sqlite-adapter-fact-concurrency-addendum.md"
+    - "03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "docs/en/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "docs/zh-CN/03-memory-brain/compile-outbox-forget-race-and-crash-window-contract.md"
+    - "03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/en/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part1.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part2.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part3.md"
+    - "docs/zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate-part4.md"
+    - "09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/en/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "docs/zh-CN/09-security-governance/principal-actor-and-authorization-contract.md"
+    - "06-memory-context/context-versioning.md"
+    - "docs/en/06-memory-context/context-versioning.md"
+    - "docs/zh-CN/06-memory-context/context-versioning.md"
+    - "06-memory-context/context-version-contract-convergence.md"
+    - "06-memory-context/context-version-contract-convergence.zh-CN.md"
+    - "docs/en/06-memory-context/context-version-contract-convergence.md"
+    - "docs/zh-CN/06-memory-context/context-version-contract-convergence.md"
+    - "08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "docs/en/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "docs/zh-CN/08-bmcp-protocol/production-read-path-authority-and-restore-fence-gating-contract.md"
+    - "14-ai-development/work-items/INDEX.md"
+    - "14-ai-development/work-items/AID-2027-1314/manifest.yaml"
+    - "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+    - "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+  tests:
+    - "bash scripts/ci/run_gov_doc_001_step.sh"
+    - "python3 scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline 14-ai-development/reports/work-item-manifest-ac4-baseline.json"
+    - "python3 scripts/ci/check_work_item_registry.py --tree HEAD"
+    - "python3 scripts/ci/check_manifest_blob_pins.py --commit HEAD --diff-base origin/release/2026-12-16"
+    - "python3 scripts/ci/check_manifest_base_pointers.py --commit HEAD --baseline scripts/ci/baselines/manifest-base-pointers.txt"
+    - "python3 scripts/ci/check_prompt_commit_trace.py"
+    - "python3 scripts/check_bilingual_docs.py"
+    - "python3 scripts/ci/check_approved_status_provenance.py --baseline-base origin/release/2026-12-16"
+    - "python3 scripts/ci/check_repository_hygiene.py"
+session_evidence:
+  - role: "Pure-architecture SSOT-4 delivery worker for Issue #4245 across domains 02/03/06/08/10."
+    issue_refs:
+      - "#4245"
+    implementing_ai_session: NOT_EXPOSED_BY_PLATFORM
+    executed_prompt_snapshot_file: "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+    executed_prompt_sha256: "278d188fb1e1556c22437a46ed8e25a832c0ee13ae3718c6f149c27e1026d01d"
+    executed_prompt_bytes: 2075
+    executed_prompt_provenance: VERIFIED
+    prompt_file_blob_sha: "8aea65e232bd6e8cac41f290456ea3d413d1a7eb"
+    session_reference_status: NOT_RECORDED
+    session_evidence_ref: "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+prompt_file: "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+prompt_sha256: "278d188fb1e1556c22437a46ed8e25a832c0ee13ae3718c6f149c27e1026d01d"
+prompt_bytes: 2075
+prompt_file_blob_sha: "8aea65e232bd6e8cac41f290456ea3d413d1a7eb"
+prompt_file_commit_sha: null
+prompt_commit_trace_initial_registration: true
+prompt_status: EXECUTED
+prompt_provenance: VERIFIED
+review:
+  required: true
+  status: PENDING
+  implementation_identity: NOT_AVAILABLE
+  reviewer_identity: NOT_ASSIGNED
+  evidence_refs:
+    - "14-ai-development/work-items/AID-2027-1314/session-evidence.md"
+    - "14-ai-development/work-items/AID-2027-1314/prompt-v1.md"
+  blocker_reason: "Independent cold-start reviews (distinct so-mcp UUIDs for worker_session, reviewer_1, reviewer_2 and AIMBA_REVIEW_EVIDENCE PR comment per chatgpt-session-contract-v2.en.md §2.3) and Owner acceptance are pending downstream dispatch and not claimed by this Work Item."
+  exception_ref: null
+  reviewed_base_sha: null
+  reviewed_head_sha: null
