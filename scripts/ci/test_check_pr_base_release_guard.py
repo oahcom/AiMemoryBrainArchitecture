@@ -691,7 +691,7 @@ class GuardTests(unittest.TestCase):
         workflow_doc = yaml.safe_load(workflow)
         pr_gate_doc = yaml.safe_load(pr_gate)
 
-        self.assertIn("uses: actions/checkout@v4", workflow)
+        self.assertRegex(workflow, r"uses:\s+actions/checkout@[0-9a-f]{40}\b")
         self.assertIn("persist-credentials: false", workflow)
         self.assertEqual(workflow_doc.get("permissions"), {"contents": "read"})
 
