@@ -895,7 +895,12 @@ class CheckWorkItemClaimsContractTest(unittest.TestCase):
         with self.subTest(case="unreachable_remote"):
             res = self._run_checker(remote="missing-remote")
             self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
-            self.assertIn("cannot fetch claim refs", res.stdout)
+            self.assertIn("WORK ITEM ID CLAIM: INCOMPLETE", res.stdout)
+            self.assertTrue(
+                "cannot fetch claim refs" in res.stdout
+                or "cannot list refs/heads/aid-claims/*" in res.stdout,
+                res.stdout + res.stderr,
+            )
         with self.subTest(case="invalid_yaml_manifest"):
             self._commit_files(
                 {f"{MANIFEST_ROOT}/AID-2026-960/manifest.yaml": "work_item_id: [broken\n"},
