@@ -54,3 +54,7 @@ document_metadata:
 - **真实隔离核查**：`REAL_ORI=0`（仅因历史 `cherry_pick_conflict_after_main_hotfix` 被逐出，零 `<!-- aimba-owner-reject-isolation:` 标记）。
 - **对齐仿真**：相对原始 `origin/main`（`35c6b4349110`）：`20` 个冲突（`17/20` 对齐，仅 3 个 `production-read-path` 镜像存在差异）。叠加 `#4837` 结果树（`e32b5e3e7588`）后：`20/20` 冲突路径与 `origin/release/2026-12-29` 达成 `100%` `(mode, blob_oid)` 对齐（`0` 剩余差异）。
 - **改动范围**：仅新增三语核验记录文档（`0` 业务/CI/生产代码改动）。
+
+## #5090 合并后零漂移一致性复验（2026-12-30）
+
+- 在 PR #5090 合入 `release/2026-12-30` 后实机复验：#4258+#5038 全部 20 处历史冲突路径相对 `origin/main` 的差异已清零（`0` 文件 / `0` 行），具备零回退合并晋升条件。
