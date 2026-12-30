@@ -54,3 +54,7 @@ document_metadata:
 - **Owner-Reject Isolation Check**: `REAL_ORI=0` (ejected solely due to historical `cherry_pick_conflict_after_main_hotfix`, zero `<!-- aimba-owner-reject-isolation:` markers).
 - **Parity Simulation**: On raw `origin/main` (`35c6b4349110`): `3` conflicts (`0/3` parity). On top of `#4837` result tree (`e32b5e3e7588`): `3/3` conflicted paths achieve `100%` `(mode, blob_oid)` parity with `origin/release/2026-12-29` (`0` residual diffs).
 - **Scope**: Pure verification documentation only (`0` business/CI/production file edits).
+
+## Post-#5090 Zero-Drift Parity Re-Verification (2026-12-30)
+
+- Verified after PR #5090 merged into `release/2026-12-30`: all 3 historical conflict path(s) for #4081+#5037 now have `0` files / `0` lines difference against `origin/main`, enabling zero-regression combine promotion.
