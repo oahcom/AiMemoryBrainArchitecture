@@ -20,6 +20,9 @@ scope:
     - 04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
     - docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
     - docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    - 06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    - docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    - docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
     - 04-memory-compiler/decision-change-log.md
     - 04-memory-compiler/decision-change-log.zh-CN.md
     - 04-memory-compiler/extraction-and-normalization.md
@@ -51,6 +54,12 @@ documentation:
   - path: docs/en/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
     relationship: reference
   - path: docs/zh-CN/04-memory-compiler/compiler-deduplication-ssot-and-partition-isolation-contract.md
+    relationship: reference
+  - path: 06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    relationship: design
+  - path: docs/en/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
+    relationship: reference
+  - path: docs/zh-CN/06-memory-context/cm11-04-attention-budget-and-abstained-contract.md
     relationship: reference
   - path: 14-ai-development/work-items/AID-2027-520/manifest.yaml
     relationship: evidence
