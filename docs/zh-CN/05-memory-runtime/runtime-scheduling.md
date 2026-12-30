@@ -51,7 +51,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/runtime-scheduling.md](../../../05-memory-runtime/runtime-scheduling.md)
-- 源版本：0556b9eea3f67c8f013c26d35ed13d124e07cdc8
+- 源版本：f86cd19268d3ddcb76c3d8b55c2ab1f9ffad6795
 # Memory Runtime Scheduling（记忆运行时调度）
 
 - 文档 ID：F-SCHEDULING-001
@@ -206,3 +206,21 @@ OPEN：Workload SLO Target；H Cancellation/Error Code；I Per-principal Quota I
 - **强制不变量**：六态有界重试流水线（`REQUEST_ACCEPTED -> WORKING_SET_RETURNED`）、严格单调 `(fence_epoch, watermark)`、缓存读路径与回填防复活校验（`entry.fence_epoch >= resolved_fence_epoch`）、确定性全序键 `(score_desc, memory_id_asc, version_seq_desc)`，以及对齐 `#3116` 的 Fail-Closed 错误码（`WATERMARK_UNAVAILABLE`、`STALE_FENCE`、`NOT_FOUND_OR_DENIED`、`AUTH_FAILED`；严禁静默返回 `[]`）。
 - **适用文档**：`docs/zh-CN/05-memory-runtime/runtime-scheduling.md`（对应根文档 `05-memory-runtime/runtime-scheduling.md`）
 <!-- END:3121_NORMATIVE_POINTER -->
+
+## 收敛增补 — 统一调度契约与 `05 -> 06` 交接（`#4463`）
+
+- **四份调度契约收敛互链：** [SR17-05](./scheduler-budget-reservation-fairness-and-vram-offload-contract.md) · [SR22-04](./pre-fanout-budget-reservation-cancellation-and-local-vram-offload-contract.md) · [SR24-02](./scheduler-request-coalescing-partial-cancellation-and-reauth-contract.md) · [SR24-03](./recall-priority-fairness-and-completeness-envelope-contract.md)。
+- **安全完备合并键（`I-13`/`I-20`，对齐 `SR17-05` §3.2、`SR24-02` §2.2 与 `runtime-scheduling.md` §16/§24）：** 合并键 MUST 经 RFC 8785 规范 JSON 绑定全部 Owner I 与 Owner D 强制隔离/围栏维度生成 `coalescing_key_digest`：`(tenant_id, principal_id, session_isolation_key, normalized_scope_digest, environment_ref, acl_policy_digest, permission_epoch, forget_fence_generation, forget_fence_cursor, index_snapshot_epoch, query_fingerprint, config_digest, consistency_fence, execution_mode_tag)`——显式保留 `forget_fence_cursor`、`environment_ref`、`session_isolation_key` 与 `acl_policy_digest`；任一字段缺失或未归一化 MUST fail-closed 返回 `SCHED_COALESCING_KEY_INCOMPLETE`。
+- **统一租约状态机与 `KILLED_BY_FORGET_OVERRIDE` 安全屏障（`I-16`、`I-20`）：** `ACTIVE`（`SR17-05: ACTIVE`、`SR22-04: RESERVED`、`SR24-02: ACTIVE`）-> `COMMITTED`（`SR17-05: COMMITTED`、`SR22-04: RELEASED` 且 `terminal_reason == NORMAL_COMPLETION`、`SR24-02: COMPLETED`）| `CANCELLED`（`SR17-05: CANCELLED`、`SR22-04: RELEASED` 且 `terminal_reason == CANCELLED_*`、`SR24-02: ABORTING_NO_WAITERS` 且 `terminal_reason == NO_ACTIVE_WAITERS_CANCELLED`）| `TIMED_OUT_RECLAIMED`（`SR17-05: TIMED_OUT_RECLAIMED`、`SR22-04: EXPIRED_RECLAIMED`、`SR24-02: ABORTING_NO_WAITERS` 且 `terminal_reason == DEADLINE_EXPIRED`），共享唯一 CAS 释放线性化点（重复释放幂等返回 `ALREADY_RELEASED`）。对 `SR22-04: RELEASED`（`COMMITTED` 与 `CANCELLED`）及 `SR24-02: ABORTING_NO_WAITERS`（`CANCELLED` 与 `TIMED_OUT_RECLAIMED`）的消歧 MUST 严格依赖 `terminal_reason`（缺失或歧义时 fail-closed）。另，`SR24-02: KILLED_BY_FORGET_OVERRIDE` 为锁定的安全抢占屏障，绝不得折叠为普通取消：发生 `ForgetFence` 推进或权限撤销时，MUST 立即覆盖优雅排空、摘除合并键、向所有等待者返回 `SCHED_FORGET_FENCE_OVERRIDE_SUPPRESSED` 并锁定 `cache_write_barrier = FORBIDDEN_FORGET_OVERRIDE`（零缓存回填与零延迟投递）。
+- **逐码 / 非 1-to-1 错误码与裁决对照表（`SR17-05` / `SR22-04` -> `SR24-02` / `SR24-03`）：**
+
+| 源错误码（`SR17-05` / `SR22-04`） | 目标错误码 / 裁决（`SR24-02` / `SR24-03`） | 映射基数与语义 |
+|---|---|---|
+| `SR17-05: ERR_CANCEL_CLIENT_ABORTED` / `SR22-04: CANCELLED_CLIENT_ABORT` | `SR24-02: SCHED_WAITER_CANCELLED_DETACHED`（等待者 `> 0`）或 `SCHED_FLIGHT_ABORTED_NO_WAITERS`（等待者 `== 0`） | 非 1-to-1（按等待者数分流）；单等待者摘除不得中止其余已授权等待者 |
+| `SR17-05: ERR_CANCEL_DEADLINE_EXCEEDED` / `SR22-04: CANCELLED_DEADLINE_EXCEEDED` | `SR24-02: SCHED_FLIGHT_ABORTED_NO_WAITERS`（`terminal_reason == DEADLINE_EXPIRED`）/ `SR24-03: ERR_RT_STRICT_WATERMARK_TIMEOUT`（`STRICT`）或 `PARTIAL_DEADLINE` | 非 1-to-1（按一致性/优先级分流）；`P0` 默认返回 `ERR_RT_P0_INCOMPLETE_FAIL_CLOSED` |
+| `SR17-05: ERR_CANCEL_EPOCH_FENCE_INVALIDATED` / `SR22-04: CANCELLED_PREEMPTED_BY_SAFETY` | `SR24-02: SCHED_FORGET_FENCE_OVERRIDE_SUPPRESSED`（`KILLED_BY_FORGET_OVERRIDE`）或 `SCHED_REAUTH_DEQUEUE_DRIFT_DENIED` / `SCHED_REAUTH_PRE_RESPONSE_DENIED` / `SR24-03: ERR_RT_FENCE_UNVERIFIABLE` | 非 1-to-1（安全屏障）；覆盖优雅排空并锁定 `cache_write_barrier = FORBIDDEN_FORGET_OVERRIDE` |
+| `SR17-05: ERR_CANCEL_PREEMPTED_BY_HIGHER_CLASS` / `ERR_SCHED_SHED_OVERLOAD` | `SR24-03: ERR_RT_OVERLOADED_SHED`（`503`）/ `ERR_RT_FAIR_SHARE_THROTTLED`（`429`）/ `SR24-02: SCHED_COALESCING_WAITER_CAP_EXCEEDED` | 非 1-to-1（过载阶梯 Step 1–5 / 等待者上限分流）；返回无元数据 `retry_after_ms` |
+| `SR22-04: BUDGET_EXHAUSTED_PARTIAL` | `SR24-03: completeness_verdict = PARTIAL_BUDGET`（`P0` 默认：`ERR_RT_P0_INCOMPLETE_FAIL_CLOSED`） | 非 1-to-1（完备性裁决映射，非错误码别名）；保持 `safety_fence_verified == true` |
+
+- **WDRR 参数（`I-22`）：** `quantum_cost_units_by_class: { P0: [TO_VALIDATE], P1: [TO_VALIDATE], P2: [TO_VALIDATE], P3: [TO_VALIDATE] }`、`max_deficit_cap_units_by_class: { P0..P3: [TO_VALIDATE] }`、`reset_deficit_on_empty: true`（空队列赤字归零防囤积）与 `non_idle_single_principal_concurrency_cap: [TO_VALIDATE]`（草案中的 `64`/`128`/`<=35%` 仅作为非规范 `[TO_VALIDATE]` 初始假设）。
+- **`05 -> 06` 新鲜度与 `CP-6` 交接：** Owner F 向 Owner G 的每次检索交接 MUST 携带 `SR24-03` `watermark_lag_basis`（`CONTIGUOUS_PREFIX_EXACT | UNVERIFIED_NON_CONTIGUOUS`）、`cursor_lag_commits`、`estimated_lag_ms` 及绑定当前 `CheckpointAuthorityEnvelope` 的 `SR20-03` `CP-6` `VerifiedHandoffReceipt`，否则 Context 装配不得宣称新鲜度或推进充分性。
