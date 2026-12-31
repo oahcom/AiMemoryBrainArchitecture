@@ -5,7 +5,7 @@ document_metadata:
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
-      decision_status: Under-Review
+      decision_status: Approved
       approver: "Architecture Governance"
       decision_date: "2026-12-01"
       approved_version:
@@ -40,14 +40,12 @@ document_metadata:
       - candidate
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Normative
   bilingual_counterpart:
     source: "03-memory-brain/README.md"
     en: "docs/en/03-memory-brain/README.md"
     zh-CN: null
 ---
-
-> 源版本：`2bde43ec7395caf16c6e8ed59d9526e38dac23eb`
 
 # Memory Brain — 阅读指南
 
@@ -65,7 +63,6 @@ document_metadata:
 6. [Canonical Commit 与 Cursor 语义](commit-cursor-semantics.md) — 不同 Cursor Namespace 的区别。
 7. [Forget Fence 与完成契约](../01-system-architecture/forget-fence-and-completion-contract.md) — D 拥有的抑制和证明边界。
 8. [Forget Fence Operation 与 Publication Gate](forget-fence-operation-and-publication-gate.md) — 操作级线性化、竞争以及 JF-10/COC 决议。
-9. [Memory Brain 指南](memory-brain-guide.md) — `03-memory-brain/` 规范文档的信息性伴随指南。
 
 ## 权威与状态
 
@@ -112,26 +109,3 @@ D 拥有 Canonical Memory Identity/Version、Lifecycle 语义、Canonical Cursor
 | 上下文 | G — 上下文 | NEEDS-HUMAN |
 | BMCP | H — BMCP | NEEDS-HUMAN |
 | 安全治理 | I — 安全治理 | NEEDS-HUMAN |
-
-## Stage-2 折叠与完整伴随契约索引（`#4242` SSOT-1）
-
-- **主规范权威与废弃旧稿清单**：核心根目录规范：`memory-lifecycle-manager.md`、`commit-cursor-semantics.md`、`forget-fence-operation-and-publication-gate.md`、`canonical-memory-store.md`、`memory-brain-overview.md`、`memory-brain-guide.md`。跨层 Stage-2 回链覆盖 `04-memory-compiler/`、`05-memory-runtime/` 与 `10-storage-consistency/`。废弃旧稿清单：当前无废弃根目录存根（全部 24 份根目录规范均为 Active；`#1869`/`#1870` 已关闭伞状单遗留 `DEFERRED` 条款纳入 Stage-2 收口追踪）。
-- **本次补全建索的生效伴随契约（新增 18 份；总计 24/24 全量建索）**：
-  - `archived-restore-evidence-expiry-and-suppression-traversal-contract.md`（`Candidate` / `Normative`）
-  - `canonical-delta-api-and-snapshot-replay-contract.md`（`Candidate` / `Normative`）
-  - `canonical-read-snapshot-and-bounded-suppression-traversal-contract.md`（`Candidate` / `Normative`）
-  - `canonical-sequence-partitioning-and-transactional-outbox-contract.md`（`Candidate` / `Normative`）
-  - `canonical-version-layout-cas-contention-and-asof-pagination-contract.md`（`Candidate` / `Normative`）
-  - `commit-cursor-contiguity-and-consumer-conformance-contract.md`（`Candidate` / `Normative`）
-  - `compile-outbox-forget-race-and-crash-window-contract.md`（`Candidate` / `Normative`）
-  - `conflict-set-forget-propagation-and-t1-idempotency-contract.md`（`Candidate` / `Normative`）
-  - `event-payload-custody-and-compile-intent-dispatch-contract.md`（`Candidate` / `Normative`）
-  - `forget-barrier-dlq-convergence-and-state-machine-unification-addendum.md`（`Candidate` / `Normative`）
-  - `forget-fence-producer-admission-and-gate-contract-addendum.md`（`Candidate` / `Normative`）
-  - `index-watermark-contiguity-and-consumer-conformance-contract.md`（`Candidate` / `Normative`）
-  - `memory-lifecycle-state-and-suppression-addendum.md`（`Non-Canonical` / `Informative`）
-  - `multi-policy-domain-forget-coordination-and-jf10-conformance-contract.md`（`Candidate` / `Normative`）
-  - `multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md`（`Candidate` / `Normative`）
-  - `producer-barrier-registry-dlq-and-late-derivative-contract.md`（`Candidate` / `Normative`）
-  - `proposition-envelope-and-claim-revision-storage-contract.md`（`Non-Canonical` / `Normative`）
-  - `snapshot-cadence-offline-replica-forget-and-tombstone-ttl-contract.md`（`Non-Canonical` / `Normative`）

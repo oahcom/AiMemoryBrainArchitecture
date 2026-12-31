@@ -52,7 +52,7 @@ document_metadata:
 # Memory Retrieval Engine（记忆检索引擎）
 
 > - 源文档：`05-memory-runtime/retrieval-engine.md`
-> - 源版本：32c6638bd8ff59b76e2f2ba6e4b609b0154b5f38
+> - 源版本：957650e7bd723bd84b52f571fb2a9f497d765b2e
 
 - 文档 ID：F-RETRIEVAL-001
 - 版本：1.0
@@ -154,7 +154,7 @@ Deadline/Budget 到达、Required Channel Sufficiency 达成，或边际收益�
 
 Canonical Store 是权威；Index 是可重建 Projection。E 应按 Partition 发布可解释的 Commit Event Generation/Watermark；准确格式等待 E/I，仍为 OPEN。
 
-对于所需 Canonical Snapshot/Read Position N：只能比较同一 Partition 的 IndexWatermark.applied_through CanonicalCommitCursor 与 N，并使用 D 的同 Authority、同 Epoch、同 tenant/shard Partition 游标语义。如果 Watermark 覆盖 N，则该 Partition 可以满足 Projection Freshness，但仍需 Canonical/Lifecycle/Scope/Permission/Forget Revalidation。如果 Watermark 滞后或存在 Gap，则使用 D 支持的有界 Canonical Read-through/Delta、在 Deadline 内等待，或明确返回 Partial/Degraded/Unavailable。绝不能将不同 Partition 的 IndexWatermark 当作一个 Scalar 比较，也不能把任何 Watermark 当作 Forget Suppression/Completion Evidence。关于 `CanonicalDeltaRead`、四阶段 `SnapshotBootstrapHandshake`（严禁 `reset to latest`）、6 元组 `IndexWatermark` / 5 态 `watermark_health`（`HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`）以及读穿 `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` 遮蔽或诚实降级（`DEGRADED_STALE` / `INDEX_STALE_RETRYABLE`）的 Draft / Candidate 规范（`Unverified`、`SPECIFIED / NOT RUN`，待 Owner D/F/E 验收），参见 [`03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md`](../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md)（`SR17-02`、`#3411`）。
+对于所需 Canonical Snapshot/Read Position N：只能比较同一 Partition 的 IndexWatermark.applied_through CanonicalCommitCursor 与 N，并使用 D 的同 Authority、同 Epoch、同 tenant/shard Partition 游标语义。如果 Watermark 覆盖 N，则该 Partition 可以满足 Projection Freshness，但仍需 Canonical/Lifecycle/Scope/Permission/Forget Revalidation。如果 Watermark 滞后或存在 Gap，则使用 D 支持的有界 Canonical Read-through/Delta、在 Deadline 内等待，或明确返回 Partial/Degraded/Unavailable。绝不能将不同 Partition 的 IndexWatermark 当作一个 Scalar 比较，也不能把任何 Watermark 当作 Forget Suppression/Completion Evidence。
 
 出现分歧时，Canonical Status/Version/Forget 优先。Stale/Orphan Index Hit 必须抑制并排队修复。缺失 Index Entry 只能在所请求 Consistency 下明确标记 Partial/Stale 时作为 Omission。Rebuild 重放 Canonical Committed Event，并依据当前 Authority 排除 Forgotten/Retracted/Retention-ineligible Object。
 
@@ -210,7 +210,7 @@ Backend Test 断言 Scope Predicate 在 ANN Candidate ID 离开 Backend 前绑�
 
 D Canonical Schema/Lifecycle、Canonical Commit Authority 和唯一 ForgetFence 签发/推进；E Compilation 与 Derived-index Projection/Publication；F Local Per-index/Per-partition IndexWatermark/Invalidation Generation；I Authorization、PermissionEpoch、Revocation 和 Global Forget Policy/Completion（不签发 D Fence）；G ContextVersion；H Request/Auth Envelope。
 
-OPEN：ANN 真正 Pre-filter Semantics、Watermark Granularity 与 Canonical Delta API（已在 `SR17-02` / `#3411` 中提出 Draft / Candidate 解决契约，状态为 `Unverified` / `SPECIFIED / NOT RUN`，待 Owner D/F/E 验收）、Claim Revision Identity（INT-P1-02）、Provenance Graph Constraint（INT-P1-06）。
+OPEN：ANN 真正 Pre-filter Semantics、Watermark Granularity、Canonical Delta API、Claim Revision Identity（INT-P1-02）、Provenance Graph Constraint（INT-P1-06）。
 
 TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budget、Scoped ANN Recall/Latency 和 Hardware Capacity。
 
@@ -234,15 +234,3 @@ TO_VALIDATE：RRF 与 Calibrated Fusion 的比较、Ranking Quality、Graph Budg
 - **负向验证矩阵（`NOT RUN`）**：`ZT-WRITE-NEG-01..05` 与 `ZT-RET-NEG-06..16`（同步接线为 `docs/zh-CN/09-security-governance/threat-model-and-adversarial-test-plan.md` 中的 `ADV-14`）。
 - **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
 <!-- END:3880_ZERO_TRUST_POINTER -->
-<!-- BEGIN:3411_SR17_02_POINTER -->
-## 交叉引用：Canonical Delta API、一致快照基线握手与 IndexWatermark 空洞自愈契约（`SR17-02` / #3411）
-
-- **状态**：`Draft` / `Unverified` / `Candidate` / `SPECIFIED / NOT RUN`（仅文档交叉引用，待 Owner D/F/E 验收；不将 `SR17-02` 晋升为 Approved/Canonical SSOT，亦不改变 Owner D/E/F/I 边界）。
-- **引用契约**：[`03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md`](../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md)（[根文档](../../../03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md) | [EN](../../en/03-memory-brain/canonical-delta-api-and-snapshot-replay-contract.md)）
-- **核心接口与不变量（阶段 2 交叉引用指针）**：
-  - **规范游标与增量读取 API**：保持 Owner D 既有 5 元组 `CanonicalCommitCursor = (authority_identity, epoch_or_incarnation, tenant_id, shard_id, sequence)`，定义有界 `CanonicalDeltaRead` 及强类型 Fail-Closed 错误（`HISTORY_COMPACTED`、`GAP_DETECTED`、`EPOCH_MISMATCH`、`CURSOR_DIGEST_MISMATCH`、`PARTITION_MISMATCH`、`FUTURE_CURSOR`）。
-  - **四阶段 `SnapshotBootstrapHandshake`**：`BeginSnapshotBootstrap -> ReadSnapshotChunk -> CommitSnapshotBaseline -> ExclusiveDeltaReplay`（`sequence > base_cursor.sequence`）；严禁 `reset to latest`（`I-16`、`I-20`）。
-  - **6 元组 `IndexWatermark` 与读穿诚实降级**：新增与 `SR18-02` 共享的统一 5 态 `watermark_health` FSM（`HEALTHY | LAGGING | GAP_HEALING | STALLED_GAP | REBUILDING`），与读响应 `freshness_status = DEGRADED_STALE` 严格正交；规范有界 `RETRIEVAL_READ_THROUGH` 的 `DELETE`/`TOMBSTONE`/`POLICY_REVOKE` 遮蔽及 `INDEX_STALE_RETRYABLE` Fail-Closed 行为。
-- **可证伪验收门禁（`SPECIFIED / NOT RUN`）**：`GATE-SR-DELTA-01`..`06`。
-- **适用文档**：`docs/zh-CN/05-memory-runtime/retrieval-engine.md`（对应根文档 `05-memory-runtime/retrieval-engine.md`）
-<!-- END:3411_SR17_02_POINTER -->
