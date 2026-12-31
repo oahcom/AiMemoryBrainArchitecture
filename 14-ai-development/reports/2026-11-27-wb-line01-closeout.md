@@ -358,7 +358,3 @@ e169ea6df14110bb8947905217c77ce1a81daae4        # 2738 bytes
 | 2026-11-27T05:31:09Z | 16913 | `f6a216927447dad0a5d7c301c8d81562e368e080e55718577a369687a4017b2c` | 另一会话追加两处注记；**本会话的 AC2 句子仍在 L301**，行数仍为 347 |
 
 处理：不覆盖他人写入，不重写正文；仅登记该并发事实。Issue 状态未变（`open` / `reopened`）。
-
-## Zero-Drift Combine Parity Verification for #4295 (2026-12-30)
-
-- Verified on `release/2026-12-30`: target commit `e55bbbe07ce9f4ecbad2264a0383c1efdef9a2cb` (PR #4295, `ORI=0`) achieves zero-drift parity with `origin/main` across all historical conflict paths; this carrier appends documentation notes only with zero business/CI/production changes.

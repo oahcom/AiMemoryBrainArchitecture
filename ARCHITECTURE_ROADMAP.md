@@ -1,7 +1,7 @@
 ---
 document_metadata:
-  domain: architecture
-  role: reference
+  domain: system-architecture
+  role: architecture-roadmap
   steward: "user-authorized operator (delegated by account owner)"
   lifecycle:
     approval:
@@ -14,14 +14,15 @@ document_metadata:
       approval_scope:
         type: Full-document
       approval_applicability: Not-Applicable-To-Current-Version
-      evidence_reference: []
+      evidence_reference:
+        - "14-ai-development/work-items/AID-2026-905/session-evidence.md"
       revocation: null
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
       last_verification_note: "Current-version verification has not been completed. The 2026-12-06 PR #2855 checks include operator-reported local results, an incomplete claim check, and failing CI gates. These results do not establish independent verification of this roadmap version. No implementation or production verification is claimed."
     usage_status: Active
-    modification_status: Modified
+    modification_status: Pending-Reapproval
     supersession:
       supersedes: []
       supersession_reason: null
@@ -45,7 +46,7 @@ document_metadata:
       - "owner-rulings"
     canonical_conflict_status: None
     canonical_conflict_resolution: null
-    normative_status: Informative
+    normative_status: Non-Normative
   bilingual_counterpart:
     source: null
     en: null
