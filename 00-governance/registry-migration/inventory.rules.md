@@ -44,6 +44,9 @@ document_metadata:
     canonical_conflict_status: None
     canonical_conflict_resolution: null
     normative_status: Normative
+  bilingual_counterpart:
+    pairing_mode: side-by-side
+    zh-CN: "00-governance/registry-migration/inventory.rules.zh-CN.md"
 ---
 
 # Work-item Registry Migration Inventory Rules
