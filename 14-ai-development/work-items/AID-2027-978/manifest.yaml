@@ -36,12 +36,8 @@ evidence:
   session: "14-ai-development/work-items/AID-2027-978/session-evidence.md"
 
 documentation:
-  - path: "03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md"
-    relationship: normative
-  - path: "docs/en/03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md"
-    relationship: normative
-  - path: "docs/zh-CN/03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md"
-    relationship: normative
+  - path: "03-memory-brain/README.md"
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-978/session-evidence.md"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-978/prompt-v1.md"
