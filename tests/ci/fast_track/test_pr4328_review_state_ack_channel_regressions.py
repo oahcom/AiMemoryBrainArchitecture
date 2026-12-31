@@ -211,10 +211,13 @@ class TestPR4328ReviewAndAckChannelRegressions(unittest.TestCase):
                     f"follow-up COMMENTED review rejected approval: {approved.stderr}",
                 )
 
-                # P1-2: missing or unknown ack channels must never fail open.
-                for channel in ("", "unknown_channel", "manual_bypass"):
+                # P1-2: unknown and absent ack channels must never fail open.
+                for channel in ("", "unknown_channel", "manual_bypass", None):
                     bad_verdict = json.loads(json.dumps(verdict))
-                    bad_verdict["acks"][0]["ack_channel"] = channel
+                    if channel is None:
+                        del bad_verdict["acks"][0]["ack_channel"]
+                    else:
+                        bad_verdict["acks"][0]["ack_channel"] = channel
                     verdict_file.write_text(json.dumps(bad_verdict), encoding="utf-8")
                     invalid = run()
                     self.assertNotEqual(
