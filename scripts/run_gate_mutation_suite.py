@@ -153,8 +153,13 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",
             "scripts/test_check_required_contexts_merge_group.py",
+            "scripts/test_merge_group_meta_gate_regressions.py",
         ),
-        test_target="test_check_required_contexts_merge_group.GateTest.test_pull_request_paths_bypass_is_rejected",
+        test_target=(
+            "test_merge_group_meta_gate_regressions."
+            "MergeGroupMetaGateRegressions."
+            "test_pull_request_paths_bypass_is_rejected"
+        ),
         cwd_relpath="scripts",
         pythonpath_relpaths=("scripts",),
     ),
@@ -168,8 +173,13 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",
             "scripts/test_check_required_contexts_merge_group.py",
+            "scripts/test_merge_group_meta_gate_regressions.py",
         ),
-        test_target="test_check_required_contexts_merge_group.GateTest.test_constant_false_if_is_rejected",
+        test_target=(
+            "test_merge_group_meta_gate_regressions."
+            "MergeGroupMetaGateRegressions."
+            "test_constant_false_if_is_rejected"
+        ),
         cwd_relpath="scripts",
         pythonpath_relpaths=("scripts",),
     ),
@@ -183,8 +193,13 @@ DEFAULT_MUTANTS: tuple[MutantSpec, ...] = (
             "scripts/check_required_contexts_merge_group.py",
             "scripts/check_declared_check_contexts.py",
             "scripts/test_check_required_contexts_merge_group.py",
+            "scripts/test_merge_group_meta_gate_regressions.py",
         ),
-        test_target="test_check_required_contexts_merge_group.GateTest.test_duplicate_job_display_name_is_rejected",
+        test_target=(
+            "test_merge_group_meta_gate_regressions."
+            "MergeGroupMetaGateRegressions."
+            "test_duplicate_job_display_name_is_rejected"
+        ),
         cwd_relpath="scripts",
         pythonpath_relpaths=("scripts",),
     ),
