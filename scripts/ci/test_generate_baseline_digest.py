@@ -703,22 +703,22 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             for step in steps
         ]
 
-        self.assertIn("actions/checkout@v4", actions)
+        self.assertIn("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", actions)
         checkout_step = next(
             step for step in steps
-            if step.get("uses") == "actions/checkout@v4"
+            if step.get("uses") == "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1"
         )
         self.assertEqual(
             checkout_step["with"]["ref"],
             "${{ github.sha }}",
         )
-        self.assertIn("actions/setup-python@v5", actions)
+        self.assertIn("actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0", actions)
         self.assertIn(
-            "actions/attest-build-provenance@v2",
+            "actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be",
             actions,
         )
         self.assertIn(
-            "actions/upload-artifact@v4",
+            "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9",
             actions,
         )
 
@@ -749,7 +749,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
             step
             for step in steps
             if step.get("uses")
-            == "actions/attest-build-provenance@v2"
+            == "actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be"
         )
 
         self.assertEqual(
@@ -847,7 +847,7 @@ class TestGenerateBaselineDigest(unittest.TestCase):
         download_index = next(
             index
             for index, step in enumerate(steps)
-            if step.get("uses") == "actions/download-artifact@v4"
+            if step.get("uses") == "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
         )
 
         validation_index = next(
