@@ -82,8 +82,6 @@ document_metadata:
 
 ## 3. Delivery-side ForgetFence currentness carrier
 
-**RESOLVED (`#4464` Convergence Addendum below / `01-system-architecture/system-boundaries.md` §14.1):** `ForgetFenceCurrentnessCarrierV1` is the sole normative carrier, and its proof schema (`aimba.forget.fence.proof.v1`) with `target_set_digest` canonicalization are frozen by §14.1. The CANDIDATE/OPEN wording retained in this section records pre-freeze design history only; where it conflicts with §14.1 or the Convergence Addendum, §14.1 and the Convergence Addendum control.
-
 **CANDIDATE:** The proposed delivery/application boundary MUST eventually carry the following four D-owned ForgetFence currentness references in both the delivery payload and resulting Applied evidence:
 
 - `forget_fence_currentness_proof_ref`
@@ -139,7 +137,7 @@ document_metadata:
 
 - **OPEN:** H rule provenance, version, applicability, and receipt-specific requirements.
 - **OPEN:** Canonical declaration schema, canonical equality procedure, and DUPLICATE receipt result-reference behavior.
-- **OPEN (implementation and verification only):** Persistence, resolution, and end-to-end consumer verification of the §14.1-frozen `ForgetFenceCurrentnessCarrierV1`; the carrier schema and `target_set_digest` canonicalization are frozen by `01-system-architecture/system-boundaries.md` §14.1 and the `#4464` Convergence Addendum below.
+- **OPEN:** Four-field ForgetFence currentness carrier, persistence, resolution, target-set binding, and end-to-end consumer verification.
 - **OPEN:** Branch-local currentness API verification and any broader ForgetFence protection claims.
 - **OPEN:** Transition signal/reason definitions, loss declaration schema, Stage 3 representation, atomic commit protocol, and `context_version` advancement rule.
 - **OPEN:** Stage-transition idempotency namespace, canonical declaration, encoding, and retention.
@@ -170,9 +168,3 @@ This English document is the sole `Canonical / Normative` SSOT. The sibling `.zh
   - `FORGET_FENCE_ADVANCE` in `RESYNC_REQUIRED` enforces bounded atomic retry (`resync_attempt + 1 <= MAX_RESYNC_RETRIES`, else `RESYNC_LIMIT_EXCEEDED -> CLOSED`).
   - Recovery edge `RESYNC_REQUIRED -> ACTIVE_STREAM` requires ACK of a clean post-fence `F4` snapshot at the latest `fence_epoch`.
 <!-- END:ISSUE-3124-C2-DELIVERY-REPLAY -->
-
-## Convergence Addendum — `SSOT-6` ForgetFence Currentness Carrier Binding (`#4464`)
-
-- **Normative Carrier (`01-system-architecture/system-boundaries.md` §14.1):** The sole normative delivery/reconnect/Applied currentness carrier is `ForgetFenceCurrentnessCarrierV1` (`ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)` inside a DSSE + RFC 8785 JCS signed envelope with `proof_schema_version = "aimba.forget.fence.proof.v1"`, `d_authority_id`, `fence_issued_at_utc` (RFC 3339 UTC), `proof_digest_sha256`, and `i_anchor_ref` referencing Owner I's durable anti-rollback anchor).
-- **All 7 Deprecated Aliases:** Legacy field names (`forget_fence_namespace_ref`, `forget_fence_generation_high_water`, `forget_fence_currentness_proof_ref`, `forget_fence_currentness_proof_digest`, `fence_epoch`, `fence_watermark_seq`, `tombstone_set_digest`) are deprecated non-normative aliases mapped 1-to-1 to `ForgetFenceCurrentnessCarrierV1` and MUST NOT be emitted as competing wire schemas.
-- **Normative `target_set_digest`:** Computed as lowercase 64-hex `SHA256(JCS(sorted_unique(canonical_target_refs)))`, where `canonical_target_refs` is the deduplicated list of canonical `TypedObjectRef` strings sorted lexicographically by UTF-8 code unit; `lineage_manifest_digest` MUST NOT substitute. Frontmatter `decision_status` / `approved_version` / `Not-Applicable-To-Current-Version` governance pins remain untouched pending formal Owner ratification.
