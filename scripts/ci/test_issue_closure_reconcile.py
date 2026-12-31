@@ -14,6 +14,10 @@ from unittest.mock import patch
 
 import yaml
 
+_CI_DIR = str(Path(__file__).resolve().parent)
+if _CI_DIR not in sys.path:
+    sys.path.insert(0, _CI_DIR)
+
 from check_issue_closure_audit import (
     DEFAULT_MAX_ISSUES,
     GitHubClient,
