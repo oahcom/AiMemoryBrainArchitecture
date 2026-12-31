@@ -293,7 +293,7 @@ jobs:
             python3 scripts/check_declared_check_contexts.py
             (cd scripts && python3 -m unittest -v test_check_declared_check_contexts)
             python3 scripts/check_required_contexts_merge_group.py
-            (cd scripts && python3 -m unittest -v test_check_required_contexts_merge_group)
+            (cd scripts && python3 -m unittest -v test_check_required_contexts_merge_group test_merge_group_meta_gate_regressions test_standardized_workflow_concurrency)
             python3 scripts/probe_declared_check_contexts.py
             python3 scripts/run_declared_check_contexts_mutation_tests.py
           '

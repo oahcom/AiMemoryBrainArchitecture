@@ -563,7 +563,7 @@ jobs:
         run: |
           set -euo pipefail
           cd scripts
-          python3 -m unittest -v test_check_required_contexts_merge_group
+          python3 -m unittest -v test_check_required_contexts_merge_group test_merge_group_meta_gate_regressions test_standardized_workflow_concurrency
 
       - name: Probe declared-check-contexts exit contracts
         run: python3 scripts/probe_declared_check_contexts.py
