@@ -23,6 +23,7 @@ env:
 jobs:
   gov-doc-001:
     name: GOV-DOC-001 structural checks
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -265,6 +266,7 @@ jobs:
 
   bmcp-conformance:
     name: BMCP conformance suite (hard gate)
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -331,6 +333,7 @@ jobs:
 
   test-reachability:
     name: Test reachability
+    if: ${{ !(github.event_name == 'pull_request' && github.event.pull_request.merged == true) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
