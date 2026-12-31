@@ -27,7 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 class TestPR4328ReviewAndAckChannelRegressions(unittest.TestCase):
-    def test_nondecision_comments_and_invalid_ack_channels_fail_closed(self) -> None:
+    def test_nondecision_comments_and_invalid_ack_channels_never_produce_approval(self) -> None:
         workflow = (REPO_ROOT / ".github/workflows/fast-track-automerge.yml").read_text(
             encoding="utf-8"
         )
@@ -208,10 +208,11 @@ class TestPR4328ReviewAndAckChannelRegressions(unittest.TestCase):
                 self.assertEqual(
                     approved.returncode,
                     0,
-                    f"follow-up COMMENTED review rejected approval: {approved.stderr}",
+                    f"follow-up COMMENTED review changed the approval result: {approved.stderr}",
                 )
 
-                # P1-2: unknown and absent ack channels must never fail open.
+                # P1-2: unknown, absent, and empty ack inputs must never
+                # produce approval.
                 for channel in ("", "unknown_channel", "manual_bypass", None):
                     bad_verdict = json.loads(json.dumps(verdict))
                     if channel is None:
@@ -223,9 +224,17 @@ class TestPR4328ReviewAndAckChannelRegressions(unittest.TestCase):
                     self.assertNotEqual(
                         invalid.returncode,
                         0,
-                        f"ack_channel={channel!r} was accepted",
+                        f"ack_channel={channel!r} produced approval",
                     )
                     self.assertIn("ack_channel", invalid.stderr)
+
+                # An approval claim cannot stand without at least one ack entry.
+                empty_acks = json.loads(json.dumps(verdict))
+                empty_acks["acks"] = []
+                verdict_file.write_text(json.dumps(empty_acks), encoding="utf-8")
+                no_acks = run()
+                self.assertNotEqual(no_acks.returncode, 0, "empty acks produced approval")
+                self.assertIn("non-empty acks", no_acks.stderr)
         finally:
             server.shutdown()
             server.server_close()
