@@ -358,7 +358,3 @@ After this session's AC2 sentence was written, another execution session appende
 | 2026-11-27T05:31:09Z | 16913 | `f6a216927447dad0a5d7c301c8d81562e368e080e55718577a369687a4017b2c` | another session added two annotations; **this session's AC2 sentence is still at L301**, line count still 347 |
 
 Action: no other writer's text was overwritten and the body was not rewritten; only the concurrency fact is recorded. Issue state unchanged (`open` / `reopened`).
-
-## Zero-Drift Combine Parity Verification for #4295 (2026-12-30)
-
-- Verified on `release/2026-12-30`: target commit `e55bbbe07ce9f4ecbad2264a0383c1efdef9a2cb` (PR #4295, `ORI=0`) achieves zero-drift parity with `origin/main` across all historical conflict paths; this carrier appends documentation notes only with zero business/CI/production changes.

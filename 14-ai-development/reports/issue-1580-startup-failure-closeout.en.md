@@ -159,7 +159,3 @@ The closure is based on the following facts:
 No additional code modification, branch-protection change, required-context baseline modification, or new work-item creation is required to close this historical incident.
 
 Future enhancement of the required-context checker to distinguish unscheduled workflows from startup-failed workflow attempts is a separate potential engineering task and is not a prerequisite for this issue's closure.
-
-## Zero-Drift Combine Parity Verification for #4265 (2026-12-30)
-
-- Verified on `release/2026-12-30`: target commit `1ec09af4675d9d9546445370d948c4e5dfcd9004` (PR #4265, `ORI=0`, retroactive attestation `#5074` already on `origin/main`) achieves zero-drift parity with `origin/main` across all conflict paths; this carrier appends bilingual verification notes only with zero code or CI changes.
