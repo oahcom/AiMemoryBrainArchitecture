@@ -9,199 +9,90 @@ import subprocess
 import sys
 from typing import Any
 
-try:
-    from scripts.ci.work_item_manifest_schema_core import (
-        AC4,
-        COHORT_KEYS,
-        DEFAULT_COHORT,
-        DEFAULT_LEDGER,
-        DOC_RELATIONSHIPS,
-        FIX_ID_RE,
-        Finding,
-        GitCommandError,
-        GitOutputDecodeError,
-        IMPL_STATUSES,
-        LEDGER_DISPOSITIONS,
-        LEDGER_ENTRY_KEYS,
-        LEDGER_GENERATED_BY,
-        LEDGER_PLACEHOLDERS,
-        LegacyConfigurationError,
-        OTHER_SCHEMA,
-        REQUIRED,
-        ROOT,
-        GLOB,
-        SCHEMA_FIELD_KEYS,
-        SCHEMA_PATH,
-        SCHEMA_ROOT_KEYS,
-        SchemaConfigurationError,
-        STAGE0_RECORD_TYPE,
-        APPROVED_STAGE0_IDENTIFIER_STATUS,
-        UniqueKeyLoader,
-        WORK_ITEM_ID_RE,
-        _BASE_SAFE_LOADER,
-        _DERUST_CUTOFF_COMMIT,
-        _DERUST_CUTOFF_DATE,
-        _HEX_SHA_RE,
-        _HISTORICAL_BLOB_CACHE,
-        _HISTORICAL_TREE_CACHE,
-        _ISO_DATE_RE,
-        _RETIRED_DERUST_PATHS,
-        _RETIRED_DERUST_PREFIXES,
-        _git_historical_tree_paths,
-        _git_path_existed_at_commit,
-        _is_retired_derust_doc_path,
-        _mapping,
-        _parse_yaml,
-        _stage0_identity_state,
-        _valid_identity_candidate,
-        git_resolve_tree,
-        git_show,
-        git_tree_paths,
-        discover_manifest_paths,
-        is_ac4,
-        validate,
-        validate_findings,
-        validate_text,
-        validate_text_findings,
-    )
-except ImportError:
-    import sys as _sys
-    from pathlib import Path as _Path
-    _ci_dir = str(_Path(__file__).resolve().parent)
-    if _ci_dir not in _sys.path:
-        _sys.path.insert(0, _ci_dir)
-    from work_item_manifest_schema_core import (
-        AC4,
-        COHORT_KEYS,
-        DEFAULT_COHORT,
-        DEFAULT_LEDGER,
-        DOC_RELATIONSHIPS,
-        FIX_ID_RE,
-        Finding,
-        GitCommandError,
-        GitOutputDecodeError,
-        IMPL_STATUSES,
-        LEDGER_DISPOSITIONS,
-        LEDGER_ENTRY_KEYS,
-        LEDGER_GENERATED_BY,
-        LEDGER_PLACEHOLDERS,
-        LegacyConfigurationError,
-        OTHER_SCHEMA,
-        REQUIRED,
-        ROOT,
-        GLOB,
-        SCHEMA_FIELD_KEYS,
-        SCHEMA_PATH,
-        SCHEMA_ROOT_KEYS,
-        SchemaConfigurationError,
-        STAGE0_RECORD_TYPE,
-        APPROVED_STAGE0_IDENTIFIER_STATUS,
-        UniqueKeyLoader,
-        WORK_ITEM_ID_RE,
-        _BASE_SAFE_LOADER,
-        _DERUST_CUTOFF_COMMIT,
-        _DERUST_CUTOFF_DATE,
-        _HEX_SHA_RE,
-        _HISTORICAL_BLOB_CACHE,
-        _HISTORICAL_TREE_CACHE,
-        _ISO_DATE_RE,
-        _RETIRED_DERUST_PATHS,
-        _RETIRED_DERUST_PREFIXES,
-        _git_historical_tree_paths,
-        _git_path_existed_at_commit,
-        _is_retired_derust_doc_path,
-        _mapping,
-        _parse_yaml,
-        _stage0_identity_state,
-        _valid_identity_candidate,
-        git_resolve_tree,
-        git_show,
-        git_tree_paths,
-        discover_manifest_paths,
-        is_ac4,
-        validate,
-        validate_findings,
-        validate_text,
-        validate_text_findings,
-    )
-try:
-    from scripts.ci.work_item_manifest_schema_validator import (
-        _finding,
-        _json_report,
-        _pointer,
-        _require_mapping,
-        _require_string_list,
-        _schema_error,
-        collect_findings,
-        finding_id,
-        finding_identity,
-        load_manifest_schema,
-        run_all_manifests,
-        validate_against_schema,
-        validate_schema_definition,
-    )
-except ImportError:
-    import sys as _sys
-    from pathlib import Path as _Path
-    _ci_dir = str(_Path(__file__).resolve().parent)
-    if _ci_dir not in _sys.path:
-        _sys.path.insert(0, _ci_dir)
-    from work_item_manifest_schema_validator import (
-        _finding,
-        _json_report,
-        _pointer,
-        _require_mapping,
-        _require_string_list,
-        _schema_error,
-        collect_findings,
-        finding_id,
-        finding_identity,
-        load_manifest_schema,
-        run_all_manifests,
-        validate_against_schema,
-        validate_schema_definition,
-    )
-try:
-    from scripts.ci.work_item_manifest_legacy_ledger import (
-        _ledger_entry,
-        _nonempty_text,
-        _read_json,
-        _write_json_atomic,
-        generate_ledger,
-        load_cohort,
-        run_legacy_governance,
-        validate_ledger,
-    )
-except ImportError:
-    import sys as _sys
-    from pathlib import Path as _Path
-    _ci_dir = str(_Path(__file__).resolve().parent)
-    if _ci_dir not in _sys.path:
-        _sys.path.insert(0, _ci_dir)
-    from work_item_manifest_legacy_ledger import (
-        _ledger_entry,
-        _nonempty_text,
-        _read_json,
-        _write_json_atomic,
-        generate_ledger,
-        load_cohort,
-        run_legacy_governance,
-        validate_ledger,
-    )
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if __package__ in (None, "") and _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
-def run_git_utf8(args: list[str], root: Path) -> str:
-    """Run Git using strict UTF-8 for repository data."""
-    result = subprocess.run(
-        args, cwd=root, capture_output=True, text=False, check=False,
-    )
-    try:
-        stdout = result.stdout.decode("utf-8", errors="strict")
-    except UnicodeDecodeError as exc:
-        raise GitOutputDecodeError(args, "stdout", exc) from exc
-    stderr = result.stderr.decode("utf-8", errors="replace")
-    if result.returncode != 0:
-        raise GitCommandError(args, result.returncode, stderr)
-    return stdout
+from scripts.ci.work_item_manifest_schema_core import (
+    AC4,
+    APPROVED_STAGE0_IDENTIFIER_STATUS,
+    COHORT_KEYS,
+    DEFAULT_COHORT,
+    DEFAULT_LEDGER,
+    DOC_RELATIONSHIPS,
+    FIX_ID_RE,
+    Finding,
+    GLOB,
+    GitCommandError,
+    GitOutputDecodeError,
+    IMPL_STATUSES,
+    LEDGER_DISPOSITIONS,
+    LEDGER_ENTRY_KEYS,
+    LEDGER_GENERATED_BY,
+    LEDGER_PLACEHOLDERS,
+    LegacyConfigurationError,
+    OTHER_SCHEMA,
+    REQUIRED,
+    ROOT,
+    SCHEMA_FIELD_KEYS,
+    SCHEMA_PATH,
+    SCHEMA_ROOT_KEYS,
+    STAGE0_RECORD_TYPE,
+    SchemaConfigurationError,
+    UniqueKeyLoader,
+    WORK_ITEM_ID_RE,
+    _BASE_SAFE_LOADER,
+    _DERUST_CUTOFF_COMMIT,
+    _DERUST_CUTOFF_DATE,
+    _HEX_SHA_RE,
+    _HISTORICAL_BLOB_CACHE,
+    _HISTORICAL_TREE_CACHE,
+    _ISO_DATE_RE,
+    _RETIRED_DERUST_PATHS,
+    _RETIRED_DERUST_PREFIXES,
+    _git_historical_tree_paths,
+    _git_path_existed_at_commit,
+    _is_retired_derust_doc_path,
+    _mapping,
+    _parse_yaml,
+    _stage0_identity_state,
+    _valid_identity_candidate,
+    discover_manifest_paths,
+    git_resolve_tree,
+    git_show,
+    git_tree_paths,
+    is_ac4,
+    run_git_utf8,
+    validate,
+    validate_findings,
+    validate_text,
+    validate_text_findings,
+)
+from scripts.ci.work_item_manifest_schema_validator import (
+    _finding,
+    _json_report,
+    _pointer,
+    _require_mapping,
+    _require_string_list,
+    _schema_error,
+    collect_findings,
+    finding_id,
+    finding_identity,
+    load_manifest_schema,
+    run_all_manifests,
+    validate_against_schema,
+    validate_schema_definition,
+)
+from scripts.ci.work_item_manifest_legacy_ledger import (
+    _ledger_entry,
+    _nonempty_text,
+    _read_json,
+    _write_json_atomic,
+    generate_ledger,
+    load_cohort,
+    run_legacy_governance,
+    validate_ledger,
+)
 
 # ---------------------------------------------------------------------------
 # Legacy CLI path. Existing --tree/--baseline/--batch-report callers retain

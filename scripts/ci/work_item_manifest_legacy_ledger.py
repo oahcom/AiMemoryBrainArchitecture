@@ -10,82 +10,40 @@ from pathlib import Path, PurePosixPath
 import sys
 from typing import Any
 
-try:
-    from scripts.ci.work_item_manifest_schema_core import (
-        AC4,
-        COHORT_KEYS,
-        DEFAULT_COHORT,
-        DEFAULT_LEDGER,
-        FIX_ID_RE,
-        Finding,
-        GitCommandError,
-        GitOutputDecodeError,
-        LEDGER_DISPOSITIONS,
-        LEDGER_ENTRY_KEYS,
-        LEDGER_GENERATED_BY,
-        LEDGER_PLACEHOLDERS,
-        LegacyConfigurationError,
-        OTHER_SCHEMA,
-        ROOT,
-        SchemaConfigurationError,
-        WORK_ITEM_ID_RE,
-        discover_manifest_paths,
-        git_resolve_tree,
-        git_tree_paths,
-        is_ac4,
-        validate_text_findings,
-    )
-    from scripts.ci.work_item_manifest_schema_validator import (
-        finding_identity,
-    )
-except ImportError:
-    import sys as _sys
-    from pathlib import Path as _Path
-    _ci_dir = str(_Path(__file__).resolve().parent)
-    if _ci_dir not in _sys.path:
-        _sys.path.insert(0, _ci_dir)
-    from work_item_manifest_schema_core import (
-        AC4,
-        COHORT_KEYS,
-        DEFAULT_COHORT,
-        DEFAULT_LEDGER,
-        FIX_ID_RE,
-        Finding,
-        GitCommandError,
-        GitOutputDecodeError,
-        LEDGER_DISPOSITIONS,
-        LEDGER_ENTRY_KEYS,
-        LEDGER_GENERATED_BY,
-        LEDGER_PLACEHOLDERS,
-        LegacyConfigurationError,
-        OTHER_SCHEMA,
-        ROOT,
-        SchemaConfigurationError,
-        WORK_ITEM_ID_RE,
-        discover_manifest_paths,
-        git_resolve_tree,
-        git_tree_paths,
-        is_ac4,
-        validate_text_findings,
-    )
-    from work_item_manifest_schema_validator import finding_identity
-try:
-    from scripts.ci.work_item_manifest_schema_validator import (
-        collect_findings,
-        finding_id,
-        load_manifest_schema,
-    )
-except ImportError:
-    import sys as _sys
-    from pathlib import Path as _Path
-    _ci_dir = str(_Path(__file__).resolve().parent)
-    if _ci_dir not in _sys.path:
-        _sys.path.insert(0, _ci_dir)
-    from work_item_manifest_schema_validator import (
-        collect_findings,
-        finding_id,
-        load_manifest_schema,
-    )
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if __package__ in (None, "") and _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from scripts.ci.work_item_manifest_schema_core import (
+    AC4,
+    COHORT_KEYS,
+    DEFAULT_COHORT,
+    DEFAULT_LEDGER,
+    FIX_ID_RE,
+    Finding,
+    GitCommandError,
+    GitOutputDecodeError,
+    LEDGER_DISPOSITIONS,
+    LEDGER_ENTRY_KEYS,
+    LEDGER_GENERATED_BY,
+    LEDGER_PLACEHOLDERS,
+    LegacyConfigurationError,
+    OTHER_SCHEMA,
+    ROOT,
+    SchemaConfigurationError,
+    WORK_ITEM_ID_RE,
+    discover_manifest_paths,
+    git_resolve_tree,
+    git_tree_paths,
+    is_ac4,
+    validate_text_findings,
+)
+from scripts.ci.work_item_manifest_schema_validator import (
+    collect_findings,
+    finding_id,
+    finding_identity,
+    load_manifest_schema,
+)
 
 # ---------------------------------------------------------------------------
 # Explicit legacy cohort and finding-disposition ledger.

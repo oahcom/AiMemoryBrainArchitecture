@@ -171,10 +171,8 @@ _RETIRED_DERUST_PATHS = frozenset({
 
 
 
-def _run_git_utf8_via_facade(args: list[str], root: Path) -> str:
-    facade = sys.modules.get("scripts.ci.check_work_item_manifest_schema")
-    if facade is not None and hasattr(facade, "run_git_utf8"):
-        return facade.run_git_utf8(args, root)
+def run_git_utf8(args: list[str], root: Path) -> str:
+    """Run Git using strict UTF-8 for repository data."""
     result = subprocess.run(
         args, cwd=root, capture_output=True, text=False, check=False,
     )
@@ -189,18 +187,18 @@ def _run_git_utf8_via_facade(args: list[str], root: Path) -> str:
 
 
 def git_tree_paths(root: Path, tree: str) -> set[str]:
-    output = _run_git_utf8_via_facade(
+    output = run_git_utf8(
         ["git", "ls-tree", "-r", "-z", "--name-only", tree], root,
     )
     return {item for item in output.split("\0") if item}
 
 
 def git_show(root: Path, tree: str, path: str) -> str:
-    return _run_git_utf8_via_facade(["git", "show", f"{tree}:{path}"], root)
+    return run_git_utf8(["git", "show", f"{tree}:{path}"], root)
 
 
 def git_resolve_tree(root: Path, commit: str) -> str:
-    output = _run_git_utf8_via_facade(
+    output = run_git_utf8(
         ["git", "rev-parse", "--verify", f"{commit}^{{tree}}"], root,
     )
     return output.strip()

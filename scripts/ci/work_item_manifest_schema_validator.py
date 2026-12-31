@@ -12,51 +12,29 @@ from typing import Any
 
 import yaml
 
-try:
-    from scripts.ci.work_item_manifest_schema_core import (
-        AC4,
-        Finding,
-        GitCommandError,
-        GitOutputDecodeError,
-        LegacyConfigurationError,
-        OTHER_SCHEMA,
-        ROOT,
-        SCHEMA_FIELD_KEYS,
-        SCHEMA_PATH,
-        SCHEMA_ROOT_KEYS,
-        SchemaConfigurationError,
-        _is_retired_derust_doc_path,
-        _parse_yaml,
-        discover_manifest_paths,
-        git_show,
-        git_tree_paths,
-        validate_text_findings,
-    )
-except ImportError:
-    import sys as _sys
-    from pathlib import Path as _Path
-    _ci_dir = str(_Path(__file__).resolve().parent)
-    if _ci_dir not in _sys.path:
-        _sys.path.insert(0, _ci_dir)
-    from work_item_manifest_schema_core import (
-        AC4,
-        Finding,
-        GitCommandError,
-        GitOutputDecodeError,
-        LegacyConfigurationError,
-        OTHER_SCHEMA,
-        ROOT,
-        SCHEMA_FIELD_KEYS,
-        SCHEMA_PATH,
-        SCHEMA_ROOT_KEYS,
-        SchemaConfigurationError,
-        _is_retired_derust_doc_path,
-        _parse_yaml,
-        discover_manifest_paths,
-        git_show,
-        git_tree_paths,
-        validate_text_findings,
-    )
+_REPO_ROOT = str(Path(__file__).resolve().parents[2])
+if __package__ in (None, "") and _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
+
+from scripts.ci.work_item_manifest_schema_core import (
+    AC4,
+    Finding,
+    GitCommandError,
+    GitOutputDecodeError,
+    LegacyConfigurationError,
+    OTHER_SCHEMA,
+    ROOT,
+    SCHEMA_FIELD_KEYS,
+    SCHEMA_PATH,
+    SCHEMA_ROOT_KEYS,
+    SchemaConfigurationError,
+    _is_retired_derust_doc_path,
+    _parse_yaml,
+    discover_manifest_paths,
+    git_show,
+    git_tree_paths,
+    validate_text_findings,
+)
 
 # ---------------------------------------------------------------------------
 # Schema-driven validation.
