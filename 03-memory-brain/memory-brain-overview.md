@@ -149,11 +149,11 @@ Every interface returns structured errors: code, object type/ID when disclosable
 
 ## 11. Error Handling
 
-Stable categories: NOT_FOUND_OR_NOT_VISIBLE; SCOPE_UNRESOLVED; SCOPE_MISMATCH; PERMISSION_DENIED; INVALID_TRANSITION; STALE_VERSION; IDEMPOTENCY_CONFLICT; DUPLICATE_ID; INVALID_REFERENCE; EVIDENCE_UNAVAILABLE; PROVENANCE_INCOMPLETE; CONFLICT_REQUIRES_RECONCILIATION; FORGET_IN_PROGRESS; FORGET_PARTIAL; SCHEMA_UNSUPPORTED; INVARIANT_VIOLATION; SERIALIZATION_CONFLICT; SNAPSHOT_EXPIRED; EPOCH_FENCED. Error detail is minimized to prevent existence and side-channel leaks.
+Stable categories: NOT_FOUND_OR_NOT_VISIBLE; SCOPE_UNRESOLVED; SCOPE_MISMATCH; PERMISSION_DENIED; INVALID_TRANSITION; STALE_VERSION; IDEMPOTENCY_CONFLICT; DUPLICATE_ID; INVALID_REFERENCE; EVIDENCE_UNAVAILABLE; PROVENANCE_INCOMPLETE; CONFLICT_REQUIRES_RECONCILIATION; FORGET_IN_PROGRESS; FORGET_PARTIAL; SCHEMA_UNSUPPORTED; INVARIANT_VIOLATION. Error detail is minimized to prevent existence and side-channel leaks.
 
 ## 12. Consistency
 
-Canonical commit, immutable version visibility, lifecycle transition record and outbox/change-feed entry must be atomic or recoverably equivalent. Indexes, graph projections, caches and search documents are derived and rebuildable. Current pointers advance with compare-and-swap, with SSI conflict detection (`SERIALIZATION_CONFLICT`), read-snapshot TTL anti-pinning (`max_read_snapshot_ttl = 30s` → `SNAPSHOT_EXPIRED`), stale-epoch fencing (`EPOCH_FENCED`), and non-zero cold-compaction cursor monotonicity plus Canonical Forget Tombstone decoupling defined normatively in [canonical-memory-store.md](canonical-memory-store.md) (§11.1, §12.1) and [commit-cursor-semantics.md](commit-cursor-semantics.md) (§3.1, §4.1, §10.1). Change-feed consumers track a monotonic canonical sequence/watermark and reject stale projections.
+Canonical commit, immutable version visibility, lifecycle transition record and outbox/change-feed entry must be atomic or recoverably equivalent. Indexes, graph projections, caches and search documents are derived and rebuildable. Current pointers advance with compare-and-swap. Change-feed consumers track a monotonic canonical sequence/watermark and reject stale projections.
 
 ## 13. Security / Scope
 
