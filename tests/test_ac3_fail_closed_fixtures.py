@@ -9,6 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
@@ -138,6 +139,36 @@ class FailClosedFixtureTests(unittest.TestCase):
         self.assertTrue(
             any(item.startswith("FAIL_CLOSED:") for item in errors),
             errors,
+        )
+
+
+class WorkflowAc3StepIsolationTests(unittest.TestCase):
+    """Regression tests for #1875 / #1237 AC3 step-name quoting and failure isolation."""
+
+    WORKFLOW_PATH = REPOSITORY_ROOT / ".github" / "workflows" / "bilingual-docs.yml"
+    STEP_1196 = "Test and check #1196 owner-namespace references"
+    STEP_1208 = "Test and check #1208 governance-operation traceability"
+
+    def test_ac3_steps_have_distinct_non_truncated_names_and_independent_execution(self):
+        workflow = yaml.safe_load(self.WORKFLOW_PATH.read_text(encoding="utf-8"))
+        steps = workflow["jobs"]["bilingual-docs"]["steps"]
+        names = [step.get("name") for step in steps]
+
+        self.assertNotIn(
+            "Test and check",
+            names,
+            "Unquoted '#' in YAML truncates step names to duplicate 'Test and check'",
+        )
+        self.assertIn(self.STEP_1196, names)
+        self.assertIn(self.STEP_1208, names)
+        self.assertLess(names.index(self.STEP_1196), names.index(self.STEP_1208))
+
+        step_1208 = steps[names.index(self.STEP_1208)]
+        condition = str(step_1208.get("if") or "")
+        self.assertEqual(
+            condition,
+            "${{ !cancelled() }}",
+            f"Expected #1208 step to use exact !cancelled() condition (not always()), got if={condition!r}",
         )
 
 
