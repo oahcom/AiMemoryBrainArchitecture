@@ -1,6 +1,6 @@
 ---
 document_metadata:
-  steward: "B Owner / Domain Model Architect"
+  steward: "Architecture Governance"
   domain: "domain-model"
   role: "design-specification"
   lifecycle:
@@ -53,7 +53,7 @@ document_metadata:
 
 - Work Item：`AID-2027-1065`（Issue `#1159`，Owner Decision `D-1`，Frame `#1099`）
 - 源规范：[主规范文档](../../../02-domain-model/relation-revision-identity-and-historical-reference-contract.md)
-- 源版本：d49fbf54daeb7d1a04933a430713e3e2314529dd
+- 源版本：f279a8c2a3aac1b7700694c10edfaa6984174c2f
 - Owner：B — Domain Model Architect
 - 状态：PROPOSED — 纯领域模型架构规格；未授权任何 Rust 代码或 DDL 变更
 - 基线：`6981b9e68e08f44008cd4b823d2a2f4e0d14cde4`

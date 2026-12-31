@@ -49,7 +49,7 @@ document_metadata:
 # Deterministic CI-01..CI-13 Claim Identity Classification and Entity Merge/Split Redirect Lineage Contract
 
 - Source: [Normative source specification](../../../02-domain-model/claim-identity-classification-and-entity-merge-split-lineage-contract.md)
-- Source revision: 34647c1d48c303c962d44add60992ee0996709c5
+- Source revision: 71571921ea4968cb618fc3694f523db916cd28e2
 - Owner: Owner B (Primary, Domain Model); Owner D/E/F/G/I (Cross-Domain Co-Review)
 - Status: **CANDIDATE (Stage 1 Architecture Contract)** — Tracks Issue `#3762` (`CM19-02`); invariants `I-04`, `I-05`, `I-13`, `I-14`, `I-16`, `I-22`, `I-23`, `I-24`.
 - Baseline anchors: `02-domain-model/domain-model-overview.md`, `02-domain-model/phase-2-domain-extension.md`, `02-domain-model/core-entities.md`.
@@ -92,7 +92,7 @@ Before commit, Owner D MUST verify absence of self-loops or multi-hop cycles and
 
 Entity split MUST freeze the source `EntityRef` as `split` and declare `len(child_entity_refs) >= 2` (`max_split_fanout [TO_VALIDATE]`); every active downstream reference of the source entity MUST be explicitly accounted for (`ALLOCATED | DUPLICATED_EXPLICIT | UNALLOCATED_AMBIGUOUS`), and `HEURISTIC_SIMILARITY` allocation MUST NOT be used.
 
-Any `UNALLOCATED_AMBIGUOUS` reference MUST bind a `quarantine_ticket_ref` into the governance queue; Owner F/G read paths MUST NOT include quarantined references in deterministic context assembly, and historical exact `ClaimRevisionRef` entries MUST preserve their original `EntityRef`.
+Any `UNALLOCATED_AMBIGUOUS` reference MUST bind a `quarantine_ticket_ref` into the governance queue and fail closed on `CurrentCanonical` resolution with `SPLIT_AMBIGUOUS` (aligned with `02-domain-model/fact-retraction-propagation-and-relation-registry-contract.md` §4.2); Owner F/G read paths MUST NOT include quarantined references in deterministic context assembly, and historical exact `ClaimRevisionRef` entries MUST preserve their original `EntityRef`.
 
 ## 4. Fail-Closed Error Codes and Falsifiable Acceptance Gates
 
