@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
 """Regression tests for the Work Item manifest schema gate wiring."""
-# Wave 2 Batch 1 supersedes reconciliation: #4139, #4147, #4150, #4153
 
 import pathlib
 import subprocess
