@@ -49,7 +49,7 @@ document_metadata:
 # 交付、重放与现时性契约（中文镜像）
 
 - Source: [07-agent-integration/delivery-replay-and-currentness.md](./delivery-replay-and-currentness.md)
-- Source revision: 459d9ffaa4f0f86785d9cab50f1f58f82221009c
+- Source revision: 0fa561e8eb9df077188afee815fc8725b345920a
 
 ## 1. 范围与非声明
 
@@ -90,8 +90,6 @@ document_metadata:
 **CANDIDATE：** correlation ID 的职责仅是将请求与其响应或 receipt 关联起来。它不是 idempotency key，不是 idempotency identity，也不能替代规范 6 元组 `HIdempotencyIdentity`。不同幂等身份使用相同 correlation ID，本身不能证明发生了重复提交。是否对 correlation ID 冲突采取拒绝措施，仍须有独立、明确的规则依据。
 
 ## 3. Delivery-side ForgetFence currentness carrier
-
-**已裁定（`#4464` 下方收敛增补 / `01-system-architecture/system-boundaries.md` §14.1）：** `ForgetFenceCurrentnessCarrierV1` 为唯一规范载体，其证明 Schema（`aimba.forget.fence.proof.v1`）与 `target_set_digest` 规范化规则已由 §14.1 冻结。本节保留的 CANDIDATE/OPEN 表述仅记录冻结前的设计历史；如与 §14.1 或收敛增补冲突，以 §14.1 与收敛增补为准。
 
 **CANDIDATE：** delivery/application boundary 最终需要能够在 delivery payload 和由该操作产生的 Applied evidence 中同时承载以下四项 D-owned ForgetFence currentness 引用：
 
@@ -218,9 +216,9 @@ document_metadata:
 
 - **OPEN：** H 规则的权威来源、版本、适用范围及 receipt 特定要求尚未确定。
 - **OPEN：** canonical declaration 的完整 Schema、相等性算法、规范化规则和 `DUPLICATE` receipt 的原始结果引用行为尚未确定。
-- **OPEN（仅实现与验证）：** §14.1 已冻结的 `ForgetFenceCurrentnessCarrierV1` 的持久化、解析与端到端 consumer 验证仍待完成；载体 Schema 与 `target_set_digest` 规范化规则已由 `01-system-architecture/system-boundaries.md` §14.1 及下方 `#4464` 收敛增补冻结。
+- **OPEN：** 四字段 ForgetFence currentness carrier 尚未实现；其持久化、解析、target-set binding 和端到端 consumer 验证仍待定义与验证。
 - **OPEN：** branch-local currentness API 的独立审查尚未完成，不得将其描述为完整 ForgetFence 保障。
-- **OPEN（仅实现与验证）：** target-set binding 的运行时验证仍待完成；target-set identifier、规范排序、digest 算法与 proof 绑定规则已由 `01-system-architecture/system-boundaries.md` §14.1 冻结。
+- **OPEN：** target-set identifier、规范排序、digest 算法及 proof 绑定规则尚未获得完整定义。
 - **OPEN：** Stage transition signal、transition reason、loss declaration 的 Schema 和审计规则尚未确定。
 - **OPEN：** Stage 3 的 `removed` 加 tombstone 仍为候选表示，尚未获得规范性采纳。
 - **OPEN：** transition commit 与 `context_version` 的原子提交机制、版本推进规则和故障恢复语义尚未确定。
@@ -245,9 +243,3 @@ document_metadata:
 - 未鉴权或中途失权优先触发 `AUTH_FAILED -> CLOSED`（零缓冲吐出）；`CURSOR_OUT_OF_RANGE` 转 `RESYNC_REQUIRED`；连续屏障推进超限原子返 `RESYNC_LIMIT_EXCEEDED -> CLOSED`。
 - **活跃已鉴权 Forget-Fence 跨越跃迁**：处于活跃消费态（`ACTIVE_STREAM`、`AWAITING_ACK` 或 `REPLAYING_FROM_CURSOR`）的已鉴权对端跨越新提交 `ForgetFence`（`FORGET_FENCE_ADVANCE`）时，必须立即跃迁至 `RESYNC_REQUIRED`，服务端立即使旧游标失效并拒绝继续消费，直至完成 post-fence 洁净快照恢复。
 <!-- END:ISSUE-3124-C2-DELIVERY-REPLAY -->
-
-## 收敛增补 — `SSOT-6` ForgetFence 时效性载体绑定（`#4464`）
-
-- **唯一规范载体（`01-system-architecture/system-boundaries.md` §14.1）：** 交付、重连与 Applied 证据的唯一规范时效性载体为 `ForgetFenceCurrentnessCarrierV1`（`ForgetFenceCursor = (fence_scope_key, forget_operation_id, fence_generation, target_set_digest)`，封装于 DSSE + RFC 8785 JCS 签名信封，含 `proof_schema_version = "aimba.forget.fence.proof.v1"`、`d_authority_id`、`fence_issued_at_utc`（RFC 3339 UTC）、`proof_digest_sha256` 与指向 Owner I 持久化防回滚锚点的 `i_anchor_ref`）。
-- **全部 7 个废弃别名：** 旧字段名（`forget_fence_namespace_ref`、`forget_fence_generation_high_water`、`forget_fence_currentness_proof_ref`、`forget_fence_currentness_proof_digest`、`fence_epoch`、`fence_watermark_seq`、`tombstone_set_digest`）均为映射到 `ForgetFenceCurrentnessCarrierV1` 的非规范废弃别名，MUST NOT 作为竞争 wire schema 发出。
-- **规范 `target_set_digest`：** 按小写 64 位十六进制 `SHA256(JCS(sorted_unique(canonical_target_refs)))` 计算，其中 `canonical_target_refs` 为去重后的规范 `TypedObjectRef` 字符串列表并按 UTF-8 码元字典序升序排列；`lineage_manifest_digest` MUST NOT 替代。Frontmatter 中的 `decision_status`、`approved_version` 与 `Not-Applicable-To-Current-Version` 治理钉选保持不变，待正式 Owner 批准。
