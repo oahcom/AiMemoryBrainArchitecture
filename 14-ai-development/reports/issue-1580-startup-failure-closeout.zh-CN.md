@@ -164,3 +164,7 @@ Issue #1580 已解决，应予关闭。
 关闭这次历史事故不需要额外代码修改、branch protection 修改、required-context baseline 修改或新建工作项。
 
 未来增强 required-context checker，使其能够区分 workflow 未调度与 workflow attempt 启动失败，属于独立的潜在工程任务，不构成本 issue 关闭的前置条件。
+
+## #4265 零漂移合并一致性核验（2026-12-30）
+
+- 在 `release/2026-12-30` 实机核验：目标提交 `1ec09af4675d9d9546445370d948c4e5dfcd9004`（PR #4265，`ORI=0`，回溯追认 `#5074` 已落地 `origin/main`）相对 `origin/main` 的全部冲突路径均满足零漂移一致性；本载体仅追加双语核验注记，零代码或 CI 改动。
