@@ -45,7 +45,7 @@ document_metadata:
 - 文档 ID：DOMAIN-EPISTEMIC-TEMPORAL-001
 - 版本：1.0
 - 源规范：[规范性原文](../../../02-domain-model/epistemic-and-temporal-semantics.md)（双语源版本权威源；在 Owner 审批前 GOV-DOC-002 canonical_status 保持 Non-Canonical）
-- 源版本： 8405ef138d6b766d0d05c167b5eca3ffc789cf51
+- 源版本： fdadd1d4e2bda61bbcbd922e6c001ed71d04fec0
 - 对应英文：[Epistemic and Temporal Semantics](../../en/02-domain-model/epistemic-and-temporal-semantics.md)
 - 状态：核心概念区分为 DECIDED；`COG-20261209-01`（Issue `#3197`，待审批及独立运行时验证）
 - Owner：Memory Domain Model（MB-01；Owner B）
@@ -96,7 +96,7 @@ stateDiagram-v2
 
 1. **追加式不可变性：** `Retracted` 状态转换及其底层 `ClaimRevision` MUST NOT 就地修改、覆写或删除。
 2. **显式 `ReinstatementLink`：** 恢复 MUST 仅通过追加指向不可变撤回记录的 `ReinstatementLink` 表示（自 `t3` 起续立命题效力时关联新的后继 `Claim` / `ClaimRevision`），绝不修改或删除原始撤回记录。
-3. **强制关系类型：** 每条 `ReinstatementLink` MUST 携带已在 `02-domain-model/relationships-and-provenance.md` §2.1 登记的核心内核 SemVer 关系 `aimba.core.rel/supersedes_retraction`（`semver: 1.0.0`，不可变身份四元组 `("aimba.core.rel", "aimba.core.rel", "aimba.core.rel/supersedes_retraction", "1.0.0")`）。简短符号标签 `SUPERSEDES_RETRACTION` 仅为非权威简写；写入路径中裸用无版本 `SUPERSEDES_RETRACTION` MUST 依 `GATE-DOM-02` 执行 fail-closed 拒绝。
+3. **强制关系类型：** 每条 `ReinstatementLink` MUST 携带 `SUPERSEDES_RETRACTION` 关系。
 4. **权威单调性：** 签发恢复的 Actor 或治理决策权威级别在治理授权等级序下 MUST `>=` 原始撤回权威级别；更低、未知或不可比较权威级别的恢复尝试 MUST 执行 fail-closed 拒绝。
 5. **禁止自动复活 `FactOutcome::Revoked`：** 依据 `OWNER-DECISION-FACT-RETRACTION-001`，追加 `ReinstatementLink` MUST NOT 自动复活任何后继 `FactRevision` 为 `FactOutcome::Revoked` 的 `Fact`；重新确立 Fact 需要独立授权的 `Resolution` 与 `Attestation`。
 6. **禁止 `[t2, t3)` 时间泄漏：** 若在 `t2` 撤回并在 `t3`（`t3 >= t2`）恢复，`[t2, t3)` MUST NOT 被视为有效或追溯恢复；`[t2, t3)` 内的双时态与 as-of 查询 MUST 观察到已撤回状态。
@@ -130,15 +130,6 @@ stateDiagram-v2
 - **四个正交维度：** 证据强度（`EvidenceAssessment.strength_tier`）、认知置信度（`ConfidenceRecord.raw_score`）、时间确定性（`TimeValue.certainty`）与校准状态（`ConfidenceRecord.calibration_status`）MUST 保持独立，且 MUST NOT 合并为单一综合分数。
 - **规范字段：** `raw_score`、`scale`、`method_ref`、`calibration_population`、`calibration_status`（`CALIBRATED | UNCALIBRATED | STALE | UNKNOWN`）、`calibrated_probability`（`float | null`）、`assessed_at`。
 - **校准不变量（fail-closed）：** 只要 `calibration_status != CALIBRATED`，`calibrated_probability` MUST 为 `null`。非空 `calibrated_probability` MUST 仅在 `calibration_status == CALIBRATED` 时允许，MUST 为有限实数（非 `NaN`/`±Infinity`），且 MUST 位于 `[0, 1]` 内；任何违约或未知 `calibration_status` 均 MUST 执行 fail-closed 拒绝。
-
-### 4.3 Evidence `attestation` 类型与规范 `Fact` 语义边界（Owner 裁决 D-2，`#1160`）
-
-**DECIDED（Owner 裁决 D-2，Issue `#1160`）：**
-- **`evidence_kind=attestation` 的外部来源域：** `evidence_kind=attestation` 表示在 Brain 治理边界之外由外部签发或捕获的证明制品（如证书、签名声明、传感器捕获或签名日志），其真值不由 Brain 计算。其来源域 MUST 为外部，并 MUST 携带 `issuer` 身份与 `artifact_digest`（与 `02-domain-model/core-entities.md` §8 中的 `CanonicalSourceIdentity` 保持一致）。
-- **按派生关系严格区分：** `Evidence` 是被提交的外部输入（外部证明或捕获材料）；`Fact` / `FactRevision` 是 Brain 经由授权 `Resolution` 派生出的独立受治理结论（Brain 内部 Attestation）。外部 attestation 是**关于某事的证据**，而 `Fact` 是**针对某事的结论**。同一外部制品同时承担两种角色时，MUST 保持两条独立记录（`Evidence` 与 `Fact`/`FactRevision`）。
-- **严禁将 `Fact` / `FactRevision` 作为 `Evidence` 引用（硬拒绝）：** 任何 `Claim`、`Relation` 或其他 `FactRevision` 均 MUST NOT 将 `Fact` 或 `FactRevision` 作为 `Evidence` 引用（无论是作为 `Evidence.source_ref` 还是通过 `EvidenceLink`）。任何此类尝试均 MUST 以 fail-closed 硬拒绝（而非仅作不建议），因为 `Fact` 派生自 `Evidence`，引用 `Fact` 作为 `Evidence` 会形成自证循环（`fact_revision_citing_fact_as_evidence_rejected`）。若某外部证明制品已被捕获为 `Evidence` 并支撑某 `Fact`，下游引用 MUST 通过 `EvidenceLink` 指向该 `EvidenceRef`，绝不指向该 `Fact` 或 `FactRevision`。
-- **单一 `EvidenceRef` 去重：** 在同一已声明的 `normalization_profile_version` 下，同一外部证明制品被捕获为 `Evidence` 时，MUST 按完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`（由输入 `(issuer, artifact_digest)` 依 `02-domain-model/core-entities.md` §8 经 `CanonicalSourceIdentity` 规范化得出，其中 `PrincipalRef` 签发方校验归属 Owner I 权威 `09-security-governance/principal-actor-and-authorization-contract.md` 且具体准入期源注册表映射属于跨 Owner 接口）去重并解析为唯一规范 `EvidenceRef`（`duplicate_external_attestation_yields_one_evidence_ref`）。跨不同 `normalization_profile_version` 时严禁隐式合并，仅当在已登记的源注册表/规范化 profile 接口（`02-domain-model/core-entities.md` §8）下存在显式、不可变且可审计的跨版本映射声明时，方可归并至同一规范 `EvidenceRef`。基于该外部证明构建 `Fact` 时，`FactRevision` 通过 `EvidenceLinkRef` 引用同一个 `EvidenceRef`，Brain 与下游消费者均不得重复捕获为冗余 `EvidenceRef`。
-- **跨 Owner 授权与来源级 Forget/撤回接口（`PROPOSED / PENDING D/I RATIFICATION`）：** 与 `02-domain-model/core-entities.md`（「跨 Owner 权威边界（Owner B / Owner D / Owner I）」）一致，Owner B 在本节的 `DECIDED` 范围严格限于领域层的 `Evidence` 与 `Fact` 分离、无环引用及单 `EvidenceRef` 去重。拟议的跨 Owner 执行与决策接口——即主体级访问授权（Owner I 权威，`09-security-governance/scope-and-revocation-policy.md`）在读取/查询时按请求主体与范围判定而不修改全局 `Evidence.availability_state` 或使其他已授权主体的 `Fact` 失效，而来源级 `Forget`（Owner D 执行权威，`03-memory-brain/**`）、外部 attestation 撤回或 Owner I 撤销契约下显式受治理的全局撤销则更新单一共享 `Evidence.availability_state` 并按 `EvidenceLink` 支撑资格丧失规则（`02-domain-model/core-entities.md` §8 与 `02-domain-model/relationships-and-provenance.md` §12.3.1）传播至引用 `Fact` 且不混淆 `Evidence`/`Fact` 身份或以历史谱系授权披露已遗忘内容——仍归类为 **`PROPOSED / PENDING D/I RATIFICATION`**，在显式记录 D/I 双边批准前不单方面确立、冻结或取代 Owner D 或 Owner I 规范契约。
 
 ## 5. 时间模型
 
@@ -212,12 +203,11 @@ stateDiagram-v2
 
 ## 11. 验收测试与可证伪 CI 门禁
 
-以下四项门禁在刻意构造的反例上均 MUST 失败，在合规输入上均通过：
+以下三项门禁在刻意构造的反例上均 MUST 失败，在合规输入上均通过：
 
 - **GATE-EPI-01 — Schema 与字段归属：** 拒绝 `EvidenceAssessment.role`，拒绝 `HIGH | MODERATE | LOW | INSUFFICIENT` 之外的非 GRADE `strength_tier`，并强制 `EvidenceLink.role` 为唯一证据角色字段。
 - **GATE-EPI-02 — 时间代数：** 确定性性质/边界测试覆盖四端点 `TimeValue` 顺序、退化 `[t, t)` 拒绝、时区模式一致性、`±14h` `FLOATING_UNKNOWN` 边界（拒绝 UTC/单点强制转换）、未知边界及 `evaluate_temporal_overlap` 全部四种结果。
-- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制携带已登记核心内核关系 `aimba.core.rel/supersedes_retraction`（`1.0.0`，符号标签 `SUPERSEDES_RETRACTION`，裸用无版本标识符写入依 `GATE-DOM-02` fail-closed 拒绝）、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
-- **GATE-EPI-04 — Evidence `attestation` 与规范 `Fact` 边界（Owner 裁决 D-2，`#1160`）：** fail-closed 拒绝测试证明 `fact_revision_citing_fact_as_evidence_rejected`（将任何 `Fact`/`FactRevision` 作为 `Evidence` 引用时直接硬拒绝，杜绝自证循环）与 `duplicate_external_attestation_yields_one_evidence_ref`（捕获同一外部证明制品——含已声明的已登记 `normalization_profile_version` 所允许的签发方别名或确定性摘要别名（如已识别 `<hash_alg>` 的大小写十六进制折叠），在该 `normalization_profile_version` 下规范化并归并至同一完整三元组 `CanonicalSourceIdentity = ("external-attestation:" + canonical_issuer_id, canonical_artifact_digest, normalization_profile_version)`，或仅经由在 `02-domain-model/core-entities.md` §8 已登记源注册表/规范化 profile 接口下声明的显式、不可变且可审计的跨版本映射跨版本归并——时仅产生唯一共享 `EvidenceRef`，供 `FactRevision` 通过 `EvidenceLinkRef` 引用；而任何无法解析的 `issuer`、未验证/未映射的 `PrincipalRef`、未登记/未识别的摘要算法、缺失算法前缀或不可验证的非规范摘要编码 MUST 保持为 `UNKNOWN`（fail-closed），且 MUST NOT 并入任何 `CanonicalSourceIdentity`）。
+- **GATE-EPI-03 — 追加式事件与校准语义：** 重放测试证明撤回不可变、幂等重试去重（及冲突载荷 `operation_id` 的 fail-closed 拒绝）、`ReinstatementLink` 强制 `SUPERSEDES_RETRACTION`、权威单调性（`>=`）、不自动复活 `FactOutcome::Revoked`（`OWNER-DECISION-FACT-RETRACTION-001`）、无 `[t2, t3)` 时间泄漏，以及 `calibration_status != CALIBRATED` 时 `calibrated_probability == null`（仅在 `CALIBRATED` 时为 `[0, 1]` 内有限实数）。
 
 ## 12. 开放决策与接口
 
