@@ -17,7 +17,7 @@ document_metadata:
     evidence_verification:
       verification_status: Unverified
       last_verified_date: null
-      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to root blob 470e763d0a1dce8357e3a5799417d74055d25e54; implementation verification pending."
+      last_verification_note: "Candidate architecture contract for CM11-05 (#3288); pinned to root blob fe03299d4dff452ae3b9cdd6d794a48935c295cc; implementation verification pending."
     usage_status: Active
     modification_status: Pending-Reapproval
     supersession:
@@ -39,7 +39,7 @@ document_metadata:
 ---
 
 - Source: [02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md](../../../02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md)
-- Source revision: 470e763d0a1dce8357e3a5799417d74055d25e54
+- Source revision: fe03299d4dff452ae3b9cdd6d794a48935c295cc
 
 # Procedural Workflow Memory, Multimodal Source Anchors/Forget Closure & DSR Decay Priority Contract (CM11-05)
 
@@ -50,7 +50,7 @@ document_metadata:
 
 ## 2. Non-Executable Procedural Workflow Memory (`ProceduralArtifactRevision`)
 - **Required Fields**: `artifact_id`, `revision_id`, `scope_id`, `workflow_description` (strictly descriptive, non-executable prose/steps), `trigger_preconditions[]`, `source_evidence_refs[]`, `owner_i_admission_gate_status` (`PENDING | APPROVED | REJECTED`, informative mirror only), `owner_i_authorization_ref` (`AuthorizationDecisionRef` issued by Owner I), and `version_token`.
-- **Instruction Isolation & Independently Verifiable Authorization (`I-12`)**: Procedural memory MUST remain non-executable descriptive guidance (grounded in AWM, ExpeL, Voyager). Because memory is untrusted data, a self-asserted `owner_i_admission_gate_status` stored inside a memory record MUST NOT confer admission or execution authority. Any promotion or admission decision MUST pass `validate_authorization_decision` on an independently verifiable, content-bearing, outcome-bearing `AuthorizationDecisionRef` issued by Owner I (bound to exact `artifact_id`, `revision_id`, `scope_id`, `Principal`, `ActorRef`, `ScopeBinding`, `PermissionEpoch`, admission operation, and applicable policy version, validated through a record-backed Owner I validator) AND MUST require the recorded `decision_kind` to equal `Approved` (aligned with `02-domain-model/procedural-multimodal-and-dsr-decay-priority-contract.md`); valid `Denied` or `Conditional` records MUST NOT satisfy unconditional admission, and missing, stale, invalid, or unverifiable authorization MUST fail closed.
+- **Instruction Isolation & Independently Verifiable Authorization (`I-12`)**: Procedural memory MUST remain non-executable descriptive guidance (grounded in AWM, ExpeL, Voyager). Because memory is untrusted data, a self-asserted `owner_i_admission_gate_status` stored inside a memory record MUST NOT confer admission or execution authority. Any promotion or admission decision MUST pass `validate_authorization_decision` on an independently verifiable, content-bearing, outcome-bearing `AuthorizationDecisionRef` issued by Owner I (bound to exact `artifact_id`, `revision_id`, `scope_id`, `Principal`, `ActorRef`, `ScopeBinding`, `PermissionEpoch`, admission operation, and applicable policy version, validated through a record-backed Owner I validator) AND MUST require the recorded `decision_kind` to equal `Approved` (aligned with `14-ai-development/work-items/I-OWNER-DECISION-AUTHORIZATION-DECISION-001.md` §2.1, §4.1–§4.2); valid `Denied` or `Conditional` records MUST NOT satisfy unconditional admission, and missing, stale, invalid, or unverifiable authorization MUST fail closed.
 
 ## 3. Multimodal Source Anchors & Forget Closure
 - **Anchoring Entities**:
