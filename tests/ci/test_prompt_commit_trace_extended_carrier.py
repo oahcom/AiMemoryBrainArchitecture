@@ -18,8 +18,6 @@ import unittest
 from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
-import yaml
-
 from scripts.ci._audit_cache_validation import validate_audit_cache_summary
 from scripts.ci.check_prompt_commit_trace import (
     _GitBatchReader,
@@ -170,14 +168,11 @@ class AuditCacheIntegrityTests(unittest.TestCase):
         work = root / "14-ai-development/work-items/AID-2026-999"
         work.mkdir(parents=True)
         (work / "prompt-v1.md").write_bytes(b"prompt\n")
+        # Fast-Track runs without PyYAML; keep the same literal manifest.
         (work / "manifest.yaml").write_text(
-            yaml.safe_dump(
-                {
-                    "work_item_id": "AID-2026-999",
-                    "implementation": {"status": "DISPATCHED"},
-                },
-                sort_keys=False,
-            ),
+            "work_item_id: AID-2026-999\n"
+            "implementation:\n"
+            "  status: DISPATCHED\n",
             encoding="utf-8",
         )
         git("add", "-A")
@@ -322,7 +317,7 @@ class AuditCacheIntegrityTests(unittest.TestCase):
             self.assertEqual(self._run_from_cache(root, c1, baseline_path, m4)[0], 2)
 
     def test_cli_subprocess_exits_2_on_tampered_cache_and_0_on_valid_cache(self):
-        script = Path(__file__).resolve().parents[3] / "scripts/ci/check_prompt_commit_trace.py"
+        script = Path(__file__).resolve().parents[2] / "scripts/ci/check_prompt_commit_trace.py"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             c1, baseline_path, cache_path = self._setup_repo_with_manifest(root)

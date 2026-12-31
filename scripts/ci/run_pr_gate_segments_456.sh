@@ -228,6 +228,7 @@ pid4=$!
     python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-head-audit.json" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
   '
   run_check "pct_historical_regression" run_pct_historical_regression
+  run_check "prompt_commit_trace_extended_carrier" python -m unittest tests.ci.test_prompt_commit_trace_extended_carrier -v
   # Mainline compatibility bridge: release already emits the head audit cache in
   # the primary step above and skips this block. Older main replays this
   # addition, so it must also run the initial-registration test and the
