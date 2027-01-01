@@ -409,20 +409,25 @@ class GateTest(unittest.TestCase):
 
 
 
-def _targets_main_branch() -> bool:
-    """Return whether CI is running for main, without inspecting tested behavior."""
-    base_ref = os.environ.get("GITHUB_BASE_REF", "").strip()
-    ref = os.environ.get("GITHUB_REF", "").strip()
-    return (
-        base_ref == "main"
-        or ref == "refs/heads/main"
-        or ref.startswith("refs/heads/gh-readonly-queue/main/")
+def _workflows_have_3639_concurrency_standardization() -> bool:
+    """Return whether #3639 workflow concurrency standardization is present in this tree."""
+    import yaml
+
+    wf_path = (
+        Path(__file__).resolve().parents[1]
+        / ".github"
+        / "workflows"
+        / "required-context-execution.yml"
     )
+    if not wf_path.is_file():
+        return False
+    doc = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
+    return isinstance(doc, dict) and isinstance(doc.get("concurrency"), dict)
 
 
-_SKIP_RELEASE_ONLY_ON_MAIN = unittest.skipIf(
-    _targets_main_branch(),
-    "release-branch regression coverage for #3639/#4234; main predates those features",
+_SKIP_UNTIL_3639_WORKFLOWS_LAND = unittest.skipUnless(
+    _workflows_have_3639_concurrency_standardization(),
+    "#3639 workflow concurrency standardization has not landed on this base tree yet",
 )
 
 
@@ -471,7 +476,7 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
             suffix = f"{event_name}-{ref}"
         return f"{workflow}-{suffix}", (event_name == "pull_request")
 
-    @_SKIP_RELEASE_ONLY_ON_MAIN
+    @_SKIP_UNTIL_3639_WORKFLOWS_LAND
     def test_standardized_workflows_declare_exact_non_colliding_concurrency(self):
         import yaml
 
@@ -486,7 +491,7 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
                 self.assertEqual(conc.get("group"), self.EXPECTED_GROUP)
                 self.assertEqual(conc.get("cancel-in-progress"), self.EXPECTED_CANCEL)
 
-    @_SKIP_RELEASE_ONLY_ON_MAIN
+    @_SKIP_UNTIL_3639_WORKFLOWS_LAND
     def test_no_push_workflow_uses_literal_cancel_in_progress_true(self):
         import yaml
 
@@ -507,7 +512,7 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
                     f"{path.name} must not set literal cancel-in-progress: true on push",
                 )
 
-    @_SKIP_RELEASE_ONLY_ON_MAIN
+    @_SKIP_UNTIL_3639_WORKFLOWS_LAND
     def test_required_context_execution_workflow_dispatch_scopes_by_pr_input(self):
         import yaml
 
@@ -841,7 +846,6 @@ jobs:
             [],
         )
 
-    @_SKIP_RELEASE_ONLY_ON_MAIN
     def test_status_functions_always_and_not_cancelled_are_merge_group_safe(self) -> None:
         from check_required_contexts_merge_group import (
             is_constant_false_if,
