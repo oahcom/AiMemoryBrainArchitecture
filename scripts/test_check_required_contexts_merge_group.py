@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import contextlib
 import io
-import os
 import sys
 import tempfile
 import textwrap
@@ -409,28 +408,6 @@ class GateTest(unittest.TestCase):
 
 
 
-def _workflows_have_3639_concurrency_standardization() -> bool:
-    """Return whether #3639 workflow concurrency standardization is present in this tree."""
-    import yaml
-
-    wf_path = (
-        Path(__file__).resolve().parents[1]
-        / ".github"
-        / "workflows"
-        / "required-context-execution.yml"
-    )
-    if not wf_path.is_file():
-        return False
-    doc = yaml.safe_load(wf_path.read_text(encoding="utf-8"))
-    return isinstance(doc, dict) and isinstance(doc.get("concurrency"), dict)
-
-
-_SKIP_UNTIL_3639_WORKFLOWS_LAND = unittest.skipUnless(
-    _workflows_have_3639_concurrency_standardization(),
-    "#3639 workflow concurrency standardization has not landed on this base tree yet",
-)
-
-
 class TestStandardizedWorkflowConcurrency(unittest.TestCase):
     """Regression coverage for issue #3639 P0 CI concurrency standardization."""
 
@@ -476,8 +453,25 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
             suffix = f"{event_name}-{ref}"
         return f"{workflow}-{suffix}", (event_name == "pull_request")
 
-    @_SKIP_UNTIL_3639_WORKFLOWS_LAND
+    def _require_3639_concurrency_standardization(self) -> None:
+        """Skip only on pre-#3639 trees where none of STANDARDIZED_WORKFLOWS use EXPECTED_GROUP."""
+        import yaml
+
+        wf_dir = Path(__file__).resolve().parents[1] / ".github" / "workflows"
+        for name in self.STANDARDIZED_WORKFLOWS:
+            path = wf_dir / name
+            if not path.is_file():
+                continue
+            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            conc = doc.get("concurrency") if isinstance(doc, dict) else None
+            if isinstance(conc, dict) and conc.get("group") == self.EXPECTED_GROUP:
+                return
+        self.skipTest(
+            "#3639 workflow concurrency standardization has not landed on this base tree yet"
+        )
+
     def test_standardized_workflows_declare_exact_non_colliding_concurrency(self):
+        self._require_3639_concurrency_standardization()
         import yaml
 
         wf_dir = Path(__file__).resolve().parents[1] / ".github" / "workflows"
@@ -491,8 +485,8 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
                 self.assertEqual(conc.get("group"), self.EXPECTED_GROUP)
                 self.assertEqual(conc.get("cancel-in-progress"), self.EXPECTED_CANCEL)
 
-    @_SKIP_UNTIL_3639_WORKFLOWS_LAND
     def test_no_push_workflow_uses_literal_cancel_in_progress_true(self):
+        self._require_3639_concurrency_standardization()
         import yaml
 
         wf_dir = Path(__file__).resolve().parents[1] / ".github" / "workflows"
@@ -512,8 +506,8 @@ class TestStandardizedWorkflowConcurrency(unittest.TestCase):
                     f"{path.name} must not set literal cancel-in-progress: true on push",
                 )
 
-    @_SKIP_UNTIL_3639_WORKFLOWS_LAND
     def test_required_context_execution_workflow_dispatch_scopes_by_pr_input(self):
+        self._require_3639_concurrency_standardization()
         import yaml
 
         wf_path = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "required-context-execution.yml"
