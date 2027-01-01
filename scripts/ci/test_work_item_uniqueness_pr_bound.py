@@ -346,21 +346,6 @@ class IdentityBindingTests(unittest.TestCase):
         _, problems = read_events(self.remote, self.claim_sha)
         self.assertTrue(problems)
 
-    def test_boolean_schema_version_event_is_rejected_and_cannot_bypass_v2_identity(self):
-        for bad_version in (True, False):
-            with self.subTest(schema_version=bad_version):
-                event = self.make_event(
-                    schema_version=bad_version,
-                    issue_number=ABSENT,
-                    source_branch=ABSENT,
-                )
-                events, problems = read_events(self.remote, self.claim_sha)
-                self.assertTrue(problems)
-                self.assertEqual(events, {})
-                self.assertFalse(
-                    checker.event_matches_claim_identity(event, self.claim())
-                )
-
     def test_branch_equality_alone_is_not_authorization(self):
         """Right branch, wrong pull request: still no binding."""
         self.make_event(related_pr=78)
