@@ -56,6 +56,78 @@ def make_event(
     }
 
 
+
+class HotfixReviewBoundaryGitTests(unittest.TestCase):
+    """Self-contained real-Git tests for #4299 §11.2 review-boundary notice (main + release safe)."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        base = Path(self.temp.name)
+        self.origin = base / "origin.git"
+        self.work = base / "work"
+        self.event_path = base / "event.json"
+        self.summary_path = base / "summary.md"
+        self._git(base, "init", "--bare", str(self.origin))
+        self._git(base, "clone", str(self.origin), str(self.work))
+        self._git(self.work, "config", "user.name", "Test Bot")
+        self._git(self.work, "config", "user.email", "test@example.com")
+        self._git(self.work, "checkout", "-b", "main")
+        self.main_sha = self._commit("README.md", "base\n", "initial main")
+        self._git(self.work, "push", "-u", "origin", "main")
+
+    def _git(self, cwd: Path, *args: str) -> str:
+        proc = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True)
+        return proc.stdout.strip()
+
+    def _commit(self, relpath: str, content: str, message: str) -> str:
+        target = self.work / relpath
+        target.write_text(content, encoding="utf-8")
+        self._git(self.work, "add", relpath)
+        self._git(self.work, "commit", "-m", message)
+        return self._git(self.work, "rev-parse", "HEAD")
+
+    def _run_real_guard(self, head_ref: str, base_sha: str, head_sha: str) -> tuple[int, str, str]:
+        event = make_event(base="main", head=head_ref, base_sha=base_sha, head_sha=head_sha)
+        self.event_path.write_text(json.dumps(event), encoding="utf-8")
+        prev_cwd = os.getcwd()
+        try:
+            os.chdir(self.work)
+            with patch.dict(os.environ, {"GITHUB_STEP_SUMMARY": str(self.summary_path)}):
+                with patch.object(guard, "current_cst_date", return_value=date(2026, 12, 24)):
+                    from contextlib import redirect_stderr, redirect_stdout
+                    from io import StringIO
+
+                    out, err = StringIO(), StringIO()
+                    with redirect_stdout(out), redirect_stderr(err):
+                        code = guard.main([str(self.event_path)])
+                    return code, out.getvalue(), err.getvalue()
+        finally:
+            os.chdir(prev_cwd)
+
+    def test_single_commit_clean_hotfix_emits_review_boundary_notice(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-24-single", "main")
+        head_sha = self._commit("fix.txt", "minimal hotfix\n", "single hotfix commit")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-24-single")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-24-single", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("verified clean main lineage", out)
+        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
+        self.assertEqual(err, "")
+
+    def test_linear_multi_commit_hotfix_emits_review_boundary_notice(self) -> None:
+        self._git(self.work, "checkout", "-b", "hotfix/2026-12-24-multi", "main")
+        self._commit("fix_part1.txt", "hotfix part 1\n", "hotfix commit 1")
+        head_sha = self._commit("fix_part2.txt", "hotfix part 2\n", "hotfix commit 2")
+        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-24-multi")
+
+        code, out, err = self._run_real_guard("hotfix/2026-12-24-multi", self.main_sha, head_sha)
+        self.assertEqual(code, 0, msg=err)
+        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
+        self.assertEqual(err, "")
+
+
 class GuardTests(unittest.TestCase):
 
     def setUp(self) -> None:
@@ -973,7 +1045,6 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         code, out, err = self._run_real_guard("hotfix/2026-12-15-urgent", self.main_sha, head_sha)
         self.assertEqual(code, 0, msg=err)
         self.assertIn("verified clean main lineage", out)
-        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
         self.assertEqual(err, "")
 
     def test_real_git_clean_hotfix_with_cherry_pick_from_release_passes(self) -> None:
@@ -987,19 +1058,6 @@ class HotfixLineageGitIntegrationTests(unittest.TestCase):
         code, out, err = self._run_real_guard("hotfix/2026-12-15-cp", self.main_sha, head_sha)
         self.assertEqual(code, 0, msg=err)
         self.assertIn("verified clean main lineage", out)
-        self.assertEqual(err, "")
-
-    def test_real_git_linear_multi_commit_hotfix_emits_review_boundary_notice(self) -> None:
-        # Multiple linear commits on clean main pass the automated Git-topology guard;
-        # semantic minimality is explicitly delegated to independent review.
-        self._git(self.work, "checkout", "-b", "hotfix/2026-12-15-multi", "main")
-        self._commit("fix_part1.txt", "hotfix part 1\n", "hotfix commit 1")
-        head_sha = self._commit("fix_part2.txt", "hotfix part 2\n", "hotfix commit 2")
-        self._git(self.work, "push", "-u", "origin", "hotfix/2026-12-15-multi")
-
-        code, out, err = self._run_real_guard("hotfix/2026-12-15-multi", self.main_sha, head_sha)
-        self.assertEqual(code, 0, msg=err)
-        self.assertIn("Git topology verified; minimal fix scope requires independent review", out)
         self.assertEqual(err, "")
 
     def test_real_git_hotfix_branched_linearly_from_release_is_blocked(self) -> None:
