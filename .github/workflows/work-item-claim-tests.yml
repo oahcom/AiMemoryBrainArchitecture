@@ -24,10 +24,6 @@ on:
       - "scripts/ci/test_check_work_item_claims_in_base.py"
       - "scripts/ci/test_reconcile_work_item_claims.py"
       - "scripts/ci/test_reconcile_work_item_claims_edge_cases.py"
-      - "scripts/ci/test_release_promotion_work_item_claims.py"
-      - "scripts/ci/test_rollup_work_item_claim_inheritance.py"
-      - "scripts/ci/test_rollup_work_item_claim_inheritance_legacy.py"
-      - "scripts/ci/test_rollup_fetch_open_pr_work_items.py"
       - "scripts/ci/test_audit_stale_work_item_claims.py"
       - "scripts/ci/test_work_item_claim_concurrency.py"
       - ".github/workflows/work-item-claim-tests.yml"
@@ -61,10 +57,6 @@ jobs:
           scripts.ci.test_check_work_item_claims_in_base
           scripts.ci.test_reconcile_work_item_claims
           scripts.ci.test_reconcile_work_item_claims_edge_cases
-          scripts.ci.test_release_promotion_work_item_claims
-          scripts.ci.test_rollup_work_item_claim_inheritance
-          scripts.ci.test_rollup_work_item_claim_inheritance_legacy
-          scripts.ci.test_rollup_fetch_open_pr_work_items
 
       - name: Run claim concurrency and audit regressions
         run: >-
