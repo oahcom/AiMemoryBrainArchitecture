@@ -54,7 +54,7 @@ document_metadata:
 - Document ID: D-FORGET-GATE-001
 - Version: 1.0 (split bilingual companion)
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: ffc7d49f2e443c4488c9566aa578d452ac5ea296
+- Source revision: 90c0ccc9b4f37fc2459093647137a72171e04f6d
 - Source: [Complete root-level source document](../../../03-memory-brain/forget-fence-operation-and-publication-gate.md).
 - Chinese counterpart: [Forget Fence Operation and Publication Gate](../../zh-CN/03-memory-brain/forget-fence-operation-and-publication-gate.md)
 - Status: Pure-Arch specification contract CONVERGED for Phase 1 (`SQLiteDurabilityProfile-V1`, unified state machines, and `PublicationGateCommitProof`); multi-domain XA/COC explicitly `PHASE2_DEFERRED`; runtime implementation and fault-injection execution remain `NOT RUN / RUNTIME_UNVERIFIED`.
