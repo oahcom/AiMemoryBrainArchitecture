@@ -53,7 +53,7 @@ document_metadata:
     zh-CN: null
 ---
 - 源规范：[05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- 源版本：a8044f2f8bca6a0bc4ac730002b24833362d5f93
+- 源版本：5a7bcc291f3b60925e120311b44d775dc8776203
 # Runtime Working Set 与 Cache
 
 - 文档 ID：F-WORKING-SET-001
@@ -147,7 +147,7 @@ Revocation 可能只影响 Session 的一部分；Invalidation 必须准确识�
 
 ## 10. Memory Version Change / Lifecycle
 
-新的 Canonical Version 使依赖旧 Version 的 Exact-version Hot Entry 和 Query Result 失效。只有 Canonical Policy 允许历史读取时，旧不可变 Version 才能继续访问。Lifecycle Transition（Superseded、Retracted、Archived、Forgotten）使 Derived Recommendation 失效；Forget 始终具有 Suppressive Effect。Index Generation 变化会使依赖 Index 的 Query Entry 失效或逐渐过期。
+新的 Canonical Version 使依赖旧 Version 的 Exact-version Hot Entry 和 Query Result 失效。只有 Canonical Policy 允许历史读取时，旧不可变 Version 才能继续访问。Lifecycle Transition（Superseded、Rejected、Archived、Forgotten）使 Derived Recommendation 失效；Forget 始终具有 Suppressive Effect。Index Generation 变化会使依赖 Index 的 Query Entry 失效或逐渐过期。
 ## 11. TTL、抗扫描淘汰与抗击穿协议（SR15-04）
 TTL 只是优化边界，不能替代 Revocation 或 Forget。不同 Cache Family 可以有不同候选 TTL 和 Sensitivity；数值 TTL 仍为 TO_VALIDATE。
 ### 抗扫描容量淘汰（`S3-FIFO` / `W-TinyLFU`）

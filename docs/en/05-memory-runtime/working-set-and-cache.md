@@ -50,7 +50,7 @@ document_metadata:
     zh-CN: "docs/zh-CN/05-memory-runtime/working-set-and-cache.md"
 ---
 - Source: [05-memory-runtime/working-set-and-cache.md](../../../05-memory-runtime/working-set-and-cache.md)
-- Source revision: a8044f2f8bca6a0bc4ac730002b24833362d5f93
+- Source revision: 5a7bcc291f3b60925e120311b44d775dc8776203
 # Runtime Working Set and Cache
 
 **Owner:** Session F — MR-03  
@@ -120,7 +120,7 @@ Lost notifications, duplicates, and recovery: D fence/target state and I Permiss
 On I `PermissionEpoch` revocation change, affected entries become unreadable immediately, even if physical eviction is asynchronous. Revalidate before returning cache hit, before Working Set reuse, before evidence dereference and before G handoff. If current I `PermissionEpoch` cannot be obtained, fail closed. Revocation may be narrower than a whole session; invalidation identifies affected principal/scope/resource dimensions.
 
 ## 10. Memory Version Change / Lifecycle
-A new canonical version invalidates exact-version hot entries and query results dependent on the old version. Old immutable versions may remain accessible only if canonical policy permits historical reads. Lifecycle transition (superseded, retracted, archived, forgotten) invalidates derived recommendations; Forget is always suppressive. Index generation changes invalidate or age out index-dependent query entries.
+A new canonical version invalidates exact-version hot entries and query results dependent on the old version. Old immutable versions may remain accessible only if canonical policy permits historical reads. Lifecycle transition (superseded, rejected, archived, forgotten) invalidates derived recommendations; Forget is always suppressive. Index generation changes invalidate or age out index-dependent query entries.
 
 ## 11. TTL, Scan-Resistant Eviction, and Stampede Prevention (SR15-04)
 TTL is an optimization bound, not a substitute for revocation or Forget. Use separate candidate TTLs by cache family and sensitivity; numeric TTLs remain TO_VALIDATE.
