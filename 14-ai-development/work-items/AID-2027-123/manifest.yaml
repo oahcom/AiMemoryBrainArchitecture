@@ -49,12 +49,8 @@ evidence:
   claim_ref: "refs/heads/aid-claims/AID-2027-123"
   claim_commit_sha: "59b35acb1a6646693d691338a06300b84252dc38"
 documentation:
-  - path: "03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
-    relationship: design
-  - path: "docs/en/03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
-    relationship: design
-  - path: "docs/zh-CN/03-memory-brain/forget-fence-producer-admission-and-gate-contract-addendum.md"
-    relationship: design
+  - path: 03-memory-brain/README.md
+    relationship: reference
   - path: "14-ai-development/work-items/AID-2027-123/manifest.yaml"
     relationship: evidence
   - path: "14-ai-development/work-items/AID-2027-123/prompt-v1.md"

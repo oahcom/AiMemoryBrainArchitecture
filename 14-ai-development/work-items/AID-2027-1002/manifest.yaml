@@ -48,11 +48,7 @@ evidence:
   implementation: NOT_APPLICABLE
 
 documentation:
-  - path: "03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
-    relationship: design
-  - path: "docs/en/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
-    relationship: reference
-  - path: "docs/zh-CN/03-memory-brain/event-payload-custody-and-compile-intent-dispatch-contract.md"
+  - path: 03-memory-brain/README.md
     relationship: reference
   - path: "14-ai-development/work-items/AID-2027-1002/manifest.yaml"
     relationship: evidence
