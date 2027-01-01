@@ -51,8 +51,8 @@ import sys
 from pathlib import Path
 
 from traceability_helpers import (
-    manifest_identity_error, parse_manifest_document_and_fields,
-    parse_manifest_fields, reject_symlink_path, safe_work_item_manifest_path,
+    manifest_identity_error, parse_manifest_fields, reject_symlink_path,
+    safe_work_item_manifest_path,
 )
 
 WORK_ITEMS_DIR = Path("14-ai-development/work-items")
@@ -149,16 +149,19 @@ def _read(path: Path) -> str:
 def _load_manifest(path: Path, expected_aid: str | None = None) -> dict:
     """Load and validate one manifest before it can influence a render."""
     try:
-        import yaml  # noqa: F401 - explicit dependency check
+        import yaml
     except ImportError as exc:  # pragma: no cover - environment failure
         raise RuntimeError("PyYAML is required to validate manifests: %s" % exc)
     try:
         manifest_text = _read(path)
-    except (OSError, UnicodeError) as exc:
+        data = yaml.safe_load(manifest_text)
+    except (OSError, UnicodeError, yaml.YAMLError) as exc:
         raise ValueError("invalid manifest YAML: %s" % exc) from exc
+    if not isinstance(data, dict):
+        raise ValueError("manifest root must be a YAML mapping")
 
-    data, identity_fields = parse_manifest_document_and_fields(manifest_text)
     aid = expected_aid or path.parent.name
+    identity_fields = parse_manifest_fields(manifest_text)
     error = manifest_identity_error(aid, identity_fields)
     if error:
         raise ValueError("manifest %s" % error)
@@ -172,7 +175,6 @@ def _load_all_manifests(root: Path) -> dict[str, dict]:
     reject_symlink_path(work_items_root, "work-items directory", root)
     reject_symlink_path(root / INDEX_PATH, "INDEX.md", root)
     resolved_root = work_items_root.resolve()
-    indexed: set[str] | None = None
     for directory in sorted(work_items_root.glob("AID-*")):
         if directory.is_symlink():
             raise ValueError("refusing symlink AID directory: %s" % directory)
@@ -190,12 +192,10 @@ def _load_all_manifests(root: Path) -> dict[str, dict]:
         try:
             manifests[directory.name] = _load_manifest(manifest, directory.name)
         except ValueError:
-            if indexed is None:
-                index_path = root / INDEX_PATH
-                indexed = set()
-                if index_path.is_file():
-                    indexed_map, _ = _scan(_read(index_path).splitlines())
-                    indexed = set(indexed_map)
+            index_path = root / INDEX_PATH
+            indexed = set()
+            if index_path.is_file():
+                indexed, _ = _scan(_read(index_path).splitlines())
             if directory.name not in indexed:
                 raise
     return manifests
@@ -294,9 +294,7 @@ def render(root: Path, prune: bool = False) -> str:
     return "".join(head + addition + tail)
 
 
-def validate_snapshot(
-    root: Path, text: str, *, preloaded_manifests: dict[str, dict] | None = None
-) -> list[str]:
+def validate_snapshot(root: Path, text: str) -> list[str]:
     """Fail closed on duplicate, dangling, or identity-mismatched AID rows.
 
     Manifest-backed AID directories are authoritative registrations and need
@@ -349,8 +347,6 @@ def validate_snapshot(
     for directory in sorted(path for path in (root / WORK_ITEMS_DIR).glob("AID-*") if path.is_dir()):
         manifest = directory / "manifest.yaml"
         if manifest.is_file():
-            if preloaded_manifests is not None and directory.name in preloaded_manifests:
-                continue
             try:
                 data = _load_manifest(manifest, directory.name)
             except Exception as exc:
@@ -397,8 +393,8 @@ def main(argv: list[str] | None = None) -> int:
         try:
             # Keep --check on the same complete manifest/symlink boundary as
             # render and --write; snapshot-only validation is not sufficient.
-            manifests = _load_all_manifests(root)
-            errors = validate_snapshot(root, current, preloaded_manifests=manifests)
+            _load_all_manifests(root)
+            errors = validate_snapshot(root, current)
         except (ValueError, RuntimeError) as exc:
             errors = ["refusing to check: %s" % exc]
         for number, content in markers:

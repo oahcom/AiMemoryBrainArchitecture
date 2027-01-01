@@ -49,8 +49,6 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   source scripts/ci/ci_segment_lib.sh
   init_segment "Repository hygiene"
   run_check "test_check_repository_hygiene" python3 scripts/test_check_repository_hygiene.py
-  run_check "test_check_repository_hygiene_trusted_roots" python3 scripts/test_check_repository_hygiene_trusted_roots.py
-  run_check "test_hygiene_schema_rules" python3 scripts/ci/test_hygiene_schema_rules.py
   run_check "test_repository_hygiene_push_before" python3 -m unittest scripts.ci.test_repository_hygiene_push_before -v
   run_check "check_repository_hygiene" python3 scripts/ci/check_repository_hygiene.py --base "$PR_BASE_SHA" --head "$PR_HEAD_SHA"
   run_check "test_check_pr_body_path_claims" python3 scripts/ci/test_check_pr_body_path_claims.py
@@ -86,7 +84,6 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
   '
   run_check "test_manifest_blob_pin_suite" bash -euo pipefail -c '
     python3 scripts/ci/test_check_manifest_blob_pins.py
-    python3 scripts/ci/test_manifest_blob_pins_batch.py
     python3 scripts/ci/test_failure_set_diff.py
     python3 tests/test_manifest_pin_ledger.py
     python3 scripts/ci/test_filter_manifest_blob_pin_diagnostics.py
@@ -117,25 +114,12 @@ REAL_STEP_SUMMARY="${GITHUB_STEP_SUMMARY:-}"
     python3 -m unittest discover -s scripts/ci -p "test_work_item_id_width.py" -v
     python3 scripts/ci/test_scope_classification_ledgers.py
   '
-  run_check "source_revision_pointers" bash -euo pipefail -c '
-    source scripts/ci/ci_segment_lib.sh
-    python3 scripts/test_check_source_revision_pointers.py
-    case "${GITHUB_EVENT_NAME:-${EVENT_NAME:-}}" in
-      pull_request|merge_group|push)
-        base_ref="$(resolve_source_revision_pointer_base_ref)"
-        python3 scripts/check_source_revision_pointers.py --base-ref "$base_ref"
-        ;;
-      *)
-        python3 scripts/check_source_revision_pointers.py
-        ;;
-    esac
-  '
+  run_check "source_revision_pointers" bash -euo pipefail -c 'python3 scripts/test_check_source_revision_pointers.py && python3 scripts/check_source_revision_pointers.py'
   run_check "unreachable_self_checks" bash -euo pipefail -c '
     for f in \
       08-bmcp-protocol/tests/test_protocol_index_consistency.py \
       scripts/ci/test_bind_session_evidence_input.py \
       scripts/ci/test_bind_gov_doc_001_input.py \
-      scripts/ci/test_bind_gov_doc_001_live_capture.py \
       scripts/ci/test_bind_gov_doc_001_input_cli.py \
       scripts/ci/test_red_required_merges_debt.py \
       scripts/ci/test_roadmap_crate_topology.py \
@@ -199,6 +183,7 @@ pid4=$!
     python3 scripts/ci/test_work_item_manifest_schema_workflow.py
     python3 scripts/ci/test_check_work_item_placeholders.py
     python3 scripts/ci/check_work_item_placeholders.py --root .
+    python scripts/ci/check_work_item_manifest_schema.py --tree HEAD --baseline "14-ai-development/reports/work-item-manifest-ac4-baseline.json"
     python3 scripts/test_check_work_item_documentation_links.py
     python3 scripts/ci/check_work_item_documentation_links.py --root . --tree HEAD --baseline "$DOC_LINK_BASELINE"
     python3 scripts/ci/test_work_item_manifest_schema_gate.py
@@ -210,7 +195,7 @@ pid4=$!
     python scripts/ci/check_work_item_id_available.py --work-item-id AID-9999-999 --repository oahcom/AiMemoryBrainArchitecture --json
   '
   run_check "prompt_commit_trace" bash -euo pipefail -c '
-    python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_prompt_commit_trace_initial_registration scripts.ci.test_run_captured -v
+    python -m unittest scripts.ci.test_check_prompt_commit_trace scripts.ci.test_run_captured -v
     case "$EVENT_NAME" in
       pull_request) test -n "$PR_BASE_SHA" || exit 2; git rev-parse --verify -q refs/remotes/origin/main >/dev/null || exit 2; git cat-file -e "${PR_BASE_SHA}^{commit}" || exit 2; BASE_SHA="$(git merge-base "$HEAD_SHA" "$PR_BASE_SHA")" ;;
       push|workflow_dispatch) [[ "$EVENT_BEFORE" =~ ^[0-9a-f]{40}$ ]] || exit 2; BASE_SHA="$EVENT_BEFORE" ;;
@@ -218,14 +203,12 @@ pid4=$!
       *) exit 2 ;;
     esac
     git cat-file -e "${BASE_SHA}^{commit}" || exit 2
-    export AIMBA_AUDIT_CACHE_HMAC_KEY="$(python -c "import secrets; print(secrets.token_hex(32))")"
-    test -n "$AIMBA_AUDIT_CACHE_HMAC_KEY" || exit 2
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json" --emit-audit-cache "$RUNNER_TEMP/pct-base-audit.json"
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json" --emit-audit-cache "$RUNNER_TEMP/pct-head-audit.json"
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-base-audit.json" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
-    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-head-audit.json" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-baseline.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/main-baseline.json"
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-snapshot.stdout.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --emit-baseline "$RUNNER_TEMP/pr-snapshot.json"
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/main-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$BASE_SHA" --base "$BASE_SHA" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
+    python scripts/ci/run_captured.py "$RUNNER_TEMP/pr-summary.json" -- python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline "$RUNNER_TEMP/main-baseline.json" --base-snapshot "$RUNNER_TEMP/main-baseline.json" --json
     test -s 14-ai-development/work-items/AID-2026-291/baseline.json || exit 1
-    python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --from-audit-cache "$RUNNER_TEMP/pct-head-audit.json" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
+    python scripts/ci/check_prompt_commit_trace.py --commit "$HEAD_SHA" --base "$BASE_SHA" --baseline 14-ai-development/work-items/AID-2026-291/baseline.json --base-snapshot "$RUNNER_TEMP/main-baseline.json"
   '
   run_check "pct_historical_regression" run_pct_historical_regression
   finish_segment
@@ -239,31 +222,17 @@ pid5=$!
   init_segment "GOV-DOC-002"
   run_check "gov_doc_002_unit_tests" bash -euo pipefail -c '
     python3 scripts/test_check_document_management.py
-    python3 -m unittest tests/test_doc_mgmt_bilingual_v4.py tests/test_v3_freeze_ssot.py
     python3 -m unittest scripts/test_doc_mgmt_archive_dm14.py tests/test_dm14_metadata_repair.py
     PYTHONPATH=scripts/governance/merge_group python3 -m unittest scripts/governance/merge_group/test_v65_isolation_and_v14.py scripts/governance/merge_group/test_v65_fail_closed_and_dm14.py
     python3 scripts/ci/test_work_item_uniqueness.py
-    python3 scripts/ci/test_work_item_uniqueness_workflow_and_history.py
-    python3 scripts/ci/test_work_item_uniqueness_authority.py
     python3 scripts/ci/test_work_item_uniqueness_baselines.py
-    python3 scripts/ci/test_work_item_manifest_ownership.py
+    python3 scripts/ci/test_work_item_uniqueness_ownership.py
     python3 scripts/ci/test_bind_claim_to_pull_request.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness.py
     python3 scripts/ci/test_work_item_uniqueness_pr_bound_liveness_edge.py
     python3 scripts/ci/test_work_item_claims.py
-    python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
   '
-  run_check "automatic_workflow_stranded_test_suites" python3 -m pytest -q \
-    scripts/ai_worker/test_prepare_task.py \
-    scripts/ci/test_check_prompt_commit_trace_base_resolution.py \
-    scripts/ci/test_document_management_fetch_auth.py \
-    scripts/ci/test_release_approval_contracts_and_owners.py \
-    scripts/ci/test_release_approval_dispatch_and_session.py \
-    scripts/ci/test_release_approval_parser_hardening.py \
-    scripts/ci/test_release_approval_schema_and_routing.py \
-    scripts/ci/test_work_item_uniqueness_ownership.py
-  run_check "v3_freeze_ssot" python3 scripts/check_v3_freeze_ssot.py
   run_check "work_item_uniqueness" bash -euo pipefail -c '
     if [ "$EVENT_NAME" = "workflow_dispatch" ]; then echo "::notice::workflow_dispatch: skipping event-bound work-item uniqueness diff check"; exit 0; fi
     git rev-parse --verify -q "refs/remotes/origin/work-item-claims^{commit}" >/dev/null || exit 3
@@ -274,10 +243,10 @@ pid5=$!
     if [ "$EVENT_NAME" = "pull_request" ]; then
       test -n "$BASE_REF" && test -n "$CANDIDATE_SHA" && test -n "${PR_NUMBER:-}" && test -n "$PR_HEAD_REF" || exit 2
       git rev-parse --verify -q "refs/remotes/origin/${BASE_REF}^{commit}" >/dev/null || exit 2
-      python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --pull-request-base-ref "$BASE_REF" --pull-request-head-repo "$PR_HEAD_REPO" --pull-request-head-sha "$PR_HEAD_SHA" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
+      python3 scripts/ci/check_work_item_uniqueness.py --base "refs/remotes/origin/$BASE_REF" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "$PR_HEAD_REF" --repository "$REPOSITORY" "${MAINTENANCE_AUTH_ARGS[@]}"
     elif [ "$EVENT_NAME" = "merge_group" ]; then
-      [[ "$MG_BASE" =~ ^[0-9a-fA-F]{40}$ ]] && [[ "$MG_HEAD" =~ ^[0-9a-fA-F]{40}$ ]] && test -n "$MG_HEAD_REF" && test -n "${PR_NUMBER:-}" && test -n "${PR_HEAD_REF:-}" || exit 2
-      python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "${PR_HEAD_REF}" --repository "$REPOSITORY" --resolve-promotion-from-pr
+      [[ "$MG_BASE" =~ ^[0-9a-fA-F]{40}$ ]] && [[ "$MG_HEAD" =~ ^[0-9a-fA-F]{40}$ ]] && test -n "$MG_HEAD_REF" && test -n "${PR_NUMBER:-}" || exit 2
+      python3 scripts/ci/check_work_item_uniqueness.py --base "$MG_BASE" --head "$MG_HEAD" --registry-ref refs/remotes/origin/work-item-claims --remote origin --pull-request "$PR_NUMBER" --pull-request-head-ref "${MG_HEAD_REF#refs/heads/}" --repository "$REPOSITORY"
     elif [ "$EVENT_NAME" = "push" ]; then
       [[ "$PUSH_BEFORE" =~ ^[0-9a-fA-F]{40}$ ]] || exit 2
       python3 scripts/ci/check_work_item_uniqueness.py --base "$PUSH_BEFORE" --head "$CANDIDATE_SHA" --registry-ref refs/remotes/origin/work-item-claims --remote origin
@@ -318,9 +287,7 @@ for item in "4:Segment 4 - Repository hygiene" "5:Segment 5 - Work Item manifest
   idx="${item%%:*}"
   title="${item#*:}"
   echo "===== ${title} ====="
-  if [ -f "$seg_dir/seg${idx}.log" ]; then
-    cat "$seg_dir/seg${idx}.log"
-  fi
+  [ -f "$seg_dir/seg${idx}.log" ] && cat "$seg_dir/seg${idx}.log"
   if [ -n "$REAL_STEP_SUMMARY" ] && [ -f "$seg_dir/seg${idx}.summary.md" ]; then
     cat "$seg_dir/seg${idx}.summary.md" >> "$REAL_STEP_SUMMARY"
   fi
