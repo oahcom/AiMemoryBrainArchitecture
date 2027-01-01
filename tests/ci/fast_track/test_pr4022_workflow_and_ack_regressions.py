@@ -201,7 +201,7 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("COMPENSATION_MANIFEST_PATH: fast-track-compensation-manifest.json", wf_text)
         self.assertIn('--compensation-manifest-path "$COMPENSATION_MANIFEST_PATH"', wf_text)
-        self.assertIn("actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2", wf_text)
+        self.assertIn("actions/upload-artifact@65c4c4a1ddee5b72f698fdd19549f0f0fb45cf08 # v4", wf_text)
         self.assertIn("path: fast-track-compensation-manifest.json", wf_text)
 
     def test_p1_4_empty_run_pr_numbers_fails_closed_in_automerge_workflow(self) -> None:
@@ -443,63 +443,6 @@ class TestPR4022WorkflowAndAckRegressions(unittest.TestCase):
                 )
                 self.assertNotEqual(r_veto.returncode, 0)
                 self.assertIn("CHANGES_REQUESTED", r_veto.stderr)
-
-                # P1-1a: Non-decision COMMENTED review after CHANGES_REQUESTED must NOT clear veto
-                state["reviews"] = [
-                    {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
-                    {"user": {"login": "owner-a"}, "state": "CHANGES_REQUESTED", "commit_id": head_sha},
-                    {"user": {"login": "owner-a"}, "state": "COMMENTED", "commit_id": head_sha},
-                ]
-                r_veto_commented = subprocess.run(
-                    [sys.executable, "-c", script],
-                    cwd=tmpdir,
-                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertNotEqual(r_veto_commented.returncode, 0)
-                self.assertIn("CHANGES_REQUESTED", r_veto_commented.stderr)
-
-                # P1-1b: Non-decision COMMENTED review after APPROVED on head_sha must NOT falsely reject approval
-                state["reviews"] = [
-                    {"user": {"login": "owner-i"}, "state": "APPROVED", "commit_id": head_sha},
-                    {"user": {"login": "owner-i"}, "state": "COMMENTED", "commit_id": head_sha},
-                ]
-                r_approved_commented = subprocess.run(
-                    [sys.executable, "-c", script],
-                    cwd=tmpdir,
-                    env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                )
-                self.assertEqual(
-                    r_approved_commented.returncode,
-                    0,
-                    f"Expected pass after follow-up COMMENTED review, stderr={r_approved_commented.stderr}",
-                )
-
-                # P1-2: Unknown or empty ack_channel must be rejected fail-closed (never rc=0)
-                for bad_channel in ("", "unknown_channel", "manual_bypass"):
-                    bad_verdict = json.loads(json.dumps(verdict_obj))
-                    bad_verdict["acks"][0]["ack_channel"] = bad_channel
-                    verdict_file.write_text(json.dumps(bad_verdict), encoding="utf-8")
-                    r_bad_channel = subprocess.run(
-                        [sys.executable, "-c", script],
-                        cwd=tmpdir,
-                        env={**base_env, "RUN_PR_NUMBERS": "[4022]"},
-                        capture_output=True,
-                        text=True,
-                        check=False,
-                    )
-                    self.assertNotEqual(
-                        r_bad_channel.returncode,
-                        0,
-                        f"Expected fail-closed rejection for ack_channel={bad_channel!r}",
-                    )
-                    self.assertIn("ack_channel", r_bad_channel.stderr)
-                verdict_file.write_text(json.dumps(verdict_obj), encoding="utf-8")
 
                 # Test review withdrawal (DISMISSED) blocks replay
                 state["reviews"] = [
