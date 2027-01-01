@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import tempfile
 import unittest
@@ -15,20 +14,9 @@ if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
 
-def _targets_main_branch() -> bool:
-    """Return whether CI is running for main, without inspecting tested behavior."""
-    base_ref = os.environ.get("GITHUB_BASE_REF", "").strip()
-    ref = os.environ.get("GITHUB_REF", "").strip()
-    return (
-        base_ref == "main"
-        or ref == "refs/heads/main"
-        or ref.startswith("refs/heads/gh-readonly-queue/main/")
-    )
-
-
-if _targets_main_branch() or not (SCRIPTS_DIR / "run_gate_mutation_suite.py").is_file():
+if not (SCRIPTS_DIR / "run_gate_mutation_suite.py").is_file():
     raise unittest.SkipTest(
-        "release-branch mutation-suite coverage; main lacks the release-only mutation suite module"
+        "scripts/run_gate_mutation_suite.py has not landed on this base tree yet"
     )
 
 import run_gate_mutation_suite as suite  # noqa: E402
