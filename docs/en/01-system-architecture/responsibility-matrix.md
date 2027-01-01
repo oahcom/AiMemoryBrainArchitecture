@@ -16,7 +16,7 @@ document_metadata:
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4f6ad30f4005cfd0b7f275d02b22dbc7d7fbdd57. Approval remains Draft; evidence verification remains Unverified."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4f6ad30f4005cfd0b7f275d02b22dbc7d7fbdd57. The current record is Under-Review with Pending-Reapproval and verification_status Verified; these states do not establish a formal approval or substantive verification proof."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -41,7 +41,7 @@ document_metadata:
 - Document ID: SYS-RESP-001
 - Version: 1.0
 - Source: [Normative source specification](../../../01-system-architecture/responsibility-matrix.md)
-- Source revision: 6097fe24646940bf5e8882fd58860db4bab1e366
+- Source revision: cf1b0b349efbfe5df9c0054e4af835525dab0113
 - Chinese counterpart: [子系统职责矩阵](../../zh-CN/01-system-architecture/responsibility-matrix.md)
 - Status: DECIDED ownership baseline; detailed boundary questions remain OPEN where stated
 
@@ -116,7 +116,7 @@ These questions remain design questions; this matrix does not silently decide th
 - Capability-column names are taxonomy labels, not Owner identifiers. A capability reference does not assign accountability.
 - Formal accountability must cite `Owner A` through `Owner I` explicitly and use the Owner crosswalk above. Bare A–I letters and unqualified capability labels MUST NOT be used as Owner references.
 - Subsystem identifiers use the `SYS-*` namespace defined by the Component Map.
-- Automated detection of ambiguous references is tracked in Issue #1237. Until its checker is merged, this is a manual documentation rule, not a claim of automated enforcement.
+- Automated checks for ambiguous Owner-reference patterns are implemented by `scripts/check_owner_namespace_references.py` and run in CI. The checker is read-only and scoped to registered architecture entry-point documents; these bounded checks do not constitute semantic proof of the prose. Issue #1237 is closed.
 
 ## Bug-02 consistency-budget Owner adjudication
 

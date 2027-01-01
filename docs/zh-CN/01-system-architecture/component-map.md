@@ -17,7 +17,7 @@ document_metadata:
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 62f5d490cb983289b93f83886d8a6109505c1650. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 62f5d490cb983289b93f83886d8a6109505c1650. Earlier repository revisions recorded decision_status as Approved by Architecture Governance. The current record is Under-Review with Pending-Reapproval, while verification_status remains Verified. None of these historical or current classification and evidence-verification states constitutes a formal approval or substantive verification proof; they do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -58,7 +58,7 @@ document_metadata:
 |---|---|---|
 | MB-01 | Memory Domain Model | 规范对象语义、标识符、类型化关系、时间和认知元数据 |
 | MB-02 | Canonical Memory Store | 持久化、版本历史、权威记忆读写 |
-| MB-03 | Memory Lifecycle Manager | Candidate/Active/Superseded/Archive/Retract 状态转换及生命周期策略 |
+| MB-03 | Memory Lifecycle Manager | Candidate、Consolidated、Active、Superseded、Archived、Rejected、Forgotten 生命周期状态转换及策略（Claim 认知状态另行管理） |
 | MB-04 | Entity & Relationship Manager | Entity 身份、解析、类型化关系和图一致性 |
 
 ### SYS-MEMORY-COMPILER —— 从经历形成记忆
@@ -134,7 +134,7 @@ document_metadata:
 - 逻辑子系统必须使用其 `SYS-*` 标识（例如 `SYS-MEMORY-COMPILER`）；不得用单独字母引用子系统。
 - Responsibility Matrix 的能力/组件标签及 P/S 参与标记属于独立分类，不代表负责的 Owner。
 - 同一句话需要同时引用子系统和 Owner 时，必须分别明确写出（例如“SYS-MEMORY-COMPILER；负责 Owner E”），不得相互推断。
-- 自动检查由 Issue #1237 单独跟踪。在该检查合并前，本节只是人工引用规则，不代表 lint 门禁已经存在。
+- Owner 引用命名空间规则的自动检查由 `scripts/check_owner_namespace_references.py` 实现并在 CI 中运行。该检查为只读，范围限于已登记架构入口文档；Issue #1237 已关闭，通过这些有界检查并不构成对正文语义的证明。
 
 ## Bug-02（#2908）：Local-first 一致性与决策 Owner 交叉映射
 
