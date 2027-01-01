@@ -229,6 +229,18 @@ def invoke(repo: Path, base: str, head: str, *extra):
 
 
 class AuthoritativeLedgerTests(unittest.TestCase):
+    def test_authoritative_mode_rejects_candidate_in_tree_ledger_bootstrap(self):
+        repo = self.build(a_claims=[(AID, "CLAIMED", 42)])
+        a_sha = git(repo, "rev-parse", f"refs/heads/aid-claims/{AID}")
+        publish_ledger(repo, ledger([projection(AID, a_sha)]))
+        self.head = commit_file(repo, REGISTRY, ledger([]), "candidate in-tree ledger")
+        result = self.authoritative(
+            repo, "--pull-request", "42", "--repository", REPOSITORY
+        )
+        self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+        self.assertIn("in-tree ledger bootstrap is retired", result.stdout)
+        self.assertIn("origin/work-item-claims", result.stdout)
+
     def build(self, *, a_claims=(), rows=(), schema_version=2, ledger_file=True):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)

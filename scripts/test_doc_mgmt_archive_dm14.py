@@ -14,35 +14,9 @@ sys.path.insert(0, str(HERE))
 
 import check_document_management as gate  # noqa: E402
 from test_check_document_management import _git, _repo  # noqa: E402
-
-
-CLASSIFIED_TEXT = (
-    "---\n"
-    "document_metadata:\n"
-    '  steward: "Architecture Governance"\n'
-    "  domain: memory-compiler\n"
-    "  role: design-specification\n"
-    "  lifecycle:\n"
-    "    approval:\n"
-    "      decision_status: Approved\n"
-    '      approver: "Architecture Governance"\n'
-    '      decision_date: "2026-12-01"\n'
-    "      approved_version:\n"
-    "        scheme: content-hash\n"
-    '        value: "sha256:0000000000000000000000000000000000000000000000000000000000000000"\n'
-    "      approval_scope:\n"
-    "        type: Full-document\n"
-    "      approval_applicability: Not-Applicable-To-Current-Version\n"
-    "    evidence_verification:\n"
-    "      verification_status: Unverified\n"
-    "    usage_status: Active\n"
-    "    modification_status: Pending-Reapproval\n"
-    "  authority:\n"
-    "    canonical_status: Non-Canonical\n"
-    "    canonical_conflict_status: None\n"
-    "    normative_status: Informative\n"
-    "---\n"
-    "# Frozen body\n"
+from doc_mgmt_archive_dm14_prompt_snapshot_tests import (  # noqa: E402
+    CLASSIFIED_TEXT,
+    PromptSnapshotExemptionTest,
 )
 
 

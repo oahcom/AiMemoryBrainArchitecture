@@ -226,7 +226,103 @@ class ChangedPathTests(unittest.TestCase):
             self.assertIn("BILINGUAL-MANIFEST: COMPLETE", combined)
 
 
-class PushEventDeclarationTests(unittest.TestCase):
+class PushEventNormativeRootTests:
+    def _delete_normative_root_file(self, root: Path) -> tuple[str, str]:
+        make_repo(root)
+        target = "06-memory-context/draft-departure-fixture.md"
+        base = commit_file(root, target)
+        git(root, "rm", target)
+        git(root, "commit", "-q", "-m", f"delete {target}")
+        head = git(root, "rev-parse", "HEAD").strip()
+        return base, head
+
+    def test_push_deleting_normative_root_file_does_not_require_pr_exception(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_root_file(root)
+            code, combined = run_gate(root, base, head, event="push")
+        self.assertEqual(code, 0, combined)
+        self.assertIn(PUSH_DECLARATION_NOTICE, combined.splitlines())
+        self.assertNotIn("::error::", combined)
+    def test_pull_request_deleting_normative_root_file_without_exception_still_fails(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_root_file(root)
+            code, combined = run_gate(root, base, head, event="pull_request")
+        self.assertEqual(code, 1, combined)
+        self.assertIn("BILINGUAL-EXCEPTION: APPROVED", combined)
+
+    def test_push_force_rewind_fails_closed_not_applicable(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            older_head = make_repo(root)
+            newer_base = commit_file(root, "src/later.txt")
+            self.assertNotEqual(newer_base, older_head)
+            self.assertEqual(git(root, "diff", "--name-only", f"{newer_base}...{older_head}"), "")
+            code, combined = run_gate(root, newer_base, older_head, event="push")
+        self.assertEqual(code, 2, combined)
+        self.assertIn("NOT_APPLICABLE", combined)
+        self.assertNotIn("PASS", combined)
+
+
+class NormativeRootDeparturePushGuardTests(unittest.TestCase):
+    """Verify check_normative_root_departures itself skips push events (supersedes #4338)."""
+
+    def _delete_normative_doc(self, root: Path) -> tuple[str, str]:
+        make_repo(root)
+        target = "06-memory-context/supersede-4338-departure-fixture.md"
+        base = commit_file(root, target)
+        git(root, "rm", target)
+        git(root, "commit", "-q", "-m", f"delete {target}")
+        head = git(root, "rev-parse", "HEAD").strip()
+        return base, head
+
+    def test_direct_departure_check_skips_on_push_event(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_doc(root)
+            with (
+                patch.object(GATE, "ROOT", root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GITHUB_EVENT_NAME": "push",
+                        "BASE_SHA": base,
+                        "HEAD_SHA": head,
+                    },
+                ),
+            ):
+                errors = GATE.check_normative_root_departures(False)
+        self.assertEqual(errors, [])
+
+    def test_direct_departure_check_fails_closed_on_pull_request_without_exception(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base, head = self._delete_normative_doc(root)
+            with (
+                patch.object(GATE, "ROOT", root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "GITHUB_EVENT_NAME": "pull_request",
+                        "BASE_SHA": base,
+                        "HEAD_SHA": head,
+                    },
+                ),
+            ):
+                errors = GATE.check_normative_root_departures(False)
+        self.assertTrue(errors)
+        self.assertIn("BILINGUAL-EXCEPTION: APPROVED", "\n".join(errors))
+
+
+
+class PushEventDeclarationTests(PushEventNormativeRootTests, unittest.TestCase):
     """A push carries no PR body; the declaration verdict must say so.
 
     #2537 taught that a skipped check has to report NOT_APPLICABLE, never PASS.
