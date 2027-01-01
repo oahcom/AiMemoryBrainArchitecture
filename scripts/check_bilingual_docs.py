@@ -155,32 +155,6 @@ for _export_name, _export_obj in list(globals().items()):
         globals()[_export_name] = _bind_facade(_export_obj, _FACADE_VIEW)
 
 
-try:
-    _parse_complete_manifest_impl = parse_complete_manifest
-except NameError:
-    def _parse_complete_manifest_impl(body):
-        return ("BILINGUAL-MANIFEST: COMPLETE" in body), []
-
-
-_parse_complete_manifest_for_gate = _parse_complete_manifest_impl
-
-
-def parse_complete_manifest(body, *, trusted_main_sync_exempt=False):
-    complete, errors = _parse_complete_manifest_impl(body)
-    if trusted_main_sync_exempt:
-        return False, errors
-    return complete, errors
-
-
-_check_normative_root_departures_impl = check_normative_root_departures
-
-
-def check_normative_root_departures(exception, *, trusted_main_sync_exempt=False):
-    if trusted_main_sync_exempt:
-        return []
-    return _check_normative_root_departures_impl(exception)
-
-
 def _is_verified_empty_push_range() -> bool:
     """Return True only for a verified empty-diff merge push range.
 
@@ -481,6 +455,31 @@ def check_normative_root_departures(exception, *args, **kwargs):
         return []
     return _push_guard_impl(exception, *args, **kwargs)
 
+
+try:
+    _parse_complete_manifest_impl = parse_complete_manifest
+except NameError:
+    def _parse_complete_manifest_impl(body):
+        return ("BILINGUAL-MANIFEST: COMPLETE" in body), []
+
+
+_parse_complete_manifest_for_gate = _parse_complete_manifest_impl
+
+
+def parse_complete_manifest(body, *, trusted_main_sync_exempt=False):
+    complete, errors = _parse_complete_manifest_impl(body)
+    if trusted_main_sync_exempt:
+        return False, errors
+    return complete, errors
+
+
+_check_normative_root_departures_impl = check_normative_root_departures
+
+
+def check_normative_root_departures(exception, *, trusted_main_sync_exempt=False):
+    if trusted_main_sync_exempt:
+        return []
+    return _check_normative_root_departures_impl(exception)
 
 if __name__ == "__main__":
     sys.exit(main())
