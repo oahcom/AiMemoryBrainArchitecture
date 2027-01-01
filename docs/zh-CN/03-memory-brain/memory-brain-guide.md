@@ -81,7 +81,7 @@ Schema 合法不代表内容真实。D 保存规范命题及其证据/认知限�
 
 ## 4. Lifecycle 不等于真实性
 
-Lifecycle 描述管理状态，不代表 Confidence、Relevance、Trust 或 Claim 的认知状态。D 的 Canonical Lifecycle 状态包括 Candidate、Consolidated、Active、Superseded、Archived 和 Forgotten。Claim 可以处于 Disputed，而其所属 Memory 仍处于 Active。
+Lifecycle 描述管理状态，不代表 Confidence、Relevance、Trust 或 Claim 的认知状态。D 的规范 Lifecycle 词汇是由 [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) 定义的七态：Candidate、Consolidated、Active、Superseded、Archived、Rejected、Forgotten。Consolidated 是持久化阶段，Rejected 为终态，仅允许经授权的 Rejected → Forgotten。Claim 可以处于 Disputed，而其所属 Memory 仍处于 Active。
 
 Forget 由受治理的 ForgetOperation 及其持久化记录表示。临时抑制和工作流状态不能与普通 Memory Lifecycle 转换混淆。只有满足 I 规定的完成条件后，Memory 才能标记为 Forgotten；D 无权单方面宣布全局 Forget 完成。
 
@@ -141,7 +141,7 @@ D 的权威领域契约覆盖：
 
 ## 9. 未决和待验证事项
 
-- Fact/Claim 身份及修订语义仍受阻塞 ADR 约束；正式解决前禁止冻结下游 Schema。
+- Fact/Claim 身份及修订语义遵循 [ADR-001](../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md) 的 Option A + I1（语义模型已决定收敛；正式状态为 Under-Review/Unverified）；物理 DDL 与 Wire Schema 仍为 OPEN/DEFERRED，正式解决前禁止冻结下游 Schema。
 - Storage 必须证明 Producer Admission/Fence/Publication 原子操作。
 - E/F/G 消费者必须符合类型化 Cursor 命名空间。
 - I 必须定义全局 Forget 完成和残留例外策略。
