@@ -43,7 +43,7 @@ document_metadata:
 - Version: 1.0
 - Owner: D — Memory Brain
 - Source: [Normative source specification](../../../03-memory-brain/memory-brain-overview.md)
-- Source revision: f43c0cbc2e37dddb6c10f0cd804c78a4c1846834
+- Source revision: 4f4b8d6d28d38ed4c0ae3b5a9e6a3588439207f3
 - Chinese counterpart: [权威记忆大脑架构指南](../../zh-CN/03-memory-brain/memory-brain-guide.md)
 - Status: Explanatory guide; cross-module execution and implementation evidence remain subject to integration gates
 
@@ -81,7 +81,7 @@ A schema-valid object is not automatically true. D stores canonical assertions a
 
 ## 4. Lifecycle is not truth
 
-Lifecycle describes management state, not confidence, relevance, trust, or Claim epistemic status. The D canonical lifecycle vocabulary includes Candidate, Consolidated, Active, Superseded, Archived, and Forgotten. A Claim may be Disputed while its containing Memory remains Active.
+Lifecycle describes management state, not confidence, relevance, trust, or Claim epistemic status. The D canonical lifecycle vocabulary is the seven states Candidate, Consolidated, Active, Superseded, Archived, Rejected, and Forgotten, defined by [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md). Consolidated is a durable persisted stage, and Rejected is terminal except for authorized Rejected → Forgotten. A Claim may be Disputed while its containing Memory remains Active.
 
 Forget is represented by a governed ForgetOperation and its durable records. Temporary suppression/workflow state must not be confused with an ordinary Memory lifecycle transition. A Memory is marked Forgotten only when the governing completion criterion is met; D cannot unilaterally declare global completion.
 
@@ -141,7 +141,7 @@ Cross-module execution is divided by owner:
 
 ## 9. Open and validation items
 
-- Fact/Claim identity and revision semantics remain subject to the blocked ADR; downstream schema freeze is prohibited until formal resolution.
+- Fact/Claim identity and revision semantics follow [ADR-001](../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md) Option A + I1 (semantic model DECIDED FOR CONVERGENCE; formal status Under-Review/Unverified); physical DDL and wire schema remain OPEN/DEFERRED, and downstream schema freeze is prohibited until formal resolution.
 - Storage must prove the atomic producer-admission/Fence/publication operation.
 - E/F/G consumers must conform to the typed cursor namespaces.
 - I must define global Forget completion and residual-exception policy.

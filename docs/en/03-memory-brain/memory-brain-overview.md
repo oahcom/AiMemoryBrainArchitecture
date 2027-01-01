@@ -52,7 +52,7 @@ document_metadata:
 - Document ID: D-MEMORY-BRAIN-001
 - Version: 1.0
 - Source branch: session-d-memory-brain-2026-11-16
-- Source revision: f43c0cbc2e37dddb6c10f0cd804c78a4c1846834
+- Source revision: 4f4b8d6d28d38ed4c0ae3b5a9e6a3588439207f3
 - Historical source blob: `b4ed712ac0626ab127cccfd205c50a9013df01fb` retained; the current root normative source is `03-memory-brain/memory-brain-overview.md` in the current main tree.
 - Source branch head audited: 6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - Source: [03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) exists in the current main tree as the root normative source; this document is its bilingual mirror.
@@ -62,13 +62,13 @@ document_metadata:
 
 ## 1. Purpose
 
-Memory Brain is the logical authority for durable, addressable canonical memory assets: Memory identities and immutable versions, Claim/Fact semantics subject to ADR, Entity identities, typed Relations, Evidence references, Provenance lineage, lifecycle history, and domain support for governed Forget/Retention.
+Memory Brain is the logical authority for durable, addressable canonical memory assets: Memory identities and immutable versions, Claim/Fact semantics following [ADR-001](../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md) Option A + I1 (semantic model DECIDED FOR CONVERGENCE; formal status Under-Review/Unverified), Entity identities, typed Relations, Evidence references, Provenance lineage, lifecycle history, and domain support for governed Forget/Retention.
 
 It preserves memory assets independently of any Agent, LLM, inference vendor, or Agent framework. It is a Rust Modular Monolith design target; logical components are responsibility boundaries, not mandatory processes, services, or crates.
 
 ## 2. Scope
 
-In scope: Canonical Memory Store; identity/versioning; Claim and proposed Fact model; Entity and Relationship management; Lifecycle Manager; historical queries; Scope-bearing resource references; provenance and evidence links; Forget dependency discovery and operation records; stable internal contracts for E/F/G/H/I.
+In scope: Canonical Memory Store; identity/versioning; Claim and Fact model per ADR-001 Option A + I1; Entity and Relationship management; Lifecycle Manager; historical queries; Scope-bearing resource references; provenance and evidence links; Forget dependency discovery and operation records; stable internal contracts for E/F/G/H/I.
 
 Out of scope: Event ingress and complete compilation pipeline (E); retrieval scheduling, ranking, and Runtime Cache (F); Context planning/editing/delivery and Context state machine (G); Agent Adapter and BMCP wire protocol (H); global principal authentication, policy evaluation, physical erasure execution, backup policy, and security governance (I).
 
@@ -94,7 +94,7 @@ Brain does not plan, reason, choose actions, invoke tools, execute skills, contr
 | Memory | Durable knowledge asset identity; stable across immutable Memory Versions. |
 | MemoryVersion | Immutable committed snapshot of a Memory's canonical content and references. |
 | Claim | A proposition asserted about an Entity, Event, or state, with epistemic and temporal qualification. |
-| FactRecord (CANDIDATE; ADR-blocked) | A separately addressable attestation/qualification that a proposition met a declared verification standard; not an assertion of metaphysical certainty. |
+| Fact / FactRevision (ADR-001 Option A + I1; semantic model DECIDED FOR CONVERGENCE) | Independently governed accepted domain attestation with stable FactRef, mutable Fact aggregate lifecycle and immutable append-only FactRevision records; not an assertion of metaphysical certainty. Physical schema remains OPEN/DEFERRED. |
 | Evidence | Source material/observation or protected locator supporting, refuting, or qualifying a proposition. |
 | ProvenanceRecord | Immutable derivation record linking a target to typed sources and method identity. |
 | Entity | Stable identity for a referent; display names and aliases are not identity. |
@@ -115,9 +115,9 @@ A MemoryVersion snapshot contains content digest, parent version, commit sequenc
 
 ## 7. State Machine
 
-Memory lifecycle: Candidate → Consolidated → Active → Superseded or Archived. Active/Superseded may be Archived. Archived → Active requires explicit restore authorization and a new auditable transition/version. Forget is not a Memory lifecycle state or transition. A governed ForgetOperation installs a durable suppression fence; after the applicable I-governed completion criterion is met, the Memory may transition directly from its existing non-Forgotten lifecycle state to terminal Forgotten. The operation's in-progress state is never stored in the Memory lifecycle field. No resurrection after Forget; newly supplied information gets a new identity and provenance.
+Memory lifecycle is the canonical seven-state vocabulary `Candidate`, `Consolidated`, `Active`, `Superseded`, `Archived`, `Rejected`, `Forgotten` defined by [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md). `Consolidated` is a durable persisted stage, and `Rejected` is terminal except for authorized `Rejected → Forgotten`. `Archived → Active` requires explicit restore authorization and a new revalidated Revision/provenance. “Forgetting” is not a lifecycle state; a governed ForgetOperation is a separate durable workflow. After the applicable I-governed completion criterion is met, any non-Forgotten Memory may transition through a distinct LifecycleEvent to terminal Forgotten only if that transition is permitted by [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md). This sentence does not authorize any direct transition that violates that model's transition constraints (including the sole permitted outgoing edge from `Rejected`); the governed ForgetOperation requirements and I-governed completion criterion must also be satisfied. The operation's in-progress state is never stored in the Memory lifecycle field. No resurrection after Forget; newly supplied information gets a new identity and provenance.
 
-Claim epistemic status is independent: Observed, Reported, Inferred, Verified, Disputed, Retracted. Entity identity status and Relation lifecycle are separate state machines. FactRecord status, if approved, is separately defined by its ADR. Context and Delivery states belong to G and Sync, not Brain.
+Claim epistemic status is independent: Observed, Reported, Inferred, Verified, Disputed, Retracted. Entity identity status and Relation lifecycle are separate state machines. Under ADR-001 Option A + I1, Claim and Fact remain distinct: Fact is a mutable aggregate with the four-state lifecycle `ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED`; FactRevision records are immutable append-only and evidence lineage uses exact ClaimRevisionRef bindings/EvidenceLink. Context and Delivery states belong to G and Sync, not Brain.
 
 ## 8. Operations
 
@@ -128,7 +128,7 @@ Every mutation includes authenticated ActorRef, resolved ScopeRefs, operation/re
 ## 9. Invariants
 
 - Canonical Memory identity and version history are Brain-owned (I-01).
-- Event, Memory, Claim, Fact (until ADR), Entity, Relation, Evidence and Context remain distinct.
+- Event, Memory, Claim, Fact (per ADR-001 Option A + I1), Entity, Relation, Evidence and Context remain distinct.
 - Immutable versions are never overwritten; stale writes never silently win.
 - Every derived asset has typed provenance or an explicit unavailable reason.
 - Scope is not Permission; no implicit cross-scope merge/read/reference.
@@ -140,7 +140,7 @@ Every mutation includes authenticated ActorRef, resolved ScopeRefs, operation/re
 
 ## 10. Interfaces
 
-**E — Compiler to Brain:** candidate envelope, Claim proposals, Entity/Relation proposals, Evidence and Provenance references, ActorRef, ScopeRefs, source epistemic status, TimeValues, idempotency key, schema version. Output: accepted canonical IDs/version IDs and lifecycle result, or deferred/rejected typed error. Compiler proposes; Brain owns canonical acceptance/version. Fact/Claim schema is ADR-blocked (INT-P0-01). Same key/same canonical payload returns same result; same key/different payload is conflict.
+**E — Compiler to Brain:** candidate envelope, Claim proposals, Entity/Relation proposals, Evidence and Provenance references, ActorRef, ScopeRefs, source epistemic status, TimeValues, idempotency key, schema version. Output: accepted canonical IDs/version IDs and lifecycle result, or deferred/rejected typed error. Compiler proposes; Brain owns canonical acceptance/version. Claim/Fact semantics follow ADR-001 Option A + I1 (semantic model DECIDED FOR CONVERGENCE; formal ADR status Under-Review/Unverified; physical DDL/wire schema OPEN/DEFERRED). Same key/same canonical payload returns same result; same key/different payload is conflict.
 
 **F — Runtime to Brain:** scope-filtered canonical query/read with explicit version or current-as-of semantics, requested fields, evidence/provenance expansion budget. Output: canonical references, version IDs, lifecycle/epistemic/time qualifiers and authorization-safe partial-result markers. Brain owns truth and versions; F owns scheduling/ranking/cache. Filter before candidate materialization and recheck every graph edge/target (INT-P0-02).
 
@@ -189,11 +189,11 @@ Depends on B Domain Model for canonical semantics; E for source/Event and propos
 
 ## 18. Open Questions
 
-- OPEN: INT-P0-01 ADR approval and resulting Fact/Claim identity/schema.
+- OPEN (formal approval/schema only; no longer an ADR blocker): ADR-001 formal Owner approval and physical DDL/wire schema remain pending; its semantic model is DECIDED FOR CONVERGENCE: Option A + I1 and closes INT-P0-01 at the semantic-architecture level.
 - OPEN: generic Scope algebra, multiple owners and shared ownership (DM-005).
 - OPEN: final Principal/ActorRef authentication semantics with H/I (INT-P1-03).
 - OPEN: TimeValue uncertain-time schema and precision rules (DM-006).
-- OPEN: whether Consolidated is durable state or evaluation checkpoint.
+- CLOSED: Consolidated is a durable persisted lifecycle stage (not an evaluation checkpoint), per [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) and SR16-05.
 - OPEN: retention/backup cryptographic-erasure guarantees and external source deletion (INT-P0-03, DM-011).
 - TO_VALIDATE: storage layout, snapshot strategy, graph fan-out/depth budgets, and local Rust performance.
 
@@ -201,7 +201,7 @@ Depends on B Domain Model for canonical semantics; E for source/Event and propos
 
 ### Memory lifecycle versus Forget operation
 
-The only Memory lifecycle states are Candidate, Consolidated, Active, Superseded, Archived and Forgotten. “Forgetting” is not a lifecycle state, status alias or transient lifecycle transition. A ForgetOperation is a separate durable workflow with its own operation state and monotonic fence. Immediate read suppression is an effective availability rule derived from the active fence; it is not a mutation of Memory lifecycle. The canonical transition to Forgotten is a distinct LifecycleEvent after the applicable governance criterion is supplied by I. Forgotten is terminal for that content identity; genuinely new information requires a new identity and provenance.
+The only Memory lifecycle states are the seven canonical states Candidate, Consolidated, Active, Superseded, Archived, Rejected, Forgotten, as defined in [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md). “Forgetting” is not a lifecycle state, status alias or transient lifecycle transition. A ForgetOperation is a separate durable workflow with its own operation state and monotonic fence. Immediate read suppression is an effective availability rule derived from the active fence; it is not a mutation of Memory lifecycle. The canonical transition to Forgotten is a distinct LifecycleEvent after the applicable governance criterion is supplied by I. Forgotten is terminal for that content identity; genuinely new information requires a new identity and provenance.
 
 ### Typed ordering
 
@@ -213,7 +213,7 @@ D is authoritative for the durable ForgetOperation identity, target references, 
 
 ### Fact/Claim
 
-INT-P0-01 remains ADR-BLOCKED: the inspected main branch contains no approved 02-domain-model/adr/ADR-001-fact-claim-canonical-model.md. Claim, ClaimRevision and ConflictSet fields in D documents remain illustrative CANDIDATE descriptions only. No schema, DDL, API or wire shape is frozen by this remediation.
+ADR-001 exists at [02-domain-model/adr/ADR-001-fact-claim-canonical-model.md](../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md) and closes INT-P0-01 at the semantic-architecture level with Option A + I1. Its formal status remains Under-Review/Unverified: semantic convergence is DECIDED, while physical DDL/wire schema is OPEN/DEFERRED and no formal Owner approval is asserted. Claim, ClaimRevision, Fact and FactRevision descriptions follow that Option A + I1 model; no schema, DDL, API or wire shape is frozen by this remediation.
 
 ## 19. G Context Visibility and Applied Persistence Boundaries
 
@@ -283,7 +283,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
 |---|---|---|---|
 | Memory identities and immutable versions are canonical Brain assets | Canonical commit identity and revision facade are present; the supplied evidence does not establish every identity/version invariant | PARTIAL | crates/memory-domain/src/canonical_commit.rs |
-| Claim and proposed Fact semantics are subject to ADR | Claim identity classification is present; no FactRecord implementation or ADR decision is evidenced | PARTIAL | 03-memory-brain/memory-brain-overview.md |
+| Claim and Fact semantics follow ADR-001 Option A + I1 | Claim identity classification is present; the 2026-12-01 evidence snapshot does not establish a Fact aggregate/FactRevision implementation | PARTIAL | 02-domain-model/adr/ADR-001-fact-claim-canonical-model.md |
 | Entity identities, typed Relations, Evidence references, and Provenance lineage are domain concerns | Domain types, relation registry, and provenance graph are present | PARTIAL | crates/memory-domain/src/provenance_graph.rs |
 | Historical interpretation and queries are supported by canonical revisions | MemoryRevision and revision-write facade are present; historical query behavior is not established by the supplied evidence | PARTIAL | crates/memory-store/src/lib.rs |
 | Forget is not a Memory lifecycle state | Forget Fence and authoritative fence components have dedicated tests | NONE | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
@@ -296,7 +296,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
 |---|---|---|---|
-| FactRecord model and its ADR-governed semantics | The supplied evidence lists Claim types and identity classification, but no FactRecord implementation or ADR decision | Architecture Owner | MO-2 |
+| Fact aggregate/FactRevision implementation | At the 2026-12-01 evidence snapshot, Claim types and identity classification were listed, but no Fact aggregate/FactRevision implementation was evidenced; ADR-001 now supplies the semantic model (physical schema OPEN/DEFERRED) | Architecture Owner | MO-2 |
 | Scope and permission enforcement conformance | Authorization request and decision types exist, but no authorization tests are listed | CRATES/B | MO-2 |
 | Event Store acceptance conformance tests | EventStore and its processing types are listed, but no Event Store tests are listed | CRATES/E | MO-2 |
 | SQLite canonical storage conformance tests | SqliteMemoryStorage and authoritative fence types are listed, but no tests are listed | CRATES/Storage | MO-2 |
