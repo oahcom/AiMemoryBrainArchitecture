@@ -455,10 +455,12 @@ class TestCheckApprovalDSSESecurity(ApprovalDSSETestBase, unittest.TestCase):
             self.assertTrue(any("YAML mapping keys must be strings" in e for e in rep.errors), rep.errors)
             self.assertTrue(any("record_id must be a string" in e for e in rep.errors), rep.errors)
 
-    def test_canonical_body_sha256_strips_utf8_bom_consistently(self) -> None:
-        """P2-02 regression: canonical_body_sha256 strips leading UTF-8 BOM consistently with frontmatter parser."""
+    def test_canonical_body_sha256_matches_body_hash_with_utf8_bom(self) -> None:
+        """P2-02 regression: BOM is content; canonical digest must equal document_management.body_hash()."""
         bom_doc = "\ufeff" + self.sample_doc
-        self.assertEqual(
+        _, body_hash, _ = provenance._load_document_management()
+        self.assertEqual(dsse.canonical_body_sha256(bom_doc), body_hash(bom_doc))
+        self.assertNotEqual(
             dsse.canonical_body_sha256(bom_doc),
             dsse.canonical_body_sha256(self.sample_doc),
         )
