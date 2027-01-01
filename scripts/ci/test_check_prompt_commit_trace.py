@@ -23,6 +23,15 @@ from scripts.ci.check_prompt_commit_trace import (
     summarize,
 )
 
+from scripts.ci.prompt_commit_trace_audit_tests import AuditCacheIntegrityTests
+from scripts.ci.prompt_commit_trace_batch_tests import BatchReaderAndAuditCacheTests
+from scripts.ci.prompt_commit_trace_shared_tests import (
+    ComparisonBaseTests,
+    HistoricalWorkflowContractTests,
+    RatchetBaseSnapshotTests,
+    Wave3NestedPinCompletenessTests,
+)
+
 
 class PrimaryDecisionOrderTests(unittest.TestCase):
     def test_decision_precedence_is_fixed(self):
@@ -977,17 +986,6 @@ class NestedPromptEvidenceTests(unittest.TestCase):
         for nested in candidates[1:]:
             self.assertIsNone(nested["blob_pin"])
             self.assertIsNone(nested["commit_pin"])
-
-
-
-from scripts.ci.prompt_commit_trace_extended_tests import (  # noqa: E402, F401
-    AuditCacheIntegrityTests,
-    BatchReaderAndAuditCacheTests,
-    ComparisonBaseTests,
-    HistoricalWorkflowContractTests,
-    RatchetBaseSnapshotTests,
-    Wave3NestedPinCompletenessTests,
-)
 
 
 if __name__ == "__main__":
