@@ -82,7 +82,7 @@ No event ingestion, extraction, retrieval ranking, context planning, global perm
 
 **LifecycleProjection:** derived current state, last event sequence, eligibility flags and projection watermark. Rebuildable.
 
-**ConflictSet:** conflict_set_id, scoped Claim revision refs, conflict dimensions, evidence refs, valid-time overlap, status (open/resolved/accepted_coexistence), resolution events and resolution authority. The object is a candidate domain structure pending Claim ADR/revision semantics.
+**ConflictSet:** canonical schema is `ConflictSet(conflict_set_id, member_claim_revision_refs[>=2], conflict_kind, overlap_classification, scope_refs, environment_scope_id, lifecycle_state, resolution_refs[], aggregate_revision)` as defined in `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md`. The sole authoritative `lifecycle_state` enum is `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`; legacy lowercase tokens `{open, resolved, accepted_coexistence}` and `retired` are deprecated aliases only. `RESOLVED` and `DISSOLVED` are terminal with zero outbound transitions; a newly emerging contradiction mints a new `ConflictSet`. Forget propagation and T1 idempotent re-entry follow `03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md`.
 
 **ForgetOperation:** operation_id, request_idempotency, target TypedObjectRefs, requesting_actor_ref, scope_refs, purpose, authorization_decision_ref/version, policy_ref/version, state, created_at, suppression_at, dependency_snapshot_id/watermark, per-target results, retry metadata, residual_exceptions, completion_proof_ref, completed_at. It stores workflow metadata, not the forgotten payload.
 
@@ -148,7 +148,7 @@ LifecycleEvent append and its canonical sequence are atomic or recoverably commi
 
 ## 13. Security / Scope
 
-Every operation is evaluated against authenticated ActorRef, action, target resource, owner and applicability ScopeRefs, purpose, policy version and grants. Scope does not imply permission. Graph traversal checks every edge and target. Do not expose existence of unauthorized dependencies. Async workers reauthorize. Forget audits must not retain the payload being forgotten; tombstone fields must be non-reconstructive and approved by I.
+Every operation is evaluated against authenticated ActorRef, action, target resource, owner and applicability ScopeRefs, purpose, policy version and grants. Scope does not imply permission. Graph traversal checks every edge and target. Do not expose existence of unauthorized dependencies. Async workers reauthorize. Forget audits must not retain the payload being forgotten. Tombstone fields MUST be non-reconstructive; `03-memory-brain/canonical-memory-store.md` §9 records the D-owned canonical Tombstone field subset as DECIDED, while Owner I-bound cross-domain fields and the anti-resurrection retention invariant remain PENDING JOINT D/I RATIFICATION.
 
 ## 14. Performance Considerations
 
@@ -176,9 +176,9 @@ Canonical Store for lifecycle event durability and versions; Domain Model for ep
 
 - CLOSED (`#4244` / `SR16-05`): `Consolidated` is a durable canonical lifecycle state and `Rejected` is the 7th canonical `MemoryLifecycle` state (`Candidate, Consolidated, Active, Superseded, Archived, Rejected, Forgotten`).
 - CLOSED (`#4244` / `SR21-05`): Archived restore prechecks and evidence expiry are governed by `03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md` (`RESTORED_NEEDS_REVALIDATION` is an orthogonal `RestoreDisposition`, not an 8th lifecycle state).
-- OPEN: Forget completion policy for offline replicas, immutable backups and external model providers (INT-P0-03 / DM-011).
+- PENDING JOINT D/I RATIFICATION (INT-P0-03 / DM-011; not decided by this D document): `03-memory-brain/canonical-memory-store.md` §9/§18 records the D-owned Tombstone field subset as DECIDED, while Owner I-bound `i_permission_epoch` and `tombstone_retention_ttl` plus the proposed four-variable anti-resurrection inequality (`tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms` and `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms`) remain non-binding pending bilateral D/I ratification. Owner G (`FGT_FAM_09`) owns backup-catalog/restore/expiry execution and Owner I owns retention policy and ceilings. Completion policy for offline replicas, immutable backups and external model providers is not settled by this contract.
 - OPEN: Provenance DAG vs constrained cycles; DAG is recommended candidate pending domain validation (DM-007).
-- OPEN: ConflictSet semantics and Claim identity/revision after ADR (DM-003/004).
+- OPEN (Claim identity/revision physical schema only; does not reopen ConflictSet): ADR-001 supplies the Option A + I1 semantic model and closes INT-P0-01 at the semantic-architecture level, while its formal status remains Under-Review/Unverified and physical DDL/wire schema remains OPEN/DEFERRED.
 - TO_VALIDATE: suppression propagation and dependency traversal capacity.
 
 

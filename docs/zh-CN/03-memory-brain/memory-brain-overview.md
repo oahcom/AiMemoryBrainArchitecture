@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-MEMORY-BRAIN-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源版本：f43c0cbc2e37dddb6c10f0cd804c78a4c1846834
+- 源版本：cbb87208d05a3f496a80c2e384fe3a083dd4179a
 - 历史源 Blob：`b4ed712ac0626ab127cccfd205c50a9013df01fb` 继续保留；当前 main tree 中存在根规范源 `03-memory-brain/memory-brain-overview.md`。
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) 是当前 main tree 中存在的根规范源；本文档是其双语对照文本。
@@ -62,13 +62,13 @@ document_metadata:
 
 ## 1. 目的
 
-Memory Brain 是持久化、可寻址 Canonical Memory 资产的逻辑权威，包括 Memory 身份和不可变版本、受 ADR 约束的 Claim/Fact 语义、Entity 身份、类型化 Relation、Evidence 引用、Provenance 血缘、生命周期历史，以及受治理 Forget/Retention 的领域支持。
+Memory Brain 是持久化、可寻址 Canonical Memory 资产的逻辑权威，包括 Memory 身份和不可变版本、遵循 [ADR-001](../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md) Option A + I1 的 Claim/Fact 语义（语义模型已决定收敛；正式状态为 Under-Review/Unverified）、Entity 身份、类型化 Relation、Evidence 引用、Provenance 血缘、生命周期历史，以及受治理 Forget/Retention 的领域支持。
 
 它独立于任何 Agent、LLM、推理供应商或 Agent 框架保存记忆资产。其 Rust Modular Monolith 是实现目标；逻辑组件代表职责边界，不强制对应独立进程、服务或 Crate。
 
 ## 2. 范围
 
-范围内：Canonical Memory Store；身份/版本管理；Claim 和拟议 Fact 模型；Entity 与 Relationship 管理；Lifecycle Manager；历史查询；带 Scope 的资源引用；Provenance 和 Evidence 链接；Forget 依赖发现和操作记录；面向 E/F/G/H/I 的稳定内部契约。
+范围内：Canonical Memory Store；身份/版本管理；按 ADR-001 Option A + I1 定义的 Claim 与 Fact 模型；Entity 与 Relationship 管理；Lifecycle Manager；历史查询；带 Scope 的资源引用；Provenance 和 Evidence 链接；Forget 依赖发现和操作记录；面向 E/F/G/H/I 的稳定内部契约。
 
 范围外：Event Ingress 和完整编译流水线（E）；检索调度、排序和 Runtime Cache（F）；Context 规划/编辑/投递及 Context 状态机（G）；Agent Adapter 和 BMCP Wire Protocol（H）；全局 Principal 认证、策略评估、物理擦除执行、备份策略和安全治理（I）。
 
@@ -94,7 +94,7 @@ Brain 不负责规划、推理、选择行动、调用工具、执行 Skill、�
 | Memory | 持久化知识资产身份；在不可变 Memory Version 之间保持稳定。 |
 | MemoryVersion | Memory 的 Canonical 内容和引用的不可变已提交快照。 |
 | Claim | 关于 Entity、Event 或状态的命题，带认知和时间限定。 |
-| FactRecord（CANDIDATE；ADR 阻塞） | 可独立寻址的 Attestation/限定，表示命题满足了声明的验证标准；不宣称形而上学意义上的绝对确定。 |
+| Fact / FactRevision（ADR-001 Option A + I1；语义模型已决定收敛） | 独立治理的已接受领域证明，具有稳定 FactRef、可变 Fact 聚合生命周期和不可变追加式 FactRevision 记录；不宣称形而上学意义上的绝对确定。物理 Schema 仍为 OPEN/DEFERRED。 |
 | Evidence | 支持、反驳或限定命题的来源材料/观察，或受保护的定位引用。 |
 | ProvenanceRecord | 不可变派生记录，将目标关联到类型化来源和方法身份。 |
 | Entity | 指代对象的稳定身份；显示名称和别名不是身份。 |
@@ -115,11 +115,11 @@ MemoryVersion 快照包含 Content Digest、父版本、提交序列、作者 Ac
 
 ## 7. 状态机
 
-Memory Lifecycle：Candidate → Consolidated → Active → Superseded 或 Archived。Active/Superseded 可以转入 Archived。Archived → Active 需要明确恢复授权，以及新的可审计转换/版本。
+Memory Lifecycle 采用由 [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) 定义的规范 7 态词汇：`Candidate`、`Consolidated`、`Active`、`Superseded`、`Archived`、`Rejected`、`Forgotten`。`Consolidated` 是持久化阶段，`Rejected` 为终态，仅允许经授权的 `Rejected → Forgotten`。`Archived → Active` 需要明确恢复授权，以及经重新验证的新 Revision 和 Provenance。
 
-Forget 不是 Memory Lifecycle 状态或转换。受治理的 ForgetOperation 安装持久化抑制 Fence；满足 I 提供的适用完成标准后，Memory 才能从现有的任意非 Forgotten Lifecycle 状态直接转换到终态 Forgotten。操作进行中的状态绝不能存储在 Memory Lifecycle 字段中。Forget 后不得复活；重新提供的信息必须获得新身份和 Provenance。
+“Forgetting”不是 Lifecycle State；受治理的 ForgetOperation 是独立持久化工作流。满足适用的 I 治理完成标准后，任何非 Forgotten Memory 可通过独立 LifecycleEvent 转为终态 Forgotten。操作进行中的状态绝不存入 Memory Lifecycle 字段。Forget 后不得复活；新提供的信息必须获得新身份和 Provenance。
 
-Claim Epistemic Status 独立存在：Observed、Reported、Inferred、Verified、Disputed、Retracted。Entity Identity Status 和 Relation Lifecycle 是独立状态机。若 FactRecord 获批，其状态由自己的 ADR 单独定义。Context 和 Delivery 状态属于 G/Sync，而不属于 Brain。
+Claim Epistemic Status 独立存在：Observed、Reported、Inferred、Verified、Disputed、Retracted。Entity Identity Status 和 Relation Lifecycle 是独立状态机。按 ADR-001 Option A + I1，Claim 与 Fact 必须保持区分：Fact 是带四态生命周期 `ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED` 的可变聚合；FactRevision 记录为不可变追加式，证据血缘使用精确的 ClaimRevisionRef 绑定/EvidenceLink。Context 和 Delivery 状态属于 G/Sync，而不属于 Brain。
 
 ## 8. 操作
 
@@ -130,7 +130,7 @@ Claim Epistemic Status 独立存在：Observed、Reported、Inferred、Verified�
 ## 9. 不变量
 
 - Canonical Memory 身份和版本历史由 Brain 拥有（I-01）。
-- Event、Memory、Claim、Fact（ADR 解决前）、Entity、Relation、Evidence 和 Context 必须保持区分。
+- Event、Memory、Claim、Fact（按 ADR-001 Option A + I1）、Entity、Relation、Evidence 和 Context 必须保持区分。
 - 不可变版本不得覆盖；过期写入不得静默获胜。
 - 每个派生资产都具有类型化 Provenance，或明确说明不可用原因。
 - Scope 不等于 Permission；不允许隐式跨 Scope 合并/读取/引用。
@@ -142,7 +142,7 @@ Claim Epistemic Status 独立存在：Observed、Reported、Inferred、Verified�
 
 ## 10. 接口
 
-**E — Compiler 到 Brain：** Candidate Envelope、Claim 提案、Entity/Relation 提案、Evidence/Provenance 引用、ActorRef、ScopeRefs、来源 Epistemic Status、TimeValues、Idempotency Key 和 Schema Version。输出为已接受的 Canonical ID/Version ID 和 Lifecycle 结果，或 Deferred/Rejected 类型化错误。Compiler 提案；Brain 拥有 Canonical 接受和版本。Fact/Claim Schema 仍受 ADR 阻塞（INT-P0-01）。相同 Key/相同 Canonical Payload 返回相同结果；相同 Key/不同 Payload 属于 Conflict。
+**E — Compiler 到 Brain：** Candidate Envelope、Claim 提案、Entity/Relation 提案、Evidence/Provenance 引用、ActorRef、ScopeRefs、来源 Epistemic Status、TimeValues、Idempotency Key 和 Schema Version。输出为已接受的 Canonical ID/Version ID 和 Lifecycle 结果，或 Deferred/Rejected 类型化错误。Compiler 提案；Brain 拥有 Canonical 接受和版本。Claim/Fact 语义遵循 ADR-001 Option A + I1（语义模型已决定收敛；ADR 正式状态为 Under-Review/Unverified；物理 DDL/Wire Schema 为 OPEN/DEFERRED）。相同 Key/相同 Canonical Payload 返回相同结果；相同 Key/不同 Payload 属于 Conflict。
 
 **F — Runtime 到 Brain：** 带 Scope 过滤的 Canonical Query/Read，明确指定 Version 或 Current-as-of 语义、请求字段、Evidence/Provenance 展开预算。输出 Canonical 引用、Version ID、Lifecycle/Epistemic/Time 限定，以及符合授权安全要求的 Partial Result 标记。Brain 拥有真相和版本；F 拥有调度/排序/缓存。必须在候选物化之前过滤，并重新检查每条 Graph Edge/Target（INT-P0-02）。
 
@@ -191,11 +191,11 @@ Canonical Commit、不可变 Version 可见性、Lifecycle 转换记录和 Outbo
 
 ## 18. 开放问题
 
-- OPEN：INT-P0-01 ADR 批准及其 Fact/Claim 身份/Schema 结果。
+- OPEN（仅正式批准/物理 Schema；不再是 ADR 阻塞）：ADR-001 的正式 Owner 批准和物理 DDL/Wire Schema 仍待完成；其语义模型已决定按 Option A + I1 收敛，并在语义架构层解除 INT-P0-01。
 - OPEN：通用 Scope Algebra、多 Owner 和共享所有权（DM-005）。
 - OPEN：与 H/I 协调的最终 Principal/ActorRef 认证语义（INT-P1-03）。
 - OPEN：TimeValue 不确定时间 Schema 和精度规则（DM-006）。
-- OPEN：Consolidated 是持久化状态还是评估检查点。
+- 已收口（CLOSED）：按 [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) 及 SR16-05，`Consolidated` 是持久化规范 Lifecycle State，而非评估检查点。
 - OPEN：Retention/Backup 密码学擦除保证和外部来源删除（INT-P0-03、DM-011）。
 - TO_VALIDATE：存储布局、Snapshot 策略、Graph 扇出/深度预算和本地 Rust 性能。
 
@@ -203,7 +203,7 @@ Canonical Commit、不可变 Version 可见性、Lifecycle 转换记录和 Outbo
 
 ### Memory Lifecycle 与 Forget Operation
 
-Memory Lifecycle 仅包含 Candidate、Consolidated、Active、Superseded、Archived 和 Forgotten。“Forgetting”不是 Lifecycle State、Status 别名或临时 Lifecycle Transition。ForgetOperation 是独立的持久化工作流，具有自己的操作状态和单调 Fence。即时读取抑制是由活动 Fence 派生的有效可用性规则，不是对 Memory Lifecycle 的修改。满足 I 提供的适用治理标准后，通过独立 LifecycleEvent 将 Memory 转换为 Forgotten。Forgotten 对该内容身份而言是终态；真正的新信息必须获得新身份和 Provenance。
+Memory Lifecycle 仅包含由 [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) 定义的七个规范状态：Candidate、Consolidated、Active、Superseded、Archived、Rejected、Forgotten。“Forgetting”不是 Lifecycle State、Status 别名或临时 Lifecycle Transition。ForgetOperation 是独立的持久化工作流，具有自己的操作状态和单调 Fence。即时读取抑制是由活动 Fence 派生的有效可用性规则，不是对 Memory Lifecycle 的修改。满足 I 提供的适用治理标准后，通过独立 LifecycleEvent 将 Memory 转换为 Forgotten。Forgotten 对该内容身份而言是终态；真正的新信息必须获得新身份和 Provenance。
 
 ### 类型化排序
 
@@ -215,7 +215,7 @@ D 对持久化 ForgetOperation 身份、目标引用、抑制 Fence/Generation�
 
 ### Fact/Claim
 
-INT-P0-01 仍为 ADR-BLOCKED：经检查的 main 分支没有已批准的 02-domain-model/adr/ADR-001-fact-claim-canonical-model.md。D 文档中的 Claim、ClaimRevision 和 ConflictSet 字段仍只是说明性 CANDIDATE 描述。本次整改没有冻结任何 Schema、DDL、API 或 Wire 结构。
+ADR-001 存在于 [02-domain-model/adr/ADR-001-fact-claim-canonical-model.md](../../../02-domain-model/adr/ADR-001-fact-claim-canonical-model.md)，并以 Option A + I1 在语义架构层解除 INT-P0-01。其正式状态仍为 Under-Review/Unverified：语义收敛已决定，但物理 DDL/Wire Schema 为 OPEN/DEFERRED，且不声称已获正式 Owner 批准。D 文档中的 Claim、ClaimRevision、Fact 和 FactRevision 描述遵循该 Option A + I1 模型；本次整改不冻结任何 Schema、DDL、API 或 Wire 结构。
 
 ## 19. G 上下文可见性与 Applied 持久化边界
 
@@ -294,7 +294,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 | Spec statement | Observed implementation | Deviation class (NONE / PARTIAL / DIVERGENT) | Basis |
 |---|---|---|---|
 | Memory 身份与不可变版本是 Brain 的规范资产 | 已提供规范提交身份与修订版本门面；现有证据未能证明所有身份/版本不变量 | PARTIAL | crates/memory-domain/src/canonical_commit.rs |
-| Claim 与候选 Fact 语义受 ADR 约束 | 已有 Claim 身份分类；没有 FactRecord 实现或 ADR 决策的证据 | PARTIAL | 03-memory-brain/memory-brain-overview.md |
+| Claim 与 Fact 语义按 ADR-001 Option A + I1 对齐 | 已有 Claim 身份分类；2026-12-01 证据快照未证明 Fact 聚合/FactRevision 实现 | PARTIAL | 02-domain-model/adr/ADR-001-fact-claim-canonical-model.md |
 | Entity 身份、类型化 Relation、Evidence 引用与 Provenance 溯源属于领域职责 | 已提供领域类型、关系注册表与溯源图 | PARTIAL | crates/memory-domain/src/provenance_graph.rs |
 | 规范修订版本支持历史解释与查询 | 已提供 MemoryRevision 和修订写入门面；现有证据未能证明历史查询行为 | PARTIAL | crates/memory-store/src/lib.rs |
 | Forget 不是 Memory 生命周期状态 | Forget Fence 与权威 Fence 组件具有专门测试 | NONE | crates/memory-event-store-sqlite/tests/forget_fence_real_schema.rs |
@@ -307,7 +307,7 @@ Source: Owner Ruling 2026-12-01 §1–§4; MILESTONES 2026-12-01
 
 | Item | Why not implemented | Owner of the gap | Blocking milestone |
 |---|---|---|---|
-| FactRecord 模型及其受 ADR 约束的语义 | 所提供证据列出了 Claim 类型和身份分类，但没有 FactRecord 实现或 ADR 决策 | Architecture Owner | MO-2 |
+| Fact 聚合/FactRevision 实现 | 在 2026-12-01 证据快照中列出了 Claim 类型和身份分类，但未证明 Fact 聚合/FactRevision 实现；ADR-001 现已提供语义模型（物理 Schema 为 OPEN/DEFERRED） | Architecture Owner | MO-2 |
 | Scope 与权限执行一致性测试 | 已存在授权请求和决策类型，但没有列出授权测试 | CRATES/B | MO-2 |
 | Event Store 接收一致性测试 | 已列出 EventStore 及其处理类型，但没有列出 Event Store 测试 | CRATES/E | MO-2 |
 | SQLite 规范存储一致性测试 | 已列出 SqliteMemoryStorage 和权威 Fence 类型，但没有列出测试 | CRATES/Storage | MO-2 |

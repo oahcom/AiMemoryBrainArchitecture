@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-LIFECYCLE-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：a6663840fdd43d9c8eec7fe8d2497c4d5da14d4f
+- 源文件版本：1f0b3b81ddfeeeaadcea3479183268e68ae6f11f
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md)；本文件和英文文件均为镜像。
 - 对应英文：[Memory Lifecycle Manager](../../en/03-memory-brain/memory-lifecycle-manager.md)
@@ -85,7 +85,7 @@ document_metadata:
 - **LifecyclePolicyRef：** 带版本的策略标识和适用范围；阈值由 I 拥有或由策略配置，不得硬编码在程序中。
 - **LifecycleEvent：** 不可变转换记录，包含 event_id、目标 Memory ID、from/to state、actor_ref、scope_refs、reason_code、evidence_refs、policy_ref/version、expected_version/state、相关 successor、operation_id、timestamp、sequence、correlation_id。记录谁/什么/为什么/何时，但不复制敏感来源文本。
 - **LifecycleProjection：** 派生的当前状态、最后 Event Sequence、资格标志和 Projection Watermark。可重建。
-- **ConflictSet：** conflict_set_id、带 Scope 的 Claim Revision 引用、冲突维度、Evidence 引用、Valid Time 重叠、状态（open/resolved/accepted_coexistence）、解决事件和授权主体。它是待 Claim ADR/Revision 语义明确后的候选领域结构。
+- **ConflictSet：** 规范结构为 `ConflictSet(conflict_set_id, member_claim_revision_refs[>=2], conflict_kind, overlap_classification, scope_refs, environment_scope_id, lifecycle_state, resolution_refs[], aggregate_revision)`（定义见 `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md`）。唯一权威 `lifecycle_state` 枚举为 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`；旧版小写标记 `{open, resolved, accepted_coexistence}` 与 `retired` 仅为弃用别名。`RESOLVED` 与 `DISSOLVED` 为终态且零出边；新出现的矛盾必须铸造新的 `ConflictSet`。Forget 传播与 T1 幂等重入遵循 `03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md`。
 - **ForgetOperation：** operation_id、request idempotency、目标 TypedObjectRefs、requesting_actor_ref、scope_refs、purpose、authorization_decision_ref/version、policy_ref/version、state、created_at、suppression_at、dependency_snapshot_id/watermark、逐目标结果、retry metadata、residual_exceptions、completion_proof_ref、completed_at。只存工作流元数据，不存已遗忘 Payload。
 - **ForgetTarget：** 类型化 target ref、target class、discovered_by、required_action、status、attempts、last_error_code、last_attempt_at、completed_at、proof_ref。Target Class 包括 Canonical Version、Claim Revision、Evidence、Provenance 后代、Entity/Relation 链接、Index/Vector/Graph Projection、Cache、Working Set、Context Entry/ChangeSet、Backup 和外部接收方。
 
@@ -155,7 +155,7 @@ LifecycleEvent 追加及其 Canonical Sequence 必须原子完成，或通过 Ou
 
 ## 13. 安全 / Scope
 
-每个操作都依据已认证 ActorRef、Action、Target Resource、Owner/Applicability ScopeRefs、Purpose、Policy Version 和 Grants 评估。Scope 不代表 Permission。Graph Traversal 检查每条 Edge 和每个 Target。不得泄露未授权依赖是否存在。异步 Worker 重新授权。Forget Audit 不得保留待遗忘 Payload；Tombstone 字段必须不可反向重建，并经 I 批准。
+每个操作都依据已认证 ActorRef、Action、Target Resource、Owner/Applicability ScopeRefs、Purpose、Policy Version 和 Grants 评估。Scope 不代表 Permission。Graph Traversal 检查每条 Edge 和每个 Target。不得泄露未授权依赖是否存在。异步 Worker 重新授权。Forget Audit 不得保留待遗忘 Payload；Tombstone 字段必须不可反向重建；`03-memory-brain/canonical-memory-store.md` §9 将 D 拥有的 Canonical Tombstone 字段子集记为 DECIDED，而 Owner I 绑定的跨域字段与防复活保留不变量仍为 PENDING JOINT D/I RATIFICATION。
 
 ## 14. 性能
 
@@ -183,9 +183,9 @@ Canonical Store 提供 Lifecycle Event 持久化和 Version；Domain Model 提�
 
 - 已收口（`#4244` / `SR16-05`）：`Consolidated` 为持久化规范生命周期状态，`Rejected` 为第 7 项规范 `MemoryLifecycle` 状态（`Candidate, Consolidated, Active, Superseded, Archived, Rejected, Forgotten`）。
 - 已收口（`#4244` / `SR21-05`）：Archived 恢复前置校验与证据过期由 `03-memory-brain/archived-restore-evidence-expiry-and-suppression-traversal-contract.md` 规范约束（`RESTORED_NEEDS_REVALIDATION` 为正交 `RestoreDisposition`，非第 8 项生命周期状态）。
-- OPEN：离线副本、不可变备份和外部模型供应商的 Forget 完成策略（INT-P0-03 / DM-011）。
+- 待 D/I 联合批准（INT-P0-03 / DM-011；不由本文决定）：`03-memory-brain/canonical-memory-store.md` §9/§18 将 D 拥有的 Tombstone 字段子集记为 DECIDED，但 Owner I 绑定的 `i_permission_epoch`、`tombstone_retention_ttl`，以及拟议四变量防复活不等式（`tombstone_retention_ttl_ms > max_backup_retention_ttl_ms + max_offline_witness_sync_lease_ms` 与 `max_backup_retention_ttl_ms >= dek_rup_grace_ttl_ms`）在双边 D/I 明确批准前均不具约束力。Owner G（`FGT_FAM_09`）拥有备份目录/恢复/过期执行，Owner I 拥有保留策略与上限。本契约不据此决定离线副本、不可变备份和外部模型供应商的完成策略。
 - OPEN：Provenance DAG 还是受限环；DAG 是推荐候选，等待领域验证（DM-007）。
-- OPEN：ADR 之后的 ConflictSet 语义和 Claim Identity/Revision（DM-003/004）。
+- OPEN（仅 Claim 身份/修订物理 Schema；不涉及 ConflictSet）：ADR-001 提供 Option A + I1 语义模型，并在语义架构层解除 INT-P0-01；其正式状态仍为 Under-Review/Unverified，物理 DDL/Wire Schema 仍为 OPEN/DEFERRED。
 - TO_VALIDATE：抑制传播和依赖遍历容量。
 
 ## Phase 3 整改 — 操作状态与 Canonical Lifecycle 分离
