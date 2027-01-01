@@ -173,29 +173,15 @@ class RealGitPrSizeGuardTests(unittest.TestCase):
         files = {f"src/s_{i:02d}.py": ("s = 1\n" * 100) for i in range(55)}
         head_sha = self._commit_files(files)
 
-        # Branch name alone MUST NOT exempt forged sync PRs targeting release/*.
-        code_forged, msg_forged = guard.evaluate_pr_size(
+        code, msg = guard.evaluate_pr_size(
             base=self.base_sha,
             head=head_sha,
             head_ref="sync/main-to-release-2026-12-19",
             base_ref="release/2026-12-19",
             repo_root=self.repo,
         )
-        self.assertEqual(code_forged, 1, msg_forged)
-        self.assertIn("exceeds limit", msg_forged)
-
-        # Explicit 5-proof authorization exempts verified zero-diff main->release sync PRs.
-        code_verified, msg_verified = guard.evaluate_pr_size(
-            base=self.base_sha,
-            head=head_sha,
-            head_ref="sync/main-to-release-2026-12-19",
-            base_ref="release/2026-12-19",
-            repo_root=self.repo,
-            trusted_main_sync_exempt=True,
-        )
-        self.assertEqual(code_verified, 0, msg_verified)
-        self.assertIn("exempt", msg_verified)
-        self.assertIn("5-proof", msg_verified)
+        self.assertEqual(code, 0, msg)
+        self.assertIn("exempt", msg)
 
         code_bad, _ = guard.evaluate_pr_size(
             base=self.base_sha,

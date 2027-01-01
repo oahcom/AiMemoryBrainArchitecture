@@ -23,8 +23,7 @@ MANIFEST_TRACEABILITY_KEYS = MANIFEST_IDENTITY_KEYS | {
 }
 
 _YAML_COMMENT_TOKEN_RE = re.compile(
-    r'"(?:\\.|[^"\\])*(?:"|\Z)|\'(?:\'\'|[^\'])*(?:\'|\Z)|(?<![^\s])#',
-    re.DOTALL,
+    r'"(?:\\.|[^"\\])*(?:"|$)|\'(?:\'\'|[^\'])*(?:\'|$)|(?<![^\s])#.*$'
 )
 _FENCE_RE = re.compile(r"^[ \t]{0,3}```")
 _HTML_COMMENT_RE = re.compile(r"<!--.*?(-->|$)")
@@ -158,15 +157,12 @@ def _load_yaml_doc_and_node(text: str, context: str):
     import yaml
     from yaml.nodes import MappingNode, SequenceNode
 
-    loader_cls = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
-    node_loader = loader_cls(text)
-    data_loader = None
+    node_loader, data_loader = yaml.SafeLoader(text), yaml.SafeLoader(text)
     try:
         root_node = node_loader.get_single_node()
         if root_node is None:
             return None, None
         pending, seen = [(root_node, 1)], {}
-        has_mutating_tag = False
         while pending:
             node, depth = pending.pop()
             if depth > 100:
@@ -174,28 +170,19 @@ def _load_yaml_doc_and_node(text: str, context: str):
             if seen.get(id(node), 0) >= depth:
                 continue
             seen[id(node)] = depth
-            if node.tag in ("tag:yaml.org,2002:merge", "tag:yaml.org,2002:value"):
-                has_mutating_tag = True
             children = (
                 [child for pair in node.value for child in pair]
                 if isinstance(node, MappingNode)
                 else node.value if isinstance(node, SequenceNode) else ()
             )
             pending.extend((child, depth + 1) for child in children)
-        if has_mutating_tag:
-            # Preserve the unflattened node graph when YAML merge/value tags
-            # are present because construct_document() mutates MappingNode.value.
-            data_loader = loader_cls(text)
-            document = data_loader.get_single_data()
-        else:
-            document = node_loader.construct_document(root_node)
+        document = data_loader.get_single_data()
         return document, root_node
     except (yaml.YAMLError, RecursionError) as exc:
         raise ValueError(f"invalid {context} YAML: {exc}") from exc
     finally:
         node_loader.dispose()
-        if data_loader is not None:
-            data_loader.dispose()
+        data_loader.dispose()
 
 
 def _extract_manifest_field(key: str, value_node, document: dict, seen: set):
@@ -216,10 +203,8 @@ def _extract_manifest_field(key: str, value_node, document: dict, seen: set):
     return value
 
 
-def parse_manifest_document_and_fields(
-    text: str,
-) -> Tuple[dict, Dict[str, Optional[str]]]:
-    """Parse a manifest once and return both the YAML mapping and identity fields."""
+def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
+    """Parse selected manifest fields with one shared YAML-node policy."""
     from yaml.nodes import MappingNode, ScalarNode
 
     document, root_node = _load_yaml_doc_and_node(text, "manifest")
@@ -235,12 +220,6 @@ def parse_manifest_document_and_fields(
 
     if fields.get("record_type") == "STAGE_0_WORK_ITEM_REGISTRATION":
         fields.update(stage0_nested_scalars(text.splitlines(), document, root_node))
-    return document, fields
-
-
-def parse_manifest_fields(text: str) -> Dict[str, Optional[str]]:
-    """Parse selected manifest fields with one shared YAML-node policy."""
-    _document, fields = parse_manifest_document_and_fields(text)
     return fields
 
 

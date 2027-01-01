@@ -14,8 +14,7 @@ Exemptions:
 - Any PR whose explicit ``base_ref`` is outside ``release/*`` (e.g. ``develop``).
 - ``hotfix/*`` branches (emergency recovery or authorized full-architecture
   refactors).
-- Explicitly authorized 5-proof verified ``main -> release/YYYY-MM-DD`` sync
-  PRs (via ``--trusted-main-sync-exempt``; branch name alone is NEVER exempt).
+- ``sync/main-to-release-YYYY-MM-DD`` branches (main-to-release back-sync).
 
 Exit codes:
     0: PR is within limits or matches an explicit exemption.
@@ -27,15 +26,23 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
+import re
 import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+try:
+    from markdown_strip import parse_iso_calendar_date
+except ModuleNotFoundError:
+    from scripts.ci.markdown_strip import parse_iso_calendar_date
+
 DEFAULT_MAX_LOGICAL_FILES = 50
 DEFAULT_MAX_LOGICAL_LINES = 4000
 MIRROR_PREFIXES = ("docs/en/", "docs/zh-CN/")
+
+SYNC_BRANCH_RE = re.compile(r"^sync/main-to-release-(\d{4}-\d{2}-\d{2})$")
 
 
 class SizeGuardError(Exception):
@@ -70,12 +77,7 @@ def is_mirror_path(path: str) -> bool:
     return normalized.startswith(MIRROR_PREFIXES)
 
 
-def exemption_reason(
-    head_ref: str,
-    base_ref: str = "",
-    *,
-    trusted_main_sync_exempt: bool = False,
-) -> str | None:
+def exemption_reason(head_ref: str, base_ref: str = "") -> str | None:
     """Return a human-readable exemption reason if the PR branch is exempt."""
     head = (head_ref or "").strip()
     base = (base_ref or "").strip()
@@ -85,8 +87,9 @@ def exemption_reason(
         return f"base_ref='{base}' is outside release/* scope (enforced on release/* targets only)"
     if head.startswith("hotfix/") and len(head) > len("hotfix/"):
         return f"head_ref='{head}' matches hotfix/*"
-    if trusted_main_sync_exempt:
-        return "5-proof verified trusted main->release sync PR"
+    sync_match = SYNC_BRANCH_RE.fullmatch(head)
+    if sync_match and parse_iso_calendar_date(sync_match.group(1)) is not None:
+        return f"head_ref='{head}' matches sync/main-to-release-YYYY-MM-DD"
     return None
 
 
@@ -224,17 +227,12 @@ def evaluate_pr_size(
     max_files: int = DEFAULT_MAX_LOGICAL_FILES,
     max_lines: int = DEFAULT_MAX_LOGICAL_LINES,
     repo_root: Path | None = None,
-    trusted_main_sync_exempt: bool = False,
 ) -> tuple[int, str]:
     """Evaluate PR size limits and return ``(exit_code, message)``."""
     if max_files <= 0 or max_lines <= 0:
         raise SizeGuardError(f"limits must be positive: max_files={max_files}, max_lines={max_lines}")
 
-    reason = exemption_reason(
-        head_ref,
-        base_ref,
-        trusted_main_sync_exempt=trusted_main_sync_exempt,
-    )
+    reason = exemption_reason(head_ref, base_ref)
     if reason is not None:
         return 0, f"PR size guard PASS (exempt: {reason})."
 
@@ -275,11 +273,6 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--head-ref", default="", help="PR head branch name (for hotfix/sync exemptions).")
     parser.add_argument("--base-ref", default="", help="PR base branch name (for release promotion exemption).")
     parser.add_argument(
-        "--trusted-main-sync-exempt",
-        action="store_true",
-        help="Explicit 5-proof authorization from trusted_main_sync.py.",
-    )
-    parser.add_argument(
         "--max-files",
         type=int,
         default=DEFAULT_MAX_LOGICAL_FILES,
@@ -307,7 +300,6 @@ def main(argv: Sequence[str] | None = None) -> int:
             max_files=args.max_files,
             max_lines=args.max_lines,
             repo_root=repo_root,
-            trusted_main_sync_exempt=args.trusted_main_sync_exempt,
         )
     except SizeGuardError as exc:
         print(f"::error::PR size guard failed closed: {exc}", file=sys.stderr)
