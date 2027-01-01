@@ -17,7 +17,7 @@ document_metadata:
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 062e1a2f74690b24ff56365e964c31a4c506d929. The repository records decision_status as Approved by Architecture Governance and verification_status as Verified. These document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 062e1a2f74690b24ff56365e964c31a4c506d929. Earlier repository revisions recorded decision_status as Approved by Architecture Governance and verification_status as Verified; the current record is Under-Review with Pending-Reapproval. Those historical document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
@@ -58,7 +58,7 @@ This map describes responsibility boundaries. It does not prescribe process, ser
 |---|---|---|
 | MB-01 | Memory Domain Model | Canonical object semantics, identifiers, typed relations, temporal and epistemic metadata |
 | MB-02 | Canonical Memory Store | Durable persistence, version history, canonical reads/writes |
-| MB-03 | Memory Lifecycle Manager | Candidate/active/superseded/archive/retract transitions and lifecycle policy |
+| MB-03 | Memory Lifecycle Manager | Candidate, Consolidated, Active, Superseded, Archived, Rejected, Forgotten lifecycle transitions and policy (Claim epistemic status is separate) |
 | MB-04 | Entity & Relationship Manager | Entity identity, resolution, typed relations, graph consistency |
 
 ### SYS-MEMORY-COMPILER — experience-to-memory transformation
@@ -134,7 +134,7 @@ The 16 logical components above are a map of responsibilities, not a mandate to 
 - Logical subsystem references use their `SYS-*` identifier (for example, `SYS-MEMORY-COMPILER`); do not cite a subsystem by a bare letter.
 - Responsibility Matrix capability/component labels and P/S participation markers are a separate taxonomy. They do not identify an accountable Owner.
 - When a sentence needs both a subsystem and an Owner, name both explicitly (for example, “SYS-MEMORY-COMPILER; accountable Owner E”). Do not infer one from the other.
-- Automated enforcement is tracked separately by Issue #1237. Until that check is merged, this section is the manual reference rule, not evidence that a lint gate exists.
+- Automated checks for the Owner-reference namespace rule are implemented by `scripts/check_owner_namespace_references.py` and run in CI. The checker is read-only and scoped to registered architecture entry-point documents; Issue #1237 is closed, and passing these bounded checks is not a semantic proof of the prose.
 
 ## Local-first consistency and decision-owner crosswalk (Bug-02 / #2908)
 

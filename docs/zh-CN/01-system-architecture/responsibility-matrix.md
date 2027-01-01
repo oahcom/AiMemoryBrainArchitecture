@@ -41,7 +41,7 @@ document_metadata:
 - 文档 ID：SYS-RESP-001
 - 版本：1.0
 - 源规范：[项目规范性原文](../../../01-system-architecture/responsibility-matrix.md)
-- 源版本：6097fe24646940bf5e8882fd58860db4bab1e366
+- 源版本：cf1b0b349efbfe5df9c0054e4af835525dab0113
 - 对应英文：[Subsystem Responsibility Matrix](../../en/01-system-architecture/responsibility-matrix.md)
 - 状态：DECIDED（职责基线）；明确列出的详细边界问题仍为 OPEN
 
@@ -116,7 +116,7 @@ document_metadata:
 - 能力列名称属于分类标签，不是 Owner 标识；引用某项能力不等于分配责任。
 - 正式责任归属必须明确引用 `Owner A` 至 `Owner I`，并使用上方 Owner 交叉映射。不得使用单独 A–I 字母或未限定的能力标签作为 Owner 引用。
 - 子系统标识使用 Component Map 定义的 `SYS-*` 命名空间。
-- 模糊引用的自动检测由 Issue #1237 跟踪。在检查器合并前，本规则仅供人工遵循，不代表已有自动强制执行。
+- 模糊 Owner 引用模式的自动检查由 `scripts/check_owner_namespace_references.py` 实现并在 CI 中运行。该检查为只读，范围限于已登记架构入口文档；这些有界检查不构成对正文语义的证明。Issue #1237 已关闭。
 
 ## Bug-02 一致性预算 Owner 裁决
 
