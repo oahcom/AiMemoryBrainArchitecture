@@ -17,7 +17,7 @@ document_metadata:
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 62f5d490cb983289b93f83886d8a6109505c1650. Earlier repository revisions recorded decision_status as Approved by Architecture Governance and verification_status as Verified; the current record is Under-Review with Pending-Reapproval. Those historical document-classification and evidence-verification states do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 62f5d490cb983289b93f83886d8a6109505c1650. Earlier repository revisions recorded decision_status as Approved by Architecture Governance. The current record is Under-Review with Pending-Reapproval, while verification_status remains Verified. None of these historical or current classification and evidence-verification states constitutes a formal approval or substantive verification proof; they do not establish natural-person Owner acceptance or exact-version A-I plus Storage composition acceptance. Issue #1865 remains OPEN."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:

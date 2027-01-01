@@ -16,7 +16,7 @@ document_metadata:
       evidence_reference: []
     evidence_verification:
       verification_status: Verified
-      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4f6ad30f4005cfd0b7f275d02b22dbc7d7fbdd57. Approval remains Draft; evidence verification remains Unverified."
+      last_verification_note: "Owner-authorized classification direction for AID-2026-11-26-GOV-DOC-01; not a formal approval record. Pre-metadata content blob: 4f6ad30f4005cfd0b7f275d02b22dbc7d7fbdd57. The current record is Under-Review with Pending-Reapproval and verification_status Verified; these states do not establish a formal approval or substantive verification proof."
     usage_status: Active
     modification_status: Pending-Reapproval
   authority:
