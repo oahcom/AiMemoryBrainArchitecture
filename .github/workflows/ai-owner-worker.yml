@@ -101,6 +101,7 @@ jobs:
           set -euo pipefail
           git add -A
           git reset -q -- .ai-worker/task.json .ai-worker/final-message.txt
+          bash scripts/ai_worker/validate_owner_worker_staged_changes.sh allow-empty
           git diff --cached --check
           if ! git diff --cached --raw --no-renames | awk 'BEGIN { bad=0 } { old=$1; sub(/^:/, "", old); new=$2; if ((old != "000000" && old != "100644" && old != "100755") || (new != "000000" && new != "100644" && new != "100755")) { print "Disallowed staged mode:", $0 > "/dev/stderr"; bad=1 } } END { exit bad }'; then
             echo "::error::disallowed staged file mode: symlink changes are not allowed in the pilot (only 000000/100644/100755 permitted)"
@@ -177,6 +178,7 @@ jobs:
         run: |
           set -euo pipefail
           git apply --index /tmp/ai-owner-worker/ai-owner-worker.patch
+          bash scripts/ai_worker/validate_owner_worker_staged_changes.sh strict
           git diff --cached --check
           if ! git diff --cached --raw --no-renames | awk 'BEGIN { bad=0 } { old=$1; sub(/^:/, "", old); new=$2; if ((old != "000000" && old != "100644" && old != "100755") || (new != "000000" && new != "100644" && new != "100755")) { print "Disallowed staged mode:", $0 > "/dev/stderr"; bad=1 } } END { exit bad }'; then
             echo "::error::disallowed staged file mode: symlink changes are not allowed in the pilot (only 000000/100644/100755 permitted)"
@@ -203,10 +205,10 @@ jobs:
           git commit -m "ai(owner-${OWNER,,}): address issue #${ISSUE_NUMBER}"
           git push origin "HEAD:refs/heads/$branch"
           pr_url="$(gh pr create \
-            --draft \
             --repo "$GITHUB_REPOSITORY" \
             --base "$DEFAULT_BRANCH" \
             --head "$branch" \
+            --draft \
             --title "AI proposal (Owner ${OWNER}) for #${ISSUE_NUMBER}: ${TASK_TITLE}" \
             --body "Automated bounded Owner proposal for #${ISSUE_NUMBER}.\n\n- Owner: ${OWNER}\n- Base SHA: ${BASE_SHA}\n- Workflow run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}\n- This PR is a proposal only. No automated merge or acceptance.\n- Review the complete diff and verify all evidence before approval.")"
           gh issue comment "$ISSUE_NUMBER" --repo "$GITHUB_REPOSITORY" --body "AI Owner Worker produced a proposed PR: $pr_url. This is not an approval or merge."
