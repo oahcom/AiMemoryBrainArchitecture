@@ -252,8 +252,18 @@ def run_historical_archive_p2() -> None:
         ):
             _check_classified_mutation(label, mutated_text, msg)
 
-        # Working-tree revert must not mask a committed HEAD body mutation.
-        classified.write_text(classified_text, encoding="utf-8")
+        # Working-tree clean retirement must not mask a committed HEAD body mutation.
+        _git(root, "reset", "--hard", base_classified)
+        valid_retirement = classified_text.replace(
+            "decision_status: Approved", "decision_status: Under-Review", 1
+        )
+        classified.write_text(
+            valid_retirement.replace("# Frozen body", "# Tampered body", 1),
+            encoding="utf-8",
+        )
+        _git(root, "add", "-A")
+        _git(root, "commit", "-q", "-m", "retire status with HEAD body tamper")
+        classified.write_text(valid_retirement, encoding="utf-8")
         _assert_frozen(
             "DM14-P2b HEAD body edit cannot be masked by clean working tree",
             "phase-3.6-test.md",
