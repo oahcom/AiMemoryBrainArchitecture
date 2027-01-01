@@ -1,9 +1,12 @@
 """Contract unit tests for scripts/bilingual_config.py."""
 from __future__ import annotations
 
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr
+import importlib.util
+import io
 import pathlib
 import re
+import shutil
 import sys
 import tempfile
 import types
@@ -36,6 +39,61 @@ def _with_facade(**attrs: object) -> Iterator[None]:
 
 
 class BilingualConfigConstantsAndFacadeTests(unittest.TestCase):
+    def _load_isolated_config(
+        self,
+        tmp_root: pathlib.Path,
+        *,
+        include_staged: bool,
+        omit_required: str | None = None,
+    ) -> types.ModuleType:
+        script_dst = tmp_root / "scripts" / "bilingual_config.py"
+        script_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / "scripts" / "bilingual_config.py", script_dst)
+        for root_name in cfg._REQUIRED_NORMATIVE_ROOTS:
+            if root_name != omit_required:
+                (tmp_root / root_name).mkdir(parents=True, exist_ok=True)
+        if include_staged:
+            for root_name in cfg._STAGED_NORMATIVE_ROOTS:
+                (tmp_root / root_name).mkdir(parents=True, exist_ok=True)
+        for rel_path in cfg.EMBEDDED_BILINGUAL_SOURCES:
+            _write_file(tmp_root, rel_path, "# stub\n")
+        spec = importlib.util.spec_from_file_location("_isolated_bilingual_config", script_dst)
+        assert spec is not None and spec.loader is not None
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+
+    def test_staged_normative_roots_present_absent_and_required_fail_closed(self) -> None:
+        self.assertEqual(len(cfg._REQUIRED_NORMATIVE_ROOTS), 13)
+        self.assertEqual(cfg._STAGED_NORMATIVE_ROOTS, ("12-testing-and-acceptance",))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mod = self._load_isolated_config(pathlib.Path(tmp), include_staged=True)
+            self.assertEqual(len(mod.NORMATIVE_ROOTS), 14)
+            self.assertIn("12-testing-and-acceptance", mod.NORMATIVE_ROOTS)
+            self.assertEqual(mod._missing_roots, [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            mod = self._load_isolated_config(pathlib.Path(tmp), include_staged=False)
+            self.assertEqual(len(mod.NORMATIVE_ROOTS), 13)
+            self.assertNotIn("12-testing-and-acceptance", mod.NORMATIVE_ROOTS)
+            self.assertEqual(mod.NORMATIVE_ROOTS, set(mod._REQUIRED_NORMATIVE_ROOTS))
+            self.assertEqual(mod._missing_roots, [])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            stderr_buf = io.StringIO()
+            with redirect_stderr(stderr_buf), self.assertRaises(SystemExit) as ctx:
+                self._load_isolated_config(
+                    pathlib.Path(tmp),
+                    include_staged=False,
+                    omit_required="03-memory-brain",
+                )
+            self.assertEqual(ctx.exception.code, 2)
+            self.assertIn(
+                "NORMATIVE_ROOTS references non-existent directories: 03-memory-brain",
+                stderr_buf.getvalue(),
+            )
+
     def test_normative_roots_and_baseline_paths_match_repo_layout(self) -> None:
         self.assertEqual(len(cfg.NORMATIVE_ROOTS), 14)
         self.assertEqual(cfg._missing_roots, [])

@@ -18,11 +18,16 @@ def _g(name: str, default):
     facade = _ACTIVE_FACADE.get()
     return getattr(facade, name, default) if facade is not None else default
 
-NORMATIVE_ROOTS = {
+_REQUIRED_NORMATIVE_ROOTS = (
     "00-governance", "01-system-architecture", "02-domain-model", "03-memory-brain",
     "04-memory-compiler", "05-memory-runtime", "06-memory-context", "07-agent-integration",
     "08-bmcp-protocol", "09-security-governance", "10-storage-consistency",
-    "12-testing-and-acceptance", "13-engineering-decisions", "14-ai-development",
+    "13-engineering-decisions", "14-ai-development",
+)
+_STAGED_NORMATIVE_ROOTS = ("12-testing-and-acceptance",)
+NORMATIVE_ROOTS = set(_REQUIRED_NORMATIVE_ROOTS) | {
+    r for r in _STAGED_NORMATIVE_ROOTS
+    if (Path(__file__).resolve().parents[1] / r).is_dir()
 }
 # Exact-path Markdown exclusions for roots explicitly excluded by GOV-DOC-002.
 # These entries do not create governed architecture documents or waive checks
