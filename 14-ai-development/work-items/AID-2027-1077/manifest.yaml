@@ -52,9 +52,6 @@ documentation:
   - path: 00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: c67b5c9d7db7b6e6818537a44a9f51dbe4310cd3
-  - path: 01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md
-    relationship: normative
-    blob_sha: fcb0bca8ab3837355948c462e2386da86748d4bb
   - path: 01-system-architecture/system-overview.md
     relationship: normative
     blob_sha: 8b1234de360a4be3fbc6c989b13c641db27cf469
@@ -67,9 +64,6 @@ documentation:
   - path: docs/en/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: 5301dad95e334a2418b94f6a9ef9a1d295684971
-  - path: docs/en/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md
-    relationship: normative
-    blob_sha: 2dcba5abcd19c425d011fec8d62ee7def0eff7d8
   - path: docs/en/01-system-architecture/system-overview.md
     relationship: normative
     blob_sha: e38e075efc7e1fdc8d28925f3022c4f24a66bc89
@@ -82,9 +76,6 @@ documentation:
   - path: docs/zh-CN/00-governance/implementation-evidence/2026-11-26-20-decision-acceptance-register.md
     relationship: normative
     blob_sha: febb4751244fdfc66f55b5160b862c29c5681d94
-  - path: docs/zh-CN/01-system-architecture/cognitive-eval-benchmark-and-dual-domain-snapshot-hash-contract.md
-    relationship: normative
-    blob_sha: b31714282a4dc2c14c73c1ef651f6d9f9f747270
   - path: docs/zh-CN/01-system-architecture/system-overview.md
     relationship: normative
     blob_sha: b294b88ec8fa2affc92d075158ea54542e97fbe6
