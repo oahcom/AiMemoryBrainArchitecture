@@ -305,6 +305,76 @@ class ApprovalDSSEChainAndProvenanceSecurityTests(ApprovalDSSETestBase, unittest
                 self.assertEqual([f.path for f in findings], ["09-security-governance/demo.md"])
                 self.assertTrue(any("APR-v2 DSSE gate" in p for p in problems), problems)
 
+    def test_canonical_body_digest_matches_document_management_body_hash(self) -> None:
+        """Cross-module regression: the APR-v2 digest must equal document_management.body_hash()."""
+        _, body_hash, _ = provenance._load_document_management()
+        tricky = (
+            "---\n"
+            "document_metadata:\n"
+            "  lifecycle:\n"
+            "    approval:\n"
+            "      decision_status: Approved\n"
+            "---\n"
+            "\n"
+            "  Body starts after blank lines  \n"
+            "Normative line with trailing tab\t\n"
+            "Unicode line separator stays content: \u2028\n"
+            "\n"
+            "\n"
+        )
+        cases = {
+            "CRLF": tricky.replace("\n", "\r\n"),
+            "CR": tricky.replace("\n", "\r"),
+            "trailing spaces, tabs, and blank lines": tricky,
+            "combined BOM, CRLF, and whitespace": "\ufeff" + tricky.replace("\n", "\r\n"),
+            "no frontmatter": "  leading spaces preserved\t\n\nBody line  \n\n\n",
+            "empty body": "---\ndocument_metadata: {}\n---\n\n\n",
+        }
+        for name, doc in cases.items():
+            with self.subTest(name=name):
+                self.assertEqual(dsse.canonical_body_sha256(doc), body_hash(doc))
+        bom_doc = "\ufeff" + tricky
+        self.assertEqual(dsse.canonical_body_sha256(bom_doc), body_hash(bom_doc))
+        self.assertNotEqual(dsse.canonical_body_sha256(bom_doc), dsse.canonical_body_sha256(tricky))
+
+    def test_v2_fixture_uses_document_management_body_hash_for_whitespace_heavy_body(self) -> None:
+        _, body_hash, _ = provenance._load_document_management()
+        tricky = (
+            "---\n"
+            "document_metadata:\n"
+            "  lifecycle:\n"
+            "    approval:\n"
+            "      decision_status: Approved\n"
+            "---\n"
+            "\n"
+            "# Security Contract  \n"
+            "Normative body text.\t\n"
+            "\n\n"
+        )
+        expected = body_hash(tricky)
+        self.assertEqual(dsse.canonical_body_sha256(tricky), expected)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            roots = self._write_trusted_roots(root)
+            _, sidecar_path = dsse._build_signed_v2_fixture(
+                root,
+                self.ed_priv,
+                "kms-ed-1",
+                "APR-2026-0048",
+                "09-security-governance/demo.md",
+                tricky,
+                extra_signers=[(self.ec_priv, "kms-ec-1")],
+            )
+            rep = dsse.validate_repository(root, mode="ratchet", trusted_roots_path=roots)
+            self.assertTrue(rep.ok, rep.errors)
+            self.assertEqual(rep.v2_verified, 1)
+            bundle = json.loads(sidecar_path.read_text(encoding="utf-8"))
+            payload = json.loads(base64.b64decode(bundle["dsseEnvelope"]["payload"]))
+            subject = next(s for s in payload["subject"] if s["name"] == "09-security-governance/demo.md")
+            self.assertEqual(subject["digest"]["aimba_canonical_body_sha256"], expected)
+            findings, problems = provenance.collect_findings(root)
+            self.assertEqual(findings, [])
+            self.assertEqual(problems, [])
 
 if __name__ == "__main__":
     unittest.main()

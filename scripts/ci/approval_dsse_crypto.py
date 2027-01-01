@@ -16,6 +16,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+_SCRIPTS_DIR = Path(__file__).resolve().parents[1]
+if str(_SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SCRIPTS_DIR))
+
+from document_management.yaml_parser import body_hash as _document_body_hash  # noqa: E402
+
 try:
     import yaml  # type: ignore[import-untyped]
 except Exception:  # pragma: no cover - fail closed when PyYAML is absent
@@ -180,16 +186,8 @@ def git_blob_sha1(data: bytes) -> str:
 
 
 def canonical_body_sha256(text: str) -> str:
-    """Compute canonical body SHA-256 matching check_document_management.body_hash()."""
-    normalized = text.lstrip("\ufeff").replace("\r\n", "\n").replace("\r", "\n")
-    lines = normalized.split("\n")
-    body = normalized
-    if lines and lines[0].strip() == "---":
-        for idx in range(1, len(lines)):
-            if lines[idx].strip() == "---":
-                body = "\n".join(lines[idx + 1 :])
-                break
-    return hashlib.sha256(body.strip().encode("utf-8")).hexdigest()
+    """Compute the canonical body digest via document_management.yaml_parser.body_hash()."""
+    return _document_body_hash(text)
 
 
 def _strict_b64decode(value: Any, label: str) -> bytes:
