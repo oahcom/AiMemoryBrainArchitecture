@@ -9,6 +9,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+from scripts.ci.prompt_commit_trace_audit_tests import AuditCacheIntegrityTests
+from scripts.ci.prompt_commit_trace_batch_tests import BatchReaderAndAuditCacheTests
+
 
 class PromptCommitTraceWorkflowBaseResolutionTests(unittest.TestCase):
     WORKFLOW_PATH = Path(__file__).resolve().parents[2] / ".github" / "workflows" / "gates.yml"
