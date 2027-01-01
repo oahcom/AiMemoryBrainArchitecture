@@ -169,4 +169,10 @@ document_metadata:
 1. **统一状态机（§4 与 Phase 3.6 §3）：** 冻结唯一规范的 8 态 `ForgetOperation` 枚举（6 个正向推进阶段 `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`，外加可重开 `Blocked` 与终态失败处置 `Failed`）与 10 态 `ProducerWork` 枚举（`Registered`..`Terminal`），并补齐 `PublishEligible -> Suppressed | Rejected | RetryPending` 撤销回退边。
 2. **`PublicationGateCommitProof`（§7.1）：** 显式分离 `fence_cursor: ForgetFenceCursor` 与 `permission_attestation`，并在 `AIMBA-TRUST-CHAIN` 下绑定 Phase 1 短事务持久化 Intent 字段（`intent_id`、`fencing_lease_epoch`、`intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`）。
 3. **Phase 1 与 `PHASE2_DEFERRED` 解耦（Phase 3.6.2）：** 将 Phase 1 `SQLiteDurabilityProfile-V1` 与分布式 XA `prepared-XID` / COC 法定人数 / 多策略域原子性（`PHASE2_DEFERRED`）彻底解耦，解除 Phase 1 `JF-10` 规范收口死锁，同时如实保持运行时执行套件为 `NOT RUN / RUNTIME_UNVERIFIED`。
+## 阶段 2 — JF-10 多 PolicyDomain 反向指针（Refs #3410）
+
+阶段 1 规范 [《多 PolicyDomain JF-10 非阻塞确定性原子协议与 Storage Prepared-XID 崩溃恢复契约》](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md) 定义了延期的五阶段协议、恢复账本、fail-closed 断言及 `GATE-SR-MPD-01`..`06`。
+
+此指针保留既有边界：多 PolicyDomain 原子性仍为 **`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`**；单 PolicyDomain 的 D 决议不构成多域验收。未来状态转换须满足 Owner D 与 Owner I 联合接受，并具备独立举证的 Storage 执行/符合性证据。运行时门禁仍为 **`SPECIFIED / NOT RUN`**；本索引不授权实现或生产启用。
+
 <!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->

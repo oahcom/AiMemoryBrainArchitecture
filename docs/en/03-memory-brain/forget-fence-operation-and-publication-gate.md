@@ -167,4 +167,10 @@ The complete root-level canonical source (`03-memory-brain/forget-fence-operatio
 1. **Unified State Machines (§4 & Phase 3.6 §3):** Freezes one canonical 8-state `ForgetOperation` enum (6 progression states `Requested -> FenceEstablished -> InventoryOpen -> BarrierDraining -> TargetReconciliation -> CanonicalSuppressionComplete`, plus reopenable `Blocked` and terminal `Failed`) and one canonical 10-state `ProducerWork` enum (`Registered`..`Terminal`), with mandatory `PublishEligible -> Suppressed | Rejected | RetryPending` revocation edges.
 2. **`PublicationGateCommitProof` (§7.1):** Explicitly separates `fence_cursor: ForgetFenceCursor` from `permission_attestation` and binds Phase 1 short-transaction persistent intent fields (`intent_id`, `fencing_lease_epoch`, `intent_state: PREPARED_HIDDEN | COMMITTED_VISIBLE | ABORTED_HIDDEN`) under `AIMBA-TRUST-CHAIN`.
 3. **Phase 1 vs `PHASE2_DEFERRED` Decoupling (Phase 3.6.2):** Decouples Phase 1 `SQLiteDurabilityProfile-V1` from distributed XA `prepared-XID` / COC quorum / multi-PolicyDomain atomicity (`PHASE2_DEFERRED`), unblocking Phase 1 `JF-10` specification convergence while keeping runtime execution suites honestly `NOT RUN / RUNTIME_UNVERIFIED`.
+## Stage 2 — JF-10 multi-PolicyDomain reverse pointer (Refs #3410)
+
+The Stage 1 specification, [Multi-PolicyDomain JF-10 Non-Blocking Atomicity and Storage Prepared-XID Crash Recovery Contract](../../../03-memory-brain/multi-policy-domain-jf10-atomicity-and-xid-recovery-contract.md), defines the deferred five-phase protocol, recovery ledger, fail-closed assertions and `GATE-SR-MPD-01`..`06`.
+
+This pointer preserves the existing boundary: multi-PolicyDomain atomicity remains **`PHASE2_DEFERRED` / `BLOCKED / NOT ACCEPTED`**; the single-PolicyDomain D decision is not multi-domain acceptance. Future transition requires joint Owner D and Owner I acceptance plus independently evidenced Storage execution/conformance. Runtime gates remain **`SPECIFIED / NOT RUN`**; this index does not authorize implementation or production activation.
+
 <!-- Aimba-Supersedes-Reconciliation: #3918 (077af476a51a7694ba823cc90ae14c69aeaf7672) -->
