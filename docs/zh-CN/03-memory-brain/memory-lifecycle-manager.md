@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-LIFECYCLE-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源文件版本：e81bf550c3b8215f33ba6b4918acb11c6e1ad19c
+- 源文件版本：6e09577d416db9f57582e8b0f8a1da62b4a85ad7
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-lifecycle-manager.md](../../../03-memory-brain/memory-lifecycle-manager.md)；本文件和英文文件均为镜像。
 - 对应英文：[Memory Lifecycle Manager](../../en/03-memory-brain/memory-lifecycle-manager.md)
@@ -85,7 +85,7 @@ document_metadata:
 - **LifecyclePolicyRef：** 带版本的策略标识和适用范围；阈值由 I 拥有或由策略配置，不得硬编码在程序中。
 - **LifecycleEvent：** 不可变转换记录，包含 event_id、目标 Memory ID、from/to state、actor_ref、scope_refs、reason_code、evidence_refs、policy_ref/version、expected_version/state、相关 successor、operation_id、timestamp、sequence、correlation_id。记录谁/什么/为什么/何时，但不复制敏感来源文本。
 - **LifecycleProjection：** 派生的当前状态、最后 Event Sequence、资格标志和 Projection Watermark。可重建。
-- **ConflictSet：** 当前规范结构（正式批准仍待完成）为 `ConflictSet(conflict_set_id, member_claim_revision_refs[>=2], conflict_kind, overlap_classification, scope_refs, environment_scope_id, lifecycle_state, resolution_refs[], aggregate_revision)`（定义见 `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md`）。当前规范 `lifecycle_state` 枚举（正式批准仍待完成）为 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}`；旧版小写标记 `{open, resolved, accepted_coexistence}` 与 `retired` 仅为弃用别名。`RESOLVED` 与 `DISSOLVED` 为终态且零出边；新出现的矛盾必须铸造新的 `ConflictSet`。Forget 传播与 T1 幂等重入遵循 `03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md`。
+- **ConflictSet（文档化语义参考，正式批准仍待完成）：** 本文记载的 `ConflictSet(conflict_set_id, member_claim_revision_refs[>=2], conflict_kind, overlap_classification, scope_refs, environment_scope_id, lifecycle_state, resolution_refs[], aggregate_revision)` 结构与 `lifecycle_state` 枚举 `{OPEN, UNDER_REVIEW, RESOLVED, COEXISTENT_SCOPED, DISSOLVED}` 来自 `02-domain-model/cognitive-ontology-bitemporal-conflictset-contract.md`。该合同当前修订的元数据为 `decision_status: Draft`、`verification_status: Unverified`、`canonical_status: Non-Canonical`、`approval_applicability: Not-Applicable-To-Current-Version`；其 `normative_status` 标签本身不构成正式批准。因此，本段中的结构、枚举、别名弃用、终态与新铸造规则仅为当前记载的设计参考，并非已正式批准或冻结的规范性合同。在该文档化参考内：旧版小写标记 `{open, resolved, accepted_coexistence}` 与 `retired` 仅为弃用别名；`RESOLVED` 与 `DISSOLVED` 为终态且零出边；新出现的矛盾必须铸造新的 `ConflictSet`。这些规则仍待正式批准，不构成已获批准的规范要求。Forget 传播与 T1 幂等重入遵循 `03-memory-brain/conflict-set-forget-propagation-and-t1-idempotency-contract.md`。
 - **ForgetOperation：** operation_id、request idempotency、目标 TypedObjectRefs、requesting_actor_ref、scope_refs、purpose、authorization_decision_ref/version、policy_ref/version、state、created_at、suppression_at、dependency_snapshot_id/watermark、逐目标结果、retry metadata、residual_exceptions、completion_proof_ref、completed_at。只存工作流元数据，不存已遗忘 Payload。
 - **ForgetTarget：** 类型化 target ref、target class、discovered_by、required_action、status、attempts、last_error_code、last_attempt_at、completed_at、proof_ref。Target Class 包括 Canonical Version、Claim Revision、Evidence、Provenance 后代、Entity/Relation 链接、Index/Vector/Graph Projection、Cache、Working Set、Context Entry/ChangeSet、Backup 和外部接收方。
 

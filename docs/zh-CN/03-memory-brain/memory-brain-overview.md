@@ -52,7 +52,7 @@ document_metadata:
 - 文档 ID：D-MEMORY-BRAIN-001
 - 版本：1.0
 - 源分支：session-d-memory-brain-2026-11-16
-- 源版本：cbb87208d05a3f496a80c2e384fe3a083dd4179a
+- 源版本：4f4b8d6d28d38ed4c0ae3b5a9e6a3588439207f3
 - 历史源 Blob：`b4ed712ac0626ab127cccfd205c50a9013df01fb` 继续保留；当前 main tree 中存在根规范源 `03-memory-brain/memory-brain-overview.md`。
 - 审查时源分支 HEAD：6b654d5cffaeb71b01f2b0750daa0abc14eb64b3
 - 源规范：[03-memory-brain/memory-brain-overview.md](../../../03-memory-brain/memory-brain-overview.md) 是当前 main tree 中存在的根规范源；本文档是其双语对照文本。
@@ -117,7 +117,7 @@ MemoryVersion 快照包含 Content Digest、父版本、提交序列、作者 Ac
 
 Memory Lifecycle 采用由 [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) 定义的规范 7 态词汇：`Candidate`、`Consolidated`、`Active`、`Superseded`、`Archived`、`Rejected`、`Forgotten`。`Consolidated` 是持久化阶段，`Rejected` 为终态，仅允许经授权的 `Rejected → Forgotten`。`Archived → Active` 需要明确恢复授权，以及经重新验证的新 Revision 和 Provenance。
 
-“Forgetting”不是 Lifecycle State；受治理的 ForgetOperation 是独立持久化工作流。满足适用的 I 治理完成标准后，任何非 Forgotten Memory 可通过独立 LifecycleEvent 转为终态 Forgotten。操作进行中的状态绝不存入 Memory Lifecycle 字段。Forget 后不得复活；新提供的信息必须获得新身份和 Provenance。
+“Forgetting”不是 Lifecycle State；受治理的 ForgetOperation 是独立持久化工作流。满足适用的 I 治理完成标准后，任何非 Forgotten Memory 可通过独立 LifecycleEvent 转为终态 Forgotten，但仅限 [lifecycle-model.md](../../../02-domain-model/lifecycle-model.md) 所允许的转换。本句不授权任何违反该模型转换约束的直接转换（包括 `Rejected` 仅允许 `Rejected → Forgotten` 的约束）；受治理的 ForgetOperation 要求与 I 治理完成条件仍须满足。操作进行中的状态绝不存入 Memory Lifecycle 字段。Forget 后不得复活；新提供的信息必须获得新身份和 Provenance。
 
 Claim Epistemic Status 独立存在：Observed、Reported、Inferred、Verified、Disputed、Retracted。Entity Identity Status 和 Relation Lifecycle 是独立状态机。按 ADR-001 Option A + I1，Claim 与 Fact 必须保持区分：Fact 是带四态生命周期 `ACTIVE | UNSUPPORTED | REASSESSMENT_REQUIRED | INVALIDATED` 的可变聚合；FactRevision 记录为不可变追加式，证据血缘使用精确的 ClaimRevisionRef 绑定/EvidenceLink。Context 和 Delivery 状态属于 G/Sync，而不属于 Brain。
 

@@ -43,7 +43,7 @@ document_metadata:
 - 版本：1.0
 - Owner：D — Memory Brain
 - 源规范：[规范源规范](../../../03-memory-brain/memory-brain-overview.md)
-- 源版本：cbb87208d05a3f496a80c2e384fe3a083dd4179a
+- 源版本：4f4b8d6d28d38ed4c0ae3b5a9e6a3588439207f3
 - 对应英文：[Canonical Memory Brain Architecture Guide](../../en/03-memory-brain/memory-brain-guide.md)
 - 状态：解释性指南；跨模块执行和实现证据仍受集成门禁约束
 
