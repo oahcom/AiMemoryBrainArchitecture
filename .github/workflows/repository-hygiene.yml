@@ -24,7 +24,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -604,6 +604,7 @@ jobs:
 
       - name: Self-check stale work-item claim ref lifecycle auditor (#1831)
         run: |
+          python3 scripts/ci/audit_stale_work_item_claims.py --help >/dev/null
           python3 -m unittest scripts/ci/test_audit_stale_work_item_claims.py -v
 
   test-reachability:
@@ -614,7 +615,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check test reachability
