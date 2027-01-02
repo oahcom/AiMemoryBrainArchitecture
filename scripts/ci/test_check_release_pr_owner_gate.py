@@ -103,7 +103,10 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
             env = {
                 "GITHUB_TOKEN": token,
                 "GITHUB_API_URL": "https://api.github.test",
+                "GITHUB_REPOSITORY": REPO,
                 gate.TRUSTED_LOGINS_ENV: "",
+                gate.SIGNING_PUBKEY_ENV: "",
+                gate.REQUIRE_SIG_ENV: "",
             }
             if extra_env:
                 env.update(extra_env)
@@ -457,6 +460,349 @@ class ReleasePrOwnerGateTests(unittest.TestCase):
         rc_stale, _, err_stale = self.run_main(make_event(head_sha=SHA_3), comments=comments)
         self.assertEqual(rc_stale, 1)
         self.assertIn("stale HEAD", err_stale)
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.tmp = Path(self._tmp.name)
+
+    def _event(
+        self,
+        *,
+        number: int = 4445,
+        head_sha: str = SHA_1,
+        base_ref: str = "release/2027-01-02",
+        draft: bool = False,
+    ) -> dict:
+        return {
+            "pull_request": {
+                "number": number,
+                "draft": draft,
+                "user": {"login": "contributor-user"},
+                "base": {
+                    "ref": base_ref,
+                    "sha": "b" * 40,
+                    "repo": {"full_name": REPO},
+                },
+                "head": {
+                    "ref": "feat/shared-gate-test",
+                    "sha": head_sha,
+                    "repo": {"full_name": REPO},
+                },
+            }
+        }
+
+    def _run(
+        self,
+        event: dict,
+        comments: list[dict],
+        *,
+        extra_env: dict[str, str] | None = None,
+        argv: list[str] | None = None,
+        drop_signature_env: bool = False,
+        step_summary: Path | None = None,
+    ) -> tuple[int, str, str]:
+        event_path = self.tmp / "event.json"
+        event_path.write_text(json.dumps(event), encoding="utf-8")
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "GITHUB_TOKEN": "test-token",
+            "GITHUB_API_URL": "https://api.github.test",
+            "GITHUB_REPOSITORY": REPO,
+            "GITHUB_EVENT_PATH": str(event_path),
+            "AIMBA_OWNER_GATE_TRUSTED_LOGINS": "",
+            "AIMBA_OWNER_GATE_TRIGGER_URL": "",
+            gate.SIGNING_PUBKEY_ENV: "",
+            gate.REQUIRE_SIG_ENV: "",
+        }
+        if extra_env:
+            env.update(extra_env)
+        if drop_signature_env:
+            env.pop(gate.SIGNING_PUBKEY_ENV, None)
+            env.pop(gate.REQUIRE_SIG_ENV, None)
+        if step_summary is not None:
+            env["GITHUB_STEP_SUMMARY"] = str(step_summary)
+        out_buf, err_buf = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, env, clear=True), mock.patch.object(
+            gate, "fetch_pr_comments", return_value=comments
+        ), redirect_stdout(out_buf), redirect_stderr(err_buf):
+            rc = gate._enforced_main(argv if argv is not None else [])
+        return rc, out_buf.getvalue(), err_buf.getvalue()
+
+    def _keypair(self, label: str) -> tuple[str, str, Path]:
+        import subprocess
+
+        priv = self.tmp / f"{label}.key"
+        pub = self.tmp / f"{label}.pub"
+        subprocess.run(
+            ["openssl", "genpkey", "-algorithm", "ED25519", "-out", str(priv)],
+            check=True,
+            capture_output=True,
+        )
+        subprocess.run(
+            ["openssl", "pkey", "-in", str(priv), "-pubout", "-out", str(pub)],
+            check=True,
+            capture_output=True,
+        )
+        pub_text = pub.read_text(encoding="utf-8")
+        import base64
+
+        pub_b64 = base64.b64encode(pub_text.encode("utf-8")).decode("ascii")
+        return pub_text, pub_b64, priv
+
+    def _signed_comment(
+        self, label: str, number: int, head_sha: str
+    ) -> tuple[list[dict], str, str, str, Path]:
+        import subprocess
+
+        pub_text, pub_b64, priv = self._keypair(label)
+        payload = gate.canonical_receipt_payload(
+            {"repo": REPO, "number": number},
+            gate.SignedReceipt(1, head_sha, "passed"),
+        )
+        msg_file = self.tmp / f"{label}.msg"
+        sig_file = self.tmp / f"{label}.sig"
+        msg_file.write_bytes(payload)
+        subprocess.run(
+            [
+                "openssl", "pkeyutl", "-sign", "-inkey", str(priv),
+                "-rawin", "-in", str(msg_file), "-out", str(sig_file),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        sig_hex = sig_file.read_bytes().hex()
+        line = f"<!-- aimba-owner-gate: run=1/2 head={head_sha} status=passed sig={sig_hex} -->"
+        return [{"body": line, "user": {"login": "oahcom"}}], sig_hex, pub_text, pub_b64, priv
+
+    def test_production_entrypoint_verifies_ed25519_and_blocks_unsigned_or_forged(self) -> None:
+        event = self._event()
+        signed, sig_hex, pub_text, pub_b64, _ = self._signed_comment("real", 4445, SHA_1)
+        for key_val in (pub_text, pub_b64):
+            with self.subTest(key_format=key_val[:24]):
+                rc, out, err = self._run(
+                    event,
+                    signed,
+                    extra_env={gate.SIGNING_PUBKEY_ENV: key_val, gate.REQUIRE_SIG_ENV: "1"},
+                )
+                self.assertEqual(rc, 0)
+                self.assertIn("PASSED:", out)
+                self.assertEqual(err, "")
+
+        unsigned = [{"body": receipt_marker(1, SHA_1, "passed"), "user": {"login": "oahcom"}}]
+        rc_unsigned, _, err_unsigned = self._run(
+            event, unsigned, extra_env={gate.SIGNING_PUBKEY_ENV: pub_text}
+        )
+        self.assertEqual(rc_unsigned, 1)
+        self.assertIn("0/2", err_unsigned)
+
+        forged = "0" if sig_hex[0] != "0" else "1"
+        forged_line = f"<!-- aimba-owner-gate: run=1/2 head={SHA_1} status=passed sig={forged}{sig_hex[1:]} -->"
+        rc_forged, _, err_forged = self._run(
+            event,
+            [{"body": forged_line, "user": {"login": "oahcom"}}],
+            extra_env={gate.SIGNING_PUBKEY_ENV: pub_text},
+        )
+        self.assertEqual(rc_forged, 1)
+        self.assertIn("0/2", err_forged)
+
+        rc_replay, _, err_replay = self._run(
+            self._event(number=4446),
+            signed,
+            extra_env={gate.SIGNING_PUBKEY_ENV: pub_text},
+        )
+        self.assertEqual(rc_replay, 1)
+        self.assertIn("0/2", err_replay)
+
+        rc_no_key, _, err_no_key = self._run(
+            event,
+            signed,
+            extra_env={gate.SIGNING_PUBKEY_ENV: "", gate.REQUIRE_SIG_ENV: "1"},
+        )
+        self.assertEqual(rc_no_key, 1)
+        self.assertIn("failed closed", err_no_key)
+        self.assertIn("requires", err_no_key)
+
+    def test_production_trigger_only_blocks_without_receipts_and_warns_when_unset(self) -> None:
+        summary = self.tmp / "summary.md"
+        rc, out, err = self._run(
+            self._event(),
+            [],
+            argv=["--trigger-only"],
+            step_summary=summary,
+        )
+        self.assertEqual(rc, 0)
+        self.assertIn("trigger-only complete", out)
+        self.assertIn("trigger_url_unset", err)
+        text = summary.read_text(encoding="utf-8")
+        self.assertIn("OIDC Trigger: WARNING", text)
+        self.assertIn("trigger_url_unset", text)
+
+        passed = gate.SignedReceipt(1, SHA_1, "passed")
+        changed = gate.SignedReceipt(1, SHA_1, "changes_requested")
+        self.assertEqual(gate.should_trigger_owner_review([], 1), (True, "missing_receipt"))
+        self.assertEqual(gate.should_trigger_owner_review([passed], 0), (False, "gate_passed"))
+        self.assertEqual(
+            gate.should_trigger_owner_review([passed], 1),
+            (True, "stale_passed"),
+        )
+        self.assertEqual(
+            gate.should_trigger_owner_review([changed], 1),
+            (False, "awaiting_human_action:changes_requested"),
+        )
+
+    def test_shared_oidc_transport_uses_oidc_token_for_trigger_post(self) -> None:
+        import urllib.request
+        import urllib.parse
+
+        class LocalResponse:
+            def __init__(self, payload: dict, status: int = 200) -> None:
+                self._raw = json.dumps(payload).encode("utf-8")
+                self.status = status
+
+            def read(self) -> bytes:
+                return self._raw
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb) -> bool:
+                return False
+
+        seen = []
+
+        def fake_opener(req, timeout=8):
+            seen.append(req)
+            if "oidc.test/token" in req.full_url:
+                return LocalResponse({"value": "short-lived-jwt"})
+            return LocalResponse({}, status=202)
+
+        env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            gate.TRIGGER_URL_ENV: "https://trigger.test/owner-gate",
+            "ACTIONS_ID_TOKEN_REQUEST_URL": "https://oidc.test/token?x=1",
+            "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "request-secret",
+        }
+        with mock.patch.dict(os.environ, env, clear=True):
+            ok, detail = gate.trigger_owner_gate_if_configured(
+                {"repo": REPO, "number": 4445, "head_sha": SHA_1},
+                opener=fake_opener,
+            )
+        self.assertEqual((ok, detail), (True, "http_202"))
+        self.assertEqual(len(seen), 2)
+        self.assertEqual(seen[0].get_method(), "GET")
+        self.assertEqual(
+            urllib.parse.unquote(seen[0].full_url),
+            "https://oidc.test/token?x=1&audience=https://so-mcp.oachom0831.xyz/v1/owner-gate/trigger",
+        )
+        self.assertEqual(seen[0].get_header("Authorization"), "Bearer request-secret")
+        self.assertEqual(seen[1].get_method(), "POST")
+        self.assertEqual(seen[1].get_header("Authorization"), "Bearer short-lived-jwt")
+        self.assertEqual(
+            json.loads(seen[1].data.decode("utf-8")),
+            {"repo": REPO, "pr_number": 4445, "head_sha": SHA_1},
+        )
+
+    def test_runner_falls_back_to_repository_actions_variables(self) -> None:
+        import urllib.error
+        import urllib.request
+
+        class VariableResponse:
+            def __init__(self, payload: dict) -> None:
+                self._raw = json.dumps(payload).encode("utf-8")
+
+            def read(self) -> bytes:
+                return self._raw
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb) -> bool:
+                return False
+
+        event = self._event()
+        signed, _, pub_text, pub_b64, _ = self._signed_comment("fallback", 4445, SHA_1)
+        calls = []
+        base_env = {
+            "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
+            "GITHUB_TOKEN": "test-token",
+            "GITHUB_API_URL": "https://api.github.test",
+            "GITHUB_REPOSITORY": REPO,
+        }
+
+        def fake_urlopen(req, timeout=10):
+            calls.append(req)
+            suffix = req.full_url.rsplit("/", 1)[-1]
+            if suffix == gate.SIGNING_PUBKEY_ENV:
+                return VariableResponse({"name": suffix, "value": pub_b64})
+            if suffix == gate.REQUIRE_SIG_ENV:
+                return VariableResponse({"name": suffix, "value": "1"})
+            raise AssertionError(req.full_url)
+
+        with mock.patch.dict(os.environ, base_env, clear=True), mock.patch.object(
+            gate.urllib.request, "urlopen", side_effect=fake_urlopen
+        ):
+            pubkey, require_sig = gate.signing_policy_for_runner()
+        self.assertEqual(pubkey, pub_text.encode("utf-8"))
+        self.assertTrue(require_sig)
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(
+            calls[0].full_url,
+            f"https://api.github.test/repos/{REPO}/actions/variables/{gate.SIGNING_PUBKEY_ENV}",
+        )
+        self.assertEqual(calls[1].full_url.rsplit("/", 1)[-1], gate.REQUIRE_SIG_ENV)
+        self.assertEqual(calls[0].get_header("Authorization"), "Bearer test-token")
+
+        def not_found(req, timeout=10):
+            calls.append(req)
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, None)
+
+        calls.clear()
+        with mock.patch.dict(os.environ, base_env, clear=True), mock.patch.object(
+            gate.urllib.request, "urlopen", side_effect=not_found
+        ):
+            self.assertEqual(gate.signing_policy_for_runner(), (None, False))
+        self.assertEqual(len(calls), 2)
+
+        def forbidden(req, timeout=10):
+            calls.append(req)
+            raise urllib.error.HTTPError(req.full_url, 403, "Forbidden", {}, None)
+
+        calls.clear()
+        with mock.patch.dict(os.environ, base_env, clear=True), mock.patch.object(
+            gate.urllib.request, "urlopen", side_effect=forbidden
+        ):
+            with self.assertRaises(gate.GateError) as ctx:
+                gate.signing_policy_for_runner()
+        self.assertIn("HTTP 403", str(ctx.exception))
+        self.assertEqual(len(calls), 1)
+
+        if "evaluate_trusted_main_sync" not in vars(gate):
+            # The legacy main workflow has no signing variables; verify its real runner uses the fallback.
+            calls.clear()
+            with mock.patch.object(
+                gate.urllib.request, "urlopen", side_effect=fake_urlopen
+            ):
+                rc, out, err = self._run(event, signed, drop_signature_env=True)
+            self.assertEqual(rc, 0)
+            self.assertIn("PASSED:", out)
+            self.assertEqual(err, "")
+            self.assertEqual(len(calls), 2)
+
+    def test_workflow_entrypoint_and_tests_use_production_shared_runner(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+        source = (root / "scripts/ci/check_release_pr_owner_gate.py").read_text(encoding="utf-8")
+        self.assertEqual(source.count('if __name__ == "__main__":'), 1)
+        self.assertIn("sys.exit(_enforced_main())", source[source.index('if __name__ == "__main__":'):])
+        self.assertIn("def main(", source)
+        self.assertIn("def _enforced_main(", source)
+        workflow = (root / ".github/workflows/owner-gate-oidc-review.yml").read_text(encoding="utf-8")
+        self.assertIn("id-token: write", workflow)
+        self.assertIn("startsWith(github.base_ref, 'release/')", workflow)
+        self.assertIn("check_release_pr_owner_gate.py --trigger-only", workflow)
+        self.assertIn("def _enforced_main", workflow)
+        self.assertNotIn("owner_gate_runner.py", workflow)
+        self.assertIn("owner-gate-oidc-trigger.yml", workflow)
 
     def test_run_1_changes_requested_blocks_with_retry_hint(self) -> None:
         comments = [make_comment(receipt_marker(1, SHA_1, "changes_requested"), login="oahcom")]
