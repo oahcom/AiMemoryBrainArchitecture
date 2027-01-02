@@ -14,7 +14,9 @@ import importlib
 
 
 def _has_signed_gate(gate: object) -> bool:
-    return hasattr(gate, "verify_receipt_signature")
+    # Compatibility-only layouts expose verify_receipt_signature but not the
+    # release layout's trusted-sync entrypoint; keep their native tests.
+    return hasattr(gate, "verify_receipt_signature") and hasattr(gate, "evaluate_trusted_main_sync")
 
 
 def _is_native_release_suite(cls: type) -> bool:
