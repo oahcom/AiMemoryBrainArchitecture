@@ -54,7 +54,7 @@ document_metadata:
 - **概述**：面向 `release/2027-01-02` 的对齐合并载体（满足 `MAX_COMBINE_UNIT_COMMITS=6` 约束），覆盖 #4054, #4864。
 - **验证基线**：`origin/main` @ `5ba00caac9e98f8fefa62a9df0f10fa6155f6e9d`，`origin/release/2027-01-02` @ `89513463b1e4ed546fd5de15b47fd0907ae5c1cb`
 - **合并单元上限**：`2` 笔目标提交 + `1` 笔载体提交 = `3`（`<= MAX_COMBINE_UNIT_COMMITS=6`）
-- **载体范围**：前向对齐合并载体：在 `release/2027-01-02` 上将 `.github/workflows/gates.yml` 的 Actions 版本锚点对齐至 `origin/main` （消除跨 PR `#4396` 的 Actions v7 夹带差异，同时保留 release 既有的 2 行 `OUTCOME_PCT_BASE_RESOLUTION_TESTS` 不动），并附三语收敛核验记录。在基于 `origin/main` 实例化后的 `final_tree` 中，全部 7 份文件的精确净差异为：（1）`.github/workflows/gates.yml` 第 423 行（`1+, 1-`）在 `pct_regression_tests` 中正向加入 `#4054` 的 `scripts.ci.test_check_prompt_commit_trace_base_resolution` 回归测试（`0` 意外删除、`0` `#4396` 夹带）；（2）`#4054` 既有的 3 份 `AID-2027-1222` 文件（`manifest.yaml`、`prompt-v1.md`、`session-evidence.md` —— 实测磁盘 `prompt-v1.md` 精确为 `1944` 字节、SHA-256 为 `e9388586471d2a6ea5eea93aed87cf54b56435a8035497d740f5d0bee020d764`，与权威 `manifest.yaml` 字节级一致；历史 `session-evidence.md` 散文按非追溯与 `WORK_ITEM_MANIFEST_NOT_OWNED` 原则保持原样不改）；以及（3）本 PR 新增的 3 份三语收敛核验记录。
+- **载体范围**：release 加固保持型载体：`.github/workflows/gates.yml` 与 `origin/release/2027-01-02` 逐字节一致——保留 `#4430` 的 `persist-credentials: false` 与 `#4396` 固定的 Actions 版本，且 `#4054` 的 `pct_base_resolution_tests` 终裁接线已经存在——仅新增三份三语收敛核验记录；不回写共享工作流，也不携带任何生产、工作流或清单变更。无阻断标签（`ORI=0`）。
 
 ## 合并覆盖的历史提交
 
