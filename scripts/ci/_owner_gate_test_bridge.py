@@ -4,7 +4,8 @@ The release branch owns the strict workflow assertions. On a main-based tree tha
 has the signed gate implementation but not yet the release-only workflow steps,
 the original main test module delegates to this adapted suite. On release, the
 native release suite runs unchanged; on a pre-gate main tree, the legacy suite
-runs unchanged.
+runs unchanged. If a main-based tree has the signed gate but lacks the
+release-only support modules, the native main suite is preserved.
 """
 
 from __future__ import annotations
@@ -28,5 +29,10 @@ def load_tests(module_globals: dict, loader, tests, pattern):
     try:
         suite = importlib.import_module("scripts.ci._owner_gate_release_tests")
     except ModuleNotFoundError:
-        suite = importlib.import_module("_owner_gate_release_tests")
+        try:
+            suite = importlib.import_module("_owner_gate_release_tests")
+        except ModuleNotFoundError:
+            # The release-only suite imports release_diff_fingerprint and test helpers.
+            # Keep main's native suite until those support modules reach main.
+            return tests
     return loader.loadTestsFromModule(suite)
