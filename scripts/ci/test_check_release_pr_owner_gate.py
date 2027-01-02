@@ -19,6 +19,16 @@ from unittest import mock
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from scripts.ci._owner_gate_test_bridge import load_tests as _owner_gate_bridge_load_tests
+except ModuleNotFoundError:
+    from _owner_gate_test_bridge import load_tests as _owner_gate_bridge_load_tests
+
+
+def load_tests(loader, tests, pattern):
+    return _owner_gate_bridge_load_tests(globals(), loader, tests, pattern)
+
+
 import check_release_pr_owner_gate as gate
 import release_diff_fingerprint as fp_mod
 
